@@ -182,6 +182,14 @@ var n = Object.freeze({
 			tabLogs: "Logs",
 			logsCard: "Panel logs",
 			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Destination",
 			destinationOff: "Off",
 			destinationHomeAssistant: "Home Assistant log",
@@ -201,7 +209,6 @@ var n = Object.freeze({
 			levelWarning: "Warning",
 			levelError: "Error",
 			levelFatal: "Fatal",
-			save: "Save",
 			saving: "Saving…",
 			saved: "Saved. Panels that send logs reconnect to take the new setting.",
 			errorHost: "Enter a host or HTTP URL.",
@@ -230,6 +237,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -282,6 +291,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Save whole revisions, set a default for a panel type or an override for one panel, then deliver explicitly. Assignments and delivery keep the current active profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -302,7 +312,7 @@ var n = Object.freeze({
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
 			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
+			unsaved: "Unsaved edits. Validate checks them now; save a revision before validating it for a panel or delivering it.",
 			keepDraft: "Save or discard your edits before choosing another revision.",
 			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
 			failed: "The operation failed. Refresh and try again.",
@@ -352,7 +362,26 @@ var n = Object.freeze({
 			statePending: "Delivery pending; retry explicitly when available",
 			stateDelivered: "Revision delivered; activation unchanged",
 			stateRefused: "Delivery refused",
-			assignmentChanged: "Assignments changed during delivery. Completed deliveries are retained below. Current assignments were refreshed; review them before retrying explicitly."
+			assignmentChanged: "Assignments changed during delivery. Completed deliveries are retained below. Current assignments were refreshed; review them before retrying explicitly.",
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	cs: {
@@ -526,6 +555,14 @@ var n = Object.freeze({
 			tabLogs: "Protokoly",
 			logsCard: "Protokoly panelů",
 			logsCardHelp: "Jeden cíl a úroveň pro všechny panely, včetně těch přidaných později. Když je cíl nastaven na Vypnuto, panely nic neodesílají.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Cíl",
 			destinationOff: "Vypnuto",
 			destinationHomeAssistant: "Protokol Home Assistant",
@@ -545,7 +582,6 @@ var n = Object.freeze({
 			levelWarning: "Varování",
 			levelError: "Chyba",
 			levelFatal: "Kritická chyba",
-			save: "Uložit",
 			saving: "Ukládání…",
 			saved: "Uloženo. Panely, které odesílají protokoly, se znovu připojí, aby převzaly nové nastavení.",
 			errorHost: "Zadejte hostitele nebo HTTP URL.",
@@ -574,6 +610,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -626,6 +664,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Uložte celé revize, nastavte výchozí revizi pro typ panelu nebo výjimku pro jeden panel a pak ji výslovně doručte. Přiřazení ani doručení nemění aktivní profil. Aktivace je samostatný krok a restartuje aplikaci. Místní profily panelu zůstávají dostupné.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -660,6 +699,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Znovu načíst knihovnu a přiřazení",
+			profileType: "Dodaný typ panelu",
+			chooseType: "Vyberte typ panelu",
+			assignType: "Použít revizi jako výchozí pro typ",
+			clearType: "Zrušit výchozí revizi pro typ",
+			assignPanel: "Použít revizi jako výjimku pro panel",
+			clearPanel: "Zrušit výjimku pro panel",
 			storedAssignments: "Uložená přiřazení (výjimka pro panel má přednost)",
 			desired: "Požadované přiřazení (nezávislé na výběru panelu a aktivním profilu)",
 			assignmentSaved: "Přiřazení uloženo. Žádný profil nebyl doručen ani aktivován.",
@@ -690,13 +736,25 @@ var n = Object.freeze({
 			stateDelivered: "Revize doručena; aktivace beze změny",
 			stateRefused: "Doručení odmítnuto",
 			assignmentChanged: "Přiřazení se během doručování změnila. Dokončená doručení jsou zachována níže. Aktuální přiřazení byla obnovena; před výslovným opakováním je zkontrolujte.",
-			reload: "Znovu načíst knihovnu a přiřazení",
-			profileType: "Dodaný typ panelu",
-			chooseType: "Vyberte typ panelu",
-			assignType: "Použít revizi jako výchozí pro typ",
-			clearType: "Zrušit výchozí revizi pro typ",
-			assignPanel: "Použít revizi jako výjimku pro panel",
-			clearPanel: "Zrušit výjimku pro panel"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	de: {
@@ -870,6 +928,14 @@ var n = Object.freeze({
 			tabLogs: "Protokolle",
 			logsCard: "Panel-Protokolle",
 			logsCardHelp: "Ein Ziel und eine Stufe für alle Panels, auch für später hinzugefügte. Solange das Ziel auf Aus steht, senden die Panels nichts.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Ziel",
 			destinationOff: "Aus",
 			destinationHomeAssistant: "Home Assistant-Protokoll",
@@ -889,7 +955,6 @@ var n = Object.freeze({
 			levelWarning: "Warnung",
 			levelError: "Fehler",
 			levelFatal: "Fatal",
-			save: "Speichern",
 			saving: "Speichern…",
 			saved: "Gespeichert. Panels, die Protokolle senden, verbinden sich erneut, um die neue Einstellung zu übernehmen.",
 			errorHost: "Gib einen Host oder eine HTTP-URL ein.",
@@ -918,6 +983,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -970,6 +1037,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Speichere vollständige Revisionen, lege einen Standard für einen Paneltyp oder eine Ausnahme für ein Panel fest und übertrage sie dann ausdrücklich. Zuweisungen und Übertragungen behalten das aktive Profil bei. Die Aktivierung ist ein eigener Schritt und startet die App neu. Lokale Panelprofile bleiben verfügbar.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -1004,6 +1072,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Bibliothek und Zuweisungen neu laden",
+			profileType: "Mitgelieferter Paneltyp",
+			chooseType: "Paneltyp wählen",
+			assignType: "Revision als Typstandard verwenden",
+			clearType: "Typstandard löschen",
+			assignPanel: "Revision als Ausnahme für das Panel verwenden",
+			clearPanel: "Panelausnahme löschen",
 			storedAssignments: "Gespeicherte Zuweisungen (Panelausnahme hat Vorrang)",
 			desired: "Gewünschte Zuweisung (unabhängig von Panelauswahl und aktivem Profil)",
 			assignmentSaved: "Zuweisung gespeichert. Kein Profil wurde übertragen oder aktiviert.",
@@ -1034,13 +1109,25 @@ var n = Object.freeze({
 			stateDelivered: "Revision übertragen; Aktivierung unverändert",
 			stateRefused: "Übertragung abgelehnt",
 			assignmentChanged: "Zuweisungen wurden während der Übertragung geändert. Abgeschlossene Übertragungen bleiben unten erhalten. Aktuelle Zuweisungen wurden aktualisiert; prüfe sie vor einem ausdrücklichen neuen Versuch.",
-			reload: "Bibliothek und Zuweisungen neu laden",
-			profileType: "Mitgelieferter Paneltyp",
-			chooseType: "Paneltyp wählen",
-			assignType: "Revision als Typstandard verwenden",
-			clearType: "Typstandard löschen",
-			assignPanel: "Revision als Ausnahme für das Panel verwenden",
-			clearPanel: "Panelausnahme löschen"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	es: {
@@ -1214,6 +1301,14 @@ var n = Object.freeze({
 			tabLogs: "Registros",
 			logsCard: "Registros de los paneles",
 			logsCardHelp: "Un destino y un nivel para todos los paneles, incluidos los que se añadan después. Los paneles no envían nada mientras el destino esté en Desactivado.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Destino",
 			destinationOff: "Desactivado",
 			destinationHomeAssistant: "Registro de Home Assistant",
@@ -1233,7 +1328,6 @@ var n = Object.freeze({
 			levelWarning: "Advertencia",
 			levelError: "Error",
 			levelFatal: "Fatal",
-			save: "Guardar",
 			saving: "Guardando…",
 			saved: "Guardado. Los paneles que envían registros se vuelven a conectar para aplicar el nuevo ajuste.",
 			errorHost: "Introduce un host o una URL HTTP.",
@@ -1262,6 +1356,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -1314,6 +1410,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Guarda revisiones completas, establece una predeterminada para un tipo de panel o una excepción para un panel y luego transfiérela explícitamente. Las asignaciones y las transferencias conservan el perfil activo. La activación es un paso aparte y reinicia la aplicación. Los perfiles locales del panel siguen disponibles.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -1348,6 +1445,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Recargar biblioteca y asignaciones",
+			profileType: "Tipo de panel incluido",
+			chooseType: "Elige un tipo de panel",
+			assignType: "Usar revisión como predeterminada del tipo",
+			clearType: "Borrar valor predeterminado del tipo",
+			assignPanel: "Usar revisión como excepción del panel",
+			clearPanel: "Borrar excepción del panel",
 			storedAssignments: "Asignaciones guardadas (la excepción del panel tiene prioridad)",
 			desired: "Asignación deseada (independiente de la selección del panel y del perfil activo)",
 			assignmentSaved: "Asignación guardada. No se ha transferido ni activado ningún perfil.",
@@ -1378,13 +1482,25 @@ var n = Object.freeze({
 			stateDelivered: "Revisión transferida; activación sin cambios",
 			stateRefused: "Transferencia rechazada",
 			assignmentChanged: "Las asignaciones cambiaron durante la transferencia. Las transferencias completadas se conservan abajo. Las asignaciones actuales se han actualizado; revísalas antes de reintentar explícitamente.",
-			reload: "Recargar biblioteca y asignaciones",
-			profileType: "Tipo de panel incluido",
-			chooseType: "Elige un tipo de panel",
-			assignType: "Usar revisión como predeterminada del tipo",
-			clearType: "Borrar valor predeterminado del tipo",
-			assignPanel: "Usar revisión como excepción del panel",
-			clearPanel: "Borrar excepción del panel"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	fr: {
@@ -1558,6 +1674,14 @@ var n = Object.freeze({
 			tabLogs: "Journaux",
 			logsCard: "Journaux des panneaux",
 			logsCardHelp: "Une destination et un niveau pour tous les panneaux, y compris ceux ajoutés ultérieurement. Les panneaux n’envoient rien lorsque la destination est réglée sur Désactivé.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Destination",
 			destinationOff: "Désactivé",
 			destinationHomeAssistant: "Journal de Home Assistant",
@@ -1577,7 +1701,6 @@ var n = Object.freeze({
 			levelWarning: "Avertissement",
 			levelError: "Erreur",
 			levelFatal: "Fatal",
-			save: "Enregistrer",
 			saving: "Enregistrement…",
 			saved: "Enregistré. Les panneaux qui envoient des journaux se reconnectent pour appliquer le nouveau paramètre.",
 			errorHost: "Saisissez un hôte ou une URL HTTP.",
@@ -1606,6 +1729,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -1658,6 +1783,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Enregistrez des révisions complètes, définissez une révision par défaut pour un type de panneau ou une exception pour un panneau, puis transférez-la explicitement. Les affectations et les transferts conservent le profil actif. L’activation est une étape distincte qui redémarre l’application. Les profils locaux du panneau restent disponibles.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -1692,6 +1818,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Recharger la bibliothèque et les affectations",
+			profileType: "Type de panneau fourni",
+			chooseType: "Choisir un type de panneau",
+			assignType: "Utiliser la révision par défaut pour ce type",
+			clearType: "Effacer la valeur par défaut du type",
+			assignPanel: "Utiliser la révision comme exception pour ce panneau",
+			clearPanel: "Effacer l’exception du panneau",
 			storedAssignments: "Affectations enregistrées (l’exception du panneau est prioritaire)",
 			desired: "Affectation souhaitée (distincte du choix du panneau et du profil actif)",
 			assignmentSaved: "Affectation enregistrée. Aucun profil n’a été transféré ni activé.",
@@ -1722,13 +1855,25 @@ var n = Object.freeze({
 			stateDelivered: "Révision transférée ; activation inchangée",
 			stateRefused: "Transfert refusé",
 			assignmentChanged: "Les affectations ont changé pendant le transfert. Les transferts terminés sont conservés ci-dessous. Les affectations actuelles ont été actualisées ; vérifiez-les avant de réessayer explicitement.",
-			reload: "Recharger la bibliothèque et les affectations",
-			profileType: "Type de panneau fourni",
-			chooseType: "Choisir un type de panneau",
-			assignType: "Utiliser la révision par défaut pour ce type",
-			clearType: "Effacer la valeur par défaut du type",
-			assignPanel: "Utiliser la révision comme exception pour ce panneau",
-			clearPanel: "Effacer l’exception du panneau"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	it: {
@@ -1902,6 +2047,14 @@ var n = Object.freeze({
 			tabLogs: "Registri",
 			logsCard: "Registri dei pannelli",
 			logsCardHelp: "Una destinazione e un livello per tutti i pannelli, inclusi quelli aggiunti in seguito. I pannelli non inviano nulla quando la destinazione è impostata su Disattivato.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Destinazione",
 			destinationOff: "Disattivato",
 			destinationHomeAssistant: "Registro di Home Assistant",
@@ -1921,7 +2074,6 @@ var n = Object.freeze({
 			levelWarning: "Avviso",
 			levelError: "Errore",
 			levelFatal: "Fatale",
-			save: "Salva",
 			saving: "Salvataggio…",
 			saved: "Salvato. I pannelli che inviano registri si riconnettono per applicare la nuova impostazione.",
 			errorHost: "Inserisci un host o un URL HTTP.",
@@ -1950,6 +2102,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -2002,6 +2156,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Salva revisioni complete, imposta una predefinita per un tipo di pannello o un’eccezione per un pannello, quindi trasferiscila esplicitamente. Le assegnazioni e i trasferimenti mantengono il profilo attivo. L’attivazione è un passaggio separato e riavvia l’app. I profili locali del pannello restano disponibili.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -2036,6 +2191,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Ricarica libreria e assegnazioni",
+			profileType: "Tipo di pannello fornito",
+			chooseType: "Scegli un tipo di pannello",
+			assignType: "Usa revisione come predefinita per il tipo",
+			clearType: "Rimuovi predefinita del tipo",
+			assignPanel: "Usa revisione come eccezione per il pannello",
+			clearPanel: "Rimuovi eccezione del pannello",
 			storedAssignments: "Assegnazioni salvate (l’eccezione del pannello ha precedenza)",
 			desired: "Assegnazione desiderata (separata dalla selezione del pannello e dal profilo attivo)",
 			assignmentSaved: "Assegnazione salvata. Nessun profilo è stato trasferito o attivato.",
@@ -2066,13 +2228,25 @@ var n = Object.freeze({
 			stateDelivered: "Revisione trasferita; attivazione invariata",
 			stateRefused: "Trasferimento rifiutato",
 			assignmentChanged: "Le assegnazioni sono cambiate durante il trasferimento. I trasferimenti completati sono conservati sotto. Le assegnazioni attuali sono state aggiornate; controllale prima di riprovare esplicitamente.",
-			reload: "Ricarica libreria e assegnazioni",
-			profileType: "Tipo di pannello fornito",
-			chooseType: "Scegli un tipo di pannello",
-			assignType: "Usa revisione come predefinita per il tipo",
-			clearType: "Rimuovi predefinita del tipo",
-			assignPanel: "Usa revisione come eccezione per il pannello",
-			clearPanel: "Rimuovi eccezione del pannello"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	nl: {
@@ -2246,6 +2420,14 @@ var n = Object.freeze({
 			tabLogs: "Logboeken",
 			logsCard: "Paneellogboeken",
 			logsCardHelp: "Eén bestemming en niveau voor elk paneel, ook voor panelen die later worden toegevoegd. Panelen verzenden niets zolang de bestemming op Uit staat.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Bestemming",
 			destinationOff: "Uit",
 			destinationHomeAssistant: "Home Assistant-logboek",
@@ -2265,7 +2447,6 @@ var n = Object.freeze({
 			levelWarning: "Waarschuwing",
 			levelError: "Fout",
 			levelFatal: "Fataal",
-			save: "Opslaan",
 			saving: "Opslaan…",
 			saved: "Opgeslagen. Panelen die logboeken verzenden, maken opnieuw verbinding om de nieuwe instelling toe te passen.",
 			errorHost: "Voer een host of HTTP-URL in.",
@@ -2294,6 +2475,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -2346,6 +2529,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Sla volledige revisies op, stel een standaard in voor een paneeltype of een uitzondering voor één paneel en draag de revisie daarna expliciet over. Toewijzingen en overdrachten behouden het actieve profiel. Activeren is een aparte stap en herstart de app. Lokale paneelprofielen blijven beschikbaar.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -2380,6 +2564,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Bibliotheek en toewijzingen opnieuw laden",
+			profileType: "Meegeleverd paneeltype",
+			chooseType: "Kies een paneeltype",
+			assignType: "Revisie gebruiken als standaard voor type",
+			clearType: "Standaard voor type wissen",
+			assignPanel: "Revisie gebruiken als uitzondering voor paneel",
+			clearPanel: "Paneeluitzondering wissen",
 			storedAssignments: "Opgeslagen toewijzingen (paneeluitzondering heeft voorrang)",
 			desired: "Gewenste toewijzing (los van paneelselectie en actief profiel)",
 			assignmentSaved: "Toewijzing opgeslagen. Er is geen profiel overgedragen of geactiveerd.",
@@ -2410,13 +2601,25 @@ var n = Object.freeze({
 			stateDelivered: "Revisie overgedragen; activering ongewijzigd",
 			stateRefused: "Overdracht geweigerd",
 			assignmentChanged: "Toewijzingen zijn tijdens de overdracht gewijzigd. Voltooide overdrachten blijven hieronder behouden. De huidige toewijzingen zijn vernieuwd; bekijk ze voordat je expliciet opnieuw probeert.",
-			reload: "Bibliotheek en toewijzingen opnieuw laden",
-			profileType: "Meegeleverd paneeltype",
-			chooseType: "Kies een paneeltype",
-			assignType: "Revisie gebruiken als standaard voor type",
-			clearType: "Standaard voor type wissen",
-			assignPanel: "Revisie gebruiken als uitzondering voor paneel",
-			clearPanel: "Paneeluitzondering wissen"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	pl: {
@@ -2590,6 +2793,14 @@ var n = Object.freeze({
 			tabLogs: "Dzienniki",
 			logsCard: "Dzienniki paneli",
 			logsCardHelp: "Jedno miejsce docelowe i poziom dla wszystkich paneli, także dodanych później. Panele niczego nie wysyłają, gdy miejsce docelowe ma wartość Wyłączone.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Miejsce docelowe",
 			destinationOff: "Wyłączone",
 			destinationHomeAssistant: "Dziennik Home Assistant",
@@ -2609,7 +2820,6 @@ var n = Object.freeze({
 			levelWarning: "Ostrzeżenie",
 			levelError: "Błąd",
 			levelFatal: "Krytyczny",
-			save: "Zapisz",
 			saving: "Zapisywanie…",
 			saved: "Zapisano. Panele wysyłające dzienniki połączą się ponownie, aby zastosować nowe ustawienie.",
 			errorHost: "Podaj host lub adres URL HTTP.",
@@ -2638,6 +2848,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -2690,6 +2902,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Zapisuj całe rewizje, ustaw domyślną dla typu panelu lub wyjątek dla jednego panelu, a następnie jawnie ją prześlij. Przypisania i przesyłanie zachowują aktywny profil. Aktywacja to osobny krok, który uruchamia aplikację ponownie. Lokalne profile panelu pozostają dostępne.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -2724,6 +2937,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Odśwież bibliotekę i przypisania",
+			profileType: "Dostarczony typ panelu",
+			chooseType: "Wybierz typ panelu",
+			assignType: "Użyj rewizji jako domyślnej dla typu",
+			clearType: "Usuń domyślną rewizję typu",
+			assignPanel: "Użyj rewizji jako wyjątku dla panelu",
+			clearPanel: "Usuń wyjątek panelu",
 			storedAssignments: "Zapisane przypisania (wyjątek panelu ma pierwszeństwo)",
 			desired: "Żądane przypisanie (niezależne od wyboru panelu i aktywnego profilu)",
 			assignmentSaved: "Zapisano przypisanie. Nie przesłano ani nie aktywowano żadnego profilu.",
@@ -2754,13 +2974,25 @@ var n = Object.freeze({
 			stateDelivered: "Rewizja przesłana; aktywacja bez zmian",
 			stateRefused: "Przesyłanie odrzucone",
 			assignmentChanged: "Przypisania zmieniły się podczas przesyłania. Ukończone przesyłania są zachowane poniżej. Bieżące przypisania zostały odświeżone; sprawdź je przed jawnym ponowieniem próby.",
-			reload: "Odśwież bibliotekę i przypisania",
-			profileType: "Dostarczony typ panelu",
-			chooseType: "Wybierz typ panelu",
-			assignType: "Użyj rewizji jako domyślnej dla typu",
-			clearType: "Usuń domyślną rewizję typu",
-			assignPanel: "Użyj rewizji jako wyjątku dla panelu",
-			clearPanel: "Usuń wyjątek panelu"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	"pt-BR": {
@@ -2934,6 +3166,14 @@ var n = Object.freeze({
 			tabLogs: "Logs",
 			logsCard: "Logs dos painéis",
 			logsCardHelp: "Um destino e um nível para todos os painéis, incluindo os adicionados depois. Os painéis não enviam nada enquanto o destino estiver Desativado.",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Destino",
 			destinationOff: "Desativado",
 			destinationHomeAssistant: "Log do Home Assistant",
@@ -2953,7 +3193,6 @@ var n = Object.freeze({
 			levelWarning: "Aviso",
 			levelError: "Erro",
 			levelFatal: "Fatal",
-			save: "Salvar",
 			saving: "Salvando…",
 			saved: "Salvo. Os painéis que enviam logs se reconectam para aplicar a nova configuração.",
 			errorHost: "Informe um host ou uma URL HTTP.",
@@ -2982,6 +3221,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -3034,6 +3275,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Salve revisões completas, defina uma padrão para um tipo de painel ou uma exceção para um painel e depois transfira-a explicitamente. As atribuições e transferências mantêm o perfil ativo. A ativação é uma etapa separada e reinicia o aplicativo. Os perfis locais do painel continuam disponíveis.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -3068,6 +3310,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Recarregar biblioteca e atribuições",
+			profileType: "Tipo de painel fornecido",
+			chooseType: "Escolha um tipo de painel",
+			assignType: "Usar revisão como padrão do tipo",
+			clearType: "Limpar padrão do tipo",
+			assignPanel: "Usar revisão como exceção do painel",
+			clearPanel: "Limpar exceção do painel",
 			storedAssignments: "Atribuições salvas (a exceção do painel tem prioridade)",
 			desired: "Atribuição desejada (separada da seleção do painel e do perfil ativo)",
 			assignmentSaved: "Atribuição salva. Nenhum perfil foi transferido ou ativado.",
@@ -3098,13 +3347,25 @@ var n = Object.freeze({
 			stateDelivered: "Revisão transferida; ativação inalterada",
 			stateRefused: "Transferência recusada",
 			assignmentChanged: "As atribuições mudaram durante a transferência. As transferências concluídas são mantidas abaixo. As atribuições atuais foram atualizadas; confira-as antes de tentar novamente de forma explícita.",
-			reload: "Recarregar biblioteca e atribuições",
-			profileType: "Tipo de painel fornecido",
-			chooseType: "Escolha um tipo de painel",
-			assignType: "Usar revisão como padrão do tipo",
-			clearType: "Limpar padrão do tipo",
-			assignPanel: "Usar revisão como exceção do painel",
-			clearPanel: "Limpar exceção do painel"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	uk: {
@@ -3278,6 +3539,14 @@ var n = Object.freeze({
 			tabLogs: "Журнали",
 			logsCard: "Журнали панелей",
 			logsCardHelp: "Єдине місце призначення та рівень для всіх панелей, зокрема доданих пізніше. Панелі нічого не надсилають, поки місце призначення має значення «Вимкнено».",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "Місце призначення",
 			destinationOff: "Вимкнено",
 			destinationHomeAssistant: "Журнал Home Assistant",
@@ -3297,7 +3566,6 @@ var n = Object.freeze({
 			levelWarning: "Попередження",
 			levelError: "Помилка",
 			levelFatal: "Критичний",
-			save: "Зберегти",
 			saving: "Збереження…",
 			saved: "Збережено. Панелі, що надсилають журнали, повторно підключаються, щоб застосувати нове налаштування.",
 			errorHost: "Введіть хост або HTTP URL.",
@@ -3326,6 +3594,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -3378,6 +3648,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "Зберігайте повні редакції, задавайте типову редакцію для типу панелі або виняток для окремої панелі, а потім явно передавайте її. Призначення й передавання зберігають поточний активний профіль. Активація — окремий крок, що перезапускає застосунок. Локальні профілі панелі залишаються доступними.",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -3412,6 +3683,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "Перезавантажити бібліотеку та призначення",
+			profileType: "Наданий тип панелі",
+			chooseType: "Виберіть тип панелі",
+			assignType: "Використати редакцію як типову для типу",
+			clearType: "Очистити типову редакцію для типу",
+			assignPanel: "Використати редакцію як виняток для панелі",
+			clearPanel: "Очистити виняток панелі",
 			storedAssignments: "Збережені призначення (виняток панелі має пріоритет)",
 			desired: "Бажане призначення (окремо від вибору панелі та активного профілю)",
 			assignmentSaved: "Призначення збережено. Жоден профіль не передано й не активовано.",
@@ -3442,13 +3720,25 @@ var n = Object.freeze({
 			stateDelivered: "Редакцію передано; активація без змін",
 			stateRefused: "Передавання відхилено",
 			assignmentChanged: "Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.",
-			reload: "Перезавантажити бібліотеку та призначення",
-			profileType: "Наданий тип панелі",
-			chooseType: "Виберіть тип панелі",
-			assignType: "Використати редакцію як типову для типу",
-			clearType: "Очистити типову редакцію для типу",
-			assignPanel: "Використати редакцію як виняток для панелі",
-			clearPanel: "Очистити виняток панелі"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	},
 	"zh-Hans": {
@@ -3622,6 +3912,14 @@ var n = Object.freeze({
 			tabLogs: "日志",
 			logsCard: "面板日志",
 			logsCardHelp: "所有面板共用一个目标和日志级别，包括以后添加的面板。目标设为“关闭”时，面板不会发送任何内容。",
+			logsHelp: "About panel logs",
+			close: "Close",
+			descDestination: "Where every panel sends its logs.",
+			descHost: "Syslog server name or address, or the full HTTP URL.",
+			descPort: "Syslog port on that server.",
+			descAlso: "Keep a copy in Home Assistant as well.",
+			descAppLevel: "Least severe app message that is sent.",
+			descSystemLevel: "Least severe Android message that is sent.",
 			destination: "目标",
 			destinationOff: "关闭",
 			destinationHomeAssistant: "Home Assistant 日志",
@@ -3641,7 +3939,6 @@ var n = Object.freeze({
 			levelWarning: "警告",
 			levelError: "错误",
 			levelFatal: "致命",
-			save: "保存",
 			saving: "正在保存…",
 			saved: "已保存。发送日志的面板会重新连接，以应用新设置。",
 			errorHost: "请输入主机或 HTTP URL。",
@@ -3670,6 +3967,8 @@ var n = Object.freeze({
 		entityFilter: {
 			prototype: "Prototype",
 			notice: "v1.1 development preview. Saved pins, exclusions and acknowledged findings stay in this preview. Panel entity filters are unchanged.",
+			about: "About this preview",
+			details: "Dashboard details",
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			analyze: "Analyze again",
@@ -3722,6 +4021,7 @@ var n = Object.freeze({
 		profiles: {
 			title: "Hardware profiles",
 			note: "保存完整修订版，为面板类型设置默认修订版或为单个面板设置覆盖项，然后明确执行传送。分配和传送均保留当前启用的配置。启用是单独的步骤，会重启应用。面板本地配置仍然可用。",
+			about: "About hardware profiles",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -3756,6 +4056,13 @@ var n = Object.freeze({
 			activationState: "Activation state",
 			active: "Active profile",
 			reportedProfile: "Reported profile",
+			reload: "重新加载库和分配",
+			profileType: "内置面板类型",
+			chooseType: "选择面板类型",
+			assignType: "将修订版用作类型默认值",
+			clearType: "清除类型默认值",
+			assignPanel: "将修订版用作面板覆盖项",
+			clearPanel: "清除面板覆盖项",
 			storedAssignments: "已保存的分配（面板覆盖项优先）",
 			desired: "目标分配（独立于面板选择和当前启用的配置）",
 			assignmentSaved: "分配已保存。未传送或启用任何配置。",
@@ -3786,13 +4093,25 @@ var n = Object.freeze({
 			stateDelivered: "修订版已传送；启用状态未变",
 			stateRefused: "传送被拒绝",
 			assignmentChanged: "传送期间分配发生了更改。已完成的传送保留于下方。当前分配已刷新；请先查看，再明确重试。",
-			reload: "重新加载库和分配",
-			profileType: "内置面板类型",
-			chooseType: "选择面板类型",
-			assignType: "将修订版用作类型默认值",
-			clearType: "清除类型默认值",
-			assignPanel: "将修订版用作面板覆盖项",
-			clearPanel: "清除面板覆盖项"
+			validate: "Validate",
+			validating: "Validating YAML…",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			valid: "Valid profile.",
+			incompatible: "Profile is not compatible; fix the reported issues.",
+			invalidProfile: "Invalid profile",
+			noIssues: "No validation issues.",
+			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
+			yamlChanged: "YAML changed. Validate before saving or activating.",
+			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
+			lineColumn: "line {line}:{column}",
+			deliverSection: "Deliver to a panel",
+			assignSection: "Assignments",
+			recoverySection: "Migration and recovery",
+			validationTitle: "Validation",
+			comparedActive: "Compared with active",
+			comparePending: "Validate the current YAML to compare it with the active profile.",
+			compareNoChanges: "No semantic changes from the active profile.",
+			compareUnset: "(unset)"
 		}
 	}
 }), r = n.en, i = Object.keys(n);
@@ -3816,15 +4135,15 @@ function s(e, t) {
 }
 Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "6ac4f5b30ddcd933e97d7ca9bd6f68d17cb8f9a6",
+	commit: "e7a5a23b2bdc94769bde7b936b9e85dd0d71a834",
 	sha256: {
-		TOKENS_CSS: "97043356f6d144b4329a5ece0bcc9250e0d0d19c6a89d659a6e566ad46ad083e",
-		COMPONENTS_CSS: "332042687930db5fb2fd67b84aa0988e99e35acec720f095d21380935575e35b",
+		TOKENS_CSS: "d5414aa1d2f10251f1b8ecb93928cf7753918e693e9168a7fc45ae27f4c00395",
+		COMPONENTS_CSS: "e72e585e2d9eec703b1c6aa5e69387e6e6aabec1b3732a71f117a3beb1afbf0b",
 		ICON_SVG: "7c67447903573a39586503128cf5cab60989f86ba3fdaa45070a1211990278d7",
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var c = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;--info-link:#bcd9f5;\n  --api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;--autobright-band:rgba(74,158,255,.15);\n  --autobright-grid:#343a44;--autobright-label:#888;--backup-plain-warn:#c88;--cap-degraded:#d9a528;\n  --cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;--chart-bg:#0d0d0d;--chart-blocked:#f5a623;\n  --chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;--chart-grid:#383838;\n  --chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;--chart-proposed:#b77cff;\n  --chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;--edge-info:#3d7fd0;--fact-warn:#f5c451;\n  --fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;--fg-warn:#d9a528;--highlight:#4a9eff;\n  --install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);--log-error:#f07868;--log-info:#cfcfcf;\n  --log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;--pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;\n  --pkg-dialog-border:#333;--pkg-dialog-fg:#eee;--pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;\n  --primary:#2557a7;--profile-danger-border:#8b342f;--profile-danger-fg:#ffb3a6;\n  --profile-editor-active-line:rgba(127,153,204,.09);--profile-editor-selection:rgba(77,121,195,.35);\n  --profile-issue-error:#d05248;--profile-issue-info:#4284bb;--profile-issue-warning:#c6952d;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;\n  --pswitch-border:#2a3550;--pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);\n  --screenshot-error:#e07868;--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;\n  --sleep-allow:#9aafc2;--sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;\n  --sleep-detected:#c89a18;--sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;\n  --sleep-off-fg:#f4f6f8;--sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;\n  --status-warn:#c58a16;--uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;\n  --uninstall-select-fg:#eee;--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--crit-link:#7c1f16;--info-bg:#e9f1fb;\n  --info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--crit-link:#7c1f16;--info-bg:#e9f1fb;\n  --info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", l = "/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em}\n.note{color:var(--ok-dim);margin-top:8px;font-size:.82rem}\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--primary)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n.frow{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small,.frow>small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow>small{flex:1 1 100%;order:1;margin-top:-8px}\n.frow p.flabel,.frow .flabel p{margin:0}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 10em}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto;flex-wrap:wrap}\n/* A button in any row keeps its text on one line; the control beside it yields the width instead. */\n.frow .fctl>.pbtn{white-space:nowrap;flex-shrink:0}\n.frow.dependency-disabled{opacity:.48}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow input[type=search],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--border);border:1px solid var(--border-strong);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n@media(max-width:600px){\n  .frow{flex-direction:column;align-items:stretch;gap:8px}\n  .frow .fctl{width:100%;max-width:none;justify-content:flex-end}\n  .frow.frow-compact{flex-direction:row;align-items:flex-start}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n  .frow.frow-compact .fctl{width:auto}\n  .frow.frow-action .flabel{flex:0 0 auto}\n  .frow .fctl input[type=text],.frow .fctl input[type=password],.frow .fctl input[type=number],.frow .fctl input[type=search],.frow .fctl select{\n    flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box\n  }\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-source{font-size:.8rem}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0;box-sizing:border-box;font-size:.95rem;padding:8px 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n/* Status text: muted, and the error colour when the controller marks it. */\n.muted[data-kind=error]{color:var(--status-bad)}\n/* The checkbox behind a .toggle switch is kept for state and focus but not drawn. */\n:where(input):has(+.toggle){position:absolute;opacity:0;width:1px;height:1px;margin:0}\n/* A multi-line text field in a row: full row width under its label, field colours, monospace. */\n.frow textarea{box-sizing:border-box;flex:1 1 100%;width:100%;min-height:18em;resize:vertical;padding:6px 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}\n/* A preview block written into a pre keeps its line breaks and wraps; an empty one takes no space. */\npre.wiz-preview{white-space:pre-wrap}\npre.wiz-preview:empty{display:none}\n/* A log line built from parts reads as one text run. */\n.lg-line>span+span::before{content:\" \"}\n/* A row whose menu sits directly in the row (no .fctl) lets a long unbroken label, such as an entity id, wrap. */\n.frow:has(>select) .flabel{min-width:0;overflow-wrap:anywhere}\n/* Phone width (Panel Assistant sidebar on a phone): a card title keeps one line in every locale, so the uppercase\n   tracking goes and the type steps down; its lowercase status suffix drops onto its own line beneath.\n   Long translated action labels keep one line: tighter side padding, never wider than the card. */\n@media (max-width:479px){.card h2{font-size:.8rem;letter-spacing:0}.card h2 small{display:block}\n  .pbtn{font-size:.75rem;padding-left:8px;padding-right:8px;max-width:100%;box-sizing:border-box}}\n", u = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", d = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n", f = `data:image/svg+xml,${encodeURIComponent(u)}`;
+var c = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --profile-danger-fg:#ffb3a6;--crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;\n  --info-link:#bcd9f5;--api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;\n  --autobright-band:rgba(74,158,255,.15);--autobright-grid:#343a44;--autobright-label:#888;\n  --backup-plain-warn:#c88;--cap-degraded:#d9a528;--cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;\n  --chart-bg:#0d0d0d;--chart-blocked:#f5a623;--chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;\n  --chart-grid:#383838;--chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;\n  --chart-proposed:#b77cff;--chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;\n  --edge-info:#3d7fd0;--fact-warn:#f5c451;--fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;\n  --fg-warn:#d9a528;--highlight:#4a9eff;--install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);\n  --log-error:#f07868;--log-info:#cfcfcf;--log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;\n  --pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;--pkg-dialog-border:#333;--pkg-dialog-fg:#eee;\n  --pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;--primary:#2557a7;--profile-danger-border:#8b342f;\n  --profile-editor-active-line:rgba(127,153,204,.09);--profile-editor-selection:rgba(77,121,195,.35);\n  --profile-issue-error:#d05248;--profile-issue-info:#4284bb;--profile-issue-warning:#c6952d;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;\n  --pswitch-border:#2a3550;--pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);\n  --screenshot-error:#e07868;--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;\n  --sleep-allow:#9aafc2;--sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;\n  --sleep-detected:#c89a18;--sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;\n  --sleep-off-fg:#f4f6f8;--sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;\n  --status-warn:#c58a16;--uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;\n  --uninstall-select-fg:#eee;--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", l = "/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.cards{columns:400px;column-gap:18px;container:panelcards/inline-size}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em}\n@container panelcards (width < 818px){.card{content-visibility:auto;contain-intrinsic-size:auto 300px;--single-column:1}}\n.note{color:var(--ok-dim);margin-top:8px;font-size:.82rem}\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--primary)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n/* A label's last word, the advanced diamond and the help button never wrap apart. */\n.flabel-tail{white-space:nowrap}\n.adv-mark{display:inline-block;margin-left:.3rem;font-size:.55em;line-height:1;color:var(--dim);vertical-align:middle}\n.info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:.4rem;padding:0;vertical-align:middle;position:relative;top:-.1em;border-radius:50%;border:1px solid var(--border-strong);background:transparent;color:var(--accent2);font:italic 700 .72rem/1 Georgia,serif;cursor:pointer}\n.info-btn::before{content:\"i\"}\n.info-btn:hover,.info-btn[aria-expanded=true]{background:var(--info-bg);border-color:var(--info-bd)}\n/* One help popover per page, in the top layer where supported, fixed otherwise. It scrolls within\n   itself and never hands a scroll on to the page. */\n.cfg-help{display:none;position:fixed;inset:auto;margin:0;z-index:40;box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 18px 55px var(--shadow);padding:12px 14px}\n.cfg-help.open{display:block}\n.cfg-help::backdrop{background:transparent}\n.cfg-help-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}\n.cfg-help-head b{flex:1;min-width:0;font-size:.9rem;color:var(--accent)}\n.cfg-help-close{flex:0 0 auto;width:26px;height:26px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border);border-radius:6px;color:var(--dim);cursor:pointer;font-size:1rem}\n.cfg-help-body{font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}\n.cfg-help-body p{margin:0 0 8px}.cfg-help-body p:last-child{margin-bottom:0}\n.cfg-help-body ul{margin:0 0 8px;padding-left:18px}.cfg-help-body li{margin:2px 0}\n.cfg-help-body a,.cfg-help-foot a{color:var(--accent2)}\n.cfg-help-body code{font-size:.92em}\n.cfg-help-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--divider);font-size:.76rem}\n@media (max-width:600px){.cfg-help{left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-height:55vh}}\n.frow{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small,.frow>small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow>small{flex:1 1 100%;order:1;margin-top:-8px}\n.frow p.flabel,.frow .flabel p{margin:0}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 10em}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto;flex-wrap:wrap}\n/* A button in any row keeps its text on one line; the control beside it yields the width instead. */\n.frow .fctl>.pbtn{white-space:nowrap;flex-shrink:0}\n.frow.dependency-disabled{opacity:.48}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow input[type=search],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--border);border:1px solid var(--border-strong);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n@media(max-width:600px){\n  .frow{flex-direction:column;align-items:stretch;gap:8px}\n  .frow .fctl{width:100%;max-width:none;justify-content:flex-end}\n  .frow.frow-compact{flex-direction:row;align-items:flex-start}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n  .frow.frow-compact .fctl{width:auto}\n  .frow.frow-action .flabel{flex:0 0 auto}\n  .frow .fctl input[type=text],.frow .fctl input[type=password],.frow .fctl input[type=number],.frow .fctl input[type=search],.frow .fctl select{\n    flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box\n  }\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-source{font-size:.8rem}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0;box-sizing:border-box;font-size:.95rem;padding:8px 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n/* Status text: muted, and the error colour when the controller marks it. */\n.muted[data-kind=error]{color:var(--status-bad)}\n/* The checkbox behind a .toggle switch is kept for state and focus but not drawn. */\n:where(input):has(+.toggle){position:absolute;opacity:0;width:1px;height:1px;margin:0}\n/* A multi-line text field in a row: full row width under its label, field colours, monospace. */\n.frow textarea{box-sizing:border-box;flex:1 1 100%;width:100%;min-height:18em;resize:vertical;padding:6px 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}\n/* A preview block written into a pre keeps its line breaks and wraps; an empty one takes no space. */\npre.wiz-preview{white-space:pre-wrap}\npre.wiz-preview:empty{display:none}\n/* A log line built from parts reads as one text run. */\n.lg-line>span+span::before{content:\" \"}\n/* A row whose menu sits directly in the row (no .fctl) lets a long unbroken label, such as an entity id, wrap. */\n.frow:has(>select) .flabel{min-width:0;overflow-wrap:anywhere}\n/* Phone width (Panel Assistant sidebar on a phone): a card title keeps one line in every locale, so the uppercase\n   tracking goes and the type steps down; its lowercase status suffix drops onto its own line beneath.\n   Long translated action labels keep one line: tighter side padding, never wider than the card. */\n@media (max-width:479px){.card h2{font-size:.8rem;letter-spacing:0}.card h2 small{display:block}\n  .pbtn{font-size:.75rem;padding-left:8px;padding-right:8px;max-width:100%;box-sizing:border-box}}\n/* Collapsible card: <details class=\"card\"><summary>Title</summary>…</details>. The summary is the card's\n   title bar, drawn as .card h2 is, with a disclosure triangle before the title. Closed, the card is its\n   title bar alone; the bar keeps its height and border width in both states, so opening never moves it. */\ndetails.card>summary{display:block;list-style:none;position:relative;margin:-14px -16px 12px;padding:9px 16px 9px 32px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;-webkit-user-select:none;user-select:none}\ndetails.card>summary::-webkit-details-marker{display:none}\ndetails.card>summary::before{content:\"\";position:absolute;left:14px;top:50%;margin-top:-5px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\ndetails.card[open]>summary::before{transform:rotate(90deg)}\ndetails.card:not([open])>summary{margin-bottom:-14px;border-bottom-color:transparent;border-radius:12px}\ndetails.card>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\ndetails.card>summary small{text-transform:none;letter-spacing:0;color:var(--ok-dim);font-weight:400}\ndetails.card>summary .pill{float:right;color:var(--text)}\ndetails.card>summary+.frow{border-top:0}\n/* An off-screen closed card is only its title bar, so its single-column placeholder is that size. */\ndetails.card:not([open]){contain-intrinsic-size:auto 40px}\n@media (max-width:479px){details.card>summary{font-size:.8rem;letter-spacing:0}details.card>summary small{display:block}}\n/* Light in-card disclosure for secondary text, the guided setup's look: <details class=\"disclosure\"><summary>…</summary><p>…</p></details>. */\ndetails.disclosure{margin:10px 0 0}\ndetails.disclosure>summary{cursor:pointer;color:var(--accent)}\ndetails.disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}\ndetails.disclosure p{color:var(--dim);font-size:.9rem;line-height:1.55}\n/* Profile editor surface: a toolbar of pickers and action groups, the editor pane (CodeMirror host or its\n   textarea fallback), a status line, issue rows by severity and an empty state. The CodeMirror theme itself\n   lives in the editor bundle and reads the --profile-editor-* tokens. */\n.profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n.profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n.profile-pickers>label{flex:none;white-space:nowrap}\n.profile-toolbar select{min-width:0;max-width:100%;flex:1 1 auto;contain:paint}\n.profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n.profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n.profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n.profile-actions [hidden]{display:none}\n.profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n.profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n.profile-status.ok,.profile-status[data-kind=ok]{color:var(--profile-ok-fg)}\n.profile-editor-pane{display:flex;flex-direction:column;min-width:0;margin:0 0 14px;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider)}\n.profile-editor-head h2{margin:0}\n.profile-editor-meta{font-size:.78rem;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n.profile-editor{background:var(--input-bg2)}\n.profile-editor .cm-editor{height:100%;font-size:13px}\n.profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n.profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n.profile-editor .cm-content{caret-color:var(--text)}\n.profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:var(--profile-editor-active-line)}\n.profile-editor .cm-selectionBackground{background:var(--profile-editor-selection)!important}\n.profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n.profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n.profile-issues{display:flex;flex-direction:column;gap:7px}\n.profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n.profile-issue.error{border-left-color:var(--profile-issue-error)}\n.profile-issue.warning{border-left-color:var(--profile-issue-warning)}\n.profile-issue.info{border-left-color:var(--profile-issue-info)}\n.profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n.profile-empty{font-size:.84rem;color:var(--dim)}\n/* Review under the editor: validation issues and the changes against the panel's active profile, side by side\n   on a wide page and stacked on a narrow one. A comparison row is the path, then before → after. */\n.profile-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}\n.profile-review>section{min-width:0}\n.profile-review h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent2);margin:0 0 7px}\n.profile-diff{display:flex;flex-direction:column;gap:7px}\n.profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n.profile-diff-row:last-child{border-bottom:0}\n.profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n.profile-diff-value{min-width:0;overflow-wrap:anywhere}\n@media (max-width:857px){.profile-review{grid-template-columns:1fr}.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}.profile-editor-meta{display:none}}\n@media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}.profile-editor-head{padding:8px 10px}}\n", u = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", d = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n", f = `data:image/svg+xml,${encodeURIComponent(u)}`;
 function p(e, t = "en") {
 	let n = e?.version, r = e?.build;
 	return typeof n != "string" || !/^[0-9A-Za-z.+-]{1,32}$/.test(n) || !Number.isSafeInteger(r) || r < 0 ? "" : s(o("sidebar", t).versionLabel, {
@@ -3857,9 +4176,50 @@ var v = `${c}${l}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}
-`, y = "<div id=\"all-profiles\" hidden><section class=\"card\">\n<h2 id=\"pr-title\"></h2><p id=\"pr-note\" class=\"note\"></p>\n<p id=\"pr-storage\" class=\"note\" role=\"status\"></p><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button>\n<div class=\"frow\"><div class=\"flabel\"><label id=\"pr-library-label\" for=\"pr-library\"></label><p id=\"pr-source\" class=\"note\"></p></div><div class=\"fctl\"><select id=\"pr-library\"></select></div></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-yaml-label\" class=\"flabel\" for=\"pr-yaml\"></label><textarea id=\"pr-yaml\" spellcheck=\"false\" autocomplete=\"off\"></textarea></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n<div class=\"frow\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-assignments\" class=\"wiz-preview\"></pre><pre id=\"pr-desired\" class=\"wiz-preview\" aria-live=\"polite\"></pre>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n<div class=\"frow frow-action\"><p id=\"pr-status\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p><div class=\"fctl\"><button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n<div class=\"frow\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n<p id=\"pr-recovery-note\" class=\"note\"></p>\n</section></div>", b = {
+`, y = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
+	repository: "panel-assistant/android",
+	commit: "e7a5a23b2bdc94769bde7b936b9e85dd0d71a834",
+	sha256: {
+		"codemirror.js": "7b91f61c2ad86c49387c9222055595f0f9229f71bb435f99acb78e310beebcd1",
+		"LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
+		"NOTICE.txt": "782ea9c58bb3e884bd3886b9141d4c681df01eeed0f9e9c0ac4081a05fc4dd2b"
+	}
+}).sha256["codemirror.js"].slice(0, 16)}`, b = null;
+function x(e = y) {
+	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (b ??= new Promise((t) => {
+		try {
+			let n = document.createElement("script");
+			n.src = e, n.async = !0, n.addEventListener("load", () => t(globalThis.ProfileCodeEditor?.create ? globalThis.ProfileCodeEditor : null)), n.addEventListener("error", () => t(null)), document.head.append(n);
+		} catch {
+			t(null);
+		}
+	}).then((e) => (e || (b = null), e)), b);
+}
+function S(e, t = {}) {
+	let { codeEditor: n, textarea: r, label: i, ...a } = t;
+	if (n?.create) try {
+		return n.create(e, a);
+	} catch {}
+	let o = r ?? document.createElement("textarea");
+	return r || (o.id = "pr-yaml", i && o.setAttribute("aria-label", i), e.append(o)), o.spellcheck = !1, o.readOnly = a.readOnly !== !1, o.value = String(a.value ?? ""), o.addEventListener("input", () => a.onChange?.(o.value)), {
+		getValue: () => o.value,
+		setValue: (e) => {
+			o.value = String(e ?? "");
+		},
+		setReadOnly: (e) => {
+			o.readOnly = !!e;
+		},
+		setSchema() {},
+		setTheme() {},
+		setDiagnostics() {},
+		focus: () => o.focus()
+	};
+}
+// src/profiles-library.mjs
+var C = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"pr-title\"></h2>\n  <div class=\"profile-toolbar\">\n    <div class=\"profile-pickers\">\n      <label id=\"pr-library-label\" for=\"pr-library\"></label>\n      <select id=\"pr-library\"></select>\n    </div>\n    <div class=\"profile-actions\">\n      <div class=\"profile-action-group\">\n        <button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button>\n      </div>\n      <div class=\"profile-action-group\">\n        <button id=\"pr-validate\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button>\n      </div>\n    </div>\n  </div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <details id=\"pr-about\" class=\"disclosure\"><summary id=\"pr-about-label\"></summary><p id=\"pr-note\" class=\"note\"></p></details>\n  <div class=\"profile-editor-pane\">\n    <div class=\"profile-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label></div>\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div>\n  <p id=\"pr-validate-note\" class=\"note\"></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"profile-review\">\n    <section><h3 id=\"pr-validation-title\"></h3><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div></section>\n    <section><h3 id=\"pr-compared-title\"></h3><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></section>\n  </div>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\">\n  <summary id=\"pr-deliver-title\"></summary>\n  <div class=\"frow\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <div class=\"frow\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</details>\n<details id=\"pr-assign-section\" class=\"card\">\n  <summary id=\"pr-assign-title\"></summary>\n  <div class=\"frow\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-assignments\" class=\"wiz-preview\"></pre>\n  <pre id=\"pr-desired\" class=\"wiz-preview\" aria-live=\"polite\"></pre>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\">\n  <summary id=\"pr-recovery-title\"></summary>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n  <div class=\"frow\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n  <p id=\"pr-storage\" class=\"note\" role=\"status\"></p>\n  <div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button></div></div>\n</details>\n</div>", w = {
 	title: "title",
 	note: "note",
+	"about-label": "about",
 	"library-label": "library",
 	new: "new",
 	fork: "fork",
@@ -3874,6 +4234,10 @@ var v = `${c}${l}
 	capture: "capture",
 	activate: "activate",
 	reload: "reload",
+	validate: "validate",
+	"deliver-title": "deliverSection",
+	"assign-title": "assignSection",
+	"recovery-title": "recoverySection",
 	"type-label": "profileType",
 	"assign-type": "assignType",
 	"clear-type": "clearType",
@@ -3884,8 +4248,10 @@ var v = `${c}${l}
 	migration: "migration",
 	"recovery-label": "recovery",
 	export: "export",
-	"recovery-note": "recoveryHelp"
-}, x = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, S = (e) => JSON.stringify(e), C = (e) => {
+	"recovery-note": "recoveryHelp",
+	"validation-title": "validationTitle",
+	"compared-title": "comparedActive"
+}, T = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, E = (e) => JSON.stringify(e), ee = (e) => {
 	let t = e.result ?? {}, n = t.summary, r = [
 		e.code,
 		t.message,
@@ -3894,7 +4260,31 @@ var v = `${c}${l}
 	];
 	for (let e of [...t.issues ?? [], ...n?.issues ?? []]) r.push(`${e.severity ?? ""} ${e.path ?? ""}: ${e.message ?? ""}`);
 	return t.diff_from_active && r.push(JSON.stringify(t.diff_from_active, null, 2)), r.filter(Boolean).join("\n");
-}, w = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", T = class {
+};
+function D(e, t) {
+	if (t.offset != null) {
+		let e = Number(t.offset) || 0;
+		return {
+			from: e,
+			to: Number(t.end_offset) || e
+		};
+	}
+	let n = String(t.path ?? "").split(/[.[\]]+/).filter((e) => e && !/^\d+$/.test(e));
+	if (!n.length) return null;
+	let r = String(e).split("\n"), i = 0, a = -1;
+	for (let e of n) {
+		let t = RegExp(`^\\s*(?:-\\s+)?["']?${e.replace(/[^\w-]/g, "\\$&")}["']?\\s*:`), n = r.findIndex((e, n) => n >= i && t.test(e));
+		if (n < 0) break;
+		a = n, i = n + 1;
+	}
+	if (a < 0) return null;
+	let o = r.slice(0, a).reduce((e, t) => e + t.length + 1, 0);
+	return {
+		from: o + r[a].search(/\S|$/),
+		to: o + r[a].length
+	};
+}
+var te = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", ne = class {
 	#e;
 	#t;
 	#n = !1;
@@ -3915,32 +4305,49 @@ var v = `${c}${l}
 	#_ = 0;
 	#v = !1;
 	#y = "";
-	#b = [];
-	#x = {};
-	#S = [];
-	#C = null;
+	#b;
+	#x = !1;
+	#S = !1;
+	#C = !1;
 	#w = "";
-	#T = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #E() {
+	#T = null;
+	#E = "";
+	#D = null;
+	#O = null;
+	#k = 0;
+	#A = [];
+	#j = {};
+	#M = [];
+	#N = null;
+	#P = "";
+	#F = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #I() {
 		return o("profiles", this.#t.hass()?.language);
 	}
+	get #L() {
+		let e = this.#t.hass()?.themes?.darkMode;
+		return typeof e == "boolean" ? e ? "dark" : "light" : null;
+	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#T("yaml").addEventListener("input", () => {
-			this.#u = !0, this.#p++, this.#m = this.#E.unsaved, this.render();
-		}), this.#T("library").addEventListener("change", () => {
-			let e = this.#T("library").value;
-			this.#u ? (this.#m = this.#E.keepDraft, this.render()) : this.#A(e);
-		}), this.#T("target").addEventListener("change", () => {
-			this.#c = this.#T("target").value, this.#l = null, this.#g = "", this.#C = null, this.#w = "", this.render(), this.#k(this.#c);
-		}), this.#T("type").addEventListener("change", () => this.render()), this.#T("recovery").addEventListener("change", () => this.render()), this.#T("reload").addEventListener("click", () => {
+		this.#e = e, this.#t = t, this.#b = S(this.#F("editor"), {
+			textarea: this.#F("yaml"),
+			codeEditor: null,
+			readOnly: !0,
+			onChange: (e) => this.#B(e)
+		}), this.#F("library").addEventListener("change", () => {
+			let e = this.#F("library").value;
+			this.#u ? (this.#m = this.#I.keepDraft, this.render()) : this.#X(e);
+		}), this.#F("target").addEventListener("change", () => {
+			this.#c = this.#F("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#Y(this.#c), this.#U(this.#c);
+		}), this.#F("type").addEventListener("change", () => this.render()), this.#F("recovery").addEventListener("change", () => this.render()), this.#F("reload").addEventListener("click", () => {
 			this.#d || this.load();
-		}), this.#T("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#T("yaml").value = w, this.#u = !0, this.#p++, this.render());
-		}), this.#T("fork").addEventListener("click", () => {
-			this.#d || this.#f !== null || (this.#u = !0, this.#p++, this.#m = this.#E.forkHelp, this.render());
-		}), this.#T("discard").addEventListener("click", () => {
-			this.#u = !1, this.#p++, this.#s ? this.#A(this.#s) : (this.#T("yaml").value = "", this.render());
-		});
+		}), this.#F("new").addEventListener("click", () => {
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#z(te, !0), this.#u = !0, this.#p++, this.#V(), this.render());
+		}), this.#F("fork").addEventListener("click", () => {
+			this.#d || this.#f !== null || (this.#x = !0, this.#b.setReadOnly(!1), this.#V(), this.#u = !0, this.#p++, this.#m = this.#I.forkHelp, this.render());
+		}), this.#F("discard").addEventListener("click", () => {
+			this.#u = !1, this.#p++, this.#s ? this.#X(this.#s) : (this.#z("", !1), this.render());
+		}), this.#F("validate").addEventListener("click", () => this.#W());
 		for (let e of [
 			"save",
 			"inspect",
@@ -3956,15 +4363,163 @@ var v = `${c}${l}
 			"migrate",
 			"migration",
 			"export"
-		]) this.#T(e).addEventListener("click", () => this.#M(e));
+		]) this.#F(e).addEventListener("click", () => this.#Q(e));
 	}
 	show() {
-		this.#n || (this.#n = !0, this.load()), this.render();
+		this.#n || (this.#n = !0, this.#R(), this.load()), this.render();
+	}
+	async #R() {
+		if (this.#C) return;
+		this.#C = !0;
+		let e = await x();
+		if (!e) {
+			this.#C = !1;
+			return;
+		}
+		let t = this.#F("editor"), n;
+		this.#S = !0;
+		try {
+			t.hidden = !1, n = e.create(t, {
+				value: this.#b.getValue(),
+				readOnly: !this.#x,
+				theme: this.#L ?? void 0,
+				invalidDiagnostic: this.#I.invalidProfile,
+				onChange: (e) => this.#B(e)
+			});
+		} catch {
+			t.hidden = !0;
+			return;
+		} finally {
+			this.#S = !1;
+		}
+		this.#F("yaml").hidden = !0, this.#b = n, this.#w = this.#L ?? "", this.#T && n.setSchema(this.#T), this.#G();
+	}
+	#z(e, t) {
+		this.#x = t, this.#D = null, this.#O = null, this.#S = !0;
+		try {
+			this.#b.setValue(e), this.#b.setReadOnly(!t);
+		} finally {
+			this.#S = !1;
+		}
+		this.#G();
+	}
+	#B() {
+		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#I.yamlChanged, this.#h = !1, this.#D = [{
+			severity: "info",
+			message: this.#I.yamlChangedIssue
+		}], this.#O = null, this.#G(), this.render());
+	}
+	#V() {
+		try {
+			this.#b.focus();
+		} catch {}
+	}
+	#H() {
+		return this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
+	}
+	async #U(e) {
+		if (e && e !== this.#E && this.#H()) {
+			this.#E = e;
+			try {
+				let t = await this.#q("schema", { entry_id: e });
+				if (e !== this.#c || !Array.isArray(t?.fields)) return;
+				this.#T = t.fields, this.#b.setSchema(t.fields);
+			} catch {
+				this.#E === e && (this.#E = "");
+			}
+		}
+	}
+	async #W() {
+		let e = this.#c, t = this.#b.getValue();
+		if (this.#d || !t.trim() || !e) return;
+		if (!this.#H()) {
+			this.#m = this.#I.validationNeedsPanel, this.#h = !0, this.render();
+			return;
+		}
+		let n = ++this.#k;
+		this.#d = !0, this.#m = this.#I.validating, this.#h = !1, this.render();
+		try {
+			let r = await this.#q("validate", {
+				entry_id: e,
+				yaml: t
+			});
+			if (n !== this.#k) return;
+			if (r.outcome !== "applied") {
+				this.#D = [{
+					severity: "error",
+					message: r.code || this.#I.refused
+				}], this.#O = null, this.#m = this.#I.refused, this.#h = !0;
+				return;
+			}
+			let i = r.result ?? {}, a = /* @__PURE__ */ new Set();
+			this.#D = [...i.issues ?? [], ...i.summary?.issues ?? []].filter((e) => {
+				let t = `${e.severity}|${e.path}|${e.message}`;
+				return !a.has(t) && a.add(t);
+			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#I.incompatible : this.#I.valid;
+		} catch (e) {
+			if (n !== this.#k) return;
+			this.#D = [{
+				severity: "error",
+				message: e.message || this.#I.failed
+			}], this.#O = null, this.#m = e.message || this.#I.failed, this.#h = !0;
+		} finally {
+			this.#d = !1, this.#G(), this.render();
+		}
+	}
+	#G() {
+		let e = this.#I, t = this.#F("issues");
+		t.replaceChildren();
+		let n = this.#b.getValue(), r = [];
+		if (!this.#D?.length) {
+			let n = document.createElement("p");
+			n.className = "profile-empty", n.textContent = this.#D ? e.noIssues : e.notValidated, t.append(n);
+		}
+		for (let i of this.#D ?? []) {
+			let a = String(i.severity ?? "error").toLowerCase(), o = [
+				"info",
+				"warning",
+				"error"
+			].includes(a) ? a : "error", c = document.createElement("div");
+			c.className = `profile-issue ${o}`;
+			let l = [];
+			i.path && l.push(String(i.path)), i.line && l.push(i.column ? s(e.lineColumn, {
+				line: i.line,
+				column: i.column
+			}) : `line ${i.line}`);
+			let u = document.createElement("span");
+			u.className = "profile-issue-loc", u.textContent = l.join(" · ") || o;
+			let d = document.createElement("span");
+			d.textContent = String(i.message || i.code || e.invalidProfile), c.append(u, d), t.append(c);
+			let f = i.path || i.offset != null ? D(n, i) : null;
+			f && r.push({
+				...f,
+				severity: o,
+				message: d.textContent
+			});
+		}
+		this.#b.setDiagnostics(r), this.#K();
+	}
+	#K() {
+		let e = this.#I, t = this.#F("diff");
+		if (t.replaceChildren(), !this.#O?.length) {
+			let n = document.createElement("p");
+			n.className = "profile-empty", n.textContent = this.#O ? e.compareNoChanges : e.comparePending, t.append(n);
+			return;
+		}
+		let n = (t) => t == null ? e.compareUnset : String(t);
+		for (let e of this.#O) {
+			let r = document.createElement("div");
+			r.className = "profile-diff-row";
+			let i = document.createElement("div");
+			i.className = "profile-diff-path", i.textContent = String(e.path ?? "");
+			let a = document.createElement("div");
+			a.className = "profile-diff-value", a.textContent = `${n(e.before)} → ${n(e.after)}`, r.append(i, a), t.append(r);
+		}
 	}
 	hide() {
 		this.#n = !1, this.render();
 	}
-	async #D(e, t = {}) {
+	async #q(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: "panel_assistant/profiles",
 			action: e,
@@ -3974,33 +4529,33 @@ var v = `${c}${l}
 	async load() {
 		if (this.#n) {
 			try {
-				let e = await this.#D("list");
-				this.#O(e), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#A(this.#i[0].key), await this.#k(this.#c);
+				let e = await this.#q("list");
+				this.#J(e), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#X(this.#i[0].key), await this.#Y(this.#c), await this.#U(this.#c);
 			} catch (e) {
-				this.#m = e.message || this.#E.failed, this.#h = !0;
+				this.#m = e.message || this.#I.failed, this.#h = !0;
 			}
 			this.render();
 		}
 	}
-	#O(e) {
-		this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#b = e.assignments ?? [], this.#x = e.migrations ?? {}, this.#S = e.recovery ?? [];
+	#J(e) {
+		this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [];
 	}
-	async #k(e) {
+	async #Y(e) {
 		if (e) {
-			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#C = null, this.#w = this.#E.offlineDesired, this.render();
+			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#N = null, this.#P = this.#I.offlineDesired, this.render();
 			else {
 				try {
-					let t = await this.#D("desired", { entry_id: e });
+					let t = await this.#q("desired", { entry_id: e });
 					if (e !== this.#c) return;
-					this.#C = t, this.#w = "", t.catalog && (this.#l = t.catalog);
+					this.#N = t, this.#P = "", t.catalog && (this.#l = t.catalog);
 				} catch (t) {
-					e === this.#c && (this.#C = null, this.#w = t.message || this.#E.failed);
+					e === this.#c && (this.#N = null, this.#P = t.message || this.#I.failed);
 				}
 				this.render();
 			}
 		}
 	}
-	async #A(e) {
+	async #X(e) {
 		if (!e) {
 			this.render();
 			return;
@@ -4008,23 +4563,23 @@ var v = `${c}${l}
 		let t = ++this.#_, n = this.#p;
 		this.#f = e, this.render();
 		try {
-			let r = await this.#D("get", { key: e });
+			let r = await this.#q("get", { key: e });
 			if (t !== this.#_ || n !== this.#p) return;
-			this.#s = e, this.#T("yaml").value = r.profile.yaml, this.#u = !1, this.#m = "", this.#h = !1;
+			this.#s = e, this.#z(r.profile.yaml, r.profile.source !== "stock"), this.#u = !1, this.#m = "", this.#h = !1;
 		} catch (e) {
-			t === this.#_ && (this.#m = e.message || this.#E.failed, this.#h = !0);
+			t === this.#_ && (this.#m = e.message || this.#I.failed, this.#h = !0);
 		} finally {
 			t === this.#_ && (this.#f = null), this.render();
 		}
 	}
-	async #j(e) {
-		let t = await this.#D("panel", { entry_id: e });
+	async #Z(e) {
+		let t = await this.#q("panel", { entry_id: e });
 		if (e !== this.#c) return;
 		this.#l = t.catalog;
 		let n = this.#l;
-		this.#g = `${this.#E.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#E.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#E.active : this.#E.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
+		this.#g = `${this.#I.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#I.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#I.active : this.#I.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
 	}
-	async #M(e) {
+	async #Q(e) {
 		if (this.#d || this.#f !== null) return;
 		let t = this.#s, n = this.#c, r = this.#p, i = this.#i.find((e) => e.key === t);
 		if (!([
@@ -4042,7 +4597,7 @@ var v = `${c}${l}
 			"clear-panel",
 			"migrate",
 			"reconcile"
-		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#T("type").value) && (![
+		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#F("type").value) && (![
 			"inspect",
 			"preview",
 			"deliver",
@@ -4053,11 +4608,11 @@ var v = `${c}${l}
 			"reconcile",
 			"migrate",
 			"migration"
-		].includes(e) || n) && (e !== "export" || this.#T("recovery").value) && (e !== "activate" || this.#N()) && (e !== "save" || this.#u)) {
-			this.#d = !0, this.#m = this.#E.working, this.#h = !1, this.render();
+		].includes(e) || n) && (e !== "export" || this.#F("recovery").value) && (e !== "activate" || this.#$()) && (e !== "save" || this.#u)) {
+			this.#d = !0, this.#m = this.#I.working, this.#h = !1, this.render();
 			try {
 				let i;
-				if (e === "inspect") await this.#j(n), await this.#k(n), this.#m = this.#E.refreshed;
+				if (e === "inspect") await this.#Z(n), await this.#Y(n), this.#m = this.#I.refreshed;
 				else if ([
 					"assign-type",
 					"clear-type",
@@ -4065,41 +4620,41 @@ var v = `${c}${l}
 					"clear-panel"
 				].includes(e)) {
 					let r = e.endsWith("type") ? "type" : "panel";
-					i = await this.#D("assign", {
+					i = await this.#q("assign", {
 						scope: r,
-						target: r === "type" ? this.#T("type").value : n,
+						target: r === "type" ? this.#F("type").value : n,
 						key: e.startsWith("clear") ? null : t,
 						expected_generation: this.#o
-					}), this.#O(i), await this.#k(n), this.#m = this.#E.assignmentSaved;
+					}), this.#J(i), await this.#Y(n), this.#m = this.#I.assignmentSaved;
 				} else if (e === "reconcile") {
-					i = await this.#D("reconcile", {
+					i = await this.#q("reconcile", {
 						entry_ids: [n],
 						expected_generation: this.#o
 					});
 					let e = i.results ?? [];
-					this.#g = e.map((e) => `${this.#F(e.entry_id)}: ${this.#L(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#E.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
+					this.#g = e.map((e) => `${this.#te(e.entry_id)}: ${this.#re(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#I.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
 					let t = e.some((e) => e.assignment_changed || e.reason === "assignment_changed");
-					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#E.assignmentChanged : this.#E.reconcileResult, await this.load();
-				} else if (e === "migrate" || e === "migration") i = await this.#D(e, {
+					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#I.assignmentChanged : this.#I.reconcileResult, await this.load();
+				} else if (e === "migrate" || e === "migration") i = await this.#q(e, {
 					entry_id: n,
 					...e === "migrate" ? { expected_generation: this.#o } : {}
-				}), e === "migrate" && await this.load(), this.#x = {
-					...this.#x,
+				}), e === "migrate" && await this.load(), this.#j = {
+					...this.#j,
 					[n]: i.migration
-				}, this.#m = i.migration?.complete === !0 ? this.#E.migrationComplete : i.migration ? this.#E.migrationIncomplete : this.#E.noMigration;
+				}, this.#m = i.migration?.complete === !0 ? this.#I.migrationComplete : i.migration ? this.#I.migrationIncomplete : this.#I.noMigration;
 				else if (e === "export") {
-					i = await this.#D("recovery", { ref: JSON.parse(this.#T("recovery").value) });
+					i = await this.#q("recovery", { ref: JSON.parse(this.#F("recovery").value) });
 					let e = URL.createObjectURL(new Blob([i.yaml], { type: "application/yaml;charset=utf-8" })), t = document.createElement("a");
-					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#E.exported;
+					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#I.exported;
 				} else if (e === "save" || e === "capture") {
-					let t = e === "save" ? { yaml: this.#T("yaml").value } : {
+					let t = e === "save" ? { yaml: this.#b.getValue() } : {
 						entry_id: n,
-						ref: JSON.parse(this.#T("panel-profile").value)
+						ref: JSON.parse(this.#F("panel-profile").value)
 					};
-					i = await this.#D(e, {
+					i = await this.#q(e, {
 						...t,
 						expected_generation: this.#o
-					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#T("yaml").value = i.profile.yaml, this.#u = !1), this.#m = r === this.#p ? this.#E.saved : this.#E.unsaved, await this.load();
+					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#z(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? this.#I.saved : this.#I.unsaved, await this.load();
 				} else {
 					let r = {
 						entry_id: n,
@@ -4108,23 +4663,23 @@ var v = `${c}${l}
 					e === "activate" && Object.assign(r, {
 						expected_catalog_revision: this.#l.catalog_revision,
 						confirm: !0
-					}), i = await this.#D(e, r);
+					}), i = await this.#q(e, r);
 					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#E[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#E.refused, this.#g = C(i), a && e !== "preview" && await this.#j(n);
+					this.#h = !a, this.#m = a ? this.#I[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#I.refused, this.#g = ee(i), a && e !== "preview" && await this.#Z(n);
 				}
 			} catch (e) {
-				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#E.conflict) : this.#m = e.message || this.#E.failed, this.#h = !0;
+				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#I.conflict) : this.#m = e.message || this.#I.failed, this.#h = !0;
 			} finally {
 				this.#d = !1, this.render();
 			}
 		}
 	}
-	#N() {
-		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => x(t.ref, e?.ref));
+	#$() {
+		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => T(t.ref, e?.ref));
 		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
 	}
-	#P(e, t, n) {
-		let r = this.#T(e);
+	#ee(e, t, n) {
+		let r = this.#F(e);
 		r.replaceChildren();
 		for (let [e, n] of t) {
 			let t = document.createElement("option");
@@ -4132,14 +4687,14 @@ var v = `${c}${l}
 		}
 		r.value = n;
 	}
-	#F(e) {
+	#te(e) {
 		return this.#a.find((t) => t.entry_id === e)?.title ?? e;
 	}
-	#I(e) {
+	#ne(e) {
 		return e ? `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}` : "";
 	}
-	#L(e) {
-		return this.#E[{
+	#re(e) {
+		return this.#I[{
 			assigned: "stateAssigned",
 			unassigned: "stateUnassigned",
 			ambiguous: "stateAmbiguous",
@@ -4148,33 +4703,37 @@ var v = `${c}${l}
 			refused: "stateRefused"
 		}[e]] ?? e ?? "—";
 	}
-	#R(e) {
-		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#F(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
-		return `${e.scope === "panel" ? this.#E.target : this.#E.profileType}: ${n} → ${this.#I(t) || e.key}`;
+	#ie(e) {
+		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#te(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
+		return `${e.scope === "panel" ? this.#I.target : this.#I.profileType}: ${n} → ${this.#ne(t) || e.key}`;
 	}
 	render() {
-		let e = this.#E;
+		let e = this.#L ?? "";
+		e !== this.#w && (this.#w = e, this.#b.setTheme?.(e || null));
+		let t = this.#I;
 		this.#e.querySelector("#all-profiles").hidden = !this.#n;
-		for (let [t, n] of Object.entries(b)) this.#T(t).textContent = e[n];
-		this.#P("library", [["", e.chooseProfile], ...this.#i.map((t) => [t.key, `${t.source === "stock" ? e.stock : e.custom} · ${t.display_name} · ${t.content_version} · ${t.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#P("target", [["", e.choosePanel], ...this.#a.map((t) => [t.entry_id, `${t.title}${t.online ? "" : ` (${e.offline})`}`])], this.#c);
-		let t = this.#T("type").value, n = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()];
-		this.#P("type", [["", e.chooseType], ...n], t);
-		let r = this.#T("recovery").value;
-		this.#P("recovery", [["", e.chooseRecovery], ...this.#S.map((e) => [S(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], r), this.#T("storage").textContent = this.#r ? this.#y === "unreadable" ? e.storageUnreadable : this.#v ? e.storageReady : e.storageReadOnly : e.storageLoading;
-		let i = this.#T("type").value, a = this.#b.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === i);
-		this.#T("assignments").textContent = `${e.storedAssignments}\n${a.map((e) => this.#R(e)).join("\n") || e.stateUnassigned}`;
-		let o = this.#b.filter((e) => e.scope === "panel" && e.target === this.#c), s = this.#C, c = s ? [
-			this.#L(s.state),
-			this.#I(s.profile),
-			...(s.candidates ?? []).map((e) => this.#R(e)),
-			...(s.types ?? []).map((e) => this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e)
+		for (let [e, n] of Object.entries(w)) this.#F(e).textContent = t[n];
+		this.#ee("library", [["", t.chooseProfile], ...this.#i.map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#ee("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
+		let n = this.#F("type").value, r = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()];
+		this.#ee("type", [["", t.chooseType], ...r], n);
+		let i = this.#F("recovery").value;
+		this.#ee("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [E(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], i), this.#F("storage").textContent = this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading;
+		let a = this.#F("type").value, o = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === a);
+		this.#F("assignments").textContent = `${t.storedAssignments}\n${o.map((e) => this.#ie(e)).join("\n") || t.stateUnassigned}`;
+		let s = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), c = this.#N, l = c ? [
+			this.#re(c.state),
+			this.#ne(c.profile),
+			...(c.candidates ?? []).map((e) => this.#ie(e)),
+			...(c.types ?? []).map((e) => this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e)
 		].filter(Boolean).join("\n") : "—";
-		this.#T("desired").textContent = `${e.desired}\n${this.#w ? `${this.#w}\n${e.storedAssignments}\n${o.map((e) => this.#R(e)).join("\n")}` : c}`;
-		let l = this.#x[this.#c];
-		this.#T("receipt").textContent = l ? `${l.complete === !0 ? e.migrationComplete : e.migrationIncomplete}\n${e.migrationBound}\n${JSON.stringify(l, null, 2)}` : e.noMigration;
-		let u = this.#T("panel-profile").value, d = this.#l?.profiles ?? [];
-		this.#P("panel-profile", d.map((e) => [S(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), d.some((e) => S(e.ref) === u) ? u : d[0] ? S(d[0].ref) : ""), this.#T("source").textContent = this.#u ? e.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? e.stockHelp : e.customHelp;
-		let f = this.#d || this.#f !== null, p = this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
+		this.#F("desired").textContent = `${t.desired}\n${this.#P ? `${this.#P}\n${t.storedAssignments}\n${s.map((e) => this.#ie(e)).join("\n")}` : l}`;
+		let u = this.#j[this.#c];
+		this.#F("receipt").textContent = u ? `${u.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(u, null, 2)}` : t.noMigration;
+		let d = this.#F("panel-profile").value, f = this.#l?.profiles ?? [];
+		this.#ee("panel-profile", f.map((e) => [E(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), f.some((e) => E(e.ref) === d) ? d : f[0] ? E(f[0].ref) : "");
+		let p = this.#F("library").selectedOptions?.[0]?.textContent ?? "", m = this.#u ? t.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? t.stockHelp : t.customHelp;
+		this.#F("source").textContent = this.#s && p ? `${p}. ${m}` : m, this.#F("library").title = p;
+		let h = this.#d || this.#f !== null;
 		for (let e of [
 			"library",
 			"target",
@@ -4184,24 +4743,31 @@ var v = `${c}${l}
 			"reload",
 			"type",
 			"recovery"
-		]) this.#T(e).disabled = f;
-		this.#T("new").disabled = f || this.#u, this.#T("fork").disabled = f || !this.#s, this.#T("discard").disabled = f || !this.#u, this.#T("save").disabled = f || !this.#u || !this.#r || !this.#v, this.#T("inspect").disabled = f || !p, this.#T("capture").disabled = f || !p || !d.length || this.#u || !this.#v;
+		]) this.#F(e).disabled = h;
+		this.#F("new").disabled = h || this.#u, this.#F("fork").disabled = h || !this.#s, this.#F("discard").disabled = h || !this.#u;
+		let g = this.#H();
+		this.#F("validate").disabled = h || !g || !this.#b.getValue().trim(), this.#F("validate-note").textContent = g ? "" : t.validationNeedsPanel, this.#F("validate-note").hidden = g, this.#F("save").disabled = h || !this.#u || !this.#r || !this.#v, this.#F("inspect").disabled = h || !g, this.#F("capture").disabled = h || !g || !f.length || this.#u || !this.#v;
 		for (let e of ["type", "panel"]) {
-			let t = e === "type" ? i : this.#c;
-			this.#T(`assign-${e}`).disabled = f || !this.#v || !t || !this.#s || this.#u, this.#T(`clear-${e}`).disabled = f || !this.#v || !t || !this.#b.some((n) => n.scope === e && n.target === t);
+			let t = e === "type" ? a : this.#c;
+			this.#F(`assign-${e}`).disabled = h || !this.#v || !t || !this.#s || this.#u, this.#F(`clear-${e}`).disabled = h || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t);
 		}
-		this.#T("reconcile").disabled = f || !this.#c || !this.#r || !this.#v, this.#T("migrate").disabled = f || !p || !this.#v, this.#T("migration").disabled = f || !this.#c || !this.#r, this.#T("export").disabled = f || !this.#T("recovery").value;
-		for (let e of ["preview", "deliver"]) this.#T(e).disabled = f || !p || !this.#s || this.#u;
-		this.#T("activate").disabled = f || !p || !this.#N(), this.#T("status").textContent = this.#m, this.#T("status").setAttribute("data-kind", this.#h ? "error" : "info"), this.#T("detail").textContent = this.#g;
+		this.#F("reconcile").disabled = h || !this.#c || !this.#r || !this.#v, this.#F("migrate").disabled = h || !g || !this.#v, this.#F("migration").disabled = h || !this.#c || !this.#r, this.#F("export").disabled = h || !this.#F("recovery").value;
+		for (let e of ["preview", "deliver"]) this.#F(e).disabled = h || !g || !this.#s || this.#u;
+		this.#F("activate").disabled = h || !g || !this.#$(), this.#F("status").textContent = this.#m, this.#F("status").hidden = !this.#m, this.#F("status").setAttribute("data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), this.#F("detail").textContent = this.#g;
 	}
-}, E = "panel_assistant/entity_filter/", D = 100, ee = {
+}, O = "panel_assistant/entity_filter/", k = 100, re = {
 	invalid_entity_id: "invalidEntity",
 	stale_revision: "conflict",
 	unknown_dashboard: "unknownDashboard",
 	exclusion_confirmation_required: "confirmationRequired",
 	analysis_unavailable: "unavailable",
 	invalid_edit: "invalidEdit"
-}, O = "<div id=\"all-entities\" hidden>\n  <p class=\"notice\"><span class=\"pill\" id=\"ef-preview-label\"></span><span id=\"ef-notice\" class=\"notice-text\"></span></p>\n  <section class=\"card\"><h2 id=\"ef-title\"></h2>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><div class=\"fctl\"><select id=\"ef-dashboard\"></select><button class=\"pbtn\" id=\"ef-analyze\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n    <div class=\"frow frow-action\"><div class=\"flabel\"><span id=\"ef-dirty\" class=\"muted\"></span><p class=\"muted\" id=\"ef-status\" role=\"status\" aria-live=\"polite\"></p></div><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-discard\" type=\"button\"></button><button class=\"pbtn primary\" id=\"ef-save\" type=\"button\"></button></div></div>\n  </section>\n  <section class=\"card\" id=\"ef-findings-card\"><h2 id=\"ef-findings-title\"></h2>\n    <p id=\"ef-findings-help\" class=\"note\"></p>\n    <div id=\"ef-findings\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n  </section>\n  <section class=\"card\" id=\"ef-entities-card\"><h2 id=\"ef-entities-title\"></h2>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-search\"><span id=\"ef-search-label\"></span></label><div class=\"fctl\"><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><div class=\"fctl\"><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-entities-help\"></p>\n    <div id=\"ef-entities\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </section>\n</div>", te = {
+}, ie = "<div id=\"all-entities\" hidden>\n  <section class=\"card\"><h2 id=\"ef-title\"></h2>\n    <div class=\"notice\"><span class=\"pill\" id=\"ef-preview-label\"></span><details class=\"disclosure\" id=\"ef-about\"><summary id=\"ef-about-label\"></summary><p class=\"note\" id=\"ef-notice\"></p></details></div>\n    <div class=\"frow frow-action\"><div class=\"flabel\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><small id=\"ef-dirty\" class=\"muted\"></small><small class=\"muted\" id=\"ef-status\" role=\"status\" aria-live=\"polite\"></small></div><div class=\"fctl\"><select id=\"ef-dashboard\"></select><button class=\"pbtn\" id=\"ef-analyze\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-discard\" type=\"button\"></button><button class=\"pbtn primary\" id=\"ef-save\" type=\"button\"></button></div></div>\n  </section>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-search\"><span id=\"ef-search-label\"></span></label><div class=\"fctl\"><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><div class=\"fctl\"><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-entities-help\"></p>\n    <div id=\"ef-entities\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note\"></p>\n    <div id=\"ef-findings\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n</div>", ae = "panel_assistant.entity_filter.open", oe = {
+	"ef-about": !1,
+	"ef-entities-card": !0,
+	"ef-findings-card": !1,
+	"ef-detail": !1
+}, se = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -4219,11 +4785,13 @@ var v = `${c}${l}
 	"ef-entities-help": "entitiesHelp",
 	"ef-no-entities": "noEntities",
 	"ef-previous": "previous",
-	"ef-next": "next"
-}, k = (e, t, n) => {
+	"ef-next": "next",
+	"ef-about-label": "about",
+	"ef-detail-title": "details"
+}, A = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
-}, ne = class {
+}, ce = class {
 	#e;
 	#t;
 	#n = !1;
@@ -4262,6 +4830,19 @@ var v = `${c}${l}
 		}), this.#g("ef-next").addEventListener("click", () => {
 			this.#m++, this.#k();
 		});
+		let n = {};
+		try {
+			n = JSON.parse(localStorage.getItem(ae)) ?? {};
+		} catch {}
+		for (let [e, t] of Object.entries(oe)) {
+			let r = this.#g(e);
+			r.open = typeof n[e] == "boolean" ? n[e] : t, r.addEventListener("toggle", () => {
+				let e = Object.fromEntries(Object.keys(oe).map((e) => [e, !!this.#g(e).open]));
+				try {
+					localStorage.setItem(ae, JSON.stringify(e));
+				} catch {}
+			});
+		}
 	}
 	show() {
 		this.#n || (this.#n = !0, this.#x()), this.render();
@@ -4274,14 +4855,14 @@ var v = `${c}${l}
 	}
 	async #y(e, t = {}) {
 		return this.#t.hass().callWS({
-			type: E + e,
+			type: O + e,
 			...t
 		});
 	}
 	#b(e) {
 		this.#f = {
 			kind: "error",
-			key: ee[e?.code] ?? "failed"
+			key: re[e?.code] ?? "failed"
 		};
 	}
 	async #x() {
@@ -4432,41 +5013,43 @@ var v = `${c}${l}
 			...this.#o,
 			...this.#s
 		])].sort().filter((e) => !r || `${e} ${this.#t.hass()?.states?.[e]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(r));
-		this.#m = Math.min(this.#m, Math.max(0, Math.ceil(i.length / D) - 1));
-		let a = i.slice(this.#m * D, (this.#m + 1) * D), o = this.#g("ef-entities");
+		this.#m = Math.min(this.#m, Math.max(0, Math.ceil(i.length / k) - 1));
+		let a = i.slice(this.#m * k, (this.#m + 1) * k), o = this.#g("ef-entities");
 		o.replaceChildren();
 		for (let r of a) {
-			let i = k("div", void 0, "frow"), a = k("div", void 0, "flabel"), s = this.#t.hass()?.states?.[r]?.attributes?.friendly_name;
-			a.append(k("span", s || r)), s && a.append(k("small", r));
+			let i = A("div", void 0, "frow"), a = A("div", void 0, "flabel"), s = this.#t.hass()?.states?.[r]?.attributes?.friendly_name;
+			a.append(A("span", s || r));
 			let c = [t.has(r) ? e.configReference : null, n.has(r) ? e.candidate : null].filter(Boolean);
-			c.length || c.push(e.manual), a.append(k("small", c.join(" · ")));
-			let l = k("select");
+			c.length || c.push(e.manual), a.append(A("small", [...s ? [r] : [], ...c].join(" · ")));
+			let l = A("select");
 			l.setAttribute("aria-label", this.#v("modeFor", { entity: r })), l.setAttribute("data-entity", r);
 			for (let t of [
 				"automatic",
 				"pinned",
 				"excluded"
 			]) {
-				let n = k("option", e[t]);
+				let n = A("option", e[t]);
 				n.value = t, l.append(n);
 			}
-			l.value = this.#s.has(r) ? "excluded" : this.#o.has(r) ? "pinned" : "automatic", l.disabled = this.#d, l.addEventListener("change", (e) => this.#D(r, e.target.value)), i.append(a, l), o.append(i);
+			l.value = this.#s.has(r) ? "excluded" : this.#o.has(r) ? "pinned" : "automatic", l.disabled = this.#d, l.addEventListener("change", (e) => this.#D(r, e.target.value));
+			let u = A("div", void 0, "fctl");
+			u.append(l), i.append(a, u), o.append(i);
 		}
 		this.#g("ef-no-entities").hidden = i.length !== 0, this.#g("ef-page").textContent = this.#v("page", {
-			first: i.length ? this.#m * D + 1 : 0,
-			last: this.#m * D + a.length,
+			first: i.length ? this.#m * k + 1 : 0,
+			last: this.#m * k + a.length,
 			total: i.length
-		}), this.#g("ef-previous").disabled = this.#m === 0, this.#g("ef-next").disabled = (this.#m + 1) * D >= i.length;
+		}), this.#g("ef-previous").disabled = this.#m === 0, this.#g("ef-next").disabled = (this.#m + 1) * k >= i.length;
 	}
 	render() {
 		let e = this.#_;
 		this.#g("all-entities").hidden = !this.#n;
-		for (let [t, n] of Object.entries(te)) this.#g(t).textContent = e[n];
+		for (let [t, n] of Object.entries(se)) this.#g(t).textContent = e[n];
 		let t = this.#g("ef-dashboard"), n = JSON.stringify(this.#r);
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = k("option", e.title || e.dashboard);
+				let n = A("option", e.title || e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
@@ -4491,73 +5074,74 @@ var v = `${c}${l}
 			time: new Date(this.#a.analyzed_at).toLocaleString(),
 			revision: this.#a.revision
 		}) : this.#a ? e.notAnalyzed : "", !this.#a) return;
+		this.#g("ef-findings-count").textContent = String(this.#a.findings.length);
 		let i = this.#g("ef-findings");
 		i.replaceChildren(), this.#g("ef-no-findings").hidden = this.#a.findings.length !== 0;
 		for (let t of this.#a.findings) {
-			let n = k("div", void 0, "frow frow-compact");
-			n.append(k("span", t.type.replaceAll("_", " "), "flabel"), k("small", t.reason)), n.append(k("small", this.#v("findingSource", {
+			let n = A("div", void 0, "frow frow-compact"), r = A("div", void 0, "flabel");
+			r.append(A("span", t.type.replaceAll("_", " ")), A("small", t.reason)), r.append(A("small", this.#v("findingSource", {
 				view: t.view ?? e.dashboard,
 				source: t.source
-			}))), t.size !== null && t.size !== void 0 && n.append(k("small", t.limit == null ? this.#v("findingSize", { size: t.size }) : this.#v("findingLimit", {
+			}))), t.size !== null && t.size !== void 0 && r.append(A("small", t.limit == null ? this.#v("findingSize", { size: t.size }) : this.#v("findingLimit", {
 				size: t.size,
 				limit: t.limit
 			})));
-			let r = k("label", void 0, "fctl"), a = k("input");
-			a.type = "checkbox", a.checked = this.#c.has(t.id), a.disabled = this.#d, a.addEventListener("change", () => {
-				a.checked ? this.#c.add(t.id) : this.#c.delete(t.id), this.#T();
-			}), r.append(a, k("span", void 0, "toggle"), k("span", e.acknowledged, "muted")), n.append(r), i.append(n);
+			let a = A("label", void 0, "fctl"), o = A("input");
+			o.type = "checkbox", o.checked = this.#c.has(t.id), o.disabled = this.#d, o.addEventListener("change", () => {
+				o.checked ? this.#c.add(t.id) : this.#c.delete(t.id), this.#T();
+			}), a.append(o, A("span", void 0, "toggle"), A("span", e.acknowledged, "muted")), n.append(r, a), i.append(n);
 		}
 		this.#k();
 	}
-}, A = Object.freeze([
+}, j = Object.freeze([
 	"settings",
 	"entities",
 	"profiles",
 	"logs"
-]), re = 5e3, ie = 1e3, ae = [
+]), le = 5e3, ue = 1e3, de = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], oe = {
+], M = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, se = {
+}, fe = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, j = /* @__PURE__ */ new Set([
+}, N = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), ce = {
+]), pe = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, M = (e) => `/panel-assistant/all/${e}`, le = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all>*{max-width:984px}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n", ue = `<section id="all" class="all" hidden>
+}, P = (e) => `/panel-assistant/all/${e}`, me = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n", he = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
-  <div id="all-settings">
+  <div id="all-settings" class="cards">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
-      <p id="log-card-help" class="note"></p>
-      <div class="frow"><label class="flabel" for="log-destination"><span id="label-destination"></span></label><div class="fctl"><select id="log-destination"></select></div></div>
-      <div class="frow" id="row-host"><label class="flabel" for="log-host"><span id="label-host"></span></label><div class="fctl"><input id="log-host" type="text" autocomplete="off" spellcheck="false"></div></div>
-      <div class="frow" id="row-port"><label class="flabel" for="log-port"><span id="label-port"></span></label><div class="fctl"><input id="log-port" type="number" min="1" max="65535"></div></div>
-      <div class="frow frow-compact" id="row-also"><label class="flabel" for="log-also"><span id="label-also"></span></label><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
-      <div class="frow"><label class="flabel" for="log-app-level"><span id="label-app"></span></label><div class="fctl"><select id="log-app-level"></select></div></div>
-      <div class="frow"><label class="flabel" for="log-system-level"><span id="label-system"></span></label><div class="fctl"><select id="log-system-level"></select></div></div>
-      <div class="frow frow-action"><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="log-save" class="pbtn primary" type="button"></button></div></div>
+      <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
+      <div class="frow" id="row-host"><div class="flabel"><span><label for="log-host" id="label-host"></label></span><small id="desc-host"></small></div><div class="fctl"><input id="log-host" type="text" size="1" autocomplete="off" spellcheck="false"></div></div>
+      <div class="frow" id="row-port"><div class="flabel"><span><label for="log-port" id="label-port"></label></span><small id="desc-port"></small></div><div class="fctl"><input id="log-port" type="number" min="1" max="65535"></div></div>
+      <div class="frow frow-compact" id="row-also"><div class="flabel"><span><label for="log-also" id="label-also"></label></span><small id="desc-also"></small></div><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
+      <div class="frow"><div class="flabel"><span><label for="log-app-level" id="label-app"></label></span><small id="desc-app"></small></div><div class="fctl"><select id="log-app-level"></select></div></div>
+      <div class="frow"><div class="flabel"><span><label for="log-system-level" id="label-system"></label></span><small id="desc-system"></small></div><div class="fctl"><select id="log-system-level"></select></div></div>
+      <div id="row-result" class="frow" hidden><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p></div>
     </section>
+    <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
   </div>
-  ${y}
+  ${C}
   <div id="all-logs" hidden>
     <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
     <section class="card"><h2 id="logs-title"></h2>
@@ -4573,8 +5157,8 @@ var v = `${c}${l}
       <p id="logs-hint" class="note"></p>
     </section>
   </div>
-  ${O}
-</section>`, de = {
+  ${ie}
+</section>`, ge = {
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
 	"tab-profiles": "tabProfiles",
@@ -4588,7 +5172,13 @@ var v = `${c}${l}
 	"label-also": "alsoHomeAssistant",
 	"label-app": "appLevel",
 	"label-system": "systemLevel",
-	"log-save": "save",
+	"log-help-title": "logsCard",
+	"desc-destination": "descDestination",
+	"desc-host": "descHost",
+	"desc-port": "descPort",
+	"desc-also": "descAlso",
+	"desc-app": "descAppLevel",
+	"desc-system": "descSystemLevel",
 	"logs-note-link": "openSettings",
 	"label-filter-panel": "filterPanel",
 	"label-filter-source": "filterSource",
@@ -4597,35 +5187,35 @@ var v = `${c}${l}
 	"logs-empty": "logsEmpty",
 	"log-clear": "clear"
 };
-function fe(e, t) {
+function _e(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function N(e, t) {
+function F(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(fe(n, r));
+	for (let [n, r] of t) e.append(_e(n, r));
 	e.value = n;
 }
-function P(e, t = 2) {
+function I(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function pe(e) {
+function ve(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${P(t.getMonth() + 1)}-${P(t.getDate())} ${P(t.getHours())}:${P(t.getMinutes())}:${P(t.getSeconds())}.${P(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${I(t.getMonth() + 1)}-${I(t.getDate())} ${I(t.getHours())}:${I(t.getMinutes())}:${I(t.getSeconds())}.${I(t.getMilliseconds(), 3)}`;
 }
-function me(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && ae.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function ye(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && de.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function F(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(me).map((e) => ({
+function be(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(ye).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, re);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, le);
 }
-function he(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function xe(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
 	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r && (!a || [
 		e.panel,
@@ -4633,7 +5223,7 @@ function he(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } 
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var ge = class {
+var Se = class {
 	#e;
 	#t;
 	#n;
@@ -4642,31 +5232,40 @@ var ge = class {
 	#a = null;
 	#o = !1;
 	#s = !1;
-	#c = null;
-	#l = [];
-	#u = null;
-	#d = {
+	#c = !1;
+	#l = null;
+	#u = [];
+	#d = null;
+	#f = {
 		panel: "",
 		source: "",
 		priority: 2,
 		text: ""
 	};
-	#f = null;
 	#p = null;
-	#m = 0;
-	#h = null;
-	#g = "";
-	#_ = 0;
-	#v;
-	#y = (e) => this.#t.querySelector(`#${e}`);
+	#m = null;
+	#h = 0;
+	#g = null;
+	#_ = "";
+	#v = 0;
+	#y;
+	#b = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#v = new ne(e, t), this.#e = new T(e, t);
-		for (let e of A) {
-			let t = this.#y(`tab-${e}`);
-			t.setAttribute("href", M(e)), t.addEventListener("click", (t) => this.#x(t, e));
+		this.#t = e, this.#n = t, this.#y = new ce(e, t), this.#e = new ne(e, t);
+		for (let e of j) {
+			let t = this.#b(`tab-${e}`);
+			t.setAttribute("href", P(e)), t.addEventListener("click", (t) => this.#S(t, e));
 		}
-		let n = this.#y("logs-note-link");
-		n.setAttribute("href", M("settings")), n.addEventListener("click", (e) => this.#x(e, "settings"));
+		let n = this.#b("logs-note-link");
+		n.setAttribute("href", P("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
+		let r = this.#b("log-help"), i = this.#b("log-help-button"), a = (e) => {
+			if (r.classList.toggle("open", e), i.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof i.getBoundingClientRect != "function") return;
+			let t = i.getBoundingClientRect();
+			r.style.left = `${Math.max(16, Math.min(t.left, (globalThis.innerWidth ?? 0) - r.offsetWidth - 16))}px`, r.style.top = `${t.bottom + 6}px`;
+		};
+		i.addEventListener("click", () => a(i.getAttribute("aria-expanded") !== "true")), this.#b("log-help-close").addEventListener("click", () => a(!1)), r.addEventListener("keydown", (e) => {
+			e?.key === "Escape" && a(!1);
+		});
 		for (let e of [
 			"log-destination",
 			"log-host",
@@ -4675,49 +5274,51 @@ var ge = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#y(e), n = () => {
-				this.#o = !0, this.#_++, this.#c = null, this.render();
-			};
-			t.addEventListener("change", n), t.addEventListener("input", n);
+			let t = this.#b(e);
+			t.addEventListener("input", () => {
+				this.#o = !0, this.#v++;
+			}), t.addEventListener("change", () => {
+				this.#o = !0, this.#v++, this.#D();
+			});
 		}
-		this.#y("log-save").addEventListener("click", () => this.#E()), this.#y("log-filter").addEventListener("input", (e) => {
-			this.#d.text = String(e?.target?.value ?? this.#y("log-filter").value ?? ""), this.render();
-		}), this.#y("log-pause").addEventListener("click", () => {
-			this.#f = this.#f ? null : this.#l, this.render();
-		}), this.#y("log-clear").addEventListener("click", () => {
-			this.#h = this.#m, this.#l = [], this.#f &&= [], this.render();
+		this.#b("log-filter").addEventListener("input", (e) => {
+			this.#f.text = String(e?.target?.value ?? this.#b("log-filter").value ?? ""), this.render();
+		}), this.#b("log-pause").addEventListener("click", () => {
+			this.#p = this.#p ? null : this.#u, this.render();
+		}), this.#b("log-clear").addEventListener("click", () => {
+			this.#g = this.#h, this.#u = [], this.#p &&= [], this.render();
 		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#y(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#y(e).value;
-			this.#d[t] = t === "priority" ? Number(r) || 2 : r, this.render();
+		]) this.#b(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#b(e).value;
+			this.#f[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #b() {
+	get #x() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	get tab() {
 		return this.#r;
 	}
 	get records() {
-		return this.#l;
+		return this.#u;
 	}
-	#x(e, t) {
+	#S(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
-		this.#r = A.includes(e) ? e : "settings";
+		this.#r = j.includes(e) ? e : "settings";
 		let t = !this.#i;
-		this.#i = !0, t && this.load(), this.#S(), this.render();
+		this.#i = !0, t && this.load(), this.#C(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#v.hide(), this.#e.hide(), this.#C(!0), this.render();
+		this.#i = !1, this.#y.hide(), this.#e.hide(), this.#w(!0), this.render();
 	}
 	reconnected() {
-		this.#C(!1), this.#v.reconnected(), this.#S(), this.#i && this.load();
+		this.#w(!1), this.#y.reconnected(), this.#C(), this.#i && this.load();
 	}
 	async load() {
 		let e = this.#n.hass();
@@ -4727,54 +5328,54 @@ var ge = class {
 				try {
 					let t = await e.callWS({ type: "panel_assistant/fleet_log_policy" });
 					if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-					this.#a = t, !this.#o && !this.#s && this.#w(t.policy);
+					this.#a = t, !this.#o && !this.#s && this.#T(t.policy);
 				} catch {}
 				this.render();
 			}
 		}
 	}
-	#S() {
+	#C() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#C(!0);
+			this.#w(!0);
 			return;
 		}
-		if (this.#u?.connection === e.connection) return;
-		this.#C(!0);
+		if (this.#d?.connection === e.connection) return;
+		this.#w(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
 		};
-		this.#u = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
-			if (this.#u !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
+		this.#d = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
+			if (this.#d !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
-			n !== this.#p && (this.#p = n, this.#m = 0, this.#h = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(me).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#m = Math.max(this.#m, e.sequence), this.#h === null || e.sequence > this.#h));
-			if (e.kind === "backlog") this.#l = F([], r, !0);
-			else if (e.kind === "records") this.#l = F(this.#l, r);
+			n !== this.#m && (this.#m = n, this.#h = 0, this.#g = null);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(ye).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
+			if (e.kind === "backlog") this.#u = be([], r, !0);
+			else if (e.kind === "records") this.#u = be(this.#u, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
-			this.#u === t && (this.#u = null);
+			this.#d === t && (this.#d = null);
 		});
 	}
-	#C(e) {
-		let t = this.#u;
-		this.#u = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
-	}
 	#w(e) {
-		this.#T(), this.#y("log-destination").value = e.destination, this.#y("log-host").value = e.host ?? "", this.#y("log-port").value = String(e.port ?? 514), this.#y("log-also").checked = e.also_home_assistant === !0, this.#y("log-app-level").value = String(e.app_level), this.#y("log-system-level").value = String(e.system_level);
+		let t = this.#d;
+		this.#d = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#T() {
-		let e = this.#b, t = JSON.stringify([
+	#T(e) {
+		this.#E(), this.#b("log-destination").value = e.destination, this.#b("log-host").value = e.host ?? "", this.#b("log-port").value = String(e.port ?? 514), this.#b("log-also").checked = e.also_home_assistant === !0, this.#b("log-app-level").value = String(e.app_level), this.#b("log-system-level").value = String(e.system_level);
+	}
+	#E() {
+		let e = this.#x, t = JSON.stringify([
 			e,
 			this.#a?.saved ?? [],
 			this.#a?.panels?.map((e) => [e.entry_id, e.title]) ?? []
 		]);
-		if (t === this.#g) return;
-		this.#g = t;
-		let n = ae.map((t) => [String(t), e[se[t]]]);
-		N(this.#y("log-destination"), [
+		if (t === this.#_) return;
+		this.#_ = t;
+		let n = de.map((t) => [String(t), e[fe[t]]]);
+		F(this.#b("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -4785,55 +5386,67 @@ var ge = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), N(this.#y("log-app-level"), n), N(this.#y("log-system-level"), [["0", e.levelOff], ...n]), N(this.#y("log-source"), [
+		]), F(this.#b("log-app-level"), n), F(this.#b("log-system-level"), [["0", e.levelOff], ...n]), F(this.#b("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), N(this.#y("log-priority"), n), this.#y("log-priority").value = String(this.#d.priority);
+		]), F(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#d.panel && !r.some((e) => e.entry_id === this.#d.panel) && (this.#d.panel = ""), N(this.#y("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#y("log-panel").value = this.#d.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), F(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
 	}
-	async #E() {
+	async #D() {
 		let e = this.#n.hass();
-		if (this.#s || !e?.callWS) return;
+		if (!e?.callWS) return;
+		if (this.#s) {
+			this.#c = !0;
+			return;
+		}
+		let t = this.#b("log-destination").value;
+		if (N.has(t) && !this.#b("log-host").value.trim()) {
+			this.#l = {
+				kind: "error",
+				key: "errorHost"
+			}, this.render();
+			return;
+		}
 		this.#s = !0;
-		let t = this.#_;
-		this.#c = {
+		let n = this.#v;
+		this.#l = {
 			kind: "busy",
 			key: "saving"
 		}, this.render();
-		let n = this.#y("log-destination").value, r = {
+		let r = {
 			type: "panel_assistant/fleet_log_policy/set",
-			destination: n,
-			app_level: Number(this.#y("log-app-level").value),
-			system_level: Number(this.#y("log-system-level").value),
-			also_home_assistant: this.#y("log-also").checked === !0
+			destination: t,
+			app_level: Number(this.#b("log-app-level").value),
+			system_level: Number(this.#b("log-system-level").value),
+			also_home_assistant: this.#b("log-also").checked === !0
 		};
-		j.has(n) && (r.host = this.#y("log-host").value, r.port = Number(this.#y("log-port").value) || 514);
+		N.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
 		try {
-			let n = await e.callWS(r);
-			this.#a = n, this.#_ === t && (this.#o = !1, this.#w(n.policy)), this.#c = {
+			let t = await e.callWS(r);
+			this.#a = t, this.#v === n && (this.#o = !1, this.#T(t.policy)), this.#l = {
 				kind: "ok",
 				key: "saved"
 			};
 		} catch (e) {
-			this.#c = {
+			this.#l = {
 				kind: "error",
-				key: ce[e?.code] ?? "errorFailed"
+				key: pe[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#s = !1;
 		}
-		this.render();
+		this.#c ? (this.#c = !1, this.#D()) : this.render();
 	}
-	#D() {
+	#O() {
 		let e = this.#a?.panels;
 		if (!e) return null;
 		if (this.#a.policy?.destination === "none") return {
 			key: "logsOff",
 			settings: !0
 		};
-		let t = e.find((e) => e.entry_id === this.#d.panel);
+		let t = e.find((e) => e.entry_id === this.#f.panel);
 		return t?.logs === "not_connected" ? {
 			key: "logsNotConnected",
 			panel: t.title
@@ -4846,32 +5459,33 @@ var ge = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#b;
+		let e = this.#t, t = this.#x;
 		e.querySelector("#all").hidden = !this.#i;
-		for (let [e, n] of Object.entries(de)) this.#y(e).textContent = t[n];
-		for (let e of A) {
-			let t = this.#y(`tab-${e}`);
+		for (let [e, n] of Object.entries(ge)) this.#b(e).textContent = t[n];
+		this.#b("log-help-button").setAttribute("aria-label", t.logsHelp), this.#b("log-help-close").setAttribute("aria-label", t.close), this.#b("log-help-close").textContent = "×";
+		for (let e of j) {
+			let t = this.#b(`tab-${e}`);
 			e === this.#r ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
 		}
-		if (this.#y("all-settings").hidden = this.#r !== "settings", this.#y("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#v.show() : this.#v.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
-		this.#T();
-		let n = this.#y("log-destination").value;
-		this.#y("row-host").hidden = !j.has(n), this.#y("row-port").hidden = !j.has(n), this.#y("row-also").hidden = !j.has(n) && !n.startsWith("saved:"), this.#y("log-save").disabled = this.#s;
-		let r = this.#y("log-result");
-		r.textContent = this.#c ? t[this.#c.key] : "", this.#c ? r.setAttribute("data-kind", this.#c.kind) : r.removeAttribute("data-kind");
-		let i = this.#D();
-		this.#y("logs-note").hidden = !i, this.#y("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#y("logs-note-link").hidden = !i?.settings;
-		let a = this.#y("log-pause");
-		a.textContent = this.#f ? t.resume : t.pause, this.#f ? a.setAttribute("class", "pbtn on") : a.setAttribute("class", "pbtn"), a.setAttribute("aria-pressed", String(!!this.#f)), this.#y("log-filter").setAttribute("placeholder", t.filterText), this.#y("log-filter").setAttribute("aria-label", t.filterText);
-		let o = he(this.#f ?? this.#l, this.#d).slice(0, ie), c = this.#y("log-list");
+		if (this.#b("all-settings").hidden = this.#r !== "settings", this.#b("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
+		this.#E();
+		let n = this.#b("log-destination").value;
+		this.#b("row-host").hidden = !N.has(n), this.#b("row-port").hidden = !N.has(n), this.#b("row-also").hidden = !N.has(n) && !n.startsWith("saved:");
+		let r = this.#b("log-result");
+		r.textContent = this.#l ? t[this.#l.key] : "", this.#b("row-result").hidden = !this.#l, this.#l ? r.setAttribute("data-kind", this.#l.kind) : r.removeAttribute("data-kind");
+		let i = this.#O();
+		this.#b("logs-note").hidden = !i, this.#b("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#b("logs-note-link").hidden = !i?.settings;
+		let a = this.#b("log-pause");
+		a.textContent = this.#p ? t.resume : t.pause, this.#p ? a.setAttribute("class", "pbtn on") : a.setAttribute("class", "pbtn"), a.setAttribute("aria-pressed", String(!!this.#p)), this.#b("log-filter").setAttribute("placeholder", t.filterText), this.#b("log-filter").setAttribute("aria-label", t.filterText);
+		let o = xe(this.#p ?? this.#u, this.#f).slice(0, ue), c = this.#b("log-list");
 		c.replaceChildren();
 		for (let e of o) {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${oe[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${M[e.priority]}`);
 			let n = [
-				["lg-meta", pe(e.timestamp)],
+				["lg-meta", ve(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${oe[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${M[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -4880,10 +5494,10 @@ var ge = class {
 			}
 			c.append(t);
 		}
-		c.hidden = o.length === 0, this.#y("logs-empty").hidden = o.length !== 0;
+		c.hidden = o.length === 0, this.#b("logs-empty").hidden = o.length !== 0;
 	}
-}, _e = "https://github.com/panel-assistant/ha-integration", ve = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", I = "panel-assistant-ui", L = "panel-assistant-config-view", R = "ha-paneld.configure.view.v1";
-function z(e) {
+}, Ce = "https://github.com/panel-assistant/ha-integration", we = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", L = "panel-assistant-ui", Te = "panel-assistant-config-view", Ee = "ha-paneld.configure.view.v1";
+function De(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -4891,27 +5505,27 @@ function z(e) {
 		filter: e.filter ?? ""
 	};
 }
-var B = "panel-assistant-wait", ye = "panel-assistant-ready", be = 2e3, xe = 15e4, Se = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Ce = "/config/integrations/dashboard/add?domain=panel_assistant", we = "/config/integrations/integration/panel_assistant", Te = /* @__PURE__ */ new Set([
+var Oe = "panel-assistant-wait", ke = "panel-assistant-ready", Ae = 2e3, je = 15e4, Me = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Ne = "/config/integrations/dashboard/add?domain=panel_assistant", Pe = "/config/integrations/integration/panel_assistant", Fe = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Ee = /* @__PURE__ */ new Set([
+]), Ie = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), De = 5e3, Oe = /* @__PURE__ */ new Set([
+]), Le = 5e3, Re = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function ke(e) {
+function ze(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Te.has(e.state) || e.state === "restarting" && !Ee.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Fe.has(e.state) || e.state === "restarting" && !Ie.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -4921,10 +5535,10 @@ function ke(e) {
 		};
 	});
 }
-function Ae(e) {
+function Be(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var je = /* @__PURE__ */ new Set([
+var Ve = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -4932,12 +5546,12 @@ var je = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function Me(e) {
+function R(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: A.includes(n) ? n : ""
-	} : je.has(n) ? {
+		suffix: j.includes(n) ? n : ""
+	} : Ve.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -4945,13 +5559,13 @@ function Me(e) {
 		suffix: ""
 	};
 }
-function Ne(e, t = "en") {
+function He(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function Pe(e) {
+function z(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var Fe = class extends HTMLElement {
+var Ue = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -4978,7 +5592,7 @@ var Fe = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#T;
-		this.#U(() => this.#E >= n, be);
+		this.#U(() => this.#E >= n, Ae);
 	};
 	#x = /* @__PURE__ */ new Map();
 	#S = 0;
@@ -4988,27 +5602,27 @@ var Fe = class extends HTMLElement {
 	#E = 0;
 	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === L && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === Te && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#w = z(JSON.parse(localStorage.getItem(R))) ?? this.#w;
+					this.#w = De(JSON.parse(localStorage.getItem(Ee))) ?? this.#w;
 				} catch {}
 				this.#K({
-					type: L,
+					type: Te,
 					value: this.#w
 				});
 			} else {
-				let t = z(e.data.value);
+				let t = De(e.data.value);
 				if (!t) return;
 				this.#w = t;
 				try {
-					localStorage.setItem(R, JSON.stringify(t));
+					localStorage.setItem(Ee, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === B || n === ye) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === ye), this.#E++, n === B && this.#W()), this.#Y()) : this.#J(e);
+		} else (n === Oe || n === ke) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === ke), this.#E++, n === Oe && this.#W()), this.#Y()) : this.#J(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${le}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${me}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -5079,14 +5693,14 @@ var Fe = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${_e}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ve}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${Ce}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${we}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ue}<iframe id="frame" sandbox="${Se}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${he}<iframe id="frame" sandbox="${Me}"></iframe></div>`;
 		let e = this.shadowRoot;
-		this.#v = new ge(e, {
+		this.#v = new Se(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#L(e)
 		});
@@ -5110,12 +5724,12 @@ var Fe = class extends HTMLElement {
 			if (this.#k(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#g;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), Pe(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), z(t);
 		});
-		for (let [t, n] of [["add", Ce], ["settings", we]]) {
+		for (let [t, n] of [["add", Ne], ["settings", Pe]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), Pe(n));
+				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), z(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
@@ -5152,7 +5766,7 @@ var Fe = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = Me(e?.path);
+		let n = R(e?.path);
 		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#L(n.suffix || this.#_, !1)) : (this.#d = n.suffix ? n : null, this.#I(n.entryId));
 	}
 	get narrow() {
@@ -5193,7 +5807,7 @@ var Fe = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#j(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#j(e, t) {
-		if (this.#h === e && Oe.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && Re.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -5204,7 +5818,7 @@ var Fe = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), De);
+		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), Le);
 	}
 	disconnectedCallback() {
 		window.removeEventListener("message", this.#D), clearInterval(this.#m), this.#m = null, this.#c++, this.#N(), this.#H(), this.#v.hide(), this.#A();
@@ -5233,7 +5847,7 @@ var Fe = class extends HTMLElement {
 				if (this.#o) return;
 				throw e;
 			}
-			t = ke(e);
+			t = ze(e);
 		} catch {
 			if (e !== this.#c) return;
 			this.#o = null, this.#s = "failed", this.#H(), this.#Y();
@@ -5241,13 +5855,13 @@ var Fe = class extends HTMLElement {
 		}
 		if (e !== this.#c) return;
 		if (this.#o = t, this.#s = t.length ? "ready" : "empty", this.#u !== "all" && !t.some((e) => e.entry_id === this.#u)) {
-			let e = Me(this.#r?.path).entryId;
+			let e = R(this.#r?.path).entryId;
 			this.#u = t.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
 		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#K({
-			type: I,
+			type: L,
 			open: !0
 		}));
 	}
@@ -5255,7 +5869,7 @@ var Fe = class extends HTMLElement {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#H(), this.#R());
 	}
 	#L(e, t = !0) {
-		this.#_ = A.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", M(this.#_)), this.#H(), this.#R();
+		this.#_ = j.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", P(this.#_)), this.#H(), this.#R();
 	}
 	#R() {
 		if (this.#u === "all") {
@@ -5291,7 +5905,7 @@ var Fe = class extends HTMLElement {
 	#B(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = Ae(t.url);
+				let n = Be(t.url);
 				if (!n) {
 					this.#H(), this.#p = {
 						entryId: e.entryId,
@@ -5308,12 +5922,12 @@ var Fe = class extends HTMLElement {
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
 				} else e.reopen && this.#K({
-					type: I,
+					type: L,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#W();
 				e.reopen = !1, this.#Y();
-			} else t.kind === "page" ? (t.page === "" || je.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
-				type: I,
+			} else t.kind === "page" ? (t.page === "" || Ve.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
+				type: L,
 				closed: !0
 			}), this.#H(), this.#p = {
 				entryId: e.entryId,
@@ -5327,7 +5941,7 @@ var Fe = class extends HTMLElement {
 		this.isConnected && this.#v.reconnected();
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#q(!1), this.#K({
-			type: I,
+			type: L,
 			closed: !0
 		}), this.#z(e.entryId, e.token, e.url), this.#Y());
 	}
@@ -5344,7 +5958,7 @@ var Fe = class extends HTMLElement {
 	}
 	#W() {
 		let e = this.#E;
-		this.#U(() => this.#E > e, xe);
+		this.#U(() => this.#E > e, je);
 	}
 	#G() {
 		let e = this.shadowRoot.querySelector("#frame");
@@ -5367,7 +5981,7 @@ var Fe = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#S, o = (e) => {
 			!i && a === this.#S && this.#K({
-				type: I,
+				type: L,
 				frame: e
 			});
 		}, s = () => o({
@@ -5395,7 +6009,7 @@ var Fe = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#x.delete(n.command_id), a !== this.#S) return;
 					this.#C = !0, this.#K({
-						type: I,
+						type: L,
 						closed: !0
 					});
 				} else o(e);
@@ -5477,12 +6091,12 @@ var Fe = class extends HTMLElement {
 		let y = e.querySelector("#loading"), b = m === "restarting";
 		y.hidden = !h && !b;
 		let x = e.querySelector("#loading-text");
-		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? Ne(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
+		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? He(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Fe);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Ue);
 // src/display-provisioning.mjs
-function Ie(e) {
+function We(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -5491,31 +6105,31 @@ function Ie(e) {
 	});
 }
 // src/app-identity.mjs
-var Le = "io.panelassistant.android";
+var Ge = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var V = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", H = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [Le]: Object.freeze([V, H]) }), Object.freeze({
-	[V]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[H]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var B = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", V = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [Ge]: Object.freeze([B, V]) }), Object.freeze({
+	[B]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[V]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[V]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[H]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[B]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[V]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var Re = Object.freeze({
-	[V]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[H]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var Ke = Object.freeze({
+	[B]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[V]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[V]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[H]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [H]: Object.freeze([Re[V]]) });
-var ze = 262144, Be = 2147483647, Ve = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, He = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, Ue = /^build-([1-9][0-9]{0,9})(-successor)?$/, U = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, We = (e) => U(Ve, e), Ge = (e) => U(He, e), Ke = (e) => We(e) || Ge(e);
-function qe(e) {
-	if (!U(Ue, e)) return null;
-	let t = Number(Ue.exec(e)[1]);
-	return t <= Be ? t : null;
+	[B]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[V]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [V]: Object.freeze([Ke[B]]) });
+var qe = 262144, Je = 2147483647, Ye = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, Xe = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, H = /^build-([1-9][0-9]{0,9})(-successor)?$/, U = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, Ze = (e) => U(Ye, e), Qe = (e) => U(Xe, e), $e = (e) => Ze(e) || Qe(e);
+function et(e) {
+	if (!U(H, e)) return null;
+	let t = Number(H.exec(e)[1]);
+	return t <= Je ? t : null;
 }
-var W = (e) => qe(e) !== null, Je = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Ye = (e = crypto) => Je(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), G = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, K = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), q = "/api/panel_assistant/usb/release", Xe = "/api/panel_assistant/usb/handover", Ze = "/api/panel_assistant/usb/adb_key", Qe = 35e3, $e = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, et = /[a-z_]{1,48}/, tt = 67108864, nt = 18e5, rt = [
+var W = (e) => et(e) !== null, tt = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), nt = (e = crypto) => tt(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), G = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, K = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), q = "/api/panel_assistant/usb/release", rt = "/api/panel_assistant/usb/handover", it = "/api/panel_assistant/usb/adb_key", at = 35e3, ot = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, st = /[a-z_]{1,48}/, ct = 67108864, lt = 18e5, ut = [
 	"id",
 	"tag",
 	"checksum",
@@ -5524,14 +6138,14 @@ var W = (e) => qe(e) !== null, Je = (e) => Array.from(new Uint8Array(e), (e) => 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], it = [
+], dt = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], J = 8192, at = Math.ceil(ze / 3) * 4 + J, Y = class extends Error {
+], J = 8192, ft = Math.ceil(qe / 3) * 4 + J, Y = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
@@ -5569,11 +6183,11 @@ async function Q(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function pt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
-		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", k);
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", O);
 	}, T = (e) => {
 		try {
 			i(e);
@@ -5581,9 +6195,9 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	}, E = (e = null) => {
 		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Y(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, nt), c()));
+		}, 2e3), S = setTimeout(w, lt), c()));
 	};
-	async function D() {
+	async function ee() {
 		try {
 			T("preparing"), X(!f, "cancelled");
 			let t = await e.fetchWithAuth(q, {
@@ -5594,17 +6208,17 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			X(!f, "cancelled"), X(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Q(t, at, d.signal), i;
+			let r = await Q(t, ft, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
 				throw new Y("invalid_response");
 			}
 			let a = W(i?.tag);
-			X(a || r.size <= J), X(!f, "cancelled"), X(K(i, a ? it : rt) && G(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Ke(i.tag) || W(i.tag) : i.tag === n) && G(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= tt);
+			X(a || r.size <= J), X(!f, "cancelled"), X(K(i, a ? dt : ut) && G(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? $e(i.tag) || W(i.tag) : i.tag === n) && G(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= ct);
 			let o = a ? {
 				tag: i.tag,
-				feed: Z(i.feed, ze),
+				feed: Z(i.feed, qe),
 				feedSignature: Z(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -5620,7 +6234,7 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			X(!f, "cancelled");
-			let c = await Q(s, tt, d.signal, i.apk_size);
+			let c = await Q(s, ct, d.signal, i.apk_size);
 			X(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -5631,7 +6245,7 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			E(e instanceof Y ? e.code : "delivery_failed");
 		}
 	}
-	async function ee(t) {
+	async function D(t) {
 		if (!f || !y || p.closed || !K(t, [
 			"type",
 			"nonce",
@@ -5650,8 +6264,8 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			X(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Q(a, W(t.tag) ? at : J, i)).text());
-			X(K(o, W(t.tag) ? it : rt) && G(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Q(a, W(t.tag) ? ft : J, i)).text());
+			X(K(o, W(t.tag) ? dt : ut) && G(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -5664,12 +6278,12 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function O(t) {
+	async function te(t) {
 		if (C || !f || !y || p.closed || !K(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !G($e, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !G(ot, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -5683,14 +6297,14 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(Xe, {
+			let n = await e.fetchWithAuth(rt, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(Qe)
+				signal: AbortSignal.timeout(at)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = G(et, s) ? s : `http_${n.status}`, n.status === 200 && (i = Ie(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = G(st, s) ? s : `http_${n.status}`, n.status === 200 && (i = We(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -5705,10 +6319,10 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			...a ? { registration: a } : {}
 		}), T("installed");
 	}
-	async function te() {
+	async function ne() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(Ze, {
+			let n = await e.fetchWithAuth(it, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -5723,21 +6337,21 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function k(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && K(e.data, ["type", "nonce"]) ? f && te() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? O(e.data) : K(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+	function O(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && K(e.data, ["type", "nonce"]) ? f && ne() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? D(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? te(e.data) : K(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, ee()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		X(e && typeof e.fetchWithAuth == "function" && (n === null || Ke(n) || W(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		X(e && typeof e.fetchWithAuth == "function" && (n === null || $e(n) || W(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		X(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Ye(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = nt(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", k), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
+		}).toString(), o.addEventListener("message", O), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
 		E(e instanceof Y ? e.code : "invalid_request");
 	}
@@ -5749,28 +6363,28 @@ function ot(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var st = 30, ct = 500, lt = 131072;
+var mt = 30, ht = 500, gt = 131072;
 function $(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var ut = 128, dt = (e) => W(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= ut;
-function ft(e) {
+var _t = 128, vt = (e) => W(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= _t;
+function yt(e) {
 	$(K(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => K(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? ($(dt(e) && !t.has(e.tag) && ++r <= ct), t.add(e.tag), Object.freeze({
+	]) ? ($(vt(e) && !t.has(e.tag) && ++r <= ht), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : ($(K(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Ge(e.tag) : We(e.tag)) && !t.has(e.tag) && ++n <= st), t.add(e.tag), Object.freeze({
+	})) : ($(K(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Qe(e.tag) : Ze(e.tag)) && !t.has(e.tag) && ++n <= mt), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function pt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function bt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -5785,15 +6399,15 @@ async function pt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 				signal: r.signal
 			});
 			$(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Q(t, lt, r.signal);
-			return ft(JSON.parse(await n.text()));
+			let n = await Q(t, gt, r.signal);
+			return yt(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var mt = class extends HTMLElement {
+var xt = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -5850,7 +6464,7 @@ var mt = class extends HTMLElement {
 		let e = new AbortController();
 		this.#o = e;
 		try {
-			let t = await pt(this.#e, { signal: e.signal });
+			let t = await bt(this.#e, { signal: e.signal });
 			if (this.#o !== e) return;
 			this.#c = t, this.#s = t.length ? "ready" : "empty";
 			let n = this.shadowRoot.querySelector("#release-choices");
@@ -5893,7 +6507,7 @@ var mt = class extends HTMLElement {
 		if (!(e === "" ? this.#c[0] : this.#c.find((t) => t.tag === e)) || !this.isConnected) return;
 		this.#i?.cancel(), this.#i = void 0;
 		let t;
-		t = ot(this.#e, this.#n?.config?.installer_url, {
+		t = pt(this.#e, this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -5906,4 +6520,4 @@ var mt = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", mt);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", xt);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, fakeHass, mount, store } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
 const M = frontendMessages('entityFilter', 'en');
@@ -32,7 +32,7 @@ function server(hass = fakeHass(), initial = document()) {
   return { hass, set: value => { held = structuredClone(value); } };
 }
 
-const mode = ($, id) => $('#ef-entities').children.find(row => row.children[1].getAttribute('data-entity') === id)?.children[1];
+const mode = ($, id) => $('#ef-entities').children.find(row => row.children[1].children[0].getAttribute('data-entity') === id)?.children[1].children[0];
 const changeMode = ($, id, value) => { const select = mode($, id); select.value = value; select.fire('change', { target: select }); };
 
 test('All panels Entity filter opens real dashboard data, safely shows findings and searches candidates', async () => {
@@ -48,8 +48,8 @@ test('All panels Entity filter opens real dashboard data, safely shows findings 
   assert.equal($('#ef-dashboard').children[0].textContent, EVIL);
   assert.equal($('#ef-entities').children.length, 3);
   assert.equal(mode($, 'light.kitchen').value, 'automatic');
-  assert.equal($('#ef-findings').children[0].children[1].textContent, EVIL);
-  assert.equal($('#ef-findings').children[0].children[3].textContent, 'Size: 501 · limit: 250');
+  assert.equal($('#ef-findings').children[0].children[0].children[1].textContent, EVIL);
+  assert.equal($('#ef-findings').children[0].children[0].children[3].textContent, 'Size: 501 · limit: 250');
   assert.ok($('#ef-notice').textContent.includes('Panel entity filters are unchanged'));
   assert.ok(!markup.some(html => html.includes(EVIL)), 'names and findings are always text');
   $('#ef-search').value = 'future'; $('#ef-search').fire('input', { target: $('#ef-search') });
@@ -166,4 +166,36 @@ test('Previous returns to the earlier page of entities', async () => {
   click($('#ef-previous'));
   assert.equal($('#ef-page').textContent, '1–100 of 150');
   assert.equal($('#ef-previous').disabled, true);
+});
+
+test('entities come first and open; findings and dashboard detail start closed, say their count and remember each viewer', async () => {
+  store.clear();
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  assert.equal($('#ef-entities-card').open, true);
+  assert.equal($('#ef-findings-card').open, false);
+  assert.equal($('#ef-detail').open, false);
+  assert.equal($('#ef-about').open, false);
+  assert.equal($('#ef-findings-count').textContent, '1');
+  assert.equal($('#ef-about-label').textContent, M.about);
+  assert.equal($('#ef-entities').children[0].children[1].getAttribute('class'), 'fctl');
+  assert.equal($('#ef-findings').children[0].children[0].getAttribute('class'), 'flabel');
+  $('#ef-findings-card').open = true; $('#ef-findings-card').fire('toggle');
+  $('#ef-entities-card').open = false; $('#ef-entities-card').fire('toggle');
+  const again = await mount(server().hass, false, '/all/entities'); await settle();
+  assert.equal(again.$('#ef-findings-card').open, true);
+  assert.equal(again.$('#ef-entities-card').open, false);
+  assert.equal(again.$('#ef-detail').open, false);
+  store.clear();
+});
+
+test('the page opens with default sections when storage throws', async () => {
+  const saved = globalThis.localStorage;
+  globalThis.localStorage = { getItem() { throw Error('blocked'); }, setItem() { throw Error('blocked'); } };
+  try {
+    const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+    assert.equal($('#ef-entities-card').open, true);
+    assert.equal($('#ef-findings-card').open, false);
+    $('#ef-detail').open = true; $('#ef-detail').fire('toggle');
+    assert.equal($('#ef-entities').children.length, 3);
+  } finally { globalThis.localStorage = saved; }
 });

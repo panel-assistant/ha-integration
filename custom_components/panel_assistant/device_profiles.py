@@ -20,7 +20,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
-from .profile_library import DATA_PROFILES, ProfileConflict, ProfileLibrary, _profile
+from .profile_library import (
+    DATA_PROFILES,
+    MAX_DOCUMENT_BYTES,
+    ProfileConflict,
+    ProfileLibrary,
+    _profile,
+)
 from .profile_migration import async_inventory
 from .transport_sessions import CommandOutcome
 from .ui_relay import async_browser_manage, live_ui_session
@@ -199,6 +205,8 @@ async def _reconcile(
                 "panel",
                 "capture",
                 "preview",
+                "schema",
+                "validate",
                 "deliver",
                 "activate",
                 "assign",
@@ -365,6 +373,30 @@ async def ws_profiles(
                     msg["entry_id"],
                     "profiles.preview",
                     {"body": profile["yaml"]},
+                )
+            )
+        elif action == "schema":
+            outcome = await _async_json_manage(
+                hass, connection, msg["entry_id"], "profiles.schema", {}
+            )
+            if outcome.outcome != "applied" or not isinstance(outcome.result, dict):
+                raise HomeAssistantError("The panel did not return its profile schema.")
+            result = outcome.result
+        elif action == "validate":
+            # Unsaved editor text: the same bound as a saved document, checked here
+            # so oversized text never reaches the panel.
+            document = msg["yaml"]
+            if not document or len(document.encode("utf-8")) > MAX_DOCUMENT_BYTES:
+                raise ValueError(
+                    "A profile must contain at most 128 KiB of UTF-8 YAML."
+                )
+            result = _frame(
+                await _async_json_manage(
+                    hass,
+                    connection,
+                    msg["entry_id"],
+                    "profiles.preview",
+                    {"body": document},
                 )
             )
         else:

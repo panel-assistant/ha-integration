@@ -153,3 +153,132 @@ test('opening another library profile is refused while a draft is unsaved',async
   assert.equal(calls(hass).filter(m=>m.action==='get').length,gets);
   assert.equal($('#pr-yaml').value,'my draft');
 });
+
+const issueRows=$=>$('#pr-issues').children.filter(row=>row.className.startsWith('profile-issue '));
+
+test('Validate checks the unsaved editor text on the target panel and lists issues by severity until the next edit',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='validate'
+    ?{outcome:'applied',result:{compatible:false,issues:[{severity:'error',path:'display.width_px',message:'expected an integer'},{severity:'notice',message:'odd severity'}]}}
+    :original(m);
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal(issueRows($).length,0);
+  click($,'fork');
+  $('#pr-yaml').value='schema: 2\ndisplay:\n  width_px: wide\n';$('#pr-yaml').fire('input');
+  click($,'validate');await tick();await tick();
+  assert.deepEqual(calls(hass).find(m=>m.action==='validate'),{type:'panel_assistant/profiles',action:'validate',entry_id:'one',yaml:'schema: 2\ndisplay:\n  width_px: wide\n'});
+  assert.deepEqual(issueRows($).map(row=>[row.className,row.children[0].textContent,row.children[1].textContent]),[
+    ['profile-issue error','display.width_px','expected an integer'],
+    ['profile-issue error','error','odd severity'],
+  ]);
+  assert.equal($('#pr-status').getAttribute('data-kind'),'error');
+  assert.equal(calls(hass).some(m=>m.action==='save'),false,'validation stores nothing');
+  $('#pr-yaml').value='schema: 2\n';$('#pr-yaml').fire('input');
+  assert.deepEqual(issueRows($).map(row=>[row.className,row.children[1].textContent]),[['profile-issue info','YAML changed; validate it to refresh issues.']]);
+  assert.match($('#pr-status').textContent,/YAML changed/);
+});
+
+test('validation needs a connected target panel and says so instead of sending',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=async m=>{const view=await original(m);if(m.action==='list')view.panels=[{entry_id:'one',title:'Kitchen',online:false}];return view;};
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal($('#pr-validate').disabled,true);
+  assert.match($('#pr-validate-note').textContent,/needs a connected panel/);
+  click($,'validate');await tick();
+  assert.equal(calls(hass).some(m=>m.action==='validate'||m.action==='schema'),false);
+});
+
+test('the coloured editor replaces the textarea, takes the panel schema, marks issues inline and keeps supplied profiles read-only',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  const fields=[{path:'display_name',type:'string',required:true,enum_values:[],description:'Name shown to people.'}];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='schema'?{schema:2,max_bytes:131072,fields}
+    :m.action==='validate'?{outcome:'applied',result:{compatible:false,issues:[{severity:'warning',path:'id',message:'Unknown id'}]}}
+    :original(m);
+  const made=[];
+  globalThis.ProfileCodeEditor={create(host,options){
+    const editor={host,options,value:options.value,readOnly:options.readOnly,schema:null,diagnostics:[],
+      getValue:()=>editor.value,setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},
+      setSchema:v=>{editor.schema=v;},setDiagnostics:v=>{editor.diagnostics=v;},focus(){}};
+    made.push(editor);return editor;
+  }};
+  try {
+    const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
+    assert.equal(made.length,1);const editor=made[0];
+    assert.equal(editor.host,$('#pr-editor'));assert.equal($('#pr-editor').hidden,false);assert.equal($('#pr-yaml').hidden,true);
+    assert.equal(editor.value,profile.yaml);
+    assert.equal(editor.readOnly,true,'a supplied profile is read-only');
+    assert.deepEqual(editor.schema,fields);
+    assert.deepEqual(calls(hass).find(m=>m.action==='schema'),{type:'panel_assistant/profiles',action:'schema',entry_id:'one'});
+    assert.equal($('#pr-save').disabled,true,'loading text is not an edit');
+    click($,'fork');assert.equal(editor.readOnly,false);
+    click($,'validate');await tick();await tick();
+    assert.equal(calls(hass).find(m=>m.action==='validate').yaml,profile.yaml);
+    const at=profile.yaml.indexOf('id: panel');
+    assert.deepEqual(editor.diagnostics,[{from:at,to:at+'id: panel'.length,severity:'warning',message:'Unknown id'}]);
+    editor.value='schema: 2\nid: other\n';editor.options.onChange(editor.value);
+    assert.deepEqual(editor.diagnostics,[]);
+    click($,'save');await tick();
+    assert.equal(calls(hass).find(m=>m.action==='save').yaml,'schema: 2\nid: other\n');
+  } finally { delete globalThis.ProfileCodeEditor; }
+});
+
+test('the coloured editor takes Home Assistant\'s light or dark choice at creation and follows it when it changes',async()=>{
+  const {hass}=fixture();
+  const made=[];
+  globalThis.ProfileCodeEditor={create(host,options){
+    const editor={options,value:options.value,themes:[],getValue:()=>editor.value,setValue:v=>{editor.value=v;},setReadOnly(){},
+      setSchema(){},setDiagnostics(){},setTheme:v=>{editor.themes.push(v);},focus(){}};
+    made.push(editor);return editor;
+  }};
+  try {
+    hass.themes={darkMode:true};
+    const {panel}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
+    assert.equal(made.length,1);const editor=made[0];
+    assert.equal(editor.options.theme,'dark','created in Home Assistant\'s dark mode, whatever the browser prefers');
+    panel.hass={...hass,themes:{darkMode:false}};await tick();await tick();
+    assert.deepEqual(editor.themes,['light']);
+    panel.hass={...hass,themes:{darkMode:true}};await tick();await tick();
+    assert.deepEqual(editor.themes,['light','dark']);
+  } finally { delete globalThis.ProfileCodeEditor; }
+});
+
+// Shaped as a real panel's profiles.preview reply: issues carry a presentation code and no line or column,
+// the summary repeats them, and diff_from_active lists before and after per changed path (null when unset).
+const realIssue={severity:'error',path:'match.fallback',message:'Only the bundled generic profile may be a fallback.',presentation_code:'generic-fallback-only',presentation_params:{}};
+const realReply=diff=>({outcome:'applied',result:{preview_token:null,content_sha256:'1'.repeat(64),expires_at_epoch_ms:null,
+  summary:{ref:{id:'generic',revision:'1'.repeat(64)},display_name:'Unknown panel',matches_this_device:false,compatible:false,issues:[realIssue],risks:[]},
+  issues:[realIssue],diff_from_active:diff,compatible:false}});
+const diffRows=$=>$('#pr-diff').children.filter(row=>row.className==='profile-diff-row').map(row=>[row.children[0].textContent,row.children[1].textContent]);
+const diffEmpty=$=>$('#pr-diff').children.find(row=>row.className==='profile-empty')?.textContent;
+async function validateWith(reply) {
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='validate'?reply:original(m);
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click($,'fork');
+  $('#pr-yaml').value='schema: 2\nid: generic\nmatch:\n  fallback: true\n';$('#pr-yaml').fire('input');
+  click($,'validate');await tick();await tick();
+  return $;
+}
+
+test('after validation the changes against the active profile list each path with before and after, and one row per repeated issue',async()=>{
+  const $=await validateWith(realReply([{path:'display_name',before:'Electron WF1589T',after:'Unknown panel'},{path:'hardware.camera',before:'true',after:null},{path:'<b>x</b>',before:null,after:'0'}]));
+  assert.deepEqual(diffRows($),[['display_name','Electron WF1589T → Unknown panel'],['hardware.camera','true → (unset)'],['<b>x</b>','(unset) → 0']]);
+  assert.deepEqual(issueRows($).map(row=>row.children[0].textContent),['match.fallback']);
+  assert.ok(!markup.some(html=>html.includes('<b>x</b>')),'changed paths are text, never markup');
+});
+
+test('a validation with no differences says so, and before any validation the comparison asks for one',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.match(diffEmpty($),/Validate the current YAML/);
+  const $2=await validateWith(realReply([]));
+  assert.deepEqual(diffRows($2),[]);
+  assert.match(diffEmpty($2),/No semantic changes/);
+});
+
+test('editing after a validation clears the comparison',async()=>{
+  const $=await validateWith(realReply([{path:'id',before:'wf1589t',after:'generic'}]));
+  assert.equal(diffRows($).length,1);
+  $('#pr-yaml').value='schema: 2\nid: other\n';$('#pr-yaml').fire('input');
+  assert.deepEqual(diffRows($),[]);
+  assert.match(diffEmpty($),/Validate the current YAML/);
+});

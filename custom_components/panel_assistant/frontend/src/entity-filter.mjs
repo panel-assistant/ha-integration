@@ -8,36 +8,44 @@ const ERRORS = {
 };
 
 
+// The entity list is the page: the long notice folds away, one control row follows, and the Entities card comes
+// before findings and dashboard detail, which start closed.
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
-  <p class="notice"><span class="pill" id="ef-preview-label"></span><span id="ef-notice" class="notice-text"></span></p>
   <section class="card"><h2 id="ef-title"></h2>
-    <div class="frow"><label class="flabel" for="ef-dashboard"><span id="ef-dashboard-label"></span></label><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-analyze" type="button"></button></div></div>
-    <p class="note" id="ef-dashboard-title"></p>
-    <p class="note" id="ef-summary"></p>
-    <p class="note" id="ef-analyzed"></p>
-    <div class="frow frow-action"><div class="flabel"><span id="ef-dirty" class="muted"></span><p class="muted" id="ef-status" role="status" aria-live="polite"></p></div><div class="fctl"><button class="pbtn" id="ef-discard" type="button"></button><button class="pbtn primary" id="ef-save" type="button"></button></div></div>
+    <div class="notice"><span class="pill" id="ef-preview-label"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p class="note" id="ef-notice"></p></details></div>
+    <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small id="ef-dirty" class="muted"></small><small class="muted" id="ef-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-analyze" type="button"></button><button class="pbtn" id="ef-discard" type="button"></button><button class="pbtn primary" id="ef-save" type="button"></button></div></div>
   </section>
-  <section class="card" id="ef-findings-card"><h2 id="ef-findings-title"></h2>
-    <p id="ef-findings-help" class="note"></p>
-    <div id="ef-findings"></div>
-    <p id="ef-no-findings" class="muted"></p>
-  </section>
-  <section class="card" id="ef-entities-card"><h2 id="ef-entities-title"></h2>
+  <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
     <div class="frow"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
     <div class="frow"><label class="flabel" for="ef-add-id"><span id="ef-add-label"></span></label><div class="fctl"><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div></div>
     <p class="note" id="ef-entities-help"></p>
     <div id="ef-entities"></div>
     <p class="muted" id="ef-no-entities"></p>
     <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
-  </section>
+  </details>
+  <details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
+    <p id="ef-findings-help" class="note"></p>
+    <div id="ef-findings"></div>
+    <p id="ef-no-findings" class="muted"></p>
+  </details>
+  <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
+    <p class="note" id="ef-dashboard-title"></p>
+    <p class="note" id="ef-summary"></p>
+    <p class="note" id="ef-analyzed"></p>
+  </details>
 </div>`;
+
+// Which sections a viewer keeps open. Storage is a convenience: when it throws, the defaults apply.
+const OPEN_KEY = 'panel_assistant.entity_filter.open';
+const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-findings-card': false, 'ef-detail': false };
 
 const TEXT = {
   'ef-preview-label': 'prototype', 'ef-notice': 'notice', 'ef-title': 'title', 'ef-dashboard-label': 'dashboard',
   'ef-analyze': 'analyze', 'ef-save': 'save', 'ef-discard': 'discard', 'ef-findings-title': 'findings',
   'ef-findings-help': 'findingsHelp', 'ef-no-findings': 'noFindings', 'ef-entities-title': 'entities',
   'ef-search-label': 'search', 'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
-  'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next',
+  'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
+  'ef-detail-title': 'details',
 };
 
 const node = (tag, text, className) => {
@@ -72,6 +80,16 @@ export class EntityFilter {
     this.#$('ef-add-id').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); this.#addPin(); } });
     this.#$('ef-previous').addEventListener('click', () => { this.#page = Math.max(0, this.#page - 1); this.#renderEntities(); });
     this.#$('ef-next').addEventListener('click', () => { this.#page++; this.#renderEntities(); });
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(OPEN_KEY)) ?? {}; } catch { /* defaults */ }
+    for (const [id, fallback] of Object.entries(OPEN_DEFAULTS)) {
+      const section = this.#$(id);
+      section.open = typeof saved[id] === 'boolean' ? saved[id] : fallback;
+      section.addEventListener('toggle', () => {
+        const state = Object.fromEntries(Object.keys(OPEN_DEFAULTS).map(key => [key, Boolean(this.#$(key).open)]));
+        try { localStorage.setItem(OPEN_KEY, JSON.stringify(state)); } catch { /* this view only */ }
+      });
+    }
   }
 
   show() {
@@ -246,10 +264,10 @@ export class EntityFilter {
       const identity = node('div', undefined, 'flabel');
       const name = this.#host.hass()?.states?.[id]?.attributes?.friendly_name;
       identity.append(node('span', name || id));
-      if (name) identity.append(node('small', id));
+      // The id and why the entity is listed share one line, so a row stays two lines tall.
       const reasons = [staticIds.has(id) ? messages.configReference : null, candidates.has(id) ? messages.candidate : null].filter(Boolean);
       if (!reasons.length) reasons.push(messages.manual);
-      identity.append(node('small', reasons.join(' · ')));
+      identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
       const select = node('select');
       select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
       select.setAttribute('data-entity', id);
@@ -259,7 +277,8 @@ export class EntityFilter {
       select.value = this.#exclusions.has(id) ? 'excluded' : this.#pins.has(id) ? 'pinned' : 'automatic';
       select.disabled = this.#busy;
       select.addEventListener('change', event => this.#mode(id, event.target.value));
-      row.append(identity, select); list.append(row);
+      const control = node('div', undefined, 'fctl'); control.append(select);
+      row.append(identity, control); list.append(row);
     }
     this.#$('ef-no-entities').hidden = ids.length !== 0;
     this.#$('ef-page').textContent = this.#text('page', { first: ids.length ? this.#page * PAGE_SIZE + 1 : 0, last: this.#page * PAGE_SIZE + shown.length, total: ids.length });
@@ -299,13 +318,15 @@ export class EntityFilter {
       ? this.#text('analyzedAt', { time: new Date(this.#doc.analyzed_at).toLocaleString(), revision: this.#doc.revision })
       : this.#doc ? messages.notAnalyzed : '';
     if (!this.#doc) return;
+    this.#$('ef-findings-count').textContent = String(this.#doc.findings.length);
     const findings = this.#$('ef-findings'); findings.replaceChildren();
     this.#$('ef-no-findings').hidden = this.#doc.findings.length !== 0;
     for (const finding of this.#doc.findings) {
       const row = node('div', undefined, 'frow frow-compact');
-      row.append(node('span', finding.type.replaceAll('_', ' '), 'flabel'), node('small', finding.reason));
-      row.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
-      if (finding.size !== null && finding.size !== undefined) row.append(node('small', finding.limit == null
+      const about = node('div', undefined, 'flabel');
+      about.append(node('span', finding.type.replaceAll('_', ' ')), node('small', finding.reason));
+      about.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
+      if (finding.size !== null && finding.size !== undefined) about.append(node('small', finding.limit == null
         ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit })));
       const label = node('label', undefined, 'fctl'); const checkbox = node('input'); checkbox.type = 'checkbox';
       checkbox.checked = this.#acknowledged.has(finding.id); checkbox.disabled = this.#busy;
@@ -313,7 +334,7 @@ export class EntityFilter {
         if (checkbox.checked) this.#acknowledged.add(finding.id); else this.#acknowledged.delete(finding.id);
         this.#edit();
       });
-      label.append(checkbox, node('span', undefined, 'toggle'), node('span', messages.acknowledged, 'muted')); row.append(label); findings.append(row);
+      label.append(checkbox, node('span', undefined, 'toggle'), node('span', messages.acknowledged, 'muted')); row.append(about, label); findings.append(row);
     }
     this.#renderEntities();
   }

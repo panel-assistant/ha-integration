@@ -76,7 +76,18 @@ async def _save(client: Any, document: str = YAML) -> dict[str, Any]:
 
 @pytest.mark.parametrize(
     "action",
-    ["list", "get", "save", "panel", "capture", "preview", "deliver", "activate"],
+    [
+        "list",
+        "get",
+        "save",
+        "panel",
+        "capture",
+        "preview",
+        "schema",
+        "validate",
+        "deliver",
+        "activate",
+    ],
 )
 async def test_library_requires_administrator(
     hass: HomeAssistant,
@@ -493,3 +504,92 @@ async def test_delivery_does_not_report_success_without_exact_import_acknowledge
     )
     assert not reply["success"] or reply["result"]["outcome"] != "applied", reply
     assert not [e for e in live.events if e.get("op") == "profiles.select"]
+
+
+async def test_schema_relays_the_panel_field_list(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    schema = {
+        "schema": 2,
+        "max_bytes": 131072,
+        "fields": [
+            {
+                "path": "display_name",
+                "type": "string",
+                "required": True,
+                "enum_values": [],
+                "description": "Name shown to people.",
+            }
+        ],
+    }
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, json.dumps(schema).encode())},
+        }
+
+    live.answers["profiles.schema"] = answer
+    assert await _ok(admin, "schema", entry_id=entry.entry_id) == schema
+    sent = [e["args"] for e in live.events if e.get("op") == "profiles.schema"]
+    assert [set(args) - {"blob_token"} for args in sent] == [set()]
+
+
+async def test_schema_refused_by_panel_is_unavailable(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    async def refuse(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "refused", "code": "not_commandable"}
+
+    live.answers["profiles.schema"] = refuse
+    reply = await _request(admin, "schema", entry_id=entry.entry_id)
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "profile_unavailable"
+
+
+async def test_validate_previews_unsaved_text_without_saving(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    draft = YAML + "unknown_key: 1\r\n"
+    preview = {
+        "preview_token": None,
+        "compatible": False,
+        "issues": [
+            {"severity": "error", "path": "unknown_key", "message": "Unknown field."}
+        ],
+    }
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, json.dumps(preview).encode())},
+        }
+
+    live.answers["profiles.preview"] = answer
+    before = await _ok(admin, "list")
+    result = await _ok(admin, "validate", entry_id=entry.entry_id, yaml=draft)
+    assert result == {"outcome": "applied", "result": preview}
+    sent = [e["args"] for e in live.events if e.get("op") == "profiles.preview"]
+    assert [args["body"] for args in sent] == [draft]
+    assert await _ok(admin, "list") == before
+
+
+async def test_validate_returns_a_refused_frame(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    async def refuse(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "refused", "code": "not_commandable"}
+
+    live.answers["profiles.preview"] = refuse
+    result = await _ok(admin, "validate", entry_id=entry.entry_id, yaml=YAML)
+    assert result == {"outcome": "refused", "code": "not_commandable"}
+
+
+@pytest.mark.parametrize("document", ["", "#" * (128 * 1024 + 1)])
+async def test_validate_bounds_text_before_relaying(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel, document: str
+) -> None:
+    reply = await _request(admin, "validate", entry_id=entry.entry_id, yaml=document)
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "profile_invalid"
+    assert not [e for e in live.events if e.get("op") == "profiles.preview"]

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, replaced, intervals, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
-import { eventTime, RECORD_CAP } from '../src/all-panels.mjs';
+import { eventTime, RECORD_CAP, ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
 
 const M = frontendMessages('allPanels', 'en');
 const EVIL = '<b>Kitchen</b>';
@@ -119,7 +119,14 @@ test('a policy that sends nothing says so on the Logs tab with a link to Setting
   assert.equal(second.$('#logs-note-text').textContent, M.logsNotConnected.replace('{panel}', 'Office'));
 });
 
-test('the Settings tab shows the fleet log policy and saves it through Panel Assistant', async () => {
+const sets = hass => hass.ws.filter(message => message.type === 'panel_assistant/fleet_log_policy/set');
+const commit = (element, value) => {
+  if (typeof value === 'boolean') element.checked = value; else element.value = value;
+  element.fire('input', { target: element });
+  element.fire('change', { target: element });
+};
+
+test('the Settings tab shows the fleet log policy and applies each row as it is committed', async () => {
   const saved = [{ did: 'd1', panel: 'Office', protocol: 'udp', host: 'logs.lan', port: 5514 }];
   const hass = withPolicy(fakeHass(), view({ destination: 'none', logs: 'off', saved }));
   const { $ } = await mount(hass, false, '');
@@ -133,20 +140,33 @@ test('the Settings tab shows the fleet log policy and saves it through Panel Ass
   assert.equal($('#log-system-level').value, '0');
   assert.equal($('#row-host').hidden, true);
 
-  $('#log-destination').value = 'tcp';
-  $('#log-destination').fire('change', { target: $('#log-destination') });
-  assert.equal($('#row-host').hidden, false);
-  $('#log-host').value = 'collector.lan';
-  $('#log-port').value = '6514';
-  $('#log-also').checked = true;
-  $('#log-system-level').value = '6';
-  $('#log-system-level').fire('change', { target: $('#log-system-level') });
+  assert.ok(!ALL_PANELS_MARKUP.includes('log-save'), 'there is no Save button');
   hass.handlers['panel_assistant/fleet_log_policy/set'] = message => {
-    const result = view({ destination: 'tcp' });
-    Object.assign(result.policy, { host: message.host, port: message.port, system_level: message.system_level, also_home_assistant: true });
+    const result = view({ destination: message.destination });
+    Object.assign(result.policy, { host: message.host ?? '', port: message.port ?? 514, system_level: message.system_level, also_home_assistant: message.also_home_assistant });
     return result;
   };
-  click($('#log-save')); await tick(); await tick();
+  // Choosing TCP with no host yet is half entered: nothing is sent and the row says what is missing.
+  commit($('#log-destination'), 'tcp');
+  await tick(); await tick();
+  assert.equal($('#row-host').hidden, false);
+  assert.equal(sets(hass).length, 0);
+  assert.equal($('#log-result').textContent, M.errorHost);
+  assert.equal($('#log-result').getAttribute('data-kind'), 'error');
+  // Typing the host sends nothing until it is committed.
+  $('#log-host').value = 'collector.lan';
+  $('#log-host').fire('input', { target: $('#log-host') });
+  await tick();
+  assert.equal(sets(hass).length, 0);
+  $('#log-port').value = '6514';
+  $('#log-port').fire('input', { target: $('#log-port') });
+  $('#log-also').checked = true;
+  $('#log-host').fire('change', { target: $('#log-host') });
+  await tick(); await tick();
+  assert.equal(sets(hass).length, 1);
+  commit($('#log-system-level'), '6');
+  await tick(); await tick();
+  assert.equal(sets(hass).length, 2, 'one message for one menu change');
   assert.deepEqual(hass.ws.at(-1), {
     type: 'panel_assistant/fleet_log_policy/set', destination: 'tcp', app_level: 5, system_level: 6,
     also_home_assistant: true, host: 'collector.lan', port: 6514,
@@ -155,11 +175,27 @@ test('the Settings tab shows the fleet log policy and saves it through Panel Ass
   assert.equal($('#log-destination').value, 'tcp');
 
   hass.handlers['panel_assistant/fleet_log_policy/set'] = () => { throw Object.assign(Error('refused'), { code: 'log_host_required' }); };
-  $('#log-host').value = '';
-  $('#log-host').fire('input', {});
-  click($('#log-save')); await tick(); await tick();
+  $('#log-host').value = ' ';
+  commit($('#log-port'), '7514');
+  await tick(); await tick();
+  assert.equal(sets(hass).length, 2, 'a cleared host is half entered again');
   assert.equal($('#log-result').textContent, M.errorHost);
+  $('#log-host').value = '';
+  commit($('#log-destination'), 'home_assistant');
+  await tick(); await tick();
+  assert.equal($('#log-result').textContent, M.errorHost, 'a refusal shows in the status line');
   assert.equal($('#log-result').getAttribute('data-kind'), 'error');
+});
+
+test('a refresh leaves a host being typed alone', async () => {
+  const hass = withPolicy(fakeHass(), view({ destination: 'udp' }));
+  const { $ } = await mount(hass, false, '');
+  await tick();
+  $('#log-host').value = 'half.typ';
+  $('#log-host').fire('input', { target: $('#log-host') });
+  intervals.at(-1).fn(); await tick(); await tick();
+  assert.equal($('#log-host').value, 'half.typ');
+  assert.equal(sets(hass).length, 0);
 });
 
 test('a reconnect reopens the Logs subscription without ending the one the socket took', async () => {
@@ -195,10 +231,15 @@ test('an edit made while a save is on its way stays on screen', async () => {
   await tick();
   let answer;
   hass.handlers['panel_assistant/fleet_log_policy/set'] = () => new Promise(resolve => { answer = resolve; });
-  click($('#log-save')); await tick();
-  $('#log-app-level').value = '7';
-  $('#log-app-level').fire('change', { target: $('#log-app-level') });
+  commit($('#log-system-level'), '6'); await tick();
+  commit($('#log-app-level'), '7'); await tick();
+  assert.equal(sets(hass).length, 1, 'the second change waits for the first answer');
   answer(view()); await tick(); await tick();
+  assert.equal($('#log-app-level').value, '7');
+  assert.equal(sets(hass).length, 2, 'then goes on its own');
+  assert.equal(sets(hass)[1].app_level, 7);
+  const settled = view(); settled.policy.app_level = 7; settled.policy.system_level = 6;
+  answer(settled); await tick(); await tick();
   assert.equal($('#log-app-level').value, '7');
   assert.equal($('#log-result').textContent, M.saved);
 });
