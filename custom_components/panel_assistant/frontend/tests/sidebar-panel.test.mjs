@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import {
-  markup, store, pushed, replaced, intervals, SIDEBAR_MESSAGES, SELECTION_KEY, RELAY_TYPE, parsePanels, embedToken, versionText,
+  markup, store, pushed, replaced, intervals, SIDEBAR_MESSAGES, RELAY_TYPE, parsePanels, embedToken, versionText,
   openingText, PanelAssistantSidebar, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow, fromWindow,
 } from './fixtures/sidebar-harness.mjs';
 
@@ -55,7 +55,12 @@ test('panel titles render as text and the first panel opens a session', async ()
   const evil = '<img src=x onerror=alert(1)>';
   const hass = fakeHass({ panels: [row('one', 'reachable', evil), row('two', 'unreachable')], dark: true, language: 'de' });
   const { $, subs } = await mount(hass);
-  const options = $('#panels').children;
+  const [all, group] = $('#panels').children;
+  assert.equal(all.value, 'all', 'All panels comes first, apart from the panels');
+  assert.equal(all.textContent, frontendMessages('allPanels', 'de').allPanels);
+  assert.equal(group.tagName, 'optgroup');
+  assert.equal(group.getAttribute('label'), frontendMessages('allPanels', 'de').panelsGroup);
+  const options = group.children;
   assert.equal(options[0].textContent, evil, 'a reachable panel gets no state suffix');
   assert.equal(options[1].textContent, `two (${frontendMessages('sidebar', 'de').unreachable})`);
   assert.ok(!markup.some(html => html.includes(evil)), 'a title never reaches innerHTML');
@@ -154,29 +159,26 @@ test('a panel whose session cannot serve the sidebar shows the retrying failure,
   assert.equal(subs.length, 2);
 });
 
-test('selection is remembered, survives broken storage and restarts the session', async () => {
-  store.set(SELECTION_KEY, 'two');
+test('opening the sidebar shows All panels; choosing a panel opens its session and nothing is remembered', async () => {
+  store.clear();
   const hass = fakeHass();
-  const { $, subs } = await mount(hass);
-  assert.equal(subs[0].message.entry_id, 'two');
+  const { $, subs } = await mount(hass, false, '');
+  assert.equal($('#panels').value, 'all');
+  assert.equal(subs.length, 0, 'All panels opens no panel session');
+  assert.equal($('#all').hidden, false);
+  assert.equal($('#frame').hidden, true);
   $('#panels').fire('change', { target: { value: 'one' } }); await tick();
-  assert.equal(store.get(SELECTION_KEY), 'one');
+  assert.equal(subs[0].message.entry_id, 'one');
+  assert.equal($('#all').hidden, true);
+  $('#panels').fire('change', { target: { value: 'all' } }); await tick();
   assert.equal(subs[0].unsubscribed, 1);
-  assert.equal(subs[1].message.entry_id, 'one');
-  store.set(SELECTION_KEY, 'missing');
-  assert.equal((await mount(fakeHass())).subs[0].message.entry_id, 'one');
-  const saved = globalThis.localStorage;
-  globalThis.localStorage = { getItem() { throw Error('denied'); }, setItem() { throw Error('denied'); } };
-  try {
-    const mounted = await mount(fakeHass());
-    assert.equal(mounted.subs[0].message.entry_id, 'one');
-    mounted.$('#panels').fire('change', { target: { value: 'two' } }); await tick();
-    assert.equal(mounted.subs[1].message.entry_id, 'two');
-  } finally { globalThis.localStorage = saved; store.clear(); }
+  assert.equal($('#all').hidden, false);
+  assert.deepEqual(replaced.at(-1).slice(2), ['/panel-assistant/all/settings']);
+  assert.equal(store.size, 0);
+  assert.equal((await mount(fakeHass(), false, '')).subs.length, 0, 'a later visit opens All panels again');
 });
 
-test('a device route opens its panel ahead of the remembered choice and can change in place', async () => {
-  store.set(SELECTION_KEY, 'one');
+test('a device route opens its panel and can change in place', async () => {
   const { panel, $, subs } = await mount(fakeHass(), false, '/two');
   assert.equal(subs[0].message.entry_id, 'two');
   assert.equal($('#panels').value, 'two');
@@ -192,18 +194,16 @@ test('a device route opens its panel ahead of the remembered choice and can chan
   store.clear();
 });
 
-test('an unknown device route uses the existing remembered-panel fallback', async () => {
-  store.set(SELECTION_KEY, 'two');
-  const { panel, subs } = await mount(fakeHass(), false, '/missing');
-  assert.equal(subs[0].message.entry_id, 'two');
+test('an unknown device route opens All panels', async () => {
+  const { panel, $, subs } = await mount(fakeHass(), false, '/missing');
+  assert.equal(subs.length, 0);
+  assert.equal($('#panels').value, 'all');
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
-  store.clear();
 });
 
 const CARD = 'cfg-proximity-learning';
 
 test('a Repair link opens its panel at the Configure card once; a reconnect keeps the page', async () => {
-  store.set(SELECTION_KEY, 'one');
   const hass = fakeHass();
   const { $, subs } = await mount(hass, false, `/two/configure/${CARD}`);
   assert.equal(subs[0].message.entry_id, 'two');
@@ -263,12 +263,9 @@ test('a Repair link to the panel already shown reopens it at the card', async ()
 });
 
 test('a Repair link falls back safely: unknown panel, another choice, unreachable panel, malformed route', async () => {
-  store.set(SELECTION_KEY, 'two');
   let mounted = await mount(fakeHass(), false, `/missing/configure/${CARD}`);
-  assert.equal(mounted.subs[0].message.entry_id, 'two');
-  mounted.subs[0].callback({ kind: 'opened', url: url(TOKEN) });
-  assert.equal(mounted.$('#frame').getAttribute('src'), url(TOKEN), 'an unknown panel opens the remembered one at its first page');
-  store.clear();
+  assert.equal(mounted.subs.length, 0, 'an unknown panel opens All panels');
+  assert.equal(mounted.$('#panels').value, 'all');
 
   mounted = await mount(fakeHass(), false, `/one/configure/${CARD}`);
   mounted.$('#panels').fire('change', { target: { value: 'two' } }); await tick();
@@ -330,7 +327,7 @@ test('a restarting panel shows its reason until the list reports return', async 
 test('a restarting panel option carries one bracketed qualifier in every language', async () => {
   for (const language of ['en', 'de']) {
     const { $ } = await mount(fakeHass({ panels: [{ ...row('one', 'restarting', 'Lobby screen'), reason: 'recovery' }], language }));
-    const text = $('#panels').children[0].textContent;
+    const text = $('#panels').children[1].children[0].textContent;
     const status = frontendMessages('sidebar', language).restarting.replace('{reason}', frontendMessages('sidebarReason', language).recovery);
     assert.equal(text, `Lobby screen · ${status}`);
     assert.equal(text.split('(').length - 1, 1);
@@ -596,7 +593,7 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   {
     const hass = fakeHass({ panels: entries.map(([id, state]) => row(id, state)) });
     const { $ } = await mount(hass);
-    const options = $('#panels').children;
+    const options = $('#panels').children[1].children;
     entries.forEach(([id, state], i) => {
       if (state === 'reachable') { assert.equal(options[i].textContent, id, 'reachable gets no suffix'); return; }
       const label = SIDEBAR_MESSAGES[state];
@@ -716,7 +713,7 @@ test('sidebar language switching redraws navigation, accessibility, restart reas
       assert.equal($('#settings').getAttribute('title'), messages.integrationSettings);
       assert.equal($('#device').getAttribute('aria-label'), messages.device);
       const status = state === 'restarting' ? formatFrontendMessage(messages.restarting, { reason: frontendMessages('sidebarReason', language).settings }) : messages[state];
-      assert.equal($('#panels').children[1].textContent, state === 'restarting' ? `Panel <b>$&</b> · ${status}` : `Panel <b>$&</b> (${status})`);
+      assert.equal($('#panels').children[1].children[1].textContent, state === 'restarting' ? `Panel <b>$&</b> · ${status}` : `Panel <b>$&</b> (${status})`);
       if (state === 'restarting') assert.equal($('#status').textContent, status);
       else {
         assert.equal($('#failure-status').textContent, messages[state === 'unreachable' ? 'unreachableBody' : 'notLoadedBody']);

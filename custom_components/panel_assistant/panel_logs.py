@@ -5,10 +5,20 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from collections import deque
+from collections.abc import Callable
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api.connection import ActiveConnection
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    require_admin,
+    websocket_command,
+)
+from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
@@ -32,6 +42,12 @@ _LEVELS = {
     7: logging.CRITICAL,
 }
 _SEVERITIES = {2: 7, 3: 7, 4: 6, 5: 4, 6: 3, 7: 2}
+# The All panels Logs tab shows what Panel Assistant received, from memory only.
+# Per panel it keeps the newest 500 records and at most 256 KiB of message text,
+# so ten panels hold under 3 MiB however long their lines are.
+RING_RECORDS = 500
+RING_BYTES = 256 * 1024
+_RECORD_FIELDS = ("timestamp", "source", "priority", "tag", "pid", "message")
 
 
 def validate_policy(value: dict[str, Any]) -> dict[str, Any]:
@@ -108,6 +124,9 @@ class PanelLogRouter:
         self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.panel_logs")
         self.policy: dict[str, Any] = {"destination": None, "sources": {"app": 5}}
         self.busy: set[str] = set()
+        self._recent: dict[str, deque[dict[str, Any]]] = {}
+        self._recent_bytes: dict[str, int] = {}
+        self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
 
     async def async_load(self) -> None:
         """Restore the single policy before a panel can obtain a grant."""
@@ -152,6 +171,59 @@ class PanelLogRouter:
             and "logs" in session.capabilities
             and session.saved_log_sink is not None
         }
+
+    @callback
+    def remember(self, entry_id: str, records: list[dict[str, Any]]) -> None:
+        """Keep the newest records per panel and hand them to open Logs tabs."""
+        if not records:
+            return
+        ring = self._recent.setdefault(entry_id, deque())
+        size = self._recent_bytes.get(entry_id, 0)
+        kept = []
+        for item in records:
+            record = {"entry_id": entry_id, **{k: item[k] for k in _RECORD_FIELDS}}
+            ring.append(record)
+            size += len(record["message"].encode())
+            kept.append(record)
+        while len(ring) > RING_RECORDS or size > RING_BYTES:
+            size -= len(ring.popleft()["message"].encode())
+        self._recent_bytes[entry_id] = size
+        for listener in list(self._listeners):
+            listener(kept)
+
+    @callback
+    def backlog(self) -> list[dict[str, Any]]:
+        """Every attached panel's kept records, oldest first per panel."""
+        attached = {
+            entry.entry_id for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+        for entry_id in set(self._recent) - attached:
+            del self._recent[entry_id]
+            self._recent_bytes.pop(entry_id, None)
+        return [record for ring in self._recent.values() for record in ring]
+
+    @callback
+    def listen(
+        self, listener: Callable[[list[dict[str, Any]]], None]
+    ) -> Callable[[], None]:
+        """Call `listener` with each batch of newly kept records until removed."""
+        self._listeners.add(listener)
+        return lambda: self._listeners.discard(listener)
+
+    @callback
+    def panel_logs(self, entry_id: str) -> str:
+        """Whether one panel sends its logs to Panel Assistant now, or why not."""
+        from .transport_sessions import async_get_sessions
+
+        if self.policy["destination"] is None:
+            return "off"
+        session = async_get_sessions(self.hass).get(entry_id)
+        if session is None:
+            return "not_connected"
+        if "logs" not in session.capabilities:
+            return "not_offered"
+        # A policy change closes every session holding logs, so a live grant is current.
+        return "sending"
 
     @callback
     def accept(self, session: PanelSession, msg: dict[str, Any]) -> None:
@@ -209,6 +281,8 @@ class PanelLogRouter:
                 },
             ]
         try:
+            if self._current(session):
+                self.remember(session.entry_id, delivery_records)
             async with asyncio.timeout(10):
                 if not self._current(session):
                     return
@@ -355,8 +429,171 @@ def async_get_log_router(hass: HomeAssistant) -> PanelLogRouter:
     return router
 
 
+def _panel_title(hass: HomeAssistant, entry_id: str) -> str:
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return panel_display_name(hass, entry) if entry is not None else entry_id
+
+
+def _policy_view(hass: HomeAssistant, router: PanelLogRouter) -> dict[str, Any]:
+    """The policy card's values, its saved destinations and each panel's state."""
+    policy = router.policy
+    destination = policy["destination"] or {}
+    sources = policy["sources"]
+    entries = sorted(
+        hass.config_entries.async_entries(DOMAIN),
+        key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
+    )
+    sessions_by_did = {
+        did: entry.entry_id
+        for entry in entries
+        for did in [_session_did(hass, entry.entry_id)]
+        if did is not None
+    }
+    return {
+        "policy": {
+            "destination": destination.get("protocol", "none"),
+            "host": destination.get("host", ""),
+            "port": destination.get("port", 514),
+            "app_level": sources.get("app", 5),
+            "system_level": sources.get("system", 0),
+            "also_home_assistant": policy.get("also_home_assistant", False),
+        },
+        "saved": [
+            {
+                "did": did,
+                "panel": _panel_title(hass, sessions_by_did.get(did, did)),
+                **sink,
+            }
+            for did, sink in router.saved_sinks().items()
+        ],
+        "panels": [
+            {
+                "entry_id": entry.entry_id,
+                "title": panel_display_name(hass, entry),
+                "logs": router.panel_logs(entry.entry_id),
+            }
+            for entry in entries
+        ],
+    }
+
+
+def _session_did(hass: HomeAssistant, entry_id: str) -> str | None:
+    from .transport_sessions import async_get_sessions
+
+    session = async_get_sessions(hass).get(entry_id)
+    return None if session is None else session.did
+
+
+_LEVEL = vol.All(int, vol.In(tuple(_LEVELS)))
+
+
+@require_admin
+@websocket_command({vol.Required("type"): "panel_assistant/fleet_log_policy"})
+@callback
+def ws_fleet_log_policy(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Show the one log policy that applies to every panel."""
+    connection.send_result(msg["id"], _policy_view(hass, async_get_log_router(hass)))
+
+
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): "panel_assistant/fleet_log_policy/set",
+        vol.Required("destination"): vol.All(str, vol.Length(max=128)),
+        vol.Optional("host", default=""): vol.All(str, vol.Length(max=2048)),
+        vol.Optional("port", default=514): vol.All(int, vol.Range(min=1, max=65535)),
+        vol.Required("app_level"): _LEVEL,
+        vol.Required("system_level"): vol.Any(0, _LEVEL),
+        vol.Optional("also_home_assistant", default=False): bool,
+    }
+)
+@async_response
+async def ws_fleet_log_policy_set(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Save the fleet log policy; panels holding logs renegotiate their grant."""
+    router = async_get_log_router(hass)
+    choice = msg["destination"]
+    sink: dict[str, Any] | None = None
+    if choice.startswith("saved:"):
+        sink = router.saved_sinks().get(choice.removeprefix("saved:"))
+        if sink is None:
+            connection.send_error(
+                msg["id"], "log_sink_unavailable", "That saved destination is gone."
+            )
+            return
+    elif choice != "none":
+        sink = {"protocol": choice}
+        if choice in {"udp", "tcp", "http"}:
+            host = msg["host"].strip()
+            if not host:
+                connection.send_error(
+                    msg["id"], "log_host_required", "Enter a host or HTTP URL."
+                )
+                return
+            sink.update(host=host, port=msg["port"])
+    sources = {"app": msg["app_level"]}
+    if msg["system_level"]:
+        sources["system"] = msg["system_level"]
+    policy: dict[str, Any] = {"destination": sink, "sources": sources}
+    if sink is not None and msg["also_home_assistant"]:
+        policy["also_home_assistant"] = True
+    try:
+        await router.async_configure(policy)
+    except vol.Invalid:
+        connection.send_error(
+            msg["id"], "log_destination_invalid", "Check the host, URL and port."
+        )
+        return
+    connection.send_result(msg["id"], _policy_view(hass, router))
+
+
+@require_admin
+@websocket_command({vol.Required("type"): "panel_assistant/fleet_logs"})
+@callback
+def ws_fleet_logs(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Send every panel's kept records, then each new batch, until unsubscribed."""
+    router = async_get_log_router(hass)
+
+    @callback
+    def send(kind: str, records: list[dict[str, Any]]) -> None:
+        titles: dict[str, str] = {}
+        connection.send_message(
+            event_message(
+                msg["id"],
+                {
+                    "kind": kind,
+                    "records": [
+                        {
+                            "entry_id": record["entry_id"],
+                            "panel": titles.setdefault(
+                                record["entry_id"],
+                                _panel_title(hass, record["entry_id"]),
+                            ),
+                            **{key: record[key] for key in _RECORD_FIELDS},
+                        }
+                        for record in records
+                    ],
+                },
+            )
+        )
+
+    connection.subscriptions[msg["id"]] = router.listen(
+        lambda records: send("records", records)
+    )
+    connection.send_result(msg["id"])
+    send("backlog", router.backlog())
+
+
 async def async_setup_panel_logs(hass: HomeAssistant) -> None:
     """Load fleet settings before the transport accepts hello."""
     router = PanelLogRouter(hass)
     await router.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_LOGS] = router
+    websocket_api.async_register_command(hass, ws_fleet_log_policy)
+    websocket_api.async_register_command(hass, ws_fleet_log_policy_set)
+    websocket_api.async_register_command(hass, ws_fleet_logs)
