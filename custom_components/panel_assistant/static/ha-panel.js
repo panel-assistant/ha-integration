@@ -2353,7 +2353,7 @@ function s(e, t) {
 }
 Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "c1ec2cc43cdf847e04ca91cabda7b9fcb13d8d11",
+	commit: "9ff39b47a03c535f289552682aed2aa077c1e3bb",
 	sha256: {
 		TOKENS_CSS: "97043356f6d144b4329a5ece0bcc9250e0d0d19c6a89d659a6e566ad46ad083e",
 		COMPONENTS_CSS: "d796560c60dbe30d7464e33973a5a75c8e50399d8738e890aa444f23bce350b4",
