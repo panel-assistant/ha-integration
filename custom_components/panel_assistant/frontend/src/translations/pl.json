@@ -206,6 +206,10 @@
     "logsNotOffered": "{panel} runs an app that does not send its logs to Panel Assistant.",
     "openSettings": "Change it in Settings",
     "logsHint": "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
-    "logsEmpty": "No log lines yet. New lines appear here as panels send them."
+    "logsEmpty": "No log lines yet. New lines appear here as panels send them.",
+    "pause": "Pause",
+    "resume": "Resume",
+    "clear": "Clear",
+    "filterText": "Filter lines"
   }
 }

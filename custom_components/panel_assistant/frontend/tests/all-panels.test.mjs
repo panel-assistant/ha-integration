@@ -202,3 +202,41 @@ test('an edit made while a save is on its way stays on screen', async () => {
   assert.equal($('#log-app-level').value, '7');
   assert.equal($('#log-result').textContent, M.saved);
 });
+
+test('Pause holds the lines on screen until Resume, Clear empties the view and the text filter matches panel, tag or message', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', records: [record('one', EVIL, 1), record('two', 'Office', 2, { tag: 'Watchdog' })] });
+  assert.equal($('#log-pause').textContent, M.pause);
+  click($('#log-pause'));
+  assert.equal($('#log-pause').textContent, M.resume);
+  logs.callback({ kind: 'records', records: [record('two', 'Office', 3)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1'], 'paused: new lines wait');
+  $('#log-filter').value = 'watchdog';
+  $('#log-filter').fire('input', { target: $('#log-filter') });
+  assert.deepEqual(lines($).map(line => line[3]), ['two at 2'], 'the filter still applies while paused');
+  click($('#log-pause'));
+  assert.equal($('#log-pause').textContent, M.pause);
+  $('#log-filter').value = 'OFFICE';
+  $('#log-filter').fire('input', { target: $('#log-filter') });
+  assert.deepEqual(lines($).map(line => line[3]), ['two at 3', 'two at 2'], 'resumed lines arrive; the panel name matches, ignoring case');
+  $('#log-filter').value = 'one at';
+  $('#log-filter').fire('input', { target: $('#log-filter') });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 1'], 'the message matches');
+  $('#log-filter').value = '';
+  $('#log-filter').fire('input', { target: $('#log-filter') });
+
+  click($('#log-clear'));
+  assert.deepEqual(lines($), []);
+  logs.callback({ kind: 'records', records: [record('one', EVIL, 4)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 4'], 'lines after Clear show');
+  // Coming back to the tab sends Panel Assistant's backlog again; what was cleared stays cleared.
+  click($('#tab-settings')); await tick();
+  click($('#tab-logs')); await tick();
+  const [, again] = logSubs(subs);
+  again.callback({ kind: 'backlog', records: [record('one', EVIL, 1), record('two', 'Office', 3), record('one', EVIL, 4)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 4']);
+  assert.equal($('#log-filter').getAttribute('placeholder'), M.filterText);
+});

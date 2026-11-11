@@ -32,6 +32,7 @@ export const ALL_PANELS_CSS = `
   .all .frow select,.all .frow input[type=text],.all .frow input[type=number]{max-width:100%}
   .all #log-result{margin:0;align-self:center;color:var(--dim);font-size:.85rem}
   .all #log-result[data-kind=error]{color:var(--log-error)}
+  .all .log-toolbar input{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text);box-sizing:border-box}
   .all .log-toolbar label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--dim)}
   .all .note{margin:0 0 10px;font-size:.9rem;line-height:1.4}
   .all .note a{color:var(--link);text-decoration:underline;display:inline}
@@ -60,7 +61,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   </div>
   <div id="all-logs" hidden>
     <p id="logs-note" class="note" hidden><span id="logs-note-text"></span> <a id="logs-note-link"></a></p>
-    <div class="log-toolbar"><label><span id="label-filter-panel"></span><select id="log-panel"></select></label><label><span id="label-filter-source"></span><select id="log-source"></select></label><label><span id="label-filter-priority"></span><select id="log-priority"></select></label></div>
+    <div class="log-toolbar"><label><span id="label-filter-panel"></span><select id="log-panel"></select></label><label><span id="label-filter-source"></span><select id="log-source"></select></label><label><span id="label-filter-priority"></span><select id="log-priority"></select></label><input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false"><span class="log-actions"><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span></div>
     <p id="logs-hint" class="help"></p>
     <div id="log-list" class="logview" role="log"></div>
     <p id="logs-empty" class="help" hidden></p>
@@ -72,7 +73,7 @@ const TEXT = {
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
   'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-save': 'save', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
-  'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty',
+  'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear',
 };
 
 function option(value, text) {
@@ -114,14 +115,22 @@ export function mergeRecords(held, incoming, replace = false) {
     .slice(0, RECORD_CAP);
 }
 
-export function filterRecords(records, { panel = '', source = '', priority = 2 } = {}) {
-  return records.filter(record => (!panel || record.entry_id === panel) && (!source || record.source === source) && record.priority >= priority);
+// Text matches the panel's name, the tag or the message, ignoring case, as the panel's own Logs filter does.
+export function filterRecords(records, { panel = '', source = '', priority = 2, text = '' } = {}) {
+  const needle = text.trim().toLowerCase();
+  return records.filter(record => (!panel || record.entry_id === panel) && (!source || record.source === source) && record.priority >= priority &&
+    (!needle || [record.panel, record.tag, record.message].some(value => value.toLowerCase().includes(needle))));
 }
+
+const recordKey = record => JSON.stringify([record.entry_id, record.timestamp, record.source, record.priority, record.tag, record.pid, record.message]);
 
 export class AllPanels {
   #root; #host; #tab = 'settings'; #active = false;
   #view = null; #dirty = false; #saving = false; #result = null;
-  #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2 }; #optionsSignature = ''; #edits = 0;
+  #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
+  // Pause keeps the lines on screen as they were; Clear hides what was received so far, also when
+  // Panel Assistant sends its backlog again. Both belong to this view only.
+  #frozen = null; #cleared = new Set(); #optionsSignature = ''; #edits = 0;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass() and choose(tab), the sidebar's route change for a tab.
@@ -143,6 +152,20 @@ export class AllPanels {
       control.addEventListener('input', changed);
     }
     this.#$('log-save').addEventListener('click', () => this.#save());
+    this.#$('log-filter').addEventListener('input', event => {
+      this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
+      this.render();
+    });
+    this.#$('log-pause').addEventListener('click', () => {
+      this.#frozen = this.#frozen ? null : this.#records;
+      this.render();
+    });
+    this.#$('log-clear').addEventListener('click', () => {
+      for (const record of this.#records) this.#cleared.add(recordKey(record));
+      this.#records = [];
+      if (this.#frozen) this.#frozen = [];
+      this.render();
+    });
     for (const [id, key] of [['log-panel', 'panel'], ['log-source', 'source'], ['log-priority', 'priority']]) {
       this.#$(id).addEventListener('change', event => {
         const value = event?.target?.value ?? this.#$(id).value;
@@ -209,8 +232,9 @@ export class AllPanels {
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !event) return;
-      if (event.kind === 'backlog') this.#records = mergeRecords([], event.records, true);
-      else if (event.kind === 'records') this.#records = mergeRecords(this.#records, event.records);
+      const fresh = (Array.isArray(event.records) ? event.records : []).filter(record => validRecord(record) && !this.#cleared.has(recordKey(record)));
+      if (event.kind === 'backlog') this.#records = mergeRecords([], fresh, true);
+      else if (event.kind === 'records') this.#records = mergeRecords(this.#records, fresh);
       else return;
       this.render();
     }, { type: 'panel_assistant/fleet_logs' }, { resubscribe: false }));
@@ -331,7 +355,13 @@ export class AllPanels {
     this.#$('logs-note').hidden = !note;
     this.#$('logs-note-text').textContent = note ? formatFrontendMessage(messages[note.key], { panel: note.panel ?? '' }) : '';
     this.#$('logs-note-link').hidden = !note?.settings;
-    const shown = filterRecords(this.#records, this.#filters).slice(0, ROW_LIMIT);
+    const pause = this.#$('log-pause');
+    pause.textContent = this.#frozen ? messages.resume : messages.pause;
+    if (this.#frozen) pause.setAttribute('class', 'pbtn on'); else pause.setAttribute('class', 'pbtn');
+    pause.setAttribute('aria-pressed', String(Boolean(this.#frozen)));
+    this.#$('log-filter').setAttribute('placeholder', messages.filterText);
+    this.#$('log-filter').setAttribute('aria-label', messages.filterText);
+    const shown = filterRecords(this.#frozen ?? this.#records, this.#filters).slice(0, ROW_LIMIT);
     const list = this.#$('log-list');
     list.replaceChildren();
     for (const record of shown) {
