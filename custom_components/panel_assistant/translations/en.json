@@ -904,6 +904,18 @@
     "panel_unavailable": {
       "message": "The panel is not connected to Panel Assistant, so the command was not sent"
     },
+    "notification_invalid": {
+      "message": "The notification request is invalid: {reason}"
+    },
+    "notification_unsupported": {
+      "message": "This panel notification preview does not support {feature}"
+    },
+    "notification_unavailable": {
+      "message": "The panel notification could not be admitted. Check that the panel is connected and its Home Assistant dashboard is ready"
+    },
+    "notification_failed": {
+      "message": "The panel did not admit the notification: {reason}"
+    },
     "not_commandable": {
       "message": "The panel did not offer to take commands from Panel Assistant"
     },

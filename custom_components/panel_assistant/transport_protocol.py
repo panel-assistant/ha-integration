@@ -63,6 +63,8 @@ CAPABILITY_UI_BUNDLE: Final = "ui_bundle"
 # A panel that offers this may send a sensor with no reading as state
 # ``unknown`` with a ``reason`` code; without the grant it sends ``unavailable``.
 CAPABILITY_UNKNOWN_STATE: Final = "unknown_state"
+# Quiet notifications admitted by the currently attached dashboard document.
+CAPABILITY_NOTIFICATIONS: Final = "notifications_v1"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -81,6 +83,7 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UI_SUBSCRIBE,
         CAPABILITY_UI_BUNDLE,
         CAPABILITY_UNKNOWN_STATE,
+        CAPABILITY_NOTIFICATIONS,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
