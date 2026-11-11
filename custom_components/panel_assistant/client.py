@@ -9,7 +9,13 @@ from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, NoReturn
 from urllib.parse import urlsplit
 
-from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
+from aiohttp import (
+    ClientConnectorError,
+    ClientError,
+    ClientResponse,
+    ClientSession,
+    ClientTimeout,
+)
 from yarl import URL
 
 from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
@@ -114,6 +120,14 @@ class RequestRefusedError(CannotConnectError):
         super().__init__(f"HTTP {status} {reason}".rstrip())
         self.status = status
         self.reason = reason
+
+
+class NoAnswerError(CannotConnectError):
+    """Raised when the connection failed or timed out before any response began.
+
+    A firewall that refuses, drops or tarpits the port looks like this; an
+    HTTP status, a dropped reply or a stalled body means something answered.
+    """
 
 
 class InvalidResponseError(HaPaneldError):
@@ -694,6 +708,7 @@ class HaPaneldClient:
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
 
     async def _async_get_bounded(self, url: URL, maximum_bytes: int) -> bytes:
+        started = False
         try:
             async with self._session.get(
                 url,
@@ -701,6 +716,7 @@ class HaPaneldClient:
                 headers={"Cache-Control": "no-cache"},
                 timeout=ClientTimeout(total=DEFAULT_TIMEOUT_SECONDS),
             ) as response:
+                started = True
                 if response.status != 200:
                     if 400 <= response.status < 500:
                         raise RequestRefusedError(
@@ -733,7 +749,11 @@ class HaPaneldClient:
                         break
         except CannotConnectError:
             raise
-        except (ClientError, TimeoutError) as err:
+        except (ClientConnectorError, TimeoutError) as err:
+            if started:
+                raise CannotConnectError from err
+            raise NoAnswerError from err
+        except ClientError as err:
             raise CannotConnectError from err
 
         if len(body) > maximum_bytes:
