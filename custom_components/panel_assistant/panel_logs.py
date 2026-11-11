@@ -222,7 +222,8 @@ class PanelLogRouter:
             return "not_connected"
         if "logs" not in session.capabilities:
             return "not_offered"
-        return "sending" if session.log_sources else "off"
+        # A policy change closes every session holding logs, so a live grant is current.
+        return "sending"
 
     @callback
     def accept(self, session: PanelSession, msg: dict[str, Any]) -> None:
