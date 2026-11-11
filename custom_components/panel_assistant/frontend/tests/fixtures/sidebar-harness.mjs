@@ -11,7 +11,7 @@ class Element {
   setAttribute(name, value) { this.attributes.set(name, String(value)); }
   getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
   removeAttribute(name) { this.attributes.delete(name); }
-  append(child) { this.children.push(child); }
+  append(...children) { this.children.push(...children); }
   replaceChildren() { this.children = []; }
   cloneNode() {
     const copy = new Element(this.tagName);
@@ -68,7 +68,7 @@ globalThis.setTimeout = () => 0;
 
 const { ENGLISH_MESSAGES: { sidebar: SIDEBAR_MESSAGES } } = await import('../../src/frontend-localization.mjs');
 export { SIDEBAR_MESSAGES };
-export const { SELECTION_KEY, RELAY_TYPE, parsePanels, embedToken, versionText, openingText, PanelAssistantSidebar } = await import('../../src/sidebar-panel.mjs');
+export const { RELAY_TYPE, parsePanels, embedToken, versionText, openingText, PanelAssistantSidebar } = await import('../../src/sidebar-panel.mjs');
 
 export const tick = () => new Promise(resolve => setImmediate(resolve));
 export const TOKEN = 'a'.repeat(43);
@@ -89,12 +89,24 @@ export function fakeHass({ panels = [row('one'), row('two')], admin = true, lang
       return sub.promise;
     },
   };
-  const hass = { user: { id: 'u', is_admin: admin }, language, themes: { darkMode: dark }, connection, calls: 0, panels };
-  hass.callWS = async message => { assert.deepEqual(message, { type: 'panel_assistant/embed_panels' }); hass.calls++; return { panels: hass.panels }; };
+  const hass = { user: { id: 'u', is_admin: admin }, language, themes: { darkMode: dark }, connection, calls: 0, panels, ws: [], handlers: {} };
+  // The panel list is counted in `calls`; any other command goes to a test's handler and is kept in `ws`.
+  hass.callWS = async message => {
+    if (message.type !== 'panel_assistant/embed_panels') {
+      hass.ws.push(message);
+      const handler = hass.handlers[message.type];
+      if (!handler) throw Object.assign(Error('unknown command'), { code: 'unknown_command' });
+      return handler(message);
+    }
+    assert.deepEqual(message, { type: 'panel_assistant/embed_panels' });
+    hass.calls++;
+    return { panels: hass.panels };
+  };
   return hass;
 }
 
-export async function mount(hass, narrow = false, path = '') {
+// A route names the first panel unless a test gives one: a route naming no panel opens All panels.
+export async function mount(hass, narrow = false, path = `/${hass.panels[0]?.entry_id ?? ''}`) {
   intervals = [];
   const panel = new PanelAssistantSidebar();
   panel.hass = hass; panel.narrow = narrow; panel.route = { path };

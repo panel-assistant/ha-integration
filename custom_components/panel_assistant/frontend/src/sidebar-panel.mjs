@@ -1,6 +1,7 @@
 import { frontendMessages, frontendLocale, formatFrontendMessage } from './frontend-localization.mjs';
 import { TOKENS_CSS, COMPONENTS_CSS } from './tokens.mjs';
 import { BRAND_ICON, versionText } from './wizard-look.mjs';
+import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, allTabPath } from './all-panels.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
 // Assistant from the panel's session. The frame's requests reach the panel
@@ -12,7 +13,6 @@ import { BRAND_ICON, versionText } from './wizard-look.mjs';
 const REPO_URL = 'https://github.com/panel-assistant/ha-integration';
 const GH_ICON = 'M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12';
 
-export const SELECTION_KEY = 'panel_assistant.sidebar.entry';
 export const RELAY_TYPE = 'panel-assistant-ui';
 const CONFIG_VIEW_TYPE = 'panel-assistant-config-view';
 const CONFIG_VIEW_KEY = 'ha-paneld.configure.view.v1';
@@ -67,9 +67,11 @@ export function embedToken(url) {
 
 // A route `/<entry>/<page>/<anchor>` opens that panel at one of its pages, scrolled to the element
 // the anchor names (a Repair's link to a settings card). Anything else after the entry is ignored.
+// `/all/<tab>` opens All panels at one of its tabs; a route naming no panel opens All panels too.
 const ROUTE_PAGES = new Set(['configure', 'setup', 'profiles', 'install', 'logs', 'entities']);
 export function routeTarget(path) {
   const [entryId = '', page, anchor] = typeof path === 'string' ? path.slice(1).split('/') : [];
+  if (entryId === ALL) return { entryId, suffix: ALL_TABS.includes(page) ? page : '' };
   if (!ROUTE_PAGES.has(page)) return { entryId, suffix: '' };
   return { entryId, suffix: /^[A-Za-z0-9_-]{1,64}$/.test(anchor ?? '') ? `${page}#${anchor}` : page };
 }
@@ -86,20 +88,14 @@ export function navigate(path) {
   window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
 }
 
-function readSelection() {
-  try { return localStorage.getItem(SELECTION_KEY); } catch { return null; }
-}
-
-function writeSelection(entryId) {
-  try { localStorage.setItem(SELECTION_KEY, entryId); } catch { /* storage unavailable */ }
-}
-
 export class PanelAssistantSidebar extends HTMLElement {
   get #messages() { return frontendMessages('sidebar', this.#hass?.language); }
   #hass; #panel; #route; #narrow = false; #connection; #panels = null; #listState = 'loading'; #listGeneration = 0;
   #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #timer = null; #alerts = null;
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
+  // All panels: the tab shown and its view (all-panels.mjs).
+  #allTab = 'settings'; #allPanels;
   #onReady = () => this.#reconnected();
   #onFrameLoad = event => {
     const frame = this.shadowRoot.querySelector('#frame');
@@ -145,7 +141,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     // Only fixed markup is HTML. Copy and panel titles are assigned as text.
-    this.shadowRoot.innerHTML = `<style>${TOKENS_CSS}${COMPONENTS_CSS}
+    this.shadowRoot.innerHTML = `<style>${TOKENS_CSS}${COMPONENTS_CSS}${ALL_PANELS_CSS}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -221,9 +217,10 @@ export class PanelAssistantSidebar extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div><iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
+    this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab) });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
     const menu = root.querySelector('#menu');
     menu.setAttribute('aria-label', this.#messages.menu);
@@ -281,6 +278,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
     root.querySelector('#panels').addEventListener('change', event => {
       const entryId = event.target.value;
+      if (entryId === ALL) { this.#chooseAll(this.#allTab); return; }
       const page = this.#servedPage;
       this.#deepLink = page ? { entryId, suffix: page } : null;
       this.#choose(entryId);
@@ -315,6 +313,11 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#route = value;
     if (previous === value?.path) return;
     const target = routeTarget(value?.path);
+    if (target.entryId === ALL || !target.entryId) {
+      this.#deepLink = null;
+      this.#chooseAll(target.suffix || this.#allTab, false);
+      return;
+    }
     this.#deepLink = target.suffix ? target : null;
     this.#choose(target.entryId);
   }
@@ -391,6 +394,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#listGeneration++;
     this.#detach();
     this.#endSession();
+    this.#allPanels.hide();
     this.#syncAlerts();
   }
 
@@ -439,12 +443,13 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (generation !== this.#listGeneration) return;
     this.#panels = panels;
     this.#listState = panels.length ? 'ready' : 'empty';
-    if (!panels.some(panel => panel.entry_id === this.#selected)) {
+    if (this.#selected !== ALL && !panels.some(panel => panel.entry_id === this.#selected)) {
+      // A route that names an attached panel opens it; anything else opens All panels.
       const requested = routeTarget(this.#route?.path).entryId;
-      const stored = panels.some(panel => panel.entry_id === requested) ? requested : readSelection();
-      this.#selected = panels.some(panel => panel.entry_id === stored) ? stored : panels[0]?.entry_id ?? null;
+      this.#selected = panels.some(panel => panel.entry_id === requested) ? requested : ALL;
     }
     this.#reconcile();
+    if (this.#selected === ALL) this.#allPanels.load();
     const session = this.#session;
     if (this.#relaysClosed && session?.state === 'open' &&
       panels.some(panel => panel.entry_id === session.entryId && panel.state === 'reachable')) {
@@ -460,13 +465,23 @@ export class PanelAssistantSidebar extends HTMLElement {
     // A deep link to the panel already shown reopens it there.
     if (entryId === this.#selected && !this.#deepLink) return;
     this.#selected = entryId;
-    writeSelection(entryId);
+    this.#endSession();
+    this.#reconcile();
+  }
+
+  // All panels at `tab`. Choosing it from the picker or a tab updates the address without a
+  // history entry, as a panel's own tabs do; a route already carries it.
+  #chooseAll(tab, address = true) {
+    this.#allTab = ALL_TABS.includes(tab) ? tab : 'settings';
+    this.#selected = ALL;
+    if (address) history.replaceState(history.state, '', allTabPath(this.#allTab));
     this.#endSession();
     this.#reconcile();
   }
 
   // Opens a session when the selected panel is reachable and none is live for it.
   #reconcile() {
+    if (this.#selected === ALL) { this.#render(); return; }
     const panel = this.#panels?.find(row => row.entry_id === this.#selected);
     const session = this.#session;
     if (!panel || panel.state !== 'reachable') {
@@ -549,6 +564,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   // The connection came back; subscriptions made with resubscribe:false are gone, and
   // their unsubscribe functions must not be called: command ids restart per socket.
   #reconnected() {
+    if (this.isConnected) this.#allPanels.reconnected();
     const session = this.#session;
     if (!this.isConnected || !session || !['opening', 'open'].includes(session.state)) return;
     // The relayed subscriptions went with the old socket; the page opens them again.
@@ -695,6 +711,15 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (signature !== this.#signature) {
       this.#signature = signature;
       select.replaceChildren();
+      // All panels comes first and apart: the panels follow under their own heading.
+      const allMessages = frontendMessages('allPanels', language);
+      const all = document.createElement('option');
+      all.value = ALL;
+      all.textContent = allMessages.allPanels;
+      const group = document.createElement('optgroup');
+      group.setAttribute('label', allMessages.panelsGroup);
+      select.append(all);
+      select.append(group);
       for (const panel of panels) {
         const option = document.createElement('option');
         option.value = panel.entry_id;
@@ -702,7 +727,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         option.textContent = panel.state === 'reachable' ? panel.title : panel.state === 'restarting'
           ? `${panel.title} · ${formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] })}`
           : `${panel.title} (${this.#messages[panel.state]})`;
-        select.append(option);
+        group.append(option);
       }
     }
     select.value = this.#selected ?? '';
@@ -718,12 +743,16 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (!this.#admin()) key = 'admin';
     else if (this.#listState === 'loading') opening = true;
     else if (this.#listState !== 'ready') key = this.#listState;
+    else if (this.#selected === ALL) key = ALL;
     else if (session?.state === 'closed' && session.entryId === panel?.entry_id) key = 'closed';
     else if (panel?.state === 'restarting') key = 'restarting';
     else if (panel?.state === 'unreachable') key = 'unreachableBody';
     else if (panel?.state === 'not_loaded') key = 'notLoadedBody';
     else if (session?.state === 'failed') key = session.code === 'not_loaded' ? 'notLoadedBody' : 'failed';
     else if (frame.dataset.ready !== 'true') opening = true;
+    if (key === ALL) this.#allPanels.show(this.#allTab); else this.#allPanels.hide();
+    if (key === ALL) key = '';
+    const showAll = this.#selected === ALL && !key && !opening && this.#admin() && this.#listState === 'ready';
     const status = root.querySelector('#status');
     status.textContent = key === 'restarting' ? formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] }) : key ? this.#messages[key] : '';
     const failure = ['unreachableBody', 'notLoadedBody', 'failed', 'closed'].includes(key);
@@ -740,7 +769,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (opening || restarting) loadingText.textContent = restarting ? status.textContent : panel ? openingText(panel.title, language) : '';
     root.querySelector('#loading-hint').textContent = panel && (opening || restarting) ? messages.restartingNext : messages.loadingHint;
     root.querySelector('#loading-pill').textContent = restarting ? frontendMessages('sidebarReason', language)[panel.reason] : messages.pillOpening;
-    frame.hidden = Boolean(key) || opening || frame.dataset.ready !== 'true';
+    frame.hidden = showAll || Boolean(key) || opening || frame.dataset.ready !== 'true';
   }
 }
 

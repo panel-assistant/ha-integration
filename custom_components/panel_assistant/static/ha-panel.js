@@ -174,6 +174,52 @@ var n = Object.freeze({
 			none: "none",
 			setupMissing: "not found; setup continues on the panel",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	cs: {
@@ -339,6 +385,52 @@ var n = Object.freeze({
 			none: "žádné",
 			setupMissing: "nenalezeno; nastavení pokračuje na panelu",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	de: {
@@ -504,6 +596,52 @@ var n = Object.freeze({
 			none: "keine",
 			setupMissing: "nicht gefunden; Einrichtung wird auf dem Panel fortgesetzt",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	es: {
@@ -669,6 +807,52 @@ var n = Object.freeze({
 			none: "ninguno",
 			setupMissing: "no encontrada; la configuración continúa en el panel",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	fr: {
@@ -834,6 +1018,52 @@ var n = Object.freeze({
 			none: "aucun",
 			setupMissing: "introuvable ; la configuration continue sur le panneau",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	it: {
@@ -999,6 +1229,52 @@ var n = Object.freeze({
 			none: "nessuno",
 			setupMissing: "non trovato; la configurazione prosegue sul pannello",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	nl: {
@@ -1164,6 +1440,52 @@ var n = Object.freeze({
 			none: "geen",
 			setupMissing: "niet gevonden; instellen gaat verder op het paneel",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	pl: {
@@ -1329,6 +1651,52 @@ var n = Object.freeze({
 			none: "brak",
 			setupMissing: "nie znaleziono; konfiguracja trwa dalej na panelu",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	"pt-BR": {
@@ -1494,6 +1862,52 @@ var n = Object.freeze({
 			none: "nenhum",
 			setupMissing: "não encontrado; a configuração continua no painel",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	uk: {
@@ -1659,6 +2073,52 @@ var n = Object.freeze({
 			none: "Немає",
 			setupMissing: "Не знайдено; налаштування триває на панелі",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	},
 	"zh-Hans": {
@@ -1824,6 +2284,52 @@ var n = Object.freeze({
 			none: "无",
 			setupMissing: "未找到；设置将在面板上继续",
 			webview: "WebView"
+		},
+		allPanels: {
+			allPanels: "All panels",
+			panelsGroup: "Panels",
+			tabSettings: "Settings",
+			tabLogs: "Logs",
+			logsCard: "Panel logs",
+			logsCardHelp: "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+			destination: "Destination",
+			destinationOff: "Off",
+			destinationHomeAssistant: "Home Assistant log",
+			destinationUdp: "Syslog (UDP)",
+			destinationTcp: "Syslog (TCP)",
+			destinationHttp: "HTTP",
+			destinationSaved: "{endpoint} ({protocol}), saved on {panel}",
+			host: "Host or HTTP URL",
+			port: "Port",
+			alsoHomeAssistant: "Also write to the Home Assistant log",
+			appLevel: "App log level",
+			systemLevel: "System log level",
+			levelOff: "Off",
+			levelVerbose: "Verbose",
+			levelDebug: "Debug",
+			levelInfo: "Info",
+			levelWarning: "Warning",
+			levelError: "Error",
+			levelFatal: "Fatal",
+			save: "Save",
+			saving: "Saving…",
+			saved: "Saved. Panels that send logs reconnect to take the new setting.",
+			errorHost: "Enter a host or HTTP URL.",
+			errorSaved: "That saved destination is no longer available. Choose another.",
+			errorInvalid: "Check the host, URL and port.",
+			errorFailed: "Panel Assistant did not save the setting. Try again.",
+			filterPanel: "Panel",
+			filterSource: "Source",
+			filterPriority: "Minimum level",
+			sourceAll: "All sources",
+			sourceApp: "App",
+			sourceSystem: "System",
+			logsOff: "Panels send no logs to Panel Assistant while the log destination is Off.",
+			logsNotConnected: "{panel} is not connected, so it sends no logs now.",
+			logsNotOffered: "{panel} runs an app that does not send its logs to Panel Assistant.",
+			openSettings: "Change it in Settings",
+			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
+			logsEmpty: "No log lines yet. New lines appear here as panels send them."
 		}
 	}
 }), r = n.en, i = Object.keys(n);
@@ -1847,15 +2353,15 @@ function s(e, t) {
 }
 Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "2a51f70906efbabf25f184a4a79a8fbcd9e9bd9e",
+	commit: "c1ec2cc43cdf847e04ca91cabda7b9fcb13d8d11",
 	sha256: {
-		TOKENS_CSS: "cbee8463fdcdfb4d409182a1a02a7d5586d01be06f90a6bca1d8abbf271d4209",
-		COMPONENTS_CSS: "9e0bd741a29e9dd0143b70a1e0ed000e84507a336505fc1e4c3cb63a51e0c207",
+		TOKENS_CSS: "97043356f6d144b4329a5ece0bcc9250e0d0d19c6a89d659a6e566ad46ad083e",
+		COMPONENTS_CSS: "d796560c60dbe30d7464e33973a5a75c8e50399d8738e890aa444f23bce350b4",
 		ICON_SVG: "7c67447903573a39586503128cf5cab60989f86ba3fdaa45070a1211990278d7",
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var c = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-bd:#7a5a2a;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;\n  --crit-fg:#ffb3a6;--crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;\n  --info-link:#bcd9f5;--api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;\n  --autobright-band:rgba(74,158,255,.15);--autobright-grid:#343a44;--autobright-label:#888;\n  --backup-plain-warn:#c88;--cap-degraded:#d9a528;--cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;\n  --chart-bg:#0d0d0d;--chart-blocked:#f5a623;--chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;\n  --chart-grid:#383838;--chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;\n  --chart-proposed:#b77cff;--chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;\n  --edge-info:#3d7fd0;--fact-warn:#f5c451;--fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;\n  --fg-warn:#d9a528;--highlight:#4a9eff;--install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);\n  --log-error:#f07868;--log-info:#cfcfcf;--log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;\n  --pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;--pkg-dialog-border:#333;--pkg-dialog-fg:#eee;\n  --pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;--primary:#2557a7;\n  --primary-glow:rgba(37,87,167,.55);--primary-glow-off:rgba(37,87,167,0);--profile-danger-border:#8b342f;\n  --profile-danger-fg:#ffb3a6;--profile-editor-active-line:rgba(127,153,204,.09);\n  --profile-editor-selection:rgba(77,121,195,.35);--profile-issue-error:#d05248;--profile-issue-info:#4284bb;\n  --profile-issue-warning:#c6952d;--profile-modal-backdrop:rgba(0,0,0,.66);\n  --profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;--pswitch-border:#2a3550;\n  --pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);--screenshot-error:#e07868;\n  --screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;--sleep-allow:#9aafc2;\n  --sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;--sleep-detected:#c89a18;\n  --sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;--sleep-interval-fg:#fff;\n  --sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;--sleep-off-fg:#f4f6f8;\n  --sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;--status-warn:#c58a16;\n  --uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;--uninstall-select-fg:#eee;\n  --api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-bd:#e3cf94;\n  --setup-fg:#7a5a10;--setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-bd:#e3cf94;\n  --setup-fg:#7a5a10;--setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", l = "/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0}\n/* Native radio choices keep full release labels and compatibility reasons readable. */\n.choice-list{min-width:0;max-width:100%;max-height:240px;overflow-y:auto}\n.choice-list label{display:block;position:relative;margin:6px 0;color:var(--text)}\n.choice-list input[type=radio]{position:absolute;left:12px;top:14px;width:auto;min-width:0;margin:0;accent-color:var(--primary)}\n.choice-list span{display:block;padding:10px 12px 10px 38px;border:1px solid var(--border-strong);border-radius:8px;background:var(--input-bg);white-space:normal;word-wrap:break-word;overflow-wrap:break-word}\n.choice-list input:checked+span{border-color:var(--primary)}\n.choice-list input:focus+span{outline:2px solid var(--primary);outline-offset:-2px}\n.choice-list input:disabled+span{color:var(--disabled-fg)}\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n", u = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", d = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n", f = `data:image/svg+xml,${encodeURIComponent(u)}`;
+var c = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;--info-link:#bcd9f5;\n  --api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;--autobright-band:rgba(74,158,255,.15);\n  --autobright-grid:#343a44;--autobright-label:#888;--backup-plain-warn:#c88;--cap-degraded:#d9a528;\n  --cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;--chart-bg:#0d0d0d;--chart-blocked:#f5a623;\n  --chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;--chart-grid:#383838;\n  --chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;--chart-proposed:#b77cff;\n  --chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;--edge-info:#3d7fd0;--fact-warn:#f5c451;\n  --fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;--fg-warn:#d9a528;--highlight:#4a9eff;\n  --install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);--log-error:#f07868;--log-info:#cfcfcf;\n  --log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;--pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;\n  --pkg-dialog-border:#333;--pkg-dialog-fg:#eee;--pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;\n  --primary:#2557a7;--profile-danger-border:#8b342f;--profile-danger-fg:#ffb3a6;\n  --profile-editor-active-line:rgba(127,153,204,.09);--profile-editor-selection:rgba(77,121,195,.35);\n  --profile-issue-error:#d05248;--profile-issue-info:#4284bb;--profile-issue-warning:#c6952d;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;\n  --pswitch-border:#2a3550;--pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);\n  --screenshot-error:#e07868;--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;\n  --sleep-allow:#9aafc2;--sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;\n  --sleep-detected:#c89a18;--sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;\n  --sleep-off-fg:#f4f6f8;--sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;\n  --status-warn:#c58a16;--uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;\n  --uninstall-select-fg:#eee;--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--crit-link:#7c1f16;--info-bg:#e9f1fb;\n  --info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--crit-link:#7c1f16;--info-bg:#e9f1fb;\n  --info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", l = "/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0}\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--primary)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n.frow{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 10em}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto}\n.frow.frow-action .fctl>.pbtn{white-space:nowrap}\n.frow.dependency-disabled{opacity:.48}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--border);border:1px solid var(--border-strong);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n@media(max-width:600px){\n  .frow{flex-direction:column;align-items:stretch;gap:8px}\n  .frow .fctl{width:100%;max-width:none;justify-content:flex-end}\n  .frow.frow-compact{flex-direction:row;align-items:flex-start}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n  .frow.frow-compact .fctl{width:auto}\n  .frow.frow-action .flabel{flex:0 0 auto}\n  .frow .fctl input[type=text],.frow .fctl input[type=password],.frow .fctl input[type=number],.frow .fctl select{\n    flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box\n  }\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n", u = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", d = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n", f = `data:image/svg+xml,${encodeURIComponent(u)}`;
 function p(e, t = "en") {
 	let n = e?.version, r = e?.build;
 	return typeof n != "string" || !/^[0-9A-Za-z.+-]{1,32}$/.test(n) || !Number.isSafeInteger(r) || r < 0 ? "" : s(o("sidebar", t).versionLabel, {
@@ -1888,8 +2394,311 @@ var v = `${c}${l}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}
-`, y = "https://github.com/panel-assistant/ha-integration", b = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", x = "panel_assistant.sidebar.entry", S = "panel-assistant-ui", C = "panel-assistant-config-view", w = "ha-paneld.configure.view.v1";
-function T(e) {
+`, y = Object.freeze(["settings", "logs"]), b = 5e3, x = 1e3, S = [
+	2,
+	3,
+	4,
+	5,
+	6,
+	7
+], C = {
+	2: "V",
+	3: "D",
+	4: "I",
+	5: "W",
+	6: "E",
+	7: "F"
+}, w = {
+	2: "levelVerbose",
+	3: "levelDebug",
+	4: "levelInfo",
+	5: "levelWarning",
+	6: "levelError",
+	7: "levelFatal"
+}, T = /* @__PURE__ */ new Set([
+	"udp",
+	"tcp",
+	"http"
+]), E = {
+	log_host_required: "errorHost",
+	log_sink_unavailable: "errorSaved",
+	log_destination_invalid: "errorInvalid"
+}, D = (e) => `/panel-assistant/all/${e}`, ee = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .nav a{display:block;padding:9px 16px}\n  .all .card{max-width:560px}\n  .all .card h2{font-size:1rem;font-weight:600}\n  .all .help{margin:0 0 10px;color:var(--dim);font-size:.85rem;line-height:1.4}\n  .all .frow label,.all .flabel{font-size:.95rem}\n  .all .fctl input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px;margin:0}\n  .all .fctl label{display:inline-flex;min-height:0;cursor:pointer}\n  .all select,.all input,.all button{min-height:0;font:inherit}\n  .all .frow select,.all .frow input[type=text],.all .frow input[type=number]{max-width:100%}\n  .all #log-result{margin:0;align-self:center;color:var(--dim);font-size:.85rem}\n  .all #log-result[data-kind=error]{color:var(--log-error)}\n  .all .log-toolbar label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--dim)}\n  .all .note{margin:0 0 10px;font-size:.9rem;line-height:1.4}\n  .all .note a{color:var(--link);text-decoration:underline;display:inline}\n  .all .logview{height:auto;min-height:120px;max-height:none}\n  .all .lg-line{display:flex;flex-wrap:wrap;gap:0 10px;padding:2px 0;border-top:1px solid var(--divider)}\n  .all .lg-line:first-child{border-top:0}\n  .all .lg-meta{color:var(--dim);white-space:nowrap}\n  .all .lg-panel{color:var(--text-soft);white-space:nowrap}\n  .all .lg-msg{flex:1 1 100%;min-width:0}\n", O = "<section id=\"all\" class=\"all\" hidden>\n  <div class=\"nav\" id=\"all-tabs\"><a id=\"tab-settings\"></a><a id=\"tab-logs\"></a></div>\n  <div id=\"all-settings\">\n    <section class=\"card\" id=\"log-card\"><h2 id=\"log-card-title\"></h2>\n      <p id=\"log-card-help\" class=\"help\"></p>\n      <div class=\"frow\"><label class=\"flabel\" for=\"log-destination\"><span id=\"label-destination\"></span></label><div class=\"fctl\"><select id=\"log-destination\"></select></div></div>\n      <div class=\"frow\" id=\"row-host\"><label class=\"flabel\" for=\"log-host\"><span id=\"label-host\"></span></label><div class=\"fctl\"><input id=\"log-host\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n      <div class=\"frow\" id=\"row-port\"><label class=\"flabel\" for=\"log-port\"><span id=\"label-port\"></span></label><div class=\"fctl\"><input id=\"log-port\" type=\"number\" min=\"1\" max=\"65535\"></div></div>\n      <div class=\"frow frow-compact\" id=\"row-also\"><label class=\"flabel\" for=\"log-also\"><span id=\"label-also\"></span></label><div class=\"fctl\"><label id=\"also-switch\"><input id=\"log-also\" type=\"checkbox\"><span class=\"toggle\"></span></label></div></div>\n      <div class=\"frow\"><label class=\"flabel\" for=\"log-app-level\"><span id=\"label-app\"></span></label><div class=\"fctl\"><select id=\"log-app-level\"></select></div></div>\n      <div class=\"frow\"><label class=\"flabel\" for=\"log-system-level\"><span id=\"label-system\"></span></label><div class=\"fctl\"><select id=\"log-system-level\"></select></div></div>\n      <div class=\"frow frow-action\"><p id=\"log-result\" class=\"flabel\" role=\"status\" aria-live=\"polite\"></p><div class=\"fctl\"><button id=\"log-save\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n    </section>\n  </div>\n  <div id=\"all-logs\" hidden>\n    <p id=\"logs-note\" class=\"note\" hidden><span id=\"logs-note-text\"></span> <a id=\"logs-note-link\"></a></p>\n    <div class=\"log-toolbar\"><label><span id=\"label-filter-panel\"></span><select id=\"log-panel\"></select></label><label><span id=\"label-filter-source\"></span><select id=\"log-source\"></select></label><label><span id=\"label-filter-priority\"></span><select id=\"log-priority\"></select></label></div>\n    <p id=\"logs-hint\" class=\"help\"></p>\n    <div id=\"log-list\" class=\"logview\" role=\"log\"></div>\n    <p id=\"logs-empty\" class=\"help\" hidden></p>\n  </div>\n</section>", k = {
+	"tab-settings": "tabSettings",
+	"tab-logs": "tabLogs",
+	"log-card-title": "logsCard",
+	"log-card-help": "logsCardHelp",
+	"label-destination": "destination",
+	"label-host": "host",
+	"label-port": "port",
+	"label-also": "alsoHomeAssistant",
+	"label-app": "appLevel",
+	"label-system": "systemLevel",
+	"log-save": "save",
+	"logs-note-link": "openSettings",
+	"label-filter-panel": "filterPanel",
+	"label-filter-source": "filterSource",
+	"label-filter-priority": "filterPriority",
+	"logs-hint": "logsHint",
+	"logs-empty": "logsEmpty"
+};
+function A(e, t) {
+	let n = document.createElement("option");
+	return n.value = e, n.textContent = t, n;
+}
+function j(e, t) {
+	let n = e.value;
+	e.replaceChildren();
+	for (let [n, r] of t) e.append(A(n, r));
+	e.value = n;
+}
+function M(e, t = 2) {
+	return String(e).padStart(t, "0");
+}
+function te(e) {
+	let t = new Date(e);
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${M(t.getMonth() + 1)}-${M(t.getDate())} ${M(t.getHours())}:${M(t.getMinutes())}:${M(t.getSeconds())}.${M(t.getMilliseconds(), 3)}`;
+}
+function ne(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && S.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+}
+function N(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(ne).map((e) => ({
+		...e,
+		time: Date.parse(e.timestamp) || 0,
+		order: ++r
+	}));
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, b);
+}
+function re(e, { panel: t = "", source: n = "", priority: r = 2 } = {}) {
+	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r);
+}
+var ie = class {
+	#e;
+	#t;
+	#n = "settings";
+	#r = !1;
+	#i = null;
+	#a = !1;
+	#o = !1;
+	#s = null;
+	#c = [];
+	#l = null;
+	#u = {
+		panel: "",
+		source: "",
+		priority: 2
+	};
+	#d = "";
+	#f = (e) => this.#e.querySelector(`#${e}`);
+	constructor(e, t) {
+		this.#e = e, this.#t = t;
+		for (let e of y) {
+			let t = this.#f(`tab-${e}`);
+			t.setAttribute("href", D(e)), t.addEventListener("click", (t) => this.#m(t, e));
+		}
+		let n = this.#f("logs-note-link");
+		n.setAttribute("href", D("settings")), n.addEventListener("click", (e) => this.#m(e, "settings"));
+		for (let e of [
+			"log-destination",
+			"log-host",
+			"log-port",
+			"log-also",
+			"log-app-level",
+			"log-system-level"
+		]) {
+			let t = this.#f(e), n = () => {
+				this.#a = !0, this.#s = null, this.render();
+			};
+			t.addEventListener("change", n), t.addEventListener("input", n);
+		}
+		this.#f("log-save").addEventListener("click", () => this.#y());
+		for (let [e, t] of [
+			["log-panel", "panel"],
+			["log-source", "source"],
+			["log-priority", "priority"]
+		]) this.#f(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#f(e).value;
+			this.#u[t] = t === "priority" ? Number(r) || 2 : r, this.render();
+		});
+	}
+	get #p() {
+		return o("allPanels", this.#t.hass()?.language);
+	}
+	get tab() {
+		return this.#n;
+	}
+	get records() {
+		return this.#c;
+	}
+	#m(e, t) {
+		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#t.choose(t));
+	}
+	show(e) {
+		this.#n = y.includes(e) ? e : "settings";
+		let t = !this.#r;
+		this.#r = !0, t && this.load(), this.#h(), this.render();
+	}
+	hide() {
+		this.#r = !1, this.#g(!0), this.render();
+	}
+	reconnected() {
+		this.#g(!1), this.#h(), this.#r && this.load();
+	}
+	async load() {
+		let e = this.#t.hass();
+		if (this.#r && e?.callWS) {
+			try {
+				let t = await e.callWS({ type: "panel_assistant/fleet_log_policy" });
+				if (!this.#r || !t?.policy || !Array.isArray(t.panels)) return;
+				this.#i = t, !this.#a && !this.#o && this.#_(t.policy);
+			} catch {}
+			this.render();
+		}
+	}
+	#h() {
+		let e = this.#t.hass();
+		if (!(this.#r && this.#n === "logs" && e?.connection?.subscribeMessage)) {
+			this.#g(!0);
+			return;
+		}
+		if (this.#l?.connection === e.connection) return;
+		this.#g(!0);
+		let t = {
+			connection: e.connection,
+			unsubscribe: null
+		};
+		this.#l = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
+			if (this.#l === t && e) {
+				if (e.kind === "backlog") this.#c = N([], e.records, !0);
+				else if (e.kind === "records") this.#c = N(this.#c, e.records);
+				else return;
+				this.render();
+			}
+		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
+			this.#l === t && (this.#l = null);
+		});
+	}
+	#g(e) {
+		let t = this.#l;
+		this.#l = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
+	}
+	#_(e) {
+		this.#v(), this.#f("log-destination").value = e.destination, this.#f("log-host").value = e.host ?? "", this.#f("log-port").value = String(e.port ?? 514), this.#f("log-also").checked = e.also_home_assistant === !0, this.#f("log-app-level").value = String(e.app_level), this.#f("log-system-level").value = String(e.system_level);
+	}
+	#v() {
+		let e = this.#p, t = JSON.stringify([
+			e,
+			this.#i?.saved ?? [],
+			this.#i?.panels?.map((e) => [e.entry_id, e.title]) ?? []
+		]);
+		if (t === this.#d) return;
+		this.#d = t;
+		let n = S.map((t) => [String(t), e[w[t]]]);
+		j(this.#f("log-destination"), [
+			["none", e.destinationOff],
+			["home_assistant", e.destinationHomeAssistant],
+			["udp", e.destinationUdp],
+			["tcp", e.destinationTcp],
+			["http", e.destinationHttp],
+			...(this.#i?.saved ?? []).map((t) => [`saved:${t.did}`, s(e.destinationSaved, {
+				endpoint: `${t.host}:${t.port}`,
+				protocol: t.protocol,
+				panel: t.panel
+			})])
+		]), j(this.#f("log-app-level"), n), j(this.#f("log-system-level"), [["0", e.levelOff], ...n]), j(this.#f("log-source"), [
+			["", e.sourceAll],
+			["app", e.sourceApp],
+			["system", e.sourceSystem]
+		]), j(this.#f("log-priority"), n), this.#f("log-priority").value = String(this.#u.priority), j(this.#f("log-panel"), [["", e.allPanels], ...(this.#i?.panels ?? []).map((e) => [e.entry_id, e.title])]);
+	}
+	async #y() {
+		let e = this.#t.hass();
+		if (this.#o || !e?.callWS) return;
+		this.#o = !0, this.#s = {
+			kind: "busy",
+			key: "saving"
+		}, this.render();
+		let t = this.#f("log-destination").value, n = {
+			type: "panel_assistant/fleet_log_policy/set",
+			destination: t,
+			app_level: Number(this.#f("log-app-level").value),
+			system_level: Number(this.#f("log-system-level").value),
+			also_home_assistant: this.#f("log-also").checked === !0
+		};
+		T.has(t) && (n.host = this.#f("log-host").value, n.port = Number(this.#f("log-port").value) || 514);
+		try {
+			let t = await e.callWS(n);
+			this.#i = t, this.#a = !1, this.#_(t.policy), this.#s = {
+				kind: "ok",
+				key: "saved"
+			};
+		} catch (e) {
+			this.#s = {
+				kind: "error",
+				key: E[e?.code] ?? "errorFailed"
+			};
+		} finally {
+			this.#o = !1;
+		}
+		this.render();
+	}
+	#b() {
+		let e = this.#i?.panels;
+		if (!e) return null;
+		if (this.#i.policy?.destination === "none") return {
+			key: "logsOff",
+			settings: !0
+		};
+		let t = e.find((e) => e.entry_id === this.#u.panel);
+		return t?.logs === "not_connected" ? {
+			key: "logsNotConnected",
+			panel: t.title
+		} : t?.logs === "not_offered" ? {
+			key: "logsNotOffered",
+			panel: t.title
+		} : t?.logs === "off" ? {
+			key: "logsOff",
+			settings: !0
+		} : null;
+	}
+	render() {
+		let e = this.#e, t = this.#p;
+		e.querySelector("#all").hidden = !this.#r;
+		for (let [e, n] of Object.entries(k)) this.#f(e).textContent = t[n];
+		for (let e of y) {
+			let t = this.#f(`tab-${e}`);
+			e === this.#n ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
+		}
+		if (this.#f("all-settings").hidden = this.#n !== "settings", this.#f("all-logs").hidden = this.#n !== "logs", !this.#r) return;
+		this.#v();
+		let n = this.#f("log-destination").value;
+		this.#f("row-host").hidden = !T.has(n), this.#f("row-port").hidden = !T.has(n), this.#f("row-also").hidden = !T.has(n) && !n.startsWith("saved:"), this.#f("log-save").disabled = this.#o;
+		let r = this.#f("log-result");
+		r.textContent = this.#s ? t[this.#s.key] : "", this.#s ? r.setAttribute("data-kind", this.#s.kind) : r.removeAttribute("data-kind");
+		let i = this.#b();
+		this.#f("logs-note").hidden = !i, this.#f("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#f("logs-note-link").hidden = !i?.settings;
+		let a = re(this.#c, this.#u).slice(0, x), o = this.#f("log-list");
+		o.replaceChildren();
+		for (let e of a) {
+			let t = document.createElement("div");
+			t.setAttribute("class", `lg-line lg-${C[e.priority]}`);
+			let n = [
+				["lg-meta", te(e.timestamp)],
+				["lg-panel", e.panel],
+				["lg-meta", `${e.source} ${C[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-msg", e.message]
+			];
+			for (let [e, r] of n) {
+				let n = document.createElement("span");
+				n.setAttribute("class", e), n.textContent = r, t.append(n);
+			}
+			o.append(t);
+		}
+		o.hidden = a.length === 0, this.#f("logs-empty").hidden = a.length !== 0;
+	}
+}, ae = "https://github.com/panel-assistant/ha-integration", oe = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", P = "panel-assistant-ui", se = "panel-assistant-config-view", F = "ha-paneld.configure.view.v1";
+function ce(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -1897,27 +2706,27 @@ function T(e) {
 		filter: e.filter ?? ""
 	};
 }
-var E = "panel-assistant-wait", D = "panel-assistant-ready", O = 2e3, k = 15e4, A = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", j = "/config/integrations/dashboard/add?domain=panel_assistant", ee = "/config/integrations/integration/panel_assistant", te = /* @__PURE__ */ new Set([
+var le = "panel-assistant-wait", ue = "panel-assistant-ready", de = 2e3, fe = 15e4, pe = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", me = "/config/integrations/dashboard/add?domain=panel_assistant", he = "/config/integrations/integration/panel_assistant", ge = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), ne = /* @__PURE__ */ new Set([
+]), _e = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), re = 5e3, ie = /* @__PURE__ */ new Set([
+]), ve = 5e3, ye = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function ae(e) {
+function be(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !te.has(e.state) || e.state === "restarting" && !ne.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !ge.has(e.state) || e.state === "restarting" && !_e.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -1927,10 +2736,10 @@ function ae(e) {
 		};
 	});
 }
-function oe(e) {
+function xe(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var se = /* @__PURE__ */ new Set([
+var I = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -1938,9 +2747,12 @@ var se = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function ce(e) {
+function L(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
-	return se.has(n) ? {
+	return t === "all" ? {
+		entryId: t,
+		suffix: y.includes(n) ? n : ""
+	} : I.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -1948,25 +2760,13 @@ function ce(e) {
 		suffix: ""
 	};
 }
-function le(e, t = "en") {
+function Se(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function M(e) {
+function R(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-function ue() {
-	try {
-		return localStorage.getItem(x);
-	} catch {
-		return null;
-	}
-}
-function de(e) {
-	try {
-		localStorage.setItem(x, e);
-	} catch {}
-}
-var fe = class extends HTMLElement {
+var Ce = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -1986,42 +2786,44 @@ var fe = class extends HTMLElement {
 	#m = null;
 	#h = null;
 	#g;
-	#_ = () => this.#R();
-	#v = (e) => {
+	#_ = "settings";
+	#v;
+	#y = () => this.#V();
+	#b = (e) => {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
-		let n = ++this.#C;
-		this.#B(() => this.#w >= n, O);
+		let n = ++this.#T;
+		this.#U(() => this.#E >= n, de);
 	};
-	#y = /* @__PURE__ */ new Map();
-	#b = 0;
-	#x = !1;
-	#S = null;
-	#C = 0;
-	#w = 0;
-	#T = (e) => {
+	#x = /* @__PURE__ */ new Map();
+	#S = 0;
+	#C = !1;
+	#w = null;
+	#T = 0;
+	#E = 0;
+	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === C && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === se && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#S = T(JSON.parse(localStorage.getItem(w))) ?? this.#S;
+					this.#w = ce(JSON.parse(localStorage.getItem(F))) ?? this.#w;
 				} catch {}
-				this.#U({
-					type: C,
-					value: this.#S
+				this.#K({
+					type: se,
+					value: this.#w
 				});
 			} else {
-				let t = T(e.data.value);
+				let t = ce(e.data.value);
 				if (!t) return;
-				this.#S = t;
+				this.#w = t;
 				try {
-					localStorage.setItem(w, JSON.stringify(t));
+					localStorage.setItem(F, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === E || n === D) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === D), this.#w++, n === E && this.#V()), this.#K()) : this.#G(e);
+		} else (n === le || n === ue) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === ue), this.#E++, n === le && this.#W()), this.#Y()) : this.#J(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${ee}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -2092,13 +2894,17 @@ var fe = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${y}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${b}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${ae}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${oe}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div><iframe id="frame" sandbox="${A}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${O}<iframe id="frame" sandbox="${pe}"></iframe></div>`;
 		let e = this.shadowRoot;
+		this.#v = new ie(e, {
+			hass: () => this.#t,
+			choose: (e) => this.#L(e)
+		});
 		for (let t of e.querySelectorAll("[data-message]")) t.textContent = this.#e[t.dataset.message];
 		let t = e.querySelector("#menu");
 		t.setAttribute("aria-label", this.#e.menu), t.hidden = !0, t.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", {
@@ -2106,34 +2912,39 @@ var fe = class extends HTMLElement {
 			composed: !0
 		})));
 		let n = e.querySelector("#overflow");
-		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#D(!this.#E())), e.querySelector("#backdrop").addEventListener("click", () => this.#D(!1)), e.querySelector("#root").addEventListener("keydown", (e) => {
-			e.key === "Escape" && this.#E() && (this.#D(!1), n.focus?.());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").addEventListener("load", this.#v);
+		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#k(!this.#O())), e.querySelector("#backdrop").addEventListener("click", () => this.#k(!1)), e.querySelector("#root").addEventListener("keydown", (e) => {
+			e.key === "Escape" && this.#O() && (this.#k(!1), n.focus?.());
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").addEventListener("load", this.#b);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
-		i.setAttribute("aria-label", this.#e.github), i.setAttribute("title", this.#e.github), i.addEventListener("click", () => this.#D(!1));
+		i.setAttribute("aria-label", this.#e.github), i.setAttribute("title", this.#e.github), i.addEventListener("click", () => this.#k(!1));
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			if (this.#D(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+			if (this.#k(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#g;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), M(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), R(t);
 		});
-		for (let [t, n] of [["add", j], ["settings", ee]]) {
+		for (let [t, n] of [["add", me], ["settings", he]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#D(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), M(n));
+				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), R(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
-			let t = e.target.value, n = this.#g;
+			let t = e.target.value;
+			if (t === "all") {
+				this.#L(this.#_);
+				return;
+			}
+			let n = this.#g;
 			this.#d = n ? {
 				entryId: t,
 				suffix: n
-			} : null, this.#P(t);
-		}), this.#K();
+			} : null, this.#I(t);
+		}), this.#Y();
 	}
 	get hass() {
 		return this.#t;
@@ -2142,7 +2953,7 @@ var fe = class extends HTMLElement {
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#O(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#M() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#z(), this.#F()));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#A(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#P() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#H(), this.#R()));
 	}
 	get panel() {
 		return this.#n;
@@ -2156,8 +2967,8 @@ var fe = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = ce(e?.path);
-		this.#d = n.suffix ? n : null, this.#P(n.entryId);
+		let n = L(e?.path);
+		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#L(n.suffix || this.#_, !1)) : (this.#d = n.suffix ? n : null, this.#I(n.entryId));
 	}
 	get narrow() {
 		return this.#i;
@@ -2177,16 +2988,16 @@ var fe = class extends HTMLElement {
 			let n = t.querySelector(`#${e}`);
 			this.#i ? n.setAttribute("role", "menuitem") : n.removeAttribute("role");
 		}
-		this.#i || this.#D(!1), this.#O();
+		this.#i || this.#k(!1), this.#A();
 	}
-	#E() {
+	#O() {
 		return this.shadowRoot.querySelector("#more").getAttribute("data-open") !== null;
 	}
-	#D(e) {
+	#k(e) {
 		let t = this.shadowRoot, n = t.querySelector("#more"), r = e && this.#i;
 		r ? n.setAttribute("data-open", "") : n.removeAttribute("data-open"), t.querySelector("#backdrop").hidden = !r, t.querySelector("#overflow").setAttribute("aria-expanded", String(r));
 	}
-	#O() {
+	#A() {
 		let e = this.isConnected && this.#i ? this.#t?.connection : void 0, t = this.#h;
 		if (t?.connection === e || (t && (this.#h = null, t.unsubscribe?.then((e) => e()).catch(() => {}), this.shadowRoot.querySelector("#dot").hidden = !0), !e?.subscribeMessage)) return;
 		let n = {
@@ -2194,10 +3005,10 @@ var fe = class extends HTMLElement {
 			notifications: {},
 			unsubscribe: null
 		};
-		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#k(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
+		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#j(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
-	#k(e, t) {
-		if (this.#h === e && ie.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+	#j(e, t) {
+		if (this.#h === e && ye.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -2208,24 +3019,24 @@ var fe = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#T), clearInterval(this.#m), this.#M(), this.#O(), this.#m = setInterval(() => this.#N(), re);
+		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), ve);
 	}
 	disconnectedCallback() {
-		window.removeEventListener("message", this.#T), clearInterval(this.#m), this.#m = null, this.#c++, this.#j(), this.#z(), this.#O();
-	}
-	#A() {
-		return this.#t?.user?.is_admin === !0;
-	}
-	#j() {
-		this.#a?.removeEventListener?.("ready", this.#_), this.#a = void 0;
+		window.removeEventListener("message", this.#D), clearInterval(this.#m), this.#m = null, this.#c++, this.#N(), this.#H(), this.#v.hide(), this.#A();
 	}
 	#M() {
-		this.#j(), this.#z(), this.#o = null, this.#l = "", this.#s = "loading", this.#A() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#_)), this.#K(), this.#N();
+		return this.#t?.user?.is_admin === !0;
 	}
-	async #N() {
+	#N() {
+		this.#a?.removeEventListener?.("ready", this.#y), this.#a = void 0;
+	}
+	#P() {
+		this.#N(), this.#H(), this.#o = null, this.#l = "", this.#s = "loading", this.#M() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#y)), this.#Y(), this.#F();
+	}
+	async #F() {
 		let e = ++this.#c;
-		if (!this.#A()) {
-			this.#K();
+		if (!this.#M()) {
+			this.#Y();
 			return;
 		}
 		let t;
@@ -2237,32 +3048,39 @@ var fe = class extends HTMLElement {
 				if (this.#o) return;
 				throw e;
 			}
-			t = ae(e);
+			t = be(e);
 		} catch {
 			if (e !== this.#c) return;
-			this.#o = null, this.#s = "failed", this.#z(), this.#K();
+			this.#o = null, this.#s = "failed", this.#H(), this.#Y();
 			return;
 		}
 		if (e !== this.#c) return;
-		if (this.#o = t, this.#s = t.length ? "ready" : "empty", !t.some((e) => e.entry_id === this.#u)) {
-			let e = ce(this.#r?.path).entryId, n = t.some((t) => t.entry_id === e) ? e : ue();
-			this.#u = t.some((e) => e.entry_id === n) ? n : t[0]?.entry_id ?? null;
+		if (this.#o = t, this.#s = t.length ? "ready" : "empty", this.#u !== "all" && !t.some((e) => e.entry_id === this.#u)) {
+			let e = L(this.#r?.path).entryId;
+			this.#u = t.some((t) => t.entry_id === e) ? e : "all";
 		}
-		this.#F();
+		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
-		this.#x && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#x = !1, this.#U({
-			type: S,
+		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#K({
+			type: P,
 			open: !0
 		}));
 	}
-	#P(e) {
-		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, de(e), this.#z(), this.#F());
+	#I(e) {
+		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#H(), this.#R());
 	}
-	#F() {
+	#L(e, t = !0) {
+		this.#_ = y.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", D(this.#_)), this.#H(), this.#R();
+	}
+	#R() {
+		if (this.#u === "all") {
+			this.#Y();
+			return;
+		}
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
-		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#z() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#z(), this.#I(e.entry_id, null, null)), this.#K();
+		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#H() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#H(), this.#z(e.entry_id, null, null)), this.#Y();
 	}
-	#I(e, t, n) {
+	#z(e, t, n) {
 		let r = this.#t, i = {
 			entryId: e,
 			token: t,
@@ -2281,89 +3099,90 @@ var fe = class extends HTMLElement {
 			theme: r.themes?.darkMode ? "dark" : "light",
 			...t ? { resume: t } : {}
 		};
-		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#L(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
-			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#H(), this.#K());
+		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#B(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
+			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#G(), this.#Y());
 		});
 	}
-	#L(e, t) {
+	#B(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = oe(t.url);
+				let n = xe(t.url);
 				if (!n) {
-					this.#z(), this.#p = {
+					this.#H(), this.#p = {
 						entryId: e.entryId,
 						state: "failed",
 						code: null,
 						unsubscribe: null
-					}, this.#K();
+					}, this.#Y();
 					return;
 				}
 				e.token = n, e.url = t.url, e.state = "open";
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
-					delete r.dataset.ready, this.#f = t.url, this.#V();
+					delete r.dataset.ready, this.#f = t.url, this.#W();
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
-				} else e.reopen && this.#U({
-					type: S,
+				} else e.reopen && this.#K({
+					type: P,
 					open: !0
-				}), r.dataset.ready !== "true" && this.#V();
-				e.reopen = !1, this.#K();
-			} else t.kind === "page" ? (t.page === "" || se.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#U({
-				type: S,
+				}), r.dataset.ready !== "true" && this.#W();
+				e.reopen = !1, this.#Y();
+			} else t.kind === "page" ? (t.page === "" || I.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
+				type: P,
 				closed: !0
-			}), this.#z(), this.#p = {
+			}), this.#H(), this.#p = {
 				entryId: e.entryId,
 				state: "closed",
 				code: null,
 				unsubscribe: null
-			}, this.#K(), this.#N());
+			}, this.#Y(), this.#F());
 		}
 	}
-	#R() {
-		let e = this.#p;
-		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#W(!1), this.#U({
-			type: S,
-			closed: !0
-		}), this.#I(e.entryId, e.token, e.url), this.#K());
-	}
-	#z() {
-		this.#W(!0);
-		let e = this.#p;
-		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#H());
-	}
-	#B(e, t) {
-		let n = this.#p;
-		setTimeout(() => {
-			this.#p !== n || e() || (n.state = "failed", n.code = null, this.#H(), this.#K());
-		}, t);
-	}
 	#V() {
-		let e = this.#w;
-		this.#B(() => this.#w > e, k);
+		this.isConnected && this.#v.reconnected();
+		let e = this.#p;
+		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#q(!1), this.#K({
+			type: P,
+			closed: !0
+		}), this.#z(e.entryId, e.token, e.url), this.#Y());
 	}
 	#H() {
-		let e = this.shadowRoot.querySelector("#frame");
-		delete e.dataset.ready, this.#f = null, this.#C = this.#w = 0, e.removeAttribute("src");
-		let t = e.cloneNode();
-		t.addEventListener("load", this.#v), e.replaceWith(t);
+		this.#q(!0);
+		let e = this.#p;
+		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#G());
 	}
-	#U(e) {
+	#U(e, t) {
+		let n = this.#p;
+		setTimeout(() => {
+			this.#p !== n || e() || (n.state = "failed", n.code = null, this.#G(), this.#Y());
+		}, t);
+	}
+	#W() {
+		let e = this.#E;
+		this.#U(() => this.#E > e, fe);
+	}
+	#G() {
+		let e = this.shadowRoot.querySelector("#frame");
+		delete e.dataset.ready, this.#f = null, this.#T = this.#E = 0, e.removeAttribute("src");
+		let t = e.cloneNode();
+		t.addEventListener("load", this.#b), e.replaceWith(t);
+	}
+	#K(e) {
 		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
 	}
-	#W(e) {
-		this.#b++, this.#x = !1;
-		let t = [...this.#y.values()];
-		if (this.#y.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
+	#q(e) {
+		this.#S++, this.#C = !1;
+		let t = [...this.#x.values()];
+		if (this.#x.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
 	}
-	#G(e) {
+	#J(e) {
 		let t = this.shadowRoot.querySelector("#frame").contentWindow, n = e.data?.frame, r = this.#p;
 		if (!t || e.data?.type !== "panel-assistant-ui" || !n || typeof n != "object") return;
 		let i = e.source === null && e.origin === "null" && n.op === "unsubscribe";
 		if (e.source !== t && !i) return;
-		let a = this.#b, o = (e) => {
-			!i && a === this.#b && this.#U({
-				type: S,
+		let a = this.#S, o = (e) => {
+			!i && a === this.#S && this.#K({
+				type: P,
 				frame: e
 			});
 		}, s = () => o({
@@ -2381,23 +3200,23 @@ var fe = class extends HTMLElement {
 			request: n
 		}, l = this.#t.connection;
 		if (n.op === "unsubscribe") {
-			let e = this.#y.get(n.args?.subscription);
-			this.#y.delete(n.args?.subscription), e?.then((e) => e()).catch(() => {}), o({
+			let e = this.#x.get(n.args?.subscription);
+			this.#x.delete(n.args?.subscription), e?.then((e) => e()).catch(() => {}), o({
 				command_id: n.command_id,
 				outcome: "applied"
 			});
 		} else if (n.op === "subscribe") {
 			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
 				if (e?.closed === !0) {
-					if (this.#y.delete(n.command_id), a !== this.#b) return;
-					this.#x = !0, this.#U({
-						type: S,
+					if (this.#x.delete(n.command_id), a !== this.#S) return;
+					this.#C = !0, this.#K({
+						type: P,
 						closed: !0
 					});
 				} else o(e);
 			}, c, { resubscribe: !1 }));
-			this.#y.set(n.command_id, e), e.catch(() => {
-				this.#y.get(n.command_id) === e && this.#y.delete(n.command_id), s();
+			this.#x.set(n.command_id, e), e.catch(() => {
+				this.#x.get(n.command_id) === e && this.#x.delete(n.command_id), s();
 			});
 		} else {
 			let e = null;
@@ -2412,7 +3231,7 @@ var fe = class extends HTMLElement {
 					try {
 						n = new URL(t?.result?.authorization_url);
 					} catch {}
-					a === this.#b && t?.outcome === "applied" && ["http:", "https:"].includes(n?.protocol) ? e.location.replace(n.href) : e.close();
+					a === this.#S && t?.outcome === "applied" && ["http:", "https:"].includes(n?.protocol) ? e.location.replace(n.href) : e.close();
 				}
 				o(t);
 			}, () => {
@@ -2420,7 +3239,7 @@ var fe = class extends HTMLElement {
 			});
 		}
 	}
-	#K() {
+	#Y() {
 		let e = this.shadowRoot, t = this.#t?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		let n = this.#e;
@@ -2434,47 +3253,51 @@ var fe = class extends HTMLElement {
 			["add", "addPanel"]
 		]) e.querySelector(`#${t}`).setAttribute("aria-label", n[r]), e.querySelector(`#${t}`).setAttribute("title", n[r]);
 		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = p(this.#n?.config, t);
-		let r = e.querySelector("#panels"), i = this.#A() ? this.#o ?? [] : [], c = JSON.stringify([i, a(t)]);
+		let r = e.querySelector("#panels"), i = this.#M() ? this.#o ?? [] : [], c = JSON.stringify([i, a(t)]);
 		if (c !== this.#l) {
 			this.#l = c, r.replaceChildren();
+			let e = o("allPanels", t), n = document.createElement("option");
+			n.value = "all", n.textContent = e.allPanels;
+			let a = document.createElement("optgroup");
+			a.setAttribute("label", e.panelsGroup), r.append(n), r.append(a);
 			for (let e of i) {
 				let n = document.createElement("option");
-				n.value = e.entry_id, n.textContent = e.state === "reachable" ? e.title : e.state === "restarting" ? `${e.title} · ${s(this.#e.restarting, { reason: o("sidebarReason", t)[e.reason] })}` : `${e.title} (${this.#e[e.state]})`, r.append(n);
+				n.value = e.entry_id, n.textContent = e.state === "reachable" ? e.title : e.state === "restarting" ? `${e.title} · ${s(this.#e.restarting, { reason: o("sidebarReason", t)[e.reason] })}` : `${e.title} (${this.#e[e.state]})`, a.append(n);
 			}
 		}
 		r.value = this.#u ?? "", e.querySelector("#picker").hidden = i.length === 0;
 		let l = i.find((e) => e.entry_id === this.#u), u = e.querySelector("#device");
 		u.hidden = !l?.device_id, l?.device_id && u.setAttribute("href", `/config/devices/device/${encodeURIComponent(l.device_id)}`);
 		let d = this.#p, f = e.querySelector("#frame"), m = "", h = !1;
-		this.#A() ? this.#s === "loading" ? h = !0 : this.#s === "ready" ? d?.state === "closed" && d.entryId === l?.entry_id ? m = "closed" : l?.state === "restarting" ? m = "restarting" : l?.state === "unreachable" ? m = "unreachableBody" : l?.state === "not_loaded" ? m = "notLoadedBody" : d?.state === "failed" ? m = d.code === "not_loaded" ? "notLoadedBody" : "failed" : f.dataset.ready !== "true" && (h = !0) : m = this.#s : m = "admin";
-		let g = e.querySelector("#status");
-		g.textContent = m === "restarting" ? s(this.#e.restarting, { reason: o("sidebarReason", t)[l.reason] }) : m ? this.#e[m] : "";
-		let _ = [
+		this.#M() ? this.#s === "loading" ? h = !0 : this.#s === "ready" ? this.#u === "all" ? m = "all" : d?.state === "closed" && d.entryId === l?.entry_id ? m = "closed" : l?.state === "restarting" ? m = "restarting" : l?.state === "unreachable" ? m = "unreachableBody" : l?.state === "not_loaded" ? m = "notLoadedBody" : d?.state === "failed" ? m = d.code === "not_loaded" ? "notLoadedBody" : "failed" : f.dataset.ready !== "true" && (h = !0) : m = this.#s : m = "admin", m === "all" ? this.#v.show(this.#_) : this.#v.hide(), m === "all" && (m = "");
+		let g = this.#u === "all" && !m && !h && this.#M() && this.#s === "ready", _ = e.querySelector("#status");
+		_.textContent = m === "restarting" ? s(this.#e.restarting, { reason: o("sidebarReason", t)[l.reason] }) : m ? this.#e[m] : "";
+		let v = [
 			"unreachableBody",
 			"notLoadedBody",
 			"failed",
 			"closed"
 		].includes(m);
-		e.querySelector("#failure").hidden = !_, e.querySelector("#failure-status").textContent = _ ? g.textContent : "", e.querySelector("#next-step").textContent = _ ? this.#e[{
+		e.querySelector("#failure").hidden = !v, e.querySelector("#failure-status").textContent = v ? _.textContent : "", e.querySelector("#next-step").textContent = v ? this.#e[{
 			unreachableBody: "unreachableNext",
 			notLoadedBody: "notLoadedNext",
 			failed: "failedNext",
 			closed: "closedNext"
-		}[m]] : "", e.querySelector("#failure-pill").textContent = _ ? this.#e[{
+		}[m]] : "", e.querySelector("#failure-pill").textContent = v ? this.#e[{
 			unreachableBody: "pillUnreachable",
 			notLoadedBody: "pillNotLoaded",
 			failed: "pillRetrying",
 			closed: "pillClosed"
-		}[m]] : "", g.hidden = !m || _ || m === "restarting";
-		let v = e.querySelector("#loading"), y = m === "restarting";
-		v.hidden = !h && !y;
-		let b = e.querySelector("#loading-text");
-		b.hidden = !l, (h || y) && (b.textContent = y ? g.textContent : l ? le(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || y) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = y ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = !!m || h || f.dataset.ready !== "true";
+		}[m]] : "", _.hidden = !m || v || m === "restarting";
+		let y = e.querySelector("#loading"), b = m === "restarting";
+		y.hidden = !h && !b;
+		let x = e.querySelector("#loading-text");
+		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? Se(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", fe);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Ce);
 // src/display-provisioning.mjs
-function pe(e) {
+function we(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -2483,31 +3306,31 @@ function pe(e) {
 	});
 }
 // src/app-identity.mjs
-var me = "io.panelassistant.android";
+var Te = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var N = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", P = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [me]: Object.freeze([N, P]) }), Object.freeze({
-	[N]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[P]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var z = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", B = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [Te]: Object.freeze([z, B]) }), Object.freeze({
+	[z]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[B]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[N]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[P]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[z]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[B]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var he = Object.freeze({
-	[N]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[P]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var Ee = Object.freeze({
+	[z]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[B]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[N]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[P]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [P]: Object.freeze([he[N]]) });
-var F = 262144, ge = 2147483647, _e = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ve = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, I = /^build-([1-9][0-9]{0,9})(-successor)?$/, L = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, R = (e) => L(_e, e), z = (e) => L(ve, e), B = (e) => R(e) || z(e);
-function ye(e) {
-	if (!L(I, e)) return null;
-	let t = Number(I.exec(e)[1]);
-	return t <= ge ? t : null;
+	[z]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[B]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [B]: Object.freeze([Ee[z]]) });
+var V = 262144, De = 2147483647, Oe = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, ke = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, H = /^build-([1-9][0-9]{0,9})(-successor)?$/, U = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, Ae = (e) => U(Oe, e), je = (e) => U(ke, e), Me = (e) => Ae(e) || je(e);
+function Ne(e) {
+	if (!U(H, e)) return null;
+	let t = Number(H.exec(e)[1]);
+	return t <= De ? t : null;
 }
-var V = (e) => ye(e) !== null, be = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), xe = (e = crypto) => be(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), H = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, U = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), W = "/api/panel_assistant/usb/release", Se = "/api/panel_assistant/usb/handover", Ce = "/api/panel_assistant/usb/adb_key", we = 35e3, Te = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Ee = /[a-z_]{1,48}/, G = 67108864, De = 18e5, K = [
+var W = (e) => Ne(e) !== null, Pe = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Fe = (e = crypto) => Pe(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), G = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, K = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), q = "/api/panel_assistant/usb/release", Ie = "/api/panel_assistant/usb/handover", Le = "/api/panel_assistant/usb/adb_key", Re = 35e3, ze = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Be = /[a-z_]{1,48}/, Ve = 67108864, He = 18e5, Ue = [
 	"id",
 	"tag",
 	"checksum",
@@ -2516,14 +3339,14 @@ var V = (e) => ye(e) !== null, be = (e) => Array.from(new Uint8Array(e), (e) => 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Oe = [
+], We = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], q = 8192, J = Math.ceil(F / 3) * 4 + q, Y = class extends Error {
+], J = 8192, Ge = Math.ceil(V / 3) * 4 + J, Y = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
@@ -2532,7 +3355,7 @@ function X(e, t = "invalid_response") {
 	if (!e) throw new Y(t);
 }
 function Z(e, t, n = !1) {
-	X(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && H(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
+	X(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && G(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return X(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
@@ -2540,7 +3363,7 @@ async function Q(e, t, n, r = null) {
 	X(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
-		X(H(/0|[1-9][0-9]*/, i));
+		X(G(/0|[1-9][0-9]*/, i));
 		let e = Number(i);
 		X(Number.isSafeInteger(e) && e <= t && (r === null || e === r));
 	}
@@ -2561,11 +3384,11 @@ async function Q(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
-		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", j);
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", A);
 	}, T = (e) => {
 		try {
 			i(e);
@@ -2573,12 +3396,12 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	}, E = (e = null) => {
 		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Y(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, De), c()));
+		}, 2e3), S = setTimeout(w, He), c()));
 	};
 	async function D() {
 		try {
 			T("preparing"), X(!f, "cancelled");
-			let t = await e.fetchWithAuth(W, {
+			let t = await e.fetchWithAuth(q, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -2586,17 +3409,17 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			X(!f, "cancelled"), X(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Q(t, J, d.signal), i;
+			let r = await Q(t, Ge, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
 				throw new Y("invalid_response");
 			}
-			let a = V(i?.tag);
-			X(a || r.size <= q), X(!f, "cancelled"), X(U(i, a ? Oe : K) && H(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? B(i.tag) || V(i.tag) : i.tag === n) && H(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= G);
+			let a = W(i?.tag);
+			X(a || r.size <= J), X(!f, "cancelled"), X(K(i, a ? We : Ue) && G(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Me(i.tag) || W(i.tag) : i.tag === n) && G(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ve);
 			let o = a ? {
 				tag: i.tag,
-				feed: Z(i.feed, F),
+				feed: Z(i.feed, V),
 				feedSignature: Z(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -2606,13 +3429,13 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptorSignature: Z(i.descriptor_signature, 256, !0)
 			};
 			T("downloading"), X(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${W}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${q}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			X(!f, "cancelled");
-			let c = await Q(s, G, d.signal, i.apk_size);
+			let c = await Q(s, Ve, d.signal, i.apk_size);
 			X(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -2623,18 +3446,18 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			E(e instanceof Y ? e.code : "delivery_failed");
 		}
 	}
-	async function O(t) {
-		if (!f || !y || p.closed || !U(t, [
+	async function ee(t) {
+		if (!f || !y || p.closed || !K(t, [
 			"type",
 			"nonce",
 			"requestId",
 			"tag",
 			"apkSha256"
-		]) || !H(/[0-9a-f]{32}/, t.requestId)) return;
+		]) || !G(/[0-9a-f]{32}/, t.requestId)) return;
 		let r = !1;
 		try {
 			X(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(W, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(q, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -2642,8 +3465,8 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			X(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Q(a, V(t.tag) ? J : q, i)).text());
-			X(U(o, V(t.tag) ? Oe : K) && H(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Q(a, W(t.tag) ? Ge : J, i)).text());
+			X(K(o, W(t.tag) ? We : Ue) && G(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -2656,12 +3479,12 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function k(t) {
-		if (C || !f || !y || p.closed || !U(t, [
+	async function O(t) {
+		if (C || !f || !y || p.closed || !K(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !H(Te, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !G(ze, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -2675,14 +3498,14 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(Se, {
+			let n = await e.fetchWithAuth(Ie, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(we)
+				signal: AbortSignal.timeout(Re)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = H(Ee, s) ? s : `http_${n.status}`, n.status === 200 && (i = pe(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = G(Be, s) ? s : `http_${n.status}`, n.status === 200 && (i = we(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -2697,10 +3520,10 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			...a ? { registration: a } : {}
 		}), T("installed");
 	}
-	async function A() {
+	async function k() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(Ce, {
+			let n = await e.fetchWithAuth(Le, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -2715,21 +3538,21 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function j(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && U(e.data, ["type", "nonce"]) ? f && A() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : U(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+	function A(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && K(e.data, ["type", "nonce"]) ? f && k() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? O(e.data) : K(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		X(e && typeof e.fetchWithAuth == "function" && (n === null || B(n) || V(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		X(e && typeof e.fetchWithAuth == "function" && (n === null || Me(n) || W(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		X(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = xe(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Fe(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", j), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
+		}).toString(), o.addEventListener("message", A), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
 		E(e instanceof Y ? e.code : "invalid_request");
 	}
@@ -2741,28 +3564,28 @@ function ke(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Ae = 30, je = 500, Me = 131072;
+var qe = 30, Je = 500, Ye = 131072;
 function $(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ne = 128, Pe = (e) => V(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ne;
-function Fe(e) {
-	$(U(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Xe = 128, Ze = (e) => W(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Xe;
+function Qe(e) {
+	$(K(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
-	return Object.freeze(e.releases.map((e) => U(e, [
+	return Object.freeze(e.releases.map((e) => K(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? ($(Pe(e) && !t.has(e.tag) && ++r <= je), t.add(e.tag), Object.freeze({
+	]) ? ($(Ze(e) && !t.has(e.tag) && ++r <= Je), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : ($(U(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? z(e.tag) : R(e.tag)) && !t.has(e.tag) && ++n <= Ae), t.add(e.tag), Object.freeze({
+	})) : ($(K(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? je(e.tag) : Ae(e.tag)) && !t.has(e.tag) && ++n <= qe), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Ie(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function $e(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -2777,15 +3600,15 @@ async function Ie(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 				signal: r.signal
 			});
 			$(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Q(t, Me, r.signal);
-			return Fe(JSON.parse(await n.text()));
+			let n = await Q(t, Ye, r.signal);
+			return Qe(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Le = class extends HTMLElement {
+var et = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -2842,7 +3665,7 @@ var Le = class extends HTMLElement {
 		let e = new AbortController();
 		this.#o = e;
 		try {
-			let t = await Ie(this.#e, { signal: e.signal });
+			let t = await $e(this.#e, { signal: e.signal });
 			if (this.#o !== e) return;
 			this.#c = t, this.#s = t.length ? "ready" : "empty";
 			let n = this.shadowRoot.querySelector("#release-choices");
@@ -2885,7 +3708,7 @@ var Le = class extends HTMLElement {
 		if (!(e === "" ? this.#c[0] : this.#c.find((t) => t.tag === e)) || !this.isConnected) return;
 		this.#i?.cancel(), this.#i = void 0;
 		let t;
-		t = ke(this.#e, this.#n?.config?.installer_url, {
+		t = Ke(this.#e, this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -2898,4 +3721,4 @@ var Le = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Le);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", et);
