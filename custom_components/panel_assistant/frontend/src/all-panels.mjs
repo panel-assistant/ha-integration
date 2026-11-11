@@ -36,10 +36,10 @@ export const ALL_PANELS_CSS = `
   .all .note{margin:0 0 10px;font-size:.9rem;line-height:1.4}
   .all .note a{color:var(--link);text-decoration:underline;display:inline}
   .all .logview{height:auto;min-height:120px;max-height:none}
-  .all .lg-line{display:flex;flex-wrap:wrap;gap:0 10px;padding:2px 0;border-top:1px solid var(--divider)}
+  .all .lg-line{display:flex;flex-wrap:wrap;gap:0 10px;padding:2px 0;border-top:1px solid var(--chart-grid)}
   .all .lg-line:first-child{border-top:0}
   .all .lg-meta{color:var(--dim);white-space:nowrap}
-  .all .lg-panel{color:var(--text-soft);white-space:nowrap}
+  .all .lg-panel{color:var(--log-info);font-weight:600;white-space:nowrap}
   .all .lg-msg{flex:1 1 100%;min-width:0}
 `;
 

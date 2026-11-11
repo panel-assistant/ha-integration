@@ -78,6 +78,9 @@ test('the All panels Logs tab shows two panels\' lines newest first and filters 
   $('#log-priority').fire('change', { target: { value: '2' } });
   assert.equal($('#log-list').children.length, 1000);
   assert.equal(lines($)[0][3], `bulk ${RECORD_CAP + 9}`);
+  $('#log-source').fire('change', { target: { value: 'system' } });
+  assert.deepEqual(lines($), [], 'the view keeps only the newest records once it holds its cap');
+  $('#log-source').fire('change', { target: { value: '' } });
 
   // Leaving the tab ends the subscription; coming back opens a fresh one whose backlog replaces the lines.
   assert.equal(click($('#tab-settings')), true);
