@@ -240,3 +240,24 @@ test('Pause holds the lines on screen until Resume, Clear empties the view and t
   assert.deepEqual(lines($).map(line => line[3]), ['one at 4']);
   assert.equal($('#log-filter').getAttribute('placeholder'), M.filterText);
 });
+
+test('Clear stays cleared when Panel Assistant replays a backlog larger than the view holds', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  // Eleven panels at their 500-record bound: more than the view keeps.
+  const at = (panel, n) => record(`p${panel}`, `Panel ${panel}`, 0, { timestamp: new Date(Date.UTC(2026, 10, 11, 12, 0, 0, n * 11 + panel)).toISOString(), message: `p${panel} line ${n}` });
+  const backlog = Array.from({ length: 11 }, (_, panel) => Array.from({ length: 500 }, (_, n) => at(panel, n))).flat();
+  assert.ok(backlog.length > RECORD_CAP);
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', records: backlog });
+  click($('#log-clear'));
+  // A line that arrives after Clear, even one stamped before it (a panel catching up), stays.
+  const late = record('p3', 'Panel 3', 0, { timestamp: '2026-11-11T11:59:00.000Z', message: 'caught up' });
+  logs.callback({ kind: 'records', records: [late] });
+  click($('#tab-settings')); await tick();
+  click($('#tab-logs')); await tick();
+  const [, again] = logSubs(subs);
+  again.callback({ kind: 'backlog', records: [...backlog, late] });
+  assert.deepEqual(lines($).map(line => line[3]), ['caught up']);
+});

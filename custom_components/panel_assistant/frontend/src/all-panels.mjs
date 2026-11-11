@@ -128,9 +128,11 @@ export class AllPanels {
   #root; #host; #tab = 'settings'; #active = false;
   #view = null; #dirty = false; #saving = false; #result = null;
   #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
-  // Pause keeps the lines on screen as they were; Clear hides what was received so far, also when
-  // Panel Assistant sends its backlog again. Both belong to this view only.
-  #frozen = null; #cleared = new Set(); #optionsSignature = ''; #edits = 0;
+  // Pause keeps the lines on screen as they were. Clear hides everything received so far, also when
+  // Panel Assistant sends its backlog again: a replayed record stamped no later than the newest one
+  // seen at Clear stays hidden unless it arrived live after Clear (kept, bounded, in #afterClear).
+  // Both belong to this view only.
+  #frozen = null; #newestSeen = -Infinity; #clearedUpTo = null; #afterClear = new Set(); #optionsSignature = ''; #edits = 0;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass() and choose(tab), the sidebar's route change for a tab.
@@ -161,7 +163,8 @@ export class AllPanels {
       this.render();
     });
     this.#$('log-clear').addEventListener('click', () => {
-      for (const record of this.#records) this.#cleared.add(recordKey(record));
+      this.#clearedUpTo = this.#newestSeen;
+      this.#afterClear = new Set();
       this.#records = [];
       if (this.#frozen) this.#frozen = [];
       this.render();
@@ -232,7 +235,17 @@ export class AllPanels {
     this.#subscription = subscription;
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !event) return;
-      const fresh = (Array.isArray(event.records) ? event.records : []).filter(record => validRecord(record) && !this.#cleared.has(recordKey(record)));
+      if (event.kind !== 'backlog' && event.kind !== 'records') return;
+      const fresh = (Array.isArray(event.records) ? event.records : []).filter(validRecord).filter(record => {
+        const time = Date.parse(record.timestamp) || 0;
+        this.#newestSeen = Math.max(this.#newestSeen, time);
+        if (this.#clearedUpTo === null || time > this.#clearedUpTo) return true;
+        const key = recordKey(record);
+        if (event.kind === 'backlog') return this.#afterClear.has(key);
+        this.#afterClear.add(key);
+        if (this.#afterClear.size > RECORD_CAP) this.#afterClear.delete(this.#afterClear.values().next().value);
+        return true;
+      });
       if (event.kind === 'backlog') this.#records = mergeRecords([], fresh, true);
       else if (event.kind === 'records') this.#records = mergeRecords(this.#records, fresh);
       else return;
