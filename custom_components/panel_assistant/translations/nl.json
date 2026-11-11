@@ -1947,7 +1947,6 @@
           "authorize_adb": "Updates toestaan",
           "updates": "Paneelupdates",
           "remove_app": "Van dit paneel verwijderen",
-          "panel_logs": "Paneellogboeken (alle panelen)",
           "owner_report": "Hardwarerapport van de eigenaar"
         },
         "menu_option_descriptions": {
@@ -1976,21 +1975,6 @@
       "remove_app": {
         "title": "Panel Assistant van {panel} halen",
         "description": "Panel Assistant zet het startscherm van het paneel en de fabrikantapps en -instellingen die het had gewijzigd terug, verwijdert daarna zichzelf en verwijdert dit paneel uit Home Assistant. De instellingen van Panel Assistant op het paneel worden gewist.\n\nOp sommige panelen en firmwareversies is er daarna geen weg meer terug naar de Android-instellingen of naar debuggen via het netwerk, zodat de app niet opnieuw kan worden geïnstalleerd zonder het paneel open te maken. Lees [wat het weghalen met dit paneel kan doen]({risks_url}) voordat je op ‘Verzenden’ klikt."
-      },
-      "panel_logs": {
-        "title": "Paneellogboeken (alle panelen)",
-        "description": "Kies één bestemming voor alle panelen. Deze instellingen gelden ook voor panelen die later worden toegevoegd. Systeemlogboeken zijn standaard uitgeschakeld. Een HTTP-bestemming accepteert een hostnaam of een volledige HTTP-URL.",
-        "data": {
-          "destination": "Bestemming",
-          "host": "Host of HTTP-URL",
-          "port": "Poort",
-          "app_level": "Logniveau van de app",
-          "system_level": "Systeemlogniveau",
-          "also_home_assistant": "Ook naar het Home Assistant-logboek schrijven"
-        },
-        "data_description": {
-          "also_home_assistant": "Van toepassing op bestemmingen via UDP, TCP of HTTP."
-        }
       },
       "owner_report": {
         "title": "Hardwarerapport van de eigenaar",
@@ -2027,10 +2011,7 @@
       "removal_hand_back_unsupported": "De Panel Assistant-app op dit paneel is te oud om het startscherm terug te geven. Er is niets weggehaald. Werk de app eerst bij en probeer het daarna opnieuw.",
       "removal_app_unreachable": "Panel Assistant antwoordde niet en is nog het startscherm van het paneel; nu weghalen zou het paneel zonder startscherm laten. Er is niets weggehaald. Start Panel Assistant op het paneel en probeer het opnieuw.",
       "removal_remove_failed": "Het paneel heeft zijn startscherm al terug, maar Panel Assistant kon niet volledig worden weggehaald. Probeer het opnieuw: een nieuwe poging maakt de rest af.",
-      "panel_not_connected": "Het paneel heeft nog geen verbinding gemaakt. Rond de stappen op de installatiepagina af en klik dan opnieuw op Klaar.",
-      "log_host_required": "Voer een bestemmingshost of HTTP-URL in.",
-      "log_sink_unavailable": "Deze opgeslagen bestemming is niet meer beschikbaar. Kies een andere bestemming.",
-      "log_destination_invalid": "Controleer de bestemmingshost, URL en poort."
+      "panel_not_connected": "Het paneel heeft nog geen verbinding gemaakt. Rond de stappen op de installatiepagina af en klik dan opnieuw op Klaar."
     },
     "abort": {
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",
@@ -2038,34 +2019,6 @@
     },
     "progress": {
       "authorize_adb": "Kijk naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen.\n\nDit gaat vanzelf verder zodra het paneel het toestaat."
-    }
-  },
-  "selector": {
-    "destination": {
-      "options": {
-        "none": "Uit"
-      }
-    },
-    "app_level": {
-      "options": {
-        "2": "Uitgebreid",
-        "3": "Debug",
-        "4": "Info",
-        "5": "Waarschuwing",
-        "6": "Fout",
-        "7": "Fataal"
-      }
-    },
-    "system_level": {
-      "options": {
-        "0": "Uit",
-        "2": "Uitgebreid",
-        "3": "Debug",
-        "4": "Info",
-        "5": "Waarschuwing",
-        "6": "Fout",
-        "7": "Fataal"
-      }
     }
   }
 }
