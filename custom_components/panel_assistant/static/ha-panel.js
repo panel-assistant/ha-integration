@@ -2490,15 +2490,16 @@ var ie = class {
 		priority: 2
 	};
 	#d = "";
-	#f = (e) => this.#e.querySelector(`#${e}`);
+	#f = 0;
+	#p = (e) => this.#e.querySelector(`#${e}`);
 	constructor(e, t) {
 		this.#e = e, this.#t = t;
 		for (let e of y) {
-			let t = this.#f(`tab-${e}`);
-			t.setAttribute("href", D(e)), t.addEventListener("click", (t) => this.#m(t, e));
+			let t = this.#p(`tab-${e}`);
+			t.setAttribute("href", D(e)), t.addEventListener("click", (t) => this.#h(t, e));
 		}
-		let n = this.#f("logs-note-link");
-		n.setAttribute("href", D("settings")), n.addEventListener("click", (e) => this.#m(e, "settings"));
+		let n = this.#p("logs-note-link");
+		n.setAttribute("href", D("settings")), n.addEventListener("click", (e) => this.#h(e, "settings"));
 		for (let e of [
 			"log-destination",
 			"log-host",
@@ -2507,22 +2508,22 @@ var ie = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#f(e), n = () => {
-				this.#a = !0, this.#s = null, this.render();
+			let t = this.#p(e), n = () => {
+				this.#a = !0, this.#f++, this.#s = null, this.render();
 			};
 			t.addEventListener("change", n), t.addEventListener("input", n);
 		}
-		this.#f("log-save").addEventListener("click", () => this.#y());
+		this.#p("log-save").addEventListener("click", () => this.#b());
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#f(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#f(e).value;
+		]) this.#p(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#p(e).value;
 			this.#u[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #p() {
+	get #m() {
 		return o("allPanels", this.#t.hass()?.language);
 	}
 	get tab() {
@@ -2531,19 +2532,19 @@ var ie = class {
 	get records() {
 		return this.#c;
 	}
-	#m(e, t) {
+	#h(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#t.choose(t));
 	}
 	show(e) {
 		this.#n = y.includes(e) ? e : "settings";
 		let t = !this.#r;
-		this.#r = !0, t && this.load(), this.#h(), this.render();
+		this.#r = !0, t && this.load(), this.#g(), this.render();
 	}
 	hide() {
-		this.#r = !1, this.#g(!0), this.render();
+		this.#r = !1, this.#_(!0), this.render();
 	}
 	reconnected() {
-		this.#g(!1), this.#h(), this.#r && this.load();
+		this.#_(!1), this.#g(), this.#r && this.load();
 	}
 	async load() {
 		let e = this.#t.hass();
@@ -2551,19 +2552,19 @@ var ie = class {
 			try {
 				let t = await e.callWS({ type: "panel_assistant/fleet_log_policy" });
 				if (!this.#r || !t?.policy || !Array.isArray(t.panels)) return;
-				this.#i = t, !this.#a && !this.#o && this.#_(t.policy);
+				this.#i = t, !this.#a && !this.#o && this.#v(t.policy);
 			} catch {}
 			this.render();
 		}
 	}
-	#h() {
+	#g() {
 		let e = this.#t.hass();
 		if (!(this.#r && this.#n === "logs" && e?.connection?.subscribeMessage)) {
-			this.#g(!0);
+			this.#_(!0);
 			return;
 		}
 		if (this.#l?.connection === e.connection) return;
-		this.#g(!0);
+		this.#_(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -2579,15 +2580,15 @@ var ie = class {
 			this.#l === t && (this.#l = null);
 		});
 	}
-	#g(e) {
+	#_(e) {
 		let t = this.#l;
 		this.#l = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#_(e) {
-		this.#v(), this.#f("log-destination").value = e.destination, this.#f("log-host").value = e.host ?? "", this.#f("log-port").value = String(e.port ?? 514), this.#f("log-also").checked = e.also_home_assistant === !0, this.#f("log-app-level").value = String(e.app_level), this.#f("log-system-level").value = String(e.system_level);
+	#v(e) {
+		this.#y(), this.#p("log-destination").value = e.destination, this.#p("log-host").value = e.host ?? "", this.#p("log-port").value = String(e.port ?? 514), this.#p("log-also").checked = e.also_home_assistant === !0, this.#p("log-app-level").value = String(e.app_level), this.#p("log-system-level").value = String(e.system_level);
 	}
-	#v() {
-		let e = this.#p, t = JSON.stringify([
+	#y() {
+		let e = this.#m, t = JSON.stringify([
 			e,
 			this.#i?.saved ?? [],
 			this.#i?.panels?.map((e) => [e.entry_id, e.title]) ?? []
@@ -2595,7 +2596,7 @@ var ie = class {
 		if (t === this.#d) return;
 		this.#d = t;
 		let n = S.map((t) => [String(t), e[w[t]]]);
-		j(this.#f("log-destination"), [
+		j(this.#p("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -2606,30 +2607,34 @@ var ie = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), j(this.#f("log-app-level"), n), j(this.#f("log-system-level"), [["0", e.levelOff], ...n]), j(this.#f("log-source"), [
+		]), j(this.#p("log-app-level"), n), j(this.#p("log-system-level"), [["0", e.levelOff], ...n]), j(this.#p("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), j(this.#f("log-priority"), n), this.#f("log-priority").value = String(this.#u.priority), j(this.#f("log-panel"), [["", e.allPanels], ...(this.#i?.panels ?? []).map((e) => [e.entry_id, e.title])]);
+		]), j(this.#p("log-priority"), n), this.#p("log-priority").value = String(this.#u.priority);
+		let r = this.#i?.panels ?? [];
+		this.#u.panel && !r.some((e) => e.entry_id === this.#u.panel) && (this.#u.panel = ""), j(this.#p("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#p("log-panel").value = this.#u.panel;
 	}
-	async #y() {
+	async #b() {
 		let e = this.#t.hass();
 		if (this.#o || !e?.callWS) return;
-		this.#o = !0, this.#s = {
+		this.#o = !0;
+		let t = this.#f;
+		this.#s = {
 			kind: "busy",
 			key: "saving"
 		}, this.render();
-		let t = this.#f("log-destination").value, n = {
+		let n = this.#p("log-destination").value, r = {
 			type: "panel_assistant/fleet_log_policy/set",
-			destination: t,
-			app_level: Number(this.#f("log-app-level").value),
-			system_level: Number(this.#f("log-system-level").value),
-			also_home_assistant: this.#f("log-also").checked === !0
+			destination: n,
+			app_level: Number(this.#p("log-app-level").value),
+			system_level: Number(this.#p("log-system-level").value),
+			also_home_assistant: this.#p("log-also").checked === !0
 		};
-		T.has(t) && (n.host = this.#f("log-host").value, n.port = Number(this.#f("log-port").value) || 514);
+		T.has(n) && (r.host = this.#p("log-host").value, r.port = Number(this.#p("log-port").value) || 514);
 		try {
-			let t = await e.callWS(n);
-			this.#i = t, this.#a = !1, this.#_(t.policy), this.#s = {
+			let n = await e.callWS(r);
+			this.#i = n, this.#f === t && (this.#a = !1, this.#v(n.policy)), this.#s = {
 				kind: "ok",
 				key: "saved"
 			};
@@ -2643,7 +2648,7 @@ var ie = class {
 		}
 		this.render();
 	}
-	#b() {
+	#x() {
 		let e = this.#i?.panels;
 		if (!e) return null;
 		if (this.#i.policy?.destination === "none") return {
@@ -2663,22 +2668,22 @@ var ie = class {
 		} : null;
 	}
 	render() {
-		let e = this.#e, t = this.#p;
+		let e = this.#e, t = this.#m;
 		e.querySelector("#all").hidden = !this.#r;
-		for (let [e, n] of Object.entries(k)) this.#f(e).textContent = t[n];
+		for (let [e, n] of Object.entries(k)) this.#p(e).textContent = t[n];
 		for (let e of y) {
-			let t = this.#f(`tab-${e}`);
+			let t = this.#p(`tab-${e}`);
 			e === this.#n ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
 		}
-		if (this.#f("all-settings").hidden = this.#n !== "settings", this.#f("all-logs").hidden = this.#n !== "logs", !this.#r) return;
-		this.#v();
-		let n = this.#f("log-destination").value;
-		this.#f("row-host").hidden = !T.has(n), this.#f("row-port").hidden = !T.has(n), this.#f("row-also").hidden = !T.has(n) && !n.startsWith("saved:"), this.#f("log-save").disabled = this.#o;
-		let r = this.#f("log-result");
+		if (this.#p("all-settings").hidden = this.#n !== "settings", this.#p("all-logs").hidden = this.#n !== "logs", !this.#r) return;
+		this.#y();
+		let n = this.#p("log-destination").value;
+		this.#p("row-host").hidden = !T.has(n), this.#p("row-port").hidden = !T.has(n), this.#p("row-also").hidden = !T.has(n) && !n.startsWith("saved:"), this.#p("log-save").disabled = this.#o;
+		let r = this.#p("log-result");
 		r.textContent = this.#s ? t[this.#s.key] : "", this.#s ? r.setAttribute("data-kind", this.#s.kind) : r.removeAttribute("data-kind");
-		let i = this.#b();
-		this.#f("logs-note").hidden = !i, this.#f("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#f("logs-note-link").hidden = !i?.settings;
-		let a = re(this.#c, this.#u).slice(0, x), o = this.#f("log-list");
+		let i = this.#x();
+		this.#p("logs-note").hidden = !i, this.#p("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#p("logs-note-link").hidden = !i?.settings;
+		let a = re(this.#c, this.#u).slice(0, x), o = this.#p("log-list");
 		o.replaceChildren();
 		for (let e of a) {
 			let t = document.createElement("div");
@@ -2695,7 +2700,7 @@ var ie = class {
 			}
 			o.append(t);
 		}
-		o.hidden = a.length === 0, this.#f("logs-empty").hidden = a.length !== 0;
+		o.hidden = a.length === 0, this.#p("logs-empty").hidden = a.length !== 0;
 	}
 }, ae = "https://github.com/panel-assistant/ha-integration", oe = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", P = "panel-assistant-ui", se = "panel-assistant-config-view", F = "ha-paneld.configure.view.v1";
 function ce(e) {

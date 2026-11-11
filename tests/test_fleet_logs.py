@@ -164,3 +164,23 @@ async def test_fleet_logs_need_an_administrator(
     assert refused["error"]["code"] == "unauthorized"
     refused = await _send(user, {"type": "panel_assistant/fleet_log_policy"})
     assert refused["error"]["code"] == "unauthorized"
+
+
+async def test_a_failing_viewer_never_blocks_the_panels_next_batch(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    from custom_components.panel_assistant.panel_logs import async_get_log_router
+
+    def broken(records: list[dict[str, Any]]) -> None:
+        raise RuntimeError("viewer gone wrong")
+
+    remove = async_get_log_router(hass).listen(broken)
+    panel, session = await _panel(hass, hass_ws_client, hass_read_only_access_token)
+    first = await _send(panel, _batch(session, RECORD))
+    assert first["error"]["code"] == "log_delivery_failed"
+    remove()
+    second = await _send(panel, _batch(session, RECORD))
+    assert second["success"], second

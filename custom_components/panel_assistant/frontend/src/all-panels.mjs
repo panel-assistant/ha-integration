@@ -121,7 +121,7 @@ export function filterRecords(records, { panel = '', source = '', priority = 2 }
 export class AllPanels {
   #root; #host; #tab = 'settings'; #active = false;
   #view = null; #dirty = false; #saving = false; #result = null;
-  #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2 }; #optionsSignature = '';
+  #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2 }; #optionsSignature = ''; #edits = 0;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass() and choose(tab), the sidebar's route change for a tab.
@@ -138,7 +138,7 @@ export class AllPanels {
     settingsLink.addEventListener('click', event => this.#follow(event, 'settings'));
     for (const id of ['log-destination', 'log-host', 'log-port', 'log-also', 'log-app-level', 'log-system-level']) {
       const control = this.#$(id);
-      const changed = () => { this.#dirty = true; this.#result = null; this.render(); };
+      const changed = () => { this.#dirty = true; this.#edits++; this.#result = null; this.render(); };
       control.addEventListener('change', changed);
       control.addEventListener('input', changed);
     }
@@ -251,13 +251,18 @@ export class AllPanels {
     fill(this.#$('log-source'), [['', messages.sourceAll], ['app', messages.sourceApp], ['system', messages.sourceSystem]]);
     fill(this.#$('log-priority'), levels);
     this.#$('log-priority').value = String(this.#filters.priority);
-    fill(this.#$('log-panel'), [['', messages.allPanels], ...(this.#view?.panels ?? []).map(panel => [panel.entry_id, panel.title])]);
+    const panels = this.#view?.panels ?? [];
+    // A panel removed from Home Assistant leaves the filter, so the view never sticks to it.
+    if (this.#filters.panel && !panels.some(panel => panel.entry_id === this.#filters.panel)) this.#filters.panel = '';
+    fill(this.#$('log-panel'), [['', messages.allPanels], ...panels.map(panel => [panel.entry_id, panel.title])]);
+    this.#$('log-panel').value = this.#filters.panel;
   }
 
   async #save() {
     const hass = this.#host.hass();
     if (this.#saving || !hass?.callWS) return;
     this.#saving = true;
+    const edits = this.#edits;
     this.#result = { kind: 'busy', key: 'saving' };
     this.render();
     const destination = this.#$('log-destination').value;
@@ -273,8 +278,11 @@ export class AllPanels {
     try {
       const view = await hass.callWS(message);
       this.#view = view;
-      this.#dirty = false;
-      this.#fillForm(view.policy);
+      // An edit made while the save was on its way stays on screen, still unsaved.
+      if (this.#edits === edits) {
+        this.#dirty = false;
+        this.#fillForm(view.policy);
+      }
       this.#result = { kind: 'ok', key: 'saved' };
     } catch (error) {
       this.#result = { kind: 'error', key: ERRORS[error?.code] ?? 'errorFailed' };

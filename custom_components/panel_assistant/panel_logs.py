@@ -280,9 +280,9 @@ class PanelLogRouter:
                     ),
                 },
             ]
-        if self._current(session):
-            self.remember(session.entry_id, delivery_records)
         try:
+            if self._current(session):
+                self.remember(session.entry_id, delivery_records)
             async with asyncio.timeout(10):
                 if not self._current(session):
                     return

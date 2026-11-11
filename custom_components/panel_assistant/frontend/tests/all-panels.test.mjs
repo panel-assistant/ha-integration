@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, replaced, intervals, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import { eventTime, RECORD_CAP } from '../src/all-panels.mjs';
 
@@ -173,4 +173,32 @@ test('a reconnect reopens the Logs subscription without ending the one the socke
   assert.equal(first.unsubscribed, 0);
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
   assert.equal(second.unsubscribed, 1);
+});
+
+test('a removed panel leaves the Logs filter instead of hiding every other panel', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', records: [record('one', EVIL, 1), record('two', 'Office', 2)] });
+  $('#log-panel').fire('change', { target: { value: 'one' } });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 1']);
+  withPolicy(hass, { ...view(), panels: [{ entry_id: 'two', title: 'Office', logs: 'sending' }] });
+  intervals.at(-1).fn(); await tick(); await tick();
+  assert.equal($('#log-panel').value, '');
+  assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
+});
+
+test('an edit made while a save is on its way stays on screen', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $ } = await mount(hass, false, '');
+  await tick();
+  let answer;
+  hass.handlers['panel_assistant/fleet_log_policy/set'] = () => new Promise(resolve => { answer = resolve; });
+  click($('#log-save')); await tick();
+  $('#log-app-level').value = '7';
+  $('#log-app-level').fire('change', { target: $('#log-app-level') });
+  answer(view()); await tick(); await tick();
+  assert.equal($('#log-app-level').value, '7');
+  assert.equal($('#log-result').textContent, M.saved);
 });
