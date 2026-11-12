@@ -1,0 +1,265 @@
+"""Settings Panel Assistant keeps once for every panel, with a revision.
+
+One Store holds the shared values and a revision that rises on each change.
+A panel that offers ``shared_settings`` in its hello receives the current
+revision in its session through the ``shared_settings.apply`` management
+request and answers with the revision it applied; nothing is queued for an
+offline panel, which converges at its next hello. A panel that makes no offer
+keeps the older path: a change of the log policy ends its session, so its
+next hello is granted the new floors. Native transport protocol section 25.
+
+Only the fleet log policy is shared so far. It moved here from its own Store,
+``panel_assistant.panel_logs``, by a one-way migration that keeps its values.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+from copy import deepcopy
+from typing import TYPE_CHECKING, Any, Final
+from uuid import uuid4
+
+import voluptuous as vol
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
+from .transport_protocol import (
+    COMMAND_TIMEOUT,
+    OUTCOME_APPLIED,
+)
+from .transport_sessions import (
+    async_get_sessions,
+    async_manage_outcome,
+    session_manages,
+)
+
+if TYPE_CHECKING:
+    from .transport_sessions import PanelSession
+
+DATA_SHARED_SETTINGS: Final = "shared_settings"
+STORAGE_KEY: Final = f"{DOMAIN}.shared_settings"
+STORAGE_VERSION: Final = 1
+# The Store the fleet log policy lived in before shared settings; read once.
+LEGACY_LOGS_KEY: Final = f"{DOMAIN}.panel_logs"
+OP_APPLY: Final = "shared_settings.apply"
+# Why a panel that cannot take the change in its session is asked to reconnect.
+REASON_LOG_POLICY_CHANGED: Final = "log_policy_changed"
+DEFAULT_LOGS: Final[dict[str, Any]] = {"destination": None, "sources": {"app": 5}}
+_LOGGER = logging.getLogger(__name__)
+
+
+def _valid_logs(value: Any) -> dict[str, Any]:
+    from .panel_logs import validate_policy
+
+    return validate_policy(value)
+
+
+class SharedSettings:
+    """The Store, its revision, and each live panel's convergence on it."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Start with the defaults; ``async_load`` replaces them."""
+        self._hass = hass
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self._installation = uuid4().hex
+        self._revision = 0
+        self._logs: dict[str, Any] = deepcopy(DEFAULT_LOGS)
+
+    @property
+    def revision(self) -> int:
+        """The current revision; 1 once anything was saved or migrated."""
+        return self._revision
+
+    @property
+    def token(self) -> str:
+        """The ``id`` a panel echoes: the installation, revision and values.
+
+        A digest rather than the installation alone, so a Home Assistant
+        restored from an older backup and edited back up to a revision number
+        a panel already holds still sends an ``id`` that panel does not hold.
+        """
+        material = json.dumps(
+            [self._installation, self._revision, self._settings()],
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        return hashlib.sha256(material.encode()).hexdigest()[:32]
+
+    @property
+    def logs(self) -> dict[str, Any]:
+        """The fleet log policy (section 22), a copy."""
+        return deepcopy(self._logs)
+
+    def _settings(self) -> dict[str, Any]:
+        return {"logs": self._logs}
+
+    async def async_load(self) -> None:
+        """Load the Store, migrating the old log policy Store the first time."""
+        raw = await self._store.async_load()
+        if isinstance(raw, dict) and self._adopt(raw):
+            # A restart between the migration's save and its removal.
+            await Store(self._hass, 1, LEGACY_LOGS_KEY).async_remove()
+            return
+        if raw is not None:
+            _LOGGER.warning("Ignoring invalid saved shared settings")
+        legacy = Store[dict[str, Any]](self._hass, 1, LEGACY_LOGS_KEY)
+        old = await legacy.async_load()
+        logs = deepcopy(DEFAULT_LOGS)
+        if old is not None:
+            try:
+                logs = _valid_logs(old)
+            except vol.Invalid, AttributeError, TypeError:
+                _LOGGER.warning("Ignoring invalid saved panel log policy")
+        self._logs = logs
+        self._revision = 1
+        await self._async_save()
+        await legacy.async_remove()
+
+    def _adopt(self, raw: dict[str, Any]) -> bool:
+        installation, revision = raw.get("installation"), raw.get("revision")
+        settings = raw.get("settings")
+        if (
+            not isinstance(installation, str)
+            or len(installation) != 32
+            or type(revision) is not int
+            or revision < 1
+            or not isinstance(settings, dict)
+        ):
+            return False
+        try:
+            logs = _valid_logs(settings.get("logs"))
+        except vol.Invalid, AttributeError, TypeError:
+            return False
+        self._installation, self._revision, self._logs = installation, revision, logs
+        return True
+
+    async def _async_save(self) -> None:
+        await self._store.async_save(
+            {
+                "installation": self._installation,
+                "revision": self._revision,
+                "settings": deepcopy(self._settings()),
+            }
+        )
+
+    async def async_set_logs(self, policy: dict[str, Any]) -> bool:
+        """Save a new fleet log policy and deliver it; False when unchanged."""
+        policy = _valid_logs(policy)
+        if policy == self._logs:
+            return False
+        self._logs = policy
+        self._revision += 1
+        await self._async_save()
+        self._deliver()
+        return True
+
+    @callback
+    def _deliver(self) -> None:
+        """Give every live panel the current revision, or a reconnect."""
+        from .panel_logs import async_get_log_router
+
+        sources = async_get_log_router(self._hass).sources()
+        sessions = async_get_sessions(self._hass)
+        for entry in self._hass.config_entries.async_entries(DOMAIN):
+            session = sessions.get(entry.entry_id)
+            if session is None:
+                continue
+            if "logs" in session.capabilities:
+                # Batches are filtered against the new floors from now on.
+                session.log_sources = dict(sources)
+            if _served(session):
+                self._send(session, reconnect_on_failure=True)
+            elif "logs" in session.capabilities:
+                sessions.close(session, REASON_LOG_POLICY_CHANGED)
+
+    @callback
+    def converge(self, session: PanelSession) -> None:
+        """After hello: send the current revision when the panel's differs."""
+        offer = session.shared_settings_offer
+        if offer is None or not _served(session):
+            return
+        if offer.get("id") == self.token and offer.get("revision") == self._revision:
+            session.shared_settings_applied = self._revision
+            return
+        # The hello's own log grant is already current, so a failure here
+        # needs no reconnect: the panel tries again at its next hello.
+        self._send(session, reconnect_on_failure=False)
+
+    @callback
+    def _send(self, session: PanelSession, *, reconnect_on_failure: bool) -> None:
+        args: dict[str, Any] = {
+            "id": self.token,
+            "revision": self._revision,
+            "settings": {},
+        }
+        if "logs" in session.capabilities:
+            args["settings"]["logs"] = {"sources": dict(session.log_sources)}
+        self._hass.async_create_background_task(
+            self._async_send(session, args, reconnect_on_failure),
+            f"{DOMAIN} shared settings",
+        )
+
+    async def _async_send(
+        self,
+        session: PanelSession,
+        args: dict[str, Any],
+        reconnect_on_failure: bool,
+    ) -> None:
+        applied = False
+        try:
+            outcome = await async_manage_outcome(
+                self._hass, session, OP_APPLY, COMMAND_TIMEOUT, args=args
+            )
+        except HomeAssistantError:
+            outcome = None
+        if (
+            outcome is not None
+            and outcome.outcome == OUTCOME_APPLIED
+            and isinstance(outcome.result, dict)
+            and outcome.result.get("id") == args["id"]
+            and outcome.result.get("revision") == args["revision"]
+        ):
+            applied = True
+            if args["revision"] > (session.shared_settings_applied or 0):
+                session.shared_settings_applied = args["revision"]
+        if (
+            applied
+            or session.shared_settings_applied == self._revision
+            # A newer revision was sent after this one; its answer decides.
+            or args["revision"] != self._revision
+        ):
+            return
+        _LOGGER.debug(
+            "Panel %s did not apply shared settings revision %s",
+            session.entry_id,
+            args["revision"],
+        )
+        sessions = async_get_sessions(self._hass)
+        if (
+            reconnect_on_failure
+            and sessions.get(session.entry_id) is session
+            and "logs" in session.capabilities
+        ):
+            sessions.close(session, REASON_LOG_POLICY_CHANGED)
+
+
+def _served(session: PanelSession) -> bool:
+    return session.shared_settings_offer is not None and session_manages(session)
+
+
+@callback
+def async_get_shared_settings(hass: HomeAssistant) -> SharedSettings:
+    """Return the installation's shared settings, loaded at domain setup."""
+    shared: SharedSettings = hass.data[DOMAIN][DATA_SHARED_SETTINGS]
+    return shared
+
+
+async def async_setup_shared_settings(hass: HomeAssistant) -> None:
+    """Load (or migrate) shared settings before any hello is answered."""
+    shared = SharedSettings(hass)
+    await shared.async_load()
+    hass.data.setdefault(DOMAIN, {})[DATA_SHARED_SETTINGS] = shared

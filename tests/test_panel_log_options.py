@@ -69,7 +69,9 @@ async def test_policy_card_saves_one_fleet_policy_to_the_same_store(
     from custom_components.panel_assistant.panel_logs import async_get_log_router
 
     assert async_get_log_router(hass).policy == expected
-    assert hass_storage["panel_assistant.panel_logs"]["data"] == expected
+    saved = hass_storage["panel_assistant.shared_settings"]["data"]
+    assert saved["settings"] == {"logs": expected}
+    assert saved["revision"] == 2
 
 
 @pytest.mark.parametrize(
@@ -141,8 +143,8 @@ async def test_saved_destination_is_offered_and_adopted_only_explicitly(
     )
     assert saved["success"], saved
     assert router.policy == {"destination": offered, "sources": {"app": 5}}
-    # The policy reaches the panel by closing the session that holds logs, so it
-    # asks again and receives the new grant.
+    # A panel that makes no shared-settings offer receives the policy by having
+    # its session closed, so it asks again and receives the new grant.
     closed = await _receive(panel)
     while closed.get("event", {}).get("kind") != "session_closed":
         closed = await _receive(panel)
