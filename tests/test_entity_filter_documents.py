@@ -545,8 +545,9 @@ async def test_rename_during_awaited_analysis_survives_next_pass(
     assert "sensor.before" not in current["candidates"]
 
 
+@pytest.mark.parametrize("via_middle", [False, True])
 async def test_recreated_old_entity_id_is_no_longer_an_alias(
-    hass: HomeAssistant, service: Any
+    hass: HomeAssistant, service: Any, via_middle: bool
 ) -> None:
     """A reused source id resolves to its new entity while renamed pins stay put."""
     registry = er.async_get(hass)
@@ -566,7 +567,22 @@ async def test_recreated_old_entity_id_is_no_longer_an_alias(
     await restarted.async_load()
     await restarted.async_start()
     try:
-        registry.async_update_entity(original.entity_id, new_entity_id="sensor.after")
+        if via_middle:
+            registry.async_update_entity(
+                original.entity_id, new_entity_id="sensor.middle"
+            )
+            registry.async_update_entity("sensor.middle", new_entity_id="sensor.after")
+        else:
+            registry.async_update_entity(
+                original.entity_id, new_entity_id="sensor.after"
+            )
+        await _settle(hass)
+        renamed = await restarted.async_get_document("lovelace")
+        assert renamed is not None
+        assert renamed["static"] == renamed["pins"] == ["sensor.after"]
+        await _save(
+            hass, {**_config("sensor.before"), "title": "unrelated source edit"}
+        )
         await _settle(hass)
         renamed = await restarted.async_get_document("lovelace")
         assert renamed is not None
