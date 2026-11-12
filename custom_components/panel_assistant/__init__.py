@@ -130,6 +130,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .panel_logs import async_setup_panel_logs
 
     await async_setup_panel_logs(hass)
+    from .entity_filter_review import async_setup_entity_filter
+
+    await async_setup_entity_filter(hass)
     async_setup_transport(hass)
     async_setup_voice(hass)
     await async_setup_voice_commands(hass)
