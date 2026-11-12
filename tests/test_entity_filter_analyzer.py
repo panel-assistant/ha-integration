@@ -1,5 +1,6 @@
 """Caller-visible coverage of the read-only dashboard entity analyzer."""
 
+import asyncio
 import threading
 from collections.abc import Callable
 from typing import Any
@@ -20,6 +21,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.entity_filter_analyzer import (
     AnalysisResult,
     async_analyze_dashboard,
+)
+from custom_components.panel_assistant.entity_filter_source import source_identity
+from custom_components.panel_assistant.lovelace_adapter import (
+    LoadedDashboard,
+    async_load_dashboard,
 )
 
 
@@ -502,3 +508,88 @@ async def test_dashboard_scan_runs_outside_event_loop(
     result = await _analyze(hass, [{"type": "entity", "entity": "light.kitchen"}])
     assert result.static == {"light.kitchen"}
     assert scan_threads and all(thread != event_loop_thread for thread in scan_threads)
+
+
+@pytest.mark.parametrize("preloaded", [False, True])
+@pytest.mark.parametrize("strategy", [False, True])
+async def test_saved_source_and_ids_survive_concurrent_save(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    preloaded: bool,
+    strategy: bool,
+) -> None:
+    """A paused C analysis stays bound to C; only the next pass can use saved D."""
+    assert await async_setup_component(hass, "lovelace", {})
+    loader = hass.data[LOVELACE_DATA].dashboards[None]
+    for entity_id in ("light.kitchen", "light.bedroom", "light.mutated"):
+        hass.states.async_set(entity_id, "off")
+    config_c = {"views": [{"cards": [{"type": "entity", "entity": "light.kitchen"}]}]}
+    if strategy:
+        config_c["strategy"] = {"type": "areas", "include": ["kitchen"]}
+    config_d = {"views": [{"cards": [{"type": "entity", "entity": "light.bedroom"}]}]}
+    if strategy:
+        config_d["strategy"] = {"type": "areas", "include": ["bedroom"]}
+    identity_c, identity_d = source_identity(config_c), source_identity(config_d)
+    assert identity_c is not None and identity_d is not None
+    assert identity_c != identity_d
+    await loader.async_save(config_c)
+    loaded = await async_load_dashboard(hass, None) if preloaded else None
+    if loaded is not None:
+        # A caller can edit a returned nested copy even before analysis starts.
+        exposed = loaded.config
+        assert exposed is not None
+        exposed["views"][0]["cards"][0]["entity"] = "light.mutated"
+    load = AsyncMock(wraps=loader.async_load)
+    monkeypatch.setattr(loader, "async_load", load)
+    captured, resume = asyncio.Event(), asyncio.Event()
+    executor = hass.async_add_executor_job
+
+    async def pause(target: Callable[..., Any], *args: Any) -> Any:
+        if args and isinstance(args[0], dict) and "views" in args[0]:
+            captured.set()
+            await resume.wait()
+        return await executor(target, *args)
+
+    monkeypatch.setattr(hass, "async_add_executor_job", pause)
+    task = asyncio.create_task(async_analyze_dashboard(hass, None, loaded=loaded))
+    try:
+        await asyncio.wait_for(captured.wait(), 5)
+        config_c["views"][0]["cards"][0]["entity"] = "light.mutated"
+        await loader.async_save(config_d)
+        if loaded is not None:
+            exposed = loaded.config
+            assert exposed is not None
+            exposed["views"][0]["cards"].clear()
+    finally:
+        resume.set()
+    result_c = await task
+    assert result_c.available
+    assert result_c.static == {"light.kitchen"}
+    assert result_c.source == identity_c
+    if loaded is not None:
+        assert result_c.source is loaded.source
+    assert load.await_count == (0 if preloaded else 1)
+    if strategy:
+        assert any(f.reason == "dashboard strategy" for f in result_c.findings)
+    result_d = await async_analyze_dashboard(hass, None)
+    assert result_d.static == {"light.bedroom"}
+    assert result_d.source == identity_d
+    assert load.await_count == (1 if preloaded else 2)
+
+
+async def test_source_binding_is_optional_for_existing_callers(
+    hass: HomeAssistant,
+) -> None:
+    """An unbound constructed source remains unbound, even if its IDs are usable."""
+    hass.states.async_set("light.kitchen", "off")
+    loaded = LoadedDashboard(
+        "room-dashboard", {"views": [{"cards": [{"entity": "light.kitchen"}]}]}
+    )
+    result = await async_analyze_dashboard(hass, "room-dashboard", loaded=loaded)
+    assert result.static == {"light.kitchen"}
+    assert result.source is None
+    automatic = await async_analyze_dashboard(
+        hass, None, loaded=LoadedDashboard(None, None)
+    )
+    assert automatic.available
+    assert automatic.source is None

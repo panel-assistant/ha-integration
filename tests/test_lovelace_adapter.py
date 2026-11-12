@@ -1,7 +1,10 @@
 """Exercise the read adapter against Core's actual dashboard implementations."""
 
 import asyncio
+import threading
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
@@ -11,6 +14,7 @@ from homeassistant.components.lovelace.dashboard import LovelaceStorage, Lovelac
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
+from custom_components.panel_assistant.entity_filter_source import source_identity
 from custom_components.panel_assistant.lovelace_adapter import (
     AnalysisUnavailable,
     LoadedDashboard,
@@ -33,7 +37,7 @@ async def test_default_storage_dashboard(
     assert await async_setup_component(hass, "lovelace", {})
     assert isinstance(hass.data[LOVELACE_DATA], LovelaceData)
     assert await async_load_dashboard(hass, requested) == LoadedDashboard(
-        "lovelace", config
+        "lovelace", config, source_identity(config)
     )
 
 
@@ -57,7 +61,9 @@ async def test_read_does_not_save_or_delete(
     delete = AsyncMock(side_effect=AssertionError("unexpected delete"))
     monkeypatch.setattr(LovelaceStorage, "async_save", save)
     monkeypatch.setattr(LovelaceStorage, "async_delete", delete)
-    assert await async_load_dashboard(hass, None) == LoadedDashboard(None, config)
+    assert await async_load_dashboard(hass, None) == LoadedDashboard(
+        None, config, source_identity(config)
+    )
     save.assert_not_called()
     delete.assert_not_called()
 
@@ -88,7 +94,9 @@ async def test_yaml_dashboard_resolution(
         },
     )
     assert await async_load_dashboard(hass, requested) == LoadedDashboard(
-        dashboard, {"views": [{"title": "Room", "cards": []}]}
+        dashboard,
+        {"views": [{"title": "Room", "cards": []}]},
+        source_identity({"views": [{"title": "Room", "cards": []}]}),
     )
 
 
@@ -120,7 +128,7 @@ async def test_named_storage_dashboard(hass: HomeAssistant, hass_storage: dict) 
     }
     assert await async_setup_component(hass, "lovelace", {})
     assert await async_load_dashboard(hass, "room-dashboard") == LoadedDashboard(
-        "room-dashboard", {"views": []}
+        "room-dashboard", {"views": []}, source_identity({"views": []})
     )
 
 
@@ -226,3 +234,72 @@ async def test_load_failure_and_cancellation(
     )
     with pytest.raises(expected):
         await async_load_dashboard(hass, None)
+
+
+def test_loaded_dashboard_owns_nested_config() -> None:
+    """Both legacy construction and later readers cannot mutate the saved snapshot."""
+    config = {"views": [{"cards": [{"entity": "light.kitchen"}]}]}
+    loaded = LoadedDashboard(None, config)
+    assert loaded.source is None
+    config["views"][0]["cards"][0]["entity"] = "light.changed"
+    exposed = loaded.config
+    assert exposed is not None
+    exposed["views"][0]["cards"][0]["entity"] = "light.other"
+    assert loaded.config == {"views": [{"cards": [{"entity": "light.kitchen"}]}]}
+
+
+async def test_source_snapshot_precedes_encoding_await(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Core changes after capture cannot alter the source encoded off the loop."""
+    assert await async_setup_component(hass, "lovelace", {})
+    loader = hass.data[LOVELACE_DATA].dashboards[None]
+    config = {"strategy": {"type": "areas", "include": ["kitchen"]}, "views": []}
+    expected = source_identity(config)
+    assert expected is not None
+    await loader.async_save(config)
+    captured, resume = asyncio.Event(), asyncio.Event()
+    executor = hass.async_add_executor_job
+    loop_thread = threading.get_ident()
+    encoding_threads: list[int] = []
+
+    async def pause(target: Callable[..., Any], *args: Any) -> Any:
+        if len(args) == 2 and args[0] is None and isinstance(args[1], dict):
+            captured.set()
+            await resume.wait()
+
+            def run() -> Any:
+                encoding_threads.append(threading.get_ident())
+                return target(*args)
+
+            return await executor(run)
+        return await executor(target, *args)
+
+    monkeypatch.setattr(hass, "async_add_executor_job", pause)
+    task = asyncio.create_task(async_load_dashboard(hass, None))
+    try:
+        await asyncio.wait_for(captured.wait(), 5)
+        config["strategy"]["include"][0] = "changed"
+        await loader.async_save({"views": [{"title": "Next"}]})
+    finally:
+        resume.set()
+    loaded = await task
+    assert loaded.config == {
+        "strategy": {"type": "areas", "include": ["kitchen"]},
+        "views": [],
+    }
+    assert loaded.source == expected
+    assert encoding_threads and all(t != loop_thread for t in encoding_threads)
+
+
+async def test_unsupported_source_has_no_binding(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Unsupported semantic values retain the read-only config without another hash."""
+    assert await async_setup_component(hass, "lovelace", {})
+    config = {"views": [], "metadata": {1: "unsupported object key"}}
+    loader = hass.data[LOVELACE_DATA].dashboards[None]
+    monkeypatch.setattr(loader, "async_load", AsyncMock(return_value=config))
+    loaded = await async_load_dashboard(hass, None)
+    assert loaded.config == config
+    assert loaded.source is None
