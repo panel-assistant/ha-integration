@@ -7,6 +7,8 @@ from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers import label_registry as lr
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.entity_filter_analyzer import (
@@ -136,3 +138,122 @@ async def test_template_generated_map_people_include_zone_dependencies(
     )
     result = await async_analyze_dashboard(hass, None)
     assert result.static == {"person.alex", "zone.home"}
+
+
+async def test_area_only_label_exclusion_retains_required_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Area label inheritance can broaden includes but cannot prove an exclusion."""
+    label = lr.async_get(hass).async_create("Evening")
+    area = ar.async_get(hass).async_create("Kitchen", labels={label.label_id})
+    entity = er.async_get(hass).async_get_or_create(
+        "light", "test", "kitchen", suggested_object_id="kitchen"
+    )
+    er.async_get(hass).async_update_entity(entity.entity_id, area_id=area.id)
+    hass.states.async_set(entity.entity_id, "off")
+    result = await _analyze(hass, {"domain": "light"}, {"label": "Evening"})
+    assert result.available
+    assert result.static == {entity.entity_id}
+    assert any(
+        finding.type == "unbounded_selector"
+        and finding.view == "room"
+        and finding.source.endswith(".filter.exclude[0]")
+        for finding in result.findings
+    )
+
+
+@pytest.mark.parametrize("selector", ["area", "floor", "label"])
+async def test_folded_registry_name_is_not_an_exact_exclusion(
+    hass: HomeAssistant, selector: str
+) -> None:
+    """Case-insensitive include aliases must not silently remove dependencies."""
+    label = lr.async_get(hass).async_create("Evening")
+    floor = fr.async_get(hass).async_create("Downstairs")
+    area = ar.async_get(hass).async_create("Kitchen", floor_id=floor.floor_id)
+    entity = er.async_get(hass).async_get_or_create(
+        "light", "test", "kitchen", suggested_object_id="kitchen"
+    )
+    er.async_get(hass).async_update_entity(
+        entity.entity_id, area_id=area.id, labels={label.label_id}
+    )
+    hass.states.async_set(entity.entity_id, "off")
+    name = {"area": "KITCHEN", "floor": "DOWNSTAIRS", "label": "EVENING"}[selector]
+    result = await _analyze(hass, {"domain": "light"}, {selector: name})
+    assert result.static == {entity.entity_id}
+    assert any(
+        finding.type == "unbounded_selector"
+        and finding.view == "room"
+        and finding.source.endswith(".filter.exclude[0]")
+        for finding in result.findings
+    )
+
+
+@pytest.mark.parametrize(
+    "exclude",
+    [
+        {"domain": "LIGHT"},
+        {"entity_id": "LIGHT.KITCHEN"},
+        {"domain": ["light"]},
+        {"entity_id": ["light.kitchen"]},
+        {"name": "Kitchen"},
+    ],
+)
+async def test_normalized_selector_superset_is_not_an_exact_exclusion(
+    hass: HomeAssistant, exclude: dict[str, Any]
+) -> None:
+    """Include normalization and registry name fallbacks cannot prove subtraction."""
+    entity = er.async_get(hass).async_get_or_create(
+        "light",
+        "test",
+        "kitchen",
+        suggested_object_id="kitchen",
+        original_name="Kitchen",
+    )
+    hass.states.async_set(entity.entity_id, "off")
+    result = await _analyze(hass, {"domain": "light"}, exclude)
+    assert result.static == {entity.entity_id}
+    assert any(
+        finding.type == "unbounded_selector"
+        and finding.view == "room"
+        and finding.source.endswith(".filter.exclude[0]")
+        for finding in result.findings
+    )
+
+
+@pytest.mark.parametrize("exclude", [["light.kitchen"], {"entity_id": "light.kitchen"}])
+async def test_unsupported_exclude_row_shape_retains_dependencies(
+    hass: HomeAssistant, exclude: Any
+) -> None:
+    """Only upstream-shaped rule dictionaries in an exclude list can subtract."""
+    hass.states.async_set("light.kitchen", "off")
+    assert await async_setup_component(hass, "lovelace", {})
+    await (
+        hass.data[LOVELACE_DATA]
+        .dashboards[None]
+        .async_save(
+            {
+                "views": [
+                    {
+                        "path": "room",
+                        "cards": [
+                            {
+                                "type": "custom:auto-entities",
+                                "filter": {
+                                    "include": [{"domain": "light"}],
+                                    "exclude": exclude,
+                                },
+                            }
+                        ],
+                    }
+                ]
+            }
+        )
+    )
+    result = await async_analyze_dashboard(hass, None)
+    assert result.static == {"light.kitchen"}
+    assert any(
+        finding.type == "unbounded_selector"
+        and finding.view == "room"
+        and finding.source.endswith(".filter.exclude[0]")
+        for finding in result.findings
+    )

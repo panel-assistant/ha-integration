@@ -285,7 +285,21 @@ def _match(rule: dict[str, Any], plan: _Plan) -> tuple[set[str], bool, bool]:
                 matches &= bool(set(values) & getattr(meta, field_name))
         if matches:
             out.add(entity_id)
-    exact = valid and not (rule.keys() - _STRUCTURAL - {"options", "sort"})
+    # Include aliases and patterns deliberately form supersets. Only canonical
+    # scalar domain/entity literals have proven upstream exclusion semantics.
+    exact = (
+        valid
+        and not (rule.keys() - {"domain", "entity_id", "options", "sort"})
+        and all(
+            isinstance(rule[key], str)
+            and (
+                re.fullmatch(r"[a-z0-9_]+", rule[key]) is not None
+                if key == "domain"
+                else is_entity_id(rule[key])
+            )
+            for key in rule.keys() & {"domain", "entity_id"}
+        )
+    )
     return out, True, exact
 
 
@@ -390,10 +404,23 @@ def _walk(
             filters = {}
         includes = _rules(filters.get("include"))
         excluded: set[str] = set()
-        for rule in _rules(filters.get("exclude")):
-            ids, usable, exact = _match(rule, plan)
+        excludes = filters.get("exclude", [])
+        for index, rule in enumerate(
+            excludes if isinstance(excludes, list) else [excludes]
+        ):
+            if isinstance(excludes, list) and isinstance(rule, dict):
+                ids, usable, exact = _match(rule, plan)
+            else:
+                ids, usable, exact = set(), False, False
             if usable and exact:
                 excluded.update(ids)
+            else:
+                plan.finding(
+                    "unbounded_selector",
+                    view,
+                    f"{path}.filter.exclude[{index}]",
+                    "exclusion cannot be proven exact",
+                )
         template = filters.get("template")
         if isinstance(template, str) and template.strip():
             source = path + ".filter.template"
