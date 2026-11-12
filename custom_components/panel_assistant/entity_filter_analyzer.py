@@ -265,7 +265,12 @@ def _match(rule: dict[str, Any], plan: _Plan) -> tuple[set[str], bool, bool]:
     registry = bool(
         rule.keys() & {"area", "area_id", "floor", "floor_id", "label", "label_id"}
     )
-    universe = plan.known.keys() if registry else plan.states
+    exact_ids = {
+        value for value in constraints.get("entity_id", []) if is_entity_id(value)
+    }
+    universe = (
+        plan.known.keys() if registry else plan.states | (exact_ids & plan.known.keys())
+    )
     out = set()
     for entity_id in universe:
         meta = plan.known[entity_id]
@@ -444,6 +449,9 @@ def _walk(
                 _walk(rule, plan, view, source)
                 generated.update(_explicit(rule))
             else:
+                plan.literals.update(
+                    _explicit(rule.get("entity_id")) - plan.known.keys()
+                )
                 ids, usable, _ = _match(rule, plan)
                 if usable:
                     generated.update(

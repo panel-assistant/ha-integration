@@ -82,6 +82,64 @@ async def test_only_whole_valid_bounded_ids_escape(hass: HomeAssistant) -> None:
     assert result.candidates == {longest}
 
 
+@pytest.mark.parametrize("value", ["sensor.future", ["sensor.future", "sensor.later"]])
+async def test_exact_auto_entities_includes_retain_unknown_candidates(
+    hass: HomeAssistant, value: Any
+) -> None:
+    """Exact include references remain reviewable before those entities exist."""
+    result = await _analyze(hass, [_auto([{"entity_id": value}])])
+    expected = {value} if isinstance(value, str) else set(value)
+    assert result.available
+    assert result.static == set()
+    assert result.candidates == expected
+
+
+@pytest.mark.parametrize("value", ["sensor.offline", ["sensor.offline", "sensor.*"]])
+async def test_exact_auto_entities_includes_cover_registered_stateless_ids(
+    hass: HomeAssistant, value: Any
+) -> None:
+    """Exact registry references survive; patterns do not invent offline members."""
+    for name in ("offline", "other"):
+        er.async_get(hass).async_get_or_create(
+            "sensor", "test", name, suggested_object_id=name
+        )
+    hass.states.async_set("sensor.online", "0")
+    result = await _analyze(hass, [_auto([{"entity_id": value, "state": "on"}])])
+    expected = {"sensor.offline"}
+    if isinstance(value, list):
+        expected.add("sensor.online")
+    assert result.static == expected
+    assert not result.candidates
+    assert set().union(*result.expansions.values()) == expected
+
+
+async def test_auto_entities_patterns_do_not_invent_literal_candidates(
+    hass: HomeAssistant,
+) -> None:
+    """Wildcard and regex selectors remain patterns even with literal-looking text."""
+    result = await _analyze(
+        hass,
+        [_auto([{"entity_id": "sensor.future*"}, {"entity_id": "/sensor.later/"}])],
+    )
+    assert not result.static
+    assert not result.candidates
+
+
+async def test_exact_auto_entities_excludes_registered_stateless_ids(
+    hass: HomeAssistant,
+) -> None:
+    """Known exact include IDs still pass through selector exclusions."""
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "test", "offline", suggested_object_id="offline"
+    )
+    result = await _analyze(
+        hass,
+        [_auto([{"entity_id": entity.entity_id}], [{"entity_id": entity.entity_id}])],
+    )
+    assert not result.static
+    assert not result.candidates
+
+
 @pytest.mark.parametrize(
     "target_kind", ["device_id", "area_id", "floor_id", "label_id"]
 )
@@ -174,12 +232,16 @@ async def test_exact_exclude_does_not_remove_other_literal_references(
 
 
 @pytest.mark.parametrize("count", [250, 251])
-async def test_selector_expansion_boundary(hass: HomeAssistant, count: int) -> None:
+@pytest.mark.parametrize("selector", ["domain", "entity_id"])
+async def test_selector_expansion_boundary(
+    hass: HomeAssistant, count: int, selector: str
+) -> None:
     """Each selector expands at 250 and becomes a finding at 251."""
     ids = {f"sensor.value_{i}" for i in range(count)}
     for entity_id in ids:
         hass.states.async_set(entity_id, "0")
-    result = await _analyze(hass, [_auto([{"domain": "sensor"}])])
+    rule = {selector: "sensor" if selector == "domain" else sorted(ids)}
+    result = await _analyze(hass, [_auto([rule])])
     assert result.available
     if count == 250:
         assert result.static == ids
