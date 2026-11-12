@@ -1,0 +1,703 @@
+"""Read-only static dashboard analysis, for the entity filter control plane.
+
+Call on demand from a debounced background task, never from a state-change
+callback. Configuration walking and selector matching run in the executor;
+Core target and template APIs run on the event loop and yield between sources.
+No result is stored or delivered here. Consumers must retain their last result
+when ``available`` is false. This API alone does not enable server filtering.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+from dataclasses import dataclass, field
+from fnmatch import translate
+from functools import lru_cache
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import TemplateError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers.target import (
+    TargetSelection,
+    async_extract_referenced_entity_ids,
+)
+from homeassistant.helpers.template import Template
+
+from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
+
+EXPANSION_ENTITY_LIMIT = 250
+MAX_ENTITY_IDS = 50_000
+MAX_ENTITY_ID_LENGTH = 255
+_TEMPLATE_TIMEOUT = 0.1
+_MAX_PATTERN_LENGTH = 160
+_ENTITY_ID = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+")
+_LITERAL = re.compile(r"(?<![a-z0-9_])[a-z0-9_]+\.[a-z0-9_]+(?![a-z0-9_])")
+_PSEUDO_DOMAINS = {"variables", "config", "hass", "state", "states", "entity"}
+_TARGET_KEYS = {"entity_id", "device_id", "area_id", "floor_id", "label_id"}
+_MARKERS = ("{{", "{%", "[[[", "${", "hass.states", "states[")
+_STRUCTURAL = {
+    "domain",
+    "entity_id",
+    "area",
+    "area_id",
+    "floor",
+    "floor_id",
+    "label",
+    "label_id",
+    "name",
+}
+
+
+def is_entity_id(value: str) -> bool:
+    """Use the panel's whole-id rule at every output boundary."""
+    return (
+        len(value) <= MAX_ENTITY_ID_LENGTH and _ENTITY_ID.fullmatch(value) is not None
+    )
+
+
+@dataclass(frozen=True)
+class Finding:
+    """A source that static analysis cannot fully cover, attributed to its view."""
+
+    type: str
+    view: str
+    source: str
+    reason: str
+    size: int | None = None
+    limit: int | None = None
+
+
+@dataclass(frozen=True)
+class AnalysisResult:
+    """Immutable proposed static set; an unavailable result must not replace data."""
+
+    dashboard: str | None
+    static: frozenset[str] = frozenset()
+    candidates: frozenset[str] = frozenset()
+    findings: tuple[Finding, ...] = ()
+    available: bool = True
+    # Provenance lets a comparison account for every id beyond the literal scan.
+    expansions: dict[str, frozenset[str]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _Entity:
+    name: str = ""
+    areas: frozenset[str] = frozenset()
+    floors: frozenset[str] = frozenset()
+    labels: frozenset[str] = frozenset()
+    device: str | None = None
+
+
+@dataclass
+class _Plan:
+    known: dict[str, _Entity]
+    states: frozenset[str]
+    literals: set[str] = field(default_factory=set)
+    static: set[str] = field(default_factory=set)
+    findings: list[Finding] = field(default_factory=list)
+    expansions: dict[str, frozenset[str]] = field(default_factory=dict)
+    targets: list[tuple[dict[str, Any], str, str]] = field(default_factory=list)
+    templates: list[tuple[str, str, str]] = field(default_factory=list)
+    template_maps: dict[str, str] = field(default_factory=dict)
+    streamline: dict[str, Any] = field(default_factory=dict)
+    streamline_stack: list[str] = field(default_factory=list)
+    streamline_expansions: int = 0
+
+    def finding(
+        self,
+        kind: str,
+        view: str,
+        path: str,
+        reason: str,
+        size: int | None = None,
+        limit: int | None = None,
+    ) -> None:
+        self.findings.append(Finding(kind, view, path, reason, size, limit))
+
+    def expand(self, ids: set[str], view: str, path: str, kind: str) -> set[str]:
+        ids = {i for i in ids if is_entity_id(i) and i in self.known}
+        if len(ids) > EXPANSION_ENTITY_LIMIT:
+            self.finding(
+                f"broad_{kind}", view, path, kind, len(ids), EXPANSION_ENTITY_LIMIT
+            )
+            return set()
+        self.static.update(ids)
+        self.expansions[path] = self.expansions.get(path, frozenset()) | frozenset(ids)
+        return ids
+
+
+def _strings(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value] if value else []
+    if isinstance(value, list):
+        return [v for v in value if isinstance(v, str) and v]
+    return []
+
+
+def _rules(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        value = [value]
+    return [
+        v if isinstance(v, dict) else {"entity_id": v}
+        for v in value
+        if isinstance(v, (str, dict))
+    ]
+
+
+def _dynamic(value: Any) -> bool:
+    if isinstance(value, str):
+        return any(m in value for m in _MARKERS)
+    if isinstance(value, dict):
+        return any(_dynamic(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_dynamic(v) for v in value)
+    return False
+
+
+def _safe_regex(source: str) -> bool:
+    """Same bounded regular subset used for dashboard selector patterns."""
+    if not source or len(source) > _MAX_PATTERN_LENGTH:
+        return False
+    escaped = in_class = quantifier = False
+    unbounded = 0
+    for c in source:
+        if escaped:
+            if c.isdigit():
+                return False
+            escaped = quantifier = False
+        elif c == "\\":
+            escaped = True
+            quantifier = False
+        elif in_class:
+            if c == "]":
+                in_class = False
+        elif c == "[":
+            in_class = True
+            quantifier = False
+        elif c in "(){}|":
+            return False
+        elif c in "*+?":
+            if quantifier:
+                return False
+            if c != "?":
+                unbounded += 1
+            if unbounded > 1:
+                return False
+            quantifier = True
+        else:
+            quantifier = False
+    return not escaped and not in_class
+
+
+@lru_cache(maxsize=512)
+def _pattern(value: str, *, name: bool = False) -> re.Pattern[str] | None:
+    if len(value) > _MAX_PATTERN_LENGTH or _dynamic(value):
+        return None
+    if name and any(ord(c) < 32 or 127 <= ord(c) < 160 for c in value):
+        return None
+    try:
+        if value.startswith("/") and value.endswith("/"):
+            source = value[1:-1]
+            return re.compile(source) if _safe_regex(source) else None
+        if "*" in value:
+            if name:
+                if any(c in value for c in "[](){}+?|^$\\/"):
+                    return None
+            elif re.fullmatch(r"[a-z0-9_*]+\.[a-z0-9_*]+", value) is None:
+                return None
+            # auto-entities preserves regex-active dots only for wildcards.
+            # fnmatch collapses stars and uses atomic groups to avoid exponential
+            # backtracking on adversarial multi-star selectors.
+            return re.compile(r"\A" + translate(value.replace(".", "?")))
+        if name or is_entity_id(value):
+            return re.compile("^" + re.escape(value) + "$")
+    except re.error:
+        return None
+    return None
+
+
+def _match(rule: dict[str, Any], plan: _Plan) -> tuple[set[str], bool, bool]:
+    """Match a structural superset; runtime refinements never reduce it."""
+    constraints: dict[str, list[str]] = {}
+    valid = True
+    for key in _STRUCTURAL & rule.keys():
+        if key == "name" and not isinstance(rule[key], str):
+            valid = False
+            continue
+        raw = _strings(rule[key])
+        values = raw if key == "name" else [v.lower() for v in raw]
+        if key in {"entity_id", "name"}:
+            if not values or any(
+                not v.strip() or _pattern(v, name=key == "name") is None for v in values
+            ):
+                valid = False
+                continue  # Pattern alternatives are one indivisible constraint.
+            accepted = values
+        elif key == "domain" or key.endswith("_id"):
+            syntax = r"[a-z0-9_]+" if key == "domain" else r"[a-z0-9_-]+"
+            accepted = [v for v in values if re.fullmatch(syntax, v) is not None]
+        else:
+            accepted = [
+                v
+                for v in values
+                if v.strip()
+                and len(v) <= _MAX_PATTERN_LENGTH
+                and not _dynamic(v)
+                and "*" not in v
+                and not (v.startswith("/") and v.endswith("/"))
+                and not any(ord(c) < 32 or 127 <= ord(c) < 160 for c in v)
+            ]
+        if len(accepted) != len(values):
+            valid = False
+        if accepted:
+            canonical = key.removesuffix("_id") if key != "entity_id" else key
+            constraints.setdefault(canonical, []).extend(accepted)
+    if not constraints:
+        return set(), False, False
+    registry = bool(
+        rule.keys() & {"area", "area_id", "floor", "floor_id", "label", "label_id"}
+    )
+    universe = plan.known.keys() if registry else plan.states
+    out = set()
+    for entity_id in universe:
+        meta = plan.known[entity_id]
+        matches = True
+        for key, values in constraints.items():
+            if key == "domain":
+                matches &= entity_id.split(".", 1)[0] in values
+            elif key in {"entity_id", "name"}:
+                text = meta.name if key == "name" else entity_id
+                matches &= any(
+                    p.search(text) is not None
+                    for v in values
+                    if (p := _pattern(v, name=key == "name")) is not None
+                )
+            else:
+                field_name = key.removesuffix("_id") + "s"
+                matches &= bool(set(values) & getattr(meta, field_name))
+        if matches:
+            out.add(entity_id)
+    # Include aliases and patterns deliberately form supersets. Only canonical
+    # scalar domain/entity literals have proven upstream exclusion semantics.
+    exact = (
+        valid
+        and not (rule.keys() - {"domain", "entity_id", "options", "sort"})
+        and all(
+            isinstance(rule[key], str)
+            and (
+                re.fullmatch(r"[a-z0-9_]+", rule[key]) is not None
+                if key == "domain"
+                else is_entity_id(rule[key])
+            )
+            for key in rule.keys() & {"domain", "entity_id"}
+        )
+    )
+    return out, True, exact
+
+
+def _explicit(value: Any) -> set[str]:
+    if isinstance(value, str):
+        return {value.lower()} if is_entity_id(value.lower()) else set()
+    if isinstance(value, list):
+        return set().union(*(_explicit(v) for v in value))
+    if isinstance(value, dict):
+        return _explicit(value.get("entity")) | _explicit(value.get("entity_id"))
+    return set()
+
+
+def _sub_literal(pattern: str, replacement: str, text: str) -> str:
+    return re.sub(pattern, lambda _: replacement, text)
+
+
+def _streamline_card(definition: dict[str, Any], variables: Any) -> Any:
+    """Reproduce inline Streamline substitution without evaluating JavaScript."""
+    card = definition.get("card", definition.get("element"))
+    values: dict[str, Any] = {}
+
+    def flatten(raw: Any) -> None:
+        if isinstance(raw, dict):
+            values.update(raw)
+        elif isinstance(raw, list):
+            for item in raw:
+                if isinstance(item, dict):
+                    values.update(item)
+
+    flatten(definition.get("default"))
+    flatten(variables)
+    text = json.dumps(card, ensure_ascii=False, separators=(",", ":"))
+    for key, value in values.items():
+        token = re.escape("[[" + str(key) + "]]")
+        encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        if isinstance(value, (bool, int, float)):
+            text = _sub_literal("[\"'`]?" + token + "[\"'`]?", encoded, text)
+        elif isinstance(value, (dict, list)) or value is None:
+            text = _sub_literal('"' + token + '"', encoded, text)
+            text = _sub_literal(
+                "['`]" + token + "['`]", encoded.replace('"', '\\"'), text
+            )
+        else:
+            text = _sub_literal(token, str(value), text)
+    try:
+        return json.loads(text)
+    except ValueError, TypeError:
+        return None
+
+
+def _walk(
+    value: Any, plan: _Plan, view: str, path: str, injected: set[str] | None = None
+) -> None:
+    if isinstance(value, str):
+        plan.literals.update(
+            m.group()
+            for m in _LITERAL.finditer(value.lower())
+            if m.group().split(".")[0] not in _PSEUDO_DOMAINS
+        )
+        if any(m in value for m in ("[[[", "${", "hass.states", "states[")):
+            plan.finding("opaque_expression", view, path, "runtime expression")
+        return
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            _walk(item, plan, view, f"{path}[{index}]", injected)
+        return
+    if not isinstance(value, dict):
+        return
+    kind = value.get("type")
+    generated = _explicit(value.get("entities")) | (injected or set())
+    if isinstance(value.get("strategy"), dict):
+        plan.finding("runtime_coverage", view, path + ".strategy", "dashboard strategy")
+    if kind == "custom:streamline-card":
+        name = value.get("template")
+        definition = plan.streamline.get(name) if isinstance(name, str) else None
+        if (
+            isinstance(name, str)
+            and isinstance(definition, dict)
+            and name not in plan.streamline_stack
+            and len(plan.streamline_stack) < 8
+            and plan.streamline_expansions < 1000
+        ):
+            expanded = _streamline_card(definition, value.get("variables"))
+            if expanded is not None:
+                plan.streamline_stack.append(name)
+                plan.streamline_expansions += 1
+                _walk(expanded, plan, view, path + ".expanded", injected)
+                plan.streamline_stack.pop()
+            else:
+                plan.finding("runtime_coverage", view, path, "invalid inline template")
+        else:
+            plan.finding(
+                "runtime_coverage",
+                view,
+                path,
+                "external, missing or recursive template",
+            )
+    if kind == "custom:auto-entities":
+        filters = value.get("filter")
+        if not isinstance(filters, dict):
+            filters = {}
+        includes = _rules(filters.get("include"))
+        excluded: set[str] = set()
+        excludes = filters.get("exclude", [])
+        for index, rule in enumerate(
+            excludes if isinstance(excludes, list) else [excludes]
+        ):
+            if isinstance(excludes, list) and isinstance(rule, dict):
+                ids, usable, exact = _match(rule, plan)
+            else:
+                ids, usable, exact = set(), False, False
+            if usable and exact:
+                excluded.update(ids)
+            else:
+                plan.finding(
+                    "unbounded_selector",
+                    view,
+                    f"{path}.filter.exclude[{index}]",
+                    "exclusion cannot be proven exact",
+                )
+        template = filters.get("template")
+        if isinstance(template, str) and template.strip():
+            source = path + ".filter.template"
+            plan.templates.append((template, view, source))
+            card = value.get("card")
+            if (
+                isinstance(card, dict)
+                and card.get("type") == "map"
+                and value.get("card_param", "entities") == "entities"
+            ):
+                plan.template_maps[source] = path + ".card"
+        elif template:
+            plan.finding(
+                "unbounded_selector", view, path, "invalid entity-list template"
+            )
+        if not includes and not template:
+            plan.finding("unbounded_selector", view, path, "missing include")
+        for index, rule in enumerate(includes):
+            source = f"{path}.filter.include[{index}]"
+            if "type" in rule:
+                _walk(rule, plan, view, source)
+                generated.update(_explicit(rule))
+            else:
+                ids, usable, _ = _match(rule, plan)
+                if usable:
+                    generated.update(
+                        plan.expand(ids - excluded, view, source, "selector")
+                    )
+                else:
+                    plan.finding(
+                        "unbounded_selector", view, source, "no structural bound"
+                    )
+                if "options" in rule:
+                    _walk(rule["options"], plan, view, source + ".options")
+                    generated.update(_explicit(rule["options"]))
+                if isinstance(rule.get("options"), dict) and rule["options"].get(
+                    "eval_js"
+                ):
+                    plan.finding("runtime_coverage", view, source, "options eval_js")
+    if kind == "area":
+        area = value.get("area")
+        if isinstance(area, str) and re.fullmatch(r"[a-zA-Z0-9_-]+", area):
+            plan.expand(
+                {i for i, meta in plan.known.items() if area.lower() in meta.areas},
+                view,
+                path,
+                "selector",
+            )
+        else:
+            plan.finding("unbounded_selector", view, path, "area has no static id")
+    if kind == "map":
+        if any(i.startswith("person.") for i in generated):
+            plan.expand(
+                {i for i in plan.known if i.startswith("zone.")}, view, path, "selector"
+            )
+        if value.get("show_all") or value.get("geo_location_sources"):
+            plan.finding("runtime_coverage", view, path, "map enumeration")
+    if kind == "custom:bubble-card":
+        plan.literals.add("sensor.bubble_card_modules")
+    if (
+        isinstance(kind, str)
+        and kind.startswith("custom:")
+        and kind != "custom:auto-entities"
+    ):
+        plan.finding("runtime_coverage", view, path, str(kind))
+    target = {k: value[k] for k in _TARGET_KEYS & value.keys()}
+    clean: dict[str, Any] = {}
+    for key, raw in target.items():
+        values = _strings(raw)
+        accepted = [
+            v
+            for v in values
+            if (
+                is_entity_id(v.lower())
+                if key == "entity_id"
+                else re.fullmatch(r"[A-Za-z0-9_-]+", v) is not None
+            )
+        ]
+        if len(accepted) != len(values) or not accepted:
+            plan.finding("unbounded_selector", view, path + "." + key, "dynamic target")
+        if accepted:
+            clean[key] = accepted
+    if clean:
+        plan.targets.append((clean, view, path + ".target"))
+    for key, item in value.items():
+        if kind == "custom:auto-entities" and key == "filter":
+            continue
+        child_ids = (
+            generated
+            if key == "card"
+            and (
+                kind == "entity-filter"
+                or (
+                    kind == "custom:auto-entities"
+                    and value.get("card_param", "entities") == "entities"
+                )
+            )
+            else None
+        )
+        _walk(item, plan, view, f"{path}.{key}", child_ids)
+
+
+def _build_plan(
+    config: dict[str, Any] | None, known: dict[str, _Entity], states: frozenset[str]
+) -> _Plan:
+    plan = _Plan(known, states)
+    if config is None:
+        plan.finding(
+            "runtime_coverage", "dashboard", "dashboard", "auto-generated dashboard"
+        )
+        return plan
+    definitions = config.get("streamline_templates")
+    plan.streamline = {
+        "example_tile": {"card": {"type": "tile", "entity": "[[entity]]"}},
+        **(definitions if isinstance(definitions, dict) else {}),
+    }
+    _walk(
+        {k: v for k, v in config.items() if k != "views"},
+        plan,
+        "dashboard",
+        "dashboard",
+    )
+    views = config.get("views", [])
+    for index, value in enumerate(views):
+        if isinstance(value, dict):
+            view = str(value.get("path") or f"views[{index}]")
+            _walk(value, plan, view, f"dashboard.views[{index}]")
+    plan.literals = {i for i in plan.literals if is_entity_id(i)}
+    plan.static.update(plan.literals & known.keys())
+    return plan
+
+
+def _snapshot(hass: HomeAssistant) -> tuple[dict[str, _Entity], frozenset[str]]:
+    entities = er.async_get(hass).entities
+    devices = dr.async_get(hass).devices
+    areas = ar.async_get(hass).areas
+    floors = fr.async_get(hass).floors
+    labels = lr.async_get(hass).labels
+    states = {
+        s.entity_id: s for s in hass.states.async_all() if is_entity_id(s.entity_id)
+    }
+    known = {}
+    for entity_id in entities.keys() | states.keys():
+        if not is_entity_id(entity_id):
+            continue
+        entry = entities.get(entity_id)
+        device = devices.get(entry.device_id) if entry and entry.device_id else None
+        area_id = (entry.area_id if entry else None) or (
+            device.area_id if device else None
+        )
+        area = areas.get(area_id) if area_id else None
+        floor = floors.get(area.floor_id) if area and area.floor_id else None
+        label_ids = (
+            (set(entry.labels) if entry else set())
+            | (set(device.labels) if device else set())
+            | (set(area.labels) if area else set())
+        )
+        label_names = {labels[i].name.lower() for i in label_ids if i in labels}
+        state = states.get(entity_id)
+        name = str(state.attributes.get("friendly_name", "")) if state else ""
+        if not name and entry:
+            name = entry.name or entry.original_name or ""
+        known[entity_id] = _Entity(
+            name,
+            frozenset({area_id.lower(), area.name.lower()} if area and area_id else ()),
+            frozenset({floor.floor_id.lower(), floor.name.lower()} if floor else ()),
+            frozenset(label_ids | label_names),
+            entry.device_id if entry else None,
+        )
+    return known, frozenset(states)
+
+
+def _expand_template(
+    plan: _Plan,
+    entities: set[str],
+    domains: set[str],
+    result: Any,
+    view: str,
+    source: str,
+) -> None:
+    """Match the potentially large rendered result away from Core's event loop."""
+    ids = entities | {i for i in plan.known if i.split(".", 1)[0] in domains}
+    # A returned id need not have been read via states.
+    ids.update(m.group() for m in _LITERAL.finditer(str(result).lower()))
+    expanded = plan.expand(ids, view, source, "template")
+    if source in plan.template_maps and any(i.startswith("person.") for i in expanded):
+        plan.expand(
+            {i for i in plan.known if i.startswith("zone.")},
+            view,
+            plan.template_maps[source],
+            "selector",
+        )
+
+
+async def async_analyze_dashboard(
+    hass: HomeAssistant, dashboard: str | None
+) -> AnalysisResult:
+    """Analyze one named dashboard without changing config, documents or panels."""
+    try:
+        loaded = await async_load_dashboard(hass, dashboard)
+    except AnalysisUnavailable as err:
+        return AnalysisResult(
+            dashboard,
+            findings=(
+                Finding("analysis_unavailable", "dashboard", "dashboard", str(err)),
+            ),
+            available=False,
+        )
+    known, states = _snapshot(hass)
+    plan = await hass.async_add_executor_job(_build_plan, loaded.config, known, states)
+    for target, view, source in plan.targets:
+        await asyncio.sleep(0)
+        selected = async_extract_referenced_entity_ids(
+            hass, TargetSelection(target), primary_entities_only=False
+        )
+        plan.expand(
+            selected.referenced | selected.indirectly_referenced,
+            view,
+            source,
+            "selector",
+        )
+    for text, view, source in plan.templates:
+        await asyncio.sleep(0)
+        template = Template(text, hass)
+        try:
+            if await template.async_render_will_timeout(_TEMPLATE_TIMEOUT):
+                plan.finding(
+                    "template_timeout",
+                    view,
+                    source,
+                    "entity-list template exceeded render budget",
+                )
+                continue
+            info = template.async_render_to_info()
+            if info.exception:
+                raise info.exception
+            if info.all_states or info.all_states_lifecycle:
+                plan.finding(
+                    "template_all_states",
+                    view,
+                    source,
+                    "template reads all states",
+                    len(states),
+                )
+                continue
+            await hass.async_add_executor_job(
+                _expand_template,
+                plan,
+                set(info.entities),
+                set(info.domains | info.domains_lifecycle),
+                info.result(),
+                view,
+                source,
+            )
+        except TemplateError:
+            plan.finding(
+                "template_error", view, source, "entity-list template could not render"
+            )
+    if len(plan.static) > MAX_ENTITY_IDS:
+        plan.finding(
+            "result_limit",
+            "dashboard",
+            "dashboard",
+            "result exceeds panel limit",
+            len(plan.static),
+            MAX_ENTITY_IDS,
+        )
+        static = frozenset[str]()
+        available = False
+    else:
+        static = frozenset(plan.static)
+        available = True
+    return AnalysisResult(
+        loaded.dashboard,
+        static,
+        frozenset(plan.literals - known.keys()),
+        tuple(plan.findings),
+        available,
+        plan.expansions if available else {},
+    )
