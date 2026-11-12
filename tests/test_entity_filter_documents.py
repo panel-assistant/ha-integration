@@ -589,3 +589,20 @@ async def test_recreated_old_entity_id_is_no_longer_an_alias(
         assert current["effective"] == ["sensor.after", "sensor.before"]
     finally:
         restarted.async_stop()
+
+
+async def test_unrelated_rename_cannot_alias_a_future_source_reference(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """A document does not inherit aliases for entities it never referenced."""
+    registry = er.async_get(hass)
+    entry = registry.async_get_or_create(
+        "sensor", "test", "unrelated-identity", suggested_object_id="before"
+    )
+    registry.async_update_entity(entry.entity_id, new_entity_id="sensor.after")
+    await _settle(hass)
+    await _save(hass, _config("sensor.before"))
+    await _settle(hass)
+    current = await service.async_get_document("lovelace")
+    assert current["static"] == []
+    assert current["candidates"] == ["sensor.before"]
