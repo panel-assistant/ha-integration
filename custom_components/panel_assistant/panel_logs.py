@@ -20,7 +20,7 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -117,14 +117,49 @@ def _http_url(destination: dict[str, Any]) -> URL:
         raise vol.Invalid("expected an HTTP endpoint") from err
 
 
+class _ReceiptStore(Store[dict[str, Any]]):
+    """Confirm a completed atomic write instead of Store's best-effort save."""
+
+    confirmed: dict[str, Any] | None = None
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        await super()._async_write_data(data)
+        self.confirmed = data["data"]
+
+    async def _save_immediate(self, data: dict[str, Any]) -> None:
+        # Store defers stopping writes and swallows disk errors/read-only skips.
+        # Neither is custody of a batch, so neither can authorize its ACK.
+        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
+            raise OSError("Receipt storage is stopping")
+        await super().async_save(data)
+        if self.confirmed is not data:
+            raise OSError("Receipt storage did not complete the write")
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        # Keep the router's receipt lock until an already submitted executor
+        # write finishes. Cancellation must not let an older write race a retry.
+        task = self.hass.async_create_task(
+            self._save_immediate(data), f"{DOMAIN} log receipt write", eager_start=False
+        )
+        cancellation = None
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError as err:
+                cancellation = err
+        task.result()
+        if cancellation is not None:
+            raise cancellation
+
+
 class PanelLogRouter:
     """Store fleet settings; delivery tasks retain no queue or retry state."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.panel_logs")
-        self.receipt_store: Store[dict[str, Any]] = Store(
-            hass, 1, f"{DOMAIN}.panel_log_receipts"
+        self.receipt_store = _ReceiptStore(
+            hass, 1, f"{DOMAIN}.panel_log_receipts", atomic_writes=True
         )
         self.receipts: dict[str, Any] = {}
         self._receipt_lock = asyncio.Lock()
@@ -364,8 +399,11 @@ class PanelLogRouter:
                             "sequence": msg["sequence"],
                         },
                     }
-                    await self.receipt_store.async_save(receipts)
-                    self.receipts = receipts
+                    try:
+                        await self.receipt_store.async_save(receipts)
+                    finally:
+                        if self.receipt_store.confirmed is receipts:
+                            self.receipts = receipts
                 self.remember(session.entry_id, delivery_records)
             if self._current(session):
                 result: dict[str, Any] = {
