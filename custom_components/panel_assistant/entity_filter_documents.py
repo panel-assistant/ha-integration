@@ -624,7 +624,13 @@ class EntityFilterDocuments:
                     or (key in details and details[key][0] != doc["source_hash"])
                     or bool(released_aliases)
                     or bool(set(doc["candidates"]) & candidate_changes)
-                    or (doc["structural"] and any("registry" in r for r in reasons))
+                    or (
+                        doc["structural"]
+                        and (
+                            "state_structure" in reasons
+                            or any("registry" in r for r in reasons)
+                        )
+                    )
                     or "resources" in reasons
                     or (
                         registry[key]["mode"] == "yaml"
@@ -685,6 +691,8 @@ class EntityFilterDocuments:
                 if not _valid(doc, key):
                     self.unavailable[key] = "invalid_document"
                     continue
+                if doc == self.documents.get(key):
+                    continue
                 await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_save(
                     doc
                 )
@@ -704,6 +712,7 @@ class EntityFilterDocuments:
 
         @callback
         def changed(event: Any) -> None:
+            state_structure = False
             if event.event_type == "call_service":
                 if (
                     event.data.get("domain") != "lovelace"
@@ -724,16 +733,30 @@ class EntityFilterDocuments:
                     for doc in self.documents.values()
                 ):
                     return
-            elif (
-                event.event_type.endswith("registry_updated")
-                and not any(doc["structural"] for doc in self.documents.values())
-            ) or (
-                event.event_type == "state_changed"
-                and not any(
+            elif event.event_type == "state_changed":
+                old_state = event.data.get("old_state")
+                new_state = event.data.get("new_state")
+                existence_changed = old_state is None or new_state is None
+                # The analyzer uses state existence and friendly_name for its
+                # structural superset, never values or other state attributes.
+                metadata_changed = existence_changed or (
+                    old_state.attributes.get("friendly_name")
+                    != new_state.attributes.get("friendly_name")
+                )
+                state_structure = metadata_changed and any(
+                    doc["structural"]
+                    and any(key in scope for scope in self.scopes.values())
+                    for key, doc in self.documents.items()
+                )
+                tracked = any(
                     event.data.get("entity_id") in doc["candidates"]
                     or event.data.get("entity_id") in doc.get("renames", {})
                     for doc in self.documents.values()
                 )
+                if not state_structure and not tracked:
+                    return
+            elif event.event_type.endswith("registry_updated") and not any(
+                doc["structural"] for doc in self.documents.values()
             ):
                 return
             if (
@@ -761,7 +784,7 @@ class EntityFilterDocuments:
                     bool(relevant & changes.keys())
                     or event.event_type != "entity_registry_updated"
                 )
-            self.schedule(event.event_type)
+            self.schedule("state_structure" if state_structure else event.event_type)
 
         for event in (
             "lovelace_updated",
