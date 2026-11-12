@@ -9,6 +9,7 @@ from collections import deque
 from collections.abc import Callable
 from copy import deepcopy
 from typing import TYPE_CHECKING, Any
+from uuid import uuid4
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
@@ -124,6 +125,10 @@ class PanelLogRouter:
         self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.panel_logs")
         self.policy: dict[str, Any] = {"destination": None, "sources": {"app": 5}}
         self.busy: set[str] = set()
+        # Reception order, independent of panel clocks, lets each viewer keep Clear
+        # local and bounded across backlog replay. A new router starts a new epoch.
+        self.epoch = uuid4().hex
+        self._sequence = 0
         self._recent: dict[str, deque[dict[str, Any]]] = {}
         self._recent_bytes: dict[str, int] = {}
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
@@ -181,7 +186,12 @@ class PanelLogRouter:
         size = self._recent_bytes.get(entry_id, 0)
         kept = []
         for item in records:
-            record = {"entry_id": entry_id, **{k: item[k] for k in _RECORD_FIELDS}}
+            self._sequence += 1
+            record = {
+                "entry_id": entry_id,
+                "sequence": self._sequence,
+                **{k: item[k] for k in _RECORD_FIELDS},
+            }
             ring.append(record)
             size += len(record["message"].encode())
             kept.append(record)
@@ -567,9 +577,11 @@ def ws_fleet_logs(
                 msg["id"],
                 {
                     "kind": kind,
+                    "epoch": router.epoch,
                     "records": [
                         {
                             "entry_id": record["entry_id"],
+                            "sequence": record["sequence"],
                             "panel": titles.setdefault(
                                 record["entry_id"],
                                 _panel_title(hass, record["entry_id"]),

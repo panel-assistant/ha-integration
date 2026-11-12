@@ -87,6 +87,7 @@ async def test_open_tab_receives_backlog_then_live_records(
         {
             "entry_id": entry.entry_id,
             "panel": "alpha",
+            "sequence": 1,
             **{**RECORD, "message": "first"},
         }
     ]
@@ -139,6 +140,9 @@ async def test_ring_keeps_the_newest_records_within_count_and_bytes(
     assert len(messages) == RING_RECORDS
     assert messages[-1] == f"line {total - 1}"
     assert messages[0] == f"line {total - RING_RECORDS}"
+    assert [r["sequence"] for r in backlog["records"]] == list(
+        range(total - RING_RECORDS + 1, total + 1)
+    )
 
     big = "x" * 8000
     for _ in range(3):
@@ -184,3 +188,73 @@ async def test_a_failing_viewer_never_blocks_the_panels_next_batch(
     remove()
     second = await _send(panel, _batch(session, RECORD))
     assert second["success"], second
+
+
+async def test_receipt_cursor_distinguishes_replay_duplicates_and_older_panel_clocks(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """Clear can compare reception order even after leaving the Logs tab."""
+    panel, session = await _panel(hass, hass_ws_client, hass_read_only_access_token)
+    assert (await _send(panel, _batch(session, RECORD)))["success"]
+    admin = await hass_ws_client(hass)
+    sub_id, before = await _subscribe(admin)
+    assert isinstance(before["epoch"], str) and before["epoch"]
+    cutoff = before["records"][-1]["sequence"]
+    assert (await _send(admin, {"type": "unsubscribe_events", "subscription": sub_id}))[
+        "success"
+    ]
+
+    # Identical payloads and a slower panel clock are new receipts, not replays.
+    slow = {**RECORD, "timestamp": "2026-11-10T00:00:00.000Z", "message": "slow clock"}
+    assert (await _send(panel, _batch(session, RECORD, slow)))["success"]
+    _, reopened = await _subscribe(admin)
+    assert reopened["epoch"] == before["epoch"]
+    received = reopened["records"]
+    assert received[0] == before["records"][0]
+    assert [record["sequence"] for record in received] == list(
+        range(cutoff, cutoff + 3)
+    )
+    assert [
+        record["message"] for record in received if record["sequence"] > cutoff
+    ] == [
+        RECORD["message"],
+        "slow clock",
+    ]
+
+    # A live receipt retains its identity in the next subscriber's backlog.
+    assert (await _send(panel, _batch(session, RECORD)))["success"]
+    live = (await _receive(admin))["event"]
+    assert live["epoch"] == before["epoch"]
+    assert live["records"][0]["sequence"] == cutoff + 3
+    _, later = await _subscribe(await hass_ws_client(hass))
+    assert later["records"][-1] == live["records"][0]
+
+
+async def test_new_router_epoch_does_not_reuse_the_previous_clear_boundary(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """A rebuilt in-memory router may restart receipt order without ambiguity."""
+    from custom_components.panel_assistant.const import DOMAIN
+    from custom_components.panel_assistant.panel_logs import (
+        DATA_PANEL_LOGS,
+        PanelLogRouter,
+    )
+
+    panel, session = await _panel(hass, hass_ws_client, hass_read_only_access_token)
+    assert (await _send(panel, _batch(session, RECORD, RECORD)))["success"]
+    _, old = await _subscribe(await hass_ws_client(hass))
+
+    router = PanelLogRouter(hass)
+    await router.async_load()
+    hass.data[DOMAIN][DATA_PANEL_LOGS] = router
+    assert (await _send(panel, _batch(session, RECORD)))["success"]
+    _, fresh = await _subscribe(await hass_ws_client(hass))
+    assert fresh["epoch"] != old["epoch"]
+    assert fresh["records"][0]["sequence"] == old["records"][0]["sequence"] == 1
+    assert len(fresh["records"]) == 1

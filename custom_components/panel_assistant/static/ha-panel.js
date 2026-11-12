@@ -221,7 +221,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -524,7 +528,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -827,7 +835,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -1130,7 +1142,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -1433,7 +1449,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -1736,7 +1756,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -2039,7 +2063,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -2342,7 +2370,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -2645,7 +2677,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -2948,7 +2984,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -3251,7 +3291,11 @@ var n = Object.freeze({
 			logsHint: "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
 			logsEmpty: "No log lines yet. New lines appear here as panels send them.",
 			tabEntities: "Entity filter",
-			tabProfiles: "Profiles"
+			tabProfiles: "Profiles",
+			pause: "Pause",
+			resume: "Resume",
+			clear: "Clear",
+			filterText: "Filter lines"
 		},
 		entityFilter: {
 			prototype: "Prototype",
@@ -3961,6 +4005,7 @@ var v = `${c}${l}
   .all .frow select,.all .frow input[type=text],.all .frow input[type=number]{max-width:100%}
   .all #log-result{margin:0;align-self:center;color:var(--dim);font-size:.85rem}
   .all #log-result[data-kind=error]{color:var(--log-error)}
+  .all .log-toolbar input{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text);box-sizing:border-box}
   .all .log-toolbar label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--dim)}
   .all .note{margin:0 0 10px;font-size:.9rem;line-height:1.4}
   .all .note a{color:var(--link);text-decoration:underline;display:inline}
@@ -3988,7 +4033,7 @@ var v = `${c}${l}
   ${b}
   <div id="all-logs" hidden>
     <p id="logs-note" class="note" hidden><span id="logs-note-text"></span> <a id="logs-note-link"></a></p>
-    <div class="log-toolbar"><label><span id="label-filter-panel"></span><select id="log-panel"></select></label><label><span id="label-filter-source"></span><select id="log-source"></select></label><label><span id="label-filter-priority"></span><select id="log-priority"></select></label></div>
+    <div class="log-toolbar"><label><span id="label-filter-panel"></span><select id="log-panel"></select></label><label><span id="label-filter-source"></span><select id="log-source"></select></label><label><span id="label-filter-priority"></span><select id="log-priority"></select></label><input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false"><span class="log-actions"><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span></div>
     <p id="logs-hint" class="help"></p>
     <div id="log-list" class="logview" role="log"></div>
     <p id="logs-empty" class="help" hidden></p>
@@ -4013,7 +4058,8 @@ var v = `${c}${l}
 	"label-filter-source": "filterSource",
 	"label-filter-priority": "filterPriority",
 	"logs-hint": "logsHint",
-	"logs-empty": "logsEmpty"
+	"logs-empty": "logsEmpty",
+	"log-clear": "clear"
 };
 function pe(e, t) {
 	let n = document.createElement("option");
@@ -4032,21 +4078,26 @@ function me(e) {
 	let t = new Date(e);
 	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${F(t.getMonth() + 1)}-${F(t.getDate())} ${F(t.getHours())}:${F(t.getMinutes())}:${F(t.getSeconds())}.${F(t.getMilliseconds(), 3)}`;
 }
-function he(e) {
+function I(e) {
 	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && oe.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function I(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(he).map((e) => ({
+function L(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(I).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
 	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, ie);
 }
-function ge(e, { panel: t = "", source: n = "", priority: r = 2 } = {}) {
-	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r);
+function he(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+	let a = i.trim().toLowerCase();
+	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r && (!a || [
+		e.panel,
+		e.tag,
+		e.message
+	].some((e) => e.toLowerCase().includes(a))));
 }
-var _e = class {
+var ge = class {
 	#e;
 	#t;
 	#n;
@@ -4061,20 +4112,25 @@ var _e = class {
 	#d = {
 		panel: "",
 		source: "",
-		priority: 2
+		priority: 2,
+		text: ""
 	};
-	#f = "";
-	#p = 0;
-	#m;
-	#h = (e) => this.#t.querySelector(`#${e}`);
+	#f = null;
+	#p = null;
+	#m = 0;
+	#h = null;
+	#g = "";
+	#_ = 0;
+	#v;
+	#y = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#m = new re(e, t), this.#e = new E(e, t);
+		this.#t = e, this.#n = t, this.#v = new re(e, t), this.#e = new E(e, t);
 		for (let e of j) {
-			let t = this.#h(`tab-${e}`);
-			t.setAttribute("href", N(e)), t.addEventListener("click", (t) => this.#_(t, e));
+			let t = this.#y(`tab-${e}`);
+			t.setAttribute("href", N(e)), t.addEventListener("click", (t) => this.#x(t, e));
 		}
-		let n = this.#h("logs-note-link");
-		n.setAttribute("href", N("settings")), n.addEventListener("click", (e) => this.#_(e, "settings"));
+		let n = this.#y("logs-note-link");
+		n.setAttribute("href", N("settings")), n.addEventListener("click", (e) => this.#x(e, "settings"));
 		for (let e of [
 			"log-destination",
 			"log-host",
@@ -4083,22 +4139,28 @@ var _e = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#h(e), n = () => {
-				this.#o = !0, this.#p++, this.#c = null, this.render();
+			let t = this.#y(e), n = () => {
+				this.#o = !0, this.#_++, this.#c = null, this.render();
 			};
 			t.addEventListener("change", n), t.addEventListener("input", n);
 		}
-		this.#h("log-save").addEventListener("click", () => this.#S());
+		this.#y("log-save").addEventListener("click", () => this.#E()), this.#y("log-filter").addEventListener("input", (e) => {
+			this.#d.text = String(e?.target?.value ?? this.#y("log-filter").value ?? ""), this.render();
+		}), this.#y("log-pause").addEventListener("click", () => {
+			this.#f = this.#f ? null : this.#l, this.render();
+		}), this.#y("log-clear").addEventListener("click", () => {
+			this.#h = this.#m, this.#l = [], this.#f &&= [], this.render();
+		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#h(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#h(e).value;
+		]) this.#y(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#y(e).value;
 			this.#d[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #g() {
+	get #b() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	get tab() {
@@ -4107,19 +4169,19 @@ var _e = class {
 	get records() {
 		return this.#l;
 	}
-	#_(e, t) {
+	#x(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
 		this.#r = j.includes(e) ? e : "settings";
 		let t = !this.#i;
-		this.#i = !0, t && this.load(), this.#v(), this.render();
+		this.#i = !0, t && this.load(), this.#S(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#m.hide(), this.#e.hide(), this.#y(!0), this.render();
+		this.#i = !1, this.#v.hide(), this.#e.hide(), this.#C(!0), this.render();
 	}
 	reconnected() {
-		this.#y(!1), this.#m.reconnected(), this.#v(), this.#i && this.load();
+		this.#C(!1), this.#v.reconnected(), this.#S(), this.#i && this.load();
 	}
 	async load() {
 		let e = this.#n.hass();
@@ -4129,52 +4191,54 @@ var _e = class {
 				try {
 					let t = await e.callWS({ type: "panel_assistant/fleet_log_policy" });
 					if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-					this.#a = t, !this.#o && !this.#s && this.#b(t.policy);
+					this.#a = t, !this.#o && !this.#s && this.#w(t.policy);
 				} catch {}
 				this.render();
 			}
 		}
 	}
-	#v() {
+	#S() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#y(!0);
+			this.#C(!0);
 			return;
 		}
 		if (this.#u?.connection === e.connection) return;
-		this.#y(!0);
+		this.#C(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
 		};
 		this.#u = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
-			if (this.#u === t && e) {
-				if (e.kind === "backlog") this.#l = I([], e.records, !0);
-				else if (e.kind === "records") this.#l = I(this.#l, e.records);
-				else return;
-				this.render();
-			}
+			if (this.#u !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
+			let n = typeof e.epoch == "string" ? e.epoch : null;
+			n !== this.#p && (this.#p = n, this.#m = 0, this.#h = null);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(I).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#m = Math.max(this.#m, e.sequence), this.#h === null || e.sequence > this.#h));
+			if (e.kind === "backlog") this.#l = L([], r, !0);
+			else if (e.kind === "records") this.#l = L(this.#l, r);
+			else return;
+			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#u === t && (this.#u = null);
 		});
 	}
-	#y(e) {
+	#C(e) {
 		let t = this.#u;
 		this.#u = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#b(e) {
-		this.#x(), this.#h("log-destination").value = e.destination, this.#h("log-host").value = e.host ?? "", this.#h("log-port").value = String(e.port ?? 514), this.#h("log-also").checked = e.also_home_assistant === !0, this.#h("log-app-level").value = String(e.app_level), this.#h("log-system-level").value = String(e.system_level);
+	#w(e) {
+		this.#T(), this.#y("log-destination").value = e.destination, this.#y("log-host").value = e.host ?? "", this.#y("log-port").value = String(e.port ?? 514), this.#y("log-also").checked = e.also_home_assistant === !0, this.#y("log-app-level").value = String(e.app_level), this.#y("log-system-level").value = String(e.system_level);
 	}
-	#x() {
-		let e = this.#g, t = JSON.stringify([
+	#T() {
+		let e = this.#b, t = JSON.stringify([
 			e,
 			this.#a?.saved ?? [],
 			this.#a?.panels?.map((e) => [e.entry_id, e.title]) ?? []
 		]);
-		if (t === this.#f) return;
-		this.#f = t;
+		if (t === this.#g) return;
+		this.#g = t;
 		let n = oe.map((t) => [String(t), e[ce[t]]]);
-		P(this.#h("log-destination"), [
+		P(this.#y("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -4185,34 +4249,34 @@ var _e = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), P(this.#h("log-app-level"), n), P(this.#h("log-system-level"), [["0", e.levelOff], ...n]), P(this.#h("log-source"), [
+		]), P(this.#y("log-app-level"), n), P(this.#y("log-system-level"), [["0", e.levelOff], ...n]), P(this.#y("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), P(this.#h("log-priority"), n), this.#h("log-priority").value = String(this.#d.priority);
+		]), P(this.#y("log-priority"), n), this.#y("log-priority").value = String(this.#d.priority);
 		let r = this.#a?.panels ?? [];
-		this.#d.panel && !r.some((e) => e.entry_id === this.#d.panel) && (this.#d.panel = ""), P(this.#h("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#h("log-panel").value = this.#d.panel;
+		this.#d.panel && !r.some((e) => e.entry_id === this.#d.panel) && (this.#d.panel = ""), P(this.#y("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#y("log-panel").value = this.#d.panel;
 	}
-	async #S() {
+	async #E() {
 		let e = this.#n.hass();
 		if (this.#s || !e?.callWS) return;
 		this.#s = !0;
-		let t = this.#p;
+		let t = this.#_;
 		this.#c = {
 			kind: "busy",
 			key: "saving"
 		}, this.render();
-		let n = this.#h("log-destination").value, r = {
+		let n = this.#y("log-destination").value, r = {
 			type: "panel_assistant/fleet_log_policy/set",
 			destination: n,
-			app_level: Number(this.#h("log-app-level").value),
-			system_level: Number(this.#h("log-system-level").value),
-			also_home_assistant: this.#h("log-also").checked === !0
+			app_level: Number(this.#y("log-app-level").value),
+			system_level: Number(this.#y("log-system-level").value),
+			also_home_assistant: this.#y("log-also").checked === !0
 		};
-		M.has(n) && (r.host = this.#h("log-host").value, r.port = Number(this.#h("log-port").value) || 514);
+		M.has(n) && (r.host = this.#y("log-host").value, r.port = Number(this.#y("log-port").value) || 514);
 		try {
 			let n = await e.callWS(r);
-			this.#a = n, this.#p === t && (this.#o = !1, this.#b(n.policy)), this.#c = {
+			this.#a = n, this.#_ === t && (this.#o = !1, this.#w(n.policy)), this.#c = {
 				kind: "ok",
 				key: "saved"
 			};
@@ -4226,7 +4290,7 @@ var _e = class {
 		}
 		this.render();
 	}
-	#C() {
+	#D() {
 		let e = this.#a?.panels;
 		if (!e) return null;
 		if (this.#a.policy?.destination === "none") return {
@@ -4246,24 +4310,26 @@ var _e = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#g;
+		let e = this.#t, t = this.#b;
 		e.querySelector("#all").hidden = !this.#i;
-		for (let [e, n] of Object.entries(fe)) this.#h(e).textContent = t[n];
+		for (let [e, n] of Object.entries(fe)) this.#y(e).textContent = t[n];
 		for (let e of j) {
-			let t = this.#h(`tab-${e}`);
+			let t = this.#y(`tab-${e}`);
 			e === this.#r ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
 		}
-		if (this.#h("all-settings").hidden = this.#r !== "settings", this.#h("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#m.show() : this.#m.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
-		this.#x();
-		let n = this.#h("log-destination").value;
-		this.#h("row-host").hidden = !M.has(n), this.#h("row-port").hidden = !M.has(n), this.#h("row-also").hidden = !M.has(n) && !n.startsWith("saved:"), this.#h("log-save").disabled = this.#s;
-		let r = this.#h("log-result");
+		if (this.#y("all-settings").hidden = this.#r !== "settings", this.#y("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#v.show() : this.#v.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
+		this.#T();
+		let n = this.#y("log-destination").value;
+		this.#y("row-host").hidden = !M.has(n), this.#y("row-port").hidden = !M.has(n), this.#y("row-also").hidden = !M.has(n) && !n.startsWith("saved:"), this.#y("log-save").disabled = this.#s;
+		let r = this.#y("log-result");
 		r.textContent = this.#c ? t[this.#c.key] : "", this.#c ? r.setAttribute("data-kind", this.#c.kind) : r.removeAttribute("data-kind");
-		let i = this.#C();
-		this.#h("logs-note").hidden = !i, this.#h("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#h("logs-note-link").hidden = !i?.settings;
-		let a = ge(this.#l, this.#d).slice(0, ae), o = this.#h("log-list");
-		o.replaceChildren();
-		for (let e of a) {
+		let i = this.#D();
+		this.#y("logs-note").hidden = !i, this.#y("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#y("logs-note-link").hidden = !i?.settings;
+		let a = this.#y("log-pause");
+		a.textContent = this.#f ? t.resume : t.pause, this.#f ? a.setAttribute("class", "pbtn on") : a.setAttribute("class", "pbtn"), a.setAttribute("aria-pressed", String(!!this.#f)), this.#y("log-filter").setAttribute("placeholder", t.filterText), this.#y("log-filter").setAttribute("aria-label", t.filterText);
+		let o = he(this.#f ?? this.#l, this.#d).slice(0, ae), c = this.#y("log-list");
+		c.replaceChildren();
+		for (let e of o) {
 			let t = document.createElement("div");
 			t.setAttribute("class", `lg-line lg-${se[e.priority]}`);
 			let n = [
@@ -4276,12 +4342,12 @@ var _e = class {
 				let n = document.createElement("span");
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
-			o.append(t);
+			c.append(t);
 		}
-		o.hidden = a.length === 0, this.#h("logs-empty").hidden = a.length !== 0;
+		c.hidden = o.length === 0, this.#y("logs-empty").hidden = o.length !== 0;
 	}
-}, ve = "https://github.com/panel-assistant/ha-integration", ye = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", L = "panel-assistant-ui", R = "panel-assistant-config-view", z = "ha-paneld.configure.view.v1";
-function B(e) {
+}, _e = "https://github.com/panel-assistant/ha-integration", ve = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", R = "panel-assistant-ui", z = "panel-assistant-config-view", B = "ha-paneld.configure.view.v1";
+function ye(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -4386,21 +4452,21 @@ var Le = class extends HTMLElement {
 	#E = 0;
 	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === R && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === z && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#w = B(JSON.parse(localStorage.getItem(z))) ?? this.#w;
+					this.#w = ye(JSON.parse(localStorage.getItem(B))) ?? this.#w;
 				} catch {}
 				this.#K({
-					type: R,
+					type: z,
 					value: this.#w
 				});
 			} else {
-				let t = B(e.data.value);
+				let t = ye(e.data.value);
 				if (!t) return;
 				this.#w = t;
 				try {
-					localStorage.setItem(z, JSON.stringify(t));
+					localStorage.setItem(B, JSON.stringify(t));
 				} catch {}
 			}
 		} else (n === be || n === xe) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === xe), this.#E++, n === be && this.#W()), this.#Y()) : this.#J(e);
@@ -4477,14 +4543,14 @@ var Le = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${ve}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ye}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${_e}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ve}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
     </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${de}<iframe id="frame" sandbox="${we}"></iframe></div>`;
 		let e = this.shadowRoot;
-		this.#v = new _e(e, {
+		this.#v = new ge(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#L(e)
 		});
@@ -4645,7 +4711,7 @@ var Le = class extends HTMLElement {
 		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
 		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#K({
-			type: L,
+			type: R,
 			open: !0
 		}));
 	}
@@ -4706,12 +4772,12 @@ var Le = class extends HTMLElement {
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
 				} else e.reopen && this.#K({
-					type: L,
+					type: R,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#W();
 				e.reopen = !1, this.#Y();
 			} else t.kind === "page" ? (t.page === "" || Ne.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
-				type: L,
+				type: R,
 				closed: !0
 			}), this.#H(), this.#p = {
 				entryId: e.entryId,
@@ -4725,7 +4791,7 @@ var Le = class extends HTMLElement {
 		this.isConnected && this.#v.reconnected();
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#q(!1), this.#K({
-			type: L,
+			type: R,
 			closed: !0
 		}), this.#z(e.entryId, e.token, e.url), this.#Y());
 	}
@@ -4765,7 +4831,7 @@ var Le = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#S, o = (e) => {
 			!i && a === this.#S && this.#K({
-				type: L,
+				type: R,
 				frame: e
 			});
 		}, s = () => o({
@@ -4793,7 +4859,7 @@ var Le = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#x.delete(n.command_id), a !== this.#S) return;
 					this.#C = !0, this.#K({
-						type: L,
+						type: R,
 						closed: !0
 					});
 				} else o(e);
