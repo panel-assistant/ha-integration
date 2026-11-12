@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mount, fakeHass, tick, markup } from './fixtures/sidebar-harness.mjs';
+
+const ref={id:'panel',revision:'a'.repeat(64)};
+const profile={key:'stock:panel:a',ref,display_name:'<b>Panel</b>',content_version:'1.0',source:'stock',yaml:'schema: 2\nid: panel\n'};
+const panelProfile={ref,display_name:'Panel',origin:'bundled',compatible:true,matches_this_device:true};
+function fixture() {
+  const hass=fakeHass();
+  let catalog={catalog_revision:7,profiles:[panelProfile],active:panelProfile,activation:{state:'active'}};
+  let generation=1;
+  const saved={...profile,key:'custom:panel:b',source:'custom',ref:{...ref,revision:'b'.repeat(64)}};
+  hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='list')return {profiles:[profile,...(generation>1?[saved]:[])],panels:[{entry_id:'one',title:'Kitchen',online:true}],generation};
+    if(m.action==='get')return {profile:m.key===profile.key?profile:saved,generation};
+    if(m.action==='panel')return {catalog};
+    if(m.action==='save'||m.action==='capture'){generation++;return {profile:{...saved,yaml:m.yaml??'captured YAML'},generation};}
+    if(m.action==='activate')return {outcome:'applied',result:{ok:true,restart_required:true}};
+    return {outcome:'applied',result:m.action==='preview'?{compatible:true,summary:panelProfile}:{ok:true}};
+  };
+  return {hass,setCatalog:value=>{catalog=value;}};
+}
+const click=($,id)=>$(`#pr-${id}`).fire('click');
+const calls=hass=>hass.ws.filter(m=>m.type==='panel_assistant/profiles');
+
+test('Profiles is a native All panels route; delivery and activation are separate with exact catalog CAS',async()=>{
+  markup.length=0;
+  const {hass}=fixture();const {$,subs}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal($('#all-profiles').hidden,false);
+  assert.equal($('#all-settings').hidden,true);
+  assert.equal($('#tab-profiles').getAttribute('aria-current'),'page');
+  assert.equal($('#pr-yaml').value,profile.yaml);
+  assert.ok(!subs.some(s=>s.message.type==='panel_assistant/embed_session'));
+  click($,'inspect');await tick();
+  assert.equal($('#pr-activate').disabled,false);
+  click($,'deliver');await tick();
+  assert.deepEqual(calls(hass).find(m=>m.action==='deliver'),{type:'panel_assistant/profiles',action:'deliver',entry_id:'one',key:profile.key});
+  assert.equal(calls(hass).filter(m=>m.action==='activate').length,0);
+  click($,'activate');await tick();
+  assert.deepEqual(calls(hass).find(m=>m.action==='activate'),{type:'panel_assistant/profiles',action:'activate',entry_id:'one',key:profile.key,expected_catalog_revision:7,confirm:true});
+  assert.match($('#pr-status').textContent,/requested/);
+  assert.ok(!markup.some(html=>html.includes(profile.display_name)),'catalogue names are text, never markup');
+});
+
+test('dirty YAML survives list refresh, inspect, reconnect and edits during save',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  $('#pr-yaml').value='first edit';$('#pr-yaml').fire('input');
+  click($,'inspect');await tick();assert.equal($('#pr-yaml').value,'first edit');
+  hass.connection.listeners.get('ready')?.();await tick();assert.equal($('#pr-yaml').value,'first edit');
+  const original=hass.handlers['panel_assistant/profiles'];let release;
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='save'?new Promise(resolve=>{release=resolve;}):original(m);
+  click($,'save');await tick();
+  $('#pr-yaml').value='newer edit';$('#pr-yaml').fire('input');
+  release({profile:{...profile,key:'custom',yaml:'first edit'},generation:2});await tick();await tick();
+  assert.equal($('#pr-yaml').value,'newer edit');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-deliver').disabled,true);
+  assert.equal(calls(hass).find(m=>m.action==='save').yaml,'first edit');
+});
+
+test('capture copies exact panel ref; mismatched/incompatible panel revisions cannot activate',async()=>{
+  const f=fixture();const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();
+  f.setCatalog({catalog_revision:8,profiles:[{...panelProfile,matches_this_device:false}],active:null,activation:{state:'pending'}});
+  click($,'inspect');await tick();assert.equal($('#pr-activate').disabled,true);
+  click($,'capture');await tick();await tick();
+  assert.deepEqual(calls(f.hass).find(m=>m.action==='capture'),{type:'panel_assistant/profiles',action:'capture',entry_id:'one',ref,expected_generation:1});
+  assert.equal($('#pr-yaml').value,'captured YAML');
+  assert.equal(calls(f.hass).some(m=>m.action==='activate'||m.action==='deliver'),false);
+});
+
+test('applied transport with rejected app result is reported as refusal, preserving details',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='deliver'?{outcome:'applied',result:{ok:false,message:'catalog changed'}}:original(m);
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click($,'deliver');await tick();assert.equal($('#pr-status').getAttribute('data-kind'),'error');
+  assert.match($('#pr-detail').textContent,/catalog changed/);
+  assert.equal(calls(hass).some(m=>m.action==='activate'),false);
+});
+
+test('an incompatible preview without ok stays a refusal and does not import or activate',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='preview'?{outcome:'applied',result:{compatible:false,summary:{...panelProfile,matches_this_device:false},issues:[{severity:'error',path:'drivers',message:'Required driver missing'}]}}:original(m);
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click($,'preview');await tick();assert.equal($('#pr-status').getAttribute('data-kind'),'error');
+  assert.match($('#pr-detail').textContent,/Required driver missing/);
+  assert.equal(calls(hass).some(m=>m.action==='deliver'||m.action==='activate'),false);
+});
+
+test('a successful select acknowledgement still shows requested until active status is verified',async()=>{
+  const f=fixture();const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();
+  click($,'inspect');await tick();
+  f.setCatalog({catalog_revision:8,profiles:[panelProfile],active:panelProfile,activation:{state:'pending'}});
+  click($,'activate');await tick();
+  assert.match($('#pr-status').textContent,/requested/);
+  assert.match($('#pr-detail').textContent,/pending/);
+  assert.match($('#pr-detail').textContent,/Reported profile/);
+});
+
+test('choosing another library revision blocks delivery, activation and capture until its YAML arrives',async()=>{
+  const {hass}=fixture();
+  const handler=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=async m=>{
+    const result=await handler(m);
+    if(m.action==='list')result.profiles.push({...profile,key:'custom:next',source:'custom'});
+    return result;
+  };
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click($,'inspect');await tick();
+  const original=hass.handlers['panel_assistant/profiles'];let resolveGet;
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='get'?new Promise(resolve=>{resolveGet=resolve;}):original(m);
+  $('#pr-library').value='custom:next';$('#pr-library').fire('change');
+  for(const id of ['deliver','activate','capture','save','fork','new'])assert.equal($(`#pr-${id}`).disabled,true,id);
+  click($,'deliver');click($,'activate');click($,'capture');
+  assert.equal(calls(hass).some(m=>['deliver','activate','capture'].includes(m.action)),false);
+  resolveGet({profile:{...profile,key:'custom:next',yaml:'next YAML'},generation:1});await tick();
+  assert.equal($('#pr-yaml').value,'next YAML');
+  click($,'deliver');await tick();assert.equal(calls(hass).find(m=>m.action==='deliver').key,'custom:next');
+});
+
+test('typing while a library read is pending keeps the draft instead of replacing it with fetched YAML',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  const original=hass.handlers['panel_assistant/profiles'];let resolveGet;
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='get'?new Promise(resolve=>{resolveGet=resolve;}):original(m);
+  $('#pr-library').value='custom:next';$('#pr-library').fire('change');
+  $('#pr-yaml').value='local draft';$('#pr-yaml').fire('input');
+  resolveGet({profile:{...profile,yaml:'late YAML'},generation:1});await tick();
+  assert.equal($('#pr-yaml').value,'local draft');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-deliver').disabled,true);
+});

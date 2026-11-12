@@ -207,7 +207,8 @@
     "openSettings": "Change it in Settings",
     "logsHint": "Lines Panel Assistant received from each panel since Home Assistant started, newest first, up to 500 a panel. They are not saved.",
     "logsEmpty": "No log lines yet. New lines appear here as panels send them.",
-    "tabEntities": "Entity filter"
+    "tabEntities": "Entity filter",
+    "tabProfiles": "Profiles"
   },
   "entityFilter": {
     "prototype": "Prototype",
@@ -260,5 +261,43 @@
     "findingSize": "Size: {size}",
     "findingLimit": "Size: {size} · limit: {limit}",
     "acknowledged": "Acknowledged"
+  },
+  "profiles": {
+    "title": "Hardware profiles",
+    "note": "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+    "library": "Library revision",
+    "new": "New profile",
+    "fork": "Edit a copy",
+    "discard": "Discard edits",
+    "yaml": "Profile YAML (paste YAML to import)",
+    "save": "Save revision",
+    "target": "Target panel",
+    "inspect": "Refresh panel status",
+    "preview": "Validate for panel",
+    "deliver": "Deliver to panel",
+    "panelProfiles": "Profiles on this panel",
+    "capture": "Copy panel revision to library",
+    "activate": "Activate library revision (restart app)",
+    "chooseProfile": "Choose a revision",
+    "choosePanel": "Choose a panel",
+    "stock": "Supplied",
+    "custom": "Custom",
+    "offline": "offline",
+    "stockHelp": "Supplied revisions stay unchanged. Editing saves a custom revision.",
+    "customHelp": "Saved revisions are immutable. Editing creates a new revision.",
+    "unsaved": "Unsaved edits. Save a revision before validating or delivering.",
+    "keepDraft": "Save or discard your edits before choosing another revision.",
+    "forkHelp": "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+    "failed": "The operation failed. Refresh and try again.",
+    "working": "Working…",
+    "saved": "Revision saved to the library.",
+    "refreshed": "Panel status refreshed.",
+    "validated": "Validation returned. Review the details before delivery.",
+    "delivered": "Revision delivered. The current panel profile was kept.",
+    "activationRequested": "Activation requested. Refresh status after the app restarts to verify the active revision.",
+    "refused": "The panel did not complete this operation. Review the details.",
+    "activationState": "Activation state",
+    "active": "Active profile",
+    "reportedProfile": "Reported profile"
   }
 }

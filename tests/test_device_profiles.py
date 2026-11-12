@@ -1,0 +1,495 @@
+"""Profiles stay byte-exact in HA and reach panels through the authenticated relay."""
+
+# ruff: noqa: F811 -- imported pytest fixtures are also test arguments.
+
+import asyncio
+import hashlib
+import json
+from typing import Any
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.setup import async_setup_component
+from homeassistant.util.file import WriteError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant.const import DOMAIN
+
+from .test_embed import (  # noqa: F401 (shared native session fixtures)
+    SessionPanel,
+    WsClientFactory,
+    entry,
+    live,
+    panel,
+    session_panels,
+)
+
+YAML = (
+    "# Retain comments, Unicode and line endings: café\r\n"
+    "schema: 2\r\nid: owner-test\r\nversion: 1.0.0\r\n"
+    "display_name: Owner panel\r\nmatch:\r\n  any: []\r\nhardware: {}\r\n"
+)
+
+
+def _ref(document: str = YAML) -> dict[str, str]:
+    return {
+        "id": "owner-test",
+        "revision": hashlib.sha256(document.encode()).hexdigest(),
+    }
+
+
+async def _request(client: Any, action: str, **fields: Any) -> dict[str, Any]:
+    await client.send_json_auto_id(
+        {"type": f"{DOMAIN}/profiles", "action": action, **fields}
+    )
+    return await client.receive_json()
+
+
+async def _ok(client: Any, action: str, **fields: Any) -> dict[str, Any]:
+    reply = await _request(client, action, **fields)
+    assert reply["success"], reply
+    return reply["result"]
+
+
+@pytest.fixture
+async def library(hass: HomeAssistant) -> None:
+    from custom_components.panel_assistant.device_profiles import (
+        async_setup_device_profiles,
+    )
+
+    assert await async_setup_component(hass, "http", {})
+    await async_setup_device_profiles(hass)
+
+
+@pytest.fixture
+async def admin(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, library: None
+) -> Any:
+    return await hass_ws_client(hass)
+
+
+async def _save(client: Any, document: str = YAML) -> dict[str, Any]:
+    generation = (await _ok(client, "list"))["generation"]
+    return await _ok(client, "save", yaml=document, expected_generation=generation)
+
+
+@pytest.mark.parametrize(
+    "action",
+    ["list", "get", "save", "panel", "capture", "preview", "deliver", "activate"],
+)
+async def test_library_requires_administrator(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    library: None,
+    action: str,
+) -> None:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    reply = await _request(client, action, yaml=YAML, expected_generation=0)
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "unauthorized"
+
+
+async def test_save_keeps_exact_bytes_and_old_revision(admin: Any) -> None:
+    first = await _save(admin)
+    assert first["profile"]["ref"] == _ref()
+    assert first["profile"]["source"] == "custom"
+    second_yaml = YAML + "# second immutable revision\r\n"
+    second = await _save(admin, second_yaml)
+    assert second["profile"]["ref"] == _ref(second_yaml)
+    assert second["profile"]["key"] != first["profile"]["key"]
+    for saved, document in ((first, YAML), (second, second_yaml)):
+        found = await _ok(admin, "get", key=saved["profile"]["key"])
+        assert found["profile"]["yaml"] == document
+
+
+async def test_saving_stock_bytes_creates_custom_revision_without_replacing_stock(
+    admin: Any,
+) -> None:
+    before = await _ok(admin, "list")
+    stock = next(
+        profile for profile in before["profiles"] if profile["source"] == "stock"
+    )
+    original = (await _ok(admin, "get", key=stock["key"]))["profile"]
+    saved = await _save(admin, original["yaml"])
+    assert saved["profile"]["source"] == "custom"
+    assert saved["profile"]["ref"] == original["ref"]
+    assert saved["profile"]["key"] != original["key"]
+    assert (await _ok(admin, "get", key=stock["key"]))["profile"] == original
+
+
+async def test_save_persists_before_reporting_success(
+    hass: HomeAssistant, admin: Any
+) -> None:
+    saved = await _save(admin)
+    stored = await Store(hass, 1, "panel_assistant.device_profiles").async_load()
+    assert stored is not None
+    # Verify persistence through a new instance, rather than the first library's cache.
+    from custom_components.panel_assistant.device_profiles import ProfileLibrary
+
+    restored = ProfileLibrary(hass)
+    await restored.async_load()
+    assert restored.generation == saved["generation"]
+    found = restored.get(saved["profile"]["key"])
+    assert found["yaml"] == YAML
+    assert found["ref"] == _ref()
+
+
+async def test_failed_storage_write_does_not_publish_revision(
+    admin: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = await _ok(admin, "list")
+    write = Store._async_write_data
+
+    async def unavailable(self: Any, data: Any) -> None:
+        if self.key == "panel_assistant.device_profiles":
+            raise WriteError("disk unavailable")
+        await write(self, data)
+
+    # HA's test fixture replaces this write boundary with an in-memory store;
+    # raise the same error its real filesystem writer raises, preserving the
+    # production Store error handling and library readback.
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", unavailable)
+        reply = await _request(
+            admin, "save", yaml=YAML, expected_generation=before["generation"]
+        )
+    assert not reply["success"], reply
+    assert await _ok(admin, "list") == before
+
+
+async def test_stale_save_does_not_change_library(admin: Any) -> None:
+    before = await _ok(admin, "list")
+    await _save(admin)
+    after = await _ok(admin, "list")
+    refused = await _request(
+        admin, "save", yaml=YAML + "# stale\n", expected_generation=before["generation"]
+    )
+    assert not refused["success"], refused
+    assert refused["error"]["code"] == "profile_conflict"
+    assert await _ok(admin, "list") == after
+
+
+async def test_concurrent_saves_admit_only_one_generation(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, admin: Any
+) -> None:
+    other = await hass_ws_client(hass)
+    before = await _ok(admin, "list")
+    replies = await asyncio.gather(
+        _request(admin, "save", yaml=YAML, expected_generation=before["generation"]),
+        _request(
+            other,
+            "save",
+            yaml=YAML + "# competing browser\n",
+            expected_generation=before["generation"],
+        ),
+    )
+    assert sum(reply["success"] for reply in replies) == 1, replies
+    loser = next(reply for reply in replies if not reply["success"])
+    assert loser["error"]["code"] == "profile_conflict"
+    after = await _ok(admin, "list")
+    assert after["generation"] == before["generation"] + 1
+    assert len(after["profiles"]) == len(before["profiles"]) + 1
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        YAML + "id: duplicate\n",
+        YAML + "extra: &anchor [one]\nother: *anchor\n",
+        YAML + "---\nschema: 2\nid: another\n",
+        YAML + "extra: " + "[" * 22 + "0" + "]" * 22 + "\n",
+        YAML + "#" * (128 * 1024),
+        YAML.replace("schema: 2", "schema: 1"),
+    ],
+    ids=["duplicate-key", "alias", "multiple-documents", "depth", "size", "schema"],
+)
+async def test_invalid_save_leaves_library_unchanged(admin: Any, document: str) -> None:
+    before = await _ok(admin, "list")
+    reply = await _request(
+        admin, "save", yaml=document, expected_generation=before["generation"]
+    )
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "profile_invalid"
+    assert await _ok(admin, "list") == before
+
+
+async def test_revision_quota_does_not_overwrite_old_documents(admin: Any) -> None:
+    first = await _save(admin)
+    for index in range(1, 16):
+        await _save(admin, YAML + f"# revision {index}\n")
+    before = await _ok(admin, "list")
+    reply = await _request(
+        admin,
+        "save",
+        yaml=YAML + "# seventeenth\n",
+        expected_generation=before["generation"],
+    )
+    assert not reply["success"], reply
+    assert await _ok(admin, "list") == before
+    assert (await _ok(admin, "get", key=first["profile"]["key"]))["profile"][
+        "yaml"
+    ] == YAML
+
+
+async def test_capture_and_delivery_use_real_user_origin_without_selecting(
+    hass: HomeAssistant,
+    admin: Any,
+    hass_admin_user: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    async def export(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, YAML.encode())},
+        }
+
+    async def preview(event: dict[str, Any]) -> dict[str, Any]:
+        payload = {
+            "preview_token": "one-use-byte-bound",
+            "content_sha256": _ref()["revision"],
+            "compatible": True,
+            "summary": {"ref": _ref(), "matches_this_device": True},
+            "issues": [],
+        }
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, json.dumps(payload).encode())},
+        }
+
+    async def imported(event: dict[str, Any]) -> dict[str, Any]:
+        payload = {"ok": True, "imported_ref": _ref()}
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, json.dumps(payload).encode())},
+        }
+
+    live.answers.update(
+        {
+            "profiles.revision": export,
+            "profiles.preview": preview,
+            "profiles.import": imported,
+        }
+    )
+    generation = (await _ok(admin, "list"))["generation"]
+    captured = await _ok(
+        admin,
+        "capture",
+        entry_id=entry.entry_id,
+        ref=_ref(),
+        expected_generation=generation,
+    )
+    key = captured["profile"]["key"]
+    assert (await _ok(admin, "get", key=key))["profile"]["yaml"] == YAML
+    delivered = await _ok(admin, "deliver", entry_id=entry.entry_id, key=key)
+    assert delivered["outcome"] == "applied", delivered
+    events = [e for e in live.events if e.get("op", "").startswith("profiles")]
+    assert [e["op"] for e in events] == [
+        "profiles.revision",
+        "profiles.preview",
+        "profiles.import",
+    ]
+    assert events[1]["args"]["body"] == YAML
+    assert events[2]["args"]["body"] == YAML
+    assert events[2]["args"]["preview_token"] == "one-use-byte-bound"
+    assert all(e["origin"]["user"] == hass_admin_user.id for e in events)
+    assert len({e["origin"]["connection"] for e in events}) == 1
+
+
+async def test_activation_passes_explicit_confirmation_and_catalog_cas(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    saved = await _save(admin)
+
+    async def selected(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": {"ok": True, "restart_required": True}}
+
+    live.answers["profiles.select"] = selected
+    reply = await _ok(
+        admin,
+        "activate",
+        entry_id=entry.entry_id,
+        key=saved["profile"]["key"],
+        expected_catalog_revision=7,
+        confirm=True,
+    )
+    assert reply["outcome"] == "applied"
+    event = await live.event("profiles.select")
+    assert event["args"]["ref"] == _ref()
+    assert event["args"]["confirm"] is True
+    assert event["args"]["expected_catalog_revision"] == 7
+
+
+async def test_activation_without_confirmation_never_reaches_panel(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    saved = await _save(admin)
+    reply = await _request(
+        admin,
+        "activate",
+        entry_id=entry.entry_id,
+        key=saved["profile"]["key"],
+        expected_catalog_revision=7,
+        confirm=False,
+    )
+    assert not reply["success"], reply
+    assert not [e for e in live.events if e.get("op") == "profiles.select"]
+
+
+async def test_unknown_and_offline_panels_are_rejected_before_dispatch(
+    hass: HomeAssistant, admin: Any, entry: MockConfigEntry
+) -> None:
+    foreign = MockConfigEntry(domain="other", title="Not a panel")
+    foreign.add_to_hass(hass)
+    unloaded = MockConfigEntry(domain=DOMAIN, title="Not loaded")
+    unloaded.add_to_hass(hass)
+    for entry_id in (
+        "not-a-panel",
+        foreign.entry_id,
+        unloaded.entry_id,
+        entry.entry_id,
+    ):
+        reply = await _request(admin, "panel", entry_id=entry_id)
+        assert not reply["success"], reply
+        assert reply["error"]["code"] == "profile_unavailable"
+
+
+async def test_panel_catalog_preserves_selected_and_applied_distinction(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    catalog = {
+        "catalog_revision": "after-select",
+        "selection": {"mode": "pinned", "ref": _ref()},
+        "active": {"ref": {"id": "generic", "revision": "a" * 64}},
+        "activation": {"state": "pending", "desired": _ref()},
+        "profiles": [],
+    }
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, json.dumps(catalog).encode())},
+        }
+
+    live.answers["profiles"] = answer
+    result = await _ok(admin, "panel", entry_id=entry.entry_id)
+    assert result["catalog"] == catalog
+
+
+async def test_malformed_json_catalog_blob_is_rejected(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, b'{"broken":')},
+        }
+
+    live.answers["profiles"] = answer
+    reply = await _request(admin, "panel", entry_id=entry.entry_id)
+    assert not reply["success"], reply
+    assert reply["error"]["code"] == "profile_unavailable"
+
+
+async def test_refused_preview_prevents_delivery(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    saved = await _save(admin)
+
+    async def refuse(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "refused", "code": "not_commandable"}
+
+    live.answers["profiles.preview"] = refuse
+    result = await _ok(
+        admin, "deliver", entry_id=entry.entry_id, key=saved["profile"]["key"]
+    )
+    assert result["outcome"] == "refused"
+    assert result["code"] == "not_commandable"
+    assert not [e for e in live.events if e.get("op") == "profiles.import"]
+
+
+async def test_preview_for_different_bytes_prevents_delivery(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    saved = await _save(admin)
+
+    async def wrong_bytes(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {
+                "preview_token": "token-for-other-bytes",
+                "compatible": True,
+                "content_sha256": "e" * 64,
+            },
+        }
+
+    live.answers["profiles.preview"] = wrong_bytes
+    result = await _ok(
+        admin, "deliver", entry_id=entry.entry_id, key=saved["profile"]["key"]
+    )
+    assert result["outcome"] != "applied", result
+    assert not [e for e in live.events if e.get("op") == "profiles.import"]
+
+
+async def test_capture_rejects_bytes_that_do_not_match_requested_revision(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    async def wrong_revision(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {
+                "blob": await live.upload(event, (YAML + "# changed\n").encode())
+            },
+        }
+
+    live.answers["profiles.revision"] = wrong_revision
+    before = await _ok(admin, "list")
+    reply = await _request(
+        admin,
+        "capture",
+        entry_id=entry.entry_id,
+        ref=_ref(),
+        expected_generation=before["generation"],
+    )
+    assert not reply["success"], reply
+    assert await _ok(admin, "list") == before
+
+
+@pytest.mark.parametrize(
+    "import_result",
+    [
+        {"ok": True, "imported_ref": {"id": "owner-test", "revision": "f" * 64}},
+        {"ok": True},
+        {"ok": False},
+        "malformed",
+    ],
+    ids=["wrong-revision", "missing-ref", "not-ok", "malformed"],
+)
+async def test_delivery_does_not_report_success_without_exact_import_acknowledgement(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel, import_result: Any
+) -> None:
+    saved = await _save(admin)
+
+    async def preview(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {
+                "preview_token": "one-use-token",
+                "content_sha256": _ref()["revision"],
+                "compatible": True,
+                "summary": {"ref": _ref(), "matches_this_device": True},
+                "issues": [],
+            },
+        }
+
+    async def wrong_import(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": import_result}
+
+    live.answers.update({"profiles.preview": preview, "profiles.import": wrong_import})
+    reply = await _request(
+        admin, "deliver", entry_id=entry.entry_id, key=saved["profile"]["key"]
+    )
+    assert not reply["success"] or reply["result"]["outcome"] != "applied", reply
+    assert not [e for e in live.events if e.get("op") == "profiles.select"]
