@@ -11,6 +11,7 @@ from aiohttp import web
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from tests.test_shared_settings import seed_log_policy
 from tests.test_transport import (
     DID,
     WsClientFactory,
@@ -39,12 +40,7 @@ def log_policy(hass_storage: dict[str, Any]) -> dict[str, Any]:
         "destination": {"protocol": "home_assistant", "host": "", "port": 514},
         "sources": {"app": 5},
     }
-    hass_storage["panel_assistant.panel_logs"] = {
-        "version": 1,
-        "minor_version": 1,
-        "key": "panel_assistant.panel_logs",
-        "data": policy,
-    }
+    seed_log_policy(hass_storage, policy)
     return policy
 
 

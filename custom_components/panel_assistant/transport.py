@@ -577,6 +577,7 @@ def _accept_hello(
         unknown_channels=unknown,
         prerelease_panel_builds=prereleases_allowed(entry),
         local_adb_deferred=not local_adb_allowed,
+        shared_settings_offer=msg.get("shared_settings"),
     )
     result: dict[str, Any] = {
         "protocol": high,
@@ -630,6 +631,9 @@ def _accept_hello(
             partial(_send_event, connection, msg["id"]),
         )
     connection.send_result(msg["id"], result)
+    from .shared_settings import async_get_shared_settings
+
+    async_get_shared_settings(hass).converge(session)
 
 
 def _send_event(

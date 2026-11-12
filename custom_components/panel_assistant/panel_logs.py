@@ -22,7 +22,6 @@ from homeassistant.components.websocket_api.decorators import (
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
@@ -118,12 +117,10 @@ def _http_url(destination: dict[str, Any]) -> URL:
 
 
 class PanelLogRouter:
-    """Store fleet settings; delivery tasks retain no queue or retry state."""
+    """Deliver panel log batches; delivery tasks retain no queue or retry state."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
-        self.store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.panel_logs")
-        self.policy: dict[str, Any] = {"destination": None, "sources": {"app": 5}}
         self.busy: set[str] = set()
         # Reception order, independent of panel clocks, lets each viewer keep Clear
         # local and bounded across backlog replay. A new router starts a new epoch.
@@ -134,27 +131,20 @@ class PanelLogRouter:
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
 
     async def async_load(self) -> None:
-        """Restore the single policy before a panel can obtain a grant."""
-        raw = await self.store.async_load()
-        if raw is not None:
-            try:
-                self.policy = validate_policy(raw)
-            except vol.Invalid, AttributeError:
-                _LOGGER.warning("Ignoring invalid saved panel log policy")
+        """Nothing of its own to restore: the policy is a shared setting."""
+
+    @property
+    def policy(self) -> dict[str, Any]:
+        """The one fleet policy, kept with the other shared settings."""
+        from .shared_settings import async_get_shared_settings
+
+        return async_get_shared_settings(self.hass).logs
 
     async def async_configure(self, policy: dict[str, Any]) -> None:
-        """Save once for the fleet, then revoke old grants for renegotiation."""
-        from .transport_sessions import async_get_sessions
+        """Save once for the fleet; shared settings deliver it to each panel."""
+        from .shared_settings import async_get_shared_settings
 
-        policy = validate_policy(policy)
-        await self.store.async_save(policy)
-        self.policy = deepcopy(policy)
-        sessions = async_get_sessions(self.hass)
-        for entry in self.hass.config_entries.async_entries(DOMAIN):
-            if (
-                session := sessions.get(entry.entry_id)
-            ) is not None and "logs" in session.capabilities:
-                sessions.close(session, "log_policy_changed")
+        await async_get_shared_settings(self.hass).async_set_logs(policy)
 
     @callback
     def sources(self) -> dict[str, int]:
@@ -232,7 +222,7 @@ class PanelLogRouter:
             return "not_connected"
         if "logs" not in session.capabilities:
             return "not_offered"
-        # A policy change closes every session holding logs, so a live grant is current.
+        # A change reaches a live grant in its session or by a reconnect.
         return "sending"
 
     @callback
@@ -603,6 +593,9 @@ def ws_fleet_logs(
 
 async def async_setup_panel_logs(hass: HomeAssistant) -> None:
     """Load fleet settings before the transport accepts hello."""
+    from .shared_settings import async_setup_shared_settings
+
+    await async_setup_shared_settings(hass)
     router = PanelLogRouter(hass)
     await router.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_LOGS] = router

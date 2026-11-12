@@ -385,6 +385,23 @@ def _did(value: Any) -> str:
     return value
 
 
+def _shared_settings_offer(value: Any) -> dict[str, Any] | None:
+    """An offer whose revision is unreadable is still an offer, of none.
+
+    The panel then receives the current revision. A field that is not an
+    object is no offer. Neither costs the panel its hello.
+    """
+    if not isinstance(value, dict):
+        return None
+    try:
+        return {
+            "id": _pattern(_SESSION_TOKEN_PATTERN)(value["id"]),
+            "revision": _strict_int(1, 2**53 - 1)(value["revision"]),
+        }
+    except KeyError, vol.Invalid:
+        return {}
+
+
 HELLO_SCHEMA: Final = vol.Schema(
     {
         vol.Required("type"): COMMAND_HELLO,
@@ -422,6 +439,9 @@ HELLO_SCHEMA: Final = vol.Schema(
             }
         ),
         vol.Optional("http_port"): _strict_int(1024, 65535),
+        # The shared-settings revision the panel last applied, or {} for none;
+        # its presence offers ``shared_settings.apply`` (protocol section 25).
+        vol.Optional("shared_settings"): _shared_settings_offer,
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,
         vol.Required("capabilities"): _bounded_list(MAX_CAPABILITIES, _code),

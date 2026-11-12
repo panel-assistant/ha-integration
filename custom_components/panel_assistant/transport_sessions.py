@@ -151,6 +151,10 @@ class PanelSession:
     # The log grant and saved offer belong to this accepted session only.
     log_sources: dict[str, int] = field(default_factory=dict)
     saved_log_sink: dict[str, Any] | None = None
+    # The shared-settings offer from hello (None: no offer), and the revision
+    # this session's panel last answered applied (protocol section 25).
+    shared_settings_offer: dict[str, Any] | None = None
+    shared_settings_applied: int | None = None
     app_package: str = PACKAGE_ID
     # Commands sent and still waited for, by command ID.
     pending: dict[str, PendingCommand] = field(default_factory=dict)
@@ -473,6 +477,10 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
         "observations": len(session.observations),
         "rejected_observations": session.rejected_observations,
         "events_received": session.events_received,
+        "shared_settings": {
+            "offered": session.shared_settings_offer is not None,
+            "applied_revision": session.shared_settings_applied,
+        },
         # Outcomes and counts only: a command's value may be user data.
         "commands": {
             "counts": dict(sorted(session.command_counts.items())),

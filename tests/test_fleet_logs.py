@@ -10,6 +10,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from tests.test_shared_settings import seed_log_policy
 from tests.test_transport import WsClientFactory, _hello, _receive, _send
 from tests.test_transport import entry as entry
 
@@ -27,12 +28,7 @@ RECORD = {
 def log_policy(hass_storage: dict[str, Any]) -> dict[str, Any]:
     """Forwarding to Home Assistant's log asks panels for app WARNING and above."""
     policy = {"destination": {"protocol": "home_assistant"}, "sources": {"app": 5}}
-    hass_storage["panel_assistant.panel_logs"] = {
-        "version": 1,
-        "minor_version": 1,
-        "key": "panel_assistant.panel_logs",
-        "data": policy,
-    }
+    seed_log_policy(hass_storage, policy)
     return policy
 
 
