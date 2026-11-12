@@ -140,6 +140,67 @@ async def test_exact_auto_entities_excludes_registered_stateless_ids(
     assert not result.candidates
 
 
+@pytest.mark.parametrize("length", [160, 161, 255, 256])
+@pytest.mark.parametrize("source", ["state", "registry"])
+@pytest.mark.parametrize("as_list", [False, True])
+async def test_exact_auto_entities_known_id_length_boundaries(
+    hass: HomeAssistant, length: int, source: str, as_list: bool
+) -> None:
+    """Exact known IDs use the panel ID bound rather than the pattern budget."""
+    entity_id = "sensor." + "x" * (length - len("sensor."))
+    if source == "state":
+        hass.states.async_set(entity_id, "0")
+        assert hass.states.get(entity_id) is not None
+    else:
+        entry = er.async_get(hass).async_get_or_create(
+            "sensor", "test", entity_id, suggested_object_id=entity_id.split(".", 1)[1]
+        )
+        # Core truncates registry suggestions to255; the overlong reference
+        # must not accidentally select that registered prefix.
+        assert entry.entity_id == entity_id[:255]
+    value = [entity_id] if as_list else entity_id
+    result = await _analyze(hass, [_auto([{"entity_id": value}])])
+    expected = {entity_id} if length <= 255 else set()
+    assert result.available
+    assert result.static == expected
+    assert not result.candidates
+    assert set().union(*result.expansions.values()) == expected
+    if expected:
+        assert not result.findings
+
+
+@pytest.mark.parametrize("length", [160, 161, 255, 256])
+@pytest.mark.parametrize("as_list", [False, True])
+async def test_exact_auto_entities_candidate_length_boundaries(
+    hass: HomeAssistant, length: int, as_list: bool
+) -> None:
+    """Unknown exact IDs remain candidates only through the panel ID limit."""
+    entity_id = "sensor." + "x" * (length - len("sensor."))
+    value = [entity_id] if as_list else entity_id
+    result = await _analyze(hass, [_auto([{"entity_id": value}])])
+    assert not result.static
+    assert result.candidates == ({entity_id} if length <= 255 else set())
+    if length <= 255:
+        assert not result.findings
+
+
+@pytest.mark.parametrize("length", [160, 161])
+@pytest.mark.parametrize("kind", ["wildcard", "regex"])
+async def test_auto_entities_pattern_length_boundaries(
+    hass: HomeAssistant, length: int, kind: str
+) -> None:
+    """Regex and wildcard inputs keep their separate160-character budget."""
+    overhead = 2 if kind == "regex" else 1
+    entity_id = "sensor." + "x" * (length - len("sensor.") - overhead)
+    hass.states.async_set(entity_id, "0")
+    pattern = f"/{entity_id}/" if kind == "regex" else entity_id + "*"
+    result = await _analyze(hass, [_auto([{"entity_id": pattern}])])
+    assert len(pattern) == length
+    assert result.static == ({entity_id} if length == 160 else set())
+    assert not result.candidates
+    assert bool(result.findings) == (length == 161)
+
+
 @pytest.mark.parametrize(
     "target_kind", ["device_id", "area_id", "floor_id", "label_id"]
 )

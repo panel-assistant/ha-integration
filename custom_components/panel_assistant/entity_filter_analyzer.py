@@ -199,6 +199,8 @@ def _safe_regex(source: str) -> bool:
 
 @lru_cache(maxsize=512)
 def _pattern(value: str, *, name: bool = False) -> re.Pattern[str] | None:
+    if not name and is_entity_id(value):
+        return re.compile("^" + re.escape(value) + "$")
     if len(value) > _MAX_PATTERN_LENGTH or _dynamic(value):
         return None
     if name and any(ord(c) < 32 or 127 <= ord(c) < 160 for c in value):
@@ -217,7 +219,7 @@ def _pattern(value: str, *, name: bool = False) -> re.Pattern[str] | None:
             # fnmatch collapses stars and uses atomic groups to avoid exponential
             # backtracking on adversarial multi-star selectors.
             return re.compile(r"\A" + translate(value.replace(".", "?")))
-        if name or is_entity_id(value):
+        if name:
             return re.compile("^" + re.escape(value) + "$")
     except re.error:
         return None
