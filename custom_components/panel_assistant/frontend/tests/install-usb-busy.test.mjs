@@ -61,6 +61,6 @@ for (const scenario of ['busy', 'generic', 'transaction_busy']) {
       for (let i = 0; i < 2; i++) node('retry').listeners.get('click')();
       assert.equal(reloads, 2, 'retry reloads to obtain a fresh session');
     `;
-    execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: new URL('..', import.meta.url), stdio: 'pipe' });
+    execFileSync(process.execPath, ['--input-type=module'], { cwd: new URL('..', import.meta.url), input: script, stdio: 'pipe' });
   });
 }

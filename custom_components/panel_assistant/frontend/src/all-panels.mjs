@@ -1,11 +1,12 @@
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { EntityFilter, ENTITY_FILTER_CSS, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
-// panel, with the same tab bar as a panel's pages (settings-that-span-panels, 2026-11-09). This
-// task fills two tabs: Settings (the fleet log policy) and Logs (every panel's lines that Panel
-// Assistant received over report_log). Panel text is only ever assigned as text, never markup.
+// panel, with the same tab bar as a panel's pages. The tabs cover shared settings,
+// entity-filter proposals and logs received over report_log.
+// Panel text is only ever assigned as text, never markup.
 
 export const ALL = 'all';
-export const ALL_TABS = Object.freeze(['settings', 'logs']);
+export const ALL_TABS = Object.freeze(['settings', 'entities', 'logs']);
 // Panel Assistant keeps at most 500 records a panel; the view keeps what a fleet of ten holds.
 export const RECORD_CAP = 5000;
 // Rows drawn at once after filtering, newest first.
@@ -41,11 +42,12 @@ export const ALL_PANELS_CSS = `
   .all .lg-meta{color:var(--dim);white-space:nowrap}
   .all .lg-panel{color:var(--log-info);font-weight:600;white-space:nowrap}
   .all .lg-msg{flex:1 1 100%;min-width:0}
+  ${ENTITY_FILTER_CSS}
 `;
 
 // Fixed markup only; every id is looked up once by the controller below.
 export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
-  <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-logs"></a></div>
+  <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-logs"></a></div>
   <div id="all-settings">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <p id="log-card-help" class="help"></p>
@@ -65,10 +67,11 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     <div id="log-list" class="logview" role="log"></div>
     <p id="logs-empty" class="help" hidden></p>
   </div>
+  ${ENTITY_FILTER_MARKUP}
 </section>`;
 
 const TEXT = {
-  'tab-settings': 'tabSettings', 'tab-logs': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
+  'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-logs': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
   'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-save': 'save', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
@@ -122,12 +125,14 @@ export class AllPanels {
   #root; #host; #tab = 'settings'; #active = false;
   #view = null; #dirty = false; #saving = false; #result = null;
   #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2 }; #optionsSignature = ''; #edits = 0;
+  #entityFilter;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass() and choose(tab), the sidebar's route change for a tab.
   constructor(root, host) {
     this.#root = root;
     this.#host = host;
+    this.#entityFilter = new EntityFilter(root, host);
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
       link.setAttribute('href', allTabPath(tab));
@@ -174,6 +179,7 @@ export class AllPanels {
 
   hide() {
     this.#active = false;
+    this.#entityFilter.hide();
     this.#endSubscription(true);
     this.render();
   }
@@ -182,6 +188,7 @@ export class AllPanels {
   // unsubscribe must not be called, because command ids restart per socket.
   reconnected() {
     this.#endSubscription(false);
+    this.#entityFilter.reconnected();
     this.#syncSubscription();
     if (this.#active) this.load();
   }
@@ -316,6 +323,8 @@ export class AllPanels {
     }
     this.#$('all-settings').hidden = this.#tab !== 'settings';
     this.#$('all-logs').hidden = this.#tab !== 'logs';
+    if (this.#active && this.#tab === 'entities') this.#entityFilter.show();
+    else this.#entityFilter.hide();
     if (!this.#active) return;
     // Rebuilding options keeps each select's value (fill), and follows the user's language.
     this.#fillOptions();

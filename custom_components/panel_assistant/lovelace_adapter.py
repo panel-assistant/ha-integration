@@ -18,6 +18,34 @@ class LoadedDashboard:
     config: dict[str, Any] | None
 
 
+async def async_list_dashboards(hass: HomeAssistant) -> list[dict[str, str]]:
+    """List reviewable dashboards through the same guarded Core boundary."""
+    try:
+        from homeassistant.components.lovelace.const import LOVELACE_DATA
+
+        dashboards = hass.data[LOVELACE_DATA].dashboards
+        if not isinstance(dashboards, dict):
+            raise AnalysisUnavailable("Unsupported Lovelace dashboard registry")
+        result = []
+        for key, loader in dashboards.items():
+            if key is None and dashboards.get("lovelace"):
+                continue
+            if key is not None and not isinstance(key, str):
+                raise AnalysisUnavailable("Unsupported Lovelace dashboard key")
+            config = loader.config
+            if config is not None and not isinstance(config, dict):
+                raise AnalysisUnavailable("Unsupported Lovelace dashboard metadata")
+            title = (config or {}).get("title") or key or "Overview"
+            result.append({"dashboard": key or "lovelace", "title": str(title)})
+        return sorted(
+            result, key=lambda row: (row["title"].casefold(), row["dashboard"])
+        )
+    except AnalysisUnavailable:
+        raise
+    except Exception as err:
+        raise AnalysisUnavailable("Lovelace dashboard analysis is unavailable") from err
+
+
 async def async_load_dashboard(
     hass: HomeAssistant, dashboard: str | None
 ) -> LoadedDashboard:
