@@ -1,0 +1,542 @@
+"""Filter lifecycle through installed Core stores and production callers."""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from homeassistant.components.frontend.storage import (
+    async_system_store,
+    async_user_store,
+)
+from homeassistant.components.lovelace.const import LOVELACE_DATA
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.storage import Store
+from homeassistant.setup import async_setup_component
+
+from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant.const import DOMAIN
+from tests.test_transport import _open, _send
+from tests.test_transport import entry as entry
+
+WsFactory = Callable[..., Awaitable[Any]]
+
+
+@pytest.fixture
+def hass_storage() -> dict[str, Any]:
+    """Use actual Store files in the disposable Core config directory."""
+    return {}
+
+
+def _config(*entities: str, navigation: str | None = None) -> dict[str, Any]:
+    cards: list[dict[str, Any]] = [{"type": "entities", "entities": list(entities)}]
+    if navigation:
+        cards.append(
+            {
+                "type": "button",
+                "tap_action": {"action": "navigate", "navigation_path": navigation},
+            }
+        )
+    return {"views": [{"path": "room", "cards": cards}]}
+
+
+async def _save(
+    hass: HomeAssistant, config: dict[str, Any], dashboard: str | None = None
+) -> None:
+    await hass.data[LOVELACE_DATA].dashboards[dashboard].async_save(config)
+
+
+async def _settle(hass: HomeAssistant) -> None:
+    # Wait for the actual production debounce rather than calling its reducer.
+    await hass.async_block_till_done()
+    await asyncio.sleep(0.08)
+    await hass.async_block_till_done()
+
+
+@pytest.fixture
+async def service(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Any:
+    assert await async_setup_component(hass, "lovelace", {})
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 0.01)
+    hass.states.async_set("light.first", "off")
+    hass.states.async_set("light.second", "off")
+    await _save(hass, _config("light.first"))
+    result = await documents.async_setup_filter_documents(hass)
+    await result.async_set_panel_scope("test-panel", "lovelace", None)
+    await _settle(hass)
+    return result
+
+
+async def test_storage_save_refreshes_last_good_and_coalesces_burst(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """A UI save changes the persisted static set once; title-only saves do not."""
+    original = await service.async_get_document("lovelace")
+    assert original["static"] == ["light.first"]
+    for title in ("one", "two", "three"):
+        await _save(hass, {**_config("light.second"), "title": title})
+    await _settle(hass)
+    current = await service.async_get_document("lovelace")
+    assert current["static"] == ["light.second"]
+    assert current["revision"] == original["revision"] + 1
+    stored = await Store[dict[str, Any]](
+        hass, 1, "panel_assistant.entity_filter.lovelace"
+    ).async_load()
+    assert stored is not None
+    assert stored["static"] == ["light.second"]
+    await _save(hass, {**_config("light.second"), "title": "metadata only"})
+    await _settle(hass)
+    assert (await service.async_get_document("lovelace"))["revision"] == current[
+        "revision"
+    ]
+
+
+async def test_invalid_layout_preserves_last_good(
+    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An unsupported Core shape is unavailable, never a successful empty set."""
+    original = await service.async_get_document("lovelace")
+    dashboards = hass.data[LOVELACE_DATA].dashboards
+    monkeypatch.setattr(hass.data[LOVELACE_DATA], "dashboards", [])
+    try:
+        await service.async_refresh()
+        current = await service.async_get_document("lovelace")
+        assert current["static"] == original["static"]
+        assert current["revision"] == original["revision"]
+        assert service.diagnostics()["unavailable"]["adapter"] == "analysis_unavailable"
+    finally:
+        hass.data[LOVELACE_DATA].dashboards = dashboards
+
+
+async def test_candidate_becomes_static_on_first_real_state(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """A literal candidate needs no manual Analyze action after it starts existing."""
+    await _save(hass, _config("sensor.future"))
+    await _settle(hass)
+    original = await service.async_get_document("lovelace")
+    assert original["candidates"] == ["sensor.future"]
+    assert original["static"] == []
+    hass.states.async_set("sensor.future", "1")
+    await _settle(hass)
+    current = await service.async_get_document("lovelace")
+    assert current["static"] == ["sensor.future"]
+    assert current["candidates"] == []
+    assert current["revision"] == original["revision"] + 1
+
+
+async def test_registry_burst_expands_selector_once(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """Registry-created stateless entities join a structural target in one pass."""
+    registry = er.async_get(hass)
+    await _save(
+        hass,
+        {
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "custom:auto-entities",
+                            "filter": {"include": [{"domain": "sensor"}]},
+                        }
+                    ]
+                }
+            ]
+        },
+    )
+    await _settle(hass)
+    original = await service.async_get_document("lovelace")
+    first = registry.async_get_or_create(
+        "sensor", "test", "new-first", suggested_object_id="new_first"
+    )
+    second = registry.async_get_or_create(
+        "sensor", "test", "new-second", suggested_object_id="new_second"
+    )
+    # The analyzer's domain selector is based on states; registry event triggers
+    # reanalysis, with state changes applied before the debounced pass.
+    hass.states.async_set(first.entity_id, "1")
+    hass.states.async_set(second.entity_id, "2")
+    await _settle(hass)
+    current = await service.async_get_document("lovelace")
+    assert {first.entity_id, second.entity_id} <= set(current["static"])
+    assert current["revision"] == original["revision"] + 1
+
+
+async def _dashboard(client: Any, command: str, **payload: Any) -> Any:
+    await client.send_json_auto_id(
+        {"type": f"lovelace/dashboards/{command}", **payload}
+    )
+    response = await client.receive_json()
+    assert response["success"], response
+    return response["result"]
+
+
+async def _create_dashboard(
+    hass: HomeAssistant, client: Any, path: str, entity: str
+) -> dict[str, Any]:
+    result = await _dashboard(
+        client,
+        "create",
+        url_path=path,
+        title=path,
+        mode="storage",
+        require_admin=False,
+        show_in_sidebar=True,
+    )
+    await _save(hass, _config(entity), path)
+    assert isinstance(result, dict)
+    return result
+
+
+async def test_navigation_scope_and_default_changes_follow_core_stores(
+    hass: HomeAssistant, service: Any, hass_ws_client: WsFactory, hass_owner_user: Any
+) -> None:
+    """Transitive links and user/system defaults resolve to registered dashboards."""
+    client = await hass_ws_client(hass)
+    await _create_dashboard(hass, client, "dashboard-next", "light.second")
+    await _create_dashboard(hass, client, "dashboard-last", "light.first")
+    await _save(
+        hass,
+        _config("light.second", navigation="/dashboard-last/room"),
+        "dashboard-next",
+    )
+    await _save(hass, _config("light.first", navigation="/dashboard-next/room"))
+    await _settle(hass)
+    assert (await service.async_get_document("dashboard-last"))["static"] == [
+        "light.first"
+    ]
+    system = await async_system_store(hass)
+    await system.async_set_item("core", {"default_panel": "dashboard-next"})
+    await service.async_set_panel_scope("default-panel", "", hass_owner_user.id)
+    await _settle(hass)
+    assert service.diagnostics()["scopes"]["default-panel"][0] == "dashboard-next"
+    user = await async_user_store(hass, hass_owner_user.id)
+    await user.async_set_item("core", {"default_panel": "dashboard-last"})
+    await _settle(hass)
+    assert service.diagnostics()["scopes"]["default-panel"][0] == "dashboard-last"
+
+
+async def test_deleted_dashboard_recreated_under_same_path_is_clean(
+    hass: HomeAssistant, service: Any, hass_ws_client: WsFactory
+) -> None:
+    """Core deletion retires the old identity before a fresh document reuses its URL."""
+    client = await hass_ws_client(hass)
+    first = await _create_dashboard(hass, client, "dashboard-test", "light.first")
+    await service.async_set_panel_scope("other-panel", "dashboard-test", None)
+    await _settle(hass)
+    original = await service.async_get_document("dashboard-test")
+    await _dashboard(client, "delete", dashboard_id=first["id"])
+    await _settle(hass)
+    second = await _create_dashboard(hass, client, "dashboard-test", "light.second")
+    await _settle(hass)
+    current = await service.async_get_document("dashboard-test")
+    assert current["static"] == ["light.second"]
+    assert (
+        current["identity"] != original["identity"]
+        or current["incarnation"] != original["incarnation"]
+    )
+    assert current["pins"] == []
+    index = await Store[dict[str, Any]](
+        hass, 1, "panel_assistant.entity_filter_index"
+    ).async_load()
+    assert index is not None and index["retired"]
+    assert second["url_path"] == first["url_path"]
+
+
+async def test_yaml_edit_is_visible_after_one_reread(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The periodic YAML caller reloads the actual file through Core's loader."""
+    path = Path(hass.config.path("test-dashboard.yaml"))
+    await hass.async_add_executor_job(
+        path.write_text,
+        "views:\n- cards:\n  - type: entities\n    entities: [light.first]\n",
+    )
+    assert await async_setup_component(
+        hass,
+        "lovelace",
+        {
+            "lovelace": {
+                "dashboards": {
+                    "dashboard-yaml": {
+                        "mode": "yaml",
+                        "title": "YAML",
+                        "filename": "test-dashboard.yaml",
+                    }
+                }
+            }
+        },
+    )
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 0.01)
+    hass.states.async_set("light.first", "off")
+    hass.states.async_set("light.second", "off")
+    service = await documents.async_setup_filter_documents(hass)
+    await service.async_set_panel_scope("yaml-panel", "dashboard-yaml", None)
+    await _settle(hass)
+    original = await service.async_get_document("dashboard-yaml")
+    assert original is not None
+    assert original["static"] == ["light.first"]
+    await hass.async_add_executor_job(
+        path.write_text,
+        "views:\n- cards:\n  - type: entities\n    entities: [light.second]\n",
+    )
+    await service.async_reread_yaml()
+    await _settle(hass)
+    current = await service.async_get_document("dashboard-yaml")
+    assert current is not None
+    assert current["static"] == ["light.second"]
+    assert current["revision"] == original["revision"] + 1
+    include = Path(hass.config.path("included-views.yaml"))
+    await hass.async_add_executor_job(
+        include.write_text,
+        "- cards:\n  - type: entities\n    entities: [light.second]\n",
+    )
+    await hass.async_add_executor_job(
+        path.write_text, "views: !include included-views.yaml\n"
+    )
+    await service.async_reread_yaml()
+    before = (await hass.async_add_executor_job(path.stat)).st_mtime_ns
+    await hass.async_add_executor_job(
+        include.write_text,
+        "- cards:\n  - type: entities\n    entities: [light.first]\n",
+    )
+    await service.async_reread_yaml()
+    await _settle(hass)
+    current = await service.async_get_document("dashboard-yaml")
+    assert current is not None and current["static"] == ["light.first"]
+    assert (await hass.async_add_executor_job(path.stat)).st_mtime_ns == before
+
+
+async def test_rename_rewrites_persisted_references(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """An actual entity registry rename preserves the entity's document membership."""
+    entry = er.async_get(hass).async_get_or_create(
+        "sensor", "test", "renamed", suggested_object_id="before"
+    )
+    await _save(hass, _config(entry.entity_id))
+    await _settle(hass)
+    er.async_get(hass).async_update_entity(
+        entry.entity_id, new_entity_id="sensor.after"
+    )
+    await _settle(hass)
+    current = await service.async_get_document("lovelace")
+    assert "sensor.after" in current["static"]
+    assert "sensor.before" not in current["static"]
+    await _save(hass, {**_config("sensor.before"), "title": "unrelated edit"})
+    await _settle(hass)
+    assert (await service.async_get_document("lovelace"))["static"] == ["sensor.after"]
+
+
+async def test_invalid_persisted_document_is_never_replaced(
+    hass: HomeAssistant,
+) -> None:
+    """Invalid stored manual data remains byte-for-byte intact after refresh."""
+    assert await async_setup_component(hass, "lovelace", {})
+    await _save(hass, _config("light.first"))
+    invalid = {"dashboard": "lovelace", "pins": ["invalid"], "revision": 17}
+    await Store[dict[str, Any]](
+        hass, 1, "panel_assistant.entity_filter.lovelace"
+    ).async_save(invalid)
+    await Store[dict[str, Any]](
+        hass, 1, "panel_assistant.entity_filter_index"
+    ).async_save(
+        {"dashboards": ["lovelace"], "panels": {}, "browsers": {}, "retired": []}
+    )
+    path = Path(hass.config.path(".storage/panel_assistant.entity_filter.lovelace"))
+    before = await hass.async_add_executor_job(path.read_bytes)
+    service = await documents.async_setup_filter_documents(hass)
+    await service.async_set_panel_scope("test-panel", "lovelace", None)
+    await service.async_refresh()
+    assert service.diagnostics()["unavailable"]["lovelace"] == "invalid_document"
+    assert await service.async_get_document("lovelace") is None
+    assert await hass.async_add_executor_job(path.read_bytes) == before
+
+
+async def test_browser_only_document_does_not_run_static_and_unknown_cannot_create(
+    hass: HomeAssistant, service: Any, hass_ws_client: WsFactory
+) -> None:
+    """Browser registration reserves a document without expanding any panel's scope."""
+    client = await hass_ws_client(hass)
+    await _create_dashboard(hass, client, "dashboard-browser", "light.second")
+    await service.async_report_browser("dashboard-browser")
+    await service.async_report_browser("not-a-registered-dashboard")
+    await _settle(hass)
+    browser = await service.async_get_document("dashboard-browser")
+    assert browser["static"] == []
+    assert not browser["analysis_available"]
+    assert await service.async_get_document("not-a-registered-dashboard") is None
+    assert "dashboard-browser" not in service.diagnostics()["scopes"]["test-panel"]
+    await service.async_set_panel_scope("browser-panel", "dashboard-browser", None)
+    await _settle(hass)
+    assert (await service.async_get_document("dashboard-browser"))["static"] == [
+        "light.second"
+    ]
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("structural", "yes"),
+        ("observed", {"sensor.valid": {"last_day": "wrong"}}),
+        ("renames", {"sensor.before": 42}),
+    ],
+)
+async def test_invalid_nested_document_is_left_intact(
+    hass: HomeAssistant, service: Any, field: str, value: Any
+) -> None:
+    """Nested malformed data cannot replace a stored document with empty defaults."""
+    stored = await service.async_get_document("lovelace")
+    service.async_stop()
+    stored[field] = value
+    key = "panel_assistant.entity_filter.lovelace"
+    await Store[dict[str, Any]](hass, 1, key).async_save(stored)
+    path = Path(hass.config.path(f".storage/{key}"))
+    before = await hass.async_add_executor_job(path.read_bytes)
+    restarted = documents.EntityFilterDocuments(hass)
+    await restarted.async_load()
+    await restarted.async_set_panel_scope("test-panel", "lovelace", None)
+    await restarted.async_refresh()
+    restarted.async_stop()
+    assert restarted.diagnostics()["unavailable"]["lovelace"] == "invalid_document"
+    assert await hass.async_add_executor_job(path.read_bytes) == before
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {
+            "panels": {
+                "test-panel": {
+                    "home": "lovelace",
+                    "user_id": None,
+                    "reported": {"lovelace": "invalid-date"},
+                }
+            }
+        },
+        {"browsers": {"lovelace": None}},
+    ],
+)
+async def test_invalid_index_nested_data_is_left_intact(
+    hass: HomeAssistant, service: Any, bad: dict[str, Any]
+) -> None:
+    """Invalid persisted timestamps fail closed without crashing a refresh."""
+    service.async_stop()
+    key = "panel_assistant.entity_filter_index"
+    stored = await Store[dict[str, Any]](hass, 1, key).async_load()
+    assert stored is not None
+    stored.update(bad)
+    await Store[dict[str, Any]](hass, 1, key).async_save(stored)
+    path = Path(hass.config.path(f".storage/{key}"))
+    before = await hass.async_add_executor_job(path.read_bytes)
+    restarted = documents.EntityFilterDocuments(hass)
+    await restarted.async_load()
+    await restarted.async_refresh()
+    restarted.async_stop()
+    assert restarted.diagnostics()["unavailable"]["index"] == "invalid_document"
+    assert await hass.async_add_executor_job(path.read_bytes) == before
+
+
+async def test_registered_non_dashboard_pages_do_not_create_documents(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """A frontend settings page is not a dashboard; Home remains a valid builtin."""
+    from homeassistant.components import frontend
+
+    for key in ("config", "history", "developer-tools", "home"):
+        if not frontend.async_panel_exists(hass, key):
+            frontend.async_register_built_in_panel(hass, key)
+        await service.async_report_browser(key)
+    await service.async_set_panel_scope("settings-panel", "config", None)
+    await _settle(hass)
+    for key in ("config", "history", "developer-tools"):
+        assert await service.async_get_document(key) is None
+    home = await service.async_get_document("home")
+    assert home is not None and home["static"] == []
+    assert service.diagnostics()["scopes"]["settings-panel"] == []
+
+
+async def test_native_report_sets_scope_and_entry_removal_releases_it(
+    hass: HomeAssistant,
+    entry: Any,
+    hass_ws_client: WsFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Native reports set scope; offline keeps it, entry removal ends it."""
+    assert await async_setup_component(hass, "lovelace", {})
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 0.01)
+    hass.states.async_set("light.first", "off")
+    await _save(hass, _config("light.first"))
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    token = await _open(
+        client,
+        channels=[
+            {
+                "channel": "home_dashboard",
+                "platform": "text",
+                "translation_key": "home_dashboard",
+                "unique_suffix": "home_dashboard",
+                "commandable": True,
+            }
+        ],
+    )
+    response = await _send(
+        client,
+        {
+            "type": "panel_assistant/report_state",
+            "session": token,
+            "sync": "delta",
+            "observations": [
+                {"channel": "home_dashboard", "state": "known", "value": "lovelace"}
+            ],
+        },
+    )
+    assert response["success"], response
+    await _settle(hass)
+    assert service.diagnostics()["scopes"][entry.entry_id] == ["lovelace"]
+    assert (await service.async_get_document("lovelace"))["static"] == ["light.first"]
+    await client.close()
+    await _settle(hass)
+    assert service.diagnostics()["scopes"][entry.entry_id] == ["lovelace"]
+    await hass.config_entries.async_remove(entry.entry_id)
+    await _settle(hass)
+    assert entry.entry_id not in service.diagnostics()["scopes"]
+
+
+async def test_rename_during_awaited_analysis_survives_next_pass(
+    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A rename queued during analysis is not cleared by that older pass."""
+    registry = er.async_get(hass)
+    entity = registry.async_get_or_create(
+        "sensor", "test", "concurrent", suggested_object_id="before"
+    )
+    await _save(hass, _config(entity.entity_id))
+    await _settle(hass)
+    analyze = documents.async_analyze_dashboard
+    entered, release = asyncio.Event(), asyncio.Event()
+    block = True
+
+    async def wait_for_rename(*args: Any, **kwargs: Any) -> Any:
+        nonlocal block
+        if block:
+            block = False
+            entered.set()
+            await release.wait()
+        return await analyze(*args, **kwargs)
+
+    monkeypatch.setattr(documents, "async_analyze_dashboard", wait_for_rename)
+    await _save(hass, {**_config(entity.entity_id), "title": "new source"})
+    async with asyncio.timeout(5):
+        await entered.wait()
+    registry.async_update_entity(entity.entity_id, new_entity_id="sensor.after")
+    await asyncio.sleep(0)
+    release.set()
+    await _settle(hass)
+    current = await service.async_get_document("lovelace")
+    assert current["static"] == ["sensor.after"]
+    assert "sensor.before" not in current["candidates"]
