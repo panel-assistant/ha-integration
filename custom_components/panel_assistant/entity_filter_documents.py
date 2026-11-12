@@ -229,6 +229,7 @@ class EntityFilterDocuments:
         self.index: Store[dict[str, Any]] = Store(hass, 1, INDEX_KEY)
         self.lock = asyncio.Lock()
         self._timer: asyncio.TimerHandle | None = None
+        self._tasks: set[asyncio.Task[None]] = set()
         self._reasons: set[str] = set()
         self._unsub: list[Any] = []
         self._users: dict[str, Any] = {}
@@ -300,7 +301,7 @@ class EntityFilterDocuments:
         await self.index.async_save(
             {
                 "dashboards": sorted(self.documents.keys() | self.invalid),
-                "panels": self.panels,
+                "panels": copy.deepcopy(self.panels),
                 "browsers": self.browsers,
                 "retired": self.retired,
             }
@@ -346,7 +347,9 @@ class EntityFilterDocuments:
     @callback
     def _start(self) -> None:
         self._timer = None
-        self.hass.async_create_task(self.async_refresh())
+        task = self.hass.async_create_task(self.async_refresh())
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
 
     async def async_set_panel_scope(
         self, panel_id: str, home_dashboard: str, user_id: str | None = None
@@ -521,7 +524,7 @@ class EntityFilterDocuments:
 
             self._update_running()
             scopes = {}
-            for panel_id, panel in self.panels.items():
+            for panel_id, panel in list(self.panels.items()):
                 queue = [await self._home(panel)] + [
                     key
                     for key, date in panel.get("reported", {}).items()
@@ -535,7 +538,8 @@ class EntityFilterDocuments:
                     found.append(key)
                     if await load(key):
                         queue.extend(sorted(details[key][2] - set(found)))
-                scopes[panel_id] = found
+                if panel_id in self.panels:
+                    scopes[panel_id] = found
             self.scopes = scopes
             wanted = (
                 set().union(*(set(scope) for scope in scopes.values()))
@@ -657,7 +661,7 @@ class EntityFilterDocuments:
         self._unsub.append(
             system.async_subscribe("core", lambda: self.schedule("default_dashboard"))
         )
-        for panel in self.panels.values():
+        for panel in list(self.panels.values()):
             await self._subscribe_user(panel.get("user_id"))
 
         @callback
@@ -745,6 +749,9 @@ class EntityFilterDocuments:
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
+        for task in self._tasks:
+            task.cancel()
+        self._tasks.clear()
         for unsubscribe in self._unsub:
             unsubscribe()
         self._unsub.clear()
