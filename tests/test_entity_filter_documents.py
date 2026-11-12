@@ -543,3 +543,49 @@ async def test_rename_during_awaited_analysis_survives_next_pass(
     current = await service.async_get_document("lovelace")
     assert current["static"] == ["sensor.after"]
     assert "sensor.before" not in current["candidates"]
+
+
+async def test_recreated_old_entity_id_is_no_longer_an_alias(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """A reused source id resolves to its new entity while renamed pins stay put."""
+    registry = er.async_get(hass)
+    original = registry.async_get_or_create(
+        "sensor", "test", "original-identity", suggested_object_id="before"
+    )
+    await _save(hass, _config(original.entity_id))
+    await _settle(hass)
+    # Existing persisted manual entries use the same load path as a restart.
+    saved = await service.async_get_document("lovelace")
+    saved["pins"] = [original.entity_id]
+    service.async_stop()
+    await Store[dict[str, Any]](
+        hass, 1, "panel_assistant.entity_filter.lovelace"
+    ).async_save(saved)
+    restarted = documents.EntityFilterDocuments(hass)
+    await restarted.async_load()
+    await restarted.async_start()
+    try:
+        registry.async_update_entity(original.entity_id, new_entity_id="sensor.after")
+        await _settle(hass)
+        renamed = await restarted.async_get_document("lovelace")
+        assert renamed is not None
+        assert renamed["static"] == renamed["pins"] == ["sensor.after"]
+        replacement = registry.async_get_or_create(
+            "sensor", "test", "different-identity", suggested_object_id="before"
+        )
+        assert replacement.entity_id == "sensor.before"
+        await _settle(hass)
+        recreated = await restarted.async_get_document("lovelace")
+        assert recreated is not None
+        assert recreated["static"] == ["sensor.before"]
+        assert recreated["pins"] == ["sensor.after"]
+        await _save(hass, {**_config("sensor.before"), "title": "later source save"})
+        await _settle(hass)
+        current = await restarted.async_get_document("lovelace")
+        assert current is not None
+        assert current["static"] == ["sensor.before"]
+        assert current["pins"] == ["sensor.after"]
+        assert current["effective"] == ["sensor.after", "sensor.before"]
+    finally:
+        restarted.async_stop()
