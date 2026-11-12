@@ -122,17 +122,13 @@ export function filterRecords(records, { panel = '', source = '', priority = 2, 
     (!needle || [record.panel, record.tag, record.message].some(value => value.toLowerCase().includes(needle))));
 }
 
-const recordKey = record => JSON.stringify([record.entry_id, record.timestamp, record.source, record.priority, record.tag, record.pid, record.message]);
-
 export class AllPanels {
   #root; #host; #tab = 'settings'; #active = false;
   #view = null; #dirty = false; #saving = false; #result = null;
   #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
-  // Pause keeps the lines on screen as they were. Clear hides everything received so far, also when
-  // Panel Assistant sends its backlog again: a replayed record stamped no later than the newest one
-  // seen at Clear stays hidden unless it arrived live after Clear (kept, bounded, in #afterClear).
-  // Both belong to this view only.
-  #frozen = null; #newestSeen = -Infinity; #clearedUpTo = null; #afterClear = new Set(); #optionsSignature = ''; #edits = 0;
+  // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
+  // covers even records outside the display cap, without comparing different panels' clocks.
+  #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass() and choose(tab), the sidebar's route change for a tab.
@@ -164,7 +160,6 @@ export class AllPanels {
     });
     this.#$('log-clear').addEventListener('click', () => {
       this.#clearedUpTo = this.#newestSeen;
-      this.#afterClear = new Set();
       this.#records = [];
       if (this.#frozen) this.#frozen = [];
       this.render();
@@ -236,15 +231,18 @@ export class AllPanels {
     subscription.unsubscribe = Promise.resolve().then(() => hass.connection.subscribeMessage(event => {
       if (this.#subscription !== subscription || !event) return;
       if (event.kind !== 'backlog' && event.kind !== 'records') return;
+      // A router reload starts a new receipt sequence; the old Clear boundary no longer applies.
+      const epoch = typeof event.epoch === 'string' ? event.epoch : null;
+      if (epoch !== this.#epoch) {
+        this.#epoch = epoch;
+        this.#newestSeen = 0;
+        this.#clearedUpTo = null;
+      }
       const fresh = (Array.isArray(event.records) ? event.records : []).filter(validRecord).filter(record => {
-        const time = Date.parse(record.timestamp) || 0;
-        this.#newestSeen = Math.max(this.#newestSeen, time);
-        if (this.#clearedUpTo === null || time > this.#clearedUpTo) return true;
-        const key = recordKey(record);
-        if (event.kind === 'backlog') return this.#afterClear.has(key);
-        this.#afterClear.add(key);
-        if (this.#afterClear.size > RECORD_CAP) this.#afterClear.delete(this.#afterClear.values().next().value);
-        return true;
+        // Older servers without receipt metadata remain readable; never hide their unseen lines.
+        if (!epoch || !Number.isSafeInteger(record.sequence) || record.sequence < 1) return true;
+        this.#newestSeen = Math.max(this.#newestSeen, record.sequence);
+        return this.#clearedUpTo === null || record.sequence > this.#clearedUpTo;
       });
       if (event.kind === 'backlog') this.#records = mergeRecords([], fresh, true);
       else if (event.kind === 'records') this.#records = mergeRecords(this.#records, fresh);
