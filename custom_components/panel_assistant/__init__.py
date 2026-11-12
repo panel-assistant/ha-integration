@@ -135,6 +135,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_setup_voice_commands(hass)
     async_setup_embed(hass)
     async_setup_ui_relay(hass)
+    from .device_profiles import async_setup_device_profiles
+
+    await async_setup_device_profiles(hass)
     async_register_browser_delivery(hass)
     async_get_blobs(hass)
     await async_register_browser_panel(hass)

@@ -302,6 +302,38 @@ def _connection_relay(connection: ActiveConnection) -> _ConnectionRelay:
     return relay
 
 
+async def async_browser_manage(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    entry_id: str,
+    op: str,
+    args: dict[str, Any],
+) -> tuple[CommandOutcome, bytes | None]:
+    """Carry a sidebar operation with its actual administrator and connection."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.domain != DOMAIN:
+        raise HomeAssistantError("No such panel.")
+    if entry.state is not ConfigEntryState.LOADED:
+        raise HomeAssistantError("The panel is not loaded.")
+    session = live_ui_session(hass, entry_id)
+    if session is None:
+        raise HomeAssistantError("The panel cannot be reached now.")
+    relay = _connection_relay(connection)
+    task = asyncio.current_task()
+    assert task is not None
+    relay.tasks.add(task)
+    try:
+        return await async_manage(
+            hass,
+            session,
+            op,
+            args,
+            {"user": connection.user.id, "connection": relay.id},
+        )
+    finally:
+        relay.tasks.discard(task)
+
+
 class _Subscription:
     """One browser subscription relayed to one panel subscription."""
 
