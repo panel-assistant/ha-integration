@@ -9,11 +9,14 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.panel_logs import async_get_log_router
 from custom_components.panel_assistant.shared_settings import (
     STORAGE_KEY,
+    SharedSettings,
     async_get_shared_settings,
 )
 from custom_components.panel_assistant.transport_sessions import (
@@ -336,7 +339,8 @@ async def test_migration_keeps_the_saved_log_policy(
     saved = hass_storage[STORAGE_KEY]["data"]
     assert saved["revision"] == 1
     assert saved["settings"] == {"logs": legacy_policy}
-    assert LEGACY not in hass_storage
+    # Kept until a later start reads the new Store back.
+    assert hass_storage[LEGACY]["data"] == legacy_policy
     admin = await hass_ws_client(hass)
     shown = await _send(admin, {"type": "panel_assistant/fleet_log_policy"})
     assert shown["result"]["policy"] == {
@@ -375,4 +379,39 @@ async def test_a_restart_mid_migration_keeps_the_new_store(
 ) -> None:
     shared = async_get_shared_settings(hass)
     assert (shared.revision, shared.logs) == (3, POLICY)
+    assert LEGACY not in hass_storage
+
+
+async def test_a_failed_migration_write_keeps_the_old_policy(
+    hass: HomeAssistant,
+    legacy_policy: dict[str, Any],
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Home Assistant logs a failed Store write and carries on; nothing is lost."""
+    write = Store._async_write_data
+
+    async def refuse_new_store(self: Store, data: dict[str, Any]) -> None:
+        if self.key == STORAGE_KEY:
+            raise WriteError("injected write failure")
+        await write(self, data)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", refuse_new_store)
+        first = SharedSettings(hass)
+        await first.async_load()
+        await hass.async_block_till_done()
+    assert first.logs == legacy_policy
+    assert STORAGE_KEY not in hass_storage
+    assert hass_storage[LEGACY]["data"] == legacy_policy
+
+    # The next start migrates again from the old Store, and the start after
+    # that, having read the new Store back, removes the old one.
+    second = SharedSettings(hass)
+    await second.async_load()
+    assert second.logs == legacy_policy
+    assert hass_storage[STORAGE_KEY]["data"]["settings"] == {"logs": legacy_policy}
+    third = SharedSettings(hass)
+    await third.async_load()
+    assert third.logs == legacy_policy
     assert LEGACY not in hass_storage

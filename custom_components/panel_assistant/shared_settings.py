@@ -101,7 +101,10 @@ class SharedSettings:
         """Load the Store, migrating the old log policy Store the first time."""
         raw = await self._store.async_load()
         if isinstance(raw, dict) and self._adopt(raw):
-            # A restart between the migration's save and its removal.
+            # The new Store was read back from disk, so the old one is no
+            # longer needed. Removed here, never in the run that migrated:
+            # Home Assistant logs a failed write and returns, so only a
+            # later read proves the new Store exists.
             await Store(self._hass, 1, LEGACY_LOGS_KEY).async_remove()
             return
         if raw is not None:
@@ -117,7 +120,6 @@ class SharedSettings:
         self._logs = logs
         self._revision = 1
         await self._async_save()
-        await legacy.async_remove()
 
     def _adopt(self, raw: dict[str, Any]) -> bool:
         installation, revision = raw.get("installation"), raw.get("revision")
