@@ -18,6 +18,9 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.entity_filter_analyzer import (
+    async_analyze_dashboard,
+)
 from tests.test_transport import _open, _send
 from tests.test_transport import entry as entry
 
@@ -517,7 +520,7 @@ async def test_rename_during_awaited_analysis_survives_next_pass(
     )
     await _save(hass, _config(entity.entity_id))
     await _settle(hass)
-    analyze = documents.async_analyze_dashboard
+    analyze = async_analyze_dashboard
     entered, release = asyncio.Event(), asyncio.Event()
     block = True
 
