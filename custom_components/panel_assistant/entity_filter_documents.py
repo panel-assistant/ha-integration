@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -236,6 +237,7 @@ class EntityFilterDocuments:
         self._resources: Any = None
         self._renames: list[tuple[str, str]] = []
         self._candidate_changes: set[str] = set()
+        self._revived_aliases: set[str] = set()
         self._audit_invalidated = False
         self._running_ticks: dict[str, tuple[str, float]] = {}
 
@@ -462,6 +464,8 @@ class EntityFilterDocuments:
             renames, self._renames = self._renames, []
             candidate_changes, self._candidate_changes = self._candidate_changes, set()
             audit_invalidated, self._audit_invalidated = self._audit_invalidated, False
+            revived_aliases, self._revived_aliases = self._revived_aliases, set()
+            registered_ids = er.async_get(self.hass).entities.keys()
             now = dt_util.utcnow()
             # Retire before creating a replacement, including identical config
             # with a new Core storage-dashboard id.
@@ -572,7 +576,23 @@ class EntityFilterDocuments:
                 doc = copy.deepcopy(self.documents.get(key) or _new(key, registry[key]))
                 before = _effective(doc)
                 aliases = dict(doc.get("renames", {}))
-                aliases.update(renames)
+                referenced = (
+                    set(doc["static"])
+                    | set(doc["candidates"])
+                    | set(doc["pins"])
+                    | set(doc["exclusions"])
+                    | set(doc["observed"])
+                )
+                aliases.update((old, new) for old, new in renames if old in referenced)
+                # The old spelling may later identify a different real entity.
+                # Registry reuse is authoritative; state-only reuse requires a
+                # new state after absence, not a lingering state from the rename.
+                released_aliases = set(aliases) & (registered_ids | revived_aliases)
+                aliases = {
+                    old: new
+                    for old, new in aliases.items()
+                    if old not in released_aliases
+                }
                 doc["renames"] = aliases
                 for old, new in renames:
                     for field in ("static", "candidates", "pins", "exclusions"):
@@ -585,6 +605,7 @@ class EntityFilterDocuments:
                     key not in self.documents
                     or not doc["analysis_available"]
                     or (key in details and details[key][0] != doc["source_hash"])
+                    or bool(released_aliases)
                     or bool(set(doc["candidates"]) & candidate_changes)
                     or (doc["structural"] and any("registry" in r for r in reasons))
                     or "resources" in reasons
@@ -680,7 +701,9 @@ class EntityFilterDocuments:
                 if isinstance(old, str) and isinstance(new, str) and is_entity_id(new):
                     self._renames.append((old, new))
                 elif not any(
-                    doc["structural"] or new in doc["candidates"]
+                    doc["structural"]
+                    or new in doc["candidates"]
+                    or new in doc.get("renames", {})
                     for doc in self.documents.values()
                 ):
                     return
@@ -691,10 +714,17 @@ class EntityFilterDocuments:
                 event.event_type == "state_changed"
                 and not any(
                     event.data.get("entity_id") in doc["candidates"]
+                    or event.data.get("entity_id") in doc.get("renames", {})
                     for doc in self.documents.values()
                 )
             ):
                 return
+            if (
+                event.event_type == "state_changed"
+                and event.data.get("old_state") is None
+                and event.data.get("new_state") is not None
+            ):
+                self._revived_aliases.add(event.data["entity_id"])
             if event.event_type in ("state_changed", "entity_registry_updated"):
                 entity_id = event.data.get("entity_id")
                 if isinstance(entity_id, str):
