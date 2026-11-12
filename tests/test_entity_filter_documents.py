@@ -58,6 +58,33 @@ async def _settle(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
 
+async def _wait_static(
+    hass: HomeAssistant, service: Any, dashboard: str, entities: list[str]
+) -> Any:
+    """Wait for the observable result of an asynchronous Core dashboard change."""
+    current = None
+    try:
+        async with asyncio.timeout(5):
+            while True:
+                current = await service.async_get_document(dashboard)
+                if current is not None and current["static"] == entities:
+                    return current
+                await asyncio.sleep(0.01)
+    except TimeoutError:
+        # Diagnose a durable Core cache/load failure only after the observable
+        # contract fails; the normal wait never invokes a refresh or loader.
+        loader = hass.data[LOVELACE_DATA].dashboards[dashboard]
+        cached = getattr(loader, "_data", None)
+        try:
+            loaded = await loader.async_load(False)
+        except Exception as exc:
+            loaded = repr(exc)
+        pytest.fail(
+            f"Expected {dashboard} static={entities}; last document={current}; "
+            f"diagnostics={service.diagnostics()}; Core cache={cached}; load={loaded}"
+        )
+
+
 @pytest.fixture
 async def service(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Any:
     assert await async_setup_component(hass, "lovelace", {})
@@ -234,8 +261,7 @@ async def test_deleted_dashboard_recreated_under_same_path_is_clean(
     await _settle(hass)
     second = await _create_dashboard(hass, client, "dashboard-test", "light.second")
     await _settle(hass)
-    current = await service.async_get_document("dashboard-test")
-    assert current["static"] == ["light.second"]
+    current = await _wait_static(hass, service, "dashboard-test", ["light.second"])
     assert (
         current["identity"] != original["identity"]
         or current["incarnation"] != original["incarnation"]
