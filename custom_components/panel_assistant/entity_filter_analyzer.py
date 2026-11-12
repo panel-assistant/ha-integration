@@ -30,7 +30,7 @@ from homeassistant.helpers.target import (
 )
 from homeassistant.helpers.template import Template
 
-from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
+from .lovelace_adapter import AnalysisUnavailable, LoadedDashboard, async_load_dashboard
 
 EXPANSION_ENTITY_LIMIT = 250
 MAX_ENTITY_IDS = 50_000
@@ -634,11 +634,11 @@ def _expand_template(
 
 
 async def async_analyze_dashboard(
-    hass: HomeAssistant, dashboard: str | None
+    hass: HomeAssistant, dashboard: str | None, *, loaded: LoadedDashboard | None = None
 ) -> AnalysisResult:
     """Analyze one named dashboard without changing config, documents or panels."""
     try:
-        loaded = await async_load_dashboard(hass, dashboard)
+        loaded = loaded or await async_load_dashboard(hass, dashboard)
     except AnalysisUnavailable as err:
         return AnalysisResult(
             dashboard,

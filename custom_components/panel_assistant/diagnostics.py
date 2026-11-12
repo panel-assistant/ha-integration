@@ -13,6 +13,7 @@ from . import HaPaneldConfigEntry
 from .build import INTEGRATION_BUILD
 from .const import CONF_CUTOVER, CONF_TRANSPORT_USER_ID, DOMAIN
 from .coordinator import PanelSnapshot
+from .entity_filter_documents import DATA_DOCUMENTS
 from .repairs_restart import restart_pending
 from .transport_sessions import session_diagnostics
 
@@ -41,8 +42,10 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return redacted diagnostics for a config entry."""
     transport = session_diagnostics(hass, entry.entry_id)
+    documents = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
     return {
         **_diagnostics(entry),
+        "entity_filter": documents.diagnostics() if documents is not None else None,
         "device": _device(hass, entry),
         "restart_pending": restart_pending(hass),
         "transport": transport,

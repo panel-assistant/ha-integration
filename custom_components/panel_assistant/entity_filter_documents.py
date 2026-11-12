@@ -1,0 +1,779 @@
+"""Dashboard filter documents and coalesced change detection.
+
+This foundation records proposed sets only; no panel consumes these documents.
+The review editor retains its independent Store and revision semantics.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import hashlib
+import json
+import math
+import re
+import uuid
+from dataclasses import asdict
+from datetime import timedelta
+from typing import Any, cast
+from urllib.parse import urlsplit
+
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN
+from .entity_filter_analyzer import (
+    MAX_ENTITY_IDS,
+    async_analyze_dashboard,
+    is_entity_id,
+)
+from .lovelace_adapter import (
+    AnalysisUnavailable,
+    LoadedDashboard,
+    async_load_dashboard,
+    dashboard_registry,
+)
+
+DATA_DOCUMENTS = "entity_filter_documents"
+INDEX_KEY = f"{DOMAIN}.entity_filter_index"
+DEBOUNCE_SECONDS = 1.0
+SCOPE_LIMIT = 16
+
+
+def _dashboard_key(value: Any) -> bool:
+    return (
+        isinstance(value, str) and re.fullmatch(r"[a-z0-9_-]{1,256}", value) is not None
+    )
+
+
+def _seconds(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+
+def storage_key(dashboard: str) -> str:
+    """Return the Store key for one registered dashboard."""
+    return f"{DOMAIN}.entity_filter.{dashboard}"
+
+
+def _effective(doc: dict[str, Any]) -> list[str]:
+    return sorted(
+        (set(doc["static"]) | set(doc["observed"]) | set(doc["pins"]))
+        - set(doc["exclusions"])
+    )
+
+
+def _valid(doc: Any, key: str) -> bool:
+    if (
+        not _dashboard_key(key)
+        or not isinstance(doc, dict)
+        or doc.get("dashboard") != key
+    ):
+        return False
+    for name in ("identity", "incarnation"):
+        if not isinstance(doc.get(name), str) or not doc[name]:
+            return False
+    for name in ("revision", "source_revision", "audit_generation", "report_day"):
+        if type(doc.get(name)) is not int or doc[name] < 0:
+            return False
+    for name in ("static", "candidates", "pins", "exclusions"):
+        ids = doc.get(name)
+        if (
+            not isinstance(ids, list)
+            or len(ids) > MAX_ENTITY_IDS
+            or any(not isinstance(i, str) or not is_entity_id(i) for i in ids)
+        ):
+            return False
+    if not isinstance(doc.get("observed"), dict) or any(
+        not isinstance(i, str) or not is_entity_id(i) for i in doc["observed"]
+    ):
+        return False
+    if any(
+        not isinstance(row, dict)
+        or type(row.get("last_day")) is not int
+        or row["last_day"] < 0
+        or ("unfiltered" in row and type(row["unfiltered"]) is not bool)
+        for row in doc["observed"].values()
+    ):
+        return False
+    if any(
+        type(doc.get(name)) is not bool for name in ("structural", "analysis_available")
+    ):
+        return False
+    if doc.get("source_hash") is not None and (
+        not isinstance(doc["source_hash"], str)
+        or re.fullmatch(r"[a-f0-9]{64}", doc["source_hash"]) is None
+    ):
+        return False
+    renames = doc.get("renames", {})
+    if not isinstance(renames, dict) or any(
+        not isinstance(old, str)
+        or not isinstance(new, str)
+        or not is_entity_id(old)
+        or not is_entity_id(new)
+        for old, new in renames.items()
+    ):
+        return False
+    return (
+        all(
+            isinstance(doc.get(name), kind)
+            for name, kind in (("findings", list), ("audits", dict), ("seeded", list))
+        )
+        and len(_effective(doc)) <= MAX_ENTITY_IDS
+    )
+
+
+def _valid_date(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        date = dt_util.parse_datetime(value)
+        return date is not None and date.tzinfo is not None
+    except ValueError, TypeError:
+        return False
+
+
+def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "dashboard": key,
+        **metadata,
+        "incarnation": uuid.uuid4().hex,
+        "revision": 0,
+        "source_revision": 0,
+        "source_hash": None,
+        "source_hash_version": "pa-internal-json-v1",
+        "analyzer_version": 1,
+        "audit_generation": 0,
+        "report_day": 0,
+        "static": [],
+        "candidates": [],
+        "findings": [],
+        "observed": {},
+        "pins": [],
+        "exclusions": [],
+        "audits": {},
+        "seeded": [],
+        "analysis_available": False,
+        "analyzed_at": None,
+        "last_change": None,
+        "structural": False,
+    }
+
+
+def _source(config: dict[str, Any] | None) -> tuple[str, bool, set[str]]:
+    # Internal persisted source identity. C7's interoperable codec is adopted
+    # separately before any render context is offered over the wire.
+    raw = json.dumps(
+        config,
+        sort_keys=True,
+        ensure_ascii=True,
+        allow_nan=False,
+        separators=(",", ":"),
+    )
+    paths: set[str] = set()
+    structural = False
+
+    def walk(value: Any) -> None:
+        nonlocal structural
+        if isinstance(value, dict):
+            structural |= bool(
+                set(value)
+                & {
+                    "area",
+                    "area_id",
+                    "device_id",
+                    "label",
+                    "label_id",
+                    "floor",
+                    "floor_id",
+                    "filter",
+                    "strategy",
+                    "target",
+                }
+            )
+            path = value.get("navigation_path")
+            if (
+                isinstance(path, str)
+                and path.startswith("/")
+                and not path.startswith("//")
+            ):
+                parts = urlsplit(path)
+                if not parts.netloc and not parts.scheme:
+                    key = parts.path.strip("/").split("/")[0]
+                    if key:
+                        paths.add(key)
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(config)
+    return hashlib.sha256(raw.encode()).hexdigest(), structural, paths
+
+
+class EntityFilterDocuments:
+    """Own persistent documents; event callbacks only queue bounded background work."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.documents: dict[str, dict[str, Any]] = {}
+        self.scopes: dict[str, list[str]] = {}
+        self.panels: dict[str, dict[str, Any]] = {}
+        self.browsers: dict[str, str] = {}
+        self.retired: list[dict[str, Any]] = []
+        self.unavailable: dict[str, str] = {}
+        self.invalid: set[str] = set()
+        self.index: Store[dict[str, Any]] = Store(hass, 1, INDEX_KEY)
+        self.lock = asyncio.Lock()
+        self._timer: asyncio.TimerHandle | None = None
+        self._reasons: set[str] = set()
+        self._unsub: list[Any] = []
+        self._users: dict[str, Any] = {}
+        self._resources: Any = None
+        self._renames: list[tuple[str, str]] = []
+        self._candidate_changes: set[str] = set()
+        self._audit_invalidated = False
+        self._running_ticks: dict[str, tuple[str, float]] = {}
+
+    async def async_load(self) -> None:
+        data = await self.index.async_load()
+        if data is None:
+            return
+        if (
+            not isinstance(data, dict)
+            or not isinstance(data.get("dashboards"), list)
+            or any(not _dashboard_key(key) for key in data["dashboards"])
+        ):
+            self.unavailable["index"] = "invalid_document"
+            return
+        panels, browsers, retired = (
+            data.get("panels", {}),
+            data.get("browsers", {}),
+            data.get("retired", []),
+        )
+        if (
+            not isinstance(panels, dict)
+            or not isinstance(browsers, dict)
+            or not isinstance(retired, list)
+        ):
+            self.unavailable["index"] = "invalid_document"
+            return
+        if any(
+            not isinstance(k, str)
+            or not isinstance(v, dict)
+            or not isinstance(v.get("home"), str)
+            or not isinstance(v.get("reported"), dict)
+            or not _seconds(v.get("running_seconds", 0.0))
+            or (v.get("user_id") is not None and not isinstance(v["user_id"], str))
+            or any(
+                not _dashboard_key(path) or not _seconds(date)
+                for path, date in v["reported"].items()
+            )
+            for k, v in panels.items()
+        ):
+            self.unavailable["index"] = "invalid_document"
+            return
+        if any(
+            not isinstance(k, str) or not _valid_date(v) for k, v in browsers.items()
+        ):
+            self.unavailable["index"] = "invalid_document"
+            return
+        self.panels, self.browsers, self.retired = panels, browsers, retired
+        for key in data["dashboards"]:
+            if not isinstance(key, str):
+                continue
+            value = await Store[dict[str, Any]](
+                self.hass, 1, storage_key(key)
+            ).async_load()
+            if not _valid(value, key):
+                self.invalid.add(key)
+                self.unavailable[key] = "invalid_document"
+            else:
+                self.documents[key] = cast(dict[str, Any], value)
+
+    async def _save_index(self) -> None:
+        if "index" in self.unavailable:
+            return
+        await self.index.async_save(
+            {
+                "dashboards": sorted(self.documents.keys() | self.invalid),
+                "panels": self.panels,
+                "browsers": self.browsers,
+                "retired": self.retired,
+            }
+        )
+
+    async def async_get_document(self, dashboard: str) -> dict[str, Any] | None:
+        """Read an independent diagnostic snapshot, never a mutable live document."""
+        doc = self.documents.get(dashboard)
+        return copy.deepcopy(doc) if doc is not None else None
+
+    def diagnostics(self) -> dict[str, Any]:
+        """Expose scope, unavailable documents and retained retired incarnations."""
+        return copy.deepcopy(
+            {
+                "scopes": self.scopes,
+                "retired": self.retired,
+                "unavailable": self.unavailable,
+                "documents": {
+                    key: {
+                        field: copy.deepcopy(doc.get(field))
+                        for field in (
+                            "revision",
+                            "source_revision",
+                            "audit_generation",
+                            "analysis_available",
+                            "last_change",
+                        )
+                    }
+                    for key, doc in self.documents.items()
+                },
+                "serving": False,
+            }
+        )
+
+    @callback
+    def schedule(self, reason: str = "change") -> None:
+        """Coalesce a burst without analyzing in a dispatcher callback."""
+        self._reasons.add(reason)
+        if self._timer is not None:
+            self._timer.cancel()
+        self._timer = self.hass.loop.call_later(DEBOUNCE_SECONDS, self._start)
+
+    @callback
+    def _start(self) -> None:
+        self._timer = None
+        self.hass.async_create_task(self.async_refresh())
+
+    async def async_set_panel_scope(
+        self, panel_id: str, home_dashboard: str, user_id: str | None = None
+    ) -> None:
+        self.panels[panel_id] = {
+            "home": home_dashboard,
+            "user_id": user_id,
+            "reported": self.panels.get(panel_id, {}).get("reported", {}),
+            "running_seconds": self.panels.get(panel_id, {}).get(
+                "running_seconds", 0.0
+            ),
+        }
+        await self._subscribe_user(user_id)
+        self.schedule("scope")
+
+    async def async_remove_panel(self, panel_id: str) -> None:
+        """Release scope only on entry deletion, never on a transient disconnect."""
+        self.panels.pop(panel_id, None)
+        self.scopes.pop(panel_id, None)
+        self._running_ticks.pop(panel_id, None)
+        self.schedule("panel_removed")
+
+    def _update_running(self) -> None:
+        # Age navigated scope only while an authenticated panel session is
+        # connected. Offline gaps and integration restarts never age it.
+        from .transport_sessions import async_get_sessions
+
+        sessions = async_get_sessions(self.hass)
+        now = self.hass.loop.time()
+        for panel_id, panel in self.panels.items():
+            session = sessions.get(panel_id)
+            previous = self._running_ticks.pop(panel_id, None)
+            if session is None:
+                continue
+            if previous is not None and previous[0] == session.token:
+                panel["running_seconds"] = panel.get("running_seconds", 0.0) + max(
+                    0.0, now - previous[1]
+                )
+            self._running_ticks[panel_id] = (session.token, now)
+
+    async def async_report_dashboard(self, panel_id: str, dashboard: str) -> None:
+        if (
+            dashboard not in dashboard_registry(self.hass)
+            or panel_id not in self.panels
+        ):
+            return
+        self._update_running()
+        self.panels[panel_id]["reported"][dashboard] = self.panels[panel_id][
+            "running_seconds"
+        ]
+        self.schedule("reported_dashboard")
+
+    async def async_report_browser(self, dashboard: str) -> None:
+        """Reserve a browser-only document without static analysis."""
+        if dashboard not in dashboard_registry(self.hass):
+            return
+        self.browsers[dashboard] = dt_util.utcnow().isoformat()
+        self.schedule("browser")
+
+    async def _subscribe_user(self, user_id: str | None) -> None:
+        if not user_id or user_id in self._users:
+            return
+        from homeassistant.components.frontend import storage
+
+        user = await storage.async_user_store(self.hass, user_id)
+        self._users[user_id] = user
+        self._unsub.append(
+            user.async_subscribe("core", lambda: self.schedule("default_dashboard"))
+        )
+
+    async def _home(self, panel: dict[str, Any]) -> str:
+        from homeassistant.components.frontend import storage
+
+        home = panel["home"].strip("/")
+        if not home:
+            await self._subscribe_user(panel.get("user_id"))
+            user = self._users.get(panel.get("user_id") or "")
+            home = (
+                (user.data.get("core") or {}).get("default_panel") if user else None
+            ) or ""
+            if not home:
+                system = await storage.async_system_store(self.hass)
+                home = (system.data.get("core") or {}).get(
+                    "default_panel"
+                ) or "lovelace"
+        return str(home).strip("/").split("/")[0]
+
+    async def async_reread_yaml(self, _now: Any = None) -> None:
+        """Re-read YAML on the same seam used by the hourly timer and reports."""
+        await self.async_refresh(reason="yaml_reread")
+
+    async def async_refresh(self, *, reason: str | None = None) -> None:
+        """Refresh scopes and documents from immutable Core source snapshots."""
+        async with self.lock:
+            if self._timer is not None:
+                self._timer.cancel()
+                self._timer = None
+            reasons = sorted(self._reasons | ({reason} if reason else set())) or [
+                "refresh"
+            ]
+            self._reasons.clear()
+            try:
+                registry = dashboard_registry(self.hass)
+            except AnalysisUnavailable:
+                self.unavailable["adapter"] = "analysis_unavailable"
+                return
+            self.unavailable.pop("adapter", None)
+            if "index" in self.unavailable:
+                return
+            renames, self._renames = self._renames, []
+            candidate_changes, self._candidate_changes = self._candidate_changes, set()
+            audit_invalidated, self._audit_invalidated = self._audit_invalidated, False
+            now = dt_util.utcnow()
+            # Retire before creating a replacement, including identical config
+            # with a new Core storage-dashboard id.
+            for key, doc in list(self.documents.items()):
+                metadata = registry.get(key)
+                if metadata is None or metadata["identity"] != doc["identity"]:
+                    if (
+                        key not in self.browsers
+                        or any(key in scope for scope in self.scopes.values())
+                        or doc["pins"]
+                        or doc["exclusions"]
+                    ):
+                        retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
+                        await Store[dict[str, Any]](
+                            self.hass, 1, retired_key
+                        ).async_save(
+                            copy.deepcopy(doc) | {"retired_at": now.isoformat()}
+                        )
+                        self.retired.append(
+                            {
+                                "dashboard": key,
+                                "identity": doc["identity"],
+                                "incarnation": doc["incarnation"],
+                                "storage_key": retired_key,
+                                "retired_at": now.isoformat(),
+                            }
+                        )
+                    del self.documents[key]
+                    await Store[dict[str, Any]](
+                        self.hass, 1, storage_key(key)
+                    ).async_remove()
+            loaded: dict[str, LoadedDashboard] = {}
+            details: dict[str, tuple[str, bool, set[str]]] = {}
+
+            async def load(key: str) -> bool:
+                if key in loaded:
+                    return True
+                try:
+                    source = (
+                        LoadedDashboard(key, None)
+                        if registry[key]["mode"] == "builtin"
+                        else await async_load_dashboard(
+                            self.hass,
+                            key,
+                            force=registry[key]["mode"] == "yaml"
+                            and any(
+                                r in reasons
+                                for r in ("yaml_reread", "reported_dashboard")
+                            ),
+                        )
+                    )
+                    detail = await self.hass.async_add_executor_job(
+                        _source, source.config
+                    )
+                except Exception:
+                    self.unavailable[key] = "analysis_unavailable"
+                    return False
+                loaded[key], details[key] = source, detail
+                return True
+
+            self._update_running()
+            scopes = {}
+            for panel_id, panel in self.panels.items():
+                queue = [await self._home(panel)] + [
+                    key
+                    for key, date in panel.get("reported", {}).items()
+                    if panel.get("running_seconds", 0.0) - date < 30 * 86400
+                ]
+                found: list[str] = []
+                while queue and len(found) < SCOPE_LIMIT:
+                    key = queue.pop(0)
+                    if key in found or key not in registry:
+                        continue
+                    found.append(key)
+                    if await load(key):
+                        queue.extend(sorted(details[key][2] - set(found)))
+                scopes[panel_id] = found
+            self.scopes = scopes
+            wanted = (
+                set().union(*(set(scope) for scope in scopes.values()))
+                if scopes
+                else set()
+            )
+            for key, date in list(self.browsers.items()):
+                if (
+                    key not in registry
+                    or (now - cast(Any, dt_util.parse_datetime(date))).days >= 30
+                ):
+                    del self.browsers[key]
+                    if (
+                        key not in wanted
+                        and key in self.documents
+                        and not self.documents[key]["pins"]
+                        and not self.documents[key]["exclusions"]
+                    ):
+                        del self.documents[key]
+                        await Store[dict[str, Any]](
+                            self.hass, 1, storage_key(key)
+                        ).async_remove()
+            for key in sorted(
+                wanted
+                | self.browsers.keys()
+                | (self.documents.keys() if renames else set())
+            ):
+                if key in self.invalid:
+                    continue
+                doc = copy.deepcopy(self.documents.get(key) or _new(key, registry[key]))
+                before = _effective(doc)
+                aliases = dict(doc.get("renames", {}))
+                aliases.update(renames)
+                doc["renames"] = aliases
+                for old, new in renames:
+                    for field in ("static", "candidates", "pins", "exclusions"):
+                        doc[field] = sorted(
+                            {new if item == old else item for item in doc[field]}
+                        )
+                    if old in doc["observed"]:
+                        doc["observed"][new] = doc["observed"].pop(old)
+                should_analyze = (
+                    key not in self.documents
+                    or not doc["analysis_available"]
+                    or (key in details and details[key][0] != doc["source_hash"])
+                    or bool(set(doc["candidates"]) & candidate_changes)
+                    or (doc["structural"] and any("registry" in r for r in reasons))
+                    or "resources" in reasons
+                    or (
+                        registry[key]["mode"] == "yaml"
+                        and any(
+                            r in reasons for r in ("yaml_reread", "reported_dashboard")
+                        )
+                    )
+                    or "refresh" in reasons
+                )
+                if key in wanted and should_analyze and await load(key):
+                    try:
+                        result = await async_analyze_dashboard(
+                            self.hass, key, loaded=loaded[key]
+                        )
+                    except Exception:
+                        result = None
+                    if result is not None and result.available:
+                        source_hash, structural, _paths = details[key]
+                        source_changed = source_hash != doc["source_hash"]
+                        static, candidates = set(result.static), set(result.candidates)
+                        for old, new in aliases.items():
+                            if old in static or old in candidates:
+                                static.discard(old)
+                                candidates.discard(old)
+                                static.add(new)
+                        doc["renames"] = aliases
+                        doc["source_revision"] += int(source_changed)
+                        doc["audit_generation"] += int(
+                            source_changed
+                            or audit_invalidated
+                            or "resources" in reasons
+                        )
+                        doc.update(
+                            static=sorted(static),
+                            candidates=sorted(candidates),
+                            findings=[asdict(f) for f in result.findings],
+                            source_hash=source_hash,
+                            structural=structural,
+                            analysis_available=True,
+                            analyzed_at=now.isoformat(),
+                        )
+                        self.unavailable.pop(key, None)
+                    else:
+                        doc["analysis_available"] = False
+                        self.unavailable[key] = "analysis_unavailable"
+                elif key in wanted and key not in loaded:
+                    doc["analysis_available"] = False
+                after = _effective(doc)
+                if after != before:
+                    doc["revision"] += 1
+                    doc["last_change"] = {
+                        "reasons": reasons,
+                        "added": sorted(set(after) - set(before)),
+                        "removed": sorted(set(before) - set(after)),
+                        "at": now.isoformat(),
+                    }
+                doc["effective"] = after
+                if not _valid(doc, key):
+                    self.unavailable[key] = "invalid_document"
+                    continue
+                await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_save(
+                    doc
+                )
+                self.documents[key] = doc
+            await self._save_index()
+
+    async def async_start(self) -> None:
+        from homeassistant.components.frontend import storage
+        from homeassistant.components.lovelace.const import LOVELACE_DATA
+
+        system = await storage.async_system_store(self.hass)
+        self._unsub.append(
+            system.async_subscribe("core", lambda: self.schedule("default_dashboard"))
+        )
+        for panel in self.panels.values():
+            await self._subscribe_user(panel.get("user_id"))
+
+        @callback
+        def changed(event: Any) -> None:
+            if event.event_type == "call_service":
+                if (
+                    event.data.get("domain") != "lovelace"
+                    or event.data.get("service") != "reload_resources"
+                ):
+                    return
+                self.schedule("resources")
+                return
+            if event.event_type == "entity_registry_updated":
+                old = event.data.get("old_entity_id")
+                new = event.data.get("entity_id")
+                if isinstance(old, str) and isinstance(new, str) and is_entity_id(new):
+                    self._renames.append((old, new))
+                elif not any(
+                    doc["structural"] or new in doc["candidates"]
+                    for doc in self.documents.values()
+                ):
+                    return
+            elif (
+                event.event_type.endswith("registry_updated")
+                and not any(doc["structural"] for doc in self.documents.values())
+            ) or (
+                event.event_type == "state_changed"
+                and not any(
+                    event.data.get("entity_id") in doc["candidates"]
+                    for doc in self.documents.values()
+                )
+            ):
+                return
+            if event.event_type in ("state_changed", "entity_registry_updated"):
+                entity_id = event.data.get("entity_id")
+                if isinstance(entity_id, str):
+                    self._candidate_changes.add(entity_id)
+            if event.event_type.endswith("registry_updated") and not event.data.get(
+                "old_entity_id"
+            ):
+                changes = event.data.get("changes", {})
+                relevant = {
+                    "area_id",
+                    "hidden_by",
+                    "disabled_by",
+                    "entity_category",
+                    "labels",
+                }
+                self._audit_invalidated |= (
+                    bool(relevant & changes.keys())
+                    or event.event_type != "entity_registry_updated"
+                )
+            self.schedule(event.event_type)
+
+        for event in (
+            "lovelace_updated",
+            "call_service",
+            EVENT_PANELS_UPDATED,
+            "entity_registry_updated",
+            "device_registry_updated",
+            "area_registry_updated",
+            "floor_registry_updated",
+            "label_registry_updated",
+            "state_changed",
+        ):
+            self._unsub.append(self.hass.bus.async_listen(event, changed))
+        resources: Any = getattr(self.hass.data.get(LOVELACE_DATA), "resources", None)
+        if hasattr(resources, "async_add_listener"):
+            self._resources = resources
+            self._unsub.append(
+                resources.async_add_listener(lambda *_: self.schedule("resources"))
+            )
+        self._unsub.append(
+            async_track_time_interval(
+                self.hass, self.async_reread_yaml, timedelta(hours=1)
+            )
+        )
+        self._unsub.append(
+            self.hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, self.async_stop)
+        )
+        self.schedule("startup")
+
+    @callback
+    def async_stop(self, _event: Any = None) -> None:
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+        for unsubscribe in self._unsub:
+            unsubscribe()
+        self._unsub.clear()
+
+
+async def async_setup_filter_documents(hass: HomeAssistant) -> EntityFilterDocuments:
+    """Set up once independently from the prototype's proposal Store."""
+    data = hass.data.setdefault(DOMAIN, {})
+    if DATA_DOCUMENTS in data:
+        return cast(EntityFilterDocuments, data[DATA_DOCUMENTS])
+    service = EntityFilterDocuments(hass)
+    await service.async_load()
+    data[DATA_DOCUMENTS] = service
+    await service.async_start()
+    return service
+
+
+@callback
+def async_panel_scope_changed(hass: HomeAssistant, session: Any) -> None:
+    """Queue scope reconciliation after an authenticated native observation."""
+    service = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+    if service is None:
+        return
+    observation = session.observations.get("home_dashboard")
+    if observation is None or observation.state != "known":
+        return
+    home = observation.value
+    if not isinstance(home, str):
+        return
+    hass.async_create_task(
+        service.async_set_panel_scope(session.entry_id, home, session.user_id)
+    )

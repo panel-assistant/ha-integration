@@ -405,6 +405,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
     The panel is remembered so its next hello learns of the removal.
     """
+    from .entity_filter_documents import DATA_DOCUMENTS
+
+    if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
+        await documents.async_remove_panel(entry.entry_id)
     await async_delete_entry_issues(hass, entry.entry_id)
     async_remove_notify_target(hass, entry.entry_id)
     async_clear_foreign_ha_issue(hass, entry.entry_id)

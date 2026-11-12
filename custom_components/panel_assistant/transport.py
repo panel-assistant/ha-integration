@@ -714,6 +714,10 @@ def ws_report_state(
             received_at=now,
             reason=observation.get("reason"),
         )
+    if "home_dashboard" in accepted:
+        from .entity_filter_documents import async_panel_scope_changed
+
+        async_panel_scope_changed(hass, session)
     session.rejected_observations += len(rejected)
     if accepted:
         async_dispatcher_send(
