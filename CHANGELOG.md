@@ -6,6 +6,8 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 
 ## 1.1.0-rc1
 
+## 1.0.3
+
 ## 1.0.2 - 2026-11-11
 
 Panel Assistant 1.0.2 makes sure an install that never finished can no longer stop you adding your panel, and includes the 1.0.2 Android app, with fixes for proximity learning, screen wake and WebView updates.
