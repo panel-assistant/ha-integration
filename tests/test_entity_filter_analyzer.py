@@ -82,6 +82,125 @@ async def test_only_whole_valid_bounded_ids_escape(hass: HomeAssistant) -> None:
     assert result.candidates == {longest}
 
 
+@pytest.mark.parametrize("value", ["sensor.future", ["sensor.future", "sensor.later"]])
+async def test_exact_auto_entities_includes_retain_unknown_candidates(
+    hass: HomeAssistant, value: Any
+) -> None:
+    """Exact include references remain reviewable before those entities exist."""
+    result = await _analyze(hass, [_auto([{"entity_id": value}])])
+    expected = {value} if isinstance(value, str) else set(value)
+    assert result.available
+    assert result.static == set()
+    assert result.candidates == expected
+
+
+@pytest.mark.parametrize("value", ["sensor.offline", ["sensor.offline", "sensor.*"]])
+async def test_exact_auto_entities_includes_cover_registered_stateless_ids(
+    hass: HomeAssistant, value: Any
+) -> None:
+    """Exact registry references survive; patterns do not invent offline members."""
+    for name in ("offline", "other"):
+        er.async_get(hass).async_get_or_create(
+            "sensor", "test", name, suggested_object_id=name
+        )
+    hass.states.async_set("sensor.online", "0")
+    result = await _analyze(hass, [_auto([{"entity_id": value, "state": "on"}])])
+    expected = {"sensor.offline"}
+    if isinstance(value, list):
+        expected.add("sensor.online")
+    assert result.static == expected
+    assert not result.candidates
+    assert set().union(*result.expansions.values()) == expected
+
+
+async def test_auto_entities_patterns_do_not_invent_literal_candidates(
+    hass: HomeAssistant,
+) -> None:
+    """Wildcard and regex selectors remain patterns even with literal-looking text."""
+    result = await _analyze(
+        hass,
+        [_auto([{"entity_id": "sensor.future*"}, {"entity_id": "/sensor.later/"}])],
+    )
+    assert not result.static
+    assert not result.candidates
+
+
+async def test_exact_auto_entities_excludes_registered_stateless_ids(
+    hass: HomeAssistant,
+) -> None:
+    """Known exact include IDs still pass through selector exclusions."""
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "test", "offline", suggested_object_id="offline"
+    )
+    result = await _analyze(
+        hass,
+        [_auto([{"entity_id": entity.entity_id}], [{"entity_id": entity.entity_id}])],
+    )
+    assert not result.static
+    assert not result.candidates
+
+
+@pytest.mark.parametrize("length", [160, 161, 255, 256])
+@pytest.mark.parametrize("source", ["state", "registry"])
+@pytest.mark.parametrize("as_list", [False, True])
+async def test_exact_auto_entities_known_id_length_boundaries(
+    hass: HomeAssistant, length: int, source: str, as_list: bool
+) -> None:
+    """Exact known IDs use the panel ID bound rather than the pattern budget."""
+    entity_id = "sensor." + "x" * (length - len("sensor."))
+    if source == "state":
+        hass.states.async_set(entity_id, "0")
+        assert hass.states.get(entity_id) is not None
+    else:
+        entry = er.async_get(hass).async_get_or_create(
+            "sensor", "test", entity_id, suggested_object_id=entity_id.split(".", 1)[1]
+        )
+        # Core truncates registry suggestions to255; the overlong reference
+        # must not accidentally select that registered prefix.
+        assert entry.entity_id == entity_id[:255]
+    value = [entity_id] if as_list else entity_id
+    result = await _analyze(hass, [_auto([{"entity_id": value}])])
+    expected = {entity_id} if length <= 255 else set()
+    assert result.available
+    assert result.static == expected
+    assert not result.candidates
+    assert set().union(*result.expansions.values()) == expected
+    if expected:
+        assert not result.findings
+
+
+@pytest.mark.parametrize("length", [160, 161, 255, 256])
+@pytest.mark.parametrize("as_list", [False, True])
+async def test_exact_auto_entities_candidate_length_boundaries(
+    hass: HomeAssistant, length: int, as_list: bool
+) -> None:
+    """Unknown exact IDs remain candidates only through the panel ID limit."""
+    entity_id = "sensor." + "x" * (length - len("sensor."))
+    value = [entity_id] if as_list else entity_id
+    result = await _analyze(hass, [_auto([{"entity_id": value}])])
+    assert not result.static
+    assert result.candidates == ({entity_id} if length <= 255 else set())
+    if length <= 255:
+        assert not result.findings
+
+
+@pytest.mark.parametrize("length", [160, 161])
+@pytest.mark.parametrize("kind", ["wildcard", "regex"])
+async def test_auto_entities_pattern_length_boundaries(
+    hass: HomeAssistant, length: int, kind: str
+) -> None:
+    """Regex and wildcard inputs keep their separate160-character budget."""
+    overhead = 2 if kind == "regex" else 1
+    entity_id = "sensor." + "x" * (length - len("sensor.") - overhead)
+    hass.states.async_set(entity_id, "0")
+    pattern = f"/{entity_id}/" if kind == "regex" else entity_id + "*"
+    result = await _analyze(hass, [_auto([{"entity_id": pattern}])])
+    assert len(pattern) == length
+    assert result.static == ({entity_id} if length == 160 else set())
+    assert not result.candidates
+    assert bool(result.findings) == (length == 161)
+
+
 @pytest.mark.parametrize(
     "target_kind", ["device_id", "area_id", "floor_id", "label_id"]
 )
@@ -174,12 +293,16 @@ async def test_exact_exclude_does_not_remove_other_literal_references(
 
 
 @pytest.mark.parametrize("count", [250, 251])
-async def test_selector_expansion_boundary(hass: HomeAssistant, count: int) -> None:
+@pytest.mark.parametrize("selector", ["domain", "entity_id"])
+async def test_selector_expansion_boundary(
+    hass: HomeAssistant, count: int, selector: str
+) -> None:
     """Each selector expands at 250 and becomes a finding at 251."""
     ids = {f"sensor.value_{i}" for i in range(count)}
     for entity_id in ids:
         hass.states.async_set(entity_id, "0")
-    result = await _analyze(hass, [_auto([{"domain": "sensor"}])])
+    rule = {selector: "sensor" if selector == "domain" else sorted(ids)}
+    result = await _analyze(hass, [_auto([rule])])
     assert result.available
     if count == 250:
         assert result.static == ids

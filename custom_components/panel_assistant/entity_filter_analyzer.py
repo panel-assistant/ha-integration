@@ -199,6 +199,8 @@ def _safe_regex(source: str) -> bool:
 
 @lru_cache(maxsize=512)
 def _pattern(value: str, *, name: bool = False) -> re.Pattern[str] | None:
+    if not name and is_entity_id(value):
+        return re.compile("^" + re.escape(value) + "$")
     if len(value) > _MAX_PATTERN_LENGTH or _dynamic(value):
         return None
     if name and any(ord(c) < 32 or 127 <= ord(c) < 160 for c in value):
@@ -217,7 +219,7 @@ def _pattern(value: str, *, name: bool = False) -> re.Pattern[str] | None:
             # fnmatch collapses stars and uses atomic groups to avoid exponential
             # backtracking on adversarial multi-star selectors.
             return re.compile(r"\A" + translate(value.replace(".", "?")))
-        if name or is_entity_id(value):
+        if name:
             return re.compile("^" + re.escape(value) + "$")
     except re.error:
         return None
@@ -265,7 +267,12 @@ def _match(rule: dict[str, Any], plan: _Plan) -> tuple[set[str], bool, bool]:
     registry = bool(
         rule.keys() & {"area", "area_id", "floor", "floor_id", "label", "label_id"}
     )
-    universe = plan.known.keys() if registry else plan.states
+    exact_ids = {
+        value for value in constraints.get("entity_id", []) if is_entity_id(value)
+    }
+    universe = (
+        plan.known.keys() if registry else plan.states | (exact_ids & plan.known.keys())
+    )
     out = set()
     for entity_id in universe:
         meta = plan.known[entity_id]
@@ -444,6 +451,9 @@ def _walk(
                 _walk(rule, plan, view, source)
                 generated.update(_explicit(rule))
             else:
+                plan.literals.update(
+                    _explicit(rule.get("entity_id")) - plan.known.keys()
+                )
                 ids, usable, _ = _match(rule, plan)
                 if usable:
                     generated.update(

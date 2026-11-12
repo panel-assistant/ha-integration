@@ -44,7 +44,8 @@ async def _analyze(
 @pytest.mark.parametrize(
     ("key", "value"),
     [
-        ("entity_id", "sensor." + "x" * 154),
+        ("entity_id", "sensor." + "x" * 249),
+        ("entity_id", "sensor." + "x" * 153 + "*"),
         ("name", "x" * 161),
         ("name", ["Kitchen"]),
         ("area", "x" * 161),
