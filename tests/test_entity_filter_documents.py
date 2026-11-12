@@ -209,6 +209,94 @@ async def test_registry_burst_expands_selector_once(
     assert current["revision"] == original["revision"] + 1
 
 
+def _selector(rule: dict[str, str]) -> dict[str, Any]:
+    return {
+        "views": [
+            {"cards": [{"type": "custom:auto-entities", "filter": {"include": [rule]}}]}
+        ]
+    }
+
+
+@pytest.mark.parametrize("change", ["create", "remove"])
+async def test_registryless_state_lifecycle_refreshes_structural_membership(
+    hass: HomeAssistant, service: Any, change: str
+) -> None:
+    """Domain selectors follow state creation and removal without registry events."""
+    entity_id = "sensor.runtime_member"
+    assert er.async_get(hass).async_get(entity_id) is None
+    if change == "remove":
+        hass.states.async_set(entity_id, "1")
+    await _save(hass, _selector({"domain": "sensor"}))
+    original = await _wait_static(
+        hass, service, "lovelace", [entity_id] if change == "remove" else []
+    )
+    assert original["structural"] is True
+    if change == "create":
+        hass.states.async_set(entity_id, "1")
+    else:
+        assert hass.states.async_remove(entity_id)
+    expected = [entity_id] if change == "create" else []
+    analyzed = await async_analyze_dashboard(hass, "lovelace")
+    assert sorted(analyzed.static) == expected
+    current = await _wait_static(hass, service, "lovelace", expected)
+    assert current["revision"] == original["revision"] + 1
+    assert current["source_revision"] == original["source_revision"]
+    stored = await Store[dict[str, Any]](
+        hass, 1, "panel_assistant.entity_filter.lovelace"
+    ).async_load()
+    assert stored is not None and stored["static"] == expected
+
+
+async def test_name_selector_follows_friendly_name_but_ignores_other_state_churn(
+    hass: HomeAssistant, service: Any
+) -> None:
+    """Only state metadata used by structural matching invalidates its document."""
+    entity_id = "sensor.runtime_member"
+    hass.states.async_set(entity_id, "1", {"friendly_name": "Room sensor"})
+    await _save(hass, _selector({"domain": "sensor", "name": "Room *"}))
+    original = await _wait_static(hass, service, "lovelace", [entity_id])
+    for value in ("2", "3", "4"):
+        hass.states.async_set(entity_id, value, {"friendly_name": "Room sensor"})
+    await _settle(hass)
+    assert await service.async_get_document("lovelace") == original
+    for attribute in ("one", "two", "three"):
+        hass.states.async_set(
+            entity_id,
+            "4",
+            {"friendly_name": "Room sensor", "unrelated_attribute": attribute},
+        )
+    await _settle(hass)
+    assert await service.async_get_document("lovelace") == original
+    hass.states.async_set(entity_id, "4", {"friendly_name": "Other sensor"})
+    removed = await _wait_static(hass, service, "lovelace", [])
+    assert removed["revision"] == original["revision"] + 1
+    assert removed["source_revision"] == original["source_revision"]
+    hass.states.async_set(entity_id, "4", {"friendly_name": "Room sensor"})
+    restored = await _wait_static(hass, service, "lovelace", [entity_id])
+    assert restored["revision"] == removed["revision"] + 1
+
+
+async def test_structural_state_change_does_not_rewrite_literal_document(
+    hass: HomeAssistant, service: Any, hass_ws_client: WsFactory
+) -> None:
+    """A sibling's membership update leaves a literal dashboard document alone."""
+    client = await hass_ws_client(hass)
+    await _create_dashboard(hass, client, "dashboard-runtime", "light.first")
+    await _save(hass, _selector({"domain": "sensor"}), "dashboard-runtime")
+    await service.async_set_panel_scope("runtime-panel", "dashboard-runtime", None)
+    await _settle(hass)
+    original = await service.async_get_document("lovelace")
+    path = Path(hass.config.path(".storage/panel_assistant.entity_filter.lovelace"))
+    before = await hass.async_add_executor_job(path.read_bytes)
+    before_mtime = (await hass.async_add_executor_job(path.stat)).st_mtime_ns
+    hass.states.async_set("sensor.runtime_member", "1")
+    await _wait_static(hass, service, "dashboard-runtime", ["sensor.runtime_member"])
+    await _settle(hass)
+    assert await service.async_get_document("lovelace") == original
+    assert await hass.async_add_executor_job(path.read_bytes) == before
+    assert (await hass.async_add_executor_job(path.stat)).st_mtime_ns == before_mtime
+
+
 async def _dashboard(client: Any, command: str, **payload: Any) -> Any:
     await client.send_json_auto_id(
         {"type": f"lovelace/dashboards/{command}", **payload}
