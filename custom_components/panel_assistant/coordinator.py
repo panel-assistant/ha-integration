@@ -53,6 +53,8 @@ from .repairs_permission import async_reconcile_permission_issue
 from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
 from .repairs_webview import async_reconcile_webview_issue
+from .saved_account import SavedAccount
+from .session_loss import SessionLossLog
 from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
@@ -74,6 +76,9 @@ _ADMIN_APPROVAL_BACKOFF_MAX = 86400.0
 _MAX_REFUSED_HELLOS = 16
 # How long a panel may answer polls without a session before it is reported as
 # not signed in: a fresh install signs in within this, and a restart reconnects.
+# It also applies again from the moment a once-connected panel's session ends:
+# twice the app's reconnect backoff ceiling, so a panel whose path to Home
+# Assistant works has always reconnected before it.
 NOT_SIGNED_IN_GRACE = timedelta(minutes=2)
 # A reported port the stored endpoint does not use is tried once per session,
 # then this often: a forwarded port keeps answering while those never do.
@@ -198,8 +203,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
 
         self._vendor_recovery = VendorRecovery(self)
         self._port_probe: tuple[PanelSession, float] | None = None
-        # Since setup while the panel has never connected; None once it has.
+        # Since setup, or since the panel's last session ended; None while
+        # it is connected.
         self._no_session_since: datetime | None = dt_util.utcnow()
+        self._saved_account = SavedAccount(hass, lambda: self._no_session_since is None)
 
     @property
     def connected(self) -> bool:
@@ -213,6 +220,15 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
 
     @property
     def not_signed_in(self) -> bool:
+        """Return whether a panel that has not connected holds no account here."""
+        return self.unreached_ha_url is None and self._awaiting_session(True)
+
+    @property
+    def unreached_ha_url(self) -> str | None:
+        """Return the address a signed-in panel that never connected is trying."""
+        return self._saved_account.trying if self._awaiting_session(True) else None
+
+    def _awaiting_session(self, asked: bool = False) -> bool:
         """Return whether the panel answers polls but has not connected for a while.
 
         Every entity beyond the static ones, and the sidebar page, need the
@@ -232,6 +248,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             or self.connected
             or not self.reachable
             or self.data is None
+            or (asked and not self._saved_account.read)
             or dt_util.utcnow() - since < NOT_SIGNED_IN_GRACE
         ):
             return False
@@ -264,6 +281,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             return None
         return async_get_sessions(self.hass).get(self._entry_id)
 
+    def _panel_name(self) -> str:
+        from .device import panel_display_name
+
+        entry = self._entry()
+        return panel_display_name(self.hass, entry) if entry else str(self._entry_id)
+
     def _entry(self) -> ConfigEntry | None:
         if self._entry_id is None:
             return None
@@ -279,13 +302,18 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         """
         assert self._entry_id is not None
         entry_id = self._entry_id
+        loss = SessionLossLog(
+            self.hass, entry_id, self._panel_name, lambda: self.expected_restart
+        )
 
         @callback
         def _remember() -> None:
             if (session := self._session()) is None:
-                # Only a panel that has never connected since setup is reported:
-                # a session that drops and returns is a recovered fault, logged
-                # elsewhere, never a Repair.
+                # A session that drops and returns is a recovered fault, logged
+                # and never a Repair; one that stays away for the whole grace
+                # is reported as a panel that has not connected.
+                if self._no_session_since is None:
+                    self._no_session_since = dt_util.utcnow()
                 return
             self._no_session_since = None
             self._last_hello = (
@@ -298,6 +326,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         @callback
         def _changed() -> None:
             _remember()
+            loss.changed()
             self.async_update_listeners()
             self._vendor_recovery.changed()
             session = self._session()
@@ -325,6 +354,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._vendor_recovery.observe(self.data)
 
         def stop_following() -> None:
+            loss.close()
             self._vendor_recovery.close()
             unsubscribe()
 
@@ -416,18 +446,31 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     snapshot = PanelSnapshot(
                         health=health, status=None, status_error="unavailable"
                     )
-            for outcome in (health, snapshot):
-                if isinstance(outcome, BaseException):
-                    raise outcome
-            assert isinstance(snapshot, PanelSnapshot)
-            if withheld and entry is not None and probe_current():
-                self._report(entry, *withheld[-1])
-            self._vendor_recovery.observe(snapshot)
-            await self._async_activate_completed_admin(snapshot.health)
-            return snapshot
+            if not (
+                isinstance(snapshot, UpdateFailed)
+                and isinstance(snapshot.__cause__, HomeAssistantError)
+                and snapshot.__cause__.translation_key == ERR_PANEL_UNAVAILABLE
+                and not session_manages(self._session())
+            ):
+                for outcome in (health, snapshot):
+                    if isinstance(outcome, BaseException):
+                        raise outcome
+                assert isinstance(snapshot, PanelSnapshot)
+                if withheld and entry is not None and probe_current():
+                    self._report(entry, *withheld[-1])
+                self._vendor_recovery.observe(snapshot)
+                await self._async_activate_completed_admin(snapshot.health)
+                return snapshot
+            # The session ended before its reads returned: its failure says
+            # nothing about the panel. Finish over HTTP, as for a panel
+            # without a session.
         self.reachable = False
         snapshot = await self._async_poll_address()
         self.reachable = True
+        if self._awaiting_session() and (entry := self._entry()) is not None:
+            await self._saved_account.async_read(
+                self.client, entry.title, snapshot.status
+            )
         self._vendor_recovery.observe(snapshot)
         await self._async_activate_completed_admin(snapshot.health)
         return snapshot

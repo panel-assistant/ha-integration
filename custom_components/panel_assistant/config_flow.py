@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import errno
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import Any, Self
 
 import voluptuous as vol
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+from aiohttp import ClientPayloadError, ClientResponseError, ServerDisconnectedError
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
     SOURCE_USER,
@@ -43,6 +45,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
+from . import local_adb
 from .adb_credentials import (
     AdbCredentialError,
     async_get_adb_credential,
@@ -50,6 +53,7 @@ from .adb_credentials import (
     async_get_durable_adb_credential,
 )
 from .adb_protocol import InstallAdbError, same_physical_target
+from .announced_addresses import hand_over_addresses
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import PANEL_PATH, async_register_browser_panel
 from .client import (
@@ -58,8 +62,10 @@ from .client import (
     HaPaneldError,
     InvalidAddressError,
     InvalidResponseError,
+    NoAnswerError,
     PanelAddress,
     PanelHealth,
+    RequestRefusedError,
     is_valid_discovery_id,
     normalize_address,
 )
@@ -110,6 +116,7 @@ from .install_network import (
 )
 from .install_plan import InstallPlanError, build_install_plan
 from .install_receipt import (
+    HEALTH_UNREACHABLE_SUBCODE,
     InstallJobConflictError,
     InstallJobError,
     InstallJobReceipt,
@@ -122,6 +129,7 @@ from .provisioning import (
     InstallTargetState,
     async_probe_install_target,
 )
+from .refused_hellos import async_refused_hello_at
 from .release import (
     ReleaseArtifact,
     ReleaseResolutionError,
@@ -219,6 +227,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _pending_health: PanelHealth | None = None
     _pending_discovery_id: str | None = None
     _pending_friendly_name: str | None = None
+    # An announced panel's addresses, best first, each with the addresses its
+    # announcement carried, and whether its health is still being read at
+    # them (a later announcement of the same panel then adds to them).
+    _discovery_addresses: dict[PanelAddress, frozenset[str]] | None = None
+    _discovery_probing: bool = False
     _pending_probe: InstallTargetProbe | None = None
     _pending_probe_state: str | None = None
     _pending_release: ReleaseArtifact | None = None
@@ -231,6 +244,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     _unfinished_input: dict[str, Any] | None = None
     # What the next refusal shown should give as its cause in the log.
     _refusal_cause: object = None
+    # The panel's refusal of the last setup read, shown on the setup form.
+    _setup_refusal: RequestRefusedError | None = None
+    # The address as typed, for the log when nothing was pinned from it.
+    _typed_address: str | None = None
     _progress_waiter: asyncio.Task[InstallJobReceipt] | None = None
     _progress_action = "installing"
     _authorization_task: asyncio.Task[InstallTargetProbe] | None = None
@@ -251,8 +268,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if (
             self._pending_discovery_id is None
             or self._pending_discovery_id != other_flow.unique_id
-            or other_flow._pending_health is None
         ):
+            return False
+        if other_flow._discovery_probing:
+            # The same panel, still being reached: this announcement's
+            # addresses, perhaps its other family, are tried there too.
+            hand_over_addresses(other_flow, self)
+            return True
+        if other_flow._pending_health is None:
             return False
         if (
             self._pending_friendly_name is not None
@@ -272,10 +295,18 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         address = (
             self._pending_address.stored_value
             if self._pending_address is not None
-            else self.context.get("title_placeholders", {}).get("address", "unknown")
+            else self._typed_address
+            or self.context.get("title_placeholders", {}).get(
+                "address",
+                next(iter(self._discovery_addresses)).stored_value
+                if self._discovery_addresses
+                else "unknown",
+            )
         )
         if isinstance(cause, InstallNetworkError):
             detail = cause.code.value
+        elif isinstance(cause, RequestRefusedError):
+            detail = f"{type(cause).__name__}: {cause}"
         elif isinstance(cause, BaseException):
             detail = type(cause).__name__
             if cause.__cause__ is not None:
@@ -791,11 +822,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         client = self._found_client()
         errors: dict[str, str] = {}
+        placeholders = {"setup_url": client.setup_url}
+        refusal, self._setup_refusal = self._setup_refusal, None
         if user_input is None:
             await async_offer_ha_url(self.hass, client)
         else:
             try:
                 complete = await client.async_get_setup_complete()
+            except RequestRefusedError as err:
+                refusal, complete = err, False
             except HaPaneldError:
                 complete = False
             if complete:
@@ -806,10 +841,16 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     return await self.async_step_install_result()
                 return await self.async_step_connect_found()
             errors["base"] = "panel_setup_not_finished"
+        if refusal is not None:
+            # A refusal is not "not finished yet": Submit can never get past it
+            # unless the person and the log are told what the panel answered.
+            self._refusal_cause = refusal
+            errors["base"] = "panel_setup_refused"
+            placeholders["refusal"] = str(refusal)
         return self.async_show_form(
             step_id="panel_setup",
             data_schema=vol.Schema({}),
-            description_placeholders={"setup_url": client.setup_url},
+            description_placeholders=placeholders,
             errors=errors,
         )
 
@@ -872,6 +913,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_install_target = None
         self._pending_job_id = None
         self._authorization_errors = None
+        self._typed_address = None
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
@@ -888,6 +930,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
 
         self._reset_pending_panel()
+        self._typed_address = "".join(
+            char if char.isprintable() else "?"
+            for char in str(user_input[CONF_ADDRESS]).strip()[:200]
+        )
         try:
             address = normalize_address(user_input[CONF_ADDRESS])
             self._pending_reinstall_entry = next(
@@ -912,15 +958,22 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         host = f"[{address.host}]" if ":" in address.host else address.host
         custom_port = address.port != normalize_address(host).port
         target: PinnedPanelTarget | None = None
+        # Set when the address is one the installer refuses: a running panel
+        # there is still added, but nothing is ever installed over ADB to it.
+        install_refusal: InstallNetworkError | None = None
         try:
             target = await async_pin_install_target(self.hass, address)
         except InstallNetworkError as err:
-            if not custom_port:
+            if (
+                not custom_port
+                and err.code is not InstallNetworkErrorCode.UNSAFE_TARGET
+            ):
                 return self._show_add_panel_form(
                     user_input, {"base": _install_network_error(err)}, cause=err
                 )
             # Existing panels can be reached beyond the installer's LAN ranges.
             # A read-only health check grants no installation authority.
+            install_refusal = err
         except Exception:
             _LOGGER.exception("Unexpected exception while pinning install target")
             return self._show_add_panel_form(user_input, {"base": "unknown"})
@@ -963,10 +1016,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             async_get_clientsession(self.hass),
             target.pinned if target is not None else address,
         )
+        # What the app's port did, kept for the text and the log: the ADB probe
+        # below says nothing about it.
+        app_port = "answered"
         try:
             health = await client.async_get_health()
-        except CannotConnectError, InvalidResponseError:
-            pass
+        except (CannotConnectError, InvalidResponseError) as err:
+            app_port = _app_port_outcome(err)
+            # Only when nothing answered may the way back be blocked.
+            unreached = err if isinstance(err, NoAnswerError) else None
         except Exception:
             _LOGGER.exception(
                 "Unexpected exception while checking for an existing ha-paneld"
@@ -978,12 +1036,52 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._pending_health = health
             return await self._async_show_found_panel()
 
+        # A panel at this address has just opened a session, so it runs the app
+        # and reaches Home Assistant; only the way back to it is blocked.
+        if (
+            unreached is not None
+            and not custom_port
+            and (
+                sighting := async_refused_hello_at(
+                    self.hass,
+                    address.host,
+                    *((target.pinned.host,) if target is not None else ()),
+                )
+            )
+        ):
+            return self._show_add_panel_form(
+                user_input,
+                {"base": "panel_connected_unreachable"},
+                cause=(
+                    f"panel {sighting.did} opened a session from "
+                    f"{sighting.peer or 'unknown'} reporting "
+                    f"{','.join(sighting.addresses) or 'no addresses'}; "
+                    f"port {address.port}: {type(unreached).__name__}"
+                    + (
+                        f" from {unreached.__cause__!r}"
+                        if unreached.__cause__ is not None
+                        else ""
+                    )
+                ),
+            )
+
         # A fresh install chooses its listener; typing a custom port does not
         # configure it. Require health proof before using that endpoint, or a
         # host-only first contact before offering installation.
+        if install_refusal is not None and not custom_port:
+            return self._show_add_panel_form(
+                user_input,
+                {"base": "not_answering_outside_install_range"},
+                cause=(
+                    f"{install_refusal.code.value}; "
+                    f"no panel answered on port {address.port} ({app_port})"
+                ),
+            )
         if custom_port or target is None:
             return self._show_add_panel_form(
-                user_input, {"base": "invalid_install_address"}
+                user_input,
+                {"base": "invalid_install_address"},
+                cause=f"port_{address.port}={app_port}",
             )
 
         try:
@@ -1005,7 +1103,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # The old app is installed but not answering. This release cannot
             # move it, and the new app is never installed beside it.
             errors["base"] = "old_app_installed"
-            return self._show_add_panel_form(user_input, errors)
+            return self._show_add_panel_form(
+                user_input,
+                errors,
+                cause=f"port_{address.port}={app_port} adb_state={state}",
+            )
         if state in ("install_candidate", "installed") and (
             _install_candidate_placeholders(probe) is None
         ):
@@ -1015,11 +1117,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._pending_probe_state = state
             return await self.async_step_choose_version()
         if state == "adb_unreachable":
-            errors["base"] = (
-                "adb_unreachable"
-                if await _async_host_answers(target.pinned)
-                else "panel_unreachable"
-            )
+            # Neither port gave an answer; say which failed and how.
+            errors["base"] = await _no_port_answered(app_port, target.pinned)
         else:
             errors["base"] = {
                 "retained_or_ambiguous": "retained_or_ambiguous",
@@ -1028,7 +1127,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         return self._show_add_panel_form(
             user_input,
             errors,
-            cause=f"adb_state={probe.state.value} pinned={target.pinned.stored_value}",
+            cause=(
+                f"port_{address.port}={app_port} adb_state={probe.state.value} "
+                f"pinned={target.pinned.stored_value}"
+            ),
         )
 
     async def async_step_add_known_panel(
@@ -1683,8 +1785,17 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         # this flow or restarting HA must leave the same install retryable.
         self._pending_address = normalize_address(receipt.target.address)
         self._pending_health = result.health
+        # Read setup where the install reached the panel. A typed name the
+        # panel does not answer to (not its own host name, nor an allowed
+        # host) is refused there, though setup is done.
+        self._pending_install_target = PinnedPanelTarget(
+            original=self._pending_address,
+            pinned=normalize_address(receipt.target.pinned_address),
+        )
         try:
-            complete = await self._async_new_panel_setup_complete(self._pending_address)
+            complete = await self._async_new_panel_setup_complete(
+                self._pending_install_target.pinned
+            )
         except asyncio.CancelledError:
             executor.release_finalizer(receipt.job_id, self.flow_id)
             self._finalizer_job_id = None
@@ -1893,6 +2004,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             state = await HaPaneldClient(
                 async_get_clientsession(self.hass), address
             ).async_get_setup_state()
+        except RequestRefusedError as err:
+            # The setup form that follows shows it and logs it.
+            self._setup_refusal = err
+            return False
         except HaPaneldError:
             return False
         return state.complete
@@ -1998,12 +2113,49 @@ def _same_install_target(
     )
 
 
+def _app_port_outcome(error: HaPaneldError) -> str:
+    """Name what the panel app's port did when its health was read."""
+    if isinstance(error, InvalidResponseError):
+        return "invalid_response"
+    cause = error.__cause__
+    if cause is None:
+        # It answered over HTTP, with a status other than the app's.
+        return "not_panel_app"
+    if isinstance(cause, TimeoutError):
+        return "timed_out"
+    if isinstance(cause, ClientResponseError | ClientPayloadError):
+        # Bytes came back, but not as HTTP the app would send.
+        return "malformed_response"
+    if isinstance(cause, ServerDisconnectedError | ConnectionResetError):
+        return "closed"
+    os_error = getattr(cause, "os_error", cause)
+    if isinstance(os_error, ConnectionRefusedError) or (
+        getattr(os_error, "errno", None) == errno.ECONNREFUSED
+    ):
+        return "refused"
+    return "connection_failed"
+
+
+async def _no_port_answered(app_port: str, pinned: PanelAddress) -> str:
+    """The add-panel error when neither the app's port nor ADB answered."""
+    if app_port == "refused":
+        return "app_port_refused"
+    if app_port in ("invalid_response", "not_panel_app", "malformed_response"):
+        return "app_port_not_panel"
+    if await _async_host_answers(pinned):
+        # Something is there, but the health read got no usable answer: it
+        # ran out of time, was closed or broke off. Which one is in the log.
+        return "app_port_no_answer"
+    return "panel_unreachable"
+
+
 async def _async_host_answers(address: PanelAddress) -> bool:
     """Whether anything at all answers at that address.
 
-    It tells apart "the panel is there but its Android Debug Bridge is not" from
-    "nothing is at that address", so each gets the advice that fits. A refused
-    connection is an answer: something is listening on the host.
+    After the app's health read timed out, it tells apart "the port took the
+    connection and gave no answer" from "nothing is at that address", so each
+    gets the advice that fits. A refused connection is an answer: something is
+    listening on the host.
     """
     try:
         async with asyncio.timeout(_HOST_PROBE_SECONDS):
@@ -2044,6 +2196,8 @@ def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
     if receipt.phase is InstallPhase.RECOVERY_REQUIRED:
         if result_code is None:
             return "install_recovery_required"
+        if receipt.result_subcode == HEALTH_UNREACHABLE_SUBCODE:
+            return "install_health_unreachable"
         return _RECOVERY_ABORT_REASONS.get(result_code, "install_recovery_required")
     return "install_failed"
 
@@ -2116,6 +2270,8 @@ class AdbAuthorization:
     """One existing-panel wait, retained until its completion screen is shown."""
 
     task: asyncio.Task[str | None] | None = None
+    #: Values the finished wait's error text names.
+    placeholders: dict[str, str] = field(default_factory=dict)
 
 
 async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
@@ -2146,7 +2302,9 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
             return flow.async_show_progress_done(next_step_id="authorize_adb_done")
         if task is None and user_input is not None:
             task = authorization.task = flow.hass.async_create_task(
-                async_authorize_existing_panel_adb(flow.hass, entry),
+                async_authorize_existing_panel_adb(
+                    flow.hass, entry, authorization.placeholders
+                ),
                 "wait for the configured panel to allow Home Assistant",
             )
         if task is not None:
@@ -2159,13 +2317,19 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
     return flow.async_show_form(
         step_id="authorize_adb",
         data_schema=vol.Schema({}),
-        description_placeholders={"panel": panel, **INSTALL_RECOVERY_PLACEHOLDERS},
+        description_placeholders={
+            "panel": panel,
+            **INSTALL_RECOVERY_PLACEHOLDERS,
+            **authorization.placeholders,
+        },
         errors={"base": error} if error else None,
     )
 
 
 async def async_authorize_existing_panel_adb(
-    hass: HomeAssistant, entry: ConfigEntry
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    placeholders: dict[str, str] | None = None,
 ) -> str | None:
     """Authorize the loaded entry's pinned panel through the existing ADB seam."""
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
@@ -2208,6 +2372,15 @@ async def async_authorize_existing_panel_adb(
         if await hass.config_entries.async_reload(entry.entry_id):
             return None
         return "unknown"
+    if probe.state is InstallTargetState.ADB_UNREACHABLE and (
+        lease := await local_adb.async_held_lease(
+            hass, entry, target.pinned, "Allowing updates"
+        )
+    ):
+        error, found = lease.reason()
+        if placeholders is not None:
+            placeholders.update(found)
+        return error
     return {
         InstallTargetState.ADB_UNREACHABLE: "adb_unreachable",
         InstallTargetState.RETAINED_OR_AMBIGUOUS: "retained_or_ambiguous",

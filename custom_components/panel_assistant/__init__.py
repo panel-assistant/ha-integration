@@ -56,6 +56,7 @@ from .install_executor import (
 )
 from .lifecycle import async_setup_lifecycle
 from .native import CONF_NATIVE_ENTITIES, NATIVE_ONLY_PLATFORMS
+from .notifications import async_add_notify_target, async_remove_notify_target
 from .panel_backup import delete_panel_backups
 from .removed_panels import (
     async_forget_removed_panel,
@@ -334,6 +335,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
     entry.async_on_unload(
         update_coordinator.async_add_listener(reconcile_restore_issue)
     )
+    await async_add_notify_target(hass, entry)
+    entry.async_on_unload(lambda: async_remove_notify_target(hass, entry.entry_id))
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
     if satellite_known(hass, entry):
         await async_load_voice(hass, entry, platforms)
@@ -383,9 +386,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         await entry.runtime_data.voice_setup()
     async_delete_microphone_issue(hass, entry.entry_id)
     async_delete_wake_word_issues(hass, entry)
-    return await hass.config_entries.async_unload_platforms(
+    unloaded = await hass.config_entries.async_unload_platforms(
         entry, entry.runtime_data.platforms
     )
+    if unloaded:
+        async_remove_notify_target(hass, entry.entry_id)
+    return unloaded
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:
@@ -394,6 +400,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     The panel is remembered so its next hello learns of the removal.
     """
     await async_delete_entry_issues(hass, entry.entry_id)
+    async_remove_notify_target(hass, entry.entry_id)
     async_clear_foreign_ha_issue(hass, entry.entry_id)
     async_dismiss_removal_notification(hass, entry.entry_id)
     async_delete_merged_identity_issue(hass, entry)

@@ -4,12 +4,29 @@ All notable changes to this project will be documented in this file.
 
 Each section is what Home Assistant shows in its update dialog: a short, friendly summary, a few highlights and a link to the full notes on [panel-assistant.io](https://panel-assistant.io/go/release-notes). The full notes, including every pre-release, are kept on the website. From 1.0.0 onward; earlier sections are the full notes as they were released.
 
-## 1.0.2
+## 1.1.0-rc1
+
+## 1.0.2 - 2026-11-11
+
+Panel Assistant 1.0.2 makes sure an install that never finished can no longer stop you adding your panel, and includes the 1.0.2 Android app, with fixes for proximity learning, screen wake and WebView updates.
+
+- **Unfinished installs never block a panel.** Adding a panel that has an install still open now lets you carry on with it or cancel it and start again, and an install nobody is working on ends by itself.
+- **One card per panel.** A panel heard at both an IPv4 and an IPv6 address now shows as one discovered card in most cases.
+- **Network ADB survives a restart.** On a panel whose ADB runs as root, a network install that stopped early no longer leaves the panel out of reach after its next restart.
+- **The WebView is offered again after a rollback.** A panel whose WebView went back to an older version is offered the WebView update again, and the 1.0.2 Android app stops restarting itself in that state.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.2)
 
 ## 1.0.1 - 2026-11-10
 
-- A panel's update in Home Assistant shows a short summary of what changed in the panel app, with a link to the full release notes. A panel that skipped releases sees each one, and the summary still shows when the website cannot be reached. A test build that arrives before its version is released says so, instead of linking notes that do not exist yet.
-- Update route checks close their TCP connections even when ADB close fails, run without delaying Home Assistant startup, and recheck every ten minutes or on reconnect instead of on every health update.
+Panel Assistant 1.0.1 makes updates more dependable and includes the 1.0.1 Android app, which learns its proximity sensor from your touches, so setting up proximity is now optional.
+
+- **WebView updates finish.** Updates started in Home Assistant now install the panel's WebView, where 1.0.0 left an unfinished Repair.
+- **Presence learns from touches.** The 1.0.1 Android app learns its proximity sensor as you use it, so proximity setup is optional, and each panel's Presence select is in Home Assistant.
+- **Steadier updates.** Slow copies get time to finish, a stalled one says why, and a panel's update shows what changed in the Android app.
+- **Clearer status.** A panel that never finished signing in says so, and short-lived Repairs no longer pop up and vanish.
+
+[Full release notes](https://panel-assistant.io/go/release-notes?v=1.0.1)
 
 ## 1.0.0 - 2026-11-06
 
