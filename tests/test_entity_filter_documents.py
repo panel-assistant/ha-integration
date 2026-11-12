@@ -98,6 +98,21 @@ async def service(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> Any:
     return result
 
 
+async def test_storage_save_refreshes_within_seconds_at_production_cadence(
+    hass: HomeAssistant,
+) -> None:
+    """An actual UI save reaches the filter using the normal background schedule."""
+    assert await async_setup_component(hass, "lovelace", {})
+    hass.states.async_set("light.first", "off")
+    hass.states.async_set("light.second", "off")
+    await _save(hass, _config("light.first"))
+    service = await documents.async_setup_filter_documents(hass)
+    await service.async_set_panel_scope("test-panel", "lovelace", None)
+    await _wait_static(hass, service, "lovelace", ["light.first"])
+    await _save(hass, _config("light.second"))
+    await _wait_static(hass, service, "lovelace", ["light.second"])
+
+
 async def test_storage_save_refreshes_last_good_and_coalesces_burst(
     hass: HomeAssistant, service: Any
 ) -> None:
