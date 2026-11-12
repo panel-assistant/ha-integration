@@ -554,31 +554,39 @@ def _build_plan(
 
 
 def _snapshot(hass: HomeAssistant) -> tuple[dict[str, _Entity], frozenset[str]]:
-    entities = er.async_get(hass).entities
-    devices = dr.async_get(hass).devices
-    areas = ar.async_get(hass).areas
-    floors = fr.async_get(hass).floors
-    labels = lr.async_get(hass).labels
+    entities = er.async_get(hass)
+    devices = dr.async_get(hass)
+    areas = ar.async_get(hass)
+    floors = fr.async_get(hass)
+    labels = lr.async_get(hass)
     states = {
         s.entity_id: s for s in hass.states.async_all() if is_entity_id(s.entity_id)
     }
     known = {}
-    for entity_id in entities.keys() | states.keys():
+    for entity_id in entities.entities.keys() | states.keys():
         if not is_entity_id(entity_id):
             continue
-        entry = entities.get(entity_id)
-        device = devices.get(entry.device_id) if entry and entry.device_id else None
+        entry = entities.async_get(entity_id)
+        device = (
+            devices.async_get(entry.device_id) if entry and entry.device_id else None
+        )
         area_id = (entry.area_id if entry else None) or (
             device.area_id if device else None
         )
-        area = areas.get(area_id) if area_id else None
-        floor = floors.get(area.floor_id) if area and area.floor_id else None
+        area = areas.async_get_area(area_id) if area_id else None
+        floor = (
+            floors.async_get_floor(area.floor_id) if area and area.floor_id else None
+        )
         label_ids = (
             (set(entry.labels) if entry else set())
             | (set(device.labels) if device else set())
             | (set(area.labels) if area else set())
         )
-        label_names = {labels[i].name.lower() for i in label_ids if i in labels}
+        label_names = {
+            label.name.lower()
+            for label_id in label_ids
+            if (label := labels.async_get_label(label_id)) is not None
+        }
         state = states.get(entity_id)
         name = str(state.attributes.get("friendly_name", "")) if state else ""
         if not name and entry:

@@ -116,6 +116,41 @@ async def test_real_core_targets_include_stateless_registry_entities(
     assert any(entity.entity_id in ids for ids in result.expansions.values())
 
 
+async def test_registry_snapshot_avoids_deprecated_mapping_lookups(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Metadata selectors do not trigger Core's costly deprecated lookup reporter."""
+    config_entry = MockConfigEntry(domain="test")
+    config_entry.add_to_hass(hass)
+    label = lr.async_get(hass).async_create("Evening")
+    floor = fr.async_get(hass).async_create("Downstairs")
+    area = ar.async_get(hass).async_create("Kitchen", floor_id=floor.floor_id)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=config_entry.entry_id, identifiers={("test", "kitchen")}
+    )
+    dr.async_get(hass).async_update_device(
+        device.id, area_id=area.id, labels={label.label_id}
+    )
+    entity = er.async_get(hass).async_get_or_create(
+        "light", "test", "offline", suggested_object_id="offline", device_id=device.id
+    )
+
+    def reject_deprecated_lookup(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("analyzer invoked deprecated device registry lookup")
+
+    monkeypatch.setattr(dr, "report_usage", reject_deprecated_lookup)
+    result = await _analyze(
+        hass,
+        [_auto([{"area": "Kitchen"}, {"floor": "Downstairs"}, {"label": "Evening"}])],
+    )
+    assert result.available
+    assert result.static == {entity.entity_id}
+    assert len(result.expansions) == 3
+    assert all(ids == {entity.entity_id} for ids in result.expansions.values())
+    assert not result.candidates
+    assert not result.findings
+
+
 @pytest.mark.parametrize("selector", ["area", "floor", "label"])
 async def test_registry_selectors_use_real_names_and_stateless_entries(
     hass: HomeAssistant, selector: str
