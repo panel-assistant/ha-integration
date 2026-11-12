@@ -583,7 +583,24 @@ class EntityFilterDocuments:
                     | set(doc["exclusions"])
                     | set(doc["observed"])
                 )
-                aliases.update((old, new) for old, new in renames if old in referenced)
+                for old, new in renames:
+                    if old in referenced or old in aliases.values():
+                        aliases[old] = new
+                        referenced.discard(old)
+                        referenced.add(new)
+                # Collapse a burst A -> B -> C to A -> C before considering
+                # reuse of intermediate spellings. Bound traversal and drop
+                # self/cyclic aliases rather than manufacture another id.
+                for old in list(aliases):
+                    target = aliases[old]
+                    visited = {old}
+                    while target in aliases and target not in visited:
+                        visited.add(target)
+                        target = aliases[target]
+                    if target in visited:
+                        aliases.pop(old, None)
+                    else:
+                        aliases[old] = target
                 # The old spelling may later identify a different real entity.
                 # Registry reuse is authoritative; state-only reuse requires a
                 # new state after absence, not a lingering state from the rename.
