@@ -1,4 +1,4 @@
-"""Unregistered native adapters for diagnostic dashboard observations.
+"""Unregistered adapters for diagnostic dashboard observations.
 
 Command registration and the entity_filter capability grant remain deferred.
 These handlers delegate status and evidence admission to the common service.
@@ -109,7 +109,7 @@ CONTEXT_SCHEMA = vol.All(
     vol.Schema(
         {
             vol.Required("type"): f"{DOMAIN}/filter_context",
-            vol.Required("session"): _session_token,
+            vol.Optional("session"): _session_token,
             vol.Required("dashboard"): _DASHBOARD,
             vol.Required("view"): _view,
             vol.Required("render_nonce"): _NONCE,
@@ -167,10 +167,10 @@ async def ws_filter_report(
 async def ws_filter_context(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Begin a native render lease; browser registration has a separate owner."""
+    """Begin a browser or native lease; registration remains deferred."""
     documents: EntityFilterDocuments = hass.data[DOMAIN][DATA_DOCUMENTS]
     try:
-        principal = documents.observations.principal(connection, msg["session"])
+        principal = documents.observations.principal(connection, msg.get("session"))
         result = await documents.observations.async_begin_render(
             principal, msg["dashboard"], msg["view"], msg["render_nonce"]
         )
