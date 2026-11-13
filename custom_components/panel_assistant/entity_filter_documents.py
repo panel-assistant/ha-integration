@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import CoreState, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
@@ -71,24 +72,36 @@ class ManualEditError(Exception):
 
 
 class _ManualStore(Store[dict[str, Any]]):
-    """Require a completed atomic write, including when the caller is cancelled."""
+    """Confirm readable saved data, retaining custody through cancellation."""
 
     confirmed: dict[str, Any] | None = None
 
-    async def _async_write_data(self, data: dict[str, Any]) -> None:
-        await super()._async_write_data(data)
-        self.confirmed = data["data"]
-
-    async def _save_immediate(self, data: dict[str, Any]) -> None:
+    async def _save_immediate(
+        self, data: dict[str, Any], snapshot: dict[str, Any]
+    ) -> None:
         if self.hass.state in {CoreState.stopping, CoreState.final_write}:
             raise OSError("Filter document storage is stopping")
-        await super().async_save(data)
-        if self.confirmed is not data:
-            raise OSError("Filter document storage did not complete the write")
+        await super().async_save(snapshot)
+        try:
+            # A fresh reader cannot return this writer's pending data.
+            saved = await Store[dict[str, Any]](
+                self.hass,
+                self.version,
+                self.key,
+                minor_version=self.minor_version,
+                read_only=True,
+            ).async_load()
+        except HomeAssistantError as err:
+            raise OSError("Filter document storage could not be read back") from err
+        if saved != snapshot:
+            raise OSError("Filter document storage did not retain the saved data")
+        self.confirmed = data
 
     async def async_save(self, data: dict[str, Any]) -> None:
+        snapshot = copy.deepcopy(data)
+        self.confirmed = None
         task = self.hass.async_create_task(
-            self._save_immediate(data),
+            self._save_immediate(data, snapshot),
             f"{DOMAIN} filter document write",
             eager_start=False,
         )
