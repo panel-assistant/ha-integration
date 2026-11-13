@@ -1,16 +1,15 @@
 import { frontendMessages } from './frontend-localization.mjs';
 
-export const PROFILES_CSS = '';
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden><section class="card">
 <h2 id="pr-title"></h2><p id="pr-note" class="note"></p>
 <div class="frow"><div class="flabel"><label id="pr-library-label" for="pr-library"></label><p id="pr-source" class="note"></p></div><div class="fctl"><select id="pr-library"></select></div></div>
 <div class="frow frow-action"><div class="fctl"><button id="pr-new" class="pbtn" type="button"></button><button id="pr-fork" class="pbtn" type="button"></button><button id="pr-discard" class="pbtn" type="button"></button></div></div>
 <div class="frow"><label id="pr-yaml-label" class="flabel" for="pr-yaml"></label><textarea id="pr-yaml" spellcheck="false" autocomplete="off"></textarea></div>
-<div class="frow frow-action"><p id="pr-status" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="pr-save" class="pbtn primary" type="button"></button></div></div>
+<div class="frow frow-action"><div class="fctl"><button id="pr-save" class="pbtn primary" type="button"></button></div></div>
 <div class="frow"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
 <div class="frow frow-action"><div class="fctl"><button id="pr-inspect" class="pbtn" type="button"></button><button id="pr-preview" class="pbtn" type="button"></button><button id="pr-deliver" class="pbtn" type="button"></button></div></div>
 <div class="frow"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
-<div class="frow frow-action"><div class="fctl"><button id="pr-capture" class="pbtn" type="button"></button><button id="pr-activate" class="pbtn" type="button"></button></div></div>
+<div class="frow frow-action"><p id="pr-status" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="pr-capture" class="pbtn" type="button"></button><button id="pr-activate" class="pbtn" type="button"></button></div></div>
 <pre id="pr-detail" class="wiz-preview"></pre>
 </section></div>`;
 const TEXT = { title:'title', note:'note', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate' };

@@ -7,7 +7,6 @@ const ERRORS = {
   exclusion_confirmation_required: 'confirmationRequired', analysis_unavailable: 'unavailable', invalid_edit: 'invalidEdit',
 };
 
-export const ENTITY_FILTER_CSS = '';
 
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   <p class="notice"><span class="pill" id="ef-preview-label"></span><span id="ef-notice" class="notice-text"></span></p>
