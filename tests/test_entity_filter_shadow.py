@@ -397,11 +397,13 @@ async def test_collection_timeout_is_bounded_and_caller_cancellation_propagates(
     monkeypatch.setattr(transport_sessions, "async_deliver", never_answers)
     monkeypatch.setattr(shadow, "COLLECTION_TIMEOUT", 0.01)
     result = await shadow.async_collect_shadow(hass, entry.entry_id)
-    assert result == {
+    assert {key: result[key] for key in ("status", "reason", "comparison")} == {
         "status": "unavailable",
         "reason": "collection_timeout",
         "comparison": None,
     }
+    assert result["collection"]["stage"] == "filter_before"
+    assert result["collection"]["remaining_ms"] == 0
     task = asyncio.create_task(shadow.async_collect_shadow(hass, entry.entry_id))
     await asyncio.sleep(0)
     task.cancel()
