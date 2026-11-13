@@ -444,3 +444,88 @@ async def test_unindexed_document_cannot_accept_a_manual_pin_before_index_recove
     assert restored["pins"] == [entity_id]
     assert restored["edit_revision"] == 1
     assert restored["manual_entries"][entity_id]["actor"] == "index-recovery-admin"
+
+
+async def test_replacement_load_waits_for_stopped_service_index_commit(
+    core: Core, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Replacement loading and a stopped caller cannot split file/index custody."""
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
+    dashboard, entity_id = "dashboard-service-reload", "sensor.reload_intent"
+    await core.dashboard(dashboard)
+    core.hass.states.async_set(entity_id, "1")
+    assert (await _report(core.admin, dashboard=dashboard, read=[entity_id]))[
+        "accepted"
+    ] == 1
+    previous = core.service
+    before = await previous.async_get_document(dashboard)
+    index = Store[dict[str, Any]](core.hass, 1, documents.INDEX_KEY)
+    entered = asyncio.Event()
+    release = threading.Event()
+    _pause_replacement(
+        monkeypatch,
+        core.hass,
+        index.path,
+        lambda data: dashboard in data["dashboards"],
+        entered,
+        release,
+    )
+
+    async def authorized() -> bool:
+        return True
+
+    async def pin(service: Any, actor: str) -> dict[str, Any]:
+        return await service.async_set_manual_mode(
+            dashboard,
+            entity_id,
+            "pinned",
+            incarnation=before["incarnation"],
+            edit_revision=before.get("edit_revision", 0),
+            actor_id=actor,
+            authorize=authorized,
+        )
+
+    refresh = asyncio.create_task(previous.async_refresh())
+    manual: asyncio.Task[Any] | None = None
+    replacement: asyncio.Task[Any] | None = None
+    try:
+        async with asyncio.timeout(5):
+            await entered.wait()
+        manual = asyncio.create_task(pin(previous, "stopped-admin"))
+        await asyncio.wait({manual}, timeout=0.1)
+        previous.async_stop()
+        core.hass.data[documents.DOMAIN].pop(documents.DATA_DOCUMENTS)
+        replacement = asyncio.create_task(
+            documents.async_setup_filter_documents(core.hass)
+        )
+        await asyncio.wait({replacement}, timeout=0.1)
+        replacement_waited = not replacement.done()
+    finally:
+        release.set()
+        async with asyncio.timeout(5):
+            await refresh
+            if manual is not None:
+                manual_result = (await asyncio.gather(manual, return_exceptions=True))[
+                    0
+                ]
+            if replacement is not None:
+                await replacement
+    assert replacement_waited
+    assert isinstance(manual_result, documents.ManualEditError)
+    assert manual_result.code == "storage_error"
+    restored = await core.service.async_get_document(dashboard)
+    assert restored["incarnation"] == before["incarnation"]
+    assert set(restored["raw_observations"]["ids"]) == {entity_id}
+    assert restored["pins"] == [] and restored.get("edit_revision", 0) == 0
+    assert (
+        await Store[dict[str, Any]](
+            core.hass, 1, documents.storage_key(dashboard)
+        ).async_load()
+        == restored
+    )
+    result = await pin(core.service, "replacement-admin")
+    assert result["changed"] and result["edit_revision"] == 1
+    await core.reload()
+    durable = await core.service.async_get_document(dashboard)
+    assert durable["pins"] == [entity_id]
+    assert durable["manual_entries"][entity_id]["actor"] == "replacement-admin"

@@ -43,6 +43,7 @@ from .lovelace_adapter import (
 )
 
 DATA_DOCUMENTS = "entity_filter_documents"
+_DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
@@ -372,7 +373,10 @@ class EntityFilterDocuments:
         self.invalid: set[str] = set()
         self.index = _ManualStore(hass, 1, INDEX_KEY, atomic_writes=True)
         self._indexed: set[str] = set()
-        self.lock = asyncio.Lock()
+        self.lock = hass.data.setdefault(DOMAIN, {}).setdefault(
+            _DATA_DOCUMENT_LOCK, asyncio.Lock()
+        )
+        self._stopped = False
         self._timer: asyncio.TimerHandle | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         self._reasons: set[str] = set()
@@ -395,6 +399,11 @@ class EntityFilterDocuments:
         self._manual_static_fences: dict[str, dict[str, Any]] = {}
 
     async def async_load(self) -> None:
+        # A replaced service may still own an executor write and its index commit.
+        async with self.lock:
+            await self._async_load()
+
+    async def _async_load(self) -> None:
         data = await self.index.async_load()
         if data is None:
             return
@@ -589,6 +598,8 @@ class EntityFilterDocuments:
         ):
             raise ManualEditError("invalid_edit")
         async with self.lock:
+            if self._stopped:
+                raise ManualEditError("storage_error")
             try:
                 registry = dashboard_registry(self.hass)
             except AnalysisUnavailable as err:
@@ -693,6 +704,8 @@ class EntityFilterDocuments:
                     raise ManualEditError("storage_error")
             if await authorize() is not True:
                 raise ManualEditError("unauthorized")
+            if self._stopped:
+                raise ManualEditError("storage_error")
             try:
                 latest = dashboard_registry(self.hass).get(dashboard)
             except AnalysisUnavailable as err:
@@ -773,6 +786,8 @@ class EntityFilterDocuments:
     @callback
     def schedule(self, reason: str = "change") -> None:
         """Coalesce a burst without analyzing in a dispatcher callback."""
+        if self._stopped:
+            return
         if reason in _MANUAL_REFRESH_REASONS:
             for key, document in self.documents.items():
                 relevant = (
@@ -900,8 +915,17 @@ class EntityFilterDocuments:
 
     async def async_refresh(self, *, reason: str | None = None) -> None:
         """Refresh scopes and documents from immutable Core source snapshots."""
+
+        async def refresh() -> None:
+            try:
+                await self._async_refresh(reason=reason)
+            except OSError:
+                # Shutdown refuses new writes; manual edits still report that refusal.
+                if self.hass.state not in {CoreState.stopping, CoreState.final_write}:
+                    raise
+
         task = self.hass.async_create_task(
-            self._async_refresh(reason=reason),
+            refresh(),
             f"{DOMAIN} filter document refresh",
             eager_start=False,
         )
@@ -927,6 +951,8 @@ class EntityFilterDocuments:
 
     async def _async_refresh(self, *, reason: str | None = None) -> None:
         async with self.lock:
+            if self._stopped:
+                return
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
@@ -1464,6 +1490,7 @@ class EntityFilterDocuments:
 
     @callback
     def async_stop(self, _event: Any = None) -> None:
+        self._stopped = True
         self._context_epoch = uuid.uuid4().hex
         self.observations.async_stop()
         if self._timer is not None:
