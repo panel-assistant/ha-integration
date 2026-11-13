@@ -45,6 +45,7 @@ from .lovelace_adapter import (
 
 DATA_DOCUMENTS = "entity_filter_documents"
 _DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
+_DATA_UNCONFIRMED_WRITE = "entity_filter_unconfirmed_write"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
@@ -64,11 +65,20 @@ _MANUAL_REFRESH_REASONS = {
 
 
 class ManualEditError(Exception):
-    """A refused authoritative manual change, before any successful commit."""
+    """A refused or unconfirmed authoritative manual change."""
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
+
+
+@dataclass(frozen=True)
+class _UnconfirmedWrite:
+    key: str
+    version: int
+    minor_version: int
+    snapshot: dict[str, Any]
+    owner: EntityFilterDocuments | None
 
 
 class _ManualStore(Store[dict[str, Any]]):
@@ -82,17 +92,28 @@ class _ManualStore(Store[dict[str, Any]]):
         if self.hass.state in {CoreState.stopping, CoreState.final_write}:
             raise OSError("Filter document storage is stopping")
         await super().async_save(snapshot)
-        try:
-            # A fresh reader cannot return this writer's pending data.
-            saved = await Store[dict[str, Any]](
-                self.hass,
-                self.version,
-                self.key,
-                minor_version=self.minor_version,
-                read_only=True,
-            ).async_load()
-        except HomeAssistantError as err:
-            raise OSError("Filter document storage could not be read back") from err
+        for attempt in range(2):
+            try:
+                # A fresh reader cannot return this writer's pending data.
+                saved = await Store[dict[str, Any]](
+                    self.hass,
+                    self.version,
+                    self.key,
+                    minor_version=self.minor_version,
+                    read_only=True,
+                ).async_load()
+                break
+            except HomeAssistantError as err:
+                if attempt == 0:
+                    continue
+                state = self.hass.data.setdefault(DOMAIN, {})
+                owner = state.get(DATA_DOCUMENTS)
+                state[_DATA_UNCONFIRMED_WRITE] = _UnconfirmedWrite(
+                    self.key, self.version, self.minor_version, snapshot, owner
+                )
+                if owner is not None:
+                    owner.unavailable["index"] = "storage_error"
+                raise OSError("Filter document write outcome is unknown") from err
         if saved != snapshot:
             raise OSError("Filter document storage did not retain the saved data")
         self.confirmed = data
@@ -100,6 +121,8 @@ class _ManualStore(Store[dict[str, Any]]):
     async def async_save(self, data: dict[str, Any]) -> None:
         snapshot = copy.deepcopy(data)
         self.confirmed = None
+        if _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {}):
+            raise OSError("Filter document storage requires a validated reload")
         task = self.hass.async_create_task(
             self._save_immediate(data, snapshot),
             f"{DOMAIN} filter document write",
@@ -108,7 +131,8 @@ class _ManualStore(Store[dict[str, Any]]):
         cancellation = None
         while not task.done():
             try:
-                await asyncio.shield(task)
+                # Cancellation of this wait never cancels the owned transaction.
+                await asyncio.wait((task,))
             except asyncio.CancelledError as err:
                 cancellation = err
         task.result()
@@ -423,19 +447,63 @@ class EntityFilterDocuments:
     async def async_load(self) -> None:
         # A replaced service may still own an executor write and its index commit.
         async with self.lock:
-            await self._async_load()
+            state = self.hass.data.setdefault(DOMAIN, {})
+            pending = state.get(_DATA_UNCONFIRMED_WRITE)
+            recovered = None
+            if pending is not None:
+                # Recovery belongs to a replacement, never the stale writer.
+                if pending.owner is self:
+                    raise OSError("Filter document storage requires a replacement")
+                try:
+                    recovered = await Store[dict[str, Any]](
+                        self.hass,
+                        pending.version,
+                        pending.key,
+                        minor_version=pending.minor_version,
+                        read_only=True,
+                    ).async_load()
+                except HomeAssistantError as err:
+                    raise OSError(
+                        "Filter document storage is still unreadable"
+                    ) from err
+                dashboard = pending.snapshot.get("dashboard")
+                if pending.key == storage_key(dashboard) and _dashboard_key(dashboard):
+                    if not _valid(recovered, dashboard):
+                        raise OSError("Unconfirmed filter document is invalid")
+                elif recovered is None or (
+                    pending.key != INDEX_KEY and recovered != pending.snapshot
+                ):
+                    raise OSError("Unconfirmed filter storage is unavailable")
+            valid = await self._async_load()
+            if pending is not None:
+                if (
+                    self.invalid
+                    or "index" in self.unavailable
+                    or (not valid and (pending.owner is None or pending.owner._indexed))
+                ):
+                    raise OSError("Filter document reload is invalid")
+                dashboard = pending.snapshot.get("dashboard")
+                if pending.key == storage_key(dashboard) and _dashboard_key(dashboard):
+                    # A new document can precede its index commit. Preserve it
+                    # for the normal index writer instead of losing discovery.
+                    assert recovered is not None
+                    self.documents[dashboard] = recovered
+                    await evidence.async_restore_evidence(self)
+                if pending.owner is not None:
+                    pending.owner.async_stop()
+                del state[_DATA_UNCONFIRMED_WRITE]
 
-    async def _async_load(self) -> None:
+    async def _async_load(self) -> bool:
         data = await self.index.async_load()
         if data is None:
-            return
+            return False
         if (
             not isinstance(data, dict)
             or not isinstance(data.get("dashboards"), list)
             or any(not _dashboard_key(key) for key in data["dashboards"])
         ):
             self.unavailable["index"] = "invalid_document"
-            return
+            return False
         panels, browsers, retired = (
             data.get("panels", {}),
             data.get("browsers", {}),
@@ -447,7 +515,7 @@ class EntityFilterDocuments:
             or not isinstance(retired, list)
         ):
             self.unavailable["index"] = "invalid_document"
-            return
+            return False
         if any(
             not isinstance(k, str)
             or not isinstance(v, dict)
@@ -462,12 +530,12 @@ class EntityFilterDocuments:
             for k, v in panels.items()
         ):
             self.unavailable["index"] = "invalid_document"
-            return
+            return False
         if any(
             not isinstance(k, str) or not _valid_date(v) for k, v in browsers.items()
         ):
             self.unavailable["index"] = "invalid_document"
-            return
+            return False
         self.panels, self.browsers, self.retired = panels, browsers, retired
         self._indexed = set(data["dashboards"])
         for key in data["dashboards"]:
@@ -485,6 +553,7 @@ class EntityFilterDocuments:
                 value.setdefault("manual_entries", {})
                 self.documents[key] = value
         await evidence.async_restore_evidence(self)
+        return True
 
     def context_fence(self, dashboard: str) -> tuple[Any, ...]:
         """Return a lifetime fence; C->D->C never restores the old value."""
@@ -628,7 +697,9 @@ class EntityFilterDocuments:
         ):
             raise ManualEditError("invalid_edit")
         async with self.lock:
-            if self._stopped:
+            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
+                DOMAIN, {}
+            ):
                 raise ManualEditError("storage_error")
             try:
                 registry = dashboard_registry(self.hass)
@@ -962,7 +1033,8 @@ class EntityFilterDocuments:
         cancellation = None
         while not task.done():
             try:
-                await asyncio.shield(task)
+                # Cancellation of this wait never cancels the owned transaction.
+                await asyncio.wait((task,))
             except asyncio.CancelledError as err:
                 cancellation = err
         task.result()
@@ -983,6 +1055,8 @@ class EntityFilterDocuments:
         async with self.lock:
             if self._stopped:
                 return
+            if _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {}):
+                raise OSError("Filter document storage requires a validated reload")
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
