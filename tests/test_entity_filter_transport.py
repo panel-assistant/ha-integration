@@ -313,9 +313,13 @@ async def test_native_envelope_dashboard_admission_is_independent_of_context(
 async def test_status_only_report_is_latest_volatile_and_cleared_on_replacement(
     native: Native,
     hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     await native.core.dashboard("dashboard-other")
     await native.core.dashboard("dashboard-admin", admin_only=True)
+    # Finish dashboard setup before measuring effects of status-only reports.
+    await native.core.hass.async_block_till_done()
+    await native.core.service.async_refresh()
     before = {
         path: await native.core.service.async_get_document(path)
         for path in ("lovelace", "dashboard-other")
@@ -337,11 +341,25 @@ async def test_status_only_report_is_latest_volatile_and_cleared_on_replacement(
         assert native.session.filter_status == latest
         response = await _send(native.client, _context(native.token, dashboard=path))
         assert not response["success"] and response["error"]["code"] == "not_found"
+    # An explicit analysis may advance its diagnostic timestamp independently
+    # of status ingestion. Force that distinction even with Core's frozen clock.
+    after_reports = documents.dt_util.utcnow() + timedelta(seconds=1)
+    monkeypatch.setattr(documents.dt_util, "utcnow", lambda: after_reports)
     await native.core.service.async_refresh()
     await native.core.reload()
-    assert {
-        path: await native.core.service.async_get_document(path) for path in before
-    } == before
+    for path, original in before.items():
+        current = await native.core.service.async_get_document(path)
+        if original is None:
+            assert current is None
+            continue
+        assert current is not None
+        assert current["analyzed_at"] != original["analyzed_at"]
+        # Every persisted field except the explicit refresh timestamp is stable.
+        original = {
+            key: value for key, value in original.items() if key != "analyzed_at"
+        }
+        current.pop("analyzed_at")
+        assert current == original
     replacement = await native.core.clients(
         native.core.hass, hass_read_only_access_token
     )
