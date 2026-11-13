@@ -75,30 +75,45 @@ def _envelope(value: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+_REPORT_FIELDS = {
+    vol.Required("dashboard"): _DASHBOARD,
+    vol.Required("view"): _view,
+    vol.Required("read"): _bounded_list(1024, _entity_id),
+    vol.Required("missing"): _bounded_list(1024, _entity_id),
+    vol.Required("dropped"): _strict_int(0, _MAX_INTEGER),
+    vol.Required("complete"): _strict_bool,
+    vol.Optional("context"): _pattern(re.compile(r"[\x00-\x7f]{1,128}")),
+    vol.Optional("loaded_source"): {
+        vol.Required("version"): "pa-lovelace-source-v1",
+        vol.Required("hash"): _pattern(re.compile(r"[a-f0-9]{64}")),
+    },
+    vol.Optional("lifecycle"): {
+        vol.Required("render_nonce"): _NONCE,
+        vol.Required("qualified_start"): _strict_bool,
+        vol.Required("activity_seq"): _strict_int(0, _MAX_INTEGER),
+        vol.Required("quiet_ms"): _strict_int(0, _MAX_INTEGER),
+        vol.Required("clean"): _strict_bool,
+    },
+}
+
 REPORT_SCHEMA = vol.All(
     vol.Schema(
         {
             vol.Required("type"): f"{DOMAIN}/filter_report",
             vol.Required("session"): _session_token,
-            vol.Required("dashboard"): _DASHBOARD,
-            vol.Required("view"): _view,
             vol.Required("applied"): _applied,
-            vol.Required("read"): _bounded_list(1024, _entity_id),
-            vol.Required("missing"): _bounded_list(1024, _entity_id),
-            vol.Required("dropped"): _strict_int(0, _MAX_INTEGER),
-            vol.Required("complete"): _strict_bool,
-            vol.Optional("context"): _pattern(re.compile(r"[\x00-\x7f]{1,128}")),
-            vol.Optional("loaded_source"): {
-                vol.Required("version"): "pa-lovelace-source-v1",
-                vol.Required("hash"): _pattern(re.compile(r"[a-f0-9]{64}")),
-            },
-            vol.Optional("lifecycle"): {
-                vol.Required("render_nonce"): _NONCE,
-                vol.Required("qualified_start"): _strict_bool,
-                vol.Required("activity_seq"): _strict_int(0, _MAX_INTEGER),
-                vol.Required("quiet_ms"): _strict_int(0, _MAX_INTEGER),
-                vol.Required("clean"): _strict_bool,
-            },
+            **_REPORT_FIELDS,
+        },
+        extra=vol.PREVENT_EXTRA,
+    ),
+    _envelope,
+)
+
+BROWSER_REPORT_SCHEMA = vol.All(
+    vol.Schema(
+        {
+            vol.Required("type"): f"{DOMAIN}/browser_filter_report",
+            **_REPORT_FIELDS,
         },
         extra=vol.PREVENT_EXTRA,
     ),
@@ -157,6 +172,44 @@ async def ws_filter_report(
         connection.send_result(
             msg["id"],
             {"accepted": 0, "audit": {"status": "incomplete", "reason": reason}},
+        )
+        return
+    connection.send_result(msg["id"], result.as_dict())
+
+
+@websocket_command(BROWSER_REPORT_SCHEMA)
+@async_response
+async def ws_browser_filter_report(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Admit browser diagnostics; production registration remains deferred."""
+    documents: EntityFilterDocuments = hass.data[DOMAIN][DATA_DOCUMENTS]
+    observations = documents.observations
+    try:
+        principal = observations.principal(connection)
+        result = await observations.async_ingest_observation(
+            principal,
+            msg["dashboard"],
+            msg["view"],
+            msg["read"],
+            msg["missing"],
+            msg["dropped"],
+            msg["complete"],
+            context=msg.get("context"),
+            loaded_source=msg.get("loaded_source"),
+            stream="unfiltered",
+            lifecycle=msg.get("lifecycle"),
+        )
+    except ObservationError as err:
+        if err.code in ("invalid_format", "session_unknown"):
+            connection.send_error(msg["id"], err.code, str(err))
+            return
+        connection.send_result(
+            msg["id"],
+            {
+                "accepted": 0,
+                "audit": {"status": "incomplete", "reason": "analysis_unavailable"},
+            },
         )
         return
     connection.send_result(msg["id"], result.as_dict())
