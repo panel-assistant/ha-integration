@@ -7,44 +7,28 @@ const ERRORS = {
   exclusion_confirmation_required: 'confirmationRequired', analysis_unavailable: 'unavailable', invalid_edit: 'invalidEdit',
 };
 
-export const ENTITY_FILTER_CSS = `
-  .all #all-entities{max-width:920px}
-  .all #all-entities .card{max-width:none}
-  .ef-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
-  .ef-toolbar label{display:flex;flex:1 1 180px;flex-direction:column;gap:5px;font-size:.9rem;color:var(--dim);min-width:0}
-  .ef-toolbar select,.ef-toolbar input{box-sizing:border-box;width:100%;height:36px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:0 8px;min-width:0}
-  .ef-toolbar .pbtn{align-self:flex-end;min-height:36px}
-  .ef-summary{font-size:.9rem;line-height:1.5;margin:0 0 10px;color:var(--dim);overflow-wrap:anywhere}
-  .ef-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 0;border-top:1px solid var(--config-divider)}
-  .ef-identity{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
-  .ef-identity strong,.ef-identity small{display:block}
-  .ef-identity small{font-size:.8rem;color:var(--dim);line-height:1.5}
-  .ef-mode{box-sizing:border-box;max-width:100%;height:34px;min-width:120px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:0 8px}
-  .ef-finding{border-top:1px solid var(--config-divider);padding:10px 0;overflow-wrap:anywhere}
-  .ef-finding p{margin:3px 0;font-size:.85rem;color:var(--dim)}
-  .ef-finding label{display:flex;align-items:center;gap:7px;font-size:.85rem;margin-top:7px}
-  .ef-finding input{accent-color:var(--primary)}
-  .ef-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
-  .ef-pager p{margin:0;font-size:.85rem;color:var(--dim)}
-  #ef-status{overflow-wrap:anywhere;min-height:1.5em}
-  #ef-status[data-kind=error]{color:var(--log-error)}
-`;
 
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
-  <p class="notice"><span class="pill" id="ef-preview-label"></span><span id="ef-notice"></span></p>
+  <p class="notice"><span class="pill" id="ef-preview-label"></span><span id="ef-notice" class="notice-text"></span></p>
   <section class="card"><h2 id="ef-title"></h2>
-    <div class="ef-toolbar"><label><span id="ef-dashboard-label"></span><select id="ef-dashboard"></select></label><button class="pbtn" id="ef-analyze" type="button"></button></div>
-    <p class="ef-summary" id="ef-dashboard-title"></p>
-    <p class="ef-summary" id="ef-summary"></p><p class="ef-summary" id="ef-analyzed"></p>
-    <div class="ef-toolbar"><button class="pbtn primary" id="ef-save" type="button"></button><button class="pbtn" id="ef-discard" type="button"></button><span id="ef-dirty" class="help"></span></div>
-    <p class="help" id="ef-status" role="status" aria-live="polite"></p>
+    <div class="frow"><label class="flabel" for="ef-dashboard"><span id="ef-dashboard-label"></span></label><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-analyze" type="button"></button></div></div>
+    <p class="note" id="ef-dashboard-title"></p>
+    <p class="note" id="ef-summary"></p>
+    <p class="note" id="ef-analyzed"></p>
+    <div class="frow frow-action"><div class="flabel"><span id="ef-dirty" class="muted"></span><p class="muted" id="ef-status" role="status" aria-live="polite"></p></div><div class="fctl"><button class="pbtn" id="ef-discard" type="button"></button><button class="pbtn primary" id="ef-save" type="button"></button></div></div>
   </section>
-  <section class="card" id="ef-findings-card"><h2 id="ef-findings-title"></h2><p id="ef-findings-help" class="help"></p><div id="ef-findings"></div><p id="ef-no-findings" class="help"></p></section>
+  <section class="card" id="ef-findings-card"><h2 id="ef-findings-title"></h2>
+    <p id="ef-findings-help" class="note"></p>
+    <div id="ef-findings"></div>
+    <p id="ef-no-findings" class="muted"></p>
+  </section>
   <section class="card" id="ef-entities-card"><h2 id="ef-entities-title"></h2>
-    <div class="ef-toolbar"><label><span id="ef-search-label"></span><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></label></div>
-    <div class="ef-toolbar"><label><span id="ef-add-label"></span><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"></label><button class="pbtn" id="ef-add" type="button"></button></div>
-    <p class="help" id="ef-entities-help"></p><div id="ef-entities"></div><p class="help" id="ef-no-entities"></p>
-    <div class="ef-pager"><button class="pbtn" id="ef-previous" type="button"></button><p id="ef-page"></p><button class="pbtn" id="ef-next" type="button"></button></div>
+    <div class="frow"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
+    <div class="frow"><label class="flabel" for="ef-add-id"><span id="ef-add-label"></span></label><div class="fctl"><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div></div>
+    <p class="note" id="ef-entities-help"></p>
+    <div id="ef-entities"></div>
+    <p class="muted" id="ef-no-entities"></p>
+    <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </section>
 </div>`;
 
@@ -258,15 +242,15 @@ export class EntityFilter {
     const list = this.#$('ef-entities');
     list.replaceChildren();
     for (const id of shown) {
-      const row = node('div', undefined, 'ef-row');
-      const identity = node('div', undefined, 'ef-identity');
+      const row = node('div', undefined, 'frow');
+      const identity = node('div', undefined, 'flabel');
       const name = this.#host.hass()?.states?.[id]?.attributes?.friendly_name;
-      identity.append(node('strong', name || id));
+      identity.append(node('span', name || id));
       if (name) identity.append(node('small', id));
       const reasons = [staticIds.has(id) ? messages.configReference : null, candidates.has(id) ? messages.candidate : null].filter(Boolean);
       if (!reasons.length) reasons.push(messages.manual);
       identity.append(node('small', reasons.join(' · ')));
-      const select = node('select', undefined, 'ef-mode');
+      const select = node('select');
       select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
       select.setAttribute('data-entity', id);
       for (const mode of ['automatic', 'pinned', 'excluded']) {
@@ -318,18 +302,18 @@ export class EntityFilter {
     const findings = this.#$('ef-findings'); findings.replaceChildren();
     this.#$('ef-no-findings').hidden = this.#doc.findings.length !== 0;
     for (const finding of this.#doc.findings) {
-      const row = node('div', undefined, 'ef-finding');
-      row.append(node('strong', finding.type.replaceAll('_', ' ')), node('p', finding.reason));
-      row.append(node('p', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
-      if (finding.size !== null && finding.size !== undefined) row.append(node('p', finding.limit == null
+      const row = node('div', undefined, 'frow frow-compact');
+      row.append(node('span', finding.type.replaceAll('_', ' '), 'flabel'), node('small', finding.reason));
+      row.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
+      if (finding.size !== null && finding.size !== undefined) row.append(node('small', finding.limit == null
         ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit })));
-      const label = node('label'); const checkbox = node('input'); checkbox.type = 'checkbox';
+      const label = node('label', undefined, 'fctl'); const checkbox = node('input'); checkbox.type = 'checkbox';
       checkbox.checked = this.#acknowledged.has(finding.id); checkbox.disabled = this.#busy;
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) this.#acknowledged.add(finding.id); else this.#acknowledged.delete(finding.id);
         this.#edit();
       });
-      label.append(checkbox, node('span', messages.acknowledged)); row.append(label); findings.append(row);
+      label.append(checkbox, node('span', undefined, 'toggle'), node('span', messages.acknowledged, 'muted')); row.append(label); findings.append(row);
     }
     this.#renderEntities();
   }

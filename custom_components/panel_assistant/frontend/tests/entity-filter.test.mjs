@@ -148,3 +148,22 @@ test('large results are paged and an unavailable dashboard layout is explicit', 
   assert.equal(unavailable.$('#ef-status').textContent, M.unavailable);
   assert.equal(unavailable.$('#ef-analyze').disabled, true);
 });
+
+test('Enter in the entity id field pins the entity and Save sends it', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  $('#ef-add-id').value = 'switch.mine';
+  $('#ef-add-id').fire('keydown', { key: 'Enter', preventDefault() {} });
+  assert.equal(mode($, 'switch.mine').value, 'pinned');
+  click($('#ef-save')); await settle();
+  assert.deepEqual(hass.ws.find(m => m.type === PREFIX + 'update').pins, ['switch.mine']);
+});
+
+test('Previous returns to the earlier page of entities', async () => {
+  const { hass } = server(fakeHass(), document({ static: Array.from({ length: 150 }, (_, n) => `sensor.item_${String(n).padStart(3, '0')}`), candidates: [], findings: [] }));
+  const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  click($('#ef-next'));
+  assert.equal($('#ef-page').textContent, '101–150 of 150');
+  click($('#ef-previous'));
+  assert.equal($('#ef-page').textContent, '1–100 of 150');
+  assert.equal($('#ef-previous').disabled, true);
+});

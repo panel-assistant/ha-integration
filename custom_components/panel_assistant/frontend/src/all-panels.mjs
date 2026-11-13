@@ -1,6 +1,6 @@
-import { ProfilesLibrary, PROFILES_CSS, PROFILES_MARKUP } from './profiles-library.mjs';
+import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
-import { EntityFilter, ENTITY_FILTER_CSS, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
+import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
 // panel, with the same tab bar as a panel's pages. The tabs cover shared settings,
 // entity-filter proposals and logs received over report_log.
@@ -20,31 +20,13 @@ const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSav
 
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
-export const ALL_PANELS_CSS = `${PROFILES_CSS}
+export const ALL_PANELS_CSS = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+  .all>*{max-width:984px}
   .all a{min-height:0;border-radius:0}
-  .all .nav a{display:block;padding:9px 16px}
-  .all .card{max-width:560px}
-  .all .card h2{font-size:1rem;font-weight:600}
-  .all .help{margin:0 0 10px;color:var(--dim);font-size:.85rem;line-height:1.4}
-  .all .frow label,.all .flabel{font-size:.95rem}
-  .all .fctl input[type=checkbox]{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-  .all .fctl label{display:inline-flex;min-height:0;cursor:pointer}
-  .all select,.all input,.all button{min-height:0;font:inherit}
-  .all .frow select,.all .frow input[type=text],.all .frow input[type=number]{max-width:100%}
-  .all #log-result{margin:0;align-self:center;color:var(--dim);font-size:.85rem}
-  .all #log-result[data-kind=error]{color:var(--log-error)}
-  .all .log-toolbar input{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text);box-sizing:border-box}
-  .all .log-toolbar label{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--dim)}
-  .all .note{margin:0 0 10px;font-size:.9rem;line-height:1.4}
-  .all .note a{color:var(--link);text-decoration:underline;display:inline}
-  .all .logview{height:auto;min-height:120px;max-height:none}
-  .all .lg-line{display:flex;flex-wrap:wrap;gap:0 10px;padding:2px 0;border-top:1px solid var(--chart-grid)}
-  .all .lg-line:first-child{border-top:0}
-  .all .lg-meta{color:var(--dim);white-space:nowrap}
-  .all .lg-panel{color:var(--log-info);font-weight:600;white-space:nowrap}
-  .all .lg-msg{flex:1 1 100%;min-width:0}
-  ${ENTITY_FILTER_CSS}
+  .all .notice a{padding:0;font-size:inherit}
+  .all button{min-width:0;min-height:0}
+  .all select{min-height:0;flex:initial}
 `;
 
 // Fixed markup only; every id is looked up once by the controller below.
@@ -52,29 +34,37 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
-      <p id="log-card-help" class="help"></p>
+      <p id="log-card-help" class="note"></p>
       <div class="frow"><label class="flabel" for="log-destination"><span id="label-destination"></span></label><div class="fctl"><select id="log-destination"></select></div></div>
       <div class="frow" id="row-host"><label class="flabel" for="log-host"><span id="label-host"></span></label><div class="fctl"><input id="log-host" type="text" autocomplete="off" spellcheck="false"></div></div>
       <div class="frow" id="row-port"><label class="flabel" for="log-port"><span id="label-port"></span></label><div class="fctl"><input id="log-port" type="number" min="1" max="65535"></div></div>
-      <div class="frow frow-compact" id="row-also"><label class="flabel" for="log-also"><span id="label-also"></span></label><div class="fctl"><label id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div></div>
+      <div class="frow frow-compact" id="row-also"><label class="flabel" for="log-also"><span id="label-also"></span></label><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow"><label class="flabel" for="log-app-level"><span id="label-app"></span></label><div class="fctl"><select id="log-app-level"></select></div></div>
       <div class="frow"><label class="flabel" for="log-system-level"><span id="label-system"></span></label><div class="fctl"><select id="log-system-level"></select></div></div>
-      <div class="frow frow-action"><p id="log-result" class="flabel" role="status" aria-live="polite"></p><div class="fctl"><button id="log-save" class="pbtn primary" type="button"></button></div></div>
+      <div class="frow frow-action"><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="log-save" class="pbtn primary" type="button"></button></div></div>
     </section>
   </div>
   ${PROFILES_MARKUP}
   <div id="all-logs" hidden>
-    <p id="logs-note" class="note" hidden><span id="logs-note-text"></span> <a id="logs-note-link"></a></p>
-    <div class="log-toolbar"><label><span id="label-filter-panel"></span><select id="log-panel"></select></label><label><span id="label-filter-source"></span><select id="log-source"></select></label><label><span id="label-filter-priority"></span><select id="log-priority"></select></label><input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false"><span class="log-actions"><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span></div>
-    <p id="logs-hint" class="help"></p>
-    <div id="log-list" class="logview" role="log"></div>
-    <p id="logs-empty" class="help" hidden></p>
+    <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
+    <section class="card"><h2 id="logs-title"></h2>
+      <div class="log-toolbar">
+        <label class="log-source"><span id="label-filter-panel" class="muted"></span><select id="log-panel"></select></label>
+        <label class="log-source"><span id="label-filter-source" class="muted"></span><select id="log-source"></select></label>
+        <label class="log-source"><span id="label-filter-priority" class="muted"></span><select id="log-priority"></select></label>
+        <input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false">
+        <span class="log-actions"><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span>
+      </div>
+      <div id="log-list" class="logview" role="log"></div>
+      <p id="logs-empty" class="muted" hidden></p>
+      <p id="logs-hint" class="note"></p>
+    </section>
   </div>
   ${ENTITY_FILTER_MARKUP}
 </section>`;
 
 const TEXT = {
-  'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-logs': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
+  'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
   'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-save': 'save', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',

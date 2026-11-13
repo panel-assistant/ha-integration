@@ -124,3 +124,32 @@ test('typing while a library read is pending keeps the draft instead of replacin
   resolveGet({profile:{...profile,yaml:'late YAML'},generation:1});await tick();
   assert.equal($('#pr-yaml').value,'local draft');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-deliver').disabled,true);
 });
+
+test('New starts a draft that Save sends, and Discard brings back the library YAML',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click($,'new');
+  assert.match($('#pr-yaml').value,/^schema: 2\nid: my-panel\n/);
+  click($,'save');await tick();await tick();
+  assert.equal(calls(hass).find(m=>m.action==='save').yaml,$('#pr-yaml').value);
+  const fresh=fixture();const second=await mount(fresh.hass,false,'/all/profiles');await tick();await tick();
+  second.$('#pr-yaml').value='scratch';second.$('#pr-yaml').fire('input');
+  second.$('#pr-discard').fire('click');await tick();await tick();
+  assert.equal(second.$('#pr-yaml').value,profile.yaml);
+});
+
+test('Edit a copy lets the library YAML be saved as a new revision',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal($('#pr-save').disabled,true);
+  click($,'fork');
+  click($,'save');await tick();await tick();
+  assert.equal(calls(hass).find(m=>m.action==='save').yaml,profile.yaml);
+});
+
+test('opening another library profile is refused while a draft is unsaved',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  $('#pr-yaml').value='my draft';$('#pr-yaml').fire('input');
+  const gets=calls(hass).filter(m=>m.action==='get').length;
+  $('#pr-library').value='custom:panel:b';$('#pr-library').fire('change',{target:$('#pr-library')});await tick();
+  assert.equal(calls(hass).filter(m=>m.action==='get').length,gets);
+  assert.equal($('#pr-yaml').value,'my draft');
+});
