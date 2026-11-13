@@ -16,8 +16,8 @@ from tools.profile_discovery import (
     MAX_YAML_BYTES,
     ProjectionError,
     main,
-    project,
     matcher_from_pattern,
+    project,
     render,
 )
 
