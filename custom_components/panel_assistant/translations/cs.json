@@ -845,16 +845,16 @@
   },
   "exceptions": {
     "notification_invalid": {
-      "message": "The notification request is invalid: {reason}"
+      "message": "Požadavek na oznámení je neplatný: {reason}"
     },
     "notification_unsupported": {
-      "message": "This panel notification preview does not support {feature}"
+      "message": "Tento náhled oznámení na panelu nepodporuje {feature}"
     },
     "notification_unavailable": {
-      "message": "The panel notification could not be admitted. Check that the panel is connected and its Home Assistant dashboard is ready"
+      "message": "Oznámení pro panel se nepodařilo přijmout. Zkontrolujte, že je panel připojený a jeho nástěnka Home Assistant je připravená"
     },
     "notification_failed": {
-      "message": "The panel did not admit the notification: {reason}"
+      "message": "Panel oznámení nepřijal: {reason}"
     },
     "old_app_needs_090": {
       "message": "Na tomto panelu stále běží stará aplikace: nejprve nainstalujte Panel Assistant 0.9.0, jak vysvětluje jeho oprava"

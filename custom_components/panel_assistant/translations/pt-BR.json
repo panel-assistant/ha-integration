@@ -845,16 +845,16 @@
   },
   "exceptions": {
     "notification_invalid": {
-      "message": "The notification request is invalid: {reason}"
+      "message": "A solicitação de notificação é inválida: {reason}"
     },
     "notification_unsupported": {
-      "message": "This panel notification preview does not support {feature}"
+      "message": "Esta prévia de notificações do painel não oferece suporte a {feature}"
     },
     "notification_unavailable": {
-      "message": "The panel notification could not be admitted. Check that the panel is connected and its Home Assistant dashboard is ready"
+      "message": "Não foi possível aceitar a notificação do painel. Verifique se o painel está conectado e se o dashboard do Home Assistant está pronto"
     },
     "notification_failed": {
-      "message": "The panel did not admit the notification: {reason}"
+      "message": "O painel não aceitou a notificação: {reason}"
     },
     "old_app_needs_090": {
       "message": "Este painel ainda executa o aplicativo antigo: instale primeiro o Panel Assistant 0.9.0, como o reparo dele explica"
@@ -1948,7 +1948,7 @@
           },
           "authorize_adb": {
             "title": "Permitir o Home Assistant em {panel}",
-            "description": "Panel Assistant cannot be removed from {panel} until the panel allows Home Assistant's ADB connection.\n\nTo remove:\n1. Read the [recovery steps]({recovery_url}), then select Submit to send the approval request.\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n3. Wait here; the removal question comes back once the panel allows it.\n\n[Learn more]({learn_more_url})"
+            "description": "O Panel Assistant só pode ser removido de {panel} quando o painel permitir a conexão ADB do Home Assistant.\n\nPara remover:\n1. Leia as [etapas de recuperação]({recovery_url}) e selecione Enviar para enviar a solicitação de aprovação.\n2. Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n3. Aguarde aqui; a pergunta sobre a remoção reaparecerá assim que o painel permitir a conexão.\n\n[Saiba mais]({learn_more_url})\n"
           },
           "confirm": {
             "title": "Remover Panel Assistant de {panel}",

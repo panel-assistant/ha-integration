@@ -845,16 +845,16 @@
   },
   "exceptions": {
     "notification_invalid": {
-      "message": "The notification request is invalid: {reason}"
+      "message": "La richiesta di notifica non è valida: {reason}"
     },
     "notification_unsupported": {
-      "message": "This panel notification preview does not support {feature}"
+      "message": "Questa anteprima delle notifiche del pannello non supporta {feature}"
     },
     "notification_unavailable": {
-      "message": "The panel notification could not be admitted. Check that the panel is connected and its Home Assistant dashboard is ready"
+      "message": "Non è stato possibile accettare la notifica del pannello. Verifica che il pannello sia connesso e che la sua dashboard di Home Assistant sia pronta"
     },
     "notification_failed": {
-      "message": "The panel did not admit the notification: {reason}"
+      "message": "Il pannello non ha accettato la notifica: {reason}"
     },
     "old_app_needs_090": {
       "message": "Questo pannello esegue ancora la vecchia app: installa prima Panel Assistant 0.9.0, come spiega la sua riparazione"

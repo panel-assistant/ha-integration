@@ -845,16 +845,16 @@
   },
   "exceptions": {
     "notification_invalid": {
-      "message": "The notification request is invalid: {reason}"
+      "message": "通知请求无效：{reason}"
     },
     "notification_unsupported": {
-      "message": "This panel notification preview does not support {feature}"
+      "message": "此面板通知预览不支持 {feature}"
     },
     "notification_unavailable": {
-      "message": "The panel notification could not be admitted. Check that the panel is connected and its Home Assistant dashboard is ready"
+      "message": "无法接受面板通知。请检查面板是否已连接，以及其 Home Assistant 仪表盘是否已就绪"
     },
     "notification_failed": {
-      "message": "The panel did not admit the notification: {reason}"
+      "message": "面板未接受通知：{reason}"
     },
     "old_app_needs_090": {
       "message": "此面板仍在运行旧应用：请先安装 Panel Assistant 0.9.0，如其修复所述"

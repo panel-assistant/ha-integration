@@ -845,16 +845,16 @@
   },
   "exceptions": {
     "notification_invalid": {
-      "message": "The notification request is invalid: {reason}"
+      "message": "Het meldingsverzoek is ongeldig: {reason}"
     },
     "notification_unsupported": {
-      "message": "This panel notification preview does not support {feature}"
+      "message": "Deze preview van paneelmeldingen ondersteunt {feature} niet"
     },
     "notification_unavailable": {
-      "message": "The panel notification could not be admitted. Check that the panel is connected and its Home Assistant dashboard is ready"
+      "message": "De paneelmelding kon niet worden geaccepteerd. Controleer of het paneel verbonden is en het Home Assistant-dashboard ervan gereed is"
     },
     "notification_failed": {
-      "message": "The panel did not admit the notification: {reason}"
+      "message": "Het paneel heeft de melding niet geaccepteerd: {reason}"
     },
     "old_app_needs_090": {
       "message": "Op dit paneel draait nog de oude app: installeer eerst Panel Assistant 0.9.0, zoals de reparatie ervan uitlegt"
