@@ -20,17 +20,20 @@ from urllib.parse import urlsplit
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import entity_filter_evidence as evidence
 from .const import DOMAIN
 from .entity_filter_analyzer import (
     MAX_ENTITY_IDS,
     async_analyze_dashboard,
     is_entity_id,
 )
+from .entity_filter_evidence import _valid_date
 from .lovelace_adapter import (
     AnalysisUnavailable,
     LoadedDashboard,
@@ -126,16 +129,6 @@ def _valid(doc: Any, key: str) -> bool:
     )
 
 
-def _valid_date(value: Any) -> bool:
-    if not isinstance(value, str):
-        return False
-    try:
-        date = dt_util.parse_datetime(value)
-        return date is not None and date.tzinfo is not None
-    except ValueError, TypeError:
-        return False
-
-
 def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
     return {
         "dashboard": key,
@@ -219,6 +212,8 @@ class EntityFilterDocuments:
     """Own persistent documents; event callbacks only queue bounded background work."""
 
     def __init__(self, hass: HomeAssistant) -> None:
+        from .entity_filter_observations import EntityFilterObservations
+
         self.hass = hass
         self.documents: dict[str, dict[str, Any]] = {}
         self.scopes: dict[str, list[str]] = {}
@@ -240,6 +235,13 @@ class EntityFilterDocuments:
         self._revived_aliases: set[str] = set()
         self._audit_invalidated = False
         self._running_ticks: dict[str, tuple[str, float]] = {}
+        self._context_epoch = uuid.uuid4().hex
+        self._context_fences: dict[str, int] = {}
+        self._retired_contexts: set[str] = set()
+        self._raw_dirty: set[str] = set()
+        self._raw_expiry_at: Any = None
+        self.observation_drops = {"capacity": 0, "invalid_stored": 0}
+        self.observations = EntityFilterObservations(self)
 
     async def async_load(self) -> None:
         data = await self.index.async_load()
@@ -295,7 +297,54 @@ class EntityFilterDocuments:
                 self.invalid.add(key)
                 self.unavailable[key] = "invalid_document"
             else:
-                self.documents[key] = cast(dict[str, Any], value)
+                assert value is not None
+                self.documents[key] = value
+        await evidence.async_restore_evidence(self)
+
+    def context_fence(self, dashboard: str) -> tuple[Any, ...]:
+        """Return a lifetime fence; C->D->C never restores the old value."""
+        doc = self.documents.get(dashboard, {})
+        return (
+            self._context_fences.get(dashboard, 0),
+            self._context_epoch,
+            doc.get("incarnation"),
+            doc.get("audit_generation", 0),
+            doc.get("source_binding", {}).get("revision", 0),
+        )
+
+    def _fence_context(self, dashboard: str | None = None) -> None:
+        keys = self.documents.keys() if dashboard is None else (dashboard,)
+        for key in keys:
+            self._context_fences[key] = self._context_fences.get(key, 0) + 1
+
+    async def _retire_document(self, key: str, doc: dict[str, Any], now: Any) -> None:
+        if (
+            key not in self.browsers
+            or any(key in scope for scope in self.scopes.values())
+            or doc["pins"]
+            or doc["exclusions"]
+        ):
+            retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
+            archived = {
+                field: value
+                for field, value in doc.items()
+                if field != "raw_observations"
+            }
+            await Store[dict[str, Any]](self.hass, 1, retired_key).async_save(
+                copy.deepcopy(archived) | {"retired_at": now.isoformat()}
+            )
+            self.retired.append(
+                {
+                    "dashboard": key,
+                    "identity": doc["identity"],
+                    "incarnation": doc["incarnation"],
+                    "storage_key": retired_key,
+                    "retired_at": now.isoformat(),
+                }
+            )
+        self.documents.pop(key, None)
+        await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_remove()
+        self._retired_contexts.discard(key)
 
     async def _save_index(self) -> None:
         if "index" in self.unavailable:
@@ -334,6 +383,16 @@ class EntityFilterDocuments:
                     }
                     for key, doc in self.documents.items()
                 },
+                "observation_drops": self.observation_drops,
+                "raw_observations": {
+                    key: {
+                        "ids": len(doc["raw_observations"]["ids"]),
+                        "bytes": doc["raw_observations"]["bytes"],
+                        "dropped": dict(doc["raw_observations"]["dropped"]),
+                    }
+                    for key, doc in self.documents.items()
+                    if "raw_observations" in doc
+                },
                 "serving": False,
             }
         )
@@ -341,6 +400,8 @@ class EntityFilterDocuments:
     @callback
     def schedule(self, reason: str = "change") -> None:
         """Coalesce a burst without analyzing in a dispatcher callback."""
+        if reason == "resources":
+            self._fence_context()
         self._reasons.add(reason)
         if self._timer is not None:
             self._timer.cancel()
@@ -467,36 +528,17 @@ class EntityFilterDocuments:
             revived_aliases, self._revived_aliases = self._revived_aliases, set()
             registered_ids = er.async_get(self.hass).entities.keys()
             now = dt_util.utcnow()
+            await evidence.async_expire_evidence(self, now)
             # Retire before creating a replacement, including identical config
             # with a new Core storage-dashboard id.
             for key, doc in list(self.documents.items()):
                 metadata = registry.get(key)
-                if metadata is None or metadata["identity"] != doc["identity"]:
-                    if (
-                        key not in self.browsers
-                        or any(key in scope for scope in self.scopes.values())
-                        or doc["pins"]
-                        or doc["exclusions"]
-                    ):
-                        retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
-                        await Store[dict[str, Any]](
-                            self.hass, 1, retired_key
-                        ).async_save(
-                            copy.deepcopy(doc) | {"retired_at": now.isoformat()}
-                        )
-                        self.retired.append(
-                            {
-                                "dashboard": key,
-                                "identity": doc["identity"],
-                                "incarnation": doc["incarnation"],
-                                "storage_key": retired_key,
-                                "retired_at": now.isoformat(),
-                            }
-                        )
-                    del self.documents[key]
-                    await Store[dict[str, Any]](
-                        self.hass, 1, storage_key(key)
-                    ).async_remove()
+                if (
+                    metadata is None
+                    or metadata["identity"] != doc["identity"]
+                    or key in self._retired_contexts
+                ):
+                    await self._retire_document(key, doc, now)
             loaded: dict[str, LoadedDashboard] = {}
             details: dict[str, tuple[str, bool, set[str]]] = {}
 
@@ -562,10 +604,39 @@ class EntityFilterDocuments:
                         and not self.documents[key]["pins"]
                         and not self.documents[key]["exclusions"]
                     ):
-                        del self.documents[key]
-                        await Store[dict[str, Any]](
-                            self.hass, 1, storage_key(key)
-                        ).async_remove()
+                        current = self.documents[key]
+                        activity = current.get("diagnostic_activity")
+                        if activity is not None and (
+                            now - cast(Any, dt_util.parse_datetime(activity))
+                        ) < timedelta(days=evidence.RAW_RETENTION_DAYS):
+                            replacement = _new(key, registry[key])
+                            replacement["diagnostic_only"] = True
+                            replacement["diagnostic_activity"] = activity
+                            if "raw_observations" in current:
+                                replacement["raw_observations"] = current[
+                                    "raw_observations"
+                                ]
+                            self.documents[key] = replacement
+                            self._raw_dirty.add(key)
+                        else:
+                            del self.documents[key]
+                            await Store[dict[str, Any]](
+                                self.hass, 1, storage_key(key)
+                            ).async_remove()
+            for key, current in tuple(self.documents.items()):
+                if (
+                    key not in wanted
+                    and key not in self.browsers
+                    and current.get("diagnostic_only") is True
+                    and not current["pins"]
+                    and not current["exclusions"]
+                    and "diagnostic_activity" not in current
+                ):
+                    self.documents.pop(key)
+                    self._raw_dirty.discard(key)
+                    await Store[dict[str, Any]](
+                        self.hass, 1, storage_key(key)
+                    ).async_remove()
             for key in sorted(
                 wanted
                 | self.browsers.keys()
@@ -573,7 +644,19 @@ class EntityFilterDocuments:
             ):
                 if key in self.invalid:
                     continue
-                doc = copy.deepcopy(self.documents.get(key) or _new(key, registry[key]))
+                current = self.documents.get(key) or _new(key, registry[key])
+                doc = copy.deepcopy(
+                    {
+                        field: value
+                        for field, value in current.items()
+                        if field != "raw_observations"
+                    }
+                )
+                if "raw_observations" in current:
+                    # Raw rows are replaced atomically and never changed by analysis.
+                    doc["raw_observations"] = current["raw_observations"]
+                if key in wanted or key in self.browsers:
+                    doc.pop("diagnostic_only", None)
                 before = _effective(doc)
                 aliases = dict(doc.get("renames", {}))
                 referenced = (
@@ -658,8 +741,22 @@ class EntityFilterDocuments:
                                 static.add(new)
                         doc["renames"] = aliases
                         doc["source_revision"] += int(source_changed)
+                        binding_changed = source_changed
+                        identity = loaded[key].source
+                        if identity is not None:
+                            previous_binding = doc.get("source_binding", {})
+                            binding_changed = (
+                                previous_binding.get("hash") != identity.hash
+                                or previous_binding.get("version") != identity.version
+                            )
+                            if binding_changed:
+                                doc["source_binding"] = {
+                                    "version": identity.version,
+                                    "hash": identity.hash,
+                                    "revision": previous_binding.get("revision", 0) + 1,
+                                }
                         doc["audit_generation"] += int(
-                            source_changed
+                            binding_changed
                             or audit_invalidated
                             or "resources" in reasons
                         )
@@ -691,12 +788,19 @@ class EntityFilterDocuments:
                 if not _valid(doc, key):
                     self.unavailable[key] = "invalid_document"
                     continue
-                if doc == self.documents.get(key):
+                if doc == self.documents.get(key) and key not in self._raw_dirty:
                     continue
                 await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_save(
                     doc
                 )
                 self.documents[key] = doc
+                self._raw_dirty.discard(key)
+            for key in tuple(self._raw_dirty):
+                if key in self.documents:
+                    await Store[dict[str, Any]](
+                        self.hass, 1, storage_key(key)
+                    ).async_save(self.documents[key])
+                self._raw_dirty.discard(key)
             await self._save_index()
 
     async def async_start(self) -> None:
@@ -712,6 +816,54 @@ class EntityFilterDocuments:
 
         @callback
         def changed(event: Any) -> None:
+            if event.event_type == "lovelace_updated":
+                self._fence_context(event.data.get("url_path") or "lovelace")
+            elif event.event_type == EVENT_PANELS_UPDATED:
+                self._fence_context()
+            if event.event_type.endswith("registry_updated"):
+                changes = event.data.get("changes", {})
+                relevant = {
+                    "device_id",
+                    "area_id",
+                    "hidden_by",
+                    "disabled_by",
+                    "entity_category",
+                    "labels",
+                }
+                invalidates = bool(relevant & changes.keys())
+                if event.event_type == "entity_registry_updated":
+                    if event.data.get("action") == "create":
+                        entity = er.async_get(self.hass).async_get(
+                            event.data.get("entity_id", "")
+                        )
+                        device = (
+                            dr.async_get(self.hass).async_get(entity.device_id)
+                            if entity is not None and entity.device_id
+                            else None
+                        )
+                        invalidates |= bool(
+                            entity is not None
+                            and (
+                                entity.area_id
+                                or (device is not None and device.area_id)
+                            )
+                        )
+                elif event.event_type != "device_registry_updated":
+                    invalidates = True
+                if invalidates:
+                    self._audit_invalidated = True
+                    self._fence_context()
+            if event.event_type in (EVENT_PANELS_UPDATED, "lovelace_updated"):
+                try:
+                    registered = dashboard_registry(self.hass)
+                    self._retired_contexts.update(
+                        key
+                        for key, doc in self.documents.items()
+                        if key not in registered
+                        or registered[key]["identity"] != doc["identity"]
+                    )
+                except AnalysisUnavailable:
+                    pass
             state_structure = False
             if event.event_type == "call_service":
                 if (
@@ -769,21 +921,6 @@ class EntityFilterDocuments:
                 entity_id = event.data.get("entity_id")
                 if isinstance(entity_id, str):
                     self._candidate_changes.add(entity_id)
-            if event.event_type.endswith("registry_updated") and not event.data.get(
-                "old_entity_id"
-            ):
-                changes = event.data.get("changes", {})
-                relevant = {
-                    "area_id",
-                    "hidden_by",
-                    "disabled_by",
-                    "entity_category",
-                    "labels",
-                }
-                self._audit_invalidated |= (
-                    bool(relevant & changes.keys())
-                    or event.event_type != "entity_registry_updated"
-                )
             self.schedule("state_structure" if state_structure else event.event_type)
 
         for event in (
@@ -816,6 +953,8 @@ class EntityFilterDocuments:
 
     @callback
     def async_stop(self, _event: Any = None) -> None:
+        self._context_epoch = uuid.uuid4().hex
+        self.observations.async_stop()
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
