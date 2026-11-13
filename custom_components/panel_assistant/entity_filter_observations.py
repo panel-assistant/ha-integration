@@ -12,16 +12,19 @@ import json
 import re
 import secrets
 from collections import OrderedDict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
 from homeassistant.auth import EVENT_USER_REMOVED
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 
+from . import entity_filter_evidence as evidence
 from .entity_filter_analyzer import is_entity_id
-from .lovelace_adapter import AnalysisUnavailable
+from .entity_filter_documents import _new
+from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
 from .transport_sessions import async_get_sessions
 
 LEASE_SECONDS = 30 * 60
@@ -222,6 +225,88 @@ class EntityFilterObservations:
             if lease.expires <= now:
                 del self._leases[token]
 
+    async def _async_source_snapshot(
+        self, user: Any, dashboard: str, *, active: Callable[[], bool] | None = None
+    ) -> dict[str, Any]:
+        """Bind the protocol identity of one immutable Core-served snapshot."""
+        async with self.documents.lock:
+            metadata = evidence.dashboard_metadata(self.documents, user, dashboard)
+            if metadata is None or (active is not None and not active()):
+                raise KeyError(dashboard)
+            if (
+                dashboard in self.documents.invalid
+                or "index" in self.documents.unavailable
+            ):
+                raise AnalysisUnavailable("Stored dashboard unavailable")
+            await evidence.async_expire_evidence(self.documents, dt_util.utcnow())
+            if (
+                any(dashboard in scope for scope in self.documents.scopes.values())
+                and self.documents.unavailable.get(dashboard) == "analysis_unavailable"
+            ):
+                raise AnalysisUnavailable("Required analysis unavailable")
+            fence = self.documents.context_fence(dashboard)
+            loaded = await async_load_dashboard(self.documents.hass, dashboard)
+            if (
+                loaded.source is None
+                or fence != self.documents.context_fence(dashboard)
+                or metadata
+                != evidence.dashboard_metadata(self.documents, user, dashboard)
+                or (active is not None and not active())
+            ):
+                raise AnalysisUnavailable("Snapshot unavailable or superseded")
+            doc = self.documents.documents.get(dashboard)
+            if doc is not None and (
+                dashboard in self.documents._retired_contexts
+                or doc["identity"] != metadata["identity"]
+            ):
+                await self.documents._retire_document(dashboard, doc, dt_util.utcnow())
+                if (
+                    metadata
+                    != evidence.dashboard_metadata(self.documents, user, dashboard)
+                    or fence[:2] != self.documents.context_fence(dashboard)[:2]
+                    or (active is not None and not active())
+                ):
+                    raise AnalysisUnavailable("Retired snapshot superseded")
+                doc = None
+            if doc is None:
+                doc = _new(dashboard, metadata)
+                doc["diagnostic_only"] = True
+            if (
+                "diagnostic_activity" not in doc
+                and "raw_observations" not in doc
+                and sum(
+                    "diagnostic_activity" in item or "raw_observations" in item
+                    for item in self.documents.documents.values()
+                )
+                >= evidence.RAW_DASHBOARD_LIMIT
+            ):
+                raise AnalysisUnavailable("Diagnostic dashboard capacity reached")
+            prior = doc.get("source_binding")
+            if (
+                doc["audit_generation"] >= _MAX_INTEGER
+                or (prior or {}).get("revision", 0) >= _MAX_INTEGER
+            ):
+                raise AnalysisUnavailable("Source counters exhausted")
+            self.documents.documents[dashboard] = doc
+            source: dict[str, Any] = {
+                "version": loaded.source.version,
+                "hash": loaded.source.hash,
+            }
+            if prior is None or any(prior.get(k) != v for k, v in source.items()):
+                source["revision"] = (prior or {}).get("revision", 0) + 1
+                doc["source_binding"] = source
+                doc["audit_generation"] += 1
+            doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
+            self.documents._raw_dirty.add(dashboard)
+            self.documents.schedule("source_context")
+            return {
+                "dashboard": dashboard,
+                "incarnation": doc["incarnation"],
+                "source": copy.deepcopy(doc["source_binding"]),
+                "generation": doc["audit_generation"],
+                "fence": self.documents.context_fence(dashboard),
+            }
+
     async def async_begin_render(
         self,
         principal: ObservationPrincipal,
@@ -234,7 +319,7 @@ class EntityFilterObservations:
             raise ObservationError("invalid_format")
         self._check(principal)
         try:
-            snapshot = await self.documents.async_source_snapshot(
+            snapshot = await self._async_source_snapshot(
                 principal.user, dashboard, active=lambda: self._active(principal)
             )
         except KeyError as err:
@@ -392,7 +477,10 @@ class EntityFilterObservations:
         )
         self._check(principal)
         reason = "promotion_unqualified" if complete else "evidence_only"
-        if self.documents.dashboard_metadata(principal.user, dashboard) is None:
+        if (
+            evidence.dashboard_metadata(self.documents, principal.user, dashboard)
+            is None
+        ):
             return _result(0, reason)
         self._expire()
         lease = self._leases.get(context) if context is not None else None
@@ -451,7 +539,8 @@ class EntityFilterObservations:
                     or self._now() - lease.activity_at < 60
                 ):
                     reason = "not_quiet"
-        accepted = await self.documents.async_record_observation(
+        accepted = await evidence.async_record_observation(
+            self.documents,
             principal.user,
             dashboard,
             view,
