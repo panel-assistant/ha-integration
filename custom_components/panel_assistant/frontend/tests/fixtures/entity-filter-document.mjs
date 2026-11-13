@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { fakeHass } from './sidebar-harness.mjs';
+
+export const PREFIX = 'panel_assistant/entity_filter/';
+export const DOCUMENT = PREFIX + 'document/';
+export const EVIL = '<img src=x onerror=alert(1)>';
+export const PROOF = 'a'.repeat(64);
+export const fail = code => { throw Object.assign(Error(code), { code }); };
+export const entity = (entity_id, values = {}) => ({ entity_id, manual: null, static: false, candidate: false, pinned: false, excluded: false, observed: false, ...values });
+export function document(values = {}) {
+  return {
+    dashboard: 'lovelace', identity: { mode: 'storage', id: 'lovelace' }, incarnation: 'incarnation-lovelace',
+    revision: 17, edit_revision: 4, source_revision: 3, analyzer_version: 'test', audit_generation: 2,
+    analysis_available: true, analyzed_at: '2026-11-12T12:00:00Z', structural: true, last_good: false,
+    source_binding: { version: 1, hash: 'b'.repeat(64), revision: 3 }, unavailable: null,
+    last_change: null, raw_diagnostics: { ids: 0, bytes: 0, dropped: {} },
+    entities: [entity('light.kitchen', { static: true, exclusion_confirmation: PROOF }), entity('sensor.future', { candidate: true }), entity('sensor.indoor', { static: true, exclusion_confirmation: 'c'.repeat(64) })],
+    findings: [{ type: 'selector_over_budget', view: 'Kitchen', source: 'views[0].cards[2]', reason: EVIL, size: 501, limit: 250 }], ...values,
+  };
+}
+
+// Public wire shape from entity_filter_admin.py. This fixture does not qualify actual Core/storage.
+export function server({ documents = [document(), document({ dashboard: 'rooms', incarnation: 'incarnation-rooms' })], present = ['light.kitchen', 'sensor.indoor', 'sensor.future', 'switch.registry_only'] } = {}) {
+  const hass = fakeHass();
+  hass.states = { 'light.kitchen': { attributes: { friendly_name: EVIL } } };
+  const held = new Map(documents.map(doc => [doc.dashboard, structuredClone(doc)]));
+  const known = new Set(present);
+  const page = (items, offset, limit) => ({ items: items.slice(offset, offset + limit), total: items.length, next_offset: offset + limit < items.length ? offset + limit : null });
+  const metadata = doc => {
+    const { entities, findings, ...result } = structuredClone(doc);
+    result.counts = Object.fromEntries(['static', 'candidates', 'pins', 'exclusions', 'observed'].map(key => [key, entities.filter(row => row[{ candidates: 'candidate', pins: 'pinned', exclusions: 'excluded' }[key] ?? key]).length]));
+    return result;
+  };
+  const fingerprint = doc => createHash('sha256').update(JSON.stringify(doc)).digest('hex');
+  const schema = (message, allowed) => assert.deepEqual(Object.keys(message).filter(key => !allowed.includes(key)), [], 'only authoritative API keys are sent');
+  const read = message => {
+    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit']);
+    const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
+    if (message.incarnation !== undefined && message.incarnation !== doc.incarnation) return fail('stale_incarnation');
+    if (message.snapshot !== undefined && message.snapshot !== fingerprint(doc)) return fail('snapshot_changed');
+    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page([...doc.entities].sort((a, b) => a.entity_id.localeCompare(b.entity_id)), message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50) });
+  };
+  const write = message => {
+    schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'entity_id', 'mode', 'exclusion_confirmation']);
+    const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
+    if (message.incarnation !== doc.incarnation) return fail('stale_incarnation');
+    if (message.edit_revision !== doc.edit_revision) return fail('conflict');
+    let row = doc.entities.find(row => row.entity_id === message.entity_id);
+    const previous = row?.excluded ? 'excluded' : row?.pinned ? 'pinned' : 'automatic';
+    if (message.mode !== 'automatic' && message.mode !== previous && !known.has(message.entity_id)) return fail('unknown_entity');
+    if (message.mode === 'excluded' && !doc.analysis_available) return fail('analysis_unavailable');
+    if (message.mode === 'excluded' && row?.static && message.exclusion_confirmation !== row.exclusion_confirmation) return fail('exclusion_confirmation_required');
+    if (!row) { row = entity(message.entity_id); doc.entities.push(row); }
+    row.pinned = message.mode === 'pinned'; row.excluded = message.mode === 'excluded';
+    row.manual = { mode: message.mode, actor: 'u', at: '2026-11-13T20:00:00Z' };
+    const changed = previous !== message.mode;
+    if (changed) { doc.edit_revision++; doc.revision++; }
+    if (message.mode === 'automatic' && !row.static && !row.candidate && !row.observed) doc.entities = doc.entities.filter(item => item !== row);
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, entity_id: message.entity_id, mode: message.mode, changed, stored: true, serving: false };
+  };
+  hass.handlers[DOCUMENT + 'list'] = message => {
+    schema(message, ['type', 'offset', 'limit']);
+    return { read_only: true, serving: false, unavailable: null, documents: page([...held.values()].sort((a, b) => a.dashboard.localeCompare(b.dashboard)).map(metadata), message.offset ?? 0, message.limit ?? 50) };
+  };
+  hass.handlers[DOCUMENT + 'get'] = read;
+  hass.handlers[DOCUMENT + 'set_mode'] = write;
+  return { hass, read, write, get: id => held.get(id), set: doc => held.set(doc.dashboard, structuredClone(doc)) };
+}

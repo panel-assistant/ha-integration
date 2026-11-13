@@ -1,19 +1,24 @@
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 
-const PREFIX = 'panel_assistant/entity_filter/';
+const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
+const FINDINGS_SIZE = 50;
+const MODES = ['automatic', 'pinned', 'excluded'];
+const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
+const PROOF = /^[a-f0-9]{64}$/;
 const ERRORS = {
-  invalid_entity_id: 'invalidEntity', stale_revision: 'conflict', unknown_dashboard: 'unknownDashboard',
-  exclusion_confirmation_required: 'confirmationRequired', analysis_unavailable: 'unavailable', invalid_edit: 'invalidEdit',
+  invalid_entity_id: 'invalidEntity', invalid_edit: 'invalidEdit', result_limit: 'invalidEdit',
+  conflict: 'conflict', stale_revision: 'conflict', snapshot_changed: 'snapshotChanged',
+  stale_incarnation: 'staleIncarnation', unknown_dashboard: 'unknownDashboard', not_found: 'unknownDashboard',
+  unknown_entity: 'unknownEntity', exclusion_confirmation_required: 'confirmationRequired',
+  analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
 
-
-// The entity list is the page: the long notice folds away, one control row follows, and the Entities card comes
-// before findings and dashboard detail, which start closed.
+// Keep the entity list first and the longer explanation and diagnostic sections folded away.
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   <section class="card"><h2 id="ef-title"></h2>
     <div class="notice"><span class="pill" id="ef-preview-label"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p class="note" id="ef-notice"></p></details></div>
-    <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small id="ef-dirty" class="muted"></small><small class="muted" id="ef-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-analyze" type="button"></button><button class="pbtn" id="ef-discard" type="button"></button><button class="pbtn primary" id="ef-save" type="button"></button></div></div>
+    <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small class="muted" id="ef-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-reload" type="button"></button></div></div>
   </section>
   <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
     <div class="frow"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
@@ -27,6 +32,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
     <p id="ef-findings-help" class="note"></p>
     <div id="ef-findings"></div>
     <p id="ef-no-findings" class="muted"></p>
+    <div class="frow frow-action"><p id="ef-findings-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-findings-previous" type="button"></button><button class="pbtn" id="ef-findings-next" type="button"></button></div></div>
   </details>
   <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
     <p class="note" id="ef-dashboard-title"></p>
@@ -35,51 +41,65 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   </details>
 </div>`;
 
-// Which sections a viewer keeps open. Storage is a convenience: when it throws, the defaults apply.
+// Storage is a convenience: when it throws, the defaults apply to this view.
 const OPEN_KEY = 'panel_assistant.entity_filter.open';
 const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-findings-card': false, 'ef-detail': false };
-
 const TEXT = {
   'ef-preview-label': 'prototype', 'ef-notice': 'notice', 'ef-title': 'title', 'ef-dashboard-label': 'dashboard',
-  'ef-analyze': 'analyze', 'ef-save': 'save', 'ef-discard': 'discard', 'ef-findings-title': 'findings',
-  'ef-findings-help': 'findingsHelp', 'ef-no-findings': 'noFindings', 'ef-entities-title': 'entities',
-  'ef-search-label': 'search', 'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
+  'ef-reload': 'reload', 'ef-findings-title': 'findings', 'ef-findings-help': 'findingsHelp',
+  'ef-no-findings': 'noFindings', 'ef-entities-title': 'entities', 'ef-search-label': 'search',
+  'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
   'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
-  'ef-detail-title': 'details',
+  'ef-findings-previous': 'previous', 'ef-findings-next': 'next', 'ef-detail-title': 'details',
 };
-
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
   if (className) element.setAttribute('class', className);
   return element;
 };
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+const validPage = (page, offset, limit) => page && Array.isArray(page.items) && integer(page.total)
+  && page.items.length === Math.min(limit, Math.max(0, page.total - offset))
+  && page.next_offset === (offset + limit < page.total ? offset + limit : null);
+const modeOf = row => row.excluded ? 'excluded' : row.pinned ? 'pinned' : 'automatic';
 
-// This editor saves a preview document only. No operation changes a panel's served entity set.
+// Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
   #root; #host; #active = false; #dashboards = []; #dashboard = ''; #doc = null;
-  #pins = new Set(); #exclusions = new Set(); #acknowledged = new Set(); #confirmed = new Set();
-  #dirty = false; #busy = false; #result = null; #query = ''; #page = 0; #request = 0;
+  #busy = false; #writeRequest = null; #needsReload = false; #result = null; #query = '';
+  #offset = 0; #findingsOffset = 0; #generation = 0;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
+  #current(generation, dashboard = this.#dashboard) {
+    return this.#active && generation === this.#generation && dashboard === this.#dashboard;
+  }
 
   constructor(root, host) {
     this.#root = root;
     this.#host = host;
     this.#$('ef-dashboard').addEventListener('change', event => {
-      const next = event.target.value;
-      if (this.#dirty && !window.confirm(this.#text('discardConfirm'))) { this.#$('ef-dashboard').value = this.#dashboard; return; }
-      this.#open(next);
+      if (this.#busy || this.#needsReload) { this.#$('ef-dashboard').value = this.#dashboard; return; }
+      this.#open(event.target.value);
     });
-    this.#$('ef-analyze').addEventListener('click', () => this.#analyze());
-    this.#$('ef-save').addEventListener('click', () => this.#save());
-    this.#$('ef-discard').addEventListener('click', () => { if (this.#doc) this.#accept(this.#doc); this.#result = null; this.render(); });
-    this.#$('ef-search').addEventListener('input', event => { this.#query = event.target.value; this.#page = 0; this.#renderEntities(); });
+    this.#$('ef-reload').addEventListener('click', () => { if (this.#active && !this.#busy) this.#load(); });
+    this.#$('ef-search').addEventListener('input', event => {
+      this.#query = event.target.value;
+      if (this.#active) this.#renderEntities();
+    });
     this.#$('ef-add').addEventListener('click', () => this.#addPin());
-    this.#$('ef-add-id').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); this.#addPin(); } });
-    this.#$('ef-previous').addEventListener('click', () => { this.#page = Math.max(0, this.#page - 1); this.#renderEntities(); });
-    this.#$('ef-next').addEventListener('click', () => { this.#page++; this.#renderEntities(); });
+    this.#$('ef-add-id').addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); this.#addPin(); }
+    });
+    this.#$('ef-previous').addEventListener('click', () => this.#page(Math.max(0, this.#offset - PAGE_SIZE), this.#findingsOffset));
+    this.#$('ef-next').addEventListener('click', () => {
+      if (this.#doc?.entities.next_offset !== null) this.#page(this.#doc?.entities.next_offset, this.#findingsOffset);
+    });
+    this.#$('ef-findings-previous').addEventListener('click', () => this.#page(this.#offset, Math.max(0, this.#findingsOffset - FINDINGS_SIZE)));
+    this.#$('ef-findings-next').addEventListener('click', () => {
+      if (this.#doc?.findings.next_offset !== null) this.#page(this.#offset, this.#doc?.findings.next_offset);
+    });
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(OPEN_KEY)) ?? {}; } catch { /* defaults */ }
     for (const [id, fallback] of Object.entries(OPEN_DEFAULTS)) {
@@ -93,249 +113,267 @@ export class EntityFilter {
   }
 
   show() {
-    if (!this.#active) { this.#active = true; this.#load(); }
+    if (!this.#active) {
+      this.#active = true;
+      if (!this.#needsReload) this.#load();
+    }
     this.render();
   }
 
-  hide() { this.#active = false; this.#$('all-entities').hidden = true; }
+  hide() {
+    this.#active = false;
+    this.#generation++;
+    this.#doc = null;
+    this.#busy = false;
+    this.#$('all-entities').hidden = true;
+  }
 
-  reconnected() { if (this.#active && !this.#dirty) this.#load(); }
+  reconnected() {
+    if (this.#active && !this.#needsReload) this.#load();
+  }
 
   async #call(command, values = {}) {
     return this.#host.hass().callWS({ type: PREFIX + command, ...values });
   }
 
-  #failure(error) { this.#result = { kind: 'error', key: ERRORS[error?.code] ?? 'failed' }; }
+  #failure(error, writing = false) {
+    this.#result = { kind: 'error', key: ERRORS[error?.code] ?? 'failed' };
+    if (!writing || !['unknown_entity', 'invalid_edit', 'result_limit', 'invalid_entity_id'].includes(error?.code)) {
+      this.#doc = null;
+      this.#needsReload = true;
+    }
+  }
 
   async #load() {
-    if (this.#busy || !this.#host.hass()?.callWS) return;
+    const generation = ++this.#generation;
+    this.#doc = null;
+    this.#needsReload = false;
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     try {
-      const reply = await this.#call('list');
-      if (!reply?.available || !Array.isArray(reply.dashboards)) throw { code: 'analysis_unavailable' };
-      this.#dashboards = reply.dashboards;
-      const dashboard = this.#dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : this.#dashboards[0]?.dashboard;
-      this.#busy = false;
-      if (dashboard && !this.#dirty) await this.#open(dashboard);
-      else this.#result = this.#dashboards.length ? null : { kind: 'error', key: 'noDashboards' };
-    } catch (error) { this.#failure(error); }
-    finally { this.#busy = false; this.render(); }
+      // A hidden view may still have a write in flight. Read its settled state before enabling another edit.
+      if (this.#writeRequest) { try { await this.#writeRequest; } catch { /* reread authoritative facts */ } }
+      if (!this.#current(generation)) return;
+      const dashboards = [];
+      let offset = 0;
+      let unavailable = false;
+      do {
+        const reply = await this.#call('list', { offset, limit: PAGE_SIZE });
+        if (!this.#current(generation)) return;
+        if (reply?.read_only !== true || reply.serving !== false || !validPage(reply.documents, offset, PAGE_SIZE)
+          || !reply.documents.items.every(row => typeof row.dashboard === 'string')) throw Error('invalid document list');
+        dashboards.push(...reply.documents.items);
+        unavailable ||= Boolean(reply.unavailable);
+        offset = reply.documents.next_offset;
+      } while (offset !== null);
+      this.#dashboards = dashboards;
+      this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
+      if (this.#dashboard) {
+        await this.#read(generation, this.#dashboard, 0, 0);
+        if (this.#current(generation)) this.#result = { kind: 'ok', key: 'refreshed' };
+      } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
+    } catch (error) { if (this.#current(generation)) this.#failure(error); }
+    finally { if (this.#current(generation)) { this.#busy = false; this.render(); } }
   }
 
   async #open(dashboard) {
-    const request = ++this.#request;
+    if (!this.#active || this.#busy || !this.#dashboards.some(row => row.dashboard === dashboard)) return;
+    const generation = ++this.#generation;
     this.#dashboard = dashboard;
     this.#doc = null;
-    this.#dirty = false;
-    this.#busy = true;
+    this.#needsReload = false;
     this.#query = '';
     this.#$('ef-search').value = '';
+    this.#busy = true;
     this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     try {
-      const doc = await this.#call('get', { dashboard });
-      if (request !== this.#request) return;
-      this.#accept(doc);
-      this.#result = null;
-      // A dashboard first opened in the prototype should show its actual configuration.
-      if (!doc.analyzed_at) {
-        const analyzed = await this.#call('analyze', { dashboard });
-        if (request !== this.#request) return;
-        this.#accept(analyzed);
-      }
-    } catch (error) { if (request === this.#request) this.#failure(error); }
-    finally { if (request === this.#request) { this.#busy = false; this.render(); } }
+      await this.#read(generation, dashboard, 0, 0);
+      if (this.#current(generation, dashboard)) this.#result = null;
+    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
+    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); } }
   }
 
-  #accept(doc, preserve = false) {
-    if (!doc || doc.dashboard !== this.#dashboard || !Number.isInteger(doc.revision) ||
-        !['static', 'candidates', 'pins', 'exclusions', 'findings'].every(key => Array.isArray(doc[key]))) throw Error('invalid document');
-    if (preserve && this.#doc) {
-      const previous = this.#doc;
-      const pins = new Set(doc.pins), exclusions = new Set(doc.exclusions);
-      const mode = (id, pinned, excluded) => excluded.has(id) ? 'excluded' : pinned.has(id) ? 'pinned' : 'automatic';
-      const oldPins = new Set(previous.pins), oldExclusions = new Set(previous.exclusions);
-      for (const id of new Set([...oldPins, ...oldExclusions, ...this.#pins, ...this.#exclusions])) {
-        const wanted = mode(id, this.#pins, this.#exclusions);
-        if (wanted === mode(id, oldPins, oldExclusions)) continue;
-        pins.delete(id); exclusions.delete(id);
-        if (wanted === 'pinned') pins.add(id);
-        if (wanted === 'excluded') exclusions.add(id);
-      }
-      this.#pins = pins; this.#exclusions = exclusions;
-      const oldAcknowledged = new Set(previous.findings.filter(finding => finding.acknowledged).map(finding => finding.id));
-      this.#acknowledged = new Set(doc.findings.filter(finding => oldAcknowledged.has(finding.id) !== this.#acknowledged.has(finding.id)
-        ? this.#acknowledged.has(finding.id) : finding.acknowledged).map(finding => finding.id));
-      for (const id of doc.exclusions) this.#confirmed.add(id);
-    } else {
-      this.#pins = new Set(doc.pins);
-      this.#exclusions = new Set(doc.exclusions);
-      this.#acknowledged = new Set(doc.findings.filter(finding => finding.acknowledged).map(finding => finding.id));
-      this.#confirmed = new Set(doc.exclusions);
-      this.#dirty = false;
-    }
-    this.#doc = doc;
-    this.#page = 0;
+  async #read(generation, dashboard, offset, findingsOffset, fence = {}) {
+    const reply = await this.#call('get', {
+      dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE, ...fence,
+    });
+    if (!this.#current(generation, dashboard)) return;
+    const doc = reply?.document;
+    if (reply?.read_only !== true || reply.serving !== false || !PROOF.test(reply.snapshot)
+      || doc?.dashboard !== dashboard || typeof doc.incarnation !== 'string' || !doc.incarnation
+      || !integer(doc.edit_revision) || !integer(doc.revision)
+      || !validPage(reply.entities, offset, PAGE_SIZE) || !validPage(reply.findings, findingsOffset, FINDINGS_SIZE)
+      || !reply.entities.items.every(row => typeof row.entity_id === 'string' && row.entity_id.length <= 255 && ENTITY_ID.test(row.entity_id)
+        && ['static', 'candidate', 'pinned', 'excluded', 'observed'].every(key => typeof row[key] === 'boolean'))
+      || (fence.incarnation && doc.incarnation !== fence.incarnation)
+      || (fence.snapshot && reply.snapshot !== fence.snapshot)) throw Error('invalid document page');
+    this.#doc = reply;
+    this.#offset = offset;
+    this.#findingsOffset = findingsOffset;
   }
 
-  async #analyze() {
-    if (this.#busy || !this.#doc) return;
+  async #page(offset, findingsOffset) {
+    if (!this.#active || this.#busy || !this.#doc || !integer(offset) || !integer(findingsOffset)) return;
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
+    const fence = { incarnation: this.#doc.document.incarnation, snapshot: this.#doc.snapshot };
     this.#busy = true;
-    this.#result = { kind: 'busy', key: 'analyzing' };
+    this.#result = { kind: 'busy', key: 'loading' };
     this.render();
     try {
-      const doc = await this.#call('analyze', { dashboard: this.#dashboard });
-      this.#accept(doc, this.#dirty);
-      this.#result = { kind: doc.analysis_available ? 'ok' : 'error', key: doc.analysis_available ? 'analyzed' : 'unavailable' };
-    } catch (error) { this.#failure(error); }
-    finally { this.#busy = false; this.render(); }
+      await this.#read(generation, dashboard, offset, findingsOffset, fence);
+      if (this.#current(generation, dashboard)) this.#result = null;
+    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
+    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); } }
   }
-
-  #edit() { this.#dirty = true; this.#result = null; this.render(); }
 
   #addPin() {
-    if (!this.#doc || this.#busy) return;
+    if (!this.#active || this.#busy || !this.#doc) return;
     const id = this.#$('ef-add-id').value.trim();
-    if (id.length > 255 || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id)) {
+    if (id.length > 255 || !ENTITY_ID.test(id)) {
       this.#result = { kind: 'error', key: 'invalidEntity' }; this.render(); return;
     }
-    this.#pins.add(id);
-    this.#exclusions.delete(id);
-    this.#$('ef-add-id').value = '';
-    this.#query = id;
-    this.#$('ef-search').value = id;
-    this.#page = 0;
-    this.#edit();
+    this.#setMode(id, 'pinned');
   }
 
-  #mode(id, mode) {
-    if (mode === 'excluded' && this.#doc.static.includes(id) && !this.#exclusions.has(id)) {
-      if (!window.confirm(this.#text('excludeConfirm', { entity: id }))) { this.#renderEntities(); return; }
-      this.#confirmed.add(id);
+  async #setMode(id, mode, row) {
+    if (!this.#active || this.#busy || this.#writeRequest || !this.#doc || !MODES.includes(mode)) return;
+    if (row && !this.#doc.entities.items.includes(row)) return;
+    const doc = this.#doc.document;
+    let confirmation;
+    if (mode === 'excluded') {
+      if (!doc.analysis_available || doc.unavailable || (row?.static && !PROOF.test(row.exclusion_confirmation))) {
+        this.#result = { kind: 'error', key: 'confirmationRequired' }; this.render(); return;
+      }
+      if (row?.static) {
+        if (!window.confirm(this.#text('excludeConfirm', { entity: id }))) { this.#renderEntities(); return; }
+        confirmation = row.exclusion_confirmation;
+      }
     }
-    this.#pins.delete(id);
-    this.#exclusions.delete(id);
-    if (mode === 'pinned') this.#pins.add(id);
-    if (mode === 'excluded') this.#exclusions.add(id);
-    this.#edit();
-  }
-
-  async #save() {
-    if (this.#busy || !this.#dirty || !this.#doc) return;
-    const newlyStatic = this.#doc.static.filter(id => this.#exclusions.has(id) && !this.#confirmed.has(id));
-    if (newlyStatic.length && !window.confirm(this.#text('excludeManyConfirm', { count: newlyStatic.length }))) return;
-    for (const id of newlyStatic) this.#confirmed.add(id);
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     this.render();
     try {
-      const doc = await this.#call('update', {
-        dashboard: this.#dashboard, revision: this.#doc.revision, pins: [...this.#pins].sort(),
-        exclusions: [...this.#exclusions].sort(), acknowledged: [...this.#acknowledged].sort(), confirm_exclusions: true,
+      const request = this.#writeRequest = this.#call('set_mode', {
+        dashboard, entity_id: id, mode, incarnation: doc.incarnation, edit_revision: doc.edit_revision,
+        ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
       });
-      this.#accept(doc);
+      let reply;
+      try { reply = await request; }
+      finally { if (this.#writeRequest === request) this.#writeRequest = null; }
+      if (!this.#current(generation, dashboard)) return;
+      if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
+        || reply.incarnation !== doc.incarnation || reply.entity_id !== id || reply.mode !== mode
+        || !integer(reply.edit_revision) || reply.edit_revision < doc.edit_revision) throw Error('unconfirmed storage');
+      // Drop the old snapshot and its proofs before reading the newly stored facts.
+      this.#doc = null;
+      await this.#read(generation, dashboard, 0, 0, { incarnation: doc.incarnation });
+      if (!this.#current(generation, dashboard)) return;
+      if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
+      this.#$('ef-add-id').value = '';
       this.#result = { kind: 'ok', key: 'saved' };
-    } catch (error) {
-      if (error?.code === 'stale_revision') {
-        // Keep the owner's edits, but require a deliberate second save against the current revision.
-        try { this.#accept(await this.#call('get', { dashboard: this.#dashboard }), true); }
-        catch { /* A later retry still uses the prior revision and cannot overwrite unseen work. */ }
-      }
-      this.#failure(error);
-    } finally { this.#busy = false; this.render(); }
+    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error, true); }
+    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); } }
   }
 
   #renderEntities() {
-    if (!this.#doc) return;
+    const list = this.#$('ef-entities'); list.replaceChildren();
+    if (!this.#doc) {
+      this.#$('ef-page').textContent = '';
+      this.#$('ef-previous').disabled = true;
+      this.#$('ef-next').disabled = true;
+      this.#$('ef-no-entities').hidden = true;
+      return;
+    }
     const messages = this.#messages;
-    const staticIds = new Set(this.#doc.static);
-    const candidates = new Set(this.#doc.candidates);
     const query = this.#query.trim().toLowerCase();
-    const ids = [...new Set([...staticIds, ...candidates, ...this.#pins, ...this.#exclusions])].sort()
-      .filter(id => !query || `${id} ${this.#host.hass()?.states?.[id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
-    this.#page = Math.min(this.#page, Math.max(0, Math.ceil(ids.length / PAGE_SIZE) - 1));
-    const shown = ids.slice(this.#page * PAGE_SIZE, (this.#page + 1) * PAGE_SIZE);
-    const list = this.#$('ef-entities');
-    list.replaceChildren();
-    for (const id of shown) {
+    const items = this.#doc.entities.items.filter(row => !query
+      || `${row.entity_id} ${this.#host.hass()?.states?.[row.entity_id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
+    for (const item of items) {
+      const id = item.entity_id;
       const row = node('div', undefined, 'frow');
       const identity = node('div', undefined, 'flabel');
       const name = this.#host.hass()?.states?.[id]?.attributes?.friendly_name;
       identity.append(node('span', name || id));
-      // The id and why the entity is listed share one line, so a row stays two lines tall.
-      const reasons = [staticIds.has(id) ? messages.configReference : null, candidates.has(id) ? messages.candidate : null].filter(Boolean);
+      const reasons = [item.static ? messages.configReference : null, item.candidate ? messages.candidate : null,
+        item.observed ? messages.observed : null].filter(Boolean);
       if (!reasons.length) reasons.push(messages.manual);
       identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
       const select = node('select');
       select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
       select.setAttribute('data-entity', id);
-      for (const mode of ['automatic', 'pinned', 'excluded']) {
+      for (const mode of MODES) {
         const option = node('option', messages[mode]); option.value = mode; select.append(option);
       }
-      select.value = this.#exclusions.has(id) ? 'excluded' : this.#pins.has(id) ? 'pinned' : 'automatic';
+      select.value = modeOf(item);
       select.disabled = this.#busy;
-      select.addEventListener('change', event => this.#mode(id, event.target.value));
+      select.addEventListener('change', event => this.#setMode(id, event.target.value, item));
       const control = node('div', undefined, 'fctl'); control.append(select);
       row.append(identity, control); list.append(row);
     }
-    this.#$('ef-no-entities').hidden = ids.length !== 0;
-    this.#$('ef-page').textContent = this.#text('page', { first: ids.length ? this.#page * PAGE_SIZE + 1 : 0, last: this.#page * PAGE_SIZE + shown.length, total: ids.length });
-    this.#$('ef-previous').disabled = this.#page === 0;
-    this.#$('ef-next').disabled = (this.#page + 1) * PAGE_SIZE >= ids.length;
+    this.#$('ef-no-entities').hidden = items.length !== 0;
+    this.#$('ef-page').textContent = this.#text('page', { first: this.#doc.entities.items.length ? this.#offset + 1 : 0,
+      last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total });
+    this.#$('ef-previous').disabled = this.#busy || this.#offset === 0;
+    this.#$('ef-next').disabled = this.#busy || this.#doc.entities.next_offset === null;
   }
 
   render() {
-    const messages = this.#messages;
     this.#$('all-entities').hidden = !this.#active;
+    if (!this.#active) return;
+    const messages = this.#messages;
     for (const [id, key] of Object.entries(TEXT)) this.#$(id).textContent = messages[key];
     const picker = this.#$('ef-dashboard');
-    const signature = JSON.stringify(this.#dashboards);
+    const signature = JSON.stringify(this.#dashboards.map(row => row.dashboard));
     if (picker.dataset.options !== signature) {
       picker.dataset.options = signature; picker.replaceChildren();
       for (const dashboard of this.#dashboards) {
-        const option = node('option', dashboard.title || dashboard.dashboard); option.value = dashboard.dashboard; picker.append(option);
+        const option = node('option', dashboard.dashboard); option.value = dashboard.dashboard; picker.append(option);
       }
     }
     picker.value = this.#dashboard;
-    this.#$('ef-dashboard-title').textContent = this.#dashboards.find(row => row.dashboard === this.#dashboard)?.title ?? '';
-    picker.disabled = this.#busy || !this.#dashboards.length;
-    for (const id of ['ef-analyze', 'ef-add', 'ef-add-id']) this.#$(id).disabled = this.#busy || !this.#doc;
-    this.#$('ef-save').disabled = this.#busy || !this.#dirty;
-    this.#$('ef-discard').disabled = this.#busy || !this.#dirty;
-    this.#$('ef-findings-card').hidden = !this.#doc;
-    this.#$('ef-entities-card').hidden = !this.#doc;
-    this.#$('ef-dirty').textContent = this.#dirty ? messages.unsaved : '';
-    const result = this.#result ?? (this.#doc && !this.#doc.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
+    picker.disabled = this.#busy || this.#needsReload || !this.#dashboards.length;
+    this.#$('ef-reload').disabled = this.#busy;
+    for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || !this.#doc;
+    for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
+    const result = this.#result?.kind === 'ok' && this.#doc && !this.#doc.document.analysis_available
+      ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     this.#$('ef-status').textContent = result ? messages[result.key] : '';
     this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
-    this.#$('ef-summary').textContent = this.#doc ? this.#text('summary', {
-      static: this.#doc.static.length, candidates: this.#doc.candidates.length, pins: this.#pins.size, exclusions: this.#exclusions.size,
-      preview: [...new Set([...this.#doc.static, ...this.#pins])].filter(id => !this.#exclusions.has(id)).length,
-    }) : '';
-    this.#$('ef-analyzed').textContent = this.#doc?.analyzed_at
-      ? this.#text('analyzedAt', { time: new Date(this.#doc.analyzed_at).toLocaleString(), revision: this.#doc.revision })
-      : this.#doc ? messages.notAnalyzed : '';
-    if (!this.#doc) return;
-    this.#$('ef-findings-count').textContent = String(this.#doc.findings.length);
+    this.#renderEntities();
     const findings = this.#$('ef-findings'); findings.replaceChildren();
-    this.#$('ef-no-findings').hidden = this.#doc.findings.length !== 0;
-    for (const finding of this.#doc.findings) {
+    this.#$('ef-dashboard-title').textContent = this.#dashboard;
+    this.#$('ef-summary').textContent = '';
+    this.#$('ef-analyzed').textContent = '';
+    this.#$('ef-findings-count').textContent = '';
+    this.#$('ef-findings-page').textContent = '';
+    this.#$('ef-findings-previous').disabled = true;
+    this.#$('ef-findings-next').disabled = true;
+    this.#$('ef-no-findings').hidden = true;
+    if (!this.#doc) return;
+    const doc = this.#doc.document;
+    this.#$('ef-summary').textContent = this.#text('summary', { static: doc.counts?.static ?? 0,
+      candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 });
+    this.#$('ef-analyzed').textContent = doc.analyzed_at
+      ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed;
+    this.#$('ef-findings-count').textContent = String(this.#doc.findings.total);
+    this.#$('ef-no-findings').hidden = this.#doc.findings.items.length !== 0;
+    this.#$('ef-findings-page').textContent = this.#text('page', { first: this.#doc.findings.items.length ? this.#findingsOffset + 1 : 0,
+      last: this.#findingsOffset + this.#doc.findings.items.length, total: this.#doc.findings.total });
+    this.#$('ef-findings-previous').disabled = this.#busy || this.#findingsOffset === 0;
+    this.#$('ef-findings-next').disabled = this.#busy || this.#doc.findings.next_offset === null;
+    for (const finding of this.#doc.findings.items) {
       const row = node('div', undefined, 'frow frow-compact');
       const about = node('div', undefined, 'flabel');
-      about.append(node('span', finding.type.replaceAll('_', ' ')), node('small', finding.reason));
+      about.append(node('span', String(finding.type ?? '').replaceAll('_', ' ')), node('small', finding.reason));
       about.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
       if (finding.size !== null && finding.size !== undefined) about.append(node('small', finding.limit == null
         ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit })));
-      const label = node('label', undefined, 'fctl'); const checkbox = node('input'); checkbox.type = 'checkbox';
-      checkbox.checked = this.#acknowledged.has(finding.id); checkbox.disabled = this.#busy;
-      checkbox.addEventListener('change', () => {
-        if (checkbox.checked) this.#acknowledged.add(finding.id); else this.#acknowledged.delete(finding.id);
-        this.#edit();
-      });
-      label.append(checkbox, node('span', undefined, 'toggle'), node('span', messages.acknowledged, 'muted')); row.append(about, label); findings.append(row);
+      row.append(about); findings.append(row);
     }
-    this.#renderEntities();
   }
 }
