@@ -29,7 +29,7 @@
       },
       "install_usb": {
         "title": "使用 USB 安装",
-        "description": "将面板连接到这台计算机，而不是 Home Assistant 服务器。必须在面板的开发者选项中开启 USB 调试；[适用于具体型号的面板访问指南]({panel_access_url})介绍了方法。",
+        "description": "Plug the panel into this computer, not into the Home Assistant server. USB debugging must be on in the panel's developer options; the [model-specific panel access guide]({panel_access_url}) shows how.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.",
         "submit": "打开 USB 安装程序"
       },
       "add_panel": {
@@ -91,19 +91,19 @@
       },
       "confirm_install_candidate": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "已准备好在地址为 {address} 的面板上安装。\n\n不会改动你的其他应用。"
+        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
       },
       "confirm_install_rc": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "仅供测试：Panel Assistant {version} 是候选发布版，并非稳定版，可能存在错误。\n\n已准备好在地址为 {address} 的面板上安装。\n\n不会改动你的其他应用。"
+        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
       },
       "confirm_reinstall_candidate": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "已准备好在地址为 {address} 的面板上安装。\n\n您的其他应用不会受到影响。\n\n此面板将重新加入 {entry_title}，并保留其实体和历史记录。"
+        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.\n\nThis panel rejoins {entry_title} and keeps its entities and history."
       },
       "confirm_reinstall_rc": {
         "title": "安装 Panel Assistant {version}？",
-        "description": "仅供测试：Panel Assistant {version} 是候选发布版，并非稳定版，可能存在缺陷。\n\n已准备好在地址为 {address} 的面板上安装。\n\n您的其他应用不会受到影响。\n\n此面板将重新加入 {entry_title}，并保留其实体和历史记录。"
+        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.\n\nThis panel rejoins {entry_title} and keeps its entities and history."
       },
       "release_preview_only": {
         "title": "无法自动安装此版本",
@@ -972,6 +972,10 @@
     }
   },
   "issues": {
+    "permissions_turned_off": {
+      "title": "Some app permissions are turned off on {panel}.",
+      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+    },
     "panel_app_too_old": {
       "title": "{panel} 需要应用 {required_version}",
       "description": "Home Assistant 无法查看或控制 {panel}，因为应用版本 {version} 不支持此连接协议。\n\n解决方法：\n1. 打开[更新]({updates_url})，如果有适用于 {panel} 的兼容应用更新，请安装。\n2. 等待面板重新连接。"
@@ -1799,8 +1803,8 @@
       "description": "{panel} 已连接，但无法访问其已保存的地址 {address}，因此需要使用该地址的操作无法进行。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 如果面板地址已更改，请使用当前地址重新添加。\n3. 否则，请恢复对 {address} 的访问；该地址以此面板的身份响应后，此提示会消失。"
     },
     "panel_address_unverified": {
-      "title": "{panel} 已迁移，但无法确认其新地址",
-      "description": "{panel} 已连接，但无法确认 {address} 或建议地址 {session_address} 是否可用于需要面板地址的操作。\n\n解决方法：\n1. [打开 Panel Assistant 设备页面]({integration_url})。\n2. 如果面板地址已更改，请使用当前地址重新添加。\n3. 否则，请恢复对 {address} 的访问；该地址以此面板的身份响应后，此提示会消失。"
+      "title": "Can't reach {panel} at {address} or {session_address}",
+      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address."
     },
     "panel_identity_mismatch": {
       "title": "检查 {panel} 的地址",

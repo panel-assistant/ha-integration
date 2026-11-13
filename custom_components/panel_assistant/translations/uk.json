@@ -29,7 +29,7 @@
       },
       "install_usb": {
         "title": "Встановити за допомогою USB",
-        "description": "Підключіть панель до цього комп’ютера, а не до сервера Home Assistant. Налагодження USB має бути ввімкнено в налаштуваннях розробника на панелі; [інструкція щодо доступу до панелі для конкретної моделі]({panel_access_url}) показує, як це зробити.",
+        "description": "Plug the panel into this computer, not into the Home Assistant server. USB debugging must be on in the panel's developer options; the [model-specific panel access guide]({panel_access_url}) shows how.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.",
         "submit": "Відкрити USB-інсталятор"
       },
       "add_panel": {
@@ -91,19 +91,19 @@
       },
       "confirm_install_candidate": {
         "title": "Установити Panel Assistant {version}?",
-        "description": "Усе готово до встановлення на панель за адресою {address}.\n\nІнші ваші застосунки не буде змінено."
+        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
       },
       "confirm_install_rc": {
         "title": "Установити Panel Assistant {version}?",
-        "description": "Лише для тестування: Panel Assistant {version} — це кандидат на випуск, а не стабільна версія, і він може містити помилки.\n\nУсе готово до встановлення на панель за адресою {address}.\n\nІнші ваші застосунки не буде змінено."
+        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
       },
       "confirm_reinstall_candidate": {
         "title": "Установити Panel Assistant {version}?",
-        "description": "Усе готово до встановлення на панелі за адресою {address}.\n\nВаші інші застосунки залишаться без змін.\n\nЦя панель знову приєднається до {entry_title} і збереже свої сутності та історію."
+        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.\n\nThis panel rejoins {entry_title} and keeps its entities and history."
       },
       "confirm_reinstall_rc": {
         "title": "Установити Panel Assistant {version}?",
-        "description": "Лише для тестування: Panel Assistant {version} — це кандидат на випуск, а не стабільний випуск, і він може містити помилки.\n\nУсе готово до встановлення на панелі за адресою {address}.\n\nВаші інші застосунки залишаться без змін.\n\nЦя панель знову приєднається до {entry_title} і збереже свої сутності та історію."
+        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.\n\nThis panel rejoins {entry_title} and keeps its entities and history."
       },
       "release_preview_only": {
         "title": "Цей випуск неможливо встановити автоматично",
@@ -972,6 +972,10 @@
     }
   },
   "issues": {
+    "permissions_turned_off": {
+      "title": "Some app permissions are turned off on {panel}.",
+      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+    },
     "panel_app_too_old": {
       "title": "{panel} потребує застосунку {required_version}",
       "description": "Home Assistant не може бачити панель {panel} або керувати нею, оскільки застосунок версії {version} не підтримує цей протокол підключення.\n\nЩоб виправити:\n1. Відкрийте [Оновлення]({updates_url}) і встановіть сумісне оновлення застосунку для {panel}, якщо воно доступне.\n2. Дочекайтеся повторного підключення панелі."
@@ -1799,8 +1803,8 @@
       "description": "{panel} підключена, але її збережена адреса {address} недоступна для операцій, яким вона потрібна.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Якщо адреса панелі змінилася, додайте її знову за поточною адресою.\n3. Інакше відновіть доступ до {address}; це повідомлення зникне, коли за цією адресою відповідатиме саме ця панель."
     },
     "panel_address_unverified": {
-      "title": "{panel} переїхала, і її нову адресу не вдалося підтвердити",
-      "description": "{panel} підключена, але ані адресу {address}, ані запропоновану адресу {session_address} не вдалося підтвердити для операцій, яким потрібна адреса панелі.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant]({integration_url}).\n2. Якщо адреса панелі змінилася, додайте її знову за поточною адресою.\n3. Інакше відновіть доступ до {address}; це повідомлення зникне, коли за цією адресою відповідатиме саме ця панель."
+      "title": "Can't reach {panel} at {address} or {session_address}",
+      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address."
     },
     "panel_identity_mismatch": {
       "title": "Перевірте адресу панелі {panel}",

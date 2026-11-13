@@ -9,7 +9,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from functools import partial
-from typing import Any, Self
+from typing import Any, Final, Self
 
 import voluptuous as vol
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
@@ -141,7 +141,7 @@ from .removal import (
     async_read_firmware,
     async_remove_app,
 )
-from .repairs_failure import async_clear_adb_authorization
+from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_removal import async_request_removal
 from .repairs_update_route import help_parameters
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
@@ -214,7 +214,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
     # 2: the authority option is gone (see ``async_migrate_entry``).
-    MINOR_VERSION = 2
+    # 3: the device setup record (``CONF_DEVICE_SETUP``) is kept.
+    MINOR_VERSION = 3
 
     @staticmethod
     @callback
@@ -1315,9 +1316,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return None
         return {
             "base": {
-                "adb_unauthorized": "adb_still_unauthorized",
+                **_ADB_LOST_ERRORS,
                 "migration_candidate": "old_app_installed",
-                "adb_unreachable": "adb_unreachable",
                 "incompatible": "incompatible",
             }.get(state, "retained_or_ambiguous")
         }
@@ -1405,8 +1405,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 f"now={probe.state.value} "
                 f"same_device={same_physical_target(probe, self._pending_probe)}"
             )
+            # ADB stopped answering or no longer allows this Home Assistant:
+            # the panel did not change, so name ADB as the authorize step does.
             return self._show_install_candidate_preview(
-                {"base": "install_candidate_changed"}
+                {
+                    "base": _ADB_LOST_ERRORS.get(
+                        probe.state.value, "install_candidate_changed"
+                    )
+                }
             )
 
         if probe.state is InstallTargetState.INSTALLED:
@@ -2058,6 +2064,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # Core skips async_on_create_entry when it replaces Ignore. The
             # explicit flow is committing now, so its other cards can close.
             close_offers(self.hass, address.stored_value, self.flow_id, pressed=True)
+        if health.adb_serial is not None:
+            # The panel's own app answers as the panel an install failed on, so
+            # that install's Repair no longer holds. Matched by the serial the
+            # app reports, never by address: an address can be another panel.
+            clear_install_failure_of(self.hass, health.adb_serial)
         # A discovered panel keeps the name its card promised. A manually added one
         # has no advertisement to read, so it stays on the panel id.
         return self.async_create_entry(
@@ -2073,6 +2084,12 @@ for _name, _step in list(vars(HaPaneldConfigFlow).items()):
 
 
 _FRIENDLY_NAME_MAX_LENGTH = 64
+# What a probe that finds ADB closed, or no longer allowing this Home
+# Assistant, is shown as once the panel's identity is known.
+_ADB_LOST_ERRORS: Final = {
+    "adb_unauthorized": "adb_still_unauthorized",
+    "adb_unreachable": "adb_unreachable",
+}
 
 
 def _install_candidate_placeholders(

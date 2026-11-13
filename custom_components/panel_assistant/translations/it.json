@@ -29,7 +29,7 @@
       },
       "install_usb": {
         "title": "Installa tramite USB",
-        "description": "Collega il pannello a questo computer, non al server Home Assistant. Il debug USB deve essere attivo nelle impostazioni sviluppatore del pannello; la [guida all'accesso al pannello specifica per modello]({panel_access_url}) spiega come fare.",
+        "description": "Plug the panel into this computer, not into the Home Assistant server. USB debugging must be on in the panel's developer options; the [model-specific panel access guide]({panel_access_url}) shows how.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.",
         "submit": "Apri l'installer USB"
       },
       "add_panel": {
@@ -91,19 +91,19 @@
       },
       "confirm_install_candidate": {
         "title": "Installare Panel Assistant {version}?",
-        "description": "Pronto per l’installazione sul pannello all’indirizzo {address}.\n\nLe altre app non verranno modificate."
+        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
       },
       "confirm_install_rc": {
         "title": "Installare Panel Assistant {version}?",
-        "description": "Solo per i test: Panel Assistant {version} è una versione candidata al rilascio, non una versione stabile, e potrebbe contenere errori.\n\nPronto per l’installazione sul pannello all’indirizzo {address}.\n\nLe altre app non verranno modificate."
+        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
       },
       "confirm_reinstall_candidate": {
         "title": "Installare Panel Assistant {version}?",
-        "description": "Tutto pronto per l'installazione sul pannello all'indirizzo {address}.\n\nLe tue altre app non vengono toccate.\n\nQuesto pannello torna a far parte di {entry_title} e mantiene le sue entità e la sua cronologia."
+        "description": "Ready to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.\n\nThis panel rejoins {entry_title} and keeps its entities and history."
       },
       "confirm_reinstall_rc": {
         "title": "Installare Panel Assistant {version}?",
-        "description": "Solo per i test: Panel Assistant {version} è una release candidate, non una versione stabile, e potrebbe contenere bug.\n\nTutto pronto per l'installazione sul pannello all'indirizzo {address}.\n\nLe tue altre app non vengono toccate.\n\nQuesto pannello torna a far parte di {entry_title} e mantiene le sue entità e la sua cronologia."
+        "description": "Testing only: Panel Assistant {version} is a release candidate, not a stable release, and may contain bugs.\n\nReady to install on the panel at {address}.\n\nYour other apps are not touched.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.\n\nThis panel rejoins {entry_title} and keeps its entities and history."
       },
       "release_preview_only": {
         "title": "La versione non può essere installata automaticamente",
@@ -972,6 +972,10 @@
     }
   },
   "issues": {
+    "permissions_turned_off": {
+      "title": "Some app permissions are turned off on {panel}.",
+      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+    },
     "panel_app_too_old": {
       "title": "{panel} richiede l'app {required_version}",
       "description": "Home Assistant non può vedere né controllare {panel} perché l'app {version} non supporta questo protocollo di connessione.\n\nPer risolvere:\n1. Apri [Aggiornamenti]({updates_url}) e installa un aggiornamento compatibile dell'app per {panel}, se disponibile.\n2. Attendi che il pannello si riconnetta."
@@ -1799,8 +1803,8 @@
       "description": "{panel} è connesso, ma il suo indirizzo memorizzato {address} non è raggiungibile per le operazioni che lo richiedono.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant]({integration_url}).\n2. Se il pannello ha cambiato indirizzo, aggiungilo di nuovo usando l'indirizzo attuale.\n3. Altrimenti, ripristina l'accesso a {address}; il problema scompare quando risponde identificandosi come questo pannello."
     },
     "panel_address_unverified": {
-      "title": "{panel} è stato spostato e il nuovo indirizzo non è stato confermato",
-      "description": "{panel} è connesso, ma non è stato possibile confermare né {address} né l'indirizzo suggerito {session_address} per le operazioni che richiedono l'indirizzo del pannello.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant]({integration_url}).\n2. Se il pannello ha cambiato indirizzo, aggiungilo di nuovo usando l'indirizzo attuale.\n3. Altrimenti, ripristina l'accesso a {address}; il problema scompare quando risponde identificandosi come questo pannello."
+      "title": "Can't reach {panel} at {address} or {session_address}",
+      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address."
     },
     "panel_identity_mismatch": {
       "title": "Controlla l’indirizzo di {panel}",
