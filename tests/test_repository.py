@@ -186,6 +186,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "media_source",
             "notify",
             "panel_custom",
+            "persistent_notification",
             "stream",
             "websocket_api",
         ],

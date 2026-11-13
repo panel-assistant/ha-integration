@@ -1,4 +1,4 @@
-"""Rich notify targets and connected-only quiet dashboard delivery.
+"""Native pending notifications with best-effort panel arrival presentation.
 
 The legacy notify service is intentional: NotifyEntity accepts only message and
 title, whereas existing mobile_app automations also pass a nested data object.
@@ -15,6 +15,7 @@ import secrets
 from collections.abc import Mapping
 from typing import Any, Final
 
+from homeassistant.components import persistent_notification
 from homeassistant.components.notify.legacy import BaseNotificationService
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -91,10 +92,8 @@ def _request(message: Any, title: Any, data: Any) -> tuple[dict[str, Any], int]:
     push = data.get("push", {})
     if not isinstance(push, dict):
         raise _error("invalid", reason="data.push must be an object")
-    level = push.get("interruption-level", "active")
-    if level in ("time-sensitive", "critical"):
-        raise _error("unsupported", feature="exceptional interruption levels")
-    if level not in ("passive", "active"):
+    level = push.get("interruption-level", "passive")
+    if level not in ("passive", "active", "time-sensitive", "critical"):
         raise _error("invalid", reason="data.push.interruption-level is invalid")
     if "sound" in push:
         raise _error("unsupported", feature="push.sound")
@@ -104,7 +103,7 @@ def _request(message: Any, title: Any, data: Any) -> tuple[dict[str, Any], int]:
     if unknown:
         # No notification content, field names or values enter diagnostics.
         _LOGGER.debug("Ignoring %s unsupported optional notification options", unknown)
-    notification: dict[str, Any] = {"message": message}
+    notification: dict[str, Any] = {"message": message, "prominence": level}
     if title is not None:
         notification["title"] = title
     return notification, ttl
@@ -130,11 +129,17 @@ class PanelNotificationService(BaseNotificationService):
         entry_id = targets[0]
         if entry_id not in self.entries.values():
             raise _error("unavailable")
+        command_id = secrets.token_urlsafe(24)
+        # The native HA list is the pending-state owner. Its normal Markdown
+        # rendering applies; panel arrival presentation renders the same text literally.
+        persistent_notification.async_create(
+            self.hass, message, kwargs.get("title"), notification_id=command_id
+        )
         session = async_get_sessions(self.hass).get(entry_id)
         if session is None or not session.full_sync_complete:
-            raise _error("unavailable")
+            return
         if CAPABILITY_NOTIFICATIONS not in session.capabilities:
-            raise _error("unsupported", feature="notifications on this panel app")
+            return
         remaining_ms = (
             COMMAND_DEADLINE_MS
             if ttl == 0
@@ -144,8 +149,7 @@ class PanelNotificationService(BaseNotificationService):
             )
         )
         if remaining_ms <= 0:
-            raise _error("failed", reason="delivery expired before it could be sent")
-        command_id = secrets.token_urlsafe(24)
+            return
         try:
             result = await async_deliver(
                 self.hass,
@@ -157,10 +161,11 @@ class PanelNotificationService(BaseNotificationService):
                 command_id=command_id,
                 deadline_ms=remaining_ms,
             )
-        except HomeAssistantError as err:
-            raise _error("unavailable") from err
+        except Exception:  # A presentation failure cannot undo native queue acceptance.
+            _LOGGER.debug("Native notification queued; panel arrival unavailable")
+            return
         if result.outcome != OUTCOME_APPLIED:
-            raise _error("failed", reason=result.code or result.outcome)
+            _LOGGER.debug("Native notification queued; panel arrival not admitted")
 
 
 async def async_add_notify_target(hass: HomeAssistant, entry: ConfigEntry) -> None:

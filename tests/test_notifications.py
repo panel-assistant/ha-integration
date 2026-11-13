@@ -1,4 +1,4 @@
-"""Notify callers receive the current dashboard's admission, never a queued win."""
+"""Notify callers create native pending records; panel arrival is best effort."""
 
 from dataclasses import replace
 from typing import Any
@@ -15,7 +15,7 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.notifications import CONF_NOTIFY_SLUG
 
 from .test_native import _setup, panel_patches
-from .test_transport import HEALTH, WsClientFactory, _receive
+from .test_transport import HEALTH, WsClientFactory, _receive, _send
 from .test_transport_commands import _call, _connect, _raised
 
 
@@ -23,7 +23,7 @@ def _service(entry: MockConfigEntry) -> str:
     return f"panel_assistant_{entry.data[CONF_NOTIFY_SLUG]}"
 
 
-async def test_real_notify_call_waits_for_current_panel_admission(
+async def test_native_queue_subscription_and_panel_arrival_share_identity(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
@@ -34,9 +34,14 @@ async def test_real_notify_call_waits_for_current_panel_admission(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        capabilities=["state", "notifications_v1"],
+        capabilities=["state", "notifications_v2"],
     )
-    assert "notifications_v1" in panel.result["capabilities"]
+    assert "notifications_v2" in panel.result["capabilities"]
+    viewer = await hass_ws_client(hass)
+    assert (await _send(viewer, {"type": "persistent_notification/subscribe"}))[
+        "success"
+    ]
+    assert (await _receive(viewer))["event"]["notifications"] == {}
     call = _call(
         hass,
         "notify",
@@ -61,10 +66,29 @@ async def test_real_notify_call_waits_for_current_panel_admission(
         "id": event["command_id"],
         "message": "<b>Laundry ready</b> 🧺",
         "title": "Utility room",
+        "prominence": "passive",
     }
+    native = (await _receive(viewer))["event"]
+    assert native["type"] == "added"
+    record = native["notifications"][event["command_id"]]
+    assert record["notification_id"] == event["command_id"]
+    assert record["message"] == "<b>Laundry ready</b> 🧺"
+    assert record["title"] == "Utility room"
     assert not call.done()
     await panel.answer(event["command_id"], "applied")
     await call
+    await hass.services.async_call(
+        "persistent_notification",
+        "dismiss",
+        {"notification_id": event["command_id"]},
+        blocking=True,
+    )
+    removed = (await _receive(viewer))["event"]
+    assert removed["type"] == "removed"
+    assert set(removed["notifications"]) == {event["command_id"]}
+    assert (await _send(viewer, {"type": "persistent_notification/get"}))[
+        "result"
+    ] == []
 
 
 @pytest.mark.parametrize(
@@ -72,17 +96,6 @@ async def test_real_notify_call_waits_for_current_panel_admission(
     [
         ({"message": "x", "data": {"actions": []}}, "unsupported"),
         ({"message": "x", "data": {"image": "/api/image"}}, "unsupported"),
-        (
-            {"message": "x", "data": {"push": {"interruption-level": "critical"}}},
-            "unsupported",
-        ),
-        (
-            {
-                "message": "x",
-                "data": {"push": {"interruption-level": "time-sensitive"}},
-            },
-            "unsupported",
-        ),
         ({"message": "command_screen_on"}, "unsupported"),
         ({"message": "x", "data": {"push": {"sound": "default"}}}, "unsupported"),
         ({"message": "x", "data": {"ttl": True}}, "invalid"),
@@ -109,14 +122,18 @@ async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        capabilities=["state", "notifications_v1"],
+        capabilities=["state", "notifications_v2"],
     )
     raised = await _raised(_call(hass, "notify", _service(entry), payload))
     assert raised.translation_key == f"notification_{error}"
     await panel.nothing_sent()
+    viewer = await hass_ws_client(hass)
+    assert (await _send(viewer, {"type": "persistent_notification/get"}))[
+        "result"
+    ] == []
 
 
-async def test_offline_old_client_and_unmounted_renderer_are_truthful_errors(
+async def test_offline_old_client_and_refused_arrival_keep_native_messages(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
@@ -124,25 +141,40 @@ async def test_offline_old_client_and_unmounted_renderer_are_truthful_errors(
 ) -> None:
     entry = await _setup(hass, hass_read_only_user.id)
     service = _service(entry)
-    assert hass.services.has_service("notify", service)
-    raised = await _raised(_call(hass, "notify", service, {"message": "Offline"}))
-    assert raised.translation_key == "notification_unavailable"
-    old = await _connect(hass, hass_ws_client, hass_read_only_access_token)
-    raised = await _raised(_call(hass, "notify", service, {"message": "Old app"}))
-    assert raised.translation_key == "notification_unsupported"
-    await old.nothing_sent()
-    panel = await _connect(
+    await _call(hass, "notify", service, {"message": "Offline"})
+    old = await _connect(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
         capabilities=["state", "notifications_v1"],
     )
+    assert "notifications_v1" not in old.result["capabilities"]
+    await _call(hass, "notify", service, {"message": "Old app"})
+    await old.nothing_sent()
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2"],
+    )
     call = _call(hass, "notify", service, {"message": "No mounted HA dashboard"})
     event = (await _receive(panel.client))["event"]
     await panel.answer(event["command_id"], "refused", code="hardware_unavailable")
-    raised = await _raised(call)
-    assert raised.translation_key == "notification_failed"
-    assert raised.translation_placeholders == {"reason": "hardware_unavailable"}
+    await call
+    viewer = await hass_ws_client(hass)
+    records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    assert {item["message"] for item in records} == {
+        "Offline",
+        "Old app",
+        "No mounted HA dashboard",
+    }
+    assert len({item["notification_id"] for item in records}) == 3
+    await hass.services.async_call(
+        "persistent_notification", "dismiss_all", {}, blocking=True
+    )
+    assert (await _send(viewer, {"type": "persistent_notification/get"}))[
+        "result"
+    ] == []
 
 
 async def test_zero_ttl_disconnect_and_reload_never_replay_or_rename_target(
@@ -157,7 +189,7 @@ async def test_zero_ttl_disconnect_and_reload_never_replay_or_rename_target(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        capabilities=["state", "notifications_v1"],
+        capabilities=["state", "notifications_v2"],
     )
     call = _call(
         hass, "notify", service, {"message": "One attempt", "data": {"ttl": 0}}
@@ -165,8 +197,11 @@ async def test_zero_ttl_disconnect_and_reload_never_replay_or_rename_target(
     event = (await _receive(panel.client))["event"]
     assert event["deadline_ms"] == 10000
     await panel.client.close()
-    raised = await _raised(call)
-    assert raised.translation_key == "notification_unavailable"
+    await call
+    viewer = await hass_ws_client(hass)
+    records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    assert len(records) == 1
+    assert records[0]["notification_id"] == event["command_id"]
     assert hass.services.has_service("notify", service)
     hass.config_entries.async_update_entry(entry, title="Renamed panel")
     with panel_patches():
@@ -180,9 +215,102 @@ async def test_zero_ttl_disconnect_and_reload_never_replay_or_rename_target(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        capabilities=["state", "notifications_v1"],
+        capabilities=["state", "notifications_v2"],
     )
     await connected.nothing_sent()
+
+
+@pytest.mark.parametrize(
+    ("options", "prominence"),
+    [
+        ({}, "passive"),
+        ({"priority": "high"}, "passive"),
+        ({"push": {"interruption-level": "passive"}}, "passive"),
+        ({"push": {"interruption-level": "active"}}, "active"),
+        ({"push": {"interruption-level": "time-sensitive"}}, "time-sensitive"),
+        ({"push": {"interruption-level": "critical"}}, "critical"),
+    ],
+)
+async def test_selector_reaches_panel_without_overwriting_other_native_items(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    options: dict[str, Any],
+    prominence: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2"],
+    )
+    ids = []
+    for message in ("First", "Second"):
+        call = _call(
+            hass, "notify", _service(entry), {"message": message, "data": options}
+        )
+        event = (await _receive(panel.client))["event"]
+        assert event["notification"] == {
+            "id": event["command_id"],
+            "message": message,
+            "prominence": prominence,
+        }
+        assert 1 <= len(event["command_id"]) <= 128
+        ids.append(event["command_id"])
+        await panel.answer(event["command_id"], "applied")
+        await call
+    assert len(set(ids)) == 2
+    viewer = await hass_ws_client(hass)
+    records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    assert {item["notification_id"]: item["message"] for item in records} == dict(
+        zip(ids, ("First", "Second"), strict=True)
+    )
+    await hass.services.async_call(
+        "persistent_notification",
+        "dismiss",
+        {"notification_id": ids[0]},
+        blocking=True,
+    )
+    remaining = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    assert [item["notification_id"] for item in remaining] == [ids[1]]
+
+
+@pytest.mark.parametrize("failure", ["timeout", "transport_exception", "failed"])
+async def test_arrival_failure_does_not_turn_queue_acceptance_into_retry_error(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    failure: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2"],
+    )
+    if failure == "transport_exception":
+        with patch(
+            "custom_components.panel_assistant.notifications.async_deliver",
+            side_effect=RuntimeError("transport unavailable"),
+        ):
+            await _call(hass, "notify", _service(entry), {"message": "Still pending"})
+    else:
+        with patch(
+            "custom_components.panel_assistant.notifications.COMMAND_TIMEOUT", 0.1
+        ):
+            call = _call(hass, "notify", _service(entry), {"message": "Still pending"})
+            event = (await _receive(panel.client))["event"]
+            if failure == "failed":
+                await panel.answer(event["command_id"], "failed", code="failed")
+            await call
+    viewer = await hass_ws_client(hass)
+    records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    assert len(records) == 1
+    assert records[0]["message"] == "Still pending"
 
 
 async def test_target_cannot_be_redirected_by_callers_target_field(
@@ -196,7 +324,7 @@ async def test_target_cannot_be_redirected_by_callers_target_field(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        capabilities=["state", "notifications_v1"],
+        capabilities=["state", "notifications_v2"],
     )
     call = _call(
         hass,
@@ -235,10 +363,7 @@ async def test_unloading_one_of_two_panels_keeps_the_other_target(
         assert await hass.config_entries.async_unload(first.entry_id)
     assert not hass.services.has_service("notify", first_service)
     assert hass.services.has_service("notify", second_service)
-    raised = await _raised(
-        _call(hass, "notify", second_service, {"message": "Still registered"})
-    )
-    assert raised.translation_key == "notification_unavailable"
+    await _call(hass, "notify", second_service, {"message": "Still registered"})
 
 
 async def test_existing_foreign_notify_service_is_never_overwritten(
@@ -284,7 +409,7 @@ async def test_persisted_slug_cannot_take_another_panels_service(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        capabilities=["state", "notifications_v1"],
+        capabilities=["state", "notifications_v2"],
     )
     slug = first.data[CONF_NOTIFY_SLUG]
     second = MockConfigEntry(
