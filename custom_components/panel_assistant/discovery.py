@@ -18,10 +18,12 @@ import asyncio
 import contextlib
 import functools
 import ipaddress
+import json
 import logging
 import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -89,6 +91,22 @@ ADB_SERVICE_TYPE = "_adb._tcp.local."
 # with the label its card shows. Each mirrors a device profile's
 # `platform.vendor_mdns`; the manifest's zeroconf matchers narrow it by name.
 VENDOR_SERVICE_TYPES: dict[str, str] = {"_shelly._tcp.local.": "Shelly Wall Display"}
+
+
+@functools.cache
+def _vendor_service_labels() -> dict[str, str]:
+    """Read the official static projection, retaining known vendor family labels."""
+    projection = json.loads(
+        Path(__file__).with_name("profile_discovery.json").read_text()
+    )
+    return {
+        service["matcher"]["type"]: VENDOR_SERVICE_TYPES.get(
+            service["matcher"]["type"], service["display_name"]
+        )
+        for service in projection["services"]
+    }
+
+
 # An ignored card keeps its address, because the same device can be raised by
 # the registries under one identity and by its ADB announcement under another.
 _IGNORED_ADDRESS = "ignored_address"
@@ -661,8 +679,11 @@ async def async_zeroconf(
     """Offer a verified local mDNS discovery for explicit confirmation."""
     if discovery_info.type == ADB_SERVICE_TYPE:
         return await _async_discovered_adb(flow, discovery_info)
-    if discovery_info.type in VENDOR_SERVICE_TYPES:
-        return await _async_discovered_vendor(flow, discovery_info)
+    vendor_labels = await flow.hass.async_add_executor_job(_vendor_service_labels)
+    if discovery_info.type in vendor_labels:
+        return await _async_discovered_vendor(
+            flow, discovery_info, vendor_labels[discovery_info.type]
+        )
     discovery_id = discovery_info.properties.get("did")
     if (
         type(discovery_info.port) is not int
@@ -1041,7 +1062,7 @@ def _recheck_serials_later(hass: HomeAssistant) -> None:
 
 
 async def _async_discovered_vendor(
-    flow: HaPaneldConfigFlow, discovery_info: ZeroconfServiceInfo
+    flow: HaPaneldConfigFlow, discovery_info: ZeroconfServiceInfo, vendor_label: str
 ) -> ConfigFlowResult:
     """A panel found by its vendor's own announcement (profile `vendor_mdns`).
 
@@ -1058,9 +1079,7 @@ async def _async_discovered_vendor(
         return flow.async_abort(reason="invalid_discovery")
     except CannotConnectError, InvalidResponseError:
         instance = discovery_info.name.removesuffix(f".{discovery_info.type}")
-        candidate = vendor_candidate(
-            flow.hass, host, instance, VENDOR_SERVICE_TYPES[discovery_info.type]
-        )
+        candidate = vendor_candidate(flow.hass, host, instance, vendor_label)
         if candidate is None:
             return flow.async_abort(reason="not_panel")
         candidate["hosts"] = sorted(announced_hosts(discovery_info))

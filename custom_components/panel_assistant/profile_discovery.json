@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "zeroconf": [
+    "_adb._tcp.local.",
+    "_ha-paneld._tcp.local.",
+    {
+      "type": "_shelly._tcp.local.",
+      "name": "shellywalldisplay-*"
+    }
+  ],
+  "services": [
+    {
+      "profile_id": "shelly-wall-display-x2i",
+      "display_name": "Shelly Wall Display X2i",
+      "matcher": {
+        "type": "_shelly._tcp.local.",
+        "name": "shellywalldisplay-*"
+      }
+    }
+  ]
+}
