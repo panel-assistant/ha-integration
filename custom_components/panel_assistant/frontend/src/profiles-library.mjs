@@ -1,22 +1,17 @@
 import { frontendMessages } from './frontend-localization.mjs';
 
-export const PROFILES_CSS = `
-.all .card.profiles-card{max-width:900px}.profiles-card select{width:100%;max-width:100%;margin-bottom:10px;color:var(--text);background:var(--bg)}
-.profiles-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.profiles-card textarea{display:block;box-sizing:border-box;width:100%;min-height:300px;resize:vertical;padding:10px;background:var(--bg);color:var(--text);border:1px solid var(--chart-grid);border-radius:6px;font:13px/1.5 ui-monospace,monospace;tab-size:2}
-.profiles-card label{display:block;margin:10px 0 6px}.profiles-card pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace;max-height:280px;overflow:auto}.profiles-card [data-kind=error]{color:var(--log-error)}
-`;
-export const PROFILES_MARKUP = `<div id="all-profiles" hidden><section class="card profiles-card">
-<h2 id="pr-title"></h2><p id="pr-note" class="help"></p>
-<label id="pr-library-label" for="pr-library"></label><select id="pr-library"></select>
-<p id="pr-source" class="help"></p>
-<div class="profiles-actions"><button id="pr-new" class="pbtn" type="button"></button><button id="pr-fork" class="pbtn" type="button"></button><button id="pr-discard" class="pbtn" type="button"></button></div>
-<label id="pr-yaml-label" for="pr-yaml"></label><textarea id="pr-yaml" spellcheck="false" autocomplete="off"></textarea>
-<div class="profiles-actions"><button id="pr-save" class="pbtn primary" type="button"></button></div>
-<label id="pr-target-label" for="pr-target"></label><select id="pr-target"></select>
-<div class="profiles-actions"><button id="pr-inspect" class="pbtn" type="button"></button><button id="pr-preview" class="pbtn" type="button"></button><button id="pr-deliver" class="pbtn" type="button"></button></div>
-<label id="pr-panel-label" for="pr-panel-profile"></label><select id="pr-panel-profile"></select>
-<div class="profiles-actions"><button id="pr-capture" class="pbtn" type="button"></button><button id="pr-activate" class="pbtn" type="button"></button></div>
-<p id="pr-status" role="status" aria-live="polite"></p><pre id="pr-detail"></pre>
+export const PROFILES_CSS = '';
+export const PROFILES_MARKUP = `<div id="all-profiles" hidden><section class="card">
+<h2 id="pr-title"></h2><p id="pr-note" class="note"></p>
+<div class="frow"><div class="flabel"><label id="pr-library-label" for="pr-library"></label><p id="pr-source" class="note"></p></div><div class="fctl"><select id="pr-library"></select></div></div>
+<div class="frow frow-action"><div class="fctl"><button id="pr-new" class="pbtn" type="button"></button><button id="pr-fork" class="pbtn" type="button"></button><button id="pr-discard" class="pbtn" type="button"></button></div></div>
+<div class="frow"><label id="pr-yaml-label" class="flabel" for="pr-yaml"></label><textarea id="pr-yaml" spellcheck="false" autocomplete="off"></textarea></div>
+<div class="frow frow-action"><p id="pr-status" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="pr-save" class="pbtn primary" type="button"></button></div></div>
+<div class="frow"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
+<div class="frow frow-action"><div class="fctl"><button id="pr-inspect" class="pbtn" type="button"></button><button id="pr-preview" class="pbtn" type="button"></button><button id="pr-deliver" class="pbtn" type="button"></button></div></div>
+<div class="frow"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
+<div class="frow frow-action"><div class="fctl"><button id="pr-capture" class="pbtn" type="button"></button><button id="pr-activate" class="pbtn" type="button"></button></div></div>
+<pre id="pr-detail" class="wiz-preview"></pre>
 </section></div>`;
 const TEXT = { title:'title', note:'note', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;

@@ -285,3 +285,22 @@ test('Clear keeps unseen older-clock and identical lines received while away, an
   restarted.callback({ kind: 'backlog', epoch: 'router-two', records: [record('one', 'Kitchen', 0, { sequence: 1 })] });
   assert.deepEqual(lines($).map(line => line[3]), ['one at 0'], 'Core/router reload resets the old Clear boundary');
 });
+
+test('a modified click on an All panels tab is left to the browser', async () => {
+  const { $ } = await mount(withPolicy(fakeHass()), false, '');
+  await tick();
+  assert.equal(click($('#tab-logs'), { ctrlKey: true }), false);
+  assert.equal($('#all-logs').hidden, true);
+  assert.equal($('#tab-settings').getAttribute('aria-current'), 'page');
+});
+
+test('a saved destination asks only whether to also write to Home Assistant, which itself asks nothing more', async () => {
+  const saved = [{ did: 'd1', panel: 'Office', protocol: 'udp', host: 'logs.lan', port: 5514 }];
+  const { $ } = await mount(withPolicy(fakeHass(), view({ saved })), false, '');
+  await tick();
+  const shown = () => ['row-host', 'row-port', 'row-also'].filter(id => !$(`#${id}`).hidden);
+  assert.deepEqual(shown(), []);
+  $('#log-destination').value = 'saved:d1';
+  $('#log-destination').fire('change', { target: $('#log-destination') });
+  assert.deepEqual(shown(), ['row-also']);
+});
