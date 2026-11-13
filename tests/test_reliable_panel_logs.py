@@ -453,7 +453,6 @@ async def test_real_store_failed_write_preserves_previous_receipt(
             # Only atomic writes may be used after enabling reliable receipts.
         renewed = PanelLogRouter(hass)
         await renewed.async_load()
-        renewed.policy = router.policy
         hass.data["panel_assistant"]["panel_logs"] = renewed
         accepted = await _send(client, _report(grant["session"], sequence=2))
         assert accepted["result"]["accepted"] == 1
@@ -561,7 +560,6 @@ async def test_shutdown_during_delivery_waits_for_actual_receipt_write(
             hass.set_state(CoreState.running)
             renewed = PanelLogRouter(hass)
             await renewed.async_load()
-            renewed.policy = router.policy
             hass.data["panel_assistant"]["panel_logs"] = renewed
             replay = await _send(client, _report(grant["session"]))
             if phase == "collector":
