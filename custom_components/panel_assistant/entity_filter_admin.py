@@ -259,7 +259,7 @@ async def ws_list(
 @websocket_command(
     {
         vol.Required("type"): _PREFIX + "get",
-        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,64}$")),
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
         vol.Optional("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
         vol.Optional("snapshot"): vol.All(str, vol.Match(r"^[a-f0-9]{64}$")),
         vol.Optional("offset", default=0): _OFFSET,

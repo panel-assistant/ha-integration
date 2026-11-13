@@ -47,11 +47,14 @@ def _config(custom_type: str = "custom:unknown") -> dict[str, Any]:
 
 
 async def _wait_document(
-    service: documents.EntityFilterDocuments, source_revision: int = 1
+    service: documents.EntityFilterDocuments,
+    source_revision: int = 1,
+    *,
+    dashboard: str = "lovelace",
 ) -> dict[str, Any]:
     async with asyncio.timeout(5):
         while True:
-            current = await service.async_get_document("lovelace")
+            current = await service.async_get_document(dashboard)
             if (
                 current is not None
                 and current["analysis_available"]
@@ -305,6 +308,40 @@ async def test_unknown_or_old_incarnation_never_creates_or_substitutes_a_documen
     assert service.documents == before
 
 
+@pytest.mark.parametrize("length", [65, 256])
+async def test_registered_long_dashboard_keys_remain_readable(
+    hass: HomeAssistant, admin: Any, length: int
+) -> None:
+    """Read the same dashboard keys that Core and the document service accept."""
+    dashboard = "dashboard-" + "a" * (length - len("dashboard-"))
+    await admin.send_json_auto_id(
+        {
+            "type": "lovelace/dashboards/create",
+            "url_path": dashboard,
+            "title": "Long dashboard",
+            "mode": "storage",
+            "require_admin": False,
+            "show_in_sidebar": True,
+        }
+    )
+    assert (await admin.receive_json())["success"]
+    await hass.data[LOVELACE_DATA].dashboards[dashboard].async_save(_config())
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    await service.async_set_panel_scope("long-panel", dashboard, None)
+    document = await _wait_document(service, dashboard=dashboard)
+    listing = await _success(admin, "list")
+    assert dashboard in {item["dashboard"] for item in listing["documents"]["items"]}
+    result = await _success(
+        admin, "get", dashboard=dashboard, incarnation=document["incarnation"]
+    )
+    assert result["document"]["dashboard"] == dashboard
+    assert {row["entity_id"] for row in result["entities"]["items"]} == {
+        "light.first",
+        "sensor.second",
+        "sensor.future",
+    }
+
+
 async def test_disconnecting_during_lock_wait_leaves_later_reads_usable(
     hass: HomeAssistant, admin: Any, hass_ws_client: WsFactory
 ) -> None:
@@ -332,7 +369,7 @@ async def test_disconnecting_during_lock_wait_leaves_later_reads_usable(
     "payload",
     [
         {"dashboard": "bad/path"},
-        {"dashboard": "x" * 65},
+        {"dashboard": "x" * 257},
         {"limit": 0},
         {"limit": 101},
         {"offset": -1},
