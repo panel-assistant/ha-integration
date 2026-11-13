@@ -2,7 +2,7 @@ import { formatFrontendMessage, frontendMessages } from './frontend-localization
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 
 // Page order follows the app's profile page: the library menu and its toolbar, the editor, the
-// issue list, then the delivery, assignment and recovery steps collapsed beneath it.
+// status line and issue list together, then the delivery, assignment and recovery steps collapsed beneath it.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
@@ -25,13 +25,13 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     </div>
   </div>
   <p id="pr-source" class="note"></p>
-  <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
   <div class="profile-editor-pane">
     <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
     <div id="pr-editor" class="profile-editor" hidden></div>
     <textarea id="pr-yaml" class="profile-source-fallback" spellcheck="false" autocomplete="off"></textarea>
   </div>
   <p id="pr-validate-note" class="note"></p>
+  <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
   <div id="pr-issues" class="profile-issues" aria-live="polite"></div>
 </section>
 <details id="pr-delivery-section" class="card">
@@ -465,7 +465,11 @@ export class ProfilesLibrary {
     const panelValue=this.#$('panel-profile').value;
     const profiles=this.#catalog?.profiles??[];
     this.#options('panel-profile',profiles.map(p=>[refKey(p.ref),`${p.display_name} · ${p.origin} · ${p.ref.revision.slice(0,8)}`]),profiles.some(p=>refKey(p.ref)===panelValue)?panelValue:profiles[0]?refKey(profiles[0].ref):'');
-    this.#$('source').textContent=this.#dirty?m.unsaved:this.#profiles.find(p=>p.key===this.#key)?.source==='stock'?m.stockHelp:m.customHelp;
+    // The menu clips a long name at phone width, so the note repeats the chosen entry in full.
+    const chosen=this.#$('library').selectedOptions?.[0]?.textContent??'';
+    const help=this.#dirty?m.unsaved:this.#profiles.find(p=>p.key===this.#key)?.source==='stock'?m.stockHelp:m.customHelp;
+    this.#$('source').textContent=this.#key&&chosen?`${chosen}. ${help}`:help;
+    this.#$('library').title=chosen;
     const blocked=this.#busy||this.#loadingKey!==null;
     for(const id of ['library','target','discard','fork','new','reload','type','recovery'])this.#$(id).disabled=blocked;
     this.#$('new').disabled=blocked||this.#dirty;
