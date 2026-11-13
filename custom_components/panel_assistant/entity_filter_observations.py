@@ -120,6 +120,33 @@ def _source(value: Any) -> bool:
     )
 
 
+def validate_applied(value: Any) -> dict[str, Any]:
+    """Validate the native embodied-stream status shared by both entry points."""
+    if (
+        not isinstance(value, dict)
+        or value.keys() != {"hash", "count", "authority", "stream", "pending"}
+        or not isinstance(value.get("hash"), str)
+        or re.fullmatch(r"[a-f0-9]{16}|", value["hash"]) is None
+        or not _integer(value.get("count"))
+        or value["count"] > 50_000
+        or value.get("authority") not in ("panel", "server", "manual")
+        or value.get("stream") not in ("filtered", "held", "unfiltered")
+        or (
+            value.get("pending") is not None
+            and (
+                not isinstance(value["pending"], str)
+                or re.fullmatch(r"[a-f0-9]{16}", value["pending"]) is None
+            )
+        )
+        or (
+            value["stream"] == "unfiltered"
+            and (value["hash"] != "" or value["count"] != 0)
+        )
+    ):
+        raise ObservationError("invalid_format")
+    return value
+
+
 def _result(accepted: int, reason: str) -> ObservationResult:
     return ObservationResult(
         accepted, MappingProxyType({"status": "incomplete", "reason": reason})
@@ -375,6 +402,7 @@ class EntityFilterObservations:
         loaded_source: Any,
         stream: Any,
         lifecycle: Any,
+        applied: Any,
     ) -> None:
         _location(dashboard, view)
         if (
@@ -391,6 +419,10 @@ class EntityFilterObservations:
             )
         ):
             raise ObservationError("invalid_format")
+        if applied is not None:
+            validate_applied(applied)
+            if principal.session is None or applied["stream"] != stream:
+                raise ObservationError("invalid_format")
         bound = any(item is not None for item in (context, loaded_source, lifecycle))
         if bound and (
             not isinstance(context, str)
@@ -413,29 +445,29 @@ class EntityFilterObservations:
             or not _integer(lifecycle.get("quiet_ms"))
         ):
             raise ObservationError("invalid_format")
-        envelope = {
-            "id": _MAX_INTEGER,
-            "type": "panel_assistant/browser_filter_report",
+        # The transport adapter caps the actual complete wire envelope. This
+        # internal API has no message id; defensively cap its corresponding
+        # payload without inventing extra fields or reserving synthetic bytes.
+        native = principal.session is not None
+        envelope: dict[str, Any] = {
+            "type": "panel_assistant/filter_report"
+            if native
+            else "panel_assistant/browser_filter_report",
             "dashboard": dashboard,
             "view": view,
             "read": read,
             "missing": missing,
             "dropped": dropped,
             "complete": complete,
-            "context": context,
-            "loaded_source": loaded_source,
-            "lifecycle": lifecycle,
-            "stream": stream,
         }
-        if principal.session is not None:
+        if bound:
+            envelope.update(
+                context=context, loaded_source=loaded_source, lifecycle=lifecycle
+            )
+        if native:
             envelope["session"] = principal.session.token
-            envelope["applied"] = {
-                "hash": "f" * 16,
-                "count": 50_000,
-                "authority": "manual",
-                "stream": "unfiltered",
-                "pending": "f" * 16,
-            }
+        if applied is not None:
+            envelope["applied"] = applied
         try:
             size = len(
                 json.dumps(envelope, ensure_ascii=False, separators=(",", ":")).encode(
@@ -461,6 +493,7 @@ class EntityFilterObservations:
         loaded_source: dict[str, Any] | None = None,
         stream: str,
         lifecycle: dict[str, Any] | None = None,
+        applied: dict[str, Any] | None = None,
     ) -> ObservationResult:
         self._validate(
             principal,
@@ -474,7 +507,10 @@ class EntityFilterObservations:
             loaded_source,
             stream,
             lifecycle,
+            applied,
         )
+        # Only primitive fields survive validation; copy before awaited work.
+        applied = dict(applied) if applied is not None else None
         self._check(principal)
         reason = "promotion_unqualified" if complete else "evidence_only"
         if (
@@ -567,6 +603,18 @@ class EntityFilterObservations:
         ):
             lease.taint = lease.taint or "stale_context"
             reason = lease.taint
+        if (
+            applied is not None
+            and principal.session is not None
+            and evidence.dashboard_metadata(self.documents, principal.user, dashboard)
+            is not None
+        ):
+            principal.session.filter_status = {
+                "dashboard": dashboard,
+                "view": view,
+                "applied": applied,
+                "received_at": dt_util.utcnow().isoformat(),
+            }
         # Permission and source may change during the awaited document operation.
         # Raw evidence is independently authorized there; this never upgrades it.
         return _result(accepted, reason)
