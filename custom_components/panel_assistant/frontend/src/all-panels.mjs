@@ -26,6 +26,7 @@ export const ALL_PANELS_CSS = `
   .all .notice a{padding:0;font-size:inherit}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
+  .all .profile-toolbar select{flex:1 1 auto}
 `;
 
 // Fixed markup only; every id is looked up once by the controller below.
@@ -33,15 +34,15 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
-      <p id="log-card-help" class="note"></p>
-      <div class="frow"><label class="flabel" for="log-destination"><span id="label-destination"></span></label><div class="fctl"><select id="log-destination"></select></div></div>
-      <div class="frow" id="row-host"><label class="flabel" for="log-host"><span id="label-host"></span></label><div class="fctl"><input id="log-host" type="text" autocomplete="off" spellcheck="false"></div></div>
-      <div class="frow" id="row-port"><label class="flabel" for="log-port"><span id="label-port"></span></label><div class="fctl"><input id="log-port" type="number" min="1" max="65535"></div></div>
-      <div class="frow frow-compact" id="row-also"><label class="flabel" for="log-also"><span id="label-also"></span></label><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
-      <div class="frow"><label class="flabel" for="log-app-level"><span id="label-app"></span></label><div class="fctl"><select id="log-app-level"></select></div></div>
-      <div class="frow"><label class="flabel" for="log-system-level"><span id="label-system"></span></label><div class="fctl"><select id="log-system-level"></select></div></div>
+      <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
+      <div class="frow" id="row-host"><div class="flabel"><span><label for="log-host" id="label-host"></label></span><small id="desc-host"></small></div><div class="fctl"><input id="log-host" type="text" size="1" autocomplete="off" spellcheck="false"></div></div>
+      <div class="frow" id="row-port"><div class="flabel"><span><label for="log-port" id="label-port"></label></span><small id="desc-port"></small></div><div class="fctl"><input id="log-port" type="number" min="1" max="65535"></div></div>
+      <div class="frow frow-compact" id="row-also"><div class="flabel"><span><label for="log-also" id="label-also"></label></span><small id="desc-also"></small></div><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
+      <div class="frow"><div class="flabel"><span><label for="log-app-level" id="label-app"></label></span><small id="desc-app"></small></div><div class="fctl"><select id="log-app-level"></select></div></div>
+      <div class="frow"><div class="flabel"><span><label for="log-system-level" id="label-system"></label></span><small id="desc-system"></small></div><div class="fctl"><select id="log-system-level"></select></div></div>
       <div id="row-result" class="frow" hidden><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p></div>
     </section>
+    <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
   </div>
   ${PROFILES_MARKUP}
   <div id="all-logs" hidden>
@@ -65,7 +66,9 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
 const TEXT = {
   'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
-  'label-app': 'appLevel', 'label-system': 'systemLevel', 'logs-note-link': 'openSettings',
+  'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-help-title': 'logsCard',
+  'desc-destination': 'descDestination', 'desc-host': 'descHost', 'desc-port': 'descPort', 'desc-also': 'descAlso',
+  'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
   'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear',
 };
@@ -140,6 +143,22 @@ export class AllPanels {
     const settingsLink = this.#$('logs-note-link');
     settingsLink.setAttribute('href', allTabPath('settings'));
     settingsLink.addEventListener('click', event => this.#follow(event, 'settings'));
+    // The card's help opens in the shared help popover beside its button, as a Settings row's help
+    // does on the panel; Close, Escape or a second press shuts it.
+    const help = this.#$('log-help');
+    const helpButton = this.#$('log-help-button');
+    const showHelp = open => {
+      help.classList.toggle('open', open);
+      helpButton.setAttribute('aria-expanded', String(open));
+      // On a phone the shared rule docks the popover at the bottom; elsewhere it opens under the button.
+      if (!open || (globalThis.innerWidth ?? 0) <= 600 || typeof helpButton.getBoundingClientRect !== 'function') return;
+      const at = helpButton.getBoundingClientRect();
+      help.style.left = `${Math.max(16, Math.min(at.left, (globalThis.innerWidth ?? 0) - help.offsetWidth - 16))}px`;
+      help.style.top = `${at.bottom + 6}px`;
+    };
+    helpButton.addEventListener('click', () => showHelp(helpButton.getAttribute('aria-expanded') !== 'true'));
+    this.#$('log-help-close').addEventListener('click', () => showHelp(false));
+    help.addEventListener('keydown', event => { if (event?.key === 'Escape') showHelp(false); });
     // Each row applies when it is committed, as the panel's own Settings rows do: a menu or switch on
     // change, host and port on change (leaving the field or Enter), never on every keystroke. Typing
     // only marks the form edited, so a refresh leaves it alone.
@@ -357,6 +376,9 @@ export class AllPanels {
     const messages = this.#messages;
     root.querySelector('#all').hidden = !this.#active;
     for (const [id, key] of Object.entries(TEXT)) this.#$(id).textContent = messages[key];
+    this.#$('log-help-button').setAttribute('aria-label', messages.logsHelp);
+    this.#$('log-help-close').setAttribute('aria-label', messages.close);
+    this.#$('log-help-close').textContent = '×';
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
       if (tab === this.#tab) { link.setAttribute('class', 'active'); link.setAttribute('aria-current', 'page'); }

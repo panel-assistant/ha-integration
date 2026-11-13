@@ -6,7 +6,6 @@ import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
-  <p id="pr-note" class="note"></p>
   <div class="profile-toolbar">
     <div class="profile-pickers">
       <label id="pr-library-label" for="pr-library"></label>
@@ -25,6 +24,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     </div>
   </div>
   <p id="pr-source" class="note"></p>
+  <details id="pr-about" class="disclosure"><summary id="pr-about-label"></summary><p id="pr-note" class="note"></p></details>
   <div class="profile-editor-pane">
     <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
     <div id="pr-editor" class="profile-editor" hidden></div>
@@ -75,7 +75,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div class="frow frow-action"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
 </details>
 </div>`;
-const TEXT = { title:'title', note:'note', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp' };
+const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -493,6 +493,6 @@ export class ProfilesLibrary {
     this.#$('export').disabled=blocked||!this.#$('recovery').value;
     for(const id of ['preview','deliver'])this.#$(id).disabled=blocked||!online||!this.#key||this.#dirty;
     this.#$('activate').disabled=blocked||!online||!this.#canActivate();
-    this.#$('status').textContent=this.#status;this.#$('status').setAttribute('data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');this.#$('detail').textContent=this.#detail;
+    this.#$('status').textContent=this.#status;this.#$('status').hidden=!this.#status;this.#$('status').setAttribute('data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');this.#$('detail').textContent=this.#detail;
   }
 }

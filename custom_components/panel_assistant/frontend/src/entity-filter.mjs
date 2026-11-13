@@ -11,8 +11,8 @@ const ERRORS = {
 // The entity list is the page: the long notice folds away, one control row follows, and the Entities card comes
 // before findings and dashboard detail, which start closed.
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
-  <div class="notice"><span class="pill" id="ef-preview-label"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p class="note" id="ef-notice"></p></details></div>
   <section class="card"><h2 id="ef-title"></h2>
+    <div class="notice"><span class="pill" id="ef-preview-label"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p class="note" id="ef-notice"></p></details></div>
     <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small id="ef-dirty" class="muted"></small><small class="muted" id="ef-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-analyze" type="button"></button><button class="pbtn" id="ef-discard" type="button"></button><button class="pbtn primary" id="ef-save" type="button"></button></div></div>
   </section>
   <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
@@ -264,10 +264,10 @@ export class EntityFilter {
       const identity = node('div', undefined, 'flabel');
       const name = this.#host.hass()?.states?.[id]?.attributes?.friendly_name;
       identity.append(node('span', name || id));
-      if (name) identity.append(node('small', id));
+      // The id and why the entity is listed share one line, so a row stays two lines tall.
       const reasons = [staticIds.has(id) ? messages.configReference : null, candidates.has(id) ? messages.candidate : null].filter(Boolean);
       if (!reasons.length) reasons.push(messages.manual);
-      identity.append(node('small', reasons.join(' · ')));
+      identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
       const select = node('select');
       select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
       select.setAttribute('data-entity', id);
