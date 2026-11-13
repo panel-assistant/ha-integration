@@ -1,26 +1,81 @@
-import { frontendMessages } from './frontend-localization.mjs';
+import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
+import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 
-export const PROFILES_MARKUP = `<div id="all-profiles" hidden><section class="card">
-<h2 id="pr-title"></h2><p id="pr-note" class="note"></p>
-<p id="pr-storage" class="note" role="status"></p><button id="pr-reload" class="pbtn" type="button"></button>
-<div class="frow"><div class="flabel"><label id="pr-library-label" for="pr-library"></label><p id="pr-source" class="note"></p></div><div class="fctl"><select id="pr-library"></select></div></div>
-<div class="frow frow-action"><div class="fctl"><button id="pr-new" class="pbtn" type="button"></button><button id="pr-fork" class="pbtn" type="button"></button><button id="pr-discard" class="pbtn" type="button"></button></div></div>
-<div class="frow"><label id="pr-yaml-label" class="flabel" for="pr-yaml"></label><textarea id="pr-yaml" spellcheck="false" autocomplete="off"></textarea></div>
-<div class="frow frow-action"><div class="fctl"><button id="pr-save" class="pbtn primary" type="button"></button></div></div>
-<div class="frow"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
-<div class="frow"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
-<div class="frow frow-action"><div class="fctl"><button id="pr-assign-type" class="pbtn" type="button"></button><button id="pr-clear-type" class="pbtn" type="button"></button><button id="pr-assign-panel" class="pbtn" type="button"></button><button id="pr-clear-panel" class="pbtn" type="button"></button></div></div>
-<pre id="pr-assignments" class="wiz-preview"></pre><pre id="pr-desired" class="wiz-preview" aria-live="polite"></pre>
-<div class="frow frow-action"><div class="fctl"><button id="pr-reconcile" class="pbtn" type="button"></button><button id="pr-migrate" class="pbtn" type="button"></button><button id="pr-migration" class="pbtn" type="button"></button></div></div>
-<pre id="pr-receipt" class="wiz-preview"></pre>
-<div class="frow frow-action"><div class="fctl"><button id="pr-inspect" class="pbtn" type="button"></button><button id="pr-preview" class="pbtn" type="button"></button><button id="pr-deliver" class="pbtn" type="button"></button></div></div>
-<div class="frow"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
-<div class="frow frow-action"><p id="pr-status" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="pr-capture" class="pbtn" type="button"></button><button id="pr-activate" class="pbtn" type="button"></button></div></div>
-<pre id="pr-detail" class="wiz-preview"></pre>
-<div class="frow"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
-<p id="pr-recovery-note" class="note"></p>
-</section></div>`;
-const TEXT = { title:'title', note:'note', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp' };
+// Page order follows the app's profile page: the library menu and its toolbar, the editor, the
+// issue list, then the delivery, assignment and recovery steps collapsed beneath it.
+export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
+<section class="card">
+  <h2 id="pr-title"></h2>
+  <p id="pr-note" class="note"></p>
+  <div class="profile-toolbar">
+    <div class="profile-pickers">
+      <label id="pr-library-label" for="pr-library"></label>
+      <select id="pr-library"></select>
+    </div>
+    <div class="profile-actions">
+      <div class="profile-action-group">
+        <button id="pr-new" class="pbtn" type="button"></button>
+        <button id="pr-fork" class="pbtn" type="button"></button>
+        <button id="pr-discard" class="pbtn" type="button"></button>
+      </div>
+      <div class="profile-action-group">
+        <button id="pr-validate" class="pbtn" type="button"></button>
+        <button id="pr-save" class="pbtn primary" type="button"></button>
+      </div>
+    </div>
+  </div>
+  <p id="pr-source" class="note"></p>
+  <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
+  <div class="profile-editor-pane">
+    <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
+    <div id="pr-editor" class="profile-editor" hidden></div>
+    <textarea id="pr-yaml" class="profile-source-fallback" spellcheck="false" autocomplete="off"></textarea>
+  </div>
+  <p id="pr-validate-note" class="note"></p>
+  <div id="pr-issues" class="profile-issues" aria-live="polite"></div>
+</section>
+<details id="pr-delivery-section" class="card">
+  <summary id="pr-deliver-title"></summary>
+  <div class="frow"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
+  <div class="frow frow-action"><div class="fctl">
+    <button id="pr-inspect" class="pbtn" type="button"></button>
+    <button id="pr-preview" class="pbtn" type="button"></button>
+    <button id="pr-deliver" class="pbtn" type="button"></button>
+  </div></div>
+  <div class="frow"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
+  <div class="frow frow-action"><div class="fctl">
+    <button id="pr-capture" class="pbtn" type="button"></button>
+    <button id="pr-activate" class="pbtn" type="button"></button>
+  </div></div>
+  <pre id="pr-detail" class="wiz-preview"></pre>
+</details>
+<details id="pr-assign-section" class="card">
+  <summary id="pr-assign-title"></summary>
+  <div class="frow"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
+  <div class="frow frow-action"><div class="fctl">
+    <button id="pr-assign-type" class="pbtn" type="button"></button>
+    <button id="pr-clear-type" class="pbtn" type="button"></button>
+    <button id="pr-assign-panel" class="pbtn" type="button"></button>
+    <button id="pr-clear-panel" class="pbtn" type="button"></button>
+  </div></div>
+  <pre id="pr-assignments" class="wiz-preview"></pre>
+  <pre id="pr-desired" class="wiz-preview" aria-live="polite"></pre>
+</details>
+<details id="pr-recovery-section" class="card">
+  <summary id="pr-recovery-title"></summary>
+  <div class="frow frow-action"><div class="fctl">
+    <button id="pr-reconcile" class="pbtn" type="button"></button>
+    <button id="pr-migrate" class="pbtn" type="button"></button>
+    <button id="pr-migration" class="pbtn" type="button"></button>
+  </div></div>
+  <pre id="pr-receipt" class="wiz-preview"></pre>
+  <div class="frow"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
+  <p id="pr-recovery-note" class="note"></p>
+  <p id="pr-storage" class="note" role="status"></p>
+  <div class="frow frow-action"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
+</details>
+</div>`;
+const TEXT = { title:'title', note:'note', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -31,32 +86,233 @@ const operationDetails = view => {
   if(r.diff_from_active)lines.push(JSON.stringify(r.diff_from_active,null,2));
   return lines.filter(Boolean).join('\n');
 };
+// Where an issue sits in the YAML. The panel reports a dotted path such as display.width_px, and
+// sometimes an offset; without one, each key of the path is looked for below the previous one.
+export function issueRange(yaml, issue) {
+  if (issue.offset != null) {
+    const from = Number(issue.offset) || 0;
+    return { from, to: Number(issue.end_offset) || from };
+  }
+  const keys = String(issue.path ?? '').split(/[.[\]]+/).filter(key => key && !/^\d+$/.test(key));
+  if (!keys.length) return null;
+  const lines = String(yaml).split('\n');
+  let line = 0;
+  let found = -1;
+  for (const key of keys) {
+    const pattern = new RegExp(`^\\s*(?:-\\s+)?["']?${key.replace(/[^\w-]/g, '\\$&')}["']?\\s*:`);
+    const at = lines.findIndex((text, index) => index >= line && pattern.test(text));
+    if (at < 0) break;
+    found = at;
+    line = at + 1;
+  }
+  if (found < 0) return null;
+  const from = lines.slice(0, found).reduce((sum, text) => sum + text.length + 1, 0);
+  return { from: from + lines[found].search(/\S|$/), to: from + lines[found].length };
+}
+
 const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n';
 
 export class ProfilesLibrary {
   #root; #host; #shown=false; #loaded=false; #profiles=[]; #panels=[]; #generation=0; #key=''; #target=''; #catalog=null;
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
-  #writable=false; #storage=''; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
+  #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false;
+  #schema=null; #schemaTarget=''; #issues=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   constructor(root,host) {
     this.#root=root; this.#host=host;
-    this.#$('yaml').addEventListener('input',()=>{this.#dirty=true;this.#edits++;this.#status=this.#m.unsaved;this.render();});
+    // The page's textarea is the editor until the app's coloured editor loads, and stays if it never
+    // does. Everything reads and writes the text through this object.
+    this.#editor = createProfileEditor(this.#$('editor'), {
+      textarea: this.#$('yaml'),
+      codeEditor: null,
+      readOnly: true,
+      onChange: value => this.#changed(value),
+    });
     this.#$('library').addEventListener('change',()=>{
       const key=this.#$('library').value;
       if(this.#dirty) { this.#status=this.#m.keepDraft;this.render();return; }
       this.#get(key);
     });
-    this.#$('target').addEventListener('change',()=>{this.#target=this.#$('target').value;this.#catalog=null;this.#detail='';this.#desired=null;this.#desiredError='';this.render();this.#readDesired(this.#target);});
+    this.#$('target').addEventListener('change',()=>{this.#target=this.#$('target').value;this.#catalog=null;this.#detail='';this.#desired=null;this.#desiredError='';this.render();this.#readDesired(this.#target);this.#readSchema(this.#target);});
     this.#$('type').addEventListener('change',()=>this.render());
     this.#$('recovery').addEventListener('change',()=>this.render());
     this.#$('reload').addEventListener('click',()=>{if(!this.#busy)this.load();});
-    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#$('yaml').value=freshYaml;this.#dirty=true;this.#edits++;this.render();});
-    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
-    this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#key)this.#get(this.#key);else{this.#$('yaml').value='';this.render();}});
+    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
+    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
+    this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#key)this.#get(this.#key);else{this.#setText('',false);this.render();}});
+    this.#$('validate').addEventListener('click',()=>this.#validate());
     for(const action of ['save','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export'])this.#$(action).addEventListener('click',()=>this.#run(action));
   }
-  show() { if(!this.#shown){this.#shown=true;this.load();}this.render(); }
+  show() {
+    if (!this.#shown) {
+      this.#shown = true;
+      this.#startEditor();
+      this.load();
+    }
+    this.render();
+  }
+
+  // Swaps the textarea for the app's coloured editor once its script loads. The sidebar is attached by
+  // the time a tab is shown, which CodeMirror needs to find the shadow root it styles.
+  async #startEditor() {
+    if (this.#editorStarted) return;
+    this.#editorStarted = true;
+    const codeEditor = await loadProfileEditor();
+    if (!codeEditor) {
+      this.#editorStarted = false;
+      return;
+    }
+    const host = this.#$('editor');
+    let editor;
+    this.#quiet = true;
+    try {
+      host.hidden = false;
+      editor = codeEditor.create(host, {
+        value: this.#editor.getValue(),
+        readOnly: !this.#editable,
+        invalidDiagnostic: this.#m.invalidProfile,
+        onChange: value => this.#changed(value),
+      });
+    } catch {
+      host.hidden = true;
+      return;
+    } finally {
+      this.#quiet = false;
+    }
+    this.#$('yaml').hidden = true;
+    this.#editor = editor;
+    if (this.#schema) editor.setSchema(this.#schema);
+    this.#renderIssues();
+  }
+
+  // Text arriving from the library, a save or a capture. Supplied profiles stay read-only until
+  // Edit a copy; old issues no longer describe the new text.
+  #setText(value, editable) {
+    this.#editable = editable;
+    this.#issues = null;
+    this.#quiet = true;
+    try {
+      this.#editor.setValue(value);
+      this.#editor.setReadOnly(!editable);
+    } finally {
+      this.#quiet = false;
+    }
+    this.#renderIssues();
+  }
+
+  #changed() {
+    if (this.#quiet) return;
+    this.#dirty = true;
+    this.#edits++;
+    this.#validating++;
+    this.#status = this.#m.yamlChanged;
+    this.#error = false;
+    this.#issues = [{ severity: 'info', message: this.#m.yamlChangedIssue }];
+    this.#renderIssues();
+    this.render();
+  }
+
+  // Focus is a convenience; a host without it (the test page) must not stop the edit.
+  #focusEditor() {
+    try {
+      this.#editor.focus();
+    } catch {}
+  }
+
+  #targetOnline() {
+    return this.#panels.find(p => p.entry_id === this.#target)?.online === true;
+  }
+
+  // Schema hints come from the target panel, which owns the profile format.
+  async #readSchema(target) {
+    if (!target || target === this.#schemaTarget || !this.#targetOnline()) return;
+    this.#schemaTarget = target;
+    try {
+      const schema = await this.#ws('schema', { entry_id: target });
+      if (target !== this.#target || !Array.isArray(schema?.fields)) return;
+      this.#schema = schema.fields;
+      this.#editor.setSchema(schema.fields);
+    } catch {
+      if (this.#schemaTarget === target) this.#schemaTarget = '';
+    }
+  }
+
+  // Checks the text in the editor, saved or not, on the target panel. Nothing is stored.
+  async #validate() {
+    const target = this.#target;
+    const yaml = this.#editor.getValue();
+    if (this.#busy || !yaml.trim() || !target) return;
+    if (!this.#targetOnline()) {
+      this.#status = this.#m.validationNeedsPanel;
+      this.#error = true;
+      this.render();
+      return;
+    }
+    const run = ++this.#validating;
+    this.#busy = true;
+    this.#status = this.#m.validating;
+    this.#error = false;
+    this.render();
+    try {
+      const view = await this.#ws('validate', { entry_id: target, yaml });
+      if (run !== this.#validating) return;
+      if (view.outcome !== 'applied') {
+        this.#issues = [{ severity: 'error', message: view.code || this.#m.refused }];
+        this.#status = this.#m.refused;
+        this.#error = true;
+        return;
+      }
+      const result = view.result ?? {};
+      this.#issues = [...(result.issues ?? []), ...(result.summary?.issues ?? [])];
+      this.#error = result.compatible !== true;
+      this.#status = this.#error ? this.#m.incompatible : this.#m.valid;
+    } catch (e) {
+      if (run !== this.#validating) return;
+      this.#issues = [{ severity: 'error', message: e.message || this.#m.failed }];
+      this.#status = e.message || this.#m.failed;
+      this.#error = true;
+    } finally {
+      this.#busy = false;
+      this.#renderIssues();
+      this.render();
+    }
+  }
+
+  // One row per issue, by severity, and the same issues marked in the editor where they can be placed.
+  #renderIssues() {
+    const m = this.#m;
+    const root = this.#$('issues');
+    root.replaceChildren();
+    const yaml = this.#editor.getValue();
+    const diagnostics = [];
+    if (!this.#issues?.length) {
+      const empty = document.createElement('p');
+      empty.className = 'profile-empty';
+      empty.textContent = this.#issues ? m.noIssues : m.notValidated;
+      root.append(empty);
+    }
+    for (const issue of this.#issues ?? []) {
+      const raw = String(issue.severity ?? 'error').toLowerCase();
+      const severity = ['info', 'warning', 'error'].includes(raw) ? raw : 'error';
+      const row = document.createElement('div');
+      row.className = `profile-issue ${severity}`;
+      const at = [];
+      if (issue.path) at.push(String(issue.path));
+      if (issue.line) at.push(issue.column ? formatFrontendMessage(m.lineColumn, { line: issue.line, column: issue.column }) : `line ${issue.line}`);
+      const loc = document.createElement('span');
+      loc.className = 'profile-issue-loc';
+      loc.textContent = at.join(' · ') || severity;
+      const message = document.createElement('span');
+      message.textContent = String(issue.message || issue.code || m.invalidProfile);
+      row.append(loc, message);
+      root.append(row);
+      const range = issue.path || issue.offset != null ? issueRange(yaml, issue) : null;
+      if (range) diagnostics.push({ ...range, severity, message: message.textContent });
+    }
+    this.#editor.setDiagnostics(diagnostics);
+  }
+
   hide() { this.#shown=false;this.render(); }
   async #ws(action,fields={}) { return this.#host.hass().callWS({type:'panel_assistant/profiles',action,...fields}); }
   async load() {
@@ -67,6 +323,7 @@ export class ProfilesLibrary {
       if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
       if(!this.#dirty&&!this.#busy&&!this.#key&&this.#profiles.length)await this.#get(this.#profiles[0].key);
       await this.#readDesired(this.#target);
+      await this.#readSchema(this.#target);
     }catch(e){this.#status=e.message||this.#m.failed;this.#error=true;}
     this.render();
   }
@@ -92,7 +349,7 @@ export class ProfilesLibrary {
     const request=++this.#request, edits=this.#edits;
     this.#loadingKey=key;this.render();
     try {const view=await this.#ws('get',{key});if(request!==this.#request||edits!==this.#edits)return;
-      this.#key=key;this.#$('yaml').value=view.profile.yaml;this.#dirty=false;this.#status='';this.#error=false;
+      this.#key=key;this.#setText(view.profile.yaml,view.profile.source!=='stock');this.#dirty=false;this.#status='';this.#error=false;
     }catch(e){if(request===this.#request){this.#status=e.message||this.#m.failed;this.#error=true;}}
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
@@ -142,10 +399,10 @@ export class ProfilesLibrary {
         link.click();setTimeout(()=>URL.revokeObjectURL(url),0);this.#status=this.#m.exported;
       }
       else if(action==='save'||action==='capture') {
-        const fields=action==='save'?{yaml:this.#$('yaml').value}:{entry_id:target,ref:JSON.parse(this.#$('panel-profile').value)};
+        const fields=action==='save'?{yaml:this.#editor.getValue()}:{entry_id:target,ref:JSON.parse(this.#$('panel-profile').value)};
         view=await this.#ws(action,{...fields,expected_generation:this.#generation});
         this.#request++;this.#loadingKey=null;this.#generation=view.generation;
-        if(edits===this.#edits) {this.#key=view.profile.key;this.#$('yaml').value=view.profile.yaml;this.#dirty=false;}
+        if(edits===this.#edits) {this.#key=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
         this.#status=edits===this.#edits?this.#m.saved:this.#m.unsaved;
         await this.load();
       } else {
@@ -210,11 +467,14 @@ export class ProfilesLibrary {
     this.#options('panel-profile',profiles.map(p=>[refKey(p.ref),`${p.display_name} · ${p.origin} · ${p.ref.revision.slice(0,8)}`]),profiles.some(p=>refKey(p.ref)===panelValue)?panelValue:profiles[0]?refKey(profiles[0].ref):'');
     this.#$('source').textContent=this.#dirty?m.unsaved:this.#profiles.find(p=>p.key===this.#key)?.source==='stock'?m.stockHelp:m.customHelp;
     const blocked=this.#busy||this.#loadingKey!==null;
-    const online=this.#panels.find(p=>p.entry_id===this.#target)?.online===true;
     for(const id of ['library','target','discard','fork','new','reload','type','recovery'])this.#$(id).disabled=blocked;
     this.#$('new').disabled=blocked||this.#dirty;
     this.#$('fork').disabled=blocked||!this.#key;
     this.#$('discard').disabled=blocked||!this.#dirty;
+    const online=this.#targetOnline();
+    this.#$('validate').disabled=blocked||!online||!this.#editor.getValue().trim();
+    this.#$('validate-note').textContent=online?'':m.validationNeedsPanel;
+    this.#$('validate-note').hidden=online;
     this.#$('save').disabled=blocked||!this.#dirty||!this.#loaded||!this.#writable;
     this.#$('inspect').disabled=blocked||!online;
     this.#$('capture').disabled=blocked||!online||!profiles.length||this.#dirty||!this.#writable;
@@ -229,6 +489,6 @@ export class ProfilesLibrary {
     this.#$('export').disabled=blocked||!this.#$('recovery').value;
     for(const id of ['preview','deliver'])this.#$(id).disabled=blocked||!online||!this.#key||this.#dirty;
     this.#$('activate').disabled=blocked||!online||!this.#canActivate();
-    this.#$('status').textContent=this.#status;this.#$('status').setAttribute('data-kind',this.#error?'error':'info');this.#$('detail').textContent=this.#detail;
+    this.#$('status').textContent=this.#status;this.#$('status').setAttribute('data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');this.#$('detail').textContent=this.#detail;
   }
 }

@@ -153,3 +153,71 @@ test('opening another library profile is refused while a draft is unsaved',async
   assert.equal(calls(hass).filter(m=>m.action==='get').length,gets);
   assert.equal($('#pr-yaml').value,'my draft');
 });
+
+const issueRows=$=>$('#pr-issues').children.filter(row=>row.className.startsWith('profile-issue '));
+
+test('Validate checks the unsaved editor text on the target panel and lists issues by severity until the next edit',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='validate'
+    ?{outcome:'applied',result:{compatible:false,issues:[{severity:'error',path:'display.width_px',message:'expected an integer'},{severity:'notice',message:'odd severity'}]}}
+    :original(m);
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal(issueRows($).length,0);
+  click($,'fork');
+  $('#pr-yaml').value='schema: 2\ndisplay:\n  width_px: wide\n';$('#pr-yaml').fire('input');
+  click($,'validate');await tick();await tick();
+  assert.deepEqual(calls(hass).find(m=>m.action==='validate'),{type:'panel_assistant/profiles',action:'validate',entry_id:'one',yaml:'schema: 2\ndisplay:\n  width_px: wide\n'});
+  assert.deepEqual(issueRows($).map(row=>[row.className,row.children[0].textContent,row.children[1].textContent]),[
+    ['profile-issue error','display.width_px','expected an integer'],
+    ['profile-issue error','error','odd severity'],
+  ]);
+  assert.equal($('#pr-status').getAttribute('data-kind'),'error');
+  assert.equal(calls(hass).some(m=>m.action==='save'),false,'validation stores nothing');
+  $('#pr-yaml').value='schema: 2\n';$('#pr-yaml').fire('input');
+  assert.deepEqual(issueRows($).map(row=>[row.className,row.children[1].textContent]),[['profile-issue info','YAML changed; validate it to refresh issues.']]);
+  assert.match($('#pr-status').textContent,/YAML changed/);
+});
+
+test('validation needs a connected target panel and says so instead of sending',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=async m=>{const view=await original(m);if(m.action==='list')view.panels=[{entry_id:'one',title:'Kitchen',online:false}];return view;};
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal($('#pr-validate').disabled,true);
+  assert.match($('#pr-validate-note').textContent,/needs a connected panel/);
+  click($,'validate');await tick();
+  assert.equal(calls(hass).some(m=>m.action==='validate'||m.action==='schema'),false);
+});
+
+test('the coloured editor replaces the textarea, takes the panel schema, marks issues inline and keeps supplied profiles read-only',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  const fields=[{path:'display_name',type:'string',required:true,enum_values:[],description:'Name shown to people.'}];
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='schema'?{schema:2,max_bytes:131072,fields}
+    :m.action==='validate'?{outcome:'applied',result:{compatible:false,issues:[{severity:'warning',path:'id',message:'Unknown id'}]}}
+    :original(m);
+  const made=[];
+  globalThis.ProfileCodeEditor={create(host,options){
+    const editor={host,options,value:options.value,readOnly:options.readOnly,schema:null,diagnostics:[],
+      getValue:()=>editor.value,setValue:v=>{editor.value=v;options.onChange(v);},setReadOnly:v=>{editor.readOnly=v;},
+      setSchema:v=>{editor.schema=v;},setDiagnostics:v=>{editor.diagnostics=v;},focus(){}};
+    made.push(editor);return editor;
+  }};
+  try {
+    const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
+    assert.equal(made.length,1);const editor=made[0];
+    assert.equal(editor.host,$('#pr-editor'));assert.equal($('#pr-editor').hidden,false);assert.equal($('#pr-yaml').hidden,true);
+    assert.equal(editor.value,profile.yaml);
+    assert.equal(editor.readOnly,true,'a supplied profile is read-only');
+    assert.deepEqual(editor.schema,fields);
+    assert.deepEqual(calls(hass).find(m=>m.action==='schema'),{type:'panel_assistant/profiles',action:'schema',entry_id:'one'});
+    assert.equal($('#pr-save').disabled,true,'loading text is not an edit');
+    click($,'fork');assert.equal(editor.readOnly,false);
+    click($,'validate');await tick();await tick();
+    assert.equal(calls(hass).find(m=>m.action==='validate').yaml,profile.yaml);
+    const at=profile.yaml.indexOf('id: panel');
+    assert.deepEqual(editor.diagnostics,[{from:at,to:at+'id: panel'.length,severity:'warning',message:'Unknown id'}]);
+    editor.value='schema: 2\nid: other\n';editor.options.onChange(editor.value);
+    assert.deepEqual(editor.diagnostics,[]);
+    click($,'save');await tick();
+    assert.equal(calls(hass).find(m=>m.action==='save').yaml,'schema: 2\nid: other\n');
+  } finally { delete globalThis.ProfileCodeEditor; }
+});
