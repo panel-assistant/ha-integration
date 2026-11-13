@@ -1,0 +1,2 @@
+// Synced by sync-profile-editor.mjs from panel-assistant/android at aed4c44772cf2465e7d5288e19d4448e105b722f; do not edit.
+export const PROFILE_EDITOR_SOURCE = Object.freeze({"repository":"panel-assistant/android","commit":"aed4c44772cf2465e7d5288e19d4448e105b722f","sha256":{"codemirror.js":"3d0625103adf352e825cff42d833163a76935bc03c5d995412d7ec0f999907b4","LICENSE.txt":"b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11","NOTICE.txt":"782ea9c58bb3e884bd3886b9141d4c681df01eeed0f9e9c0ac4081a05fc4dd2b"}});
