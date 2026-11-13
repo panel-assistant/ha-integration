@@ -6,6 +6,7 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Iterable
+from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -25,6 +26,75 @@ PAGE_SIZE = 500
 
 class _Unavailable(Exception):
     """The available reads cannot establish a consistent comparison."""
+
+
+@dataclass
+class _Progress:
+    """Bounded context for this collection, without transport IDs or read values."""
+
+    started: float
+    budget: float
+    stage: str = "prerequisites"
+    phase: str = "validating"
+    operation: str | None = None
+    selector: str | None = None
+    offset: int | None = None
+    # A local ordinal only; async_manage owns its unrelated transport command ID.
+    request_index: int = 0
+    completed_requests: int = 0
+    completed_pages: dict[str, int] = field(
+        default_factory=lambda: {"subscribed": 0, "all": 0}
+    )
+    stage_started: float = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.stage_started = self.started
+
+    def enter(self, now: float, stage: str, phase: str = "validating") -> None:
+        self.stage_started = now
+        self.stage = stage
+        self.phase = phase
+        self.operation = self.selector = self.offset = None
+
+    async def read(
+        self,
+        hass: HomeAssistant,
+        session: Any,
+        stage: str,
+        operation: str,
+        *,
+        selector: str | None = None,
+        offset: int | None = None,
+        **fields: Any,
+    ) -> dict[str, Any]:
+        self.enter(hass.loop.time(), stage, "awaiting_reply")
+        self.operation = operation
+        self.selector = selector
+        self.offset = offset
+        self.request_index += 1
+        try:
+            result = await async_manage(hass, session, operation, **fields)
+        except HomeAssistantError:
+            self.phase = "request_failed"
+            raise
+        self.completed_requests += 1
+        self.phase = "validating"
+        return result
+
+    def snapshot(self, now: float) -> dict[str, Any]:
+        return {
+            "stage": self.stage,
+            "phase": self.phase,
+            "operation": self.operation,
+            "selector": self.selector,
+            "offset": self.offset,
+            "request_index": self.request_index,
+            "completed_requests": self.completed_requests,
+            "completed_pages": dict(self.completed_pages),
+            "elapsed_ms": round(max(0, now - self.started) * 1000, 3),
+            "stage_elapsed_ms": round(max(0, now - self.stage_started) * 1000, 3),
+            "remaining_ms": round(max(0, self.started + self.budget - now) * 1000, 3),
+        }
 
 
 def filter_hash(ids: Iterable[str], *, filtered: bool = True) -> str:
@@ -66,15 +136,20 @@ async def _documents(service: Any, entry_id: str) -> dict[str, Any]:
     }
 
 
-async def _rows(hass: HomeAssistant, session: Any, selection: str) -> dict[str, Any]:
+async def _rows(
+    hass: HomeAssistant, session: Any, selection: str, progress: _Progress
+) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     total = None
     stream = None
     while True:
-        page = await async_manage(
+        page = await progress.read(
             hass,
             session,
+            "subscribed" if selection == "subscribed" else "catalogue",
             "dashboard.entities",
+            selector=selection,
+            offset=len(rows),
             args={
                 "filter": selection,
                 "offset": len(rows),
@@ -113,10 +188,11 @@ async def _rows(hass: HomeAssistant, session: Any, selection: str) -> dict[str, 
         ids = [row["entity_id"] for row in rows]
         if ids != sorted(set(ids)) or len(rows) > total:
             raise _Unavailable(f"inconsistent_{selection}_pages")
+        if not items and len(rows) != total:
+            raise _Unavailable(f"incomplete_{selection}_pages")
+        progress.completed_pages[selection] += 1
         if len(rows) == total:
             return {"items": rows, "stream_mode": stream}
-        if not items:
-            raise _Unavailable(f"incomplete_{selection}_pages")
 
 
 def _size(hass: HomeAssistant, ids: set[str]) -> dict[str, Any]:
@@ -146,9 +222,11 @@ async def async_collect_shadow(hass: HomeAssistant, entry_id: str) -> dict[str, 
     Cancellation from the caller propagates; timeouts and failed/partial reads
     return unavailable instead of a misleading empty set or a passing result.
     """
+    progress = _Progress(hass.loop.time(), COLLECTION_TIMEOUT)
     try:
         async with asyncio.timeout(COLLECTION_TIMEOUT):
-            return await _collect(hass, entry_id)
+            result = await _collect(hass, entry_id, progress)
+        progress.enter(hass.loop.time(), "complete", "complete")
     except _Unavailable as err:
         reason = str(err)
     except TimeoutError:
@@ -157,10 +235,19 @@ async def async_collect_shadow(hass: HomeAssistant, entry_id: str) -> dict[str, 
         reason = "panel_read_failed"
     except KeyError, TypeError, ValueError, AttributeError:
         reason = "invalid_read_evidence"
-    return {"status": "unavailable", "reason": reason, "comparison": None}
+    else:
+        return {**result, "collection": progress.snapshot(hass.loop.time())}
+    return {
+        "status": "unavailable",
+        "reason": reason,
+        "comparison": None,
+        "collection": progress.snapshot(hass.loop.time()),
+    }
 
 
-async def _collect(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
+async def _collect(
+    hass: HomeAssistant, entry_id: str, progress: _Progress
+) -> dict[str, Any]:
     service = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
     if service is None:
         raise _Unavailable("documents_unavailable")
@@ -172,21 +259,28 @@ async def _collect(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     user_id = session.user_id
     if entry is None or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id:
         raise _Unavailable("binding_unavailable")
+    progress.enter(hass.loop.time(), "identity_before")
     user = await hass.auth.async_get_user(user_id)
     if user is None or not user.is_active or user.system_generated:
         raise _Unavailable("user_unavailable")
+    progress.enter(hass.loop.time(), "documents_before")
     before = await _documents(service, entry_id)
     docs = before["documents"]
     effective = set().union(*(set(doc["effective"]) for doc in docs.values()))
     permissions = user.permissions
     projected = {i for i in effective if permissions.check_entity(i, POLICY_READ)}
-    status = await async_manage(hass, session, "dashboard.entity_filter")
-    subscribed = await _rows(hass, session, "subscribed")
+    status = await progress.read(
+        hass, session, "filter_before", "dashboard.entity_filter"
+    )
+    subscribed = await _rows(hass, session, "subscribed", progress)
     # The panel implements no pinned filter; all rows supply static and manual
     # evidence, including pins hidden from the active/subscribed selections.
-    catalogue = (await _rows(hass, session, "all"))["items"]
-    issues = await async_manage(hass, session, "dashboard.entities.issues")
-    after_status = await async_manage(hass, session, "dashboard.entity_filter")
+    catalogue = (await _rows(hass, session, "all", progress))["items"]
+    issues = await progress.read(hass, session, "issues", "dashboard.entities.issues")
+    after_status = await progress.read(
+        hass, session, "filter_after", "dashboard.entity_filter"
+    )
+    progress.enter(hass.loop.time(), "identity_after")
     after_user = await hass.auth.async_get_user(user_id)
     if (
         async_get_sessions(hass).get(entry_id) is not session
@@ -201,8 +295,11 @@ async def _collect(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
         != {i for i in effective if after_user.permissions.check_entity(i, POLICY_READ)}
     ):
         raise _Unavailable("identity_or_permission_changed")
+    progress.enter(hass.loop.time(), "documents_after")
     if before != await _documents(service, entry_id):
         raise _Unavailable("documents_changed")
+
+    progress.enter(hass.loop.time(), "comparison")
 
     # Exclude traffic counters and progress timestamps from the filter fence.
     def identity(value: dict[str, Any]) -> tuple[Any, ...]:
