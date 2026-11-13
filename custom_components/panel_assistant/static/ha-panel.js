@@ -4080,7 +4080,7 @@ function s(e, t) {
 }
 Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "bfbe7ce222c361124a205d2c11337955819dfab7",
+	commit: "a3abd3e94e67d2a3089036aa0a6759b2b75fa59d",
 	sha256: {
 		TOKENS_CSS: "d5414aa1d2f10251f1b8ecb93928cf7753918e693e9168a7fc45ae27f4c00395",
 		COMPONENTS_CSS: "525c38cc0fd997d3c7cbf091f1be5b396d3eba9abaec3252de8b492f5dacac56",
@@ -4123,7 +4123,7 @@ var v = `${c}${l}
 [hidden]{display:none!important}
 `, y = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
 	repository: "panel-assistant/android",
-	commit: "932320951719f10b8e89af0e9be9447475ea43fa",
+	commit: "a3abd3e94e67d2a3089036aa0a6759b2b75fa59d",
 	sha256: {
 		"codemirror.js": "7b91f61c2ad86c49387c9222055595f0f9229f71bb435f99acb78e310beebcd1",
 		"LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
