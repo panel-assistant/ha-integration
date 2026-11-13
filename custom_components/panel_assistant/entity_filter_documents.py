@@ -13,13 +13,14 @@ import json
 import math
 import re
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from datetime import timedelta
 from typing import Any, cast
 from urllib.parse import urlsplit
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
@@ -45,6 +46,117 @@ DATA_DOCUMENTS = "entity_filter_documents"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
+MAX_MANUAL_METADATA_BYTES = 4_194_304
+_MAX_EDIT_REVISION = 2**53 - 1
+_MANUAL_REFRESH_REASONS = {
+    "resources",
+    "lovelace_updated",
+    "state_structure",
+    "state_changed",
+    "entity_registry_updated",
+    "device_registry_updated",
+    "area_registry_updated",
+    "floor_registry_updated",
+    "label_registry_updated",
+}
+
+
+class ManualEditError(Exception):
+    """A refused authoritative manual change, before any successful commit."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+class _ManualStore(Store[dict[str, Any]]):
+    """Require a completed atomic write, including when the caller is cancelled."""
+
+    confirmed: dict[str, Any] | None = None
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        await super()._async_write_data(data)
+        self.confirmed = data["data"]
+
+    async def _save_immediate(self, data: dict[str, Any]) -> None:
+        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
+            raise OSError("Manual filter storage is stopping")
+        await super().async_save(data)
+        if self.confirmed is not data:
+            raise OSError("Manual filter storage did not complete the write")
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        task = self.hass.async_create_task(
+            self._save_immediate(data),
+            f"{DOMAIN} manual filter write",
+            eager_start=False,
+        )
+        cancellation = None
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError as err:
+                cancellation = err
+        task.result()
+        if cancellation is not None:
+            raise cancellation
+
+
+def _valid_manual(doc: dict[str, Any]) -> bool:
+    revision = doc.get("edit_revision", 0)
+    entries = doc.get("manual_entries", {})
+    if (
+        type(revision) is not int
+        or not 0 <= revision <= _MAX_EDIT_REVISION
+        or not isinstance(entries, dict)
+        or len(entries) > MAX_ENTITY_IDS
+        or set(doc["pins"]) & set(doc["exclusions"])
+    ):
+        return False
+    for entity_id, row in entries.items():
+        if (
+            not isinstance(entity_id, str)
+            or not is_entity_id(entity_id)
+            or not isinstance(row, dict)
+            or set(row) != {"mode", "actor", "at"}
+            or not isinstance(row["mode"], str)
+            or row["mode"] not in {"automatic", "pinned", "excluded"}
+            or not isinstance(row["actor"], str)
+            or not 1 <= len(row["actor"]) <= 128
+            or not _valid_date(row["at"])
+            or row["mode"] != _manual_mode(doc, entity_id)
+        ):
+            return False
+    return (
+        len(json.dumps(entries, separators=(",", ":")).encode())
+        <= MAX_MANUAL_METADATA_BYTES
+    )
+
+
+def _manual_mode(doc: dict[str, Any], entity_id: str) -> str:
+    return (
+        "excluded"
+        if entity_id in doc["exclusions"]
+        else "pinned"
+        if entity_id in doc["pins"]
+        else "automatic"
+    )
+
+
+def _manual_basis(doc: dict[str, Any], fence: tuple[str, int, int]) -> bytes:
+    return hashlib.sha256(
+        b"pa-entity-filter-exclusion-review-v1\0"
+        + json.dumps(
+            [
+                fence,
+                doc["incarnation"],
+                doc["source_hash"],
+                doc["source_revision"],
+                doc["static"],
+            ],
+            separators=(",", ":"),
+        ).encode()
+    ).digest()
 
 
 def _dashboard_key(value: Any) -> bool:
@@ -126,6 +238,7 @@ def _valid(doc: Any, key: str) -> bool:
             for name, kind in (("findings", list), ("audits", dict), ("seeded", list))
         )
         and len(_effective(doc)) <= MAX_ENTITY_IDS
+        and _valid_manual(doc)
     )
 
 
@@ -135,6 +248,8 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
         **metadata,
         "incarnation": uuid.uuid4().hex,
         "revision": 0,
+        "edit_revision": 0,
+        "manual_entries": {},
         "source_revision": 0,
         "source_hash": None,
         "source_hash_version": "pa-internal-json-v1",
@@ -242,6 +357,8 @@ class EntityFilterDocuments:
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}
         self.observations = EntityFilterObservations(self)
+        self._manual_mutation_epochs: dict[str, int] = {}
+        self._manual_static_fences: dict[str, dict[str, Any]] = {}
 
     async def async_load(self) -> None:
         data = await self.index.async_load()
@@ -298,6 +415,8 @@ class EntityFilterDocuments:
                 self.unavailable[key] = "invalid_document"
             else:
                 assert value is not None
+                value.setdefault("edit_revision", 0)
+                value.setdefault("manual_entries", {})
                 self.documents[key] = value
         await evidence.async_restore_evidence(self)
 
@@ -363,6 +482,209 @@ class EntityFilterDocuments:
         doc = self.documents.get(dashboard)
         return copy.deepcopy(doc) if doc is not None else None
 
+    def _manual_fence(self, dashboard: str) -> tuple[str, int, int]:
+        return (
+            self._context_epoch,
+            self._context_fences.get(dashboard, 0),
+            self._manual_mutation_epochs.get(dashboard, 0),
+        )
+
+    def manual_exclusion_confirmation(
+        self, document: dict[str, Any], entity_id: str
+    ) -> str | None:
+        """Review token for one current static ID; callers hold the owner lock."""
+        return self.manual_exclusion_confirmations(document, [entity_id]).get(entity_id)
+
+    def manual_exclusion_confirmations(
+        self, document: dict[str, Any], entity_ids: list[str]
+    ) -> dict[str, str]:
+        """Validate one copied snapshot once, then hash only the requested IDs."""
+        key = document["dashboard"]
+        record = self._manual_static_fences.get(key)
+        if (
+            record is None
+            or record["fence"] != self._manual_fence(key)
+            or not document["analysis_available"]
+            or any(k in self.unavailable for k in (key, "adapter", "index"))
+            or record["incarnation"] != document["incarnation"]
+            or record["source_hash"] != document["source_hash"]
+            or record["static"] != document["static"]
+        ):
+            return {}
+        return {
+            entity_id: hashlib.sha256(
+                record["basis"] + b"\0" + entity_id.encode()
+            ).hexdigest()
+            for entity_id in entity_ids
+            if entity_id in record["ids"]
+        }
+
+    async def async_set_manual_mode(
+        self,
+        dashboard: str,
+        entity_id: str,
+        mode: str,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        actor_id: str,
+        exclusion_confirmation: str | None = None,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Persist one manual intent; acceptance never applies anything to a panel."""
+        if (
+            not _dashboard_key(dashboard)
+            or not isinstance(entity_id, str)
+            or not is_entity_id(entity_id)
+            or not isinstance(mode, str)
+            or mode not in {"automatic", "pinned", "excluded"}
+            or type(edit_revision) is not int
+            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
+            or not isinstance(actor_id, str)
+            or not 1 <= len(actor_id) <= 128
+        ):
+            raise ManualEditError("invalid_edit")
+        async with self.lock:
+            try:
+                registry = dashboard_registry(self.hass)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            current = self.documents.get(dashboard)
+            if current is None or dashboard not in registry:
+                raise ManualEditError("not_found")
+            if (
+                incarnation != current["incarnation"]
+                or current["identity"] != registry[dashboard]["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if not _valid(current, dashboard):
+                raise ManualEditError("invalid_edit")
+            if edit_revision != current.get("edit_revision", 0):
+                raise ManualEditError("conflict")
+            previous_mode = _manual_mode(current, entity_id)
+            if (
+                mode != "automatic"
+                and mode != previous_mode
+                and (
+                    self.hass.states.get(entity_id) is None
+                    and entity_id not in er.async_get(self.hass).entities
+                )
+            ):
+                raise ManualEditError("unknown_entity")
+            fence = self._manual_fence(dashboard)
+            if mode == "excluded":
+                record = self._manual_static_fences.get(dashboard)
+                if (
+                    record is None
+                    or record["fence"] != fence
+                    or not current["analysis_available"]
+                    or any(
+                        k in self.unavailable for k in (dashboard, "adapter", "index")
+                    )
+                    or record["source_hash"] != current["source_hash"]
+                    or record["incarnation"] != current["incarnation"]
+                    or record["static"] != current["static"]
+                ):
+                    raise ManualEditError("analysis_unavailable")
+                try:
+                    loaded = (
+                        LoadedDashboard(dashboard, None)
+                        if registry[dashboard]["mode"] == "builtin"
+                        else await async_load_dashboard(
+                            self.hass,
+                            dashboard,
+                            force=registry[dashboard]["mode"] == "yaml",
+                        )
+                    )
+                    source_hash, _, _ = await self.hass.async_add_executor_job(
+                        _source, loaded.config
+                    )
+                except Exception as err:
+                    raise ManualEditError("analysis_unavailable") from err
+                if source_hash != current["source_hash"]:
+                    raise ManualEditError("analysis_unavailable")
+                if entity_id in current[
+                    "static"
+                ] and exclusion_confirmation != self.manual_exclusion_confirmation(
+                    current, entity_id
+                ):
+                    raise ManualEditError("exclusion_confirmation_required")
+            candidate = copy.deepcopy(current)
+            changed = mode != previous_mode
+            if changed:
+                candidate.setdefault("manual_entries", {})
+                for field in ("pins", "exclusions"):
+                    candidate[field] = [i for i in candidate[field] if i != entity_id]
+                if mode != "automatic":
+                    candidate["pins" if mode == "pinned" else "exclusions"].append(
+                        entity_id
+                    )
+                    candidate["pins"] = sorted(candidate["pins"])
+                    candidate["exclusions"] = sorted(candidate["exclusions"])
+                candidate["manual_entries"][entity_id] = {
+                    "mode": mode,
+                    "actor": actor_id,
+                    "at": dt_util.utcnow().isoformat(),
+                }
+                candidate["edit_revision"] = edit_revision + 1
+                before, after = _effective(current), _effective(candidate)
+                candidate["effective"] = after
+                if before != after:
+                    candidate["revision"] += 1
+                    candidate["last_change"] = {
+                        "reasons": ["manual_edit"],
+                        "added": sorted(set(after) - set(before)),
+                        "removed": sorted(set(before) - set(after)),
+                        "at": candidate["manual_entries"][entity_id]["at"],
+                    }
+                if not _valid(candidate, dashboard):
+                    raise ManualEditError("result_limit")
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            try:
+                latest = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if (
+                latest is None
+                or latest["identity"] != current["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if (
+                changed
+                and mode != "automatic"
+                and (
+                    self.hass.states.get(entity_id) is None
+                    and entity_id not in er.async_get(self.hass).entities
+                )
+            ):
+                raise ManualEditError("unknown_entity")
+            if mode == "excluded" and fence != self._manual_fence(dashboard):
+                raise ManualEditError("analysis_unavailable")
+            if changed:
+                store = _ManualStore(
+                    self.hass, 1, storage_key(dashboard), atomic_writes=True
+                )
+                try:
+                    try:
+                        await store.async_save(candidate)
+                    finally:
+                        if store.confirmed is candidate:
+                            self.documents[dashboard] = candidate
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+            return {
+                "dashboard": dashboard,
+                "incarnation": incarnation,
+                "edit_revision": candidate.get("edit_revision", 0),
+                "revision": candidate["revision"],
+                "entity_id": entity_id,
+                "mode": mode,
+                "changed": changed,
+            }
+
     def diagnostics(self) -> dict[str, Any]:
         """Expose scope, unavailable documents and retained retired incarnations."""
         return copy.deepcopy(
@@ -400,6 +722,41 @@ class EntityFilterDocuments:
     @callback
     def schedule(self, reason: str = "change") -> None:
         """Coalesce a burst without analyzing in a dispatcher callback."""
+        if reason in _MANUAL_REFRESH_REASONS:
+            for key, document in self.documents.items():
+                relevant = (
+                    (
+                        document["structural"]
+                        and reason not in {"lovelace_updated", "resources"}
+                    )
+                    or bool(
+                        self._candidate_changes.intersection(document["candidates"])
+                    )
+                    or bool(
+                        self._candidate_changes.intersection(
+                            document.get("renames", {})
+                        )
+                    )
+                )
+                if not relevant and self._renames:
+                    rename_ids = set().union(
+                        *(
+                            document[field]
+                            for field in (
+                                "static",
+                                "candidates",
+                                "pins",
+                                "exclusions",
+                                "observed",
+                            )
+                        ),
+                        document.get("renames", {}),
+                    )
+                    relevant = any(old in rename_ids for old, _new in self._renames)
+                if relevant:
+                    self._manual_mutation_epochs[key] = (
+                        self._manual_mutation_epochs.get(key, 0) + 1
+                    )
         if reason == "resources":
             self._fence_context()
         self._reasons.add(reason)
@@ -541,10 +898,12 @@ class EntityFilterDocuments:
                     await self._retire_document(key, doc, now)
             loaded: dict[str, LoadedDashboard] = {}
             details: dict[str, tuple[str, bool, set[str]]] = {}
+            manual_captures: dict[str, tuple[str, int, int]] = {}
 
             async def load(key: str) -> bool:
                 if key in loaded:
                     return True
+                manual_captures[key] = self._manual_fence(key)
                 try:
                     source = (
                         LoadedDashboard(key, None)
@@ -658,6 +1017,12 @@ class EntityFilterDocuments:
                 if key in wanted or key in self.browsers:
                     doc.pop("diagnostic_only", None)
                 before = _effective(doc)
+                analyzed_manual = None
+                manual_before = (
+                    list(doc["pins"]),
+                    list(doc["exclusions"]),
+                    copy.deepcopy(doc.get("manual_entries", {})),
+                )
                 aliases = dict(doc.get("renames", {}))
                 referenced = (
                     set(doc["static"])
@@ -694,13 +1059,38 @@ class EntityFilterDocuments:
                     if old not in released_aliases
                 }
                 doc["renames"] = aliases
+                manual_conflict = False
                 for old, new in renames:
+                    entries = doc.get("manual_entries", {})
+                    if (
+                        old != new
+                        and old in entries
+                        and new in entries
+                        and entries[old] != entries[new]
+                    ):
+                        manual_conflict = True
+                        break
                     for field in ("static", "candidates", "pins", "exclusions"):
                         doc[field] = sorted(
                             {new if item == old else item for item in doc[field]}
                         )
                     if old in doc["observed"]:
                         doc["observed"][new] = doc["observed"].pop(old)
+                    if old in entries:
+                        moved = entries.pop(old)
+                        entries.setdefault(new, moved)
+                if manual_before != (
+                    doc["pins"],
+                    doc["exclusions"],
+                    doc.get("manual_entries", {}),
+                ):
+                    doc["edit_revision"] = doc.get("edit_revision", 0) + 1
+                if manual_conflict or set(doc["pins"]) & set(doc["exclusions"]):
+                    self.unavailable[key] = "manual_conflict"
+                    self._renames.extend(
+                        pair for pair in renames if pair not in self._renames
+                    )
+                    continue
                 should_analyze = (
                     key not in self.documents
                     or not doc["analysis_available"]
@@ -722,6 +1112,8 @@ class EntityFilterDocuments:
                         )
                     )
                     or "refresh" in reasons
+                    or self._manual_static_fences.get(key, {}).get("fence")
+                    != self._manual_fence(key)
                 )
                 if key in wanted and should_analyze and await load(key):
                     try:
@@ -769,6 +1161,16 @@ class EntityFilterDocuments:
                             analysis_available=True,
                             analyzed_at=now.isoformat(),
                         )
+                        analyzed_manual = {
+                            "fence": manual_captures[key],
+                            "incarnation": doc["incarnation"],
+                            "source_hash": doc["source_hash"],
+                            "static": list(doc["static"]),
+                            "ids": frozenset(doc["static"]),
+                            "basis": await self.hass.async_add_executor_job(
+                                _manual_basis, doc, manual_captures[key]
+                            ),
+                        }
                         self.unavailable.pop(key, None)
                     else:
                         doc["analysis_available"] = False
@@ -789,11 +1191,15 @@ class EntityFilterDocuments:
                     self.unavailable[key] = "invalid_document"
                     continue
                 if doc == self.documents.get(key) and key not in self._raw_dirty:
+                    if analyzed_manual is not None:
+                        self._manual_static_fences[key] = analyzed_manual
                     continue
                 await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_save(
                     doc
                 )
                 self.documents[key] = doc
+                if analyzed_manual is not None:
+                    self._manual_static_fences[key] = analyzed_manual
                 self._raw_dirty.discard(key)
             for key in tuple(self._raw_dirty):
                 if key in self.documents:
