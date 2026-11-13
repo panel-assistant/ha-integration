@@ -2,7 +2,7 @@ import { formatFrontendMessage, frontendMessages } from './frontend-localization
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 
 // Page order follows the app's profile page: the library menu and its toolbar, the editor, the
-// status line and issue list together, then the delivery, assignment and recovery steps collapsed beneath it.
+// status line, then the issue list beside the comparison with the panel's active profile, then the delivery, assignment and recovery steps collapsed beneath it.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
@@ -32,7 +32,10 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div>
   <p id="pr-validate-note" class="note"></p>
   <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
-  <div id="pr-issues" class="profile-issues" aria-live="polite"></div>
+  <div class="profile-review">
+    <section><h3 id="pr-validation-title"></h3><div id="pr-issues" class="profile-issues" aria-live="polite"></div></section>
+    <section><h3 id="pr-compared-title"></h3><div id="pr-diff" class="profile-diff" aria-live="polite"></div></section>
+  </div>
 </section>
 <details id="pr-delivery-section" class="card">
   <summary id="pr-deliver-title"></summary>
@@ -75,7 +78,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div class="frow frow-action"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
 </details>
 </div>`;
-const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp' };
+const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -116,7 +119,7 @@ export class ProfilesLibrary {
   #root; #host; #shown=false; #loaded=false; #profiles=[]; #panels=[]; #generation=0; #key=''; #target=''; #catalog=null;
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
-  #schema=null; #schemaTarget=''; #issues=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
+  #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -195,6 +198,7 @@ export class ProfilesLibrary {
   #setText(value, editable) {
     this.#editable = editable;
     this.#issues = null;
+    this.#diff = null;
     this.#quiet = true;
     try {
       this.#editor.setValue(value);
@@ -213,6 +217,7 @@ export class ProfilesLibrary {
     this.#status = this.#m.yamlChanged;
     this.#error = false;
     this.#issues = [{ severity: 'info', message: this.#m.yamlChangedIssue }];
+    this.#diff = null;
     this.#renderIssues();
     this.render();
   }
@@ -263,17 +268,25 @@ export class ProfilesLibrary {
       if (run !== this.#validating) return;
       if (view.outcome !== 'applied') {
         this.#issues = [{ severity: 'error', message: view.code || this.#m.refused }];
+        this.#diff = null;
         this.#status = this.#m.refused;
         this.#error = true;
         return;
       }
       const result = view.result ?? {};
-      this.#issues = [...(result.issues ?? []), ...(result.summary?.issues ?? [])];
+      // The panel repeats some issues in its summary; one row each.
+      const seen = new Set();
+      this.#issues = [...(result.issues ?? []), ...(result.summary?.issues ?? [])].filter(issue => {
+        const key = `${issue.severity}|${issue.path}|${issue.message}`;
+        return !seen.has(key) && seen.add(key);
+      });
+      this.#diff = Array.isArray(result.diff_from_active) ? result.diff_from_active : [];
       this.#error = result.compatible !== true;
       this.#status = this.#error ? this.#m.incompatible : this.#m.valid;
     } catch (e) {
       if (run !== this.#validating) return;
       this.#issues = [{ severity: 'error', message: e.message || this.#m.failed }];
+      this.#diff = null;
       this.#status = e.message || this.#m.failed;
       this.#error = true;
     } finally {
@@ -315,6 +328,35 @@ export class ProfilesLibrary {
       if (range) diagnostics.push({ ...range, severity, message: message.textContent });
     }
     this.#editor.setDiagnostics(diagnostics);
+    this.#renderDiff();
+  }
+
+  // The panel's comparison of the validated text with its active profile: one row per changed path,
+  // before → after, as the Android page showed it. Nothing until a validation; cleared by the next edit.
+  #renderDiff() {
+    const m = this.#m;
+    const root = this.#$('diff');
+    root.replaceChildren();
+    if (!this.#diff?.length) {
+      const empty = document.createElement('p');
+      empty.className = 'profile-empty';
+      empty.textContent = this.#diff ? m.compareNoChanges : m.comparePending;
+      root.append(empty);
+      return;
+    }
+    const shown = value => (value == null ? m.compareUnset : String(value));
+    for (const change of this.#diff) {
+      const row = document.createElement('div');
+      row.className = 'profile-diff-row';
+      const path = document.createElement('div');
+      path.className = 'profile-diff-path';
+      path.textContent = String(change.path ?? '');
+      const value = document.createElement('div');
+      value.className = 'profile-diff-value';
+      value.textContent = `${shown(change.before)} → ${shown(change.after)}`;
+      row.append(path, value);
+      root.append(row);
+    }
   }
 
   hide() { this.#shown=false;this.render(); }

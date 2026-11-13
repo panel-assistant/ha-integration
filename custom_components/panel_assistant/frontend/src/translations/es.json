@@ -363,6 +363,11 @@
     "lineColumn": "line {line}:{column}",
     "deliverSection": "Deliver to a panel",
     "assignSection": "Assignments",
-    "recoverySection": "Migration and recovery"
+    "recoverySection": "Migration and recovery",
+    "validationTitle": "Validation",
+    "comparedActive": "Compared with active",
+    "comparePending": "Validate the current YAML to compare it with the active profile.",
+    "compareNoChanges": "No semantic changes from the active profile.",
+    "compareUnset": "(unset)"
   }
 }
