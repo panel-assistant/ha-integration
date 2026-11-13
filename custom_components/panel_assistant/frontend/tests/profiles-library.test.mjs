@@ -221,3 +221,23 @@ test('the coloured editor replaces the textarea, takes the panel schema, marks i
     assert.equal(calls(hass).find(m=>m.action==='save').yaml,'schema: 2\nid: other\n');
   } finally { delete globalThis.ProfileCodeEditor; }
 });
+
+test('the coloured editor takes Home Assistant\'s light or dark choice at creation and follows it when it changes',async()=>{
+  const {hass}=fixture();
+  const made=[];
+  globalThis.ProfileCodeEditor={create(host,options){
+    const editor={options,value:options.value,themes:[],getValue:()=>editor.value,setValue:v=>{editor.value=v;},setReadOnly(){},
+      setSchema(){},setDiagnostics(){},setTheme:v=>{editor.themes.push(v);},focus(){}};
+    made.push(editor);return editor;
+  }};
+  try {
+    hass.themes={darkMode:true};
+    const {panel}=await mount(hass,false,'/all/profiles');await tick();await tick();await tick();
+    assert.equal(made.length,1);const editor=made[0];
+    assert.equal(editor.options.theme,'dark','created in Home Assistant\'s dark mode, whatever the browser prefers');
+    panel.hass={...hass,themes:{darkMode:false}};await tick();await tick();
+    assert.deepEqual(editor.themes,['light']);
+    panel.hass={...hass,themes:{darkMode:true}};await tick();await tick();
+    assert.deepEqual(editor.themes,['light','dark']);
+  } finally { delete globalThis.ProfileCodeEditor; }
+});

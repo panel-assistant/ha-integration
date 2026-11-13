@@ -47,7 +47,7 @@ test('without the bundle the editor is the page textarea with the same methods',
   const textarea = globalThis.document.createElement('textarea');
   const changes = [];
   const editor = createProfileEditor(host, { value: 'id: a\n', readOnly: false, textarea, codeEditor: null, onChange: value => changes.push(value) });
-  assert.deepEqual(Object.keys(editor).sort(), ['focus', 'getValue', 'setDiagnostics', 'setReadOnly', 'setSchema', 'setValue']);
+  assert.deepEqual(Object.keys(editor).sort(), ['focus', 'getValue', 'setDiagnostics', 'setReadOnly', 'setSchema', 'setTheme', 'setValue']);
   assert.equal(editor.getValue(), 'id: a\n');
   assert.equal(textarea.readOnly, false);
   textarea.value = 'id: b\n';

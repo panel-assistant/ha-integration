@@ -32,10 +32,10 @@ export function loadProfileEditor(url = PROFILE_EDITOR_URL) {
 }
 
 // The editor on host, which must already be attached (CodeMirror finds its shadow root from it).
-// options: { value, readOnly, phrases, invalidDiagnostic, onChange, codeEditor, textarea, label };
+// options: { value, readOnly, theme, phrases, invalidDiagnostic, onChange, codeEditor, textarea, label };
 // codeEditor is what loadProfileEditor resolved to, and textarea is the page's own field to fall back
 // to (one is made inside host when it is not given). Returns getValue, setValue, setReadOnly,
-// setSchema, setDiagnostics and focus either way.
+// setSchema, setTheme, setDiagnostics and focus either way.
 export function createProfileEditor(host, options = {}) {
   const { codeEditor, textarea, label, ...editorOptions } = options;
   if (codeEditor?.create) {
@@ -58,6 +58,7 @@ export function createProfileEditor(host, options = {}) {
     setValue: value => { fallback.value = String(value ?? ''); },
     setReadOnly: value => { fallback.readOnly = !!value; },
     setSchema() {},
+    setTheme() {},
     setDiagnostics() {},
     focus: () => fallback.focus(),
   };

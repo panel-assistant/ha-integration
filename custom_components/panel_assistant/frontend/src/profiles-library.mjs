@@ -115,10 +115,12 @@ const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My pan
 export class ProfilesLibrary {
   #root; #host; #shown=false; #loaded=false; #profiles=[]; #panels=[]; #generation=0; #key=''; #target=''; #catalog=null;
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
-  #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false;
+  #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
+  // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
+  get #pageTheme() { const dark=this.#host.hass()?.themes?.darkMode; return typeof dark==='boolean'?(dark?'dark':'light'):null; }
   constructor(root,host) {
     this.#root=root; this.#host=host;
     // The page's textarea is the editor until the app's coloured editor loads, and stays if it never
@@ -171,6 +173,7 @@ export class ProfilesLibrary {
       editor = codeEditor.create(host, {
         value: this.#editor.getValue(),
         readOnly: !this.#editable,
+        theme: this.#pageTheme ?? undefined,
         invalidDiagnostic: this.#m.invalidProfile,
         onChange: value => this.#changed(value),
       });
@@ -182,6 +185,7 @@ export class ProfilesLibrary {
     }
     this.#$('yaml').hidden = true;
     this.#editor = editor;
+    this.#theme = this.#pageTheme ?? '';
     if (this.#schema) editor.setSchema(this.#schema);
     this.#renderIssues();
   }
@@ -443,6 +447,8 @@ export class ProfilesLibrary {
     return `${assignment.scope==='panel'?this.#m.target:this.#m.profileType}: ${target} → ${this.#profileName(profile)||assignment.key}`;
   }
   render() {
+    const theme=this.#pageTheme??'';
+    if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;this.#root.querySelector('#all-profiles').hidden=!this.#shown;
     for(const [id,key] of Object.entries(TEXT))this.#$(id).textContent=m[key];
     this.#options('library',[['',m.chooseProfile],...this.#profiles.map(p=>[p.key,`${p.source==='stock'?m.stock:m.custom} · ${p.display_name} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`])],this.#loadingKey??this.#key);
