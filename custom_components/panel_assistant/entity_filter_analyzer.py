@@ -30,6 +30,7 @@ from homeassistant.helpers.target import (
 )
 from homeassistant.helpers.template import Template
 
+from .entity_filter_source import SourceIdentity
 from .lovelace_adapter import AnalysisUnavailable, LoadedDashboard, async_load_dashboard
 
 EXPANSION_ENTITY_LIMIT = 250
@@ -85,6 +86,7 @@ class AnalysisResult:
     available: bool = True
     # Provenance lets a comparison account for every id beyond the literal scan.
     expansions: dict[str, frozenset[str]] = field(default_factory=dict)
+    source: SourceIdentity | None = None
 
 
 @dataclass(frozen=True)
@@ -647,8 +649,11 @@ async def async_analyze_dashboard(
             ),
             available=False,
         )
+    # Obtain the analysis copy and immutable identity from the same loaded source
+    # before yielding; do not reload the dashboard after asynchronous expansion.
+    config, loaded_source = loaded.config, loaded.source
     known, states = _snapshot(hass)
-    plan = await hass.async_add_executor_job(_build_plan, loaded.config, known, states)
+    plan = await hass.async_add_executor_job(_build_plan, config, known, states)
     for target, view, source in plan.targets:
         await asyncio.sleep(0)
         selected = async_extract_referenced_entity_ids(
@@ -718,4 +723,5 @@ async def async_analyze_dashboard(
         tuple(plan.findings),
         available,
         plan.expansions if available else {},
+        loaded_source,
     )

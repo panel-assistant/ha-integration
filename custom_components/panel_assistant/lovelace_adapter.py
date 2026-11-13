@@ -1,22 +1,46 @@
 """Read dashboard configuration through Home Assistant's Lovelace boundary."""
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+
+from .entity_filter_source import SourceIdentity, source_identity
 
 
 class AnalysisUnavailable(Exception):
     """The installed Lovelace API cannot supply a dashboard for analysis."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class LoadedDashboard:
-    """A resolved dashboard and its explicit configuration, if one exists."""
+    """An owned source snapshot; callers receive independent configuration copies."""
 
     dashboard: str | None
-    config: dict[str, Any] | None
+    _config: dict[str, Any] | None = field(repr=False)
+    source: SourceIdentity | None = None
+
+    def __init__(
+        self,
+        dashboard: str | None,
+        config: dict[str, Any] | None,
+        source: SourceIdentity | None = None,
+    ) -> None:
+        """Preserve the existing constructor while retaining a private snapshot."""
+        object.__setattr__(self, "dashboard", dashboard)
+        object.__setattr__(self, "_config", copy.deepcopy(config))
+        object.__setattr__(self, "source", source)
+
+    @property
+    def config(self) -> dict[str, Any] | None:
+        """Return a copy so analysis cannot drift from the captured identity."""
+        return copy.deepcopy(self._config)
+
+
+def _bind_source(dashboard: str | None, config: dict[str, Any]) -> LoadedDashboard:
+    """Bind an owned parsed source off the event loop, without generating views."""
+    return LoadedDashboard(dashboard, config, source_identity(config))
 
 
 async def async_list_dashboards(hass: HomeAssistant) -> list[dict[str, str]]:
@@ -77,7 +101,10 @@ async def async_load_dashboard(
             not isinstance(view, dict) for view in views
         ):
             raise AnalysisUnavailable("Unsupported Lovelace dashboard views")
-        return LoadedDashboard(resolved, copy.deepcopy(config))
+        # Capture before yielding: Core may replace or mutate its cached config
+        # while encoding runs. The executor only receives this owned snapshot.
+        snapshot = copy.deepcopy(config)
+        return await hass.async_add_executor_job(_bind_source, resolved, snapshot)
     except AnalysisUnavailable:
         raise
     except Exception as err:
