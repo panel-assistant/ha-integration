@@ -290,9 +290,11 @@ async def ws_update(
 
 async def async_setup_entity_filter(hass: HomeAssistant) -> None:
     """Load review proposals and expose administrator-only commands once."""
+    from .entity_filter_admin import async_setup_filter_admin
     from .entity_filter_documents import async_setup_filter_documents
 
     await async_setup_filter_documents(hass)
+    await async_setup_filter_admin(hass)
     data = hass.data.setdefault(DOMAIN, {})
     if DATA_REVIEW in data:
         return
