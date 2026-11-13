@@ -281,7 +281,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Save whole revisions, set a default for a panel type or an override for one panel, then deliver explicitly. Assignments and delivery keep the current active profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -315,7 +315,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			reload: "Reload library and assignments",
+			profileType: "Supplied panel type",
+			chooseType: "Choose a panel type",
+			assignType: "Use revision as type default",
+			clearType: "Clear type default",
+			assignPanel: "Use revision as panel override",
+			clearPanel: "Clear panel override",
+			storedAssignments: "Stored assignments (panel override takes precedence)",
+			desired: "Desired assignment (separate from panel selection and active profile)",
+			assignmentSaved: "Assignment saved. No profile was delivered or activated.",
+			offlineDesired: "Panel offline. Stored assignments are retained; its type and current desired revision cannot be freshly resolved. Deliver assigned revision to check again explicitly.",
+			reconcile: "Deliver assigned revision to this panel",
+			reconcileResult: "Assigned delivery returned. Review each panel result below. Delivery does not activate. Pending results require an explicit retry.",
+			migrate: "Capture panel inventory into library",
+			migration: "Refresh capture receipt",
+			migrationComplete: "Capture complete for the exported inventory.",
+			migrationIncomplete: "Capture incomplete. Retained local revisions and recovery references are listed below.",
+			migrationBound: "This receipt covers exported inventory only. It does not prove a full backup or permit removal of panel originals. Capture never selects or activates a profile.",
+			noMigration: "No inventory capture receipt for this panel.",
+			recovery: "Retained recovery bytes",
+			chooseRecovery: "Choose retained bytes to export",
+			recoveryHelp: "Recovery bytes are kept separately from usable library profiles. Export preserves the exact retained YAML; it does not validate, assign or activate it.",
+			export: "Export exact recovery YAML",
+			exported: "Exact recovery YAML exported.",
+			storageLoading: "Loading profile storage…",
+			storageReady: "Profile storage is writable.",
+			storageReadOnly: "Profile storage is read-only. Central changes are disabled; available profiles and recovery exports remain readable.",
+			storageUnreadable: "Profile storage could not be read. Central changes are disabled. The displayed supplied profiles do not represent an empty, healthy library. Reload after restoring storage.",
+			conflict: "The library changed. Your draft was kept and assignments refreshed. Review the current state, then retry your intended action explicitly.",
+			selection: "Panel selection",
+			stateAssigned: "Revision assigned",
+			stateUnassigned: "No assignment",
+			stateAmbiguous: "Assignment is ambiguous: multiple panel types or defaults match. Set a panel override or correct the type defaults.",
+			statePending: "Delivery pending; retry explicitly when available",
+			stateDelivered: "Revision delivered; activation unchanged",
+			stateRefused: "Delivery refused",
+			assignmentChanged: "Assignments changed during delivery. Completed deliveries are retained below. Current assignments were refreshed; review them before retrying explicitly."
 		}
 	},
 	cs: {
@@ -588,7 +625,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Uložte celé revize, nastavte výchozí revizi pro typ panelu nebo výjimku pro jeden panel a pak ji výslovně doručte. Přiřazení ani doručení nemění aktivní profil. Aktivace je samostatný krok a restartuje aplikaci. Místní profily panelu zůstávají dostupné.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -622,7 +659,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Uložená přiřazení (výjimka pro panel má přednost)",
+			desired: "Požadované přiřazení (nezávislé na výběru panelu a aktivním profilu)",
+			assignmentSaved: "Přiřazení uloženo. Žádný profil nebyl doručen ani aktivován.",
+			offlineDesired: "Panel je offline. Uložená přiřazení zůstávají zachována; jeho typ a aktuální požadovanou revizi nelze nově zjistit. Pro další výslovnou kontrolu doručte přiřazenou revizi.",
+			reconcile: "Doručit přiřazenou revizi tomuto panelu",
+			reconcileResult: "Doručování přiřazené revize vrátilo výsledek. Níže zkontrolujte výsledek pro každý panel. Doručení neaktivuje profil. Čekající výsledky vyžadují výslovné opakování.",
+			migrate: "Zkopírovat inventář panelu do knihovny",
+			migration: "Obnovit záznam o kopírování",
+			migrationComplete: "Kopírování exportovaného inventáře dokončeno.",
+			migrationIncomplete: "Kopírování není úplné. Zachované místní revize a odkazy pro obnovu jsou uvedeny níže.",
+			migrationBound: "Tento záznam pokrývá pouze exportovaný inventář. Nepotvrzuje úplnou zálohu ani neopravňuje k odstranění originálů z panelu. Kopírování nikdy nevybírá ani neaktivuje profil.",
+			noMigration: "Pro tento panel neexistuje záznam o kopírování inventáře.",
+			recovery: "Zachované bajty pro obnovu",
+			chooseRecovery: "Vyberte zachované bajty k exportu",
+			recoveryHelp: "Bajty pro obnovu se uchovávají odděleně od použitelných profilů knihovny. Export zachová přesné znění uloženého YAML; neověřuje jej, nepřiřazuje ani neaktivuje.",
+			export: "Exportovat přesný YAML pro obnovu",
+			exported: "Přesný YAML pro obnovu exportován.",
+			storageLoading: "Načítání úložiště profilů…",
+			storageReady: "Do úložiště profilů lze zapisovat.",
+			storageReadOnly: "Úložiště profilů je pouze pro čtení. Centrální změny jsou zakázány; dostupné profily a exporty pro obnovu lze nadále číst.",
+			storageUnreadable: "Úložiště profilů nelze přečíst. Centrální změny jsou zakázány. Zobrazené dodané profily nepředstavují prázdnou a funkční knihovnu. Po obnově úložiště je znovu načtěte.",
+			conflict: "Knihovna se změnila. Návrh byl zachován a přiřazení obnovena. Zkontrolujte aktuální stav a pak výslovně zopakujte zamýšlenou akci.",
+			selection: "Výběr panelu",
+			stateAssigned: "Revize přiřazena",
+			stateUnassigned: "Žádné přiřazení",
+			stateAmbiguous: "Přiřazení je nejednoznačné: odpovídá více typů panelu nebo výchozích revizí. Nastavte výjimku pro panel nebo opravte výchozí revize typů.",
+			statePending: "Doručení čeká; až bude dostupné, výslovně je zopakujte",
+			stateDelivered: "Revize doručena; aktivace beze změny",
+			stateRefused: "Doručení odmítnuto",
+			assignmentChanged: "Přiřazení se během doručování změnila. Dokončená doručení jsou zachována níže. Aktuální přiřazení byla obnovena; před výslovným opakováním je zkontrolujte.",
+			reload: "Znovu načíst knihovnu a přiřazení",
+			profileType: "Dodaný typ panelu",
+			chooseType: "Vyberte typ panelu",
+			assignType: "Použít revizi jako výchozí pro typ",
+			clearType: "Zrušit výchozí revizi pro typ",
+			assignPanel: "Použít revizi jako výjimku pro panel",
+			clearPanel: "Zrušit výjimku pro panel"
 		}
 	},
 	de: {
@@ -895,7 +969,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Speichere vollständige Revisionen, lege einen Standard für einen Paneltyp oder eine Ausnahme für ein Panel fest und übertrage sie dann ausdrücklich. Zuweisungen und Übertragungen behalten das aktive Profil bei. Die Aktivierung ist ein eigener Schritt und startet die App neu. Lokale Panelprofile bleiben verfügbar.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -929,7 +1003,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Gespeicherte Zuweisungen (Panelausnahme hat Vorrang)",
+			desired: "Gewünschte Zuweisung (unabhängig von Panelauswahl und aktivem Profil)",
+			assignmentSaved: "Zuweisung gespeichert. Kein Profil wurde übertragen oder aktiviert.",
+			offlineDesired: "Panel offline. Gespeicherte Zuweisungen bleiben erhalten; sein Typ und die aktuell gewünschte Revision können nicht neu ermittelt werden. Übertrage die zugewiesene Revision, um dies ausdrücklich erneut zu prüfen.",
+			reconcile: "Zugewiesene Revision an dieses Panel übertragen",
+			reconcileResult: "Die zugewiesene Übertragung hat ein Ergebnis geliefert. Prüfe unten das Ergebnis für jedes Panel. Die Übertragung aktiviert nichts. Ausstehende Ergebnisse erfordern einen ausdrücklichen neuen Versuch.",
+			migrate: "Panelinventar in die Bibliothek kopieren",
+			migration: "Kopiernachweis aktualisieren",
+			migrationComplete: "Kopie des exportierten Inventars vollständig.",
+			migrationIncomplete: "Kopie unvollständig. Erhaltene lokale Revisionen und Wiederherstellungsverweise stehen unten.",
+			migrationBound: "Dieser Nachweis umfasst nur das exportierte Inventar. Er belegt keine vollständige Sicherung und erlaubt nicht das Entfernen der Originale vom Panel. Beim Kopieren wird kein Profil ausgewählt oder aktiviert.",
+			noMigration: "Kein Inventar-Kopiernachweis für dieses Panel.",
+			recovery: "Erhaltene Wiederherstellungsbytes",
+			chooseRecovery: "Erhaltene Bytes zum Export wählen",
+			recoveryHelp: "Wiederherstellungsbytes werden getrennt von nutzbaren Bibliotheksprofilen aufbewahrt. Der Export erhält das gespeicherte YAML exakt; er prüft es nicht und weist es weder zu noch aktiviert er es.",
+			export: "Exaktes Wiederherstellungs-YAML exportieren",
+			exported: "Exaktes Wiederherstellungs-YAML exportiert.",
+			storageLoading: "Profilspeicher wird geladen…",
+			storageReady: "Profilspeicher ist beschreibbar.",
+			storageReadOnly: "Profilspeicher ist schreibgeschützt. Zentrale Änderungen sind deaktiviert; verfügbare Profile und Wiederherstellungsexporte bleiben lesbar.",
+			storageUnreadable: "Profilspeicher konnte nicht gelesen werden. Zentrale Änderungen sind deaktiviert. Die angezeigten mitgelieferten Profile stellen keine leere, intakte Bibliothek dar. Lade nach der Wiederherstellung des Speichers neu.",
+			conflict: "Die Bibliothek wurde geändert. Dein Entwurf blieb erhalten und die Zuweisungen wurden aktualisiert. Prüfe den aktuellen Stand und wiederhole dann die gewünschte Aktion ausdrücklich.",
+			selection: "Panelauswahl",
+			stateAssigned: "Revision zugewiesen",
+			stateUnassigned: "Keine Zuweisung",
+			stateAmbiguous: "Zuweisung ist mehrdeutig: Mehrere Paneltypen oder Standards passen. Lege eine Panelausnahme fest oder korrigiere die Typstandards.",
+			statePending: "Übertragung ausstehend; bei Verfügbarkeit ausdrücklich erneut versuchen",
+			stateDelivered: "Revision übertragen; Aktivierung unverändert",
+			stateRefused: "Übertragung abgelehnt",
+			assignmentChanged: "Zuweisungen wurden während der Übertragung geändert. Abgeschlossene Übertragungen bleiben unten erhalten. Aktuelle Zuweisungen wurden aktualisiert; prüfe sie vor einem ausdrücklichen neuen Versuch.",
+			reload: "Bibliothek und Zuweisungen neu laden",
+			profileType: "Mitgelieferter Paneltyp",
+			chooseType: "Paneltyp wählen",
+			assignType: "Revision als Typstandard verwenden",
+			clearType: "Typstandard löschen",
+			assignPanel: "Revision als Ausnahme für das Panel verwenden",
+			clearPanel: "Panelausnahme löschen"
 		}
 	},
 	es: {
@@ -1202,7 +1313,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Guarda revisiones completas, establece una predeterminada para un tipo de panel o una excepción para un panel y luego transfiérela explícitamente. Las asignaciones y las transferencias conservan el perfil activo. La activación es un paso aparte y reinicia la aplicación. Los perfiles locales del panel siguen disponibles.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -1236,7 +1347,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Asignaciones guardadas (la excepción del panel tiene prioridad)",
+			desired: "Asignación deseada (independiente de la selección del panel y del perfil activo)",
+			assignmentSaved: "Asignación guardada. No se ha transferido ni activado ningún perfil.",
+			offlineDesired: "Panel sin conexión. Se conservan las asignaciones guardadas; no se pueden volver a determinar su tipo ni la revisión deseada actual. Transfiere la revisión asignada para volver a comprobarlo explícitamente.",
+			reconcile: "Transferir la revisión asignada a este panel",
+			reconcileResult: "La transferencia asignada ha devuelto un resultado. Revisa abajo el resultado de cada panel. La transferencia no activa perfiles. Los resultados pendientes requieren un reintento explícito.",
+			migrate: "Copiar inventario del panel a la biblioteca",
+			migration: "Actualizar comprobante de copia",
+			migrationComplete: "Copia completa del inventario exportado.",
+			migrationIncomplete: "Copia incompleta. Las revisiones locales conservadas y las referencias de recuperación se indican abajo.",
+			migrationBound: "Este comprobante solo cubre el inventario exportado. No acredita una copia de seguridad completa ni permite eliminar los originales del panel. La copia nunca selecciona ni activa un perfil.",
+			noMigration: "No hay comprobante de copia del inventario para este panel.",
+			recovery: "Bytes de recuperación conservados",
+			chooseRecovery: "Elige los bytes conservados para exportar",
+			recoveryHelp: "Los bytes de recuperación se guardan separados de los perfiles utilizables de la biblioteca. La exportación conserva exactamente el YAML guardado; no lo valida, asigna ni activa.",
+			export: "Exportar YAML de recuperación exacto",
+			exported: "YAML de recuperación exacto exportado.",
+			storageLoading: "Cargando almacenamiento de perfiles…",
+			storageReady: "El almacenamiento de perfiles permite escritura.",
+			storageReadOnly: "El almacenamiento de perfiles es de solo lectura. Los cambios centrales están desactivados; los perfiles disponibles y las exportaciones de recuperación siguen siendo legibles.",
+			storageUnreadable: "No se ha podido leer el almacenamiento de perfiles. Los cambios centrales están desactivados. Los perfiles incluidos que se muestran no representan una biblioteca vacía en buen estado. Recarga después de restaurar el almacenamiento.",
+			conflict: "La biblioteca ha cambiado. Se ha conservado tu borrador y se han actualizado las asignaciones. Revisa el estado actual y vuelve a intentar explícitamente la acción deseada.",
+			selection: "Selección del panel",
+			stateAssigned: "Revisión asignada",
+			stateUnassigned: "Sin asignación",
+			stateAmbiguous: "La asignación es ambigua: coinciden varios tipos de panel o valores predeterminados. Establece una excepción del panel o corrige los valores predeterminados de los tipos.",
+			statePending: "Transferencia pendiente; reintenta explícitamente cuando esté disponible",
+			stateDelivered: "Revisión transferida; activación sin cambios",
+			stateRefused: "Transferencia rechazada",
+			assignmentChanged: "Las asignaciones cambiaron durante la transferencia. Las transferencias completadas se conservan abajo. Las asignaciones actuales se han actualizado; revísalas antes de reintentar explícitamente.",
+			reload: "Recargar biblioteca y asignaciones",
+			profileType: "Tipo de panel incluido",
+			chooseType: "Elige un tipo de panel",
+			assignType: "Usar revisión como predeterminada del tipo",
+			clearType: "Borrar valor predeterminado del tipo",
+			assignPanel: "Usar revisión como excepción del panel",
+			clearPanel: "Borrar excepción del panel"
 		}
 	},
 	fr: {
@@ -1509,7 +1657,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Enregistrez des révisions complètes, définissez une révision par défaut pour un type de panneau ou une exception pour un panneau, puis transférez-la explicitement. Les affectations et les transferts conservent le profil actif. L’activation est une étape distincte qui redémarre l’application. Les profils locaux du panneau restent disponibles.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -1543,7 +1691,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Affectations enregistrées (l’exception du panneau est prioritaire)",
+			desired: "Affectation souhaitée (distincte du choix du panneau et du profil actif)",
+			assignmentSaved: "Affectation enregistrée. Aucun profil n’a été transféré ni activé.",
+			offlineDesired: "Panneau hors ligne. Les affectations enregistrées sont conservées ; son type et la révision souhaitée actuelle ne peuvent pas être déterminés à nouveau. Transférez la révision affectée pour relancer explicitement la vérification.",
+			reconcile: "Transférer la révision affectée à ce panneau",
+			reconcileResult: "Le transfert affecté a renvoyé un résultat. Vérifiez ci-dessous le résultat de chaque panneau. Le transfert n’active aucun profil. Les résultats en attente nécessitent une nouvelle tentative explicite.",
+			migrate: "Copier l’inventaire du panneau dans la bibliothèque",
+			migration: "Actualiser le compte rendu de copie",
+			migrationComplete: "Copie complète de l’inventaire exporté.",
+			migrationIncomplete: "Copie incomplète. Les révisions locales conservées et les références de récupération sont indiquées ci-dessous.",
+			migrationBound: "Ce compte rendu couvre uniquement l’inventaire exporté. Il ne prouve pas une sauvegarde complète et n’autorise pas la suppression des originaux du panneau. La copie ne sélectionne ni n’active jamais de profil.",
+			noMigration: "Aucun compte rendu de copie d’inventaire pour ce panneau.",
+			recovery: "Octets de récupération conservés",
+			chooseRecovery: "Choisir les octets conservés à exporter",
+			recoveryHelp: "Les octets de récupération sont conservés séparément des profils utilisables de la bibliothèque. L’export préserve exactement le YAML conservé ; il ne le valide, ne l’affecte ni ne l’active.",
+			export: "Exporter le YAML de récupération exact",
+			exported: "YAML de récupération exact exporté.",
+			storageLoading: "Chargement du stockage des profils…",
+			storageReady: "Le stockage des profils est accessible en écriture.",
+			storageReadOnly: "Le stockage des profils est en lecture seule. Les modifications centrales sont désactivées ; les profils disponibles et les exports de récupération restent lisibles.",
+			storageUnreadable: "Impossible de lire le stockage des profils. Les modifications centrales sont désactivées. Les profils fournis affichés ne représentent pas une bibliothèque vide et fonctionnelle. Rechargez après avoir restauré le stockage.",
+			conflict: "La bibliothèque a changé. Votre brouillon a été conservé et les affectations actualisées. Vérifiez l’état actuel, puis relancez explicitement l’action souhaitée.",
+			selection: "Choix du panneau",
+			stateAssigned: "Révision affectée",
+			stateUnassigned: "Aucune affectation",
+			stateAmbiguous: "L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Définissez une exception pour le panneau ou corrigez les valeurs par défaut des types.",
+			statePending: "Transfert en attente ; réessayez explicitement dès que possible",
+			stateDelivered: "Révision transférée ; activation inchangée",
+			stateRefused: "Transfert refusé",
+			assignmentChanged: "Les affectations ont changé pendant le transfert. Les transferts terminés sont conservés ci-dessous. Les affectations actuelles ont été actualisées ; vérifiez-les avant de réessayer explicitement.",
+			reload: "Recharger la bibliothèque et les affectations",
+			profileType: "Type de panneau fourni",
+			chooseType: "Choisir un type de panneau",
+			assignType: "Utiliser la révision par défaut pour ce type",
+			clearType: "Effacer la valeur par défaut du type",
+			assignPanel: "Utiliser la révision comme exception pour ce panneau",
+			clearPanel: "Effacer l’exception du panneau"
 		}
 	},
 	it: {
@@ -1816,7 +2001,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Salva revisioni complete, imposta una predefinita per un tipo di pannello o un’eccezione per un pannello, quindi trasferiscila esplicitamente. Le assegnazioni e i trasferimenti mantengono il profilo attivo. L’attivazione è un passaggio separato e riavvia l’app. I profili locali del pannello restano disponibili.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -1850,7 +2035,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Assegnazioni salvate (l’eccezione del pannello ha precedenza)",
+			desired: "Assegnazione desiderata (separata dalla selezione del pannello e dal profilo attivo)",
+			assignmentSaved: "Assegnazione salvata. Nessun profilo è stato trasferito o attivato.",
+			offlineDesired: "Pannello offline. Le assegnazioni salvate vengono conservate; non è possibile determinare nuovamente il tipo e la revisione desiderata attuale. Trasferisci la revisione assegnata per ripetere esplicitamente la verifica.",
+			reconcile: "Trasferisci la revisione assegnata a questo pannello",
+			reconcileResult: "Il trasferimento assegnato ha restituito un risultato. Controlla sotto il risultato di ciascun pannello. Il trasferimento non attiva profili. I risultati in sospeso richiedono un nuovo tentativo esplicito.",
+			migrate: "Copia inventario del pannello nella libreria",
+			migration: "Aggiorna ricevuta di copia",
+			migrationComplete: "Copia completa dell’inventario esportato.",
+			migrationIncomplete: "Copia incompleta. Le revisioni locali conservate e i riferimenti di recupero sono elencati sotto.",
+			migrationBound: "Questa ricevuta riguarda solo l’inventario esportato. Non dimostra un backup completo né autorizza la rimozione degli originali dal pannello. La copia non seleziona né attiva mai un profilo.",
+			noMigration: "Nessuna ricevuta di copia dell’inventario per questo pannello.",
+			recovery: "Byte di recupero conservati",
+			chooseRecovery: "Scegli i byte conservati da esportare",
+			recoveryHelp: "I byte di recupero vengono conservati separatamente dai profili utilizzabili della libreria. L’esportazione mantiene esattamente lo YAML conservato; non lo convalida, assegna o attiva.",
+			export: "Esporta YAML di recupero esatto",
+			exported: "YAML di recupero esatto esportato.",
+			storageLoading: "Caricamento archivio profili…",
+			storageReady: "L’archivio profili è scrivibile.",
+			storageReadOnly: "L’archivio profili è di sola lettura. Le modifiche centrali sono disabilitate; i profili disponibili e le esportazioni di recupero restano leggibili.",
+			storageUnreadable: "Impossibile leggere l’archivio profili. Le modifiche centrali sono disabilitate. I profili forniti visualizzati non rappresentano una libreria vuota e funzionante. Ricarica dopo aver ripristinato l’archivio.",
+			conflict: "La libreria è cambiata. La bozza è stata conservata e le assegnazioni aggiornate. Controlla lo stato attuale, poi ripeti esplicitamente l’azione desiderata.",
+			selection: "Selezione del pannello",
+			stateAssigned: "Revisione assegnata",
+			stateUnassigned: "Nessuna assegnazione",
+			stateAmbiguous: "L’assegnazione è ambigua: corrispondono più tipi di pannello o revisioni predefinite. Imposta un’eccezione per il pannello o correggi le revisioni predefinite dei tipi.",
+			statePending: "Trasferimento in sospeso; riprova esplicitamente quando disponibile",
+			stateDelivered: "Revisione trasferita; attivazione invariata",
+			stateRefused: "Trasferimento rifiutato",
+			assignmentChanged: "Le assegnazioni sono cambiate durante il trasferimento. I trasferimenti completati sono conservati sotto. Le assegnazioni attuali sono state aggiornate; controllale prima di riprovare esplicitamente.",
+			reload: "Ricarica libreria e assegnazioni",
+			profileType: "Tipo di pannello fornito",
+			chooseType: "Scegli un tipo di pannello",
+			assignType: "Usa revisione come predefinita per il tipo",
+			clearType: "Rimuovi predefinita del tipo",
+			assignPanel: "Usa revisione come eccezione per il pannello",
+			clearPanel: "Rimuovi eccezione del pannello"
 		}
 	},
 	nl: {
@@ -2123,7 +2345,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Sla volledige revisies op, stel een standaard in voor een paneeltype of een uitzondering voor één paneel en draag de revisie daarna expliciet over. Toewijzingen en overdrachten behouden het actieve profiel. Activeren is een aparte stap en herstart de app. Lokale paneelprofielen blijven beschikbaar.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -2157,7 +2379,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Opgeslagen toewijzingen (paneeluitzondering heeft voorrang)",
+			desired: "Gewenste toewijzing (los van paneelselectie en actief profiel)",
+			assignmentSaved: "Toewijzing opgeslagen. Er is geen profiel overgedragen of geactiveerd.",
+			offlineDesired: "Paneel offline. Opgeslagen toewijzingen blijven behouden; het type en de huidige gewenste revisie kunnen niet opnieuw worden bepaald. Draag de toegewezen revisie over om dit expliciet opnieuw te controleren.",
+			reconcile: "Toegewezen revisie naar dit paneel overdragen",
+			reconcileResult: "De toegewezen overdracht heeft een resultaat opgeleverd. Bekijk hieronder het resultaat per paneel. Overdragen activeert niets. Resultaten die nog wachten vereisen een expliciete nieuwe poging.",
+			migrate: "Paneelinventaris naar bibliotheek kopiëren",
+			migration: "Kopieerbewijs vernieuwen",
+			migrationComplete: "Kopie van de geëxporteerde inventaris voltooid.",
+			migrationIncomplete: "Kopie onvolledig. Behouden lokale revisies en herstelverwijzingen staan hieronder.",
+			migrationBound: "Dit bewijs dekt alleen de geëxporteerde inventaris. Het bewijst geen volledige back-up en staat niet toe om originelen van het paneel te verwijderen. Kopiëren selecteert of activeert nooit een profiel.",
+			noMigration: "Geen bewijs van inventariskopie voor dit paneel.",
+			recovery: "Bewaarde herstelbytes",
+			chooseRecovery: "Kies bewaarde bytes om te exporteren",
+			recoveryHelp: "Herstelbytes worden apart van bruikbare bibliotheekprofielen bewaard. Exporteren behoudt de opgeslagen YAML exact; het valideert, wijst toe of activeert deze niet.",
+			export: "Exacte herstel-YAML exporteren",
+			exported: "Exacte herstel-YAML geëxporteerd.",
+			storageLoading: "Profielopslag laden…",
+			storageReady: "Profielopslag is beschrijfbaar.",
+			storageReadOnly: "Profielopslag is alleen-lezen. Centrale wijzigingen zijn uitgeschakeld; beschikbare profielen en herstelexports blijven leesbaar.",
+			storageUnreadable: "Profielopslag kon niet worden gelezen. Centrale wijzigingen zijn uitgeschakeld. De getoonde meegeleverde profielen stellen geen lege, gezonde bibliotheek voor. Laad opnieuw nadat de opslag is hersteld.",
+			conflict: "De bibliotheek is gewijzigd. Je concept is behouden en toewijzingen zijn vernieuwd. Bekijk de huidige status en probeer je gewenste actie daarna expliciet opnieuw.",
+			selection: "Paneelselectie",
+			stateAssigned: "Revisie toegewezen",
+			stateUnassigned: "Geen toewijzing",
+			stateAmbiguous: "Toewijzing is dubbelzinnig: meerdere paneeltypen of standaarden komen overeen. Stel een paneeluitzondering in of corrigeer de standaarden voor de typen.",
+			statePending: "Overdracht wacht; probeer expliciet opnieuw wanneer beschikbaar",
+			stateDelivered: "Revisie overgedragen; activering ongewijzigd",
+			stateRefused: "Overdracht geweigerd",
+			assignmentChanged: "Toewijzingen zijn tijdens de overdracht gewijzigd. Voltooide overdrachten blijven hieronder behouden. De huidige toewijzingen zijn vernieuwd; bekijk ze voordat je expliciet opnieuw probeert.",
+			reload: "Bibliotheek en toewijzingen opnieuw laden",
+			profileType: "Meegeleverd paneeltype",
+			chooseType: "Kies een paneeltype",
+			assignType: "Revisie gebruiken als standaard voor type",
+			clearType: "Standaard voor type wissen",
+			assignPanel: "Revisie gebruiken als uitzondering voor paneel",
+			clearPanel: "Paneeluitzondering wissen"
 		}
 	},
 	pl: {
@@ -2430,7 +2689,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Zapisuj całe rewizje, ustaw domyślną dla typu panelu lub wyjątek dla jednego panelu, a następnie jawnie ją prześlij. Przypisania i przesyłanie zachowują aktywny profil. Aktywacja to osobny krok, który uruchamia aplikację ponownie. Lokalne profile panelu pozostają dostępne.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -2464,7 +2723,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Zapisane przypisania (wyjątek panelu ma pierwszeństwo)",
+			desired: "Żądane przypisanie (niezależne od wyboru panelu i aktywnego profilu)",
+			assignmentSaved: "Zapisano przypisanie. Nie przesłano ani nie aktywowano żadnego profilu.",
+			offlineDesired: "Panel jest offline. Zapisane przypisania zostają zachowane; nie można ponownie ustalić jego typu ani aktualnej żądanej rewizji. Prześlij przypisaną rewizję, aby jawnie ponowić sprawdzenie.",
+			reconcile: "Prześlij przypisaną rewizję do tego panelu",
+			reconcileResult: "Przesyłanie przypisanej rewizji zwróciło wynik. Sprawdź poniżej wynik każdego panelu. Przesyłanie nie aktywuje profilu. Oczekujące wyniki wymagają jawnego ponowienia próby.",
+			migrate: "Skopiuj inwentarz panelu do biblioteki",
+			migration: "Odśwież potwierdzenie kopiowania",
+			migrationComplete: "Kopiowanie wyeksportowanego inwentarza zakończone.",
+			migrationIncomplete: "Kopiowanie niepełne. Zachowane lokalne rewizje i odwołania do odzyskiwania są wymienione poniżej.",
+			migrationBound: "To potwierdzenie obejmuje tylko wyeksportowany inwentarz. Nie potwierdza pełnej kopii zapasowej ani nie pozwala usunąć oryginałów z panelu. Kopiowanie nigdy nie wybiera ani nie aktywuje profilu.",
+			noMigration: "Brak potwierdzenia kopiowania inwentarza dla tego panelu.",
+			recovery: "Zachowane bajty odzyskiwania",
+			chooseRecovery: "Wybierz zachowane bajty do eksportu",
+			recoveryHelp: "Bajty odzyskiwania są przechowywane oddzielnie od użytecznych profili biblioteki. Eksport zachowuje dokładnie zapisany YAML; nie sprawdza go, nie przypisuje ani nie aktywuje.",
+			export: "Eksportuj dokładny YAML odzyskiwania",
+			exported: "Wyeksportowano dokładny YAML odzyskiwania.",
+			storageLoading: "Wczytywanie magazynu profili…",
+			storageReady: "Magazyn profili umożliwia zapis.",
+			storageReadOnly: "Magazyn profili jest tylko do odczytu. Centralne zmiany są wyłączone; dostępne profile i eksporty odzyskiwania pozostają czytelne.",
+			storageUnreadable: "Nie można odczytać magazynu profili. Centralne zmiany są wyłączone. Wyświetlone dostarczone profile nie oznaczają pustej, sprawnej biblioteki. Odśwież po przywróceniu magazynu.",
+			conflict: "Biblioteka się zmieniła. Wersja robocza została zachowana, a przypisania odświeżone. Sprawdź bieżący stan, a następnie jawnie ponów zamierzoną czynność.",
+			selection: "Wybór panelu",
+			stateAssigned: "Rewizja przypisana",
+			stateUnassigned: "Brak przypisania",
+			stateAmbiguous: "Przypisanie jest niejednoznaczne: pasuje wiele typów panelu lub domyślnych rewizji. Ustaw wyjątek panelu lub popraw domyślne rewizje typów.",
+			statePending: "Przesyłanie oczekuje; jawnie ponów, gdy będzie dostępne",
+			stateDelivered: "Rewizja przesłana; aktywacja bez zmian",
+			stateRefused: "Przesyłanie odrzucone",
+			assignmentChanged: "Przypisania zmieniły się podczas przesyłania. Ukończone przesyłania są zachowane poniżej. Bieżące przypisania zostały odświeżone; sprawdź je przed jawnym ponowieniem próby.",
+			reload: "Odśwież bibliotekę i przypisania",
+			profileType: "Dostarczony typ panelu",
+			chooseType: "Wybierz typ panelu",
+			assignType: "Użyj rewizji jako domyślnej dla typu",
+			clearType: "Usuń domyślną rewizję typu",
+			assignPanel: "Użyj rewizji jako wyjątku dla panelu",
+			clearPanel: "Usuń wyjątek panelu"
 		}
 	},
 	"pt-BR": {
@@ -2737,7 +3033,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Salve revisões completas, defina uma padrão para um tipo de painel ou uma exceção para um painel e depois transfira-a explicitamente. As atribuições e transferências mantêm o perfil ativo. A ativação é uma etapa separada e reinicia o aplicativo. Os perfis locais do painel continuam disponíveis.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -2771,7 +3067,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Atribuições salvas (a exceção do painel tem prioridade)",
+			desired: "Atribuição desejada (separada da seleção do painel e do perfil ativo)",
+			assignmentSaved: "Atribuição salva. Nenhum perfil foi transferido ou ativado.",
+			offlineDesired: "Painel offline. As atribuições salvas são mantidas; não é possível determinar novamente seu tipo e a revisão desejada atual. Transfira a revisão atribuída para verificar novamente de forma explícita.",
+			reconcile: "Transferir revisão atribuída para este painel",
+			reconcileResult: "A transferência atribuída retornou um resultado. Confira abaixo o resultado de cada painel. A transferência não ativa perfis. Resultados pendentes exigem uma nova tentativa explícita.",
+			migrate: "Copiar inventário do painel para a biblioteca",
+			migration: "Atualizar comprovante de cópia",
+			migrationComplete: "Cópia completa do inventário exportado.",
+			migrationIncomplete: "Cópia incompleta. As revisões locais mantidas e as referências de recuperação estão listadas abaixo.",
+			migrationBound: "Este comprovante abrange apenas o inventário exportado. Ele não comprova um backup completo nem permite remover os originais do painel. A cópia nunca seleciona nem ativa um perfil.",
+			noMigration: "Nenhum comprovante de cópia de inventário para este painel.",
+			recovery: "Bytes de recuperação mantidos",
+			chooseRecovery: "Escolha os bytes mantidos para exportar",
+			recoveryHelp: "Os bytes de recuperação são mantidos separadamente dos perfis utilizáveis da biblioteca. A exportação preserva exatamente o YAML mantido; ela não o valida, atribui nem ativa.",
+			export: "Exportar YAML de recuperação exato",
+			exported: "YAML de recuperação exato exportado.",
+			storageLoading: "Carregando armazenamento de perfis…",
+			storageReady: "O armazenamento de perfis permite gravação.",
+			storageReadOnly: "O armazenamento de perfis é somente leitura. As alterações centrais estão desativadas; os perfis disponíveis e as exportações de recuperação continuam legíveis.",
+			storageUnreadable: "Não foi possível ler o armazenamento de perfis. As alterações centrais estão desativadas. Os perfis fornecidos exibidos não representam uma biblioteca vazia e íntegra. Recarregue após restaurar o armazenamento.",
+			conflict: "A biblioteca mudou. Seu rascunho foi mantido e as atribuições foram atualizadas. Confira o estado atual e depois repita explicitamente a ação desejada.",
+			selection: "Seleção do painel",
+			stateAssigned: "Revisão atribuída",
+			stateUnassigned: "Sem atribuição",
+			stateAmbiguous: "A atribuição é ambígua: há correspondência com vários tipos de painel ou padrões. Defina uma exceção do painel ou corrija os padrões dos tipos.",
+			statePending: "Transferência pendente; tente novamente de forma explícita quando disponível",
+			stateDelivered: "Revisão transferida; ativação inalterada",
+			stateRefused: "Transferência recusada",
+			assignmentChanged: "As atribuições mudaram durante a transferência. As transferências concluídas são mantidas abaixo. As atribuições atuais foram atualizadas; confira-as antes de tentar novamente de forma explícita.",
+			reload: "Recarregar biblioteca e atribuições",
+			profileType: "Tipo de painel fornecido",
+			chooseType: "Escolha um tipo de painel",
+			assignType: "Usar revisão como padrão do tipo",
+			clearType: "Limpar padrão do tipo",
+			assignPanel: "Usar revisão como exceção do painel",
+			clearPanel: "Limpar exceção do painel"
 		}
 	},
 	uk: {
@@ -3044,7 +3377,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Зберігайте повні редакції, задавайте типову редакцію для типу панелі або виняток для окремої панелі, а потім явно передавайте її. Призначення й передавання зберігають поточний активний профіль. Активація — окремий крок, що перезапускає застосунок. Локальні профілі панелі залишаються доступними.",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -3078,7 +3411,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "Збережені призначення (виняток панелі має пріоритет)",
+			desired: "Бажане призначення (окремо від вибору панелі та активного профілю)",
+			assignmentSaved: "Призначення збережено. Жоден профіль не передано й не активовано.",
+			offlineDesired: "Панель не в мережі. Збережені призначення зберігаються; її тип і поточну бажану редакцію неможливо визначити заново. Передайте призначену редакцію, щоб явно повторити перевірку.",
+			reconcile: "Передати призначену редакцію на цю панель",
+			reconcileResult: "Передавання призначеної редакції повернуло результат. Перегляньте нижче результат для кожної панелі. Передавання не активує профіль. Результати в очікуванні потребують явної повторної спроби.",
+			migrate: "Скопіювати інвентар панелі до бібліотеки",
+			migration: "Оновити підтвердження копіювання",
+			migrationComplete: "Копіювання експортованого інвентарю завершено.",
+			migrationIncomplete: "Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.",
+			migrationBound: "Це підтвердження охоплює лише експортований інвентар. Воно не доводить наявність повної резервної копії й не дозволяє видаляти оригінали з панелі. Копіювання ніколи не вибирає й не активує профіль.",
+			noMigration: "Для цієї панелі немає підтвердження копіювання інвентарю.",
+			recovery: "Збережені байти для відновлення",
+			chooseRecovery: "Виберіть збережені байти для експорту",
+			recoveryHelp: "Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.",
+			export: "Експортувати точний YAML для відновлення",
+			exported: "Точний YAML для відновлення експортовано.",
+			storageLoading: "Завантаження сховища профілів…",
+			storageReady: "Сховище профілів доступне для запису.",
+			storageReadOnly: "Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.",
+			storageUnreadable: "Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.",
+			conflict: "Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.",
+			selection: "Вибір панелі",
+			stateAssigned: "Редакцію призначено",
+			stateUnassigned: "Немає призначення",
+			stateAmbiguous: "Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Задайте виняток для панелі або виправте типові редакції для типів.",
+			statePending: "Передавання очікує; явно повторіть, коли буде доступно",
+			stateDelivered: "Редакцію передано; активація без змін",
+			stateRefused: "Передавання відхилено",
+			assignmentChanged: "Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.",
+			reload: "Перезавантажити бібліотеку та призначення",
+			profileType: "Наданий тип панелі",
+			chooseType: "Виберіть тип панелі",
+			assignType: "Використати редакцію як типову для типу",
+			clearType: "Очистити типову редакцію для типу",
+			assignPanel: "Використати редакцію як виняток для панелі",
+			clearPanel: "Очистити виняток панелі"
 		}
 	},
 	"zh-Hans": {
@@ -3351,7 +3721,7 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Prototype · Save revisions here, then deliver explicitly to one panel. Delivery keeps its current profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "保存完整修订版，为面板类型设置默认修订版或为单个面板设置覆盖项，然后明确执行传送。分配和传送均保留当前启用的配置。启用是单独的步骤，会重启应用。面板本地配置仍然可用。",
 			library: "Library revision",
 			new: "New profile",
 			fork: "Edit a copy",
@@ -3385,7 +3755,44 @@ var n = Object.freeze({
 			refused: "The panel did not complete this operation. Review the details.",
 			activationState: "Activation state",
 			active: "Active profile",
-			reportedProfile: "Reported profile"
+			reportedProfile: "Reported profile",
+			storedAssignments: "已保存的分配（面板覆盖项优先）",
+			desired: "目标分配（独立于面板选择和当前启用的配置）",
+			assignmentSaved: "分配已保存。未传送或启用任何配置。",
+			offlineDesired: "面板已离线。已保存的分配会保留；无法重新确定其类型和当前目标修订版。请明确执行“传送已分配的修订版”以再次检查。",
+			reconcile: "将已分配的修订版传送至此面板",
+			reconcileResult: "分配传送已返回结果。请查看下方各面板的结果。传送不会启用配置。待处理的结果需要明确重试。",
+			migrate: "将面板清单复制到库",
+			migration: "刷新复制回执",
+			migrationComplete: "已完成所导出清单的复制。",
+			migrationIncomplete: "复制不完整。保留的本地修订版和恢复引用列于下方。",
+			migrationBound: "此回执仅涵盖已导出的清单，不能证明已完成完整备份，也不允许删除面板上的原件。复制绝不会选择或启用配置。",
+			noMigration: "此面板没有清单复制回执。",
+			recovery: "保留的恢复字节",
+			chooseRecovery: "选择要导出的保留字节",
+			recoveryHelp: "恢复字节与库中可用的配置分开保存。导出会原样保留已保存的 YAML；不会验证、分配或启用它。",
+			export: "原样导出恢复 YAML",
+			exported: "已原样导出恢复 YAML。",
+			storageLoading: "正在加载配置存储…",
+			storageReady: "配置存储可写。",
+			storageReadOnly: "配置存储为只读。中央更改已禁用；仍可读取可用配置和恢复导出。",
+			storageUnreadable: "无法读取配置存储。中央更改已禁用。显示的内置配置不代表库为空且运行正常。请在恢复存储后重新加载。",
+			conflict: "库已更改。草稿已保留，分配已刷新。请查看当前状态，然后明确重试所需操作。",
+			selection: "面板选择",
+			stateAssigned: "已分配修订版",
+			stateUnassigned: "未分配",
+			stateAmbiguous: "分配不明确：匹配了多个面板类型或默认值。请设置面板覆盖项或更正类型默认值。",
+			statePending: "等待传送；可用时请明确重试",
+			stateDelivered: "修订版已传送；启用状态未变",
+			stateRefused: "传送被拒绝",
+			assignmentChanged: "传送期间分配发生了更改。已完成的传送保留于下方。当前分配已刷新；请先查看，再明确重试。",
+			reload: "重新加载库和分配",
+			profileType: "内置面板类型",
+			chooseType: "选择面板类型",
+			assignType: "将修订版用作类型默认值",
+			clearType: "清除类型默认值",
+			assignPanel: "将修订版用作面板覆盖项",
+			clearPanel: "清除面板覆盖项"
 		}
 	}
 }), r = n.en, i = Object.keys(n);
@@ -3450,7 +3857,7 @@ var v = `${c}${l}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}
-`, y = "<div id=\"all-profiles\" hidden><section class=\"card\">\n<h2 id=\"pr-title\"></h2><p id=\"pr-note\" class=\"note\"></p>\n<div class=\"frow\"><div class=\"flabel\"><label id=\"pr-library-label\" for=\"pr-library\"></label><p id=\"pr-source\" class=\"note\"></p></div><div class=\"fctl\"><select id=\"pr-library\"></select></div></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-yaml-label\" class=\"flabel\" for=\"pr-yaml\"></label><textarea id=\"pr-yaml\" spellcheck=\"false\" autocomplete=\"off\"></textarea></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n<div class=\"frow frow-action\"><p id=\"pr-status\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p><div class=\"fctl\"><button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</section></div>", b = {
+`, y = "<div id=\"all-profiles\" hidden><section class=\"card\">\n<h2 id=\"pr-title\"></h2><p id=\"pr-note\" class=\"note\"></p>\n<p id=\"pr-storage\" class=\"note\" role=\"status\"></p><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button>\n<div class=\"frow\"><div class=\"flabel\"><label id=\"pr-library-label\" for=\"pr-library\"></label><p id=\"pr-source\" class=\"note\"></p></div><div class=\"fctl\"><select id=\"pr-library\"></select></div></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-yaml-label\" class=\"flabel\" for=\"pr-yaml\"></label><textarea id=\"pr-yaml\" spellcheck=\"false\" autocomplete=\"off\"></textarea></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n<div class=\"frow\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-assignments\" class=\"wiz-preview\"></pre><pre id=\"pr-desired\" class=\"wiz-preview\" aria-live=\"polite\"></pre>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n<div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button></div></div>\n<div class=\"frow\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n<div class=\"frow frow-action\"><p id=\"pr-status\" class=\"flabel muted\" role=\"status\" aria-live=\"polite\"></p><div class=\"fctl\"><button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button></div></div>\n<pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n<div class=\"frow\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n<p id=\"pr-recovery-note\" class=\"note\"></p>\n</section></div>", b = {
 	title: "title",
 	note: "note",
 	"library-label": "library",
@@ -3465,7 +3872,19 @@ var v = `${c}${l}
 	deliver: "deliver",
 	"panel-label": "panelProfiles",
 	capture: "capture",
-	activate: "activate"
+	activate: "activate",
+	reload: "reload",
+	"type-label": "profileType",
+	"assign-type": "assignType",
+	"clear-type": "clearType",
+	"assign-panel": "assignPanel",
+	"clear-panel": "clearPanel",
+	reconcile: "reconcile",
+	migrate: "migrate",
+	migration: "migration",
+	"recovery-label": "recovery",
+	export: "export",
+	"recovery-note": "recoveryHelp"
 }, x = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, S = (e) => JSON.stringify(e), C = (e) => {
 	let t = e.result ?? {}, n = t.summary, r = [
 		e.code,
@@ -3494,24 +3913,33 @@ var v = `${c}${l}
 	#h = !1;
 	#g = "";
 	#_ = 0;
-	#v = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #y() {
+	#v = !1;
+	#y = "";
+	#b = [];
+	#x = {};
+	#S = [];
+	#C = null;
+	#w = "";
+	#T = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #E() {
 		return o("profiles", this.#t.hass()?.language);
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#v("yaml").addEventListener("input", () => {
-			this.#u = !0, this.#p++, this.#m = this.#y.unsaved, this.render();
-		}), this.#v("library").addEventListener("change", () => {
-			let e = this.#v("library").value;
-			this.#u ? (this.#m = this.#y.keepDraft, this.render()) : this.#x(e);
-		}), this.#v("target").addEventListener("change", () => {
-			this.#c = this.#v("target").value, this.#l = null, this.#g = "", this.render();
-		}), this.#v("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#v("yaml").value = w, this.#u = !0, this.#p++, this.render());
-		}), this.#v("fork").addEventListener("click", () => {
-			this.#d || this.#f !== null || (this.#u = !0, this.#p++, this.#m = this.#y.forkHelp, this.render());
-		}), this.#v("discard").addEventListener("click", () => {
-			this.#u = !1, this.#p++, this.#s ? this.#x(this.#s) : (this.#v("yaml").value = "", this.render());
+		this.#e = e, this.#t = t, this.#T("yaml").addEventListener("input", () => {
+			this.#u = !0, this.#p++, this.#m = this.#E.unsaved, this.render();
+		}), this.#T("library").addEventListener("change", () => {
+			let e = this.#T("library").value;
+			this.#u ? (this.#m = this.#E.keepDraft, this.render()) : this.#A(e);
+		}), this.#T("target").addEventListener("change", () => {
+			this.#c = this.#T("target").value, this.#l = null, this.#g = "", this.#C = null, this.#w = "", this.render(), this.#k(this.#c);
+		}), this.#T("type").addEventListener("change", () => this.render()), this.#T("recovery").addEventListener("change", () => this.render()), this.#T("reload").addEventListener("click", () => {
+			this.#d || this.load();
+		}), this.#T("new").addEventListener("click", () => {
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#T("yaml").value = w, this.#u = !0, this.#p++, this.render());
+		}), this.#T("fork").addEventListener("click", () => {
+			this.#d || this.#f !== null || (this.#u = !0, this.#p++, this.#m = this.#E.forkHelp, this.render());
+		}), this.#T("discard").addEventListener("click", () => {
+			this.#u = !1, this.#p++, this.#s ? this.#A(this.#s) : (this.#T("yaml").value = "", this.render());
 		});
 		for (let e of [
 			"save",
@@ -3519,8 +3947,16 @@ var v = `${c}${l}
 			"preview",
 			"deliver",
 			"capture",
-			"activate"
-		]) this.#v(e).addEventListener("click", () => this.#C(e));
+			"activate",
+			"assign-type",
+			"clear-type",
+			"assign-panel",
+			"clear-panel",
+			"reconcile",
+			"migrate",
+			"migration",
+			"export"
+		]) this.#T(e).addEventListener("click", () => this.#M(e));
 	}
 	show() {
 		this.#n || (this.#n = !0, this.load()), this.render();
@@ -3528,7 +3964,7 @@ var v = `${c}${l}
 	hide() {
 		this.#n = !1, this.render();
 	}
-	async #b(e, t = {}) {
+	async #D(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: "panel_assistant/profiles",
 			action: e,
@@ -3538,15 +3974,33 @@ var v = `${c}${l}
 	async load() {
 		if (this.#n) {
 			try {
-				let e = await this.#b("list");
-				this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#x(this.#i[0].key);
+				let e = await this.#D("list");
+				this.#O(e), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#A(this.#i[0].key), await this.#k(this.#c);
 			} catch (e) {
-				this.#m = e.message || this.#y.failed, this.#h = !0;
+				this.#m = e.message || this.#E.failed, this.#h = !0;
 			}
 			this.render();
 		}
 	}
-	async #x(e) {
+	#O(e) {
+		this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#b = e.assignments ?? [], this.#x = e.migrations ?? {}, this.#S = e.recovery ?? [];
+	}
+	async #k(e) {
+		if (e) {
+			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#C = null, this.#w = this.#E.offlineDesired, this.render();
+			else {
+				try {
+					let t = await this.#D("desired", { entry_id: e });
+					if (e !== this.#c) return;
+					this.#C = t, this.#w = "", t.catalog && (this.#l = t.catalog);
+				} catch (t) {
+					e === this.#c && (this.#C = null, this.#w = t.message || this.#E.failed);
+				}
+				this.render();
+			}
+		}
+	}
+	async #A(e) {
 		if (!e) {
 			this.render();
 			return;
@@ -3554,43 +4008,98 @@ var v = `${c}${l}
 		let t = ++this.#_, n = this.#p;
 		this.#f = e, this.render();
 		try {
-			let r = await this.#b("get", { key: e });
+			let r = await this.#D("get", { key: e });
 			if (t !== this.#_ || n !== this.#p) return;
-			this.#s = e, this.#v("yaml").value = r.profile.yaml, this.#u = !1, this.#o = r.generation, this.#m = "", this.#h = !1;
+			this.#s = e, this.#T("yaml").value = r.profile.yaml, this.#u = !1, this.#m = "", this.#h = !1;
 		} catch (e) {
-			t === this.#_ && (this.#m = e.message || this.#y.failed, this.#h = !0);
+			t === this.#_ && (this.#m = e.message || this.#E.failed, this.#h = !0);
 		} finally {
 			t === this.#_ && (this.#f = null), this.render();
 		}
 	}
-	async #S(e) {
-		let t = await this.#b("panel", { entry_id: e });
+	async #j(e) {
+		let t = await this.#D("panel", { entry_id: e });
 		if (e !== this.#c) return;
 		this.#l = t.catalog;
 		let n = this.#l;
-		this.#g = `${this.#y.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#y.active : this.#y.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
+		this.#g = `${this.#E.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#E.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#E.active : this.#E.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
 	}
-	async #C(e) {
+	async #M(e) {
 		if (this.#d || this.#f !== null) return;
 		let t = this.#s, n = this.#c, r = this.#p, i = this.#i.find((e) => e.key === t);
 		if (!([
 			"preview",
 			"deliver",
-			"activate"
-		].includes(e) && (!i || this.#u)) && (e !== "activate" || this.#w()) && (e !== "save" || this.#u)) {
-			this.#d = !0, this.#m = this.#y.working, this.#h = !1, this.render();
+			"activate",
+			"assign-type",
+			"assign-panel"
+		].includes(e) && (!i || this.#u)) && (![
+			"save",
+			"capture",
+			"assign-type",
+			"clear-type",
+			"assign-panel",
+			"clear-panel",
+			"migrate",
+			"reconcile"
+		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#T("type").value) && (![
+			"inspect",
+			"preview",
+			"deliver",
+			"capture",
+			"activate",
+			"assign-panel",
+			"clear-panel",
+			"reconcile",
+			"migrate",
+			"migration"
+		].includes(e) || n) && (e !== "export" || this.#T("recovery").value) && (e !== "activate" || this.#N()) && (e !== "save" || this.#u)) {
+			this.#d = !0, this.#m = this.#E.working, this.#h = !1, this.render();
 			try {
 				let i;
-				if (e === "inspect") await this.#S(n), this.#m = this.#y.refreshed;
-				else if (e === "save" || e === "capture") {
-					let t = e === "save" ? { yaml: this.#v("yaml").value } : {
+				if (e === "inspect") await this.#j(n), await this.#k(n), this.#m = this.#E.refreshed;
+				else if ([
+					"assign-type",
+					"clear-type",
+					"assign-panel",
+					"clear-panel"
+				].includes(e)) {
+					let r = e.endsWith("type") ? "type" : "panel";
+					i = await this.#D("assign", {
+						scope: r,
+						target: r === "type" ? this.#T("type").value : n,
+						key: e.startsWith("clear") ? null : t,
+						expected_generation: this.#o
+					}), this.#O(i), await this.#k(n), this.#m = this.#E.assignmentSaved;
+				} else if (e === "reconcile") {
+					i = await this.#D("reconcile", {
+						entry_ids: [n],
+						expected_generation: this.#o
+					});
+					let e = i.results ?? [];
+					this.#g = e.map((e) => `${this.#F(e.entry_id)}: ${this.#L(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#E.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
+					let t = e.some((e) => e.assignment_changed || e.reason === "assignment_changed");
+					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#E.assignmentChanged : this.#E.reconcileResult, await this.load();
+				} else if (e === "migrate" || e === "migration") i = await this.#D(e, {
+					entry_id: n,
+					...e === "migrate" ? { expected_generation: this.#o } : {}
+				}), e === "migrate" && await this.load(), this.#x = {
+					...this.#x,
+					[n]: i.migration
+				}, this.#m = i.migration?.complete === !0 ? this.#E.migrationComplete : i.migration ? this.#E.migrationIncomplete : this.#E.noMigration;
+				else if (e === "export") {
+					i = await this.#D("recovery", { ref: JSON.parse(this.#T("recovery").value) });
+					let e = URL.createObjectURL(new Blob([i.yaml], { type: "application/yaml;charset=utf-8" })), t = document.createElement("a");
+					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#E.exported;
+				} else if (e === "save" || e === "capture") {
+					let t = e === "save" ? { yaml: this.#T("yaml").value } : {
 						entry_id: n,
-						ref: JSON.parse(this.#v("panel-profile").value)
+						ref: JSON.parse(this.#T("panel-profile").value)
 					};
-					i = await this.#b(e, {
+					i = await this.#D(e, {
 						...t,
 						expected_generation: this.#o
-					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#v("yaml").value = i.profile.yaml, this.#u = !1), this.#m = r === this.#p ? this.#y.saved : this.#y.unsaved, await this.load();
+					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#T("yaml").value = i.profile.yaml, this.#u = !1), this.#m = r === this.#p ? this.#E.saved : this.#E.unsaved, await this.load();
 				} else {
 					let r = {
 						entry_id: n,
@@ -3599,23 +4108,23 @@ var v = `${c}${l}
 					e === "activate" && Object.assign(r, {
 						expected_catalog_revision: this.#l.catalog_revision,
 						confirm: !0
-					}), i = await this.#b(e, r);
+					}), i = await this.#D(e, r);
 					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#y[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#y.refused, this.#g = C(i), a && e !== "preview" && await this.#S(n);
+					this.#h = !a, this.#m = a ? this.#E[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#E.refused, this.#g = C(i), a && e !== "preview" && await this.#j(n);
 				}
 			} catch (e) {
-				this.#m = e.message || this.#y.failed, this.#h = !0;
+				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#E.conflict) : this.#m = e.message || this.#E.failed, this.#h = !0;
 			} finally {
 				this.#d = !1, this.render();
 			}
 		}
 	}
-	#w() {
+	#N() {
 		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => x(t.ref, e?.ref));
 		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
 	}
-	#T(e, t, n) {
-		let r = this.#v(e);
+	#P(e, t, n) {
+		let r = this.#T(e);
 		r.replaceChildren();
 		for (let [e, n] of t) {
 			let t = document.createElement("option");
@@ -3623,24 +4132,67 @@ var v = `${c}${l}
 		}
 		r.value = n;
 	}
+	#F(e) {
+		return this.#a.find((t) => t.entry_id === e)?.title ?? e;
+	}
+	#I(e) {
+		return e ? `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}` : "";
+	}
+	#L(e) {
+		return this.#E[{
+			assigned: "stateAssigned",
+			unassigned: "stateUnassigned",
+			ambiguous: "stateAmbiguous",
+			pending: "statePending",
+			delivered: "stateDelivered",
+			refused: "stateRefused"
+		}[e]] ?? e ?? "—";
+	}
+	#R(e) {
+		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#F(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
+		return `${e.scope === "panel" ? this.#E.target : this.#E.profileType}: ${n} → ${this.#I(t) || e.key}`;
+	}
 	render() {
-		let e = this.#y;
+		let e = this.#E;
 		this.#e.querySelector("#all-profiles").hidden = !this.#n;
-		for (let [t, n] of Object.entries(b)) this.#v(t).textContent = e[n];
-		this.#T("library", [["", e.chooseProfile], ...this.#i.map((t) => [t.key, `${t.source === "stock" ? e.stock : e.custom} · ${t.display_name} · ${t.content_version} · ${t.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#T("target", [["", e.choosePanel], ...this.#a.map((t) => [t.entry_id, `${t.title}${t.online ? "" : ` (${e.offline})`}`])], this.#c);
-		let t = this.#v("panel-profile").value, n = this.#l?.profiles ?? [];
-		this.#T("panel-profile", n.map((e) => [S(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), n.some((e) => S(e.ref) === t) ? t : n[0] ? S(n[0].ref) : ""), this.#v("source").textContent = this.#u ? e.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? e.stockHelp : e.customHelp;
-		let r = this.#d || this.#f !== null, i = this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
+		for (let [t, n] of Object.entries(b)) this.#T(t).textContent = e[n];
+		this.#P("library", [["", e.chooseProfile], ...this.#i.map((t) => [t.key, `${t.source === "stock" ? e.stock : e.custom} · ${t.display_name} · ${t.content_version} · ${t.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#P("target", [["", e.choosePanel], ...this.#a.map((t) => [t.entry_id, `${t.title}${t.online ? "" : ` (${e.offline})`}`])], this.#c);
+		let t = this.#T("type").value, n = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()];
+		this.#P("type", [["", e.chooseType], ...n], t);
+		let r = this.#T("recovery").value;
+		this.#P("recovery", [["", e.chooseRecovery], ...this.#S.map((e) => [S(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], r), this.#T("storage").textContent = this.#r ? this.#y === "unreadable" ? e.storageUnreadable : this.#v ? e.storageReady : e.storageReadOnly : e.storageLoading;
+		let i = this.#T("type").value, a = this.#b.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === i);
+		this.#T("assignments").textContent = `${e.storedAssignments}\n${a.map((e) => this.#R(e)).join("\n") || e.stateUnassigned}`;
+		let o = this.#b.filter((e) => e.scope === "panel" && e.target === this.#c), s = this.#C, c = s ? [
+			this.#L(s.state),
+			this.#I(s.profile),
+			...(s.candidates ?? []).map((e) => this.#R(e)),
+			...(s.types ?? []).map((e) => this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e)
+		].filter(Boolean).join("\n") : "—";
+		this.#T("desired").textContent = `${e.desired}\n${this.#w ? `${this.#w}\n${e.storedAssignments}\n${o.map((e) => this.#R(e)).join("\n")}` : c}`;
+		let l = this.#x[this.#c];
+		this.#T("receipt").textContent = l ? `${l.complete === !0 ? e.migrationComplete : e.migrationIncomplete}\n${e.migrationBound}\n${JSON.stringify(l, null, 2)}` : e.noMigration;
+		let u = this.#T("panel-profile").value, d = this.#l?.profiles ?? [];
+		this.#P("panel-profile", d.map((e) => [S(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), d.some((e) => S(e.ref) === u) ? u : d[0] ? S(d[0].ref) : ""), this.#T("source").textContent = this.#u ? e.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? e.stockHelp : e.customHelp;
+		let f = this.#d || this.#f !== null, p = this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
 		for (let e of [
 			"library",
 			"target",
 			"discard",
 			"fork",
-			"new"
-		]) this.#v(e).disabled = r;
-		this.#v("new").disabled = r || this.#u, this.#v("fork").disabled = r || !this.#s, this.#v("discard").disabled = r || !this.#u, this.#v("save").disabled = r || !this.#u || !this.#r, this.#v("inspect").disabled = r || !i, this.#v("capture").disabled = r || !i || !n.length || this.#u;
-		for (let e of ["preview", "deliver"]) this.#v(e).disabled = r || !i || !this.#s || this.#u;
-		this.#v("activate").disabled = r || !i || !this.#w(), this.#v("status").textContent = this.#m, this.#v("status").setAttribute("data-kind", this.#h ? "error" : "info"), this.#v("detail").textContent = this.#g;
+			"new",
+			"reload",
+			"type",
+			"recovery"
+		]) this.#T(e).disabled = f;
+		this.#T("new").disabled = f || this.#u, this.#T("fork").disabled = f || !this.#s, this.#T("discard").disabled = f || !this.#u, this.#T("save").disabled = f || !this.#u || !this.#r || !this.#v, this.#T("inspect").disabled = f || !p, this.#T("capture").disabled = f || !p || !d.length || this.#u || !this.#v;
+		for (let e of ["type", "panel"]) {
+			let t = e === "type" ? i : this.#c;
+			this.#T(`assign-${e}`).disabled = f || !this.#v || !t || !this.#s || this.#u, this.#T(`clear-${e}`).disabled = f || !this.#v || !t || !this.#b.some((n) => n.scope === e && n.target === t);
+		}
+		this.#T("reconcile").disabled = f || !this.#c || !this.#r || !this.#v, this.#T("migrate").disabled = f || !p || !this.#v, this.#T("migration").disabled = f || !this.#c || !this.#r, this.#T("export").disabled = f || !this.#T("recovery").value;
+		for (let e of ["preview", "deliver"]) this.#T(e).disabled = f || !p || !this.#s || this.#u;
+		this.#T("activate").disabled = f || !p || !this.#N(), this.#T("status").textContent = this.#m, this.#T("status").setAttribute("data-kind", this.#h ? "error" : "info"), this.#T("detail").textContent = this.#g;
 	}
 }, E = "panel_assistant/entity_filter/", D = 100, ee = {
 	invalid_entity_id: "invalidEntity",
