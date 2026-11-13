@@ -22,7 +22,6 @@ export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
 export const ALL_PANELS_CSS = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
-  .all>*{max-width:984px}
   .all a{min-height:0;border-radius:0}
   .all .notice a{padding:0;font-size:inherit}
   .all button{min-width:0;min-height:0}
@@ -32,7 +31,7 @@ export const ALL_PANELS_CSS = `
 // Fixed markup only; every id is looked up once by the controller below.
 export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
-  <div id="all-settings">
+  <div id="all-settings" class="cards">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <p id="log-card-help" class="note"></p>
       <div class="frow"><label class="flabel" for="log-destination"><span id="label-destination"></span></label><div class="fctl"><select id="log-destination"></select></div></div>
@@ -41,7 +40,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       <div class="frow frow-compact" id="row-also"><label class="flabel" for="log-also"><span id="label-also"></span></label><label class="fctl" id="also-switch"><input id="log-also" type="checkbox"><span class="toggle"></span></label></div>
       <div class="frow"><label class="flabel" for="log-app-level"><span id="label-app"></span></label><div class="fctl"><select id="log-app-level"></select></div></div>
       <div class="frow"><label class="flabel" for="log-system-level"><span id="label-system"></span></label><div class="fctl"><select id="log-system-level"></select></div></div>
-      <div class="frow frow-action"><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p><div class="fctl"><button id="log-save" class="pbtn primary" type="button"></button></div></div>
+      <div id="row-result" class="frow" hidden><p id="log-result" class="flabel muted" role="status" aria-live="polite"></p></div>
     </section>
   </div>
   ${PROFILES_MARKUP}
@@ -66,7 +65,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
 const TEXT = {
   'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
-  'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-save': 'save', 'logs-note-link': 'openSettings',
+  'label-app': 'appLevel', 'label-system': 'systemLevel', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
   'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear',
 };
@@ -119,7 +118,7 @@ export function filterRecords(records, { panel = '', source = '', priority = 2, 
 
 export class AllPanels {
   #profiles; #root; #host; #tab = 'settings'; #active = false;
-  #view = null; #dirty = false; #saving = false; #result = null;
+  #view = null; #dirty = false; #saving = false; #queued = false; #result = null;
   #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
   // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
   // covers even records outside the display cap, without comparing different panels' clocks.
@@ -141,13 +140,14 @@ export class AllPanels {
     const settingsLink = this.#$('logs-note-link');
     settingsLink.setAttribute('href', allTabPath('settings'));
     settingsLink.addEventListener('click', event => this.#follow(event, 'settings'));
+    // Each row applies when it is committed, as the panel's own Settings rows do: a menu or switch on
+    // change, host and port on change (leaving the field or Enter), never on every keystroke. Typing
+    // only marks the form edited, so a refresh leaves it alone.
     for (const id of ['log-destination', 'log-host', 'log-port', 'log-also', 'log-app-level', 'log-system-level']) {
       const control = this.#$(id);
-      const changed = () => { this.#dirty = true; this.#edits++; this.#result = null; this.render(); };
-      control.addEventListener('change', changed);
-      control.addEventListener('input', changed);
+      control.addEventListener('input', () => { this.#dirty = true; this.#edits++; });
+      control.addEventListener('change', () => { this.#dirty = true; this.#edits++; this.#save(); });
     }
-    this.#$('log-save').addEventListener('click', () => this.#save());
     this.#$('log-filter').addEventListener('input', event => {
       this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
       this.render();
@@ -295,14 +295,24 @@ export class AllPanels {
     this.#$('log-panel').value = this.#filters.panel;
   }
 
+  // One request at a time: a change committed while one is on its way goes when it answers, so two
+  // quick changes cannot reach Panel Assistant out of order.
   async #save() {
     const hass = this.#host.hass();
-    if (this.#saving || !hass?.callWS) return;
+    if (!hass?.callWS) return;
+    if (this.#saving) { this.#queued = true; return; }
+    const destination = this.#$('log-destination').value;
+    // A network destination with no host yet is half entered: nothing is sent, and the row says what
+    // is missing until the host is committed.
+    if (ENDPOINTS.has(destination) && !this.#$('log-host').value.trim()) {
+      this.#result = { kind: 'error', key: 'errorHost' };
+      this.render();
+      return;
+    }
     this.#saving = true;
     const edits = this.#edits;
     this.#result = { kind: 'busy', key: 'saving' };
     this.render();
-    const destination = this.#$('log-destination').value;
     const message = {
       type: 'panel_assistant/fleet_log_policy/set', destination,
       app_level: Number(this.#$('log-app-level').value), system_level: Number(this.#$('log-system-level').value),
@@ -326,6 +336,7 @@ export class AllPanels {
     } finally {
       this.#saving = false;
     }
+    if (this.#queued) { this.#queued = false; this.#save(); return; }
     this.render();
   }
 
@@ -363,9 +374,10 @@ export class AllPanels {
     this.#$('row-host').hidden = !ENDPOINTS.has(destination);
     this.#$('row-port').hidden = !ENDPOINTS.has(destination);
     this.#$('row-also').hidden = !ENDPOINTS.has(destination) && !destination.startsWith('saved:');
-    this.#$('log-save').disabled = this.#saving;
     const result = this.#$('log-result');
     result.textContent = this.#result ? messages[this.#result.key] : '';
+    // The status row shows only while it has something to say, so an idle card ends on its last setting.
+    this.#$('row-result').hidden = !this.#result;
     if (this.#result) result.setAttribute('data-kind', this.#result.kind); else result.removeAttribute('data-kind');
     const note = this.#note();
     this.#$('logs-note').hidden = !note;
