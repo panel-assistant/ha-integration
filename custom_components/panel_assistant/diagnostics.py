@@ -14,6 +14,7 @@ from .build import INTEGRATION_BUILD
 from .const import CONF_CUTOVER, CONF_TRANSPORT_USER_ID, DOMAIN
 from .coordinator import PanelSnapshot
 from .entity_filter_documents import DATA_DOCUMENTS
+from .entity_filter_shadow import async_collect_shadow
 from .repairs_restart import restart_pending
 from .transport_sessions import session_diagnostics
 
@@ -46,6 +47,7 @@ async def async_get_config_entry_diagnostics(
     return {
         **_diagnostics(entry),
         "entity_filter": documents.diagnostics() if documents is not None else None,
+        "entity_filter_shadow": await async_collect_shadow(hass, entry.entry_id),
         "device": _device(hass, entry),
         "restart_pending": restart_pending(hass),
         "transport": transport,
