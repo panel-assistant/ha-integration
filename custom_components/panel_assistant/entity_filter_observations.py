@@ -1,0 +1,495 @@
+"""Diagnostic dashboard observations and memory-only render context leases.
+
+No input through this service promotes an entity, refreshes promoted retention,
+completes an audit or publishes a set. Adapter and policy qualification remain
+separate prerequisites for any future change to those effects.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+import secrets
+from collections import OrderedDict
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import Any
+
+from homeassistant.auth import EVENT_USER_REMOVED
+from homeassistant.core import HomeAssistant, callback
+
+from .entity_filter_analyzer import is_entity_id
+from .lovelace_adapter import AnalysisUnavailable
+from .transport_sessions import async_get_sessions
+
+LEASE_SECONDS = 30 * 60
+MAX_LEASES_PER_CONNECTION = 16
+MAX_LEASES = 256
+# Bound observer bookkeeping even for connections that never request a lease.
+MAX_CONNECTIONS = 256
+MAX_REPORT_BYTES = 66_560
+_MAX_INTEGER = (1 << 53) - 1
+_SOURCE_VERSION = "pa-lovelace-source-v1"
+
+
+class ObservationError(ValueError):
+    """A request that cannot be admitted through the common operation."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass
+class _ConnectionState:
+    closed: bool = False
+
+
+@dataclass(frozen=True)
+class ObservationPrincipal:
+    """Identity derived from the authenticated connection and current session."""
+
+    user: Any = field(repr=False)
+    connection: Any = field(repr=False)
+    observer: str
+    session: Any = field(default=None, repr=False)
+    _state: _ConnectionState = field(default_factory=_ConnectionState, repr=False)
+
+
+@dataclass(frozen=True)
+class ObservationResult:
+    """Independent admitted-evidence count and incomplete audit outcome."""
+
+    accepted: int
+    audit: Mapping[str, str]
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"accepted": self.accepted, "audit": dict(self.audit)}
+
+
+@dataclass
+class _Lease:
+    principal: ObservationPrincipal
+    snapshot: dict[str, Any]
+    view: str
+    nonce: str
+    expires: float
+    activity_at: float
+    sequence: int | None = None
+    taint: str | None = None
+    audit_eligible: bool = False
+
+
+def _integer(value: Any) -> bool:
+    return type(value) is int and 0 <= value <= _MAX_INTEGER
+
+
+def _location(dashboard: Any, view: Any) -> None:
+    if (
+        not isinstance(dashboard, str)
+        or re.fullmatch(r"[a-z0-9_-]{1,64}", dashboard) is None
+        or not isinstance(view, str)
+        or len(view) > 255
+    ):
+        raise ObservationError("invalid_format")
+    try:
+        view.encode("utf-8")
+    except UnicodeError as err:
+        raise ObservationError("invalid_format") from err
+
+
+def _nonce(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value) is not None
+    )
+
+
+def _source(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and value.keys() == {"version", "hash"}
+        and value.get("version") == _SOURCE_VERSION
+        and isinstance(value.get("hash"), str)
+        and re.fullmatch(r"[a-f0-9]{64}", value["hash"]) is not None
+    )
+
+
+def _result(accepted: int, reason: str) -> ObservationResult:
+    return ObservationResult(
+        accepted, MappingProxyType({"status": "incomplete", "reason": reason})
+    )
+
+
+class EntityFilterObservations:
+    """One admission path for both observers, with no promoted effects."""
+
+    def __init__(self, documents: Any) -> None:
+        self.documents = documents
+        self.hass: HomeAssistant = documents.hass
+        self._connections: dict[Any, _ConnectionState] = {}
+        self._leases: OrderedDict[str, _Lease] = OrderedDict()
+        self._subscription_key = ("panel_assistant_filter_context", id(self))
+        self._stopped = False
+
+        @callback
+        def user_removed(event: Any) -> None:
+            for connection, state in list(self._connections.items()):
+                if connection.user.id == event.data.get("user_id"):
+                    state.closed = True
+            for token, lease in list(self._leases.items()):
+                if lease.principal._state.closed:
+                    del self._leases[token]
+
+        self._unsubscribe_user_removed = self.hass.bus.async_listen(
+            EVENT_USER_REMOVED, user_removed
+        )
+
+    def _now(self) -> float:
+        return self.hass.loop.time()
+
+    def _active(self, principal: ObservationPrincipal) -> bool:
+        try:
+            self._check(principal)
+        except ObservationError:
+            return False
+        return True
+
+    def _check(self, principal: ObservationPrincipal) -> None:
+        if (
+            self._stopped
+            or principal._state.closed
+            or self._connections.get(principal.connection) is not principal._state
+            or principal.connection.user is not principal.user
+            or not principal.user.is_active
+        ):
+            raise ObservationError("session_unknown")
+        if principal.session is not None:
+            current = async_get_sessions(self.hass).for_request(
+                principal.session.token, principal.connection
+            )
+            if current is not principal.session:
+                raise ObservationError("session_unknown")
+            if "entity_filter" not in current.capabilities:
+                raise ObservationError("capability_not_granted")
+
+    def principal(
+        self, connection: Any, session: str | None = None
+    ) -> ObservationPrincipal:
+        """Resolve identity; callers cannot supply an observer or user id."""
+        if self._stopped:
+            raise ObservationError("session_unknown")
+        native = None
+        if session is not None:
+            if not isinstance(session, str):
+                raise ObservationError("invalid_format")
+            native = async_get_sessions(self.hass).for_request(session, connection)
+            if native is None:
+                raise ObservationError("session_unknown")
+            if "entity_filter" not in native.capabilities:
+                raise ObservationError("capability_not_granted")
+        if connection not in self._connections:
+            if len(self._connections) >= MAX_CONNECTIONS:
+                raise ObservationError("analysis_unavailable")
+            state = self._connections[connection] = _ConnectionState()
+
+            @callback
+            def closed() -> None:
+                state.closed = True
+                self._connections.pop(connection, None)
+                for token, lease in list(self._leases.items()):
+                    if lease.principal.connection is connection:
+                        del self._leases[token]
+                # Core iterates subscriptions during close: never remove this
+                # callback from that dictionary from inside the callback.
+
+            connection.subscriptions[self._subscription_key] = closed
+        principal = ObservationPrincipal(
+            connection.user,
+            connection,
+            "panel" if native is not None else "browser",
+            native,
+            self._connections[connection],
+        )
+        self._check(principal)
+        return principal
+
+    def _expire(self) -> None:
+        now = self._now()
+        for token, lease in list(self._leases.items()):
+            if lease.expires <= now:
+                del self._leases[token]
+
+    async def async_begin_render(
+        self,
+        principal: ObservationPrincipal,
+        dashboard: str,
+        view: str,
+        render_nonce: str,
+    ) -> dict[str, Any]:
+        _location(dashboard, view)
+        if not _nonce(render_nonce):
+            raise ObservationError("invalid_format")
+        self._check(principal)
+        try:
+            snapshot = await self.documents.async_source_snapshot(
+                principal.user, dashboard, active=lambda: self._active(principal)
+            )
+        except KeyError as err:
+            self._check(principal)
+            raise ObservationError("not_found") from err
+        except AnalysisUnavailable as err:
+            self._check(principal)
+            raise ObservationError("analysis_unavailable") from err
+        self._check(principal)
+        if snapshot["fence"] != self.documents.context_fence(dashboard):
+            raise ObservationError("analysis_unavailable")
+        self._expire()
+        own = [
+            token
+            for token, lease in self._leases.items()
+            if lease.principal.connection is principal.connection
+            and lease.principal.user.id == principal.user.id
+        ]
+        while len(own) >= MAX_LEASES_PER_CONNECTION:
+            del self._leases[own.pop(0)]
+        while len(self._leases) >= MAX_LEASES:
+            self._leases.popitem(last=False)
+        token = secrets.token_urlsafe(32)
+        now = self._now()
+        self._leases[token] = _Lease(
+            principal,
+            copy.deepcopy(snapshot),
+            view,
+            render_nonce,
+            now + LEASE_SECONDS,
+            now,
+        )
+        return {
+            "context": token,
+            "dashboard": dashboard,
+            "incarnation": snapshot["incarnation"],
+            "source": copy.deepcopy(snapshot["source"]),
+            "generation": snapshot["generation"],
+            "view": view,
+            "audit_eligible": False,
+        }
+
+    def _validate(
+        self,
+        principal: ObservationPrincipal,
+        dashboard: Any,
+        view: Any,
+        read: Any,
+        missing: Any,
+        dropped: Any,
+        complete: Any,
+        context: Any,
+        loaded_source: Any,
+        stream: Any,
+        lifecycle: Any,
+    ) -> None:
+        _location(dashboard, view)
+        if (
+            not _integer(dropped)
+            or type(complete) is not bool
+            or stream not in ("filtered", "held", "unfiltered")
+            or any(
+                not isinstance(ids, list)
+                or len(ids) > 1024
+                or any(
+                    not isinstance(item, str) or not is_entity_id(item) for item in ids
+                )
+                for ids in (read, missing)
+            )
+        ):
+            raise ObservationError("invalid_format")
+        bound = any(item is not None for item in (context, loaded_source, lifecycle))
+        if bound and (
+            not isinstance(context, str)
+            or not 1 <= len(context) <= 128
+            or not context.isascii()
+            or not _source(loaded_source)
+            or not isinstance(lifecycle, dict)
+            or lifecycle.keys()
+            != {
+                "render_nonce",
+                "qualified_start",
+                "activity_seq",
+                "quiet_ms",
+                "clean",
+            }
+            or not _nonce(lifecycle.get("render_nonce"))
+            or type(lifecycle.get("qualified_start")) is not bool
+            or type(lifecycle.get("clean")) is not bool
+            or not _integer(lifecycle.get("activity_seq"))
+            or not _integer(lifecycle.get("quiet_ms"))
+        ):
+            raise ObservationError("invalid_format")
+        envelope = {
+            "id": _MAX_INTEGER,
+            "type": "panel_assistant/browser_filter_report",
+            "dashboard": dashboard,
+            "view": view,
+            "read": read,
+            "missing": missing,
+            "dropped": dropped,
+            "complete": complete,
+            "context": context,
+            "loaded_source": loaded_source,
+            "lifecycle": lifecycle,
+            "stream": stream,
+        }
+        if principal.session is not None:
+            envelope["session"] = principal.session.token
+            envelope["applied"] = {
+                "hash": "f" * 16,
+                "count": 50_000,
+                "authority": "manual",
+                "stream": "unfiltered",
+                "pending": "f" * 16,
+            }
+        try:
+            size = len(
+                json.dumps(envelope, ensure_ascii=False, separators=(",", ":")).encode(
+                    "utf-8"
+                )
+            )
+        except (ValueError, TypeError, UnicodeError) as err:
+            raise ObservationError("invalid_format") from err
+        if size > MAX_REPORT_BYTES:
+            raise ObservationError("invalid_format")
+
+    async def async_ingest_observation(
+        self,
+        principal: ObservationPrincipal,
+        dashboard: str,
+        view: str,
+        read: list[str],
+        missing: list[str],
+        dropped: int,
+        complete: bool,
+        *,
+        context: str | None = None,
+        loaded_source: dict[str, Any] | None = None,
+        stream: str,
+        lifecycle: dict[str, Any] | None = None,
+    ) -> ObservationResult:
+        self._validate(
+            principal,
+            dashboard,
+            view,
+            read,
+            missing,
+            dropped,
+            complete,
+            context,
+            loaded_source,
+            stream,
+            lifecycle,
+        )
+        self._check(principal)
+        reason = "promotion_unqualified" if complete else "evidence_only"
+        if self.documents.dashboard_metadata(principal.user, dashboard) is None:
+            return _result(0, reason)
+        self._expire()
+        lease = self._leases.get(context) if context is not None else None
+        provenance: dict[str, Any] = {
+            "observer": principal.observer,
+            "context_status": "absent" if context is None else "unknown",
+            "stream": stream,
+        }
+        if context is not None and lease is None:
+            reason = "unknown_context"
+        elif lease is not None:
+            belongs = (
+                lease.principal.connection is principal.connection
+                and lease.principal.user.id == principal.user.id
+                and lease.principal.session is principal.session
+            )
+            if not belongs:
+                reason = "unknown_context"
+            else:
+                snapshot = lease.snapshot
+                provenance.update(
+                    source=copy.deepcopy(snapshot["source"]),
+                    incarnation=snapshot["incarnation"],
+                    generation=snapshot["generation"],
+                    context_status="current",
+                )
+                if snapshot["fence"] != self.documents.context_fence(dashboard):
+                    lease.taint = lease.taint or "stale_context"
+                if snapshot["dashboard"] != dashboard or lease.view != view:
+                    lease.taint = lease.taint or "invalid_lifecycle"
+                assert lifecycle is not None and loaded_source is not None
+                if lifecycle["render_nonce"] != lease.nonce:
+                    lease.taint = lease.taint or "invalid_lifecycle"
+                if loaded_source != {
+                    key: snapshot["source"][key] for key in ("version", "hash")
+                }:
+                    lease.taint = lease.taint or "source_mismatch"
+                if (
+                    not lifecycle["qualified_start"]
+                    or not lifecycle["clean"]
+                    or dropped
+                    or stream != "unfiltered"
+                ):
+                    lease.taint = lease.taint or "unclean_render"
+                sequence = lifecycle["activity_seq"]
+                if lease.sequence is not None and sequence < lease.sequence:
+                    lease.taint = lease.taint or "invalid_lifecycle"
+                if lease.sequence is None or sequence > lease.sequence:
+                    lease.activity_at = self._now()
+                lease.sequence = sequence
+                if lease.taint:
+                    reason = lease.taint
+                    provenance["context_status"] = lease.taint
+                elif complete and (
+                    lifecycle["quiet_ms"] < 60_000
+                    or self._now() - lease.activity_at < 60
+                ):
+                    reason = "not_quiet"
+        accepted = await self.documents.async_record_observation(
+            principal.user,
+            dashboard,
+            view,
+            read,
+            missing,
+            provenance,
+            dropped,
+            active=lambda: self._active(principal),
+            expected_fence=(
+                lease.snapshot["fence"]
+                if lease is not None and provenance["context_status"] == "current"
+                else None
+            ),
+        )
+        self._check(principal)
+        if (
+            lease is not None
+            and provenance["context_status"]
+            not in (
+                "unknown",
+                "absent",
+            )
+            and lease.snapshot["fence"] != self.documents.context_fence(dashboard)
+        ):
+            lease.taint = lease.taint or "stale_context"
+            reason = lease.taint
+        # Permission and source may change during the awaited document operation.
+        # Raw evidence is independently authorized there; this never upgrades it.
+        return _result(accepted, reason)
+
+    @callback
+    def async_stop(self) -> None:
+        if self._stopped:
+            return
+        self._stopped = True
+        self._unsubscribe_user_removed()
+        self._leases.clear()
+        for connection, state in self._connections.items():
+            state.closed = True
+            connection.subscriptions.pop(self._subscription_key, None)
+        self._connections.clear()

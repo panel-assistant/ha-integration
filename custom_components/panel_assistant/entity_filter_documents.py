@@ -13,13 +13,16 @@ import json
 import math
 import re
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import timedelta
 from typing import Any, cast
 from urllib.parse import urlsplit
 
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -31,6 +34,7 @@ from .entity_filter_analyzer import (
     async_analyze_dashboard,
     is_entity_id,
 )
+from .entity_filter_source import SOURCE_IDENTITY_VERSION
 from .lovelace_adapter import (
     AnalysisUnavailable,
     LoadedDashboard,
@@ -42,6 +46,129 @@ DATA_DOCUMENTS = "entity_filter_documents"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
+RAW_ID_LIMIT = 4096
+RAW_BYTE_LIMIT = 4_194_304
+RAW_DASHBOARD_LIMIT = 128
+RAW_GLOBAL_ID_LIMIT = 65_536
+RAW_GLOBAL_BYTE_LIMIT = 67_108_864
+RAW_RETENTION_DAYS = 30
+_MAX_COUNTER = 2**53 - 1
+
+
+def _json_bytes(value: Any) -> int:
+    return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def _raw_bytes(raw: dict[str, Any]) -> int:
+    # The size field counts itself. Its decimal width converges in two steps.
+    raw["bytes"] = 0
+    while (size := _json_bytes(raw)) != raw["bytes"]:
+        raw["bytes"] = size
+    return size
+
+
+def _raw_update(
+    previous: dict[str, Any] | None,
+    entries: list[tuple[str, bool]],
+    provenance: dict[str, Any],
+    drops: dict[str, int],
+    now: str,
+    id_limit: int,
+    byte_limit: int,
+) -> tuple[dict[str, Any], int]:
+    """Apply bounded diagnostic changes off the event loop, without promotion."""
+    raw = copy.deepcopy(previous) if previous else {"ids": {}, "dropped": {}}
+    parsed_now = dt_util.parse_datetime(now)
+    assert parsed_now is not None
+    cutoff = parsed_now - timedelta(days=RAW_RETENTION_DAYS)
+    raw["ids"] = {
+        entity_id: row
+        for entity_id, row in raw["ids"].items()
+        if (seen := dt_util.parse_datetime(row["last_seen"])) is not None
+        and seen > cutoff
+    }
+    for reason, count in drops.items():
+        raw["dropped"][reason] = min(
+            _MAX_COUNTER, raw["dropped"].get(reason, 0) + count
+        )
+    raw["last_activity"] = now
+    # Reserve space for the fixed drop counter and any growth of the byte count.
+    raw["dropped"].setdefault("capacity", 0)
+    size = _raw_bytes(raw)
+    accepted = 0
+    for entity_id, missing in entries:
+        row = {**provenance, "last_seen": now, "missing": missing}
+        previous_row = raw["ids"].get(entity_id)
+        if previous_row is None and len(raw["ids"]) >= id_limit:
+            raw["dropped"]["capacity"] = min(
+                _MAX_COUNTER, raw["dropped"]["capacity"] + 1
+            )
+            continue
+        delta = _json_bytes({entity_id: row}) - 2
+        if previous_row is not None:
+            delta -= _json_bytes({entity_id: previous_row}) - 2
+        elif raw["ids"]:
+            delta += 1
+        if size + delta + 64 > byte_limit:
+            raw["dropped"]["capacity"] = min(
+                _MAX_COUNTER, raw["dropped"]["capacity"] + 1
+            )
+            continue
+        raw["ids"][entity_id] = row
+        size += delta
+        accepted += 1
+    _raw_bytes(raw)
+    return raw, accepted
+
+
+def _valid_raw(raw: Any) -> bool:
+    if (
+        not isinstance(raw, dict)
+        or set(raw) != {"ids", "dropped", "last_activity", "bytes"}
+        or not isinstance(raw["ids"], dict)
+        or len(raw["ids"]) > RAW_ID_LIMIT
+        or not isinstance(raw["dropped"], dict)
+        or set(raw["dropped"]) - {"unknown", "denied", "client", "capacity"}
+        or not _valid_date(raw["last_activity"])
+        or type(raw["bytes"]) is not int
+        or not 0 <= raw["bytes"] <= RAW_BYTE_LIMIT
+        or any(
+            type(n) is not int or not 0 <= n <= _MAX_COUNTER
+            for n in raw["dropped"].values()
+        )
+    ):
+        return False
+
+    for entity_id, row in raw["ids"].items():
+        if (
+            not isinstance(entity_id, str)
+            or not is_entity_id(entity_id)
+            or not isinstance(row, dict)
+            or not _valid_date(row.get("last_seen"))
+            or type(row.get("missing")) is not bool
+        ):
+            return False
+    try:
+        return _json_bytes(raw) == raw["bytes"]
+    except TypeError, ValueError, UnicodeError, RecursionError:
+        return False
+
+
+def _expire_raw(raw: dict[str, Any], now: Any) -> dict[str, Any] | None:
+    """Expire raw evidence without ageing any promoted observation."""
+    cutoff = now - timedelta(days=RAW_RETENTION_DAYS)
+    activity = dt_util.parse_datetime(raw["last_activity"])
+    if activity is None or activity <= cutoff:
+        return None
+    updated = copy.deepcopy(raw)
+    updated["ids"] = {
+        entity_id: row
+        for entity_id, row in raw["ids"].items()
+        if (seen := dt_util.parse_datetime(row["last_seen"])) is not None
+        and seen > cutoff
+    }
+    _raw_bytes(updated)
+    return updated
 
 
 def _dashboard_key(value: Any) -> bool:
@@ -219,6 +346,8 @@ class EntityFilterDocuments:
     """Own persistent documents; event callbacks only queue bounded background work."""
 
     def __init__(self, hass: HomeAssistant) -> None:
+        from .entity_filter_observations import EntityFilterObservations
+
         self.hass = hass
         self.documents: dict[str, dict[str, Any]] = {}
         self.scopes: dict[str, list[str]] = {}
@@ -240,6 +369,13 @@ class EntityFilterDocuments:
         self._revived_aliases: set[str] = set()
         self._audit_invalidated = False
         self._running_ticks: dict[str, tuple[str, float]] = {}
+        self._context_epoch = uuid.uuid4().hex
+        self._context_fences: dict[str, int] = {}
+        self._retired_contexts: set[str] = set()
+        self._raw_dirty: set[str] = set()
+        self._raw_expiry_at: Any = None
+        self.observation_drops = {"capacity": 0, "invalid_stored": 0}
+        self.observations = EntityFilterObservations(self)
 
     async def async_load(self) -> None:
         data = await self.index.async_load()
@@ -285,6 +421,8 @@ class EntityFilterDocuments:
             self.unavailable["index"] = "invalid_document"
             return
         self.panels, self.browsers, self.retired = panels, browsers, retired
+        diagnostic_count = raw_ids = raw_size = 0
+        now = dt_util.utcnow()
         for key in data["dashboards"]:
             if not isinstance(key, str):
                 continue
@@ -295,7 +433,371 @@ class EntityFilterDocuments:
                 self.invalid.add(key)
                 self.unavailable[key] = "invalid_document"
             else:
-                self.documents[key] = cast(dict[str, Any], value)
+                assert value is not None
+                if "diagnostic_activity" in value and not _valid_date(
+                    value["diagnostic_activity"]
+                ):
+                    value.pop("diagnostic_activity")
+                    self._raw_dirty.add(key)
+                if (
+                    "diagnostic_only" in value
+                    and type(value["diagnostic_only"]) is not bool
+                ):
+                    value.pop("diagnostic_only")
+                    self._raw_dirty.add(key)
+                binding = value.get("source_binding")
+                if binding is not None and (
+                    not isinstance(binding, dict)
+                    or set(binding) != {"version", "hash", "revision"}
+                    or binding.get("version") != SOURCE_IDENTITY_VERSION
+                    or not isinstance(binding.get("hash"), str)
+                    or re.fullmatch(r"[a-f0-9]{64}", binding["hash"]) is None
+                    or type(binding.get("revision")) is not int
+                    or not 1 <= binding["revision"] <= _MAX_COUNTER
+                ):
+                    value.pop("source_binding")
+                    self._raw_dirty.add(key)
+                if "raw_observations" in value:
+                    raw = value["raw_observations"]
+                    valid = await self.hass.async_add_executor_job(_valid_raw, raw)
+                    expired = (
+                        await self.hass.async_add_executor_job(_expire_raw, raw, now)
+                        if valid
+                        else None
+                    )
+                    if not valid or (
+                        expired is not None
+                        and (
+                            diagnostic_count >= RAW_DASHBOARD_LIMIT
+                            or raw_ids + len(expired["ids"]) > RAW_GLOBAL_ID_LIMIT
+                            or raw_size + expired["bytes"] > RAW_GLOBAL_BYTE_LIMIT
+                        )
+                    ):
+                        self.observation_drops["invalid_stored"] = min(
+                            _MAX_COUNTER, self.observation_drops["invalid_stored"] + 1
+                        )
+                        expired = None
+                    if expired != raw:
+                        self._raw_dirty.add(key)
+                    if expired is None:
+                        value.pop("raw_observations")
+                    else:
+                        value["raw_observations"] = expired
+                        raw_ids += len(expired["ids"])
+                        raw_size += expired["bytes"]
+                if "diagnostic_activity" in value or "raw_observations" in value:
+                    if diagnostic_count >= RAW_DASHBOARD_LIMIT:
+                        value.pop("diagnostic_activity", None)
+                        value.pop("raw_observations", None)
+                        self._raw_dirty.add(key)
+                        self.observation_drops["invalid_stored"] = min(
+                            _MAX_COUNTER, self.observation_drops["invalid_stored"] + 1
+                        )
+                    else:
+                        diagnostic_count += 1
+                self.documents[key] = value
+
+    def dashboard_metadata(self, user: Any, dashboard: str) -> dict[str, Any] | None:
+        """Admit the same registered dashboards Core exposes to this user."""
+        from homeassistant.components.frontend import DATA_PANELS, DATA_PANELS_CONFIG
+
+        try:
+            metadata = dashboard_registry(self.hass).get(dashboard)
+            panel = self.hass.data.get(DATA_PANELS, {}).get(dashboard)
+            if metadata is None or panel is None or not user.is_active:
+                return None
+            override = self.hass.data.get(DATA_PANELS_CONFIG, {}).get(dashboard) or {}
+            if override.get("require_admin", panel.require_admin) and not user.is_admin:
+                return None
+            return metadata
+        except AnalysisUnavailable, AttributeError, TypeError:
+            return None
+
+    def context_fence(self, dashboard: str) -> tuple[Any, ...]:
+        """Return a lifetime fence; C->D->C never restores the old value."""
+        doc = self.documents.get(dashboard, {})
+        return (
+            self._context_fences.get(dashboard, 0),
+            self._context_epoch,
+            doc.get("incarnation"),
+            doc.get("audit_generation", 0),
+            doc.get("source_binding", {}).get("revision", 0),
+        )
+
+    def _fence_context(self, dashboard: str | None = None) -> None:
+        keys = self.documents.keys() if dashboard is None else (dashboard,)
+        for key in keys:
+            self._context_fences[key] = self._context_fences.get(key, 0) + 1
+
+    async def _retire_document(self, key: str, doc: dict[str, Any], now: Any) -> None:
+        if (
+            key not in self.browsers
+            or any(key in scope for scope in self.scopes.values())
+            or doc["pins"]
+            or doc["exclusions"]
+        ):
+            retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
+            archived = {
+                field: value
+                for field, value in doc.items()
+                if field != "raw_observations"
+            }
+            await Store[dict[str, Any]](self.hass, 1, retired_key).async_save(
+                copy.deepcopy(archived) | {"retired_at": now.isoformat()}
+            )
+            self.retired.append(
+                {
+                    "dashboard": key,
+                    "identity": doc["identity"],
+                    "incarnation": doc["incarnation"],
+                    "storage_key": retired_key,
+                    "retired_at": now.isoformat(),
+                }
+            )
+        self.documents.pop(key, None)
+        await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_remove()
+        self._retired_contexts.discard(key)
+
+    async def async_source_snapshot(
+        self, user: Any, dashboard: str, *, active: Callable[[], bool] | None = None
+    ) -> dict[str, Any]:
+        """Bind the protocol identity of one immutable Core-served snapshot."""
+        async with self.lock:
+            metadata = self.dashboard_metadata(user, dashboard)
+            if metadata is None or (active is not None and not active()):
+                raise KeyError(dashboard)
+            if dashboard in self.invalid or "index" in self.unavailable:
+                raise AnalysisUnavailable("Stored dashboard unavailable")
+            await self._expire_raw_evidence(dt_util.utcnow())
+            if (
+                any(dashboard in scope for scope in self.scopes.values())
+                and self.unavailable.get(dashboard) == "analysis_unavailable"
+            ):
+                raise AnalysisUnavailable("Required analysis unavailable")
+            fence = self.context_fence(dashboard)
+            loaded = await async_load_dashboard(self.hass, dashboard)
+            if (
+                loaded.source is None
+                or fence != self.context_fence(dashboard)
+                or metadata != self.dashboard_metadata(user, dashboard)
+                or (active is not None and not active())
+            ):
+                raise AnalysisUnavailable("Snapshot unavailable or superseded")
+            doc = self.documents.get(dashboard)
+            if doc is not None and (
+                dashboard in self._retired_contexts
+                or doc["identity"] != metadata["identity"]
+            ):
+                await self._retire_document(dashboard, doc, dt_util.utcnow())
+                if (
+                    metadata != self.dashboard_metadata(user, dashboard)
+                    or fence[:2] != self.context_fence(dashboard)[:2]
+                    or (active is not None and not active())
+                ):
+                    raise AnalysisUnavailable("Retired snapshot superseded")
+                doc = None
+            if doc is None:
+                doc = _new(dashboard, metadata)
+                doc["diagnostic_only"] = True
+            if (
+                "diagnostic_activity" not in doc
+                and "raw_observations" not in doc
+                and sum(
+                    "diagnostic_activity" in item or "raw_observations" in item
+                    for item in self.documents.values()
+                )
+                >= RAW_DASHBOARD_LIMIT
+            ):
+                raise AnalysisUnavailable("Diagnostic dashboard capacity reached")
+            prior = doc.get("source_binding")
+            if (
+                doc["audit_generation"] >= _MAX_COUNTER
+                or (prior or {}).get("revision", 0) >= _MAX_COUNTER
+            ):
+                raise AnalysisUnavailable("Source counters exhausted")
+            self.documents[dashboard] = doc
+            source: dict[str, Any] = {
+                "version": loaded.source.version,
+                "hash": loaded.source.hash,
+            }
+            if prior is None or any(prior.get(k) != v for k, v in source.items()):
+                source["revision"] = (prior or {}).get("revision", 0) + 1
+                doc["source_binding"] = source
+                doc["audit_generation"] += 1
+            doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
+            self._raw_dirty.add(dashboard)
+            self.schedule("source_context")
+            return {
+                "dashboard": dashboard,
+                "incarnation": doc["incarnation"],
+                "source": copy.deepcopy(doc["source_binding"]),
+                "generation": doc["audit_generation"],
+                "fence": self.context_fence(dashboard),
+            }
+
+    async def async_record_observation(
+        self,
+        user: Any,
+        dashboard: str,
+        view: str,
+        read: list[str],
+        missing: list[str],
+        provenance: dict[str, Any],
+        dropped: int,
+        *,
+        active: Callable[[], bool] | None = None,
+        expected_fence: tuple[Any, ...] | None = None,
+    ) -> int:
+        """Admit raw diagnostics through the sole document owner, never promote."""
+        async with self.lock:
+            metadata = self.dashboard_metadata(user, dashboard)
+            if metadata is None or (active is not None and not active()):
+                return 0
+            if dashboard in self.invalid or "index" in self.unavailable:
+                return 0
+            if not read and not missing and not dropped:
+                return 0
+            doc = self.documents.get(dashboard)
+            if doc is None:
+                doc = _new(dashboard, metadata)
+                doc["diagnostic_only"] = True
+            elif doc["identity"] != metadata["identity"]:
+                # Keep manual state until the normal retirement path archives it.
+                # Raw evidence cannot affect either incarnation's effective set.
+                self._retired_contexts.add(dashboard)
+            await self._expire_raw_evidence(dt_util.utcnow())
+            previous = doc.get("raw_observations")
+            all_raw = [
+                d["raw_observations"]
+                for d in self.documents.values()
+                if "raw_observations" in d
+            ]
+            ids = sum(len(raw["ids"]) for raw in all_raw)
+            size = sum(raw["bytes"] for raw in all_raw)
+            diagnostic_count = sum(
+                "diagnostic_activity" in item or "raw_observations" in item
+                for item in self.documents.values()
+            )
+            if (
+                previous is None
+                and "diagnostic_activity" not in doc
+                and diagnostic_count >= RAW_DASHBOARD_LIMIT
+            ):
+                self.observation_drops["capacity"] = min(
+                    _MAX_COUNTER,
+                    self.observation_drops["capacity"]
+                    + len(set(read + missing))
+                    + dropped,
+                )
+                return 0
+            drops = {"client": dropped, "unknown": 0, "denied": 0}
+            entries = []
+            registry = er.async_get(self.hass)
+            for entity_id in dict.fromkeys(read + missing):
+                if (
+                    self.hass.states.get(entity_id) is None
+                    and entity_id not in registry.entities
+                ):
+                    drops["unknown"] += 1
+                elif not user.permissions.check_entity(entity_id, POLICY_READ):
+                    drops["denied"] += 1
+                else:
+                    entries.append((entity_id, entity_id not in read))
+            raw, accepted = await self.hass.async_add_executor_job(
+                _raw_update,
+                previous,
+                entries,
+                {**provenance, "view": view},
+                drops,
+                dt_util.utcnow().isoformat(),
+                min(
+                    RAW_ID_LIMIT,
+                    RAW_GLOBAL_ID_LIMIT - ids + len((previous or {}).get("ids", {})),
+                ),
+                min(
+                    RAW_BYTE_LIMIT,
+                    RAW_GLOBAL_BYTE_LIMIT - size + (previous or {}).get("bytes", 0),
+                ),
+            )
+            if (
+                metadata != self.dashboard_metadata(user, dashboard)
+                or (active is not None and not active())
+                or any(
+                    not user.permissions.check_entity(entity_id, POLICY_READ)
+                    or (
+                        self.hass.states.get(entity_id) is None
+                        and entity_id not in registry.entities
+                    )
+                    for entity_id, _ in entries
+                )
+            ):
+                return 0
+            if (
+                raw["bytes"] > RAW_BYTE_LIMIT
+                or size - (previous or {}).get("bytes", 0) + raw["bytes"]
+                > RAW_GLOBAL_BYTE_LIMIT
+            ):
+                self.observation_drops["capacity"] = min(
+                    _MAX_COUNTER,
+                    self.observation_drops["capacity"] + len(entries) + dropped,
+                )
+                return 0
+            if expected_fence is not None and expected_fence != self.context_fence(
+                dashboard
+            ):
+                for entity_id, _ in entries:
+                    row = raw["ids"].get(entity_id)
+                    if (
+                        row is not None
+                        and row["context_status"] == "current"
+                        and row["last_seen"] == raw["last_activity"]
+                    ):
+                        row["context_status"] = "stale_context"
+                await self.hass.async_add_executor_job(_raw_bytes, raw)
+                if metadata != self.dashboard_metadata(user, dashboard) or (
+                    active is not None and not active()
+                ):
+                    return 0
+                if (
+                    raw["bytes"] > RAW_BYTE_LIMIT
+                    or size - (previous or {}).get("bytes", 0) + raw["bytes"]
+                    > RAW_GLOBAL_BYTE_LIMIT
+                ):
+                    self.observation_drops["capacity"] = min(
+                        _MAX_COUNTER,
+                        self.observation_drops["capacity"] + accepted + dropped,
+                    )
+                    return 0
+            doc["raw_observations"] = raw
+            self.documents[dashboard] = doc
+            doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
+            self._raw_dirty.add(dashboard)
+            self.schedule("raw_observation")
+            return accepted
+
+    async def _expire_raw_evidence(self, now: Any) -> None:
+        """Coalesce expiry to hourly work, including admission after idle time."""
+        if self._raw_expiry_at is not None and now < self._raw_expiry_at:
+            return
+        for key, current in self.documents.items():
+            activity = current.get("diagnostic_activity")
+            if activity is not None and (
+                now - cast(Any, dt_util.parse_datetime(activity))
+            ) >= timedelta(days=RAW_RETENTION_DAYS):
+                current.pop("diagnostic_activity")
+                self._raw_dirty.add(key)
+            if "raw_observations" not in current:
+                continue
+            raw = await self.hass.async_add_executor_job(
+                _expire_raw, current["raw_observations"], now
+            )
+            if raw != current["raw_observations"]:
+                if raw is None:
+                    current.pop("raw_observations")
+                else:
+                    current["raw_observations"] = raw
+                self._raw_dirty.add(key)
+        self._raw_expiry_at = now + timedelta(hours=1)
 
     async def _save_index(self) -> None:
         if "index" in self.unavailable:
@@ -334,6 +836,16 @@ class EntityFilterDocuments:
                     }
                     for key, doc in self.documents.items()
                 },
+                "observation_drops": self.observation_drops,
+                "raw_observations": {
+                    key: {
+                        "ids": len(doc["raw_observations"]["ids"]),
+                        "bytes": doc["raw_observations"]["bytes"],
+                        "dropped": dict(doc["raw_observations"]["dropped"]),
+                    }
+                    for key, doc in self.documents.items()
+                    if "raw_observations" in doc
+                },
                 "serving": False,
             }
         )
@@ -341,6 +853,8 @@ class EntityFilterDocuments:
     @callback
     def schedule(self, reason: str = "change") -> None:
         """Coalesce a burst without analyzing in a dispatcher callback."""
+        if reason == "resources":
+            self._fence_context()
         self._reasons.add(reason)
         if self._timer is not None:
             self._timer.cancel()
@@ -467,36 +981,17 @@ class EntityFilterDocuments:
             revived_aliases, self._revived_aliases = self._revived_aliases, set()
             registered_ids = er.async_get(self.hass).entities.keys()
             now = dt_util.utcnow()
+            await self._expire_raw_evidence(now)
             # Retire before creating a replacement, including identical config
             # with a new Core storage-dashboard id.
             for key, doc in list(self.documents.items()):
                 metadata = registry.get(key)
-                if metadata is None or metadata["identity"] != doc["identity"]:
-                    if (
-                        key not in self.browsers
-                        or any(key in scope for scope in self.scopes.values())
-                        or doc["pins"]
-                        or doc["exclusions"]
-                    ):
-                        retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
-                        await Store[dict[str, Any]](
-                            self.hass, 1, retired_key
-                        ).async_save(
-                            copy.deepcopy(doc) | {"retired_at": now.isoformat()}
-                        )
-                        self.retired.append(
-                            {
-                                "dashboard": key,
-                                "identity": doc["identity"],
-                                "incarnation": doc["incarnation"],
-                                "storage_key": retired_key,
-                                "retired_at": now.isoformat(),
-                            }
-                        )
-                    del self.documents[key]
-                    await Store[dict[str, Any]](
-                        self.hass, 1, storage_key(key)
-                    ).async_remove()
+                if (
+                    metadata is None
+                    or metadata["identity"] != doc["identity"]
+                    or key in self._retired_contexts
+                ):
+                    await self._retire_document(key, doc, now)
             loaded: dict[str, LoadedDashboard] = {}
             details: dict[str, tuple[str, bool, set[str]]] = {}
 
@@ -562,10 +1057,39 @@ class EntityFilterDocuments:
                         and not self.documents[key]["pins"]
                         and not self.documents[key]["exclusions"]
                     ):
-                        del self.documents[key]
-                        await Store[dict[str, Any]](
-                            self.hass, 1, storage_key(key)
-                        ).async_remove()
+                        current = self.documents[key]
+                        activity = current.get("diagnostic_activity")
+                        if activity is not None and (
+                            now - cast(Any, dt_util.parse_datetime(activity))
+                        ) < timedelta(days=RAW_RETENTION_DAYS):
+                            replacement = _new(key, registry[key])
+                            replacement["diagnostic_only"] = True
+                            replacement["diagnostic_activity"] = activity
+                            if "raw_observations" in current:
+                                replacement["raw_observations"] = current[
+                                    "raw_observations"
+                                ]
+                            self.documents[key] = replacement
+                            self._raw_dirty.add(key)
+                        else:
+                            del self.documents[key]
+                            await Store[dict[str, Any]](
+                                self.hass, 1, storage_key(key)
+                            ).async_remove()
+            for key, current in tuple(self.documents.items()):
+                if (
+                    key not in wanted
+                    and key not in self.browsers
+                    and current.get("diagnostic_only") is True
+                    and not current["pins"]
+                    and not current["exclusions"]
+                    and "diagnostic_activity" not in current
+                ):
+                    self.documents.pop(key)
+                    self._raw_dirty.discard(key)
+                    await Store[dict[str, Any]](
+                        self.hass, 1, storage_key(key)
+                    ).async_remove()
             for key in sorted(
                 wanted
                 | self.browsers.keys()
@@ -573,7 +1097,19 @@ class EntityFilterDocuments:
             ):
                 if key in self.invalid:
                     continue
-                doc = copy.deepcopy(self.documents.get(key) or _new(key, registry[key]))
+                current = self.documents.get(key) or _new(key, registry[key])
+                doc = copy.deepcopy(
+                    {
+                        field: value
+                        for field, value in current.items()
+                        if field != "raw_observations"
+                    }
+                )
+                if "raw_observations" in current:
+                    # Raw rows are replaced atomically and never changed by analysis.
+                    doc["raw_observations"] = current["raw_observations"]
+                if key in wanted or key in self.browsers:
+                    doc.pop("diagnostic_only", None)
                 before = _effective(doc)
                 aliases = dict(doc.get("renames", {}))
                 referenced = (
@@ -658,8 +1194,22 @@ class EntityFilterDocuments:
                                 static.add(new)
                         doc["renames"] = aliases
                         doc["source_revision"] += int(source_changed)
+                        binding_changed = source_changed
+                        identity = loaded[key].source
+                        if identity is not None:
+                            previous_binding = doc.get("source_binding", {})
+                            binding_changed = (
+                                previous_binding.get("hash") != identity.hash
+                                or previous_binding.get("version") != identity.version
+                            )
+                            if binding_changed:
+                                doc["source_binding"] = {
+                                    "version": identity.version,
+                                    "hash": identity.hash,
+                                    "revision": previous_binding.get("revision", 0) + 1,
+                                }
                         doc["audit_generation"] += int(
-                            source_changed
+                            binding_changed
                             or audit_invalidated
                             or "resources" in reasons
                         )
@@ -691,12 +1241,19 @@ class EntityFilterDocuments:
                 if not _valid(doc, key):
                     self.unavailable[key] = "invalid_document"
                     continue
-                if doc == self.documents.get(key):
+                if doc == self.documents.get(key) and key not in self._raw_dirty:
                     continue
                 await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_save(
                     doc
                 )
                 self.documents[key] = doc
+                self._raw_dirty.discard(key)
+            for key in tuple(self._raw_dirty):
+                if key in self.documents:
+                    await Store[dict[str, Any]](
+                        self.hass, 1, storage_key(key)
+                    ).async_save(self.documents[key])
+                self._raw_dirty.discard(key)
             await self._save_index()
 
     async def async_start(self) -> None:
@@ -712,6 +1269,53 @@ class EntityFilterDocuments:
 
         @callback
         def changed(event: Any) -> None:
+            if event.event_type == "lovelace_updated":
+                self._fence_context(event.data.get("url_path") or "lovelace")
+            elif event.event_type == EVENT_PANELS_UPDATED:
+                self._fence_context()
+            if event.event_type.endswith("registry_updated"):
+                changes = event.data.get("changes", {})
+                relevant = {
+                    "area_id",
+                    "hidden_by",
+                    "disabled_by",
+                    "entity_category",
+                    "labels",
+                }
+                invalidates = bool(relevant & changes.keys())
+                if event.event_type == "entity_registry_updated":
+                    if event.data.get("action") == "create":
+                        entity = er.async_get(self.hass).async_get(
+                            event.data.get("entity_id", "")
+                        )
+                        device = (
+                            dr.async_get(self.hass).async_get(entity.device_id)
+                            if entity is not None and entity.device_id
+                            else None
+                        )
+                        invalidates |= bool(
+                            entity is not None
+                            and (
+                                entity.area_id
+                                or (device is not None and device.area_id)
+                            )
+                        )
+                elif event.event_type != "device_registry_updated":
+                    invalidates = True
+                if invalidates:
+                    self._audit_invalidated = True
+                    self._fence_context()
+            if event.event_type in (EVENT_PANELS_UPDATED, "lovelace_updated"):
+                try:
+                    registered = dashboard_registry(self.hass)
+                    self._retired_contexts.update(
+                        key
+                        for key, doc in self.documents.items()
+                        if key not in registered
+                        or registered[key]["identity"] != doc["identity"]
+                    )
+                except AnalysisUnavailable:
+                    pass
             state_structure = False
             if event.event_type == "call_service":
                 if (
@@ -769,21 +1373,6 @@ class EntityFilterDocuments:
                 entity_id = event.data.get("entity_id")
                 if isinstance(entity_id, str):
                     self._candidate_changes.add(entity_id)
-            if event.event_type.endswith("registry_updated") and not event.data.get(
-                "old_entity_id"
-            ):
-                changes = event.data.get("changes", {})
-                relevant = {
-                    "area_id",
-                    "hidden_by",
-                    "disabled_by",
-                    "entity_category",
-                    "labels",
-                }
-                self._audit_invalidated |= (
-                    bool(relevant & changes.keys())
-                    or event.event_type != "entity_registry_updated"
-                )
             self.schedule("state_structure" if state_structure else event.event_type)
 
         for event in (
@@ -816,6 +1405,8 @@ class EntityFilterDocuments:
 
     @callback
     def async_stop(self, _event: Any = None) -> None:
+        self._context_epoch = uuid.uuid4().hex
+        self.observations.async_stop()
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
