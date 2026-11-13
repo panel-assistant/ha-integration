@@ -427,6 +427,8 @@ HELLO_SCHEMA: Final = vol.Schema(
         ),
         vol.Optional("logs"): vol.Schema(
             {
+                vol.Optional("reliable"): _strict_int(1, 1),
+                vol.Optional("stream"): vol.All(str, vol.Match(r"^[0-9a-f]{32}\Z")),
                 vol.Optional("saved_sink"): vol.Schema(
                     {
                         vol.Required("enabled"): _strict_bool,
@@ -812,6 +814,9 @@ def _log_message(value: Any) -> str:
 
 
 def _log_batch(value: dict[str, Any]) -> dict[str, Any]:
+    envelope = {"stream", "sequence", "drops"} & value.keys()
+    if envelope and len(envelope) != 3:
+        raise vol.Invalid("incomplete reliable batch")
     if (
         sum(
             len(item[key].encode("utf-8"))
@@ -821,6 +826,8 @@ def _log_batch(value: dict[str, Any]) -> dict[str, Any]:
         > 256 * 1024
     ):
         raise vol.Invalid("log batch too large")
+    if value.get("drops", {}).get("spool_overflow", 0) > value["dropped"]:
+        raise vol.Invalid("named drops exceed total")
     return value
 
 
@@ -843,6 +850,11 @@ REPORT_LOG_SCHEMA: Final = vol.All(
                 ),
             ),
             vol.Required("dropped"): _strict_int(0, MAX_ANDROID_INTEGER),
+            vol.Optional("stream"): vol.All(str, vol.Match(r"^[0-9a-f]{32}\Z")),
+            vol.Optional("sequence"): _strict_int(1, 9007199254740991),
+            vol.Optional("drops"): vol.Schema(
+                {vol.Optional("spool_overflow"): _strict_int(0, MAX_ANDROID_INTEGER)}
+            ),
         },
         extra=vol.REMOVE_EXTRA,
     ),

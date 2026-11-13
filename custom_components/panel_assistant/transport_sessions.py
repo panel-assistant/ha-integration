@@ -150,6 +150,7 @@ class PanelSession:
     voice_stream_client_id: str | None = None
     # The log grant and saved offer belong to this accepted session only.
     log_sources: dict[str, int] = field(default_factory=dict)
+    log_stream: str | None = None
     saved_log_sink: dict[str, Any] | None = None
     # The shared-settings offer from hello (None: no offer), and the revision
     # this session's panel last answered applied (protocol section 25).

@@ -611,7 +611,11 @@ def _accept_hello(
         session.app_package = msg["app"].get("package", session.app_package)
         session.log_sources = async_get_log_router(hass).sources()
         result["logs"] = {"sources": dict(session.log_sources)}
-        saved_sink = msg.get("logs", {}).get("saved_sink")
+        offered_logs = msg.get("logs", {})
+        if offered_logs.get("reliable") == 1 and "stream" in offered_logs:
+            session.log_stream = offered_logs["stream"]
+            result["logs"].update(reliable=1, stream=session.log_stream)
+        saved_sink = offered_logs.get("saved_sink")
         if saved_sink and saved_sink["enabled"]:
             with suppress(vol.Invalid):
                 session.saved_log_sink = validate_policy(

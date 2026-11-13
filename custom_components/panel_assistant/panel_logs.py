@@ -20,8 +20,9 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
@@ -116,11 +117,51 @@ def _http_url(destination: dict[str, Any]) -> URL:
         raise vol.Invalid("expected an HTTP endpoint") from err
 
 
+class _ReceiptStore(Store[dict[str, Any]]):
+    """Confirm a completed atomic write instead of Store's best-effort save."""
+
+    confirmed: dict[str, Any] | None = None
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        await super()._async_write_data(data)
+        self.confirmed = data["data"]
+
+    async def _save_immediate(self, data: dict[str, Any]) -> None:
+        # Store defers stopping writes and swallows disk errors/read-only skips.
+        # Neither is custody of a batch, so neither can authorize its ACK.
+        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
+            raise OSError("Receipt storage is stopping")
+        await super().async_save(data)
+        if self.confirmed is not data:
+            raise OSError("Receipt storage did not complete the write")
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        # Keep the router's receipt lock until an already submitted executor
+        # write finishes. Cancellation must not let an older write race a retry.
+        task = self.hass.async_create_task(
+            self._save_immediate(data), f"{DOMAIN} log receipt write", eager_start=False
+        )
+        cancellation = None
+        while not task.done():
+            try:
+                await asyncio.shield(task)
+            except asyncio.CancelledError as err:
+                cancellation = err
+        task.result()
+        if cancellation is not None:
+            raise cancellation
+
+
 class PanelLogRouter:
     """Deliver panel log batches; delivery tasks retain no queue or retry state."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
+        self.receipt_store = _ReceiptStore(
+            hass, 1, f"{DOMAIN}.panel_log_receipts", atomic_writes=True
+        )
+        self.receipts: dict[str, Any] = {}
+        self._receipt_lock = asyncio.Lock()
         self.busy: set[str] = set()
         # Reception order, independent of panel clocks, lets each viewer keep Clear
         # local and bounded across backlog replay. A new router starts a new epoch.
@@ -131,7 +172,8 @@ class PanelLogRouter:
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
 
     async def async_load(self) -> None:
-        """Nothing of its own to restore: the policy is a shared setting."""
+        """Restore durable receipts; policy remains a shared setting."""
+        self.receipts = await self.receipt_store.async_load() or {}
 
     @property
     def policy(self) -> dict[str, Any]:
@@ -234,6 +276,19 @@ class PanelLogRouter:
                 msg["id"], "logs_not_granted", "Logs were not granted."
             )
             return
+        if session.log_stream is not None:
+            if msg.get("stream") != session.log_stream or "sequence" not in msg:
+                connection.send_error(
+                    msg["id"],
+                    "log_stream_mismatch",
+                    "Expected the granted log stream and sequence.",
+                )
+                return
+        elif any(key in msg for key in ("stream", "sequence", "drops")):
+            connection.send_error(
+                msg["id"], "logs_not_granted", "Reliable logs were not granted."
+            )
+            return
         if session.did in self.busy:
             connection.send_error(msg["id"], "log_busy", "A log batch is outstanding.")
             return
@@ -259,6 +314,28 @@ class PanelLogRouter:
         policy: dict[str, Any],
     ) -> None:
         destination = policy["destination"]
+        reliable = session.log_stream is not None
+        receipt = self.receipts.get(session.did, {})
+        if (
+            reliable
+            and self._current(session)
+            and receipt.get("stream") == session.log_stream
+            and msg["sequence"] <= receipt.get("sequence", 0)
+        ):
+            try:
+                session.connection.send_result(
+                    msg["id"],
+                    {
+                        "accepted": 0,
+                        "dropped": 0,
+                        "stream": session.log_stream,
+                        "sequence": msg["sequence"],
+                        "duplicate": True,
+                    },
+                )
+            finally:
+                self.busy.discard(session.did)
+            return
         records = [
             record
             for record in msg["records"]
@@ -277,26 +354,56 @@ class PanelLogRouter:
                     "pid": 0,
                     "message": (
                         f"Panel dropped {msg['dropped']} log records before this batch."
+                        + (
+                            f" spool_overflow={msg['drops']['spool_overflow']}"
+                            if msg.get("drops", {}).get("spool_overflow")
+                            else ""
+                        )
                     ),
                 },
             ]
         try:
-            if self._current(session):
+            if not reliable and self._current(session):
                 self.remember(session.entry_id, delivery_records)
             async with asyncio.timeout(10):
-                if not self._current(session):
+                if not self._current(session) or (reliable and destination is None):
                     return
                 if delivery_records and destination is not None:
                     if destination["protocol"] == "home_assistant" or policy.get(
                         "also_home_assistant"
                     ):
                         self._write_ha(session, delivery_records)
-                    if destination["protocol"] != "home_assistant":
-                        await self._forward(session, destination, delivery_records)
+                    if destination[
+                        "protocol"
+                    ] != "home_assistant" and not await self._forward(
+                        session, destination, delivery_records
+                    ):
+                        return
+            if reliable:
+                # Destination submission cannot be atomic with this Store. Persist
+                # before ACK even when delivery completed after the socket closed.
+                async with self._receipt_lock:
+                    receipts = {
+                        **self.receipts,
+                        session.did: {
+                            "stream": session.log_stream,
+                            "sequence": msg["sequence"],
+                        },
+                    }
+                    try:
+                        await self.receipt_store.async_save(receipts)
+                    finally:
+                        if self.receipt_store.confirmed is receipts:
+                            self.receipts = receipts
+                self.remember(session.entry_id, delivery_records)
             if self._current(session):
-                session.connection.send_result(
-                    msg["id"], {"accepted": len(records), "dropped": msg["dropped"]}
-                )
+                result: dict[str, Any] = {
+                    "accepted": len(records),
+                    "dropped": msg["dropped"],
+                }
+                if reliable:
+                    result.update(stream=session.log_stream, sequence=msg["sequence"])
+                session.connection.send_result(msg["id"], result)
         except Exception:
             # The target may include credentials; never log its URL or exception.
             if self._current(session):
@@ -345,7 +452,7 @@ class PanelLogRouter:
         session: PanelSession,
         destination: dict[str, Any],
         records: list[dict[str, Any]],
-    ) -> None:
+    ) -> bool:
         protocol = destination["protocol"]
         if protocol == "http":
             data = "".join(
@@ -371,7 +478,7 @@ class PanelLogRouter:
             ) as response:
                 if not 200 <= response.status < 300:
                     raise OSError("log receiver refused")
-            return
+            return True
         frames = [_syslog(session, item).encode() for item in records]
         if protocol == "udp":
             transport, _ = await self.hass.loop.create_datagram_endpoint(
@@ -379,9 +486,10 @@ class PanelLogRouter:
                 remote_addr=(destination["host"], destination["port"]),
             )
             try:
-                if self._current(session):
-                    for frame in frames:
-                        transport.sendto(frame)
+                if not self._current(session):
+                    return False
+                for frame in frames:
+                    transport.sendto(frame)
             finally:
                 transport.close()
         else:
@@ -389,13 +497,15 @@ class PanelLogRouter:
                 destination["host"], destination["port"]
             )
             try:
-                if self._current(session):
-                    writer.writelines(frames)
-                    await writer.drain()
+                if not self._current(session):
+                    return False
+                writer.writelines(frames)
+                await writer.drain()
             finally:
                 writer.close()
                 async with asyncio.timeout(1):
                     await writer.wait_closed()
+        return True
 
 
 def _forward_message(item: dict[str, Any]) -> str:
