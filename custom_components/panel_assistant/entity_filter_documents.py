@@ -50,6 +50,8 @@ INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
 MAX_MANUAL_METADATA_BYTES = 4_194_304
+# Retain two existing attributed rows even for accepted legacy timestamps.
+MAX_MANUAL_CONFLICT_BYTES = MAX_MANUAL_METADATA_BYTES + 2048
 _MAX_EDIT_REVISION = 2**53 - 1
 _MANUAL_REFRESH_REASONS = {
     "resources",
@@ -152,6 +154,7 @@ def _has_manual_intent(doc: dict[str, Any]) -> bool:
         doc["pins"]
         or doc["exclusions"]
         or doc.get("manual_entries")
+        or doc.get("manual_conflict")
         or doc.get("edit_revision", 0)
     )
 
@@ -210,6 +213,47 @@ def _valid_manual(doc: dict[str, Any]) -> bool:
     return (
         len(json.dumps(entries, separators=(",", ":")).encode())
         <= MAX_MANUAL_METADATA_BYTES
+    )
+
+
+def _conflict_intent(doc: dict[str, Any], entity_id: str) -> dict[str, Any]:
+    entry, pinned, excluded = _manual_intent(doc, entity_id)
+    return {"entry": entry, "pinned": pinned, "excluded": excluded}
+
+
+def _valid_manual_conflict(value: Any) -> bool:
+    if not isinstance(value, dict) or set(value) != {
+        "old",
+        "new",
+        "source",
+        "destination",
+    }:
+        return False
+    for name, intent in (("old", "source"), ("new", "destination")):
+        entity_id, row = value[name], value[intent]
+        if (
+            not isinstance(entity_id, str)
+            or not is_entity_id(entity_id)
+            or not isinstance(row, dict)
+            or set(row) != {"entry", "pinned", "excluded"}
+            or type(row["pinned"]) is not bool
+            or type(row["excluded"]) is not bool
+            or (row["entry"] is not None and not isinstance(row["entry"], dict))
+            or not _valid_manual(
+                {
+                    "pins": [entity_id] if row["pinned"] else [],
+                    "exclusions": [entity_id] if row["excluded"] else [],
+                    "manual_entries": (
+                        {entity_id: row["entry"]} if row["entry"] is not None else {}
+                    ),
+                }
+            )
+        ):
+            return False
+    return (
+        value["old"] != value["new"]
+        and len(json.dumps(value, separators=(",", ":")).encode())
+        <= MAX_MANUAL_CONFLICT_BYTES
     )
 
 
@@ -319,6 +363,10 @@ def _valid(doc: Any, key: str) -> bool:
         )
         and len(_effective(doc)) <= MAX_ENTITY_IDS
         and _valid_manual(doc)
+        and (
+            "manual_conflict" not in doc
+            or _valid_manual_conflict(doc["manual_conflict"])
+        )
     )
 
 
@@ -492,6 +540,9 @@ class EntityFilterDocuments:
                 if pending.owner is not None:
                     pending.owner.async_stop()
                 del state[_DATA_UNCONFIRMED_WRITE]
+            for key, document in self.documents.items():
+                if "manual_conflict" in document:
+                    self.unavailable[key] = "manual_conflict"
 
     async def _async_load(self) -> bool:
         data = await self.index.async_load()
@@ -1203,6 +1254,12 @@ class EntityFilterDocuments:
                     continue
                 current = self.documents.get(key) or _new(key, registry[key])
                 rename_scope = (key, current["incarnation"])
+                if "manual_conflict" in current:
+                    # One sticky first-conflict record is not a replayable
+                    # lineage. Neither analysis nor later edits resolve it.
+                    self.unavailable[key] = "manual_conflict"
+                    self._renames.pop(rename_scope, None)
+                    continue
                 captured_renames = renames.get(rename_scope, [])
                 projection = {
                     "pins": current["pins"],
@@ -1274,10 +1331,16 @@ class EntityFilterDocuments:
                     if old not in released_aliases
                 }
                 doc["renames"] = aliases
-                manual_conflict = False
+                manual_conflict = None
                 for old, new in transitions:
+                    conflict = {
+                        "old": old,
+                        "new": new,
+                        "source": _conflict_intent(doc, old),
+                        "destination": _conflict_intent(doc, new),
+                    }
                     if not _move_manual(doc, old, new):
-                        manual_conflict = True
+                        manual_conflict = conflict
                         break
                     for field in ("static", "candidates"):
                         doc[field] = sorted(
@@ -1291,8 +1354,23 @@ class EntityFilterDocuments:
                     doc.get("manual_entries", {}),
                 ):
                     doc["edit_revision"] = doc.get("edit_revision", 0) + 1
-                if manual_conflict or set(doc["pins"]) & set(doc["exclusions"]):
+                if manual_conflict is not None:
                     self.unavailable[key] = "manual_conflict"
+                    # Discard the entire projected transaction, including any
+                    # successful prefix; retain both original attributions.
+                    conflicted = dict(current, manual_conflict=manual_conflict)
+                    if not _valid(conflicted, key):
+                        self.unavailable[key] = "invalid_document"
+                        continue
+                    store = _ManualStore(
+                        self.hass, 1, storage_key(key), atomic_writes=True
+                    )
+                    try:
+                        await store.async_save(conflicted)
+                    finally:
+                        if store.confirmed is conflicted:
+                            self.documents[key] = conflicted
+                            self._renames.pop(rename_scope, None)
                     continue
                 should_analyze = (
                     key not in self.documents
@@ -1489,6 +1567,10 @@ class EntityFilterDocuments:
                 new = event.data.get("entity_id")
                 if isinstance(old, str) and isinstance(new, str) and is_entity_id(new):
                     for key, doc in self.documents.items():
+                        if "manual_conflict" in doc:
+                            # Further registry events are not permission to move
+                            # either attribution or resolve the first conflict.
+                            continue
                         scope = (key, doc["incarnation"])
                         pending = self._renames.get(scope, [])
                         referenced = (

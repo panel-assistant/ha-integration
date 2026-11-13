@@ -2,7 +2,6 @@
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -122,8 +121,6 @@ async def test_manual_rename_conflict_preserves_both_intents_and_attribution(
     hass.states.async_remove("sensor.destination")
     await _settle(hass)
     before = await service.async_get_document("lovelace")
-    path = Path(hass.config.path(".storage/panel_assistant.entity_filter.lovelace"))
-    disk_before = await hass.async_add_executor_job(path.read_bytes)
     er.async_get(hass).async_update_entity(
         original_id, new_entity_id="sensor.destination"
     )
@@ -132,11 +129,20 @@ async def test_manual_rename_conflict_preserves_both_intents_and_attribution(
     assert current["document"]["unavailable"] == "manual_conflict"
     assert current["document"]["analysis_available"] is False
     retained = await service.async_get_document("lovelace")
-    assert retained == before
+    assert retained["manual_conflict"]["old"] == original_id
+    assert retained["manual_conflict"]["new"] == "sensor.destination"
+    assert {
+        key: value for key, value in retained.items() if key != "manual_conflict"
+    } == before
     assert retained["pins"] == before["pins"]
     assert retained["exclusions"] == before["exclusions"]
     assert retained["manual_entries"] == before["manual_entries"]
-    assert await hass.async_add_executor_job(path.read_bytes) == disk_before
+    assert (
+        await Store[dict[str, Any]](
+            hass, 1, documents.storage_key("lovelace"), read_only=True
+        ).async_load()
+        == retained
+    )
 
 
 async def test_ordinary_manual_rename_preserves_actor_and_increments_edit_revision(
