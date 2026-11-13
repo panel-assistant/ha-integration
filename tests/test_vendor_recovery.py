@@ -462,134 +462,118 @@ async def test_vendor_shutdown_with_real_android_user_sections_and_old_negative_
     assert panel.coordinator.reachable
 
 
-@pytest.mark.parametrize("stop_age", [301.0, 314.0])
-async def test_local_witness_survives_app_death_until_independent_adb_recovers(
+BUILD = "b" * 64
+STALE_BUILD = "a" * 64
+HELPER_SHA = "c" * 64
+
+
+@pytest.mark.parametrize(
+    ("ready", "running_build"),
+    [(False, None), (True, STALE_BUILD), (True, BUILD)],
+    ids=["not-ready", "stale-build", "ready"],
+)
+async def test_session_arming_never_prompts_or_rearms_the_local_route(
     panel: Any,
     monkeypatch: pytest.MonkeyPatch,
-    stop_age: float,
+    ready: bool,
+    running_build: str | None,
 ) -> None:
+    """A session connect observes over network ADB only.
+
+    It never asks the panel for approval or re-arms its helper.
+    """
     from custom_components.panel_assistant import local_adb
-    from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
+    from custom_components.panel_assistant.app_identity import PACKAGE_ID
+    from custom_components.panel_assistant.transport_protocol import OUTCOME_APPLIED
+    from custom_components.panel_assistant.transport_sessions import CommandOutcome
 
-    device = adb_protocol.AdbDeviceAsync(None)
-    target = AdbInstallTarget(
-        panel.coordinator.client.address,
-        "SERIAL-1",
-        "Test Panel",
-        "arm64-v8a",
-        34,
-        local_shell=device,
-    )
-    monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=target))
-    monkeypatch.setattr(
-        vendor_recovery,
-        "async_probe_install_target",
-        AsyncMock(
-            side_effect=AssertionError("live local witness must not probe network ADB")
-        ),
-    )
-    session = replace(
-        panel.session,
-        token="local-session",
-        local_adb_identity=("SERIAL-1", "Test Panel", "arm64-v8a", 34),
-    )
-    panel.sessions.open(session)
-    await panel.coordinator.async_refresh()
-    await panel.coordinator.hass.async_block_till_done()
-    original = adb_protocol._async_connect
-    network_attempts = 0
+    # (op, args, whether the panel may hold it for on-screen approval)
+    requests: list[tuple[str, dict[str, Any], bool]] = []
 
-    async def connect(target: Any, signer: Any, *, authorize: bool = True) -> Any:
-        nonlocal network_attempts
-        assert target.local_shell is None, (
-            "app-death recovery needs an independent route"
-        )
-        network_attempts += 1
-        if network_attempts == 1:
-            raise adb_protocol.InstallAdbError(
-                adb_protocol.InstallAdbErrorCode.TARGET_UNREACHABLE
-            )
-        return await original(target, signer, authorize=authorize)
-
-    monkeypatch.setattr(adb_protocol, "_async_connect", connect)
-    monkeypatch.setattr(local_adb, "LOCAL_ADB_RECOVERY_RETRY_SECONDS", 0.001)
-    panel.state.online = False
-    panel.state.stopped = True
-    # Exact vendor provenance remains usable across the admitted recovery wait.
-    panel.state.now = 101.0 + stop_age
-    panel.state.logs.append(
-        f"  101.000 475 1207 I ActivityManager: Force stopping {PACKAGE} "
-        "appid=10115 user=0: from pid 1371"
-    )
-    panel.sessions.close(session, "app died")
-    await panel.coordinator.hass.async_block_till_done()
-    assert network_attempts == 2
-    assert panel.state.homes == 1
-    assert panel.coordinator.reachable
-
-
-async def test_typed_witness_reads_recovery_and_keeps_network_adb_only(
-    panel: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from custom_components.panel_assistant import local_adb
-    from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
-
-    calls: list[tuple[str, tuple[str, ...]]] = []
-
-    class Commands:
-        async def run(self, verb: str, args: tuple[str, ...] = ()) -> dict[str, str]:
-            calls.append((verb, tuple(args)))
-            return {
-                "model": "Test Panel",
-                "serial": "SERIAL-1",
-                "abi": "arm64-v8a",
-                "sdk": "34",
-                "uid": "0",
-                "secure": "1",
-                "debuggable": "0",
-                "su": "absent",
-                "boot_id": panel.state.boot,
-                "uptime": f"{panel.state.now:.2f}",
-                "home": HOME,
-                "vendor_pid": str(panel.state.vendor_pid),
-                "stopped": "false",
+    async def manage(
+        _hass: HomeAssistant,
+        _session: PanelSession,
+        op: str,
+        _wait: float,
+        *,
+        args: dict[str, Any],
+        approval_seconds: float,
+        wait_for_approval: bool,
+    ) -> CommandOutcome:
+        requests.append((op, args, approval_seconds > 0 and wait_for_approval))
+        if op == "adb.ready":
+            result: dict[str, Any] = {
+                "ready": ready,
+                "managed": True,
+                "recovery_hold": False,
+                "build_id": running_build,
             }
+        elif op == "adb.prepare":
+            result = {
+                "path": f"/data/user/0/{PACKAGE_ID}/cache/adb-recovery/"
+                f"helper-{HELPER_SHA}",
+                "sha256": HELPER_SHA,
+                "build_id": BUILD,
+            }
+        elif op == "adb.cmd":
+            result = {
+                "ok": True,
+                "fields": {
+                    "model": "Test Panel",
+                    "serial": "SERIAL-1",
+                    "abi": "arm64-v8a",
+                    "sdk": "34",
+                    "uid": "0",
+                    "secure": "1",
+                    "debuggable": "0",
+                    "su": "absent",
+                    "boot_id": panel.state.boot,
+                    "uptime": f"{panel.state.now:.2f}",
+                    "home": HOME,
+                    "vendor_pid": str(panel.state.vendor_pid),
+                    "stopped": "false",
+                },
+            }
+        else:
+            result = {}
+        return CommandOutcome(OUTCOME_APPLIED, None, result)
 
-    class NoShell:
-        async def streaming_shell(self, *args: Any, **kwargs: Any) -> Any:
-            raise AssertionError("a typed witness sent shell text")
-            yield  # pragma: no cover
-
-        async def close(self) -> None:
-            """Nothing to close."""
-
-    target = AdbInstallTarget(
-        panel.coordinator.client.address,
-        "SERIAL-1",
-        "Test Panel",
-        "arm64-v8a",
-        34,
-        local_shell=NoShell(),  # type: ignore[arg-type]
-        local_commands=Commands(),
+    bootstrap = AsyncMock(return_value=None)
+    probe = AsyncMock(
+        return_value=InstallTargetProbe(
+            InstallTargetState.INSTALLED, "Test Panel", "SERIAL-1", "arm64-v8a", 34
+        )
     )
-    monkeypatch.setattr(local_adb, "async_target", AsyncMock(return_value=target))
+    monkeypatch.setattr(local_adb, "async_manage_outcome", manage)
+    monkeypatch.setattr(local_adb, "_bootstrap", bootstrap)
+    monkeypatch.setattr(vendor_recovery, "async_probe_install_target", probe)
+    # Only the Shelly observation is under test, not the coordinator's own pass.
     monkeypatch.setattr(
-        vendor_recovery,
-        "async_probe_install_target",
-        AsyncMock(side_effect=AssertionError("typed witness must not probe")),
+        panel.coordinator, "_async_activate_completed_admin", AsyncMock()
     )
     recovery = panel.coordinator._vendor_recovery
     recovery._witness = None
-    session = replace(
-        panel.session,
-        token="typed-session",
-        local_adb_identity=("SERIAL-1", "Test Panel", "arm64-v8a", 34),
+    panel.state.commands.clear()
+    panel.sessions.open(
+        replace(
+            panel.session,
+            token="local-session",
+            capabilities=frozenset(
+                {"management", "local_adb", "local_adb_commands_v1"}
+            ),
+        )
     )
-    panel.sessions.open(session)
-    await panel.coordinator.async_refresh()
     await panel.coordinator.hass.async_block_till_done()
-    assert calls and set(calls) == {("PA_OBSERVE", ("recovery",))}
+
+    # Whatever state the local route is in, a session connect never uses it:
+    # nothing is asked of the panel's local route, so it cannot show an
+    # approval prompt, and nothing recovers or re-arms the helper.
+    assert requests == []
+    bootstrap.assert_not_called()
+    probe.assert_awaited()
     witness = recovery._witness
     assert witness is not None
-    assert witness.target.local_commands is None
     assert witness.target.local_shell is None
+    assert witness.target.local_commands is None
+    # The observation runs over network ADB with the key the panel trusts.
+    assert any("HAPANELD_RECOVERY_BEGIN" in c for c in panel.state.commands)
