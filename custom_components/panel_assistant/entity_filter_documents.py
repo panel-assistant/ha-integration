@@ -110,6 +110,15 @@ class _Rename:
     intent: tuple[dict[str, Any] | None, bool, bool]
 
 
+def _has_manual_intent(doc: dict[str, Any]) -> bool:
+    return bool(
+        doc["pins"]
+        or doc["exclusions"]
+        or doc.get("manual_entries")
+        or doc.get("edit_revision", 0)
+    )
+
+
 def _manual_intent(
     doc: dict[str, Any], entity_id: str
 ) -> tuple[dict[str, Any] | None, bool, bool]:
@@ -484,7 +493,7 @@ class EntityFilterDocuments:
         archive = (
             key not in self.browsers
             or any(key in scope for scope in self.scopes.values())
-            or bool(doc["pins"] or doc["exclusions"])
+            or _has_manual_intent(doc)
         )
         if archive:
             retired_key = f"{storage_key(key)}.retired.{doc['incarnation']}"
@@ -496,17 +505,25 @@ class EntityFilterDocuments:
             await _ManualStore(
                 self.hass, 1, retired_key, atomic_writes=True
             ).async_save(copy.deepcopy(archived) | {"retired_at": now.isoformat()})
-        await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_remove()
-        if archive:
-            self.retired.append(
-                {
+            if not any(
+                isinstance(row, dict) and row.get("storage_key") == retired_key
+                for row in self.retired
+            ):
+                retirement = {
                     "dashboard": key,
                     "identity": doc["identity"],
                     "incarnation": doc["incarnation"],
                     "storage_key": retired_key,
                     "retired_at": now.isoformat(),
                 }
-            )
+                self.retired.append(retirement)
+                try:
+                    # Publish the archive locator before removing its active copy.
+                    await self._save_index()
+                except BaseException:
+                    self.retired.remove(retirement)
+                    raise
+        await Store[dict[str, Any]](self.hass, 1, storage_key(key)).async_remove()
         self.documents.pop(key, None)
         self._indexed.discard(key)
         self._retired_contexts.discard(key)
@@ -1052,8 +1069,7 @@ class EntityFilterDocuments:
                     if (
                         key not in wanted
                         and key in self.documents
-                        and not self.documents[key]["pins"]
-                        and not self.documents[key]["exclusions"]
+                        and not _has_manual_intent(self.documents[key])
                     ):
                         current = self.documents[key]
                         activity = current.get("diagnostic_activity")
@@ -1079,8 +1095,7 @@ class EntityFilterDocuments:
                     key not in wanted
                     and key not in self.browsers
                     and current.get("diagnostic_only") is True
-                    and not current["pins"]
-                    and not current["exclusions"]
+                    and not _has_manual_intent(current)
                     and "diagnostic_activity" not in current
                 ):
                     self.documents.pop(key)
