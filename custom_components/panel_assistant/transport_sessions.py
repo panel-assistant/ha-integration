@@ -156,6 +156,8 @@ class PanelSession:
     # this session's panel last answered applied (protocol section 25).
     shared_settings_offer: dict[str, Any] | None = None
     shared_settings_applied: int | None = None
+    # One bounded native filter status, diagnostic only and live-session scoped.
+    filter_status: dict[str, Any] | None = None
     app_package: str = PACKAGE_ID
     # Commands sent and still waited for, by command ID.
     pending: dict[str, PendingCommand] = field(default_factory=dict)
@@ -389,6 +391,7 @@ class TransportSessions:
         self._by_token.pop(session.token, None)
         session.closed_at = dt_util.utcnow()
         session.close_reason = reason
+        session.filter_status = None
         self._last_by_entry[session.entry_id] = session
         # A command is never sent again on a later session, so every command
         # still waited for fails now.
