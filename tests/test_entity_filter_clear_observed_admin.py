@@ -504,18 +504,21 @@ async def test_subscription_invalidation_follows_confirmed_clear_once(
             await release.wait()
         await original(store, data)
 
-    monkeypatch.setattr(Store, "_async_write_data", held)
-    request = asyncio.create_task(
-        _request(client, "clear_observed", **_payload(current))
-    )
-    try:
-        async with asyncio.timeout(5):
-            await entered.wait()
-        await listener.send_json_auto_id({"type": "ping"})
-        assert (await listener.receive_json())["type"] == "pong"
-    finally:
-        release.set()
-    assert (await request)["result"]["stored"] is True
+    # Restore this gate before Core's mock-storage fixture exits. Restoring it
+    # later would reinstate that fixture's autospec mock after its own cleanup.
+    with monkeypatch.context() as patch:
+        patch.setattr(Store, "_async_write_data", held)
+        request = asyncio.create_task(
+            _request(client, "clear_observed", **_payload(current))
+        )
+        try:
+            async with asyncio.timeout(5):
+                await entered.wait()
+            await listener.send_json_auto_id({"type": "ping"})
+            assert (await listener.receive_json())["type"] == "pong"
+        finally:
+            release.set()
+        assert (await request)["result"]["stored"] is True
     assert (await listener.receive_json())["event"] == {"type": "invalidate"}
     await listener.send_json_auto_id({"type": "ping"})
     assert (await listener.receive_json())["type"] == "pong"

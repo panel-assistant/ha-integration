@@ -31,9 +31,12 @@ async def _disk(hass: HomeAssistant) -> Any:
 
 
 async def _historical(
-    hass: HomeAssistant, service: Any, **changes: Any
+    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch, **changes: Any
 ) -> tuple[Any, dict[str, Any]]:
     """Start from validated historical persisted rows, not a promotion shortcut."""
+    # Hold normal debounce while assertions compare the selected persisted rows.
+    # Public refresh is invoked explicitly where that behavior is under test.
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
     before = await service.async_get_document("lovelace")
     before.update(copy.deepcopy(changes))
     if "observed" not in changes:
@@ -111,6 +114,7 @@ async def test_clear_preserves_raw_manual_source_and_days_through_refresh_and_re
     service, before = await _historical(
         core.hass,
         core.service,
+        monkeypatch,
         # Inactive legacy intent enters through validated historical Store data.
         inactive_exclusions={
             "sensor.dormant": {
@@ -190,12 +194,13 @@ async def test_clear_preserves_raw_manual_source_and_days_through_refresh_and_re
 
 
 async def test_overlapping_clear_changes_evidence_without_effective_revision(
-    hass: HomeAssistant, service: Any
+    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Static membership remains while promoted retention and audit are removed."""
     service, before = await _historical(
         hass,
         service,
+        monkeypatch,
         observed={"light.first": {"last_day": 0, "unfiltered": False}},
         audits={"room": {"complete": True}},
     )
@@ -259,7 +264,7 @@ async def test_unsafe_returned_counter_refuses_before_any_write(
     changes: dict[str, Any] = {field: _SAFE + 1}
     if not populated:
         changes["observed"] = {}
-    service, before = await _historical(hass, service, **changes)
+    service, before = await _historical(hass, service, monkeypatch, **changes)
     service._indexed.clear()
     saved = await _disk(hass)
 
@@ -281,7 +286,7 @@ async def test_required_counter_increment_is_preflighted_before_index_assurance(
     monkeypatch: pytest.MonkeyPatch,
     field: str,
 ) -> None:
-    service, before = await _historical(hass, service, **{field: _SAFE})
+    service, before = await _historical(hass, service, monkeypatch, **{field: _SAFE})
     service._indexed.clear()
 
     async def unexpected_write(*_args: Any, **_kwargs: Any) -> None:
@@ -296,12 +301,13 @@ async def test_required_counter_increment_is_preflighted_before_index_assurance(
 
 
 async def test_safe_max_effective_revision_is_not_incremented_for_static_overlap(
-    hass: HomeAssistant, service: Any
+    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No revision headroom is required when the represented set cannot move."""
     service, before = await _historical(
         hass,
         service,
+        monkeypatch,
         revision=_SAFE,
         observed={"light.first": {"last_day": 3}},
     )
@@ -316,7 +322,7 @@ async def test_safe_max_effective_revision_is_not_incremented_for_static_overlap
 async def test_actual_write_refusal_has_no_publication_or_live_mutation(
     hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    service, before = await _historical(hass, service)
+    service, before = await _historical(hass, service, monkeypatch)
     publications: list[str] = []
     service.async_subscribe_documents(
         lambda: publications.append("changed"), lambda: None
@@ -337,7 +343,7 @@ async def test_cancelled_clear_retains_custody_through_confirmation_and_stale_wr
     hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
-    service, before = await _historical(hass, service)
+    service, before = await _historical(hass, service, monkeypatch)
     selected = await _selection(service)
     entered, release = asyncio.Event(), asyncio.Event()
     load = Store.async_load
@@ -403,7 +409,7 @@ async def test_persistent_failed_confirmation_fences_stale_clear_until_replaceme
 ) -> None:
     """An uncertain committed clear cannot leave a stale writable live owner."""
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
-    service, before = await _historical(hass, service)
+    service, before = await _historical(hass, service, monkeypatch)
     selected = await _selection(service)
     path = Store(hass, 1, documents.storage_key("lovelace")).path
     read_calls: list[str] = []
@@ -443,7 +449,7 @@ async def test_report_queued_after_clear_cannot_restore_promoted_rows(
     """Permitted later reads remain raw through persistence and public refresh."""
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
     core.hass.states.async_set("sensor.learned", "1")
-    service, before = await _historical(core.hass, core.service)
+    service, before = await _historical(core.hass, core.service, monkeypatch)
     selected = await _selection(service)
     entered, release = asyncio.Event(), asyncio.Event()
 
@@ -489,7 +495,7 @@ async def test_old_bound_lease_remains_incomplete_after_clear_and_readback(
     """Audit-generation invalidation is enforced by the actual common caller."""
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
     core.hass.states.async_set("sensor.learned", "1")
-    service, _ = await _historical(core.hass, core.service)
+    service, _ = await _historical(core.hass, core.service, monkeypatch)
     context = await _begin(core.admin)
     before = await service.async_get_document("lovelace")
     result = await _clear(service)
