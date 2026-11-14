@@ -52,6 +52,7 @@ INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
 MAX_MANUAL_METADATA_BYTES = 4_194_304
+MAX_INACTIVE_EXCLUSION_BYTES = 1_048_576
 # Retain two existing attributed rows even for accepted legacy timestamps.
 MAX_MANUAL_CONFLICT_BYTES = MAX_MANUAL_METADATA_BYTES + 2048
 MAX_DOCUMENT_SUBSCRIPTIONS = 128
@@ -100,6 +101,19 @@ def retired_snapshot(document: dict[str, Any]) -> str:
 def retired_catalogue_snapshot(rows: list[dict[str, Any]]) -> str:
     """Fence a safe complete catalogue, without exposing its storage locators."""
     return _retired_digest(b"pa-entity-filter-retired-catalogue-v1\0", rows)
+
+
+def inactive_exclusion_snapshot(document: dict[str, Any], entity_id: str) -> str:
+    """Fence one complete dormant intent, without exposing its origin identifier."""
+    return _retired_digest(
+        b"pa-entity-filter-inactive-exclusion-v1\0",
+        [
+            document["dashboard"],
+            document["incarnation"],
+            entity_id,
+            document["inactive_exclusions"][entity_id],
+        ],
+    )
 
 
 @dataclass(frozen=True)
@@ -174,7 +188,7 @@ class _ManualStore(Store[dict[str, Any]]):
 class _Rename:
     old: str
     new: str
-    intent: tuple[dict[str, Any] | None, bool, bool]
+    intent: tuple[dict[str, Any] | None, bool, bool, dict[str, Any] | None]
 
 
 def _has_manual_intent(doc: dict[str, Any]) -> bool:
@@ -183,22 +197,31 @@ def _has_manual_intent(doc: dict[str, Any]) -> bool:
         or doc["exclusions"]
         or doc.get("manual_entries")
         or doc.get("manual_conflict")
+        or doc.get("inactive_exclusions")
         or doc.get("edit_revision", 0)
     )
 
 
 def _manual_intent(
     doc: dict[str, Any], entity_id: str
-) -> tuple[dict[str, Any] | None, bool, bool]:
+) -> tuple[dict[str, Any] | None, bool, bool, dict[str, Any] | None]:
     return (
         copy.deepcopy(doc.get("manual_entries", {}).get(entity_id)),
         entity_id in doc["pins"],
         entity_id in doc["exclusions"],
+        copy.deepcopy(doc.get("inactive_exclusions", {}).get(entity_id)),
     )
 
 
 def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
     entries = doc.get("manual_entries", {})
+    inactive = doc.get("inactive_exclusions", {})
+    if old != new and (
+        (old in inactive and new in inactive and inactive[old] != inactive[new])
+        or (old in inactive and new in doc["exclusions"])
+        or (old in doc["exclusions"] and new in inactive)
+    ):
+        return False
     if (
         old != new
         and old in entries
@@ -210,7 +233,33 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
         doc[field] = sorted({new if item == old else item for item in doc[field]})
     if old in entries:
         entries.setdefault(new, entries.pop(old))
+    if old in inactive:
+        inactive.setdefault(new, inactive.pop(old))
     return not (set(doc["pins"]) & set(doc["exclusions"]))
+
+
+def _valid_inactive_exclusions(value: Any) -> bool:
+    if not isinstance(value, dict) or len(value) > MAX_ENTITY_IDS:
+        return False
+    for entity_id, row in value.items():
+        if (
+            not isinstance(entity_id, str)
+            or not is_entity_id(entity_id)
+            or not isinstance(row, dict)
+            or set(row) != {"reason", "source", "at"}
+            or row["reason"] not in ("panel_conflict", "previously_served")
+            or not isinstance(row["source"], str)
+            or not 1 <= len(row["source"]) <= 128
+            or not _valid_date(row["at"])
+        ):
+            return False
+    try:
+        size = len(
+            json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+        )
+    except UnicodeError:
+        return False
+    return size <= MAX_INACTIVE_EXCLUSION_BYTES
 
 
 def _valid_manual(doc: dict[str, Any]) -> bool:
@@ -222,6 +271,8 @@ def _valid_manual(doc: dict[str, Any]) -> bool:
         or not isinstance(entries, dict)
         or len(entries) > MAX_ENTITY_IDS
         or set(doc["pins"]) & set(doc["exclusions"])
+        or not _valid_inactive_exclusions(doc.get("inactive_exclusions", {}))
+        or set(doc.get("inactive_exclusions", {})) & set(doc["exclusions"])
     ):
         return False
     for entity_id, row in entries.items():
@@ -245,8 +296,11 @@ def _valid_manual(doc: dict[str, Any]) -> bool:
 
 
 def _conflict_intent(doc: dict[str, Any], entity_id: str) -> dict[str, Any]:
-    entry, pinned, excluded = _manual_intent(doc, entity_id)
-    return {"entry": entry, "pinned": pinned, "excluded": excluded}
+    entry, pinned, excluded, inactive = _manual_intent(doc, entity_id)
+    result = {"entry": entry, "pinned": pinned, "excluded": excluded}
+    if inactive is not None:
+        result["inactive_exclusion"] = inactive
+    return result
 
 
 def _valid_manual_conflict(value: Any) -> bool:
@@ -263,7 +317,11 @@ def _valid_manual_conflict(value: Any) -> bool:
             not isinstance(entity_id, str)
             or not is_entity_id(entity_id)
             or not isinstance(row, dict)
-            or set(row) != {"entry", "pinned", "excluded"}
+            or set(row)
+            not in (
+                {"entry", "pinned", "excluded"},
+                {"entry", "pinned", "excluded", "inactive_exclusion"},
+            )
             or type(row["pinned"]) is not bool
             or type(row["excluded"]) is not bool
             or (row["entry"] is not None and not isinstance(row["entry"], dict))
@@ -273,6 +331,11 @@ def _valid_manual_conflict(value: Any) -> bool:
                     "exclusions": [entity_id] if row["excluded"] else [],
                     "manual_entries": (
                         {entity_id: row["entry"]} if row["entry"] is not None else {}
+                    ),
+                    "inactive_exclusions": (
+                        {entity_id: row["inactive_exclusion"]}
+                        if "inactive_exclusion" in row
+                        else {}
                     ),
                 }
             )
@@ -1381,6 +1444,7 @@ class EntityFilterDocuments:
         edit_revision: int,
         actor_id: str,
         exclusion_confirmation: str | None = None,
+        inactive_snapshot: str | None = None,
         authorize: Callable[[], Awaitable[bool]],
     ) -> dict[str, Any]:
         """Persist one manual intent; acceptance never applies anything to a panel."""
@@ -1394,6 +1458,14 @@ class EntityFilterDocuments:
             or not 0 <= edit_revision <= _MAX_EDIT_REVISION
             or not isinstance(actor_id, str)
             or not 1 <= len(actor_id) <= 128
+            or (
+                inactive_snapshot is not None
+                and (
+                    mode != "excluded"
+                    or not isinstance(inactive_snapshot, str)
+                    or re.fullmatch(r"[a-f0-9]{64}", inactive_snapshot) is None
+                )
+            )
         ):
             raise ManualEditError("invalid_edit")
         async with self.lock:
@@ -1418,10 +1490,22 @@ class EntityFilterDocuments:
                 raise ManualEditError("invalid_edit")
             if edit_revision != current.get("edit_revision", 0):
                 raise ManualEditError("conflict")
+            inactive = current.get("inactive_exclusions", {}).get(entity_id)
+            if inactive_snapshot is not None and inactive is None:
+                raise ManualEditError("inactive_exclusion_not_found")
+            if (
+                mode == "excluded"
+                and inactive is not None
+                and (
+                    inactive_snapshot != inactive_exclusion_snapshot(current, entity_id)
+                )
+            ):
+                raise ManualEditError("inactive_confirmation_required")
             previous_mode = _manual_mode(current, entity_id)
             if (
                 mode != "automatic"
                 and mode != previous_mode
+                and inactive_snapshot is None
                 and (
                     self.hass.states.get(entity_id) is None
                     and entity_id not in er.async_get(self.hass).entities
@@ -1470,6 +1554,8 @@ class EntityFilterDocuments:
             changed = mode != previous_mode
             if changed:
                 candidate.setdefault("manual_entries", {})
+                if inactive_snapshot is not None:
+                    candidate["inactive_exclusions"].pop(entity_id)
                 for field in ("pins", "exclusions"):
                     candidate[field] = [i for i in candidate[field] if i != entity_id]
                 if mode != "automatic":
@@ -1520,6 +1606,7 @@ class EntityFilterDocuments:
             if (
                 changed
                 and mode != "automatic"
+                and inactive_snapshot is None
                 and (
                     self.hass.states.get(entity_id) is None
                     and entity_id not in er.async_get(self.hass).entities
@@ -1915,6 +2002,7 @@ class EntityFilterDocuments:
                     "pins": current["pins"],
                     "exclusions": current["exclusions"],
                     "manual_entries": dict(current.get("manual_entries", {})),
+                    "inactive_exclusions": dict(current.get("inactive_exclusions", {})),
                 }
                 transitions = []
                 stale_renames = []
@@ -1947,6 +2035,7 @@ class EntityFilterDocuments:
                     list(doc["pins"]),
                     list(doc["exclusions"]),
                     copy.deepcopy(doc.get("manual_entries", {})),
+                    copy.deepcopy(doc.get("inactive_exclusions", {})),
                 )
                 aliases = dict(doc.get("renames", {}))
                 referenced = (
@@ -1954,6 +2043,7 @@ class EntityFilterDocuments:
                     | set(doc["candidates"])
                     | set(doc["pins"])
                     | set(doc["exclusions"])
+                    | set(doc.get("inactive_exclusions", {}))
                     | set(doc["observed"])
                 )
                 for old, new in transitions:
@@ -2012,6 +2102,7 @@ class EntityFilterDocuments:
                     doc["pins"],
                     doc["exclusions"],
                     doc.get("manual_entries", {}),
+                    doc.get("inactive_exclusions", {}),
                 ):
                     doc["edit_revision"] = doc.get("edit_revision", 0) + 1
                 if manual_conflict is not None:
@@ -2268,6 +2359,7 @@ class EntityFilterDocuments:
                             | set(doc["exclusions"])
                             | set(doc["observed"])
                             | doc.get("manual_entries", {}).keys()
+                            | doc.get("inactive_exclusions", {}).keys()
                             | set(doc.get("renames", {}).values())
                             | {item.new for item in pending}
                         )
@@ -2277,6 +2369,9 @@ class EntityFilterDocuments:
                             "pins": doc["pins"],
                             "exclusions": doc["exclusions"],
                             "manual_entries": dict(doc.get("manual_entries", {})),
+                            "inactive_exclusions": dict(
+                                doc.get("inactive_exclusions", {})
+                            ),
                         }
                         for item in pending:
                             if item.intent == _manual_intent(

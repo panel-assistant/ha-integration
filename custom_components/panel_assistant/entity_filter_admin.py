@@ -30,6 +30,7 @@ from .entity_filter_documents import (
     DATA_DOCUMENTS,
     EntityFilterDocuments,
     ManualEditError,
+    inactive_exclusion_snapshot,
 )
 
 MAX_RESPONSE_BYTES = 262_144
@@ -93,7 +94,9 @@ def _metadata(document: dict[str, Any], unavailable: str | None) -> dict[str, An
         if binding is not None
         else None
     )
-    result["counts"] = {key: len(document.get(key, ())) for key in _FIELDS}
+    result["counts"] = {
+        key: len(document.get(key, ())) for key in (*_FIELDS, "inactive_exclusions")
+    }
     result["unavailable"] = unavailable
     change = document.get("last_change")
     result["last_change"] = (
@@ -150,24 +153,37 @@ def _project(
         entity_id: {key: entry.get(key) for key in ("mode", "actor", "at")}
         for entity_id, entry in document.get("manual_entries", {}).items()
     }
+    inactive = {
+        entity_id: {
+            "reason": entry["reason"],
+            "at": entry["at"],
+            "snapshot": inactive_exclusion_snapshot(document, entity_id),
+        }
+        for entity_id, entry in document.get("inactive_exclusions", {}).items()
+    }
     # This fingerprint fences pagination of this read projection only. It is
     # neither the saved-source binding nor an edit-concurrency token.
     fingerprint = hashlib.sha256(
         b"pa-entity-filter-document-read-v1\0"
         + json.dumps(
-            [metadata, fields, findings, manual, confirmation_snapshot],
+            [metadata, fields, findings, manual, inactive, confirmation_snapshot],
             ensure_ascii=False,
             sort_keys=True,
             separators=(",", ":"),
         ).encode()
     ).hexdigest()
-    ids = sorted(set().union(*(document[key] for key in _FIELDS)))
+    ids = sorted(set(inactive).union(*(document[key] for key in _FIELDS)))
     page = _page(ids, msg["offset"], msg["limit"])
     members = {key: set(document[key]) for key in _FIELDS}
     page["items"] = [
         {
             "entity_id": entity_id,
             "manual": manual.get(entity_id),
+            **(
+                {"inactive_exclusion": inactive[entity_id]}
+                if entity_id in inactive
+                else {}
+            ),
             **(
                 {"exclusion_confirmation": confirmations.get(entity_id)}
                 if entity_id in members["static"]
@@ -243,7 +259,9 @@ async def _read(
                     if document is not None:
                         document["findings"] = service.finding_rows(document)
                         page_ids = sorted(
-                            set().union(*(document[key] for key in _FIELDS))
+                            set(document.get("inactive_exclusions", {})).union(
+                                *(document[key] for key in _FIELDS)
+                            )
                         )[msg["offset"] : msg["offset"] + msg["limit"]]
                         static = set(document["static"])
                         confirmation_ids = static.intersection(page_ids)
@@ -515,6 +533,40 @@ async def ws_set_mode(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Persist one manual choice; success never describes a panel-applied set."""
+    await _manual_edit(hass, connection, msg, activation=False)
+
+
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): _PREFIX + "activate_exclusion",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("entity_id"): _entity_id,
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+        vol.Required("inactive_snapshot"): vol.All(str, vol.Match(r"^[a-f0-9]{64}\Z")),
+        vol.Optional("exclusion_confirmation"): vol.All(
+            str, vol.Match(r"^[a-f0-9]{64}\Z")
+        ),
+    }
+)
+@async_response
+async def ws_activate_exclusion(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Activate one confirmed dormant choice through the existing manual writer."""
+    await _manual_edit(hass, connection, msg, activation=True)
+
+
+async def _manual_edit(
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    msg: dict[str, Any],
+    *,
+    activation: bool,
+) -> None:
     closed = False
     subscription_key = object()
 
@@ -545,11 +597,16 @@ async def ws_set_mode(
                 result = await service.async_set_manual_mode(
                     msg["dashboard"],
                     msg["entity_id"],
-                    msg["mode"],
+                    "excluded" if activation else msg["mode"],
                     incarnation=msg["incarnation"],
                     edit_revision=msg["edit_revision"],
                     actor_id=connection.user.id,
                     exclusion_confirmation=msg.get("exclusion_confirmation"),
+                    **(
+                        {"inactive_snapshot": msg["inactive_snapshot"]}
+                        if activation
+                        else {}
+                    ),
                     authorize=authorized,
                 )
             except ManualEditError as err:
@@ -562,9 +619,14 @@ async def ws_set_mode(
         elif error is not None:
             connection.send_error(msg["id"], error, error)
         else:
-            connection.send_result(
-                msg["id"], result | {"stored": True, "serving": False}
-            )
+            response = result | {"stored": True, "serving": False}
+            if (
+                len(message_to_json_bytes(result_message(msg["id"], response)))
+                > MAX_RESPONSE_BYTES
+            ):
+                connection.send_error(msg["id"], "result_limit", "result_limit")
+            else:
+                connection.send_result(msg["id"], response)
     finally:
         connection.subscriptions.pop(subscription_key, None)
 
@@ -691,6 +753,7 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_set_mode)
+    websocket_api.async_register_command(hass, ws_activate_exclusion)
     websocket_api.async_register_command(hass, ws_set_finding)
     websocket_api.async_register_command(hass, ws_subscribe)
     await async_setup_entity_filter_retired_admin(hass)
