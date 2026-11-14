@@ -858,6 +858,9 @@ async def test_the_link_serves_only_the_address_that_opened_it(
         {"kind": "manage", "command_id": "e1", "op": "config.export"},
     )
     blob = url + reply["result"]["result"]["blob"]["url"]
+    here = {"X-Forwarded-For": "192.0.2.10"}
+    assert (await browser.get(url, headers=here)).status == 200
+    renders = len([e for e in live.events if e.get("op", "").startswith("page.")])
 
     # Another client, behind the same proxy or straight to Home Assistant, is
     # refused everything: pages, bundle files, downloads and uploads.
@@ -865,17 +868,42 @@ async def test_the_link_serves_only_the_address_that_opened_it(
         for path in (url, url + "configure", url + "info.js", blob):
             assert (await browser.get(path, headers=elsewhere)).status == 404, path
         assert (await browser.put(blob, data=b"y", headers=elsewhere)).status == 404
-    assert not [e for e in live.events if e.get("op", "").startswith("page.")]
+    assert (
+        len([e for e in live.events if e.get("op", "").startswith("page.")]) == renders
+    )
 
     # The browser that opened it still gets every one, the download included.
-    here = {"X-Forwarded-For": "192.0.2.10"}
-    assert (await browser.get(url, headers=here)).status == 200
     download = await browser.get(blob, headers=here)
     assert download.status == 200
     assert await download.read() == data
     # The same client written as an IPv4-mapped IPv6 address is the same client.
     mapped = {"X-Forwarded-For": "::ffff:192.0.2.10"}
     assert (await browser.get(url, headers=mapped)).status == 200
+
+
+@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
+async def test_the_frame_may_reach_home_assistant_by_the_other_address_family(
+    hass: HomeAssistant,
+    aiohttp_client: Any,
+    hass_access_token: str,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """A dual-stack browser may open its socket by IPv6 and its frame by IPv4."""
+    ws = await _ws_via_proxy(
+        hass, aiohttp_client, hass_access_token, "2001:db8:1:2:a::10"
+    )
+    _, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+    frame = {"X-Forwarded-For": "192.0.2.10"}
+    assert (await browser.get(url, headers=frame)).status == 200
+    assert (await browser.get(url, headers=frame)).status == 200
+    # The socket's own network is still the browser; nobody else becomes it.
+    socket = {"X-Forwarded-For": "2001:db8:1:2:b::20"}
+    assert (await browser.get(url, headers=socket)).status == 200
+    elsewhere = {"X-Forwarded-For": "198.51.100.7"}
+    assert (await browser.get(url, headers=elsewhere)).status == 404
 
 
 async def test_a_session_whose_client_core_could_not_name_serves_nobody(

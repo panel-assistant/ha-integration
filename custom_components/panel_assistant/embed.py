@@ -157,9 +157,15 @@ class EmbedSession:
     theme: str
     hidden_tabs: tuple[str, ...]
     created: float
-    # Where the browser's WebSocket opened the session from; no other client is
-    # served. None when Core could not tell, which serves nobody.
+    # Where the browser's WebSocket opened the session from. None when Core
+    # could not tell, which serves nobody.
     client: Client | None = None
+    # Where the link's first request came from, when that was not the
+    # WebSocket's address: a browser reaching Core by IPv4 and IPv6 may open
+    # its frame over the other family. Only the opening browser knows the token
+    # by then, and once anything is served no other address can claim it.
+    frame_client: Client | None = None
+    served: bool = False
     connection: ActiveConnection | None = None
     subscription_id: int | None = None
     # When the subscription ended without the session ending: a reconnecting
@@ -322,7 +328,12 @@ class EmbedSessions:
         """Return the session and entry a request may reach, checked now."""
         self._expire()
         session = self._by_token.get(token)
-        if session is None or session.client is None or session.client != client:
+        if session is None or session.client is None or client is None:
+            return None
+        # Only the first request of a subscribed session may come from a new
+        # address; the frame then keeps it.
+        claims = client not in (session.client, session.frame_client)
+        if claims and (session.served or session.connection is None):
             return None
         entry = self._hass.config_entries.async_get_entry(session.entry_id)
         if (
@@ -339,6 +350,9 @@ class EmbedSessions:
         user = refresh_token.user
         if user.id != session.user_id or not user.is_active or not user.is_admin:
             return None
+        if claims:
+            session.frame_client = client
+        session.served = True
         return session, entry
 
     @callback
