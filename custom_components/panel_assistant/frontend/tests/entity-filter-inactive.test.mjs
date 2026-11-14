@@ -215,10 +215,32 @@ test('unconfirmed or mismatched activation replies and stale readback cannot pub
     assert.equal($('#ef-status').getAttribute('data-kind'), 'error'); assert.equal($('#ef-add').disabled, true);
     view.hint(); await settle(); assert.equal(calls(current, 'activate_exclusion').length, 1);
   }
-  const current = host(); const { $ } = await mount(current);
-  current.hass.handlers[DOCUMENT + 'get'] = message => { const reply = current.readCurrent(message); reply.document.edit_revision = 4; return reply; };
-  click(activate($)); await settle();
-  assert.equal($('#ef-status').getAttribute('data-kind'), 'error'); assert.equal($('#ef-add').disabled, true);
+  const target = reply => reply.entities.items.find(item => item.entity_id === 'sensor.future');
+  const readbacks = [
+    ['older counter', reply => { reply.document.edit_revision = 4; }],
+    ['unconsumed inactive intent', reply => { Object.assign(target(reply), { excluded: false, pinned: true, inactive_exclusion: intent() }); }],
+    ['pin remains', reply => { target(reply).pinned = true; }],
+    ['active exclusion absent', reply => { target(reply).excluded = false; }],
+    ['inactive intent remains', reply => { target(reply).inactive_exclusion = intent(); }],
+    ['a later counter cannot attest this activation', reply => { reply.document.edit_revision++; }],
+    ['target missing from readback', reply => {
+      reply.entities.items = reply.entities.items.filter(item => item.entity_id !== 'sensor.future'); reply.entities.total--;
+    }],
+  ];
+  for (const [context, patch] of readbacks) {
+    const current = host(); const view = await mount(current), { $ } = view;
+    current.hass.handlers[DOCUMENT + 'get'] = message => { const reply = current.readCurrent(message); patch(reply); return reply; };
+    click(activate($)); await settle();
+    assert.equal($('#ef-status').getAttribute('data-kind'), 'error', context);
+    assert.equal($('#ef-add').disabled, true, context);
+    const reads = calls(current, 'get').length; view.hint(); await settle();
+    assert.equal(calls(current, 'get').length, reads, 'a rejected readback holds until explicit Reload');
+    assert.equal(calls(current, 'activate_exclusion').length, 1);
+    current.hass.handlers[DOCUMENT + 'get'] = current.readCurrent;
+    click($('#ef-reload')); await settle();
+    assert.equal(mode($).value, 'excluded'); assert.equal($('#ef-add').disabled, false);
+    assert.equal(calls(current, 'activate_exclusion').length, 1, 'Reload reads facts without replaying activation');
+  }
 });
 
 test('stale intent source or counter refusals hold for explicit Reload without replay', async () => {
