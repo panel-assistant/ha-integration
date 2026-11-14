@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import hashlib
 import json
-from typing import Any
+from collections.abc import Callable
+from typing import Any, cast
 
 import voluptuous as vol
+from homeassistant.auth import EVENT_USER_REMOVED, EVENT_USER_UPDATED
 from homeassistant.components import websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import (
@@ -19,7 +22,7 @@ from homeassistant.components.websocket_api.messages import (
     message_to_json_bytes,
     result_message,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .entity_filter_analyzer import is_entity_id
@@ -31,6 +34,8 @@ from .entity_filter_documents import (
 
 MAX_RESPONSE_BYTES = 262_144
 _DATA_REGISTERED = "entity_filter_admin_registered"
+_DATA_SUBSCRIPTIONS = "entity_filter_admin_subscriptions"
+_AUTH_TIMEOUT = 10
 _PREFIX = "panel_assistant/entity_filter/document/"
 _FIELDS = ("static", "candidates", "pins", "exclusions", "observed")
 _METADATA = (
@@ -279,6 +284,194 @@ async def _read(
         connection.subscriptions.pop(subscription_key, None)
 
 
+class _DocumentSubscription:
+    """Own one connection's content-free, coalesced invalidation feed."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg_id: int,
+        service: EntityFilterDocuments | None,
+    ) -> None:
+        self.hass = hass
+        self.connection = connection
+        self.msg_id = msg_id
+        self.service = service
+        self.closed = False
+        self.dirty = True
+        self.needs_auth = False
+        self.admitted = False
+        self.error: str | None = None
+        self.task: asyncio.Task[None] | None = None
+        self.unsubscribers: list[Callable[[], None]] = []
+        self.disconnected = self._disconnected
+        self.owners = cast(
+            dict[ActiveConnection, _DocumentSubscription],
+            self.hass.data.setdefault(DOMAIN, {}).setdefault(_DATA_SUBSCRIPTIONS, {}),
+        )
+
+    @callback
+    def attach(self) -> None:
+        previous = self.owners.get(self.connection)
+        if previous is not None:
+            previous.close(remove_subscription=True)
+        self.owners[self.connection] = self
+        self.connection.subscriptions[self.msg_id] = self.disconnected
+        if self.service is None:
+            self.error = "analysis_unavailable"
+        else:
+            try:
+                self.unsubscribers.append(
+                    self.service.async_subscribe_documents(
+                        self.changed, self.service_stopped
+                    )
+                )
+            except ValueError:
+                self.error = "subscription_unavailable"
+        for event_type in (EVENT_USER_UPDATED, EVENT_USER_REMOVED):
+            self.unsubscribers.append(
+                self.hass.bus.async_listen(event_type, self.user_changed)
+            )
+
+    @callback
+    def _disconnected(self) -> None:
+        # Core8 iterates the live mapping; Core11 deletes this key after calling
+        # us. Only deliberate owner termination may remove its mapping entry.
+        self.close(remove_subscription=False)
+
+    @callback
+    def service_stopped(self) -> None:
+        if self.current() and not self.admitted:
+            self.connection.send_error(
+                self.msg_id, "analysis_unavailable", "Document service unavailable"
+            )
+        self.close(remove_subscription=True)
+
+    @callback
+    def close(self, *, remove_subscription: bool) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        if self.owners.get(self.connection) is self:
+            self.owners.pop(self.connection)
+        if (
+            remove_subscription
+            and self.connection.subscriptions.get(self.msg_id) is self.disconnected
+        ):
+            self.connection.subscriptions.pop(self.msg_id)
+        for unsubscribe in self.unsubscribers:
+            unsubscribe()
+        self.unsubscribers.clear()
+        if self.task is not None and self.task is not asyncio.current_task():
+            self.task.cancel()
+
+    @callback
+    def changed(self) -> None:
+        if not self.closed:
+            self.dirty = True
+            self.schedule()
+
+    @callback
+    def user_changed(self, event: Any) -> None:
+        if not self.closed and event.data.get("user_id") == self.connection.user.id:
+            self.needs_auth = True
+            self.schedule()
+
+    @callback
+    def schedule(self) -> None:
+        if self.task is None:
+            self.task = self.hass.async_create_background_task(
+                self.drain(), "Panel Assistant document invalidation", eager_start=False
+            )
+
+    def current(self) -> bool:
+        return bool(
+            not self.closed
+            and self.owners.get(self.connection) is self
+            and self.connection.subscriptions.get(self.msg_id) is self.disconnected
+        )
+
+    async def drain(self) -> None:
+        try:
+            while self.current() and (self.dirty or self.needs_auth):
+                invalidate = self.dirty
+                self.dirty = self.needs_auth = False
+                try:
+                    # One bounded lookup per drain; a stuck auth dependency must
+                    # not retain a service listener or connection indefinitely.
+                    async with asyncio.timeout(_AUTH_TIMEOUT):
+                        user = await self.hass.auth.async_get_user(
+                            self.connection.user.id
+                        )
+                except TimeoutError:
+                    user = None
+                if not self.current():
+                    return
+                if self.needs_auth:
+                    # A user event during the awaited lookup invalidates even a
+                    # previously captured successful authorization result.
+                    self.dirty |= invalidate
+                    continue
+                if user is None or not user.is_active or not user.is_admin:
+                    if not self.admitted:
+                        self.connection.send_error(
+                            self.msg_id, "unauthorized", "Administrator required"
+                        )
+                    self.close(remove_subscription=True)
+                    return
+                if self.error is not None:
+                    self.connection.send_error(self.msg_id, self.error, self.error)
+                    self.close(remove_subscription=True)
+                    return
+                if (
+                    self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+                    is not self.service
+                ):
+                    if not self.admitted:
+                        self.connection.send_error(
+                            self.msg_id,
+                            "analysis_unavailable",
+                            "Document service unavailable",
+                        )
+                    self.close(remove_subscription=True)
+                    return
+                if not self.admitted:
+                    self.connection.send_result(
+                        self.msg_id, {"read_only": True, "serving": False}
+                    )
+                    self.admitted = True
+                if invalidate:
+                    self.connection.send_event(self.msg_id, {"type": "invalidate"})
+        except BaseException:
+            self.close(remove_subscription=True)
+            raise
+        finally:
+            self.task = None
+
+
+@require_admin
+@websocket_command({vol.Required("type"): _PREFIX + "subscribe"})
+@async_response
+async def ws_subscribe(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Invalidate bounded reads; never send a document or claim an edit revision."""
+    subscription = _DocumentSubscription(
+        hass,
+        connection,
+        msg["id"],
+        hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS),
+    )
+    try:
+        subscription.attach()
+        subscription.task = asyncio.current_task()
+        await subscription.drain()
+    except BaseException:
+        subscription.close(remove_subscription=True)
+        raise
+
+
 def _entity_id(value: Any) -> str:
     if not isinstance(value, str) or not is_entity_id(value):
         raise vol.Invalid("Expected a valid entity id")
@@ -405,4 +598,5 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_set_mode)
+    websocket_api.async_register_command(hass, ws_subscribe)
     data[_DATA_REGISTERED] = True

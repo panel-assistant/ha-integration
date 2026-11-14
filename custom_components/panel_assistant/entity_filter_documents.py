@@ -10,6 +10,7 @@ import asyncio
 import copy
 import hashlib
 import json
+import logging
 import math
 import re
 import uuid
@@ -52,6 +53,8 @@ SCOPE_LIMIT = 16
 MAX_MANUAL_METADATA_BYTES = 4_194_304
 # Retain two existing attributed rows even for accepted legacy timestamps.
 MAX_MANUAL_CONFLICT_BYTES = MAX_MANUAL_METADATA_BYTES + 2048
+MAX_DOCUMENT_SUBSCRIPTIONS = 128
+_LOGGER = logging.getLogger(__name__)
 _MAX_EDIT_REVISION = 2**53 - 1
 _MANUAL_REFRESH_REASONS = {
     "resources",
@@ -491,6 +494,39 @@ class EntityFilterDocuments:
         self.observations = EntityFilterObservations(self)
         self._manual_mutation_epochs: dict[str, int] = {}
         self._manual_static_fences: dict[str, dict[str, Any]] = {}
+        self._document_listeners: dict[
+            object, tuple[Callable[[], None], Callable[[], None]]
+        ] = {}
+
+    @callback
+    def async_subscribe_documents(
+        self, on_change: Callable[[], None], on_stop: Callable[[], None]
+    ) -> Callable[[], None]:
+        """Listen for completed publications, without retaining document copies."""
+        if self._stopped or len(self._document_listeners) >= MAX_DOCUMENT_SUBSCRIPTIONS:
+            raise ValueError("Filter document subscription unavailable")
+        key = object()
+        self._document_listeners[key] = (on_change, on_stop)
+
+        @callback
+        def unsubscribe() -> None:
+            self._document_listeners.pop(key, None)
+
+        return unsubscribe
+
+    @callback
+    def _notify_documents(self) -> None:
+        """Invalidate reads only after the owning transaction confirms storage."""
+        if self._stopped:
+            return
+        for key, (listener, _) in tuple(self._document_listeners.items()):
+            if key not in self._document_listeners:
+                continue
+            try:
+                listener()
+            except Exception:
+                # A subscriber cannot change the outcome of a confirmed write.
+                _LOGGER.exception("Filter document invalidation listener failed")
 
     async def async_load(self) -> None:
         # A replaced service may still own an executor write and its index commit.
@@ -889,6 +925,7 @@ class EntityFilterDocuments:
                     finally:
                         if store.confirmed is candidate:
                             self.documents[dashboard] = candidate
+                            self._notify_documents()
                 except OSError as err:
                     raise ManualEditError("storage_error") from err
             return {
@@ -1491,6 +1528,7 @@ class EntityFilterDocuments:
                     ).async_save(self.documents[key])
                 self._raw_dirty.discard(key)
             await self._save_index()
+            self._notify_documents()
 
     async def async_start(self) -> None:
         from homeassistant.components.frontend import storage
@@ -1675,6 +1713,12 @@ class EntityFilterDocuments:
     @callback
     def async_stop(self, _event: Any = None) -> None:
         self._stopped = True
+        listeners, self._document_listeners = self._document_listeners, {}
+        for _, stopped in listeners.values():
+            try:
+                stopped()
+            except Exception:
+                _LOGGER.exception("Filter document subscription cleanup failed")
         self._context_epoch = uuid.uuid4().hex
         self.observations.async_stop()
         if self._timer is not None:
