@@ -10,6 +10,7 @@ when ``available`` is false. This API alone does not enable server filtering.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import re
 from dataclasses import dataclass, field
@@ -75,6 +76,21 @@ class Finding:
     limit: int | None = None
 
 
+def finding_id(finding: Finding | dict[str, Any]) -> str:
+    """Identify one attributed finding without volatile size or source revision."""
+    fields = ("type", "view", "source", "reason")
+    values = [
+        finding.get(name) if isinstance(finding, dict) else getattr(finding, name)
+        for name in fields
+    ]
+    if any(not isinstance(value, str) for value in values):
+        raise ValueError("Invalid entity filter finding identity")
+    return hashlib.sha256(
+        b"pa-entity-filter-finding-v1\0"
+        + json.dumps(values, ensure_ascii=False, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
 @dataclass(frozen=True)
 class AnalysisResult:
     """Immutable proposed static set; an unavailable result must not replace data."""
@@ -87,6 +103,8 @@ class AnalysisResult:
     # Provenance lets a comparison account for every id beyond the literal scan.
     expansions: dict[str, frozenset[str]] = field(default_factory=dict)
     source: SourceIdentity | None = None
+    # Potential explicit approvals; never part of the automatic static result.
+    broad_expansions: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -106,6 +124,9 @@ class _Plan:
     static: set[str] = field(default_factory=set)
     findings: list[Finding] = field(default_factory=list)
     expansions: dict[str, frozenset[str]] = field(default_factory=dict)
+    broad_expansions: dict[str, frozenset[str]] = field(default_factory=dict)
+    broad_entries: int = 0
+    broad_rejected: set[str] = field(default_factory=set)
     targets: list[tuple[dict[str, Any], str, str]] = field(default_factory=list)
     templates: list[tuple[str, str, str]] = field(default_factory=list)
     template_maps: dict[str, str] = field(default_factory=dict)
@@ -127,9 +148,27 @@ class _Plan:
     def expand(self, ids: set[str], view: str, path: str, kind: str) -> set[str]:
         ids = {i for i in ids if is_entity_id(i) and i in self.known}
         if len(ids) > EXPANSION_ENTITY_LIMIT:
-            self.finding(
+            finding = Finding(
                 f"broad_{kind}", view, path, kind, len(ids), EXPANSION_ENTITY_LIMIT
             )
+            self.findings.append(finding)
+            if kind == "selector":
+                key = finding_id(finding)
+                previous = self.broad_expansions.get(key)
+                if previous is not None and previous != ids:
+                    # Ambiguous repeated attribution cannot authorize a partial
+                    # expansion. Its reserved budget is not reused for later rows.
+                    self.broad_expansions.pop(key)
+                    self.broad_rejected.add(key)
+                elif (
+                    previous is None
+                    and key not in self.broad_rejected
+                    and self.broad_entries + len(ids) <= MAX_ENTITY_IDS
+                ):
+                    self.broad_expansions[key] = frozenset(ids)
+                    self.broad_entries += len(ids)
+                elif previous is None:
+                    self.broad_rejected.add(key)
             return set()
         self.static.update(ids)
         self.expansions[path] = self.expansions.get(path, frozenset()) | frozenset(ids)
@@ -724,4 +763,5 @@ async def async_analyze_dashboard(
         available,
         plan.expansions if available else {},
         loaded_source,
+        plan.broad_expansions if available else {},
     )

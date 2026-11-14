@@ -34,6 +34,7 @@ from .const import DOMAIN
 from .entity_filter_analyzer import (
     MAX_ENTITY_IDS,
     async_analyze_dashboard,
+    finding_id,
     is_entity_id,
 )
 from .entity_filter_evidence import _valid_date
@@ -301,6 +302,111 @@ def storage_key(dashboard: str) -> str:
     return f"{DOMAIN}.entity_filter.{dashboard}"
 
 
+def _finding_descriptor(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        k: row.get(k) for k in ("type", "view", "source", "reason", "size", "limit")
+    }
+
+
+def _valid_finding_descriptor(row: Any) -> bool:
+    return bool(
+        isinstance(row, dict)
+        and set(row) == {"type", "view", "source", "reason", "size", "limit"}
+        and all(isinstance(row[k], str) for k in ("type", "view", "source", "reason"))
+        and all(
+            row[k] is None or (type(row[k]) is int and row[k] >= 0)
+            for k in ("size", "limit")
+        )
+    )
+
+
+def _finding_group(row: dict[str, Any]) -> str:
+    return hashlib.sha256(
+        b"pa-entity-filter-finding-group-v1\0"
+        + json.dumps(
+            [row["type"], row["view"]], ensure_ascii=False, separators=(",", ":")
+        ).encode()
+    ).hexdigest()
+
+
+def _active_acceptance(doc: dict[str, Any], row: dict[str, Any]) -> bool:
+    return bool(
+        row["source_hash"] == doc["source_hash"]
+        and row["source_revision"] == doc["source_revision"]
+    )
+
+
+def _finding_static(doc: dict[str, Any]) -> list[str]:
+    ids = set(doc.get("static_base", doc["static"]))
+    for row in doc.get("finding_acceptances", {}).values():
+        if _active_acceptance(doc, row):
+            ids.update(row["entities"])
+    return sorted(ids)
+
+
+def _valid_finding_intent(doc: dict[str, Any]) -> bool:
+    acknowledgements = doc.get("finding_acknowledgements", {})
+    acceptances = doc.get("finding_acceptances", {})
+    base = doc.get("static_base", doc["static"])
+    if (
+        not isinstance(acknowledgements, dict)
+        or not isinstance(acceptances, dict)
+        or len(acknowledgements) + len(acceptances) > MAX_ENTITY_IDS
+        or not isinstance(base, list)
+        or len(base) > MAX_ENTITY_IDS
+        or any(not isinstance(i, str) or not is_entity_id(i) for i in base)
+    ):
+        return False
+    count = 0
+    for group, row in acknowledgements.items():
+        if (
+            not isinstance(group, str)
+            or not isinstance(row, dict)
+            or set(row) != {"type", "view", "actor", "at", "finding"}
+            or any(not isinstance(row.get(k), str) for k in ("type", "view", "actor"))
+            or not 1 <= len(row["actor"]) <= 128
+            or not _valid_date(row["at"])
+            or _finding_group(row) != group
+            or not _valid_finding_descriptor(row["finding"])
+            or (row["finding"]["type"], row["finding"]["view"])
+            != (row["type"], row["view"])
+        ):
+            return False
+    for key, row in acceptances.items():
+        if (
+            not isinstance(key, str)
+            or re.fullmatch(r"[a-f0-9]{64}", key) is None
+            or not isinstance(row, dict)
+            or set(row)
+            != {"source_hash", "source_revision", "entities", "actor", "at", "finding"}
+            or not _valid_finding_descriptor(row["finding"])
+            or row["finding"]["type"] != "broad_selector"
+            or finding_id(row["finding"]) != key
+            or not isinstance(row["source_hash"], str)
+            or re.fullmatch(r"[a-f0-9]{64}", row["source_hash"]) is None
+            or type(row["source_revision"]) is not int
+            or not 0 <= row["source_revision"] <= doc["source_revision"]
+            or not isinstance(row["actor"], str)
+            or not 1 <= len(row["actor"]) <= 128
+            or not _valid_date(row["at"])
+            or not isinstance(row["entities"], list)
+            or any(
+                not isinstance(i, str) or not is_entity_id(i) for i in row["entities"]
+            )
+            or row["entities"] != sorted(set(row["entities"]))
+        ):
+            return False
+        count += len(row["entities"])
+        if count > MAX_ENTITY_IDS:
+            return False
+    if "static_base" in doc and doc["static"] != _finding_static(doc):
+        return False
+    return (
+        len(json.dumps([acknowledgements, acceptances], separators=(",", ":")).encode())
+        <= MAX_MANUAL_METADATA_BYTES
+    )
+
+
 def _effective(doc: dict[str, Any]) -> list[str]:
     return sorted(
         (set(doc["static"]) | set(doc["observed"]) | set(doc["pins"]))
@@ -366,6 +472,7 @@ def _valid(doc: Any, key: str) -> bool:
         )
         and len(_effective(doc)) <= MAX_ENTITY_IDS
         and _valid_manual(doc)
+        and _valid_finding_intent(doc)
         and (
             "manual_conflict" not in doc
             or _valid_manual_conflict(doc["manual_conflict"])
@@ -381,6 +488,9 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
         "revision": 0,
         "edit_revision": 0,
         "manual_entries": {},
+        "finding_acknowledgements": {},
+        "finding_acceptances": {},
+        "static_base": [],
         "source_revision": 0,
         "source_hash": None,
         "source_hash_version": "pa-internal-json-v1",
@@ -638,6 +748,9 @@ class EntityFilterDocuments:
                 assert value is not None
                 value.setdefault("edit_revision", 0)
                 value.setdefault("manual_entries", {})
+                value.setdefault("finding_acknowledgements", {})
+                value.setdefault("finding_acceptances", {})
+                value.setdefault("static_base", list(value["static"]))
                 self.documents[key] = value
         await evidence.async_restore_evidence(self)
         return True
@@ -757,6 +870,264 @@ class EntityFilterDocuments:
             for entity_id in entity_ids
             if entity_id in record["ids"]
         }
+
+    def _finding_confirmation(self, document: dict[str, Any], key: str) -> str | None:
+        record = self._manual_static_fences.get(document["dashboard"])
+        if (
+            record is None
+            or record["fence"] != self._manual_fence(document["dashboard"])
+            or not document["analysis_available"]
+            or any(
+                k in self.unavailable
+                for k in (document["dashboard"], "adapter", "index")
+            )
+            or record["incarnation"] != document["incarnation"]
+            or record["source_hash"] != document["source_hash"]
+            or record["static"] != document["static"]
+            or key not in record.get("broad_expansions", {})
+        ):
+            return None
+        return hashlib.sha256(
+            b"pa-entity-filter-finding-accept-v1\0"
+            + record["basis"]
+            + key.encode()
+            + json.dumps(
+                record["broad_expansions"][key], separators=(",", ":")
+            ).encode()
+        ).hexdigest()
+
+    def finding_rows(self, document: dict[str, Any]) -> list[dict[str, Any]]:
+        """Project current findings and safe attributed decisions under owner lock."""
+        result = []
+        acknowledgements = document.get("finding_acknowledgements", {})
+        acceptances = document.get("finding_acceptances", {})
+        current = {
+            finding_id(f): f
+            for f in document["findings"]
+            if isinstance(f, dict)
+            and all(
+                isinstance(f.get(k), str) for k in ("type", "view", "source", "reason")
+            )
+        }
+        retained = {
+            finding_id(row["finding"]): row["finding"]
+            for row in (*acknowledgements.values(), *acceptances.values())
+        }
+        for key, finding in (retained | current).items():
+            if not isinstance(finding, dict) or any(
+                not isinstance(finding.get(k), str)
+                for k in ("type", "view", "source", "reason")
+            ):
+                continue
+            key = finding_id(finding)
+            acknowledgement = acknowledgements.get(_finding_group(finding))
+            acceptance = acceptances.get(key)
+            row = {
+                k: finding.get(k)
+                for k in ("type", "view", "source", "reason", "size", "limit")
+            }
+            row.update(
+                id=key,
+                present=key in current,
+                acknowledged=acknowledgement is not None,
+                accepted=acceptance is not None
+                and _active_acceptance(document, acceptance),
+                acceptance_stale=acceptance is not None
+                and not _active_acceptance(document, acceptance),
+            )
+            for name, decision in (
+                ("acknowledgement", acknowledgement),
+                ("acceptance", acceptance),
+            ):
+                if decision is not None:
+                    row[name] = {k: decision[k] for k in ("actor", "at")}
+            token = self._finding_confirmation(document, key)
+            if token is not None:
+                row["acceptance_confirmation"] = token
+            result.append(row)
+        return result
+
+    async def async_set_finding_action(
+        self,
+        dashboard: str,
+        finding_id: str,
+        action: str,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        actor_id: str,
+        acceptance_confirmation: str | None = None,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Persist one finding decision; accepting static data never serves a panel."""
+        if (
+            not _dashboard_key(dashboard)
+            or not isinstance(finding_id, str)
+            or re.fullmatch(r"[a-f0-9]{64}", finding_id) is None
+            or action not in ("acknowledge", "accept", "restore")
+            or type(edit_revision) is not int
+            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
+            or not isinstance(actor_id, str)
+            or not 1 <= len(actor_id) <= 128
+        ):
+            raise ManualEditError("invalid_edit")
+        async with self.lock:
+            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
+                DOMAIN, {}
+            ):
+                raise ManualEditError("storage_error")
+            try:
+                registry = dashboard_registry(self.hass)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            current = self.documents.get(dashboard)
+            if current is None or dashboard not in registry:
+                raise ManualEditError("not_found")
+            if (
+                incarnation != current["incarnation"]
+                or current["identity"] != registry[dashboard]["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if not _valid(current, dashboard):
+                raise ManualEditError("invalid_edit")
+            if edit_revision != current.get("edit_revision", 0):
+                raise ManualEditError("conflict")
+            rows = {row["id"]: row for row in self.finding_rows(current)}
+            finding = rows.get(finding_id)
+            if finding is None:
+                raise ManualEditError("finding_not_found")
+            fence = self._manual_fence(dashboard)
+            if action == "accept":
+                if finding["type"] != "broad_selector" or not finding["present"]:
+                    raise ManualEditError("finding_not_acceptable")
+                token = self._finding_confirmation(current, finding_id)
+                if token is None:
+                    raise ManualEditError("analysis_unavailable")
+                if acceptance_confirmation != token:
+                    raise ManualEditError("acceptance_confirmation_required")
+                try:
+                    loaded = (
+                        LoadedDashboard(dashboard, None)
+                        if registry[dashboard]["mode"] == "builtin"
+                        else await async_load_dashboard(
+                            self.hass,
+                            dashboard,
+                            force=registry[dashboard]["mode"] == "yaml",
+                        )
+                    )
+                    source_hash, _, _ = await self.hass.async_add_executor_job(
+                        _source, loaded.config
+                    )
+                except Exception as err:
+                    raise ManualEditError("analysis_unavailable") from err
+                if source_hash != current["source_hash"]:
+                    raise ManualEditError("analysis_unavailable")
+            candidate = copy.deepcopy(current)
+            candidate.setdefault("static_base", list(current["static"]))
+            acknowledgements = candidate.setdefault("finding_acknowledgements", {})
+            acceptances = candidate.setdefault("finding_acceptances", {})
+            group = _finding_group(finding)
+            changed = False
+            now = dt_util.utcnow().isoformat()
+            if action == "acknowledge" and group not in acknowledgements:
+                acknowledgements[group] = {
+                    "type": finding["type"],
+                    "view": finding["view"],
+                    "actor": actor_id,
+                    "at": now,
+                    "finding": _finding_descriptor(finding),
+                }
+                changed = True
+            elif action == "restore":
+                changed = group in acknowledgements or finding_id in acceptances
+                acknowledgements.pop(group, None)
+                acceptances.pop(finding_id, None)
+            elif action == "accept":
+                previous = acceptances.get(finding_id)
+                if previous is None or not _active_acceptance(current, previous):
+                    acceptances[finding_id] = {
+                        "source_hash": current["source_hash"],
+                        "source_revision": current["source_revision"],
+                        "finding": _finding_descriptor(finding),
+                        "entities": list(
+                            self._manual_static_fences[dashboard]["broad_expansions"][
+                                finding_id
+                            ]
+                        ),
+                        "actor": actor_id,
+                        "at": now,
+                    }
+                    changed = True
+            if changed:
+                candidate["static"] = _finding_static(candidate)
+                candidate["edit_revision"] = edit_revision + 1
+                before, after = _effective(current), _effective(candidate)
+                candidate["effective"] = after
+                if before != after:
+                    candidate["revision"] += 1
+                    candidate["last_change"] = {
+                        "reasons": ["finding_edit"],
+                        "added": sorted(set(after) - set(before)),
+                        "removed": sorted(set(before) - set(after)),
+                        "at": now,
+                    }
+                if not _valid(candidate, dashboard):
+                    raise ManualEditError("result_limit")
+            if dashboard not in self._indexed:
+                try:
+                    await self._save_index()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+                if dashboard not in self._indexed:
+                    raise ManualEditError("storage_error")
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            if self._stopped:
+                raise ManualEditError("storage_error")
+            try:
+                latest = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if (
+                latest is None
+                or latest["identity"] != current["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if action == "accept" and fence != self._manual_fence(dashboard):
+                raise ManualEditError("analysis_unavailable")
+            if changed:
+                store = _ManualStore(
+                    self.hass, 1, storage_key(dashboard), atomic_writes=True
+                )
+                try:
+                    try:
+                        await store.async_save(candidate)
+                    finally:
+                        if store.confirmed is candidate:
+                            self.documents[dashboard] = candidate
+                            record = self._manual_static_fences.get(dashboard)
+                            if record is not None and record[
+                                "fence"
+                            ] == self._manual_fence(dashboard):
+                                record["static"] = list(candidate["static"])
+                                record["ids"] = frozenset(candidate["static"])
+                                record["basis"] = _manual_basis(
+                                    candidate, record["fence"]
+                                )
+                            self._notify_documents()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+            return {
+                "dashboard": dashboard,
+                "incarnation": incarnation,
+                "edit_revision": candidate.get("edit_revision", 0),
+                "revision": candidate["revision"],
+                "finding_id": finding_id,
+                "action": action,
+                "changed": changed,
+            }
 
     async def async_set_manual_mode(
         self,
@@ -1325,6 +1696,9 @@ class EntityFilterDocuments:
                     doc["raw_observations"] = current["raw_observations"]
                 if key in wanted or key in self.browsers:
                     doc.pop("diagnostic_only", None)
+                doc.setdefault("static_base", list(doc["static"]))
+                doc.setdefault("finding_acknowledgements", {})
+                doc.setdefault("finding_acceptances", {})
                 before = _effective(doc)
                 analyzed_manual = None
                 manual_before = (
@@ -1379,9 +1753,16 @@ class EntityFilterDocuments:
                     if not _move_manual(doc, old, new):
                         manual_conflict = conflict
                         break
-                    for field in ("static", "candidates"):
+                    for field in ("static", "candidates", "static_base"):
                         doc[field] = sorted(
-                            {new if item == old else item for item in doc[field]}
+                            {
+                                new if item == old else item
+                                for item in doc.get(field, [])
+                            }
+                        )
+                    for approval in doc["finding_acceptances"].values():
+                        approval["entities"] = sorted(
+                            {new if i == old else i for i in approval["entities"]}
                         )
                     if old in doc["observed"]:
                         doc["observed"][new] = doc["observed"].pop(old)
@@ -1441,6 +1822,23 @@ class EntityFilterDocuments:
                     except Exception:
                         result = None
                     if result is not None and result.available:
+                        broad_ids = {
+                            finding_id(asdict(f))
+                            for f in result.findings
+                            if f.type == "broad_selector"
+                        }
+                        active_ids = {
+                            fid
+                            for fid, approval in doc["finding_acceptances"].items()
+                            if _active_acceptance(doc, approval)
+                        }
+                        if (
+                            details[key][0] == doc["source_hash"]
+                            and (broad_ids & active_ids)
+                            - result.broad_expansions.keys()
+                        ):
+                            result = None
+                    if result is not None and result.available:
                         source_hash, structural, _paths = details[key]
                         source_changed = source_hash != doc["source_hash"]
                         static, candidates = set(result.static), set(result.candidates)
@@ -1470,8 +1868,17 @@ class EntityFilterDocuments:
                             or audit_invalidated
                             or "resources" in reasons
                         )
+                        doc["static_base"] = sorted(static)
+                        broad_expansions = {
+                            fid: sorted({aliases.get(i, i) for i in ids})
+                            for fid, ids in result.broad_expansions.items()
+                        }
+                        for fid, approval in doc["finding_acceptances"].items():
+                            if _active_acceptance(doc, approval):
+                                approval["entities"] = broad_expansions.get(fid, [])
+                        doc["static"] = _finding_static(doc)
                         doc.update(
-                            static=sorted(static),
+                            static=doc["static"],
                             candidates=sorted(candidates),
                             findings=[asdict(f) for f in result.findings],
                             source_hash=source_hash,
@@ -1485,6 +1892,7 @@ class EntityFilterDocuments:
                             "source_hash": doc["source_hash"],
                             "static": list(doc["static"]),
                             "ids": frozenset(doc["static"]),
+                            "broad_expansions": broad_expansions,
                             "basis": await self.hass.async_add_executor_job(
                                 _manual_basis, doc, manual_captures[key]
                             ),

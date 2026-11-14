@@ -50,7 +50,22 @@ _METADATA = (
     "analyzed_at",
     "structural",
 )
-_FINDING_FIELDS = ("type", "view", "source", "reason", "size", "limit")
+_FINDING_FIELDS = (
+    "type",
+    "view",
+    "source",
+    "reason",
+    "size",
+    "limit",
+    "id",
+    "acknowledged",
+    "accepted",
+    "acceptance_stale",
+    "present",
+    "acceptance_confirmation",
+    "acknowledgement",
+    "acceptance",
+)
 
 
 def _integer(value: Any) -> int:
@@ -226,6 +241,7 @@ async def _read(
                     confirmations = {}
                     confirmation_snapshot = None
                     if document is not None:
+                        document["findings"] = service.finding_rows(document)
                         page_ids = sorted(
                             set().union(*(document[key] for key in _FIELDS))
                         )[msg["offset"] : msg["offset"] + msg["limit"]]
@@ -556,6 +572,81 @@ async def ws_set_mode(
 @require_admin
 @websocket_command(
     {
+        vol.Required("type"): _PREFIX + "set_finding",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("finding_id"): vol.All(str, vol.Match(r"^[a-f0-9]{64}$")),
+        vol.Required("action"): vol.In(("acknowledge", "accept", "restore")),
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+        vol.Optional("acceptance_confirmation"): vol.All(
+            str, vol.Match(r"^[a-f0-9]{64}$")
+        ),
+    }
+)
+@async_response
+async def ws_set_finding(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Persist one finding decision through the existing document owner."""
+    closed = False
+    subscription_key = object()
+
+    def disconnected() -> None:
+        nonlocal closed
+        closed = True
+
+    async def authorized() -> bool:
+        current_user = await hass.auth.async_get_user(connection.user.id)
+        return bool(
+            not closed
+            and current_user is not None
+            and current_user.is_active
+            and current_user.is_admin
+        )
+
+    connection.subscriptions[subscription_key] = disconnected
+    result: dict[str, Any] = {}
+    error: str | None = None
+    try:
+        service: EntityFilterDocuments | None = hass.data.get(DOMAIN, {}).get(
+            DATA_DOCUMENTS
+        )
+        if service is None:
+            error = "analysis_unavailable"
+        else:
+            try:
+                result = await service.async_set_finding_action(
+                    msg["dashboard"],
+                    msg["finding_id"],
+                    msg["action"],
+                    incarnation=msg["incarnation"],
+                    edit_revision=msg["edit_revision"],
+                    actor_id=connection.user.id,
+                    acceptance_confirmation=msg.get("acceptance_confirmation"),
+                    authorize=authorized,
+                )
+            except ManualEditError as err:
+                error = err.code
+        current_admin = await authorized()
+        if closed:
+            return
+        if not current_admin:
+            connection.send_error(msg["id"], "unauthorized", "Administrator required")
+        elif error is not None:
+            connection.send_error(msg["id"], error, error)
+        else:
+            connection.send_result(
+                msg["id"], result | {"stored": True, "serving": False}
+            )
+    finally:
+        connection.subscriptions.pop(subscription_key, None)
+
+
+@require_admin
+@websocket_command(
+    {
         vol.Required("type"): _PREFIX + "list",
         vol.Optional("offset", default=0): _OFFSET,
         vol.Optional("limit", default=50): _LIMIT,
@@ -598,5 +689,6 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_set_mode)
+    websocket_api.async_register_command(hass, ws_set_finding)
     websocket_api.async_register_command(hass, ws_subscribe)
     data[_DATA_REGISTERED] = True
