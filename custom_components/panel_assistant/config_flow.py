@@ -78,6 +78,12 @@ from .const import (
     help_url,
 )
 from .device import panel_display_name
+from .device_setup import OWED_INSTALL, async_mark_owed
+from .device_setup import async_reconcile as async_reconcile_device_setup
+from .device_setup import async_request as async_request_device_setup
+from .device_setup import (
+    async_request_at_setup as async_request_device_setup_at_setup,
+)
 from .discovery import (
     CONFIRMED,
     MigrationTarget,
@@ -596,13 +602,35 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             result = await self._async_create_panel_entry(address, health)
         except AbortFlow as abort:
             if abort.reason == "already_configured":
+                self._owe_usb_reinstall(address, health)
                 await self._async_finish_usb_installers()
             raise
         if result["type"] is FlowResultType.CREATE_ENTRY or (
             result.get("reason") == "already_configured"
         ):
+            if result["type"] is not FlowResultType.CREATE_ENTRY:
+                self._owe_usb_reinstall(address, health)
             await self._async_finish_usb_installers()
         return result
+
+    def _owe_usb_reinstall(self, address: PanelAddress, health: PanelHealth) -> None:
+        """A USB install over a panel already added is an install too."""
+        self._owe_device_setup(
+            next(
+                (
+                    entry
+                    for entry in self.hass.config_entries.async_entries(DOMAIN)
+                    # USB replaces an Ignored card rather than aborting on it.
+                    if (
+                        health.discovery_id is not None
+                        and entry.unique_id == health.discovery_id
+                    )
+                    or entry.data.get(CONF_ADDRESS) == address.stored_value
+                    or reinstalled(self.hass, entry, health)
+                ),
+                None,
+            )
+        )
 
     async def _async_finish_usb_installers(self) -> None:
         """End every Add dialog still waiting on the USB installer window."""
@@ -1775,6 +1803,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
                 self._finalizer_job_id = None
                 self._pending_reinstall_entry = retained
+                # Owed from here: closing the setup form leaves the Repair.
+                async_mark_owed(self.hass, retained, OWED_INSTALL)
                 self._pending_address = normalize_address(receipt.target.address)
                 self._pending_health = result.health
                 return await self.async_step_panel_setup()
@@ -1828,6 +1858,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             self._finalizer_job_id = None
             close_offers(self.hass, receipt.target.address, self.flow_id, pressed=True)
+            self._owe_device_setup(known)
             return self.async_abort(reason="already_configured")
 
         # The lease stays held through ConfigEntries' actual add.
@@ -1879,6 +1910,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 executor.release_finalizer(job_id, self.flow_id)
             self._finalizer_job_id = None
         result = await super().async_on_create_entry(result)
+        if isinstance(entry, ConfigEntry) and (
+            job_id is not None or self.source == SOURCE_USB_INSTALL
+        ):
+            self._owe_device_setup(entry)
         if isinstance(entry, ConfigEntry) and isinstance(
             address := entry.data.get(CONF_ADDRESS), str
         ):
@@ -1907,6 +1942,14 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_remove(self) -> None:
         """Detach this UI flow without cancelling the process-owned worker."""
         self._flow_removed = True
+        retained = self._pending_reinstall_entry
+        if (
+            retained is not None
+            and self.hass.config_entries.async_get_entry(retained.entry_id) is retained
+        ):
+            # A reinstall closed before its panel finished setting up: the
+            # pass it owes waits for the owner to confirm its Repair.
+            async_reconcile_device_setup(self.hass, retained)
         if self._setup_watch is not None and not self._setup_watch.done():
             self._setup_watch.cancel()
         if self._progress_waiter is not None and not self._progress_waiter.done():
@@ -1917,6 +1960,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._finalizer_job_id, self.flow_id
             )
         super().async_remove()
+
+    def _owe_device_setup(self, entry: ConfigEntry | None) -> None:
+        """The install the owner started owes its panel the device setup pass.
+
+        Only an install reaches here, once the panel reports its own setup
+        complete; adding a panel whose app was already installed does not.
+        """
+        if entry is not None:
+            async_request_device_setup(self.hass, entry, OWED_INSTALL)
 
     def _address_is_configured(self, address: str) -> bool:
         """Check the configured host without contacting the panel."""
@@ -2047,6 +2099,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 or not accept_health(self.hass, retained, health)
             ):
                 return self.async_abort(reason="reinstall_identity_mismatch")
+            self._owe_device_setup(retained)
             return self.async_abort(reason="reinstall_successful")
         data: dict[str, Any] = {CONF_ADDRESS: address.stored_value}
         if health.installation_identity:
@@ -2064,6 +2117,12 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             # Core skips async_on_create_entry when it replaces Ignore. The
             # explicit flow is committing now, so its other cards can close.
             close_offers(self.hass, address.stored_value, self.flow_id, pressed=True)
+            if known.unique_id is not None and (
+                self._finalizer_job_id is not None or self.source == SOURCE_USB_INSTALL
+            ):
+                # The install still owes the panel its pass, which the new
+                # entry's first setup starts.
+                async_request_device_setup_at_setup(self.hass, known.unique_id)
         if health.adb_serial is not None:
             # The panel's own app answers as the panel an install failed on, so
             # that install's Repair no longer holds. Matched by the serial the
