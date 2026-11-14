@@ -8,6 +8,10 @@ for its build, and its requests through the sidebar's relay (see
 ``ui_relay.py``). The panel never sees the browser's credential, and the
 integration gives the panel no credential of its own either.
 
+The token is good only from the address that opened it, as Core sees the
+client: its forwarded-header handling has already applied the trusted proxies
+by the time a request or the WebSocket reaches this module.
+
 Every request is checked again, and a request that fails the check is answered
 404 rather than 401: Core records each 401 as a failed login and notifies
 about it, which an expired frame would do for every one of its subresources.
@@ -21,6 +25,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
+from ipaddress import IPv4Address, IPv6Network, ip_address
 from typing import Any, Final
 
 import voluptuous as vol
@@ -37,7 +42,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.helpers.http import HomeAssistantView, current_request
 
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
@@ -150,6 +155,9 @@ class EmbedSession:
     theme: str
     hidden_tabs: tuple[str, ...]
     created: float
+    # Where the browser's WebSocket opened the session from; no other client is
+    # served. None when Core could not tell, which serves nobody.
+    client: Client | None = None
     connection: ActiveConnection | None = None
     subscription_id: int | None = None
     # When the subscription ended without the session ending: a reconnecting
@@ -172,6 +180,30 @@ class EmbedSession:
         parts.append(f"theme={self.theme}")
         parts.append("hide=" + ",".join(self.hidden_tabs))
         return ";".join(parts)
+
+
+# A client's IPv4 address, or the /64 network of its IPv6 address: a browser's
+# temporary IPv6 addresses change while its sidebar stays open, and each new
+# connection may take the newest, all within the network's one /64.
+type Client = IPv4Address | IPv6Network
+IPV6_CLIENT_PREFIX: Final = 64
+
+
+def client_address(request: web.Request | None) -> Client | None:
+    """Return where a request comes from, as Core resolved its client."""
+    remote = None if request is None else request.remote
+    if not remote:
+        return None
+    try:
+        address = ip_address(remote)
+    except ValueError:
+        return None
+    if isinstance(address, IPv4Address):
+        return address
+    if address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    host_bits = 128 - IPV6_CLIENT_PREFIX
+    return IPv6Network((int(address) >> host_bits << host_bits, IPV6_CLIENT_PREFIX))
 
 
 def _valid_language(value: str) -> str | None:
@@ -198,8 +230,9 @@ class EmbedSessions:
         language: str,
         theme: str,
         resume: str | None,
+        client: Client | None,
     ) -> EmbedSession:
-        """Open a session, or resume a detached one from the same login."""
+        """Open a session, or resume a detached one from the same login and address."""
         assert connection.user is not None
         assert connection.refresh_token_id is not None
         self._expire()
@@ -209,6 +242,8 @@ class EmbedSessions:
             or session.detached_at is None
             or session.entry_id != entry_id
             or session.refresh_token_id != connection.refresh_token_id
+            or session.client is None
+            or session.client != client
         ):
             session = EmbedSession(
                 token=secrets.token_urlsafe(32),
@@ -219,6 +254,7 @@ class EmbedSessions:
                 theme=theme,
                 hidden_tabs=ALWAYS_HIDDEN,
                 created=time.monotonic(),
+                client=client,
             )
             self._by_token[session.token] = session
         session.language = _valid_language(language)
@@ -276,11 +312,13 @@ class EmbedSessions:
             self.end(session, reason)
 
     @callback
-    def admit(self, token: str) -> tuple[EmbedSession, ConfigEntry] | None:
+    def admit(
+        self, token: str, client: Client | None
+    ) -> tuple[EmbedSession, ConfigEntry] | None:
         """Return the session and entry a request may reach, checked now."""
         self._expire()
         session = self._by_token.get(token)
-        if session is None:
+        if session is None or session.client is None or session.client != client:
             return None
         entry = self._hass.config_entries.async_get_entry(session.entry_id)
         if (
@@ -420,6 +458,8 @@ def ws_embed_session(
         msg["language"],
         msg["theme"],
         msg.get("resume"),
+        # The WebSocket's own upgrade request, whose handler runs this command.
+        client_address(current_request.get()),
     )
     connection.send_result(msg["id"], {"url": session.url})
     # The frontend's subscription helper drops a result, so the URL also
@@ -505,16 +545,18 @@ class EmbedView(HomeAssistantView):
         """Initialize the view."""
         self.hass = hass
 
-    def _admit(self, token: str) -> tuple[EmbedSession, ConfigEntry] | None:
+    def _admit(
+        self, request: web.Request, token: str
+    ) -> tuple[EmbedSession, ConfigEntry] | None:
         if not _TOKEN.fullmatch(token):
             return None
-        return async_get_embed_sessions(self.hass).admit(token)
+        return async_get_embed_sessions(self.hass).admit(token, client_address(request))
 
     async def get(
         self, request: web.Request, token: str, path: str
     ) -> web.StreamResponse:
         """Serve a page, a bundle file or a download."""
-        if (admitted := self._admit(token)) is None:
+        if (admitted := self._admit(request, token)) is None:
             return _respond(404)
         session, entry = admitted
         if (name := PAGES.get(path)) is not None:
@@ -546,7 +588,7 @@ class EmbedView(HomeAssistantView):
 
     async def put(self, request: web.Request, token: str, path: str) -> web.Response:
         """Receive one browser upload into the slot ``blob.upload`` opened."""
-        if (admitted := self._admit(token)) is None:
+        if (admitted := self._admit(request, token)) is None:
             return _respond(404)
         session, entry = admitted
         if (match := BROWSER_BLOB.fullmatch(path)) is None or (

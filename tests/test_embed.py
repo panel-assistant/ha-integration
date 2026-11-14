@@ -11,6 +11,7 @@ import weakref
 import zipfile
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from datetime import timedelta
+from ipaddress import ip_address
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -128,10 +129,14 @@ async def _load_entry(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 @pytest.fixture
 async def entry(
-    hass: HomeAssistant, panel: FakePanel
+    hass: HomeAssistant, panel: FakePanel, request: pytest.FixtureRequest
 ) -> AsyncGenerator[MockConfigEntry]:
-    """Load one panel entry whose address is the fake panel."""
-    assert await async_setup_component(hass, "http", {})
+    """Load one panel entry whose address is the fake panel.
+
+    A test behind a proxy passes Home Assistant's HTTP settings as its parameter.
+    """
+    http_config: dict[str, Any] = getattr(request, "param", {})
+    assert await async_setup_component(hass, "http", {"http": http_config})
     config_entry = MockConfigEntry(
         domain=DOMAIN, title="Kitchen", data={CONF_ADDRESS: panel.address}
     )
@@ -174,6 +179,34 @@ async def _open_session(client: Any, entry_id: str, **extra: Any) -> tuple[int, 
     assert opened["event"] == {"kind": "opened", "url": result["result"]["url"]}
     url: str = result["result"]["url"]
     return result["id"], url
+
+
+class ProxiedWs:
+    """A browser's WebSocket that reaches Home Assistant through a proxy."""
+
+    def __init__(self, ws: Any) -> None:
+        self.ws = ws
+        self._ids = 0
+
+    async def send_json_auto_id(self, data: dict[str, Any]) -> None:
+        self._ids += 1
+        await self.ws.send_json({**data, "id": self._ids})
+
+    async def receive_json(self) -> Any:
+        return await self.ws.receive_json()
+
+
+async def _ws_via_proxy(
+    hass: HomeAssistant, aiohttp_client: Any, access_token: str, client: str
+) -> ProxiedWs:
+    """Sign in over a WebSocket that a trusted proxy says comes from ``client``."""
+    assert await async_setup_component(hass, "websocket_api", {})
+    http = await aiohttp_client(hass.http.app)
+    ws = await http.ws_connect("/api/websocket", headers={"X-Forwarded-For": client})
+    assert (await ws.receive_json())["type"] == "auth_required"
+    await ws.send_json({"type": "auth", "access_token": access_token})
+    assert (await ws.receive_json())["type"] == "auth_ok"
+    return ProxiedWs(ws)
 
 
 def blob_registry(hass: HomeAssistant) -> dict[str, Any]:
@@ -686,6 +719,8 @@ async def test_a_session_of_a_non_administrator_is_refused(
         "en",
         "light",
         None,
+        # The test client's own address, so only the reason under test refuses it.
+        ip_address("127.0.0.1"),
     )
     browser = await hass_client_no_auth()
     assert (await browser.get(session.url)).status == 404
@@ -713,6 +748,8 @@ async def test_a_session_of_an_entry_that_is_not_loaded_is_refused(
         "en",
         "light",
         None,
+        # The test client's own address, so only the reason under test refuses it.
+        ip_address("127.0.0.1"),
     )
     browser = await hass_client_no_auth()
     assert (await browser.get(session.url)).status == 404
@@ -767,6 +804,138 @@ async def test_resume_from_another_sign_in_gets_a_new_token(
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(other))
     _, second = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
     assert second != url
+
+
+BEHIND_PROXY = {"use_x_forwarded_for": True, "trusted_proxies": ["127.0.0.1"]}
+
+
+@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
+async def test_the_link_serves_only_the_address_that_opened_it(
+    hass: HomeAssistant,
+    aiohttp_client: Any,
+    hass_access_token: str,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """A copied link opens nothing from another device, as Core sees the client."""
+    data = b"x" * 300_000
+
+    async def export(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, data)},
+        }
+
+    live.answers["config.export"] = export
+    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
+    subscription, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+    reply = await _ui(
+        ws,
+        entry.entry_id,
+        {"kind": "manage", "command_id": "e1", "op": "config.export"},
+    )
+    blob = url + reply["result"]["result"]["blob"]["url"]
+
+    # Another client, behind the same proxy or straight to Home Assistant, is
+    # refused everything: pages, bundle files, downloads and uploads.
+    for elsewhere in ({"X-Forwarded-For": "198.51.100.7"}, {}):
+        for path in (url, url + "configure", url + "info.js", blob):
+            assert (await browser.get(path, headers=elsewhere)).status == 404, path
+        assert (await browser.put(blob, data=b"y", headers=elsewhere)).status == 404
+    assert not [e for e in live.events if e.get("op", "").startswith("page.")]
+
+    # The browser that opened it still gets every one, the download included.
+    here = {"X-Forwarded-For": "192.0.2.10"}
+    assert (await browser.get(url, headers=here)).status == 200
+    assert await _receive(ws) == {
+        "id": subscription,
+        "type": "event",
+        "event": {"kind": "page", "page": ""},
+    }
+    download = await browser.get(blob, headers=here)
+    assert download.status == 200
+    assert await download.read() == data
+    # The same client written as an IPv4-mapped IPv6 address is the same client.
+    mapped = {"X-Forwarded-For": "::ffff:192.0.2.10"}
+    assert (await browser.get(url, headers=mapped)).status == 200
+
+
+async def test_a_session_whose_client_core_could_not_name_serves_nobody(
+    hass: HomeAssistant,
+    hass_client_no_auth: Any,
+    hass_admin_user: Any,
+    entry: MockConfigEntry,
+) -> None:
+    refresh_token = await hass.auth.async_create_refresh_token(
+        hass_admin_user, "http://client/"
+    )
+    connection = SimpleNamespace(
+        user=hass_admin_user, refresh_token_id=refresh_token.id, subscriptions={}
+    )
+    session = embed.async_get_embed_sessions(hass).open(
+        connection,  # type: ignore[arg-type]
+        1,
+        entry.entry_id,
+        "en",
+        "light",
+        None,
+        None,
+    )
+    browser = await hass_client_no_auth()
+    # Refused at the door: an admitted request would be told to wait for the panel.
+    assert (await browser.get(session.url)).status == 404
+
+
+@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
+async def test_an_ipv6_client_is_its_network_not_its_temporary_address(
+    hass: HomeAssistant,
+    aiohttp_client: Any,
+    hass_access_token: str,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """A browser changes temporary IPv6 address while its sidebar stays open."""
+    ws = await _ws_via_proxy(
+        hass, aiohttp_client, hass_access_token, "2001:db8:1:2:a::10"
+    )
+    _, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+    same_network = {"X-Forwarded-For": "2001:db8:1:2:b:c:d:e"}
+    assert (await browser.get(url, headers=same_network)).status == 200
+    other_network = {"X-Forwarded-For": "2001:db8:1:3:a::10"}
+    assert (await browser.get(url, headers=other_network)).status == 404
+
+
+@pytest.mark.parametrize("entry", [BEHIND_PROXY], indirect=True)
+async def test_resume_from_another_address_gets_a_new_token(
+    hass: HomeAssistant,
+    aiohttp_client: Any,
+    hass_access_token: str,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
+    _, url = await _open_session(ws, entry.entry_id)
+    await ws.ws.close()
+    await hass.async_block_till_done()
+    # The same sign-in, reconnecting from the same address, keeps its link.
+    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
+    _, same = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
+    assert same == url
+    await ws.ws.close()
+    await hass.async_block_till_done()
+    # From another address it gets a new one, and the old link opens nothing.
+    ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "203.0.113.5")
+    _, moved = await _open_session(ws, entry.entry_id, resume=url.split("/")[4])
+    assert moved != url
+    browser = await hass_client_no_auth()
+    there = {"X-Forwarded-For": "203.0.113.5"}
+    assert (await browser.get(moved, headers=there)).status == 200
+    assert (await browser.get(url, headers=there)).status == 404
 
 
 async def test_removing_the_user_ends_its_sessions(
