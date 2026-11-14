@@ -544,6 +544,11 @@ export class EntityFilter {
       await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, preservePage);
       if (!this.#current(generation, dashboard)) return false;
       if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
+      if (activating) {
+        const entity = this.#doc.entities.items.find(item => item.entity_id === values.entity_id);
+        if (this.#doc.document.edit_revision !== reply.edit_revision || entity?.excluded !== true
+          || entity.pinned !== false || entity.inactive_exclusion !== undefined) throw Error('unconfirmed activation readback');
+      }
       this.#result = { kind: 'ok', key: success, ...(adopting ? { values: {
         added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
       } } : {}) };
