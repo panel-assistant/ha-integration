@@ -6,6 +6,7 @@ import gc
 import hashlib
 import io
 import re
+import threading
 import weakref
 import zipfile
 from collections.abc import AsyncGenerator, Awaitable, Callable
@@ -870,6 +871,84 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     }
     assert request["origin"]["user"] == hass_admin_user.id
     assert not panel.requests
+
+
+async def test_a_page_is_parsed_off_the_event_loop(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    """The shell markers are read from the page in the executor, not on the loop."""
+    loop_thread = threading.get_ident()
+    parsed_on: list[int] = []
+    feed = embed._PageShell.feed
+
+    def recorded(shell: embed._PageShell, data: str) -> None:
+        parsed_on.append(threading.get_ident())
+        feed(shell, data)
+
+    ws = await hass_ws_client(hass)
+    _, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+    with patch.object(embed._PageShell, "feed", recorded):
+        response = await browser.get(url)
+
+    assert response.status == 200
+    assert parsed_on
+    assert loop_thread not in parsed_on
+
+
+async def test_a_page_parsed_while_its_session_is_replaced_asks_again(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_client_no_auth: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A page the retired session sent is never served once a new session took over."""
+    parsing = asyncio.Event()
+    release = threading.Event()
+    loop = asyncio.get_running_loop()
+    read_shell = embed._read_shell
+
+    def delayed(page: bytes) -> embed._PageShell:
+        loop.call_soon_threadsafe(parsing.set)
+        assert release.wait(10)
+        return read_shell(page)
+
+    monkeypatch.setattr(embed, "_read_shell", delayed)
+    admin = await hass_ws_client(hass)
+    _, url = await _open_session(admin, entry.entry_id)
+    browser = await hass_client_no_auth()
+    old_request = asyncio.create_task(browser.get(url))
+    try:
+        await asyncio.wait_for(parsing.wait(), 3)
+        live.task.cancel()
+        await live.ws.close()
+        await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+            HELLO,
+        )
+        release.set()
+        response = await old_request
+        assert response.status == 503
+        assert "panel-assistant-wait" in await response.text()
+    finally:
+        release.set()
+        await asyncio.gather(old_request, return_exceptions=True)
 
 
 async def test_page_events_follow_navigation_inside_the_embed_frame(
