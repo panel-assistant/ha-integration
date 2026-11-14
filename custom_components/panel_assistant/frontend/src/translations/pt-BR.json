@@ -320,7 +320,22 @@
     "retiredRemoved": "Archived record removed.",
     "retiredRemovalMarker": "Removal pending · {actor} · {time}",
     "retiredRemoveRetry": "Retry removal",
-    "retiredRemovalPending": "Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable."
+    "retiredRemovalPending": "Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.",
+    "statusUnavailable": "Unavailable",
+    "documentTitle": "Dashboard title: {title}",
+    "documentKey": "Dashboard key: {key}",
+    "registrationStatus": "Registration: {status}",
+    "registrationRegistered": "Registered",
+    "registrationMissing": "Missing",
+    "registrationReplaced": "Replaced",
+    "observedCount": "Retained observed: {count}",
+    "reportDay": "Report-day {day}",
+    "lastReadReportDay": "Last read: {day}",
+    "lastChange": "Last document-set change: {time} · {added} added · {removed} removed · {reasons}",
+    "lastChangeUnavailable": "Last document-set change: {status}",
+    "coverageStatus": "Coverage: {status}",
+    "coverageUnqualified": "Unqualified",
+    "panelConvergence": "Panel convergence: {status}"
   },
   "profiles": {
     "title": "Hardware profiles",

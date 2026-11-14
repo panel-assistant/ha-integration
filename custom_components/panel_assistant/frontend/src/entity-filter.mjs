@@ -5,6 +5,7 @@ const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
 const RETIRED_SIZE = 50;
 const MODES = ['automatic', 'pinned', 'excluded'];
+const REGISTRATION = { registered: 'registrationRegistered', missing: 'registrationMissing', replaced: 'registrationReplaced', unavailable: 'statusUnavailable' };
 const INACTIVE_REASONS = { panel_conflict: 'inactivePanelConflict', previously_served: 'inactivePreviouslyServed' };
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const PROOF = /^[a-f0-9]{64}$/;
@@ -58,7 +59,11 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   </details>
   <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
     <p class="note" id="ef-dashboard-title"></p>
+    <p class="note" id="ef-document-key"></p><p class="note" id="ef-registration"></p>
     <p class="note" id="ef-summary"></p>
+    <p class="note" id="ef-observed-count"></p><p class="note" id="ef-report-day"></p>
+    <p class="note" id="ef-last-change"></p>
+    <p class="note" id="ef-coverage"></p><p class="note" id="ef-panel-convergence"></p>
     <p class="note" id="ef-analyzed"></p>
   </details>
 </div>`;
@@ -725,6 +730,10 @@ export class EntityFilter {
         item.observed ? messages.observed : null].filter(Boolean);
       if (!reasons.length) reasons.push(messages.manual);
       identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
+      const reportDay = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
+        ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }));
+      reportDay.setAttribute('data-report-day', '');
+      identity.append(reportDay);
       if (inactive) identity.append(node('small', inactiveDetails(item) ? this.#text('inactiveLabel', {
         reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
       }) : messages.inactiveUnknown));
@@ -782,7 +791,8 @@ export class EntityFilter {
     this.#renderRetired();
     this.#renderEntities();
     const findings = this.#$('ef-findings'); findings.replaceChildren();
-    this.#$('ef-dashboard-title').textContent = this.#dashboard;
+    for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count',
+      'ef-report-day', 'ef-last-change', 'ef-coverage', 'ef-panel-convergence']) this.#$(id).textContent = '';
     this.#$('ef-summary').textContent = '';
     this.#$('ef-analyzed').textContent = '';
     this.#$('ef-findings-count').textContent = '';
@@ -792,6 +802,31 @@ export class EntityFilter {
     this.#$('ef-no-findings').hidden = true;
     if (!this.#doc) return;
     const doc = this.#doc.document;
+    this.#$('ef-dashboard-title').textContent = this.#text('documentTitle', {
+      title: doc.registration_status === 'registered' && typeof doc.title === 'string' && doc.title.trim()
+        ? doc.title : messages.statusUnavailable,
+    });
+    this.#$('ef-document-key').textContent = this.#text('documentKey', { key: doc.dashboard });
+    this.#$('ef-registration').textContent = this.#text('registrationStatus', {
+      status: messages[typeof doc.registration_status === 'string' && Object.hasOwn(REGISTRATION, doc.registration_status)
+        ? REGISTRATION[doc.registration_status] : 'statusUnavailable'],
+    });
+    this.#$('ef-observed-count').textContent = this.#text('observedCount', {
+      count: integer(doc.counts?.observed) ? doc.counts.observed : messages.statusUnavailable,
+    });
+    this.#$('ef-report-day').textContent = this.#text('reportDay', {
+      day: integer(doc.report_day) ? doc.report_day : messages.statusUnavailable,
+    });
+    const change = doc.last_change;
+    this.#$('ef-last-change').textContent = change && validDate(change.at) && integer(change.added) && integer(change.removed)
+      && Array.isArray(change.reasons) && change.reasons.every(reason => typeof reason === 'string' && reason.trim())
+      ? this.#text('lastChange', { time: new Date(change.at).toLocaleString(), added: change.added, removed: change.removed,
+        reasons: change.reasons.map(reason => reason.replaceAll('_', ' ')).join(', ') })
+      : this.#text('lastChangeUnavailable', { status: messages.statusUnavailable });
+    this.#$('ef-coverage').textContent = this.#text('coverageStatus', {
+      status: doc.coverage?.status === 'unqualified' ? messages.coverageUnqualified : messages.statusUnavailable,
+    });
+    this.#$('ef-panel-convergence').textContent = this.#text('panelConvergence', { status: messages.statusUnavailable });
     this.#$('ef-summary').textContent = this.#text('summary', { static: doc.counts?.static ?? 0,
       candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 });
     if (integer(doc.counts?.inactive_exclusions)) this.#$('ef-summary').textContent += ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}`;
