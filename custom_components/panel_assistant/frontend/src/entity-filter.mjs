@@ -61,7 +61,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
     <p class="note" id="ef-dashboard-title"></p>
     <p class="note" id="ef-document-key"></p><p class="note" id="ef-registration"></p>
     <p class="note" id="ef-summary"></p>
-    <p class="note" id="ef-observed-count"></p><p class="note" id="ef-report-day"></p>
+    <div class="frow frow-action"><p class="flabel note" id="ef-observed-count"></p><div class="fctl"><button class="pbtn" id="ef-clear-observed" type="button"></button></div></div><p class="note" id="ef-report-day"></p>
     <p class="note" id="ef-last-change"></p>
     <p class="note" id="ef-coverage"></p><p class="note" id="ef-panel-convergence"></p>
     <p class="note" id="ef-analyzed"></p>
@@ -82,6 +82,7 @@ const TEXT = {
   'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
   'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
   'ef-retired-adopt': 'retiredAdopt', 'ef-retired-remove': 'retiredRemove', 'ef-retired-remove-help': 'retiredRemoveHelp',
+  'ef-clear-observed': 'clearObserved',
 };
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
@@ -100,6 +101,16 @@ const canAccept = (finding, doc) => finding.present && finding.type === 'broad_s
   && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
   && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
 const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const clearObservedSelection = reply => {
+  const doc = reply?.document;
+  const confirmation = reply?.clear_observed_confirmation;
+  return doc && typeof doc.incarnation === 'string' && INCARNATION.test(doc.incarnation)
+    && integer(doc.edit_revision) && integer(doc.revision) && integer(doc.audit_generation)
+    && integer(doc.counts?.observed) && confirmation && typeof confirmation.snapshot === 'string'
+    && PROOF.test(confirmation.snapshot) && integer(confirmation.count) && confirmation.count === doc.counts.observed;
+};
+const canClearObserved = reply => clearObservedSelection(reply) && reply.clear_observed_confirmation.count > 0
+  && integer(reply.document.edit_revision + 1) && integer(reply.document.audit_generation + 1);
 const inactiveDetails = row => row.inactive_exclusion && typeof row.inactive_exclusion.reason === 'string'
   && Object.hasOwn(INACTIVE_REASONS, row.inactive_exclusion.reason) && validDate(row.inactive_exclusion.at);
 const canActivate = row => !row.excluded && inactiveDetails(row)
@@ -145,6 +156,8 @@ export class EntityFilter {
       if (this.#active) this.#renderEntities();
     });
     this.#$('ef-add').addEventListener('click', () => this.#addPin());
+    const clearObserved = this.#$('ef-clear-observed');
+    clearObserved.addEventListener('click', () => this.#clearObserved(clearObserved));
     this.#$('ef-add-id').addEventListener('keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); this.#addPin(); }
     });
@@ -422,6 +435,23 @@ export class EntityFilter {
     }, 'inactiveSaved', true);
   }
 
+  async #clearObserved(button) {
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
+    const selection = this.#doc;
+    const confirmation = selection?.clear_observed_confirmation;
+    const snapshot = confirmation?.snapshot;
+    const count = confirmation?.count;
+    const current = () => this.#current(generation, dashboard) && this.#doc === selection
+      && !this.#busy && !this.#writeRequest && !this.#needsReload
+      && this.#$('ef-clear-observed') === button && canClearObserved(selection)
+      && selection.clear_observed_confirmation === confirmation && confirmation.snapshot === snapshot && confirmation.count === count;
+    if (!current()) return;
+    if (!window.confirm(this.#text('clearObservedConfirm', { count, dashboard }))) return;
+    if (!current()) return;
+    await this.#store('clear_observed', { observed_snapshot: snapshot }, 'observedCleared', true);
+  }
+
   async #setFinding(finding, action, row) {
     if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc
       || !Array.from(this.#$('ef-findings').children).includes(row)
@@ -590,6 +620,8 @@ export class EntityFilter {
     const findingsOffset = preservePage ? this.#findingsOffset : 0;
     const adopting = command === 'retired/adopt_pins';
     const activating = command === 'activate_exclusion';
+    const clearing = command === 'clear_observed';
+    const clearCount = clearing ? this.#doc.clear_observed_confirmation.count : null;
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     if (adopting) this.#retiredResult = this.#result;
@@ -603,13 +635,16 @@ export class EntityFilter {
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
       const identity = command === 'set_mode' ? ['entity_id', 'mode']
-        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : ['finding_id', 'action'];
+        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : clearing ? [] : ['finding_id', 'action'];
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
         || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
         || typeof reply.changed !== 'boolean' || !integer(reply.edit_revision)
         || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
         || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
       if (activating && (reply.mode !== 'excluded' || reply.changed !== true)) throw Error('unconfirmed activation');
+      if (clearing && (reply.changed !== true || reply.cleared_observed !== clearCount
+        || !integer(reply.audit_generation) || reply.audit_generation !== doc.audit_generation + 1
+        || reply.revision > doc.revision + 1)) throw Error('unconfirmed observed clear');
       if (adopting && (!['added', 'already_pinned', 'skipped_excluded'].every(key => integer(reply[key]))
         || reply.changed !== (reply.added > 0)
         || reply.added + reply.already_pinned + reply.skipped_excluded !== this.#archive.pins.total)) throw Error('invalid adoption counts');
@@ -618,6 +653,9 @@ export class EntityFilter {
       await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, preservePage);
       if (!this.#current(generation, dashboard)) return false;
       if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
+      if (clearing && (!clearObservedSelection(this.#doc) || this.#doc.document.counts.observed !== 0
+        || this.#doc.entities.items.some(item => item.observed) || this.#doc.document.edit_revision !== reply.edit_revision || this.#doc.document.revision !== reply.revision
+        || this.#doc.document.audit_generation !== reply.audit_generation)) throw Error('unconfirmed observed clear readback');
       if (activating) {
         const entity = this.#doc.entities.items.find(item => item.entity_id === values.entity_id);
         if (this.#doc.document.edit_revision !== reply.edit_revision || entity?.excluded !== true
@@ -630,7 +668,7 @@ export class EntityFilter {
       return true;
     } catch (error) {
       if (this.#current(generation, dashboard)) {
-        this.#failure(error, !adopting && !activating);
+        this.#failure(error, !adopting && !activating && !clearing);
         if (adopting) this.#retiredResult = this.#result;
       }
     }
@@ -782,8 +820,9 @@ export class EntityFilter {
     picker.disabled = this.#busy || this.#needsReload || !this.#dashboards.length;
     this.#$('ef-reload').disabled = this.#busy;
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || this.#needsReload || !this.#doc;
+    this.#$('ef-clear-observed').disabled = this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc);
     for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
-    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
+    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     this.#$('ef-status').textContent = result ? this.#text(result.key, result.values) : '';
     this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
