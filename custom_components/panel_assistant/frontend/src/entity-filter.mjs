@@ -11,6 +11,8 @@ const ERRORS = {
   conflict: 'conflict', stale_revision: 'conflict', snapshot_changed: 'snapshotChanged',
   stale_incarnation: 'staleIncarnation', unknown_dashboard: 'unknownDashboard', not_found: 'unknownDashboard',
   unknown_entity: 'unknownEntity', exclusion_confirmation_required: 'confirmationRequired',
+  finding_not_found: 'findingChanged', finding_not_acceptable: 'findingNotAcceptable',
+  acceptance_confirmation_required: 'findingConfirmationRequired',
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
 
@@ -63,6 +65,11 @@ const validPage = (page, offset, limit) => page && Array.isArray(page.items) && 
   && page.items.length === Math.min(limit, Math.max(0, page.total - offset))
   && page.next_offset === (offset + limit < page.total ? offset + limit : null);
 const modeOf = row => row.excluded ? 'excluded' : row.pinned ? 'pinned' : 'automatic';
+const findingIdentity = finding => typeof finding.id === 'string' && PROOF.test(finding.id)
+  && ['present', 'acknowledged', 'accepted', 'acceptance_stale'].every(key => typeof finding[key] === 'boolean');
+const canAccept = (finding, doc) => finding.present && finding.type === 'broad_selector'
+  && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
+  && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
 
 // Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
@@ -328,30 +335,57 @@ export class EntityFilter {
         confirmation = row.exclusion_confirmation;
       }
     }
+    const saved = await this.#store('set_mode', {
+      entity_id: id, mode, ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
+    }, 'saved');
+    if (saved) this.#$('ef-add-id').value = '';
+  }
+
+  async #setFinding(finding, action, row) {
+    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc
+      || !Array.from(this.#$('ef-findings').children).includes(row)
+      || !this.#doc.findings.items.includes(finding) || !findingIdentity(finding)) return;
+    if (action === 'acknowledge' && (!finding.present || finding.acknowledged)) return;
+    if (action === 'restore' && !(finding.acknowledged || finding.accepted || finding.acceptance_stale || !finding.present)) return;
+    if (!['acknowledge', 'accept', 'restore'].includes(action)) return;
+    if (action === 'accept' && (!canAccept(finding, this.#doc.document)
+      || !window.confirm(this.#text('findingAcceptConfirm', { size: finding.size, source: finding.source })))) return;
+    await this.#store('set_finding', {
+      finding_id: finding.id, action,
+      ...(action === 'accept' ? { acceptance_confirmation: finding.acceptance_confirmation } : {}),
+    }, 'findingSaved', true);
+  }
+
+  async #store(command, values, success, preservePage = false) {
     const generation = this.#generation;
     const dashboard = this.#dashboard;
+    const doc = this.#doc.document;
+    const offset = preservePage ? this.#offset : 0;
+    const findingsOffset = preservePage ? this.#findingsOffset : 0;
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     this.render();
     try {
-      const request = this.#writeRequest = this.#call('set_mode', {
-        dashboard, entity_id: id, mode, incarnation: doc.incarnation, edit_revision: doc.edit_revision,
-        ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
+      const request = this.#writeRequest = this.#call(command, {
+        dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, ...values,
       });
       let reply;
       try { reply = await request; }
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
-      if (!this.#current(generation, dashboard)) return;
+      if (!this.#current(generation, dashboard)) return false;
+      const identity = command === 'set_mode' ? ['entity_id', 'mode'] : ['finding_id', 'action'];
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
-        || reply.incarnation !== doc.incarnation || reply.entity_id !== id || reply.mode !== mode
-        || !integer(reply.edit_revision) || reply.edit_revision < doc.edit_revision) throw Error('unconfirmed storage');
+        || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
+        || typeof reply.changed !== 'boolean' || !integer(reply.edit_revision)
+        || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
+        || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
       // Drop the old snapshot and its proofs before reading the newly stored facts.
       this.#doc = null;
-      await this.#read(generation, dashboard, 0, 0, { incarnation: doc.incarnation });
-      if (!this.#current(generation, dashboard)) return;
+      await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, preservePage);
+      if (!this.#current(generation, dashboard)) return false;
       if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
-      this.#$('ef-add-id').value = '';
-      this.#result = { kind: 'ok', key: 'saved' };
+      this.#result = { kind: 'ok', key: success };
+      return true;
     } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error, true); }
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
@@ -417,7 +451,7 @@ export class EntityFilter {
     this.#$('ef-reload').disabled = this.#busy;
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || !this.#doc;
     for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
-    const result = this.#result?.kind === 'ok' && this.#doc && !this.#doc.document.analysis_available
+    const result = this.#result?.kind === 'ok' && this.#result.key !== 'findingSaved' && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     this.#$('ef-status').textContent = result ? messages[result.key] : '';
     this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
@@ -451,7 +485,28 @@ export class EntityFilter {
       about.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
       if (finding.size !== null && finding.size !== undefined) about.append(node('small', finding.limit == null
         ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit })));
-      row.append(about); findings.append(row);
+      row.append(about);
+      if (findingIdentity(finding)) {
+        row.setAttribute('data-finding', finding.id);
+        row.setAttribute('class', 'frow frow-action');
+        const states = [finding.acknowledged ? messages.findingAcknowledged : null,
+          finding.accepted ? messages.findingAccepted : null, finding.acceptance_stale ? messages.findingStale : null,
+          !finding.present ? messages.findingAbsent : null].filter(Boolean);
+        about.append(node('small', states.length ? states.join(' · ') : messages.findingPending));
+        const controls = node('div', undefined, 'fctl');
+        const actions = [finding.present && !finding.acknowledged ? 'acknowledge' : null,
+          canAccept(finding, doc) ? 'accept' : null,
+          finding.acknowledged || finding.accepted || finding.acceptance_stale || !finding.present ? 'restore' : null].filter(Boolean);
+        for (const action of actions) {
+          const button = node('button', messages[{ acknowledge: 'findingAcknowledge', accept: 'findingAccept', restore: 'findingRestore' }[action]], 'pbtn');
+          button.setAttribute('type', 'button'); button.setAttribute('data-action', action);
+          button.disabled = this.#busy;
+          button.addEventListener('click', () => this.#setFinding(finding, action, row));
+          controls.append(button);
+        }
+        row.append(controls);
+      }
+      findings.append(row);
     }
   }
 }

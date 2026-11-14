@@ -243,7 +243,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -257,16 +257,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -281,12 +281,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -624,7 +637,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -638,16 +651,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -662,12 +675,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -1005,7 +1031,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -1019,16 +1045,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -1043,12 +1069,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -1386,7 +1425,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -1400,16 +1439,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -1424,12 +1463,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -1767,7 +1819,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -1781,16 +1833,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -1805,12 +1857,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -2148,7 +2213,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -2162,16 +2227,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -2186,12 +2251,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -2529,7 +2607,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -2543,16 +2621,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -2567,12 +2645,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -2910,7 +3001,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -2924,16 +3015,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -2948,12 +3039,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -3291,7 +3395,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -3305,16 +3409,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -3329,12 +3433,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -3672,7 +3789,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -3686,16 +3803,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -3710,12 +3827,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardware profiles\",\"note\":\"Зберігайте повні редакції, задавайте типову редакцію для типу панелі або виняток для окремої панелі, а потім явно передавайте її. Призначення й передавання зберігають поточний активний профіль. Активація — окремий крок, що перезапускає застосунок. Локальні профілі панелі залишаються доступними.\",\"about\":\"About hardware profiles\",\"library\":\"Library revision\",\"new\":\"New profile\",\"fork\":\"Edit a copy\",\"discard\":\"Discard edits\",\"yaml\":\"Profile YAML (paste YAML to import)\",\"save\":\"Save revision\",\"target\":\"Target panel\",\"inspect\":\"Refresh panel status\",\"preview\":\"Validate for panel\",\"deliver\":\"Deliver to panel\",\"panelProfiles\":\"Profiles on this panel\",\"capture\":\"Copy panel revision to library\",\"activate\":\"Activate library revision (restart app)\",\"chooseProfile\":\"Choose a revision\",\"choosePanel\":\"Choose a panel\",\"stock\":\"Supplied\",\"custom\":\"Custom\",\"offline\":\"offline\",\"stockHelp\":\"Supplied revisions stay unchanged. Editing saves a custom revision.\",\"customHelp\":\"Saved revisions are immutable. Editing creates a new revision.\",\"unsaved\":\"Unsaved edits. Save a revision before validating or delivering.\",\"keepDraft\":\"Save or discard your edits before choosing another revision.\",\"forkHelp\":\"Edit the YAML, including its id for a distinct profile, then save a custom revision.\",\"failed\":\"The operation failed. Refresh and try again.\",\"working\":\"Working…\",\"saved\":\"Revision saved to the library.\",\"refreshed\":\"Panel status refreshed.\",\"validated\":\"Validation returned. Review the details before delivery.\",\"delivered\":\"Revision delivered. The current panel profile was kept.\",\"activationRequested\":\"Activation requested. Refresh status after the app restarts to verify the active revision.\",\"refused\":\"The panel did not complete this operation. Review the details.\",\"activationState\":\"Activation state\",\"active\":\"Active profile\",\"reportedProfile\":\"Reported profile\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати редакцію як спільну типову для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати редакцію як виняток для панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажане призначення (окремо від вибору панелі та активного профілю)\",\"assignmentSaved\":\"Призначення збережено. Жоден профіль не передано й не активовано.\",\"offlineDesired\":\"Панель не в мережі. Збережені призначення зберігаються; її тип і поточну бажану редакцію неможливо визначити заново. Передайте призначену редакцію, щоб явно повторити перевірку.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Передавання призначеної редакції повернуло результат. Перегляньте нижче результат для кожної панелі. Передавання не активує профіль. Результати в очікуванні потребують явної повторної спроби.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Це підтвердження охоплює лише експортований інвентар. Воно не доводить наявність повної резервної копії й не дозволяє видаляти оригінали з панелі. Копіювання ніколи не вибирає й не активує профіль.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Виберіть збережені байти для експорту\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Передавання очікує; явно повторіть, коли буде доступно\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Validate\",\"validating\":\"Validating YAML…\",\"validationNeedsPanel\":\"Validation needs a connected panel. Choose one under Deliver to a panel.\",\"valid\":\"Valid profile.\",\"incompatible\":\"Profile is not compatible; fix the reported issues.\",\"invalidProfile\":\"Invalid profile\",\"noIssues\":\"No validation issues.\",\"notValidated\":\"Not validated yet. Validate checks this YAML on the target panel without saving it.\",\"yamlChanged\":\"YAML changed. Validate before saving or activating.\",\"yamlChangedIssue\":\"YAML changed; validate it to refresh issues.\",\"lineColumn\":\"line {line}:{column}\",\"deliverSection\":\"Передати на панель\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один профіль для панелей, що відповідають одному й тому самому наданому типу. Виберіть збережену редакцію вище та призначте її спільною типовою редакцією.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Для будь-якої панелі, якій потрібен інший профіль, виберіть ціль у розділі «Передати на панель», а потім задайте виняток. Його видалення повертає типову редакцію для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"recoverySection\":\"Migration and recovery\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Compared with active\",\"comparePending\":\"Validate the current YAML to compare it with the active profile.\",\"compareNoChanges\":\"No semantic changes from the active profile.\",\"compareUnset\":\"(unset)\"}")
 	},
@@ -3951,7 +4081,7 @@ var n = Object.freeze({
 			title: "Server entity filter",
 			dashboard: "Dashboard",
 			findings: "Findings",
-			findingsHelp: "Read-only diagnostics from the saved dashboard analysis. Findings do not change manual choices or add entities.",
+			findingsHelp: "Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.",
 			noFindings: "No findings from this analysis. This does not prove every entity a dashboard might read is covered.",
 			entities: "Entities",
 			search: "Search this page",
@@ -3965,16 +4095,16 @@ var n = Object.freeze({
 			pinned: "Pinned",
 			excluded: "Excluded",
 			invalidEntity: "Enter a lowercase entity id such as light.kitchen, up to 255 characters.",
-			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing a mode again.",
+			conflict: "Stored choices changed elsewhere. Reload the dashboard before choosing an action again.",
 			unknownDashboard: "This dashboard is no longer available. Reload the dashboard list.",
 			confirmationRequired: "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
-			unavailable: "Current dashboard analysis is unavailable. Exclusions cannot be stored. Reload to refresh the available facts.",
-			invalidEdit: "Panel Assistant refused this manual choice. Review the entity id and try again.",
+			unavailable: "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
+			invalidEdit: "Panel Assistant refused this stored choice. Review it and try again.",
 			failed: "Panel Assistant could not complete this request. Reload before trying again.",
 			excludeConfirm: "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
 			loading: "Loading stored dashboard facts…",
 			noDashboards: "No dashboards are available.",
-			saving: "Storing manual choice…",
+			saving: "Storing choice…",
 			saved: "Manual choice stored. Panel entity filters are unchanged.",
 			configReference: "Dashboard reference",
 			candidate: "Candidate",
@@ -3989,12 +4119,25 @@ var n = Object.freeze({
 			findingLimit: "Size: {size} · limit: {limit}",
 			reload: "Reload",
 			snapshotChanged: "Dashboard facts changed while paging. Reload before continuing.",
-			staleIncarnation: "This dashboard was replaced. Reload before choosing a mode again.",
+			staleIncarnation: "This dashboard was replaced. Reload before choosing an action again.",
 			unknownEntity: "Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.",
 			storageError: "Panel Assistant could not confirm storage. Reload to check the stored choices.",
 			unauthorized: "Administrator access is required. Reload after restoring access.",
 			observed: "Observed",
-			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
+			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged.",
+			findingAcknowledge: "Acknowledge",
+			findingAccept: "Accept",
+			findingRestore: "Restore",
+			findingAcknowledged: "Acknowledged",
+			findingAccepted: "Accepted",
+			findingStale: "Approval stale",
+			findingAbsent: "No longer present",
+			findingPending: "No stored decision",
+			findingAcceptConfirm: "Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.",
+			findingSaved: "Finding decision stored. Panel entity filters are unchanged.",
+			findingChanged: "This finding changed or is no longer available. Reload before choosing an action again.",
+			findingNotAcceptable: "This finding cannot be accepted. Reload to review current analysis.",
+			findingConfirmationRequired: "Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again."
 		},
 		profiles: {
 			title: "Hardware profiles",
@@ -4273,7 +4416,7 @@ function te(e, t) {
 		to: o + r[a].length
 	};
 }
-var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", re = class {
+var D = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", ne = class {
 	#e;
 	#t;
 	#n = !1;
@@ -4334,7 +4477,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}), this.#I("recovery").addEventListener("change", () => this.render()), this.#I("reload").addEventListener("click", () => {
 			this.#d || this.load();
 		}), this.#I("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#B(ne, !0), this.#u = !0, this.#p++, this.#H(), this.render());
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#B(D, !0), this.#u = !0, this.#p++, this.#H(), this.render());
 		}), this.#I("fork").addEventListener("click", () => {
 			this.#d || this.#f !== null || (this.#x = !0, this.#b.setReadOnly(!1), this.#H(), this.#u = !0, this.#p++, this.#m = this.#L.forkHelp, this.render());
 		}), this.#I("discard").addEventListener("click", () => {
@@ -4756,11 +4899,11 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		for (let e of ["preview", "deliver"]) this.#I(e).disabled = _ || !v || !this.#s || this.#u;
 		this.#I("activate").disabled = _ || !v || !this.#ee(), this.#I("status").textContent = this.#m, this.#I("status").hidden = !this.#m, this.#I("status").setAttribute("data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), this.#I("detail").textContent = this.#g;
 	}
-}, D = "panel_assistant/entity_filter/document/", O = 100, k = 50, ie = [
+}, O = "panel_assistant/entity_filter/document/", k = 100, A = 50, re = [
 	"automatic",
 	"pinned",
 	"excluded"
-], ae = /^[a-z0-9_]+\.[a-z0-9_]+$/, oe = /^[a-f0-9]{64}$/, se = {
+], ie = /^[a-z0-9_]+\.[a-z0-9_]+$/, j = /^[a-f0-9]{64}$/, ae = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -4772,15 +4915,18 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	not_found: "unknownDashboard",
 	unknown_entity: "unknownEntity",
 	exclusion_confirmation_required: "confirmationRequired",
+	finding_not_found: "findingChanged",
+	finding_not_acceptable: "findingNotAcceptable",
+	acceptance_confirmation_required: "findingConfirmationRequired",
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, ce = "<div id=\"all-entities\" hidden>\n  <section class=\"card\"><h2 id=\"ef-title\"></h2>\n    <div class=\"notice\"><span class=\"pill\" id=\"ef-preview-label\"></span><details class=\"disclosure\" id=\"ef-about\"><summary id=\"ef-about-label\"></summary><p class=\"note\" id=\"ef-notice\"></p></details></div>\n    <div class=\"frow frow-action\"><div class=\"flabel\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><small class=\"muted\" id=\"ef-status\" role=\"status\" aria-live=\"polite\"></small><small class=\"muted\" id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></small></div><div class=\"fctl\"><select id=\"ef-dashboard\"></select><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n  </section>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-search\"><span id=\"ef-search-label\"></span></label><div class=\"fctl\"><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><div class=\"fctl\"><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-entities-help\"></p>\n    <div id=\"ef-entities\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note\"></p>\n    <div id=\"ef-findings\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n</div>", le = "panel_assistant.entity_filter.open", ue = {
+}, oe = "<div id=\"all-entities\" hidden>\n  <section class=\"card\"><h2 id=\"ef-title\"></h2>\n    <div class=\"notice\"><span class=\"pill\" id=\"ef-preview-label\"></span><details class=\"disclosure\" id=\"ef-about\"><summary id=\"ef-about-label\"></summary><p class=\"note\" id=\"ef-notice\"></p></details></div>\n    <div class=\"frow frow-action\"><div class=\"flabel\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><small class=\"muted\" id=\"ef-status\" role=\"status\" aria-live=\"polite\"></small><small class=\"muted\" id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></small></div><div class=\"fctl\"><select id=\"ef-dashboard\"></select><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n  </section>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-search\"><span id=\"ef-search-label\"></span></label><div class=\"fctl\"><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><div class=\"fctl\"><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-entities-help\"></p>\n    <div id=\"ef-entities\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note\"></p>\n    <div id=\"ef-findings\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n</div>", se = "panel_assistant.entity_filter.open", ce = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-findings-card": !1,
 	"ef-detail": !1
-}, de = {
+}, le = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -4801,10 +4947,15 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"ef-findings-previous": "previous",
 	"ef-findings-next": "next",
 	"ef-detail-title": "details"
-}, A = (e, t, n) => {
+}, M = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
-}, j = (e) => Number.isSafeInteger(e) && e >= 0, M = (e, t, n) => e && Array.isArray(e.items) && j(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), fe = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", pe = class {
+}, N = (e) => Number.isSafeInteger(e) && e >= 0, P = (e, t, n) => e && Array.isArray(e.items) && N(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), ue = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", de = (e) => typeof e.id == "string" && j.test(e.id) && [
+	"present",
+	"acknowledged",
+	"accepted",
+	"acceptance_stale"
+].every((t) => typeof e[t] == "boolean"), fe = (e, t) => e.present && e.type === "broad_selector" && N(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && j.test(e.acceptance_confirmation), pe = class {
 	#e;
 	#t;
 	#n = !1;
@@ -4839,24 +4990,24 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}), this.#v("ef-reload").addEventListener("click", () => {
 			!this.#n || this.#o || (this.#C(!0), this.#D(), this.#S());
 		}), this.#v("ef-search").addEventListener("input", (e) => {
-			this.#u = e.target.value, this.#n && this.#N();
+			this.#u = e.target.value, this.#n && this.#F();
 		}), this.#v("ef-add").addEventListener("click", () => this.#j()), this.#v("ef-add-id").addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.#j());
-		}), this.#v("ef-previous").addEventListener("click", () => this.#A(Math.max(0, this.#d - O), this.#f)), this.#v("ef-next").addEventListener("click", () => {
+		}), this.#v("ef-previous").addEventListener("click", () => this.#A(Math.max(0, this.#d - k), this.#f)), this.#v("ef-next").addEventListener("click", () => {
 			this.#a?.entities.next_offset !== null && this.#A(this.#a?.entities.next_offset, this.#f);
-		}), this.#v("ef-findings-previous").addEventListener("click", () => this.#A(this.#d, Math.max(0, this.#f - k))), this.#v("ef-findings-next").addEventListener("click", () => {
+		}), this.#v("ef-findings-previous").addEventListener("click", () => this.#A(this.#d, Math.max(0, this.#f - A))), this.#v("ef-findings-next").addEventListener("click", () => {
 			this.#a?.findings.next_offset !== null && this.#A(this.#d, this.#a?.findings.next_offset);
 		});
 		let n = {};
 		try {
-			n = JSON.parse(localStorage.getItem(le)) ?? {};
+			n = JSON.parse(localStorage.getItem(se)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(ue)) {
+		for (let [e, t] of Object.entries(ce)) {
 			let r = this.#v(e);
 			r.open = typeof n[e] == "boolean" ? n[e] : t, r.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(ue).map((e) => [e, !!this.#v(e).open]));
+				let e = Object.fromEntries(Object.keys(ce).map((e) => [e, !!this.#v(e).open]));
 				try {
-					localStorage.setItem(le, JSON.stringify(e));
+					localStorage.setItem(se, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -4890,7 +5041,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (!e?.subscribeMessage) throw Error("subscription unavailable");
 			return e.subscribeMessage((e) => {
 				this.#m === t && this.#x(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#w());
-			}, { type: D + "subscribe" }, { resubscribe: !1 });
+			}, { type: O + "subscribe" }, { resubscribe: !1 });
 		}), t.unsubscribe.catch(() => {
 			this.#m === t && (t.unavailable = !0, this.render());
 		});
@@ -4906,14 +5057,14 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	async #T(e, t = {}) {
 		return this.#t.hass().callWS({
-			type: D + e,
+			type: O + e,
 			...t
 		});
 	}
 	#E(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: se[e?.code] ?? "failed"
+			key: ae[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -4936,10 +5087,10 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			do {
 				let n = await this.#T("list", {
 					offset: i,
-					limit: O
+					limit: k
 				});
 				if (!this.#x(t)) return;
-				if (n?.read_only !== !0 || n.serving !== !1 || !M(n.documents, i, O) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				if (n?.read_only !== !0 || n.serving !== !1 || !P(n.documents, i, k) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
 				e.push(...n.documents.items), a ||= !!n.unavailable, i = n.documents.next_offset;
 			} while (i !== null);
 			this.#r = e, this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i ? (await this.#k(t, this.#i, n, r, {}, !0), this.#x(t) && (this.#l = {
@@ -4974,14 +5125,14 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let o = await this.#T("get", {
 			dashboard: t,
 			offset: n,
-			limit: O,
+			limit: k,
 			findings_offset: r,
-			findings_limit: k,
+			findings_limit: A,
 			...i
 		});
 		if (!this.#x(e, t)) return;
 		let s = o?.document;
-		if (o?.read_only !== !0 || o.serving !== !1 || !oe.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !j(s.edit_revision) || !j(s.revision) || !M(o.entities, n, O) || !M(o.findings, r, k) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && ae.test(e.entity_id) && [
+		if (o?.read_only !== !0 || o.serving !== !1 || !j.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !N(s.edit_revision) || !N(s.revision) || !P(o.entities, n, k) || !P(o.findings, r, A) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && ie.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
@@ -4989,7 +5140,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"observed"
 		].every((t) => typeof e[t] == "boolean")) || i.incarnation && s.incarnation !== i.incarnation || i.snapshot && o.snapshot !== i.snapshot) throw Error("invalid document page");
 		if (a) {
-			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, O)), c = Math.min(r, i(o.findings.total, k));
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, k)), c = Math.min(r, i(o.findings.total, A));
 			if (a !== n || c !== r) {
 				await this.#k(e, t, a, c, {
 					incarnation: s.incarnation,
@@ -5001,7 +5152,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#a = o, this.#d = n, this.#f = r;
 	}
 	async #A(e, t) {
-		if (!this.#n || this.#o || !this.#a || !j(e) || !j(t)) return;
+		if (!this.#n || this.#o || !this.#a || !N(e) || !N(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
 			snapshot: this.#a.snapshot
@@ -5021,16 +5172,16 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#j() {
 		if (!this.#n || this.#o || !this.#a) return;
 		let e = this.#v("ef-add-id").value.trim();
-		e.length > 255 || !ae.test(e) ? (this.#l = {
+		e.length > 255 || !ie.test(e) ? (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
 		}, this.render()) : this.#M(e, "pinned");
 	}
 	async #M(e, t, n) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !ie.includes(t) || n && !this.#a.entities.items.includes(n)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !re.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		let r = this.#a.document, i;
 		if (t === "excluded") {
-			if (!r.analysis_available || r.unavailable || n?.static && !oe.test(n.exclusion_confirmation)) {
+			if (!r.analysis_available || r.unavailable || n?.static && !j.test(n.exclusion_confirmation)) {
 				this.#l = {
 					kind: "error",
 					key: "confirmationRequired"
@@ -5039,46 +5190,66 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			if (n?.static) {
 				if (!window.confirm(this.#b("excludeConfirm", { entity: e }))) {
-					this.#N();
+					this.#F();
 					return;
 				}
 				i = n.exclusion_confirmation;
 			}
 		}
-		let a = this.#p, o = this.#i;
+		await this.#P("set_mode", {
+			entity_id: e,
+			mode: t,
+			...i ? { exclusion_confirmation: i } : {}
+		}, "saved") && (this.#v("ef-add-id").value = "");
+	}
+	async #N(e, t, n) {
+		!this.#x(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#v("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !de(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
+			"acknowledge",
+			"accept",
+			"restore"
+		].includes(t) && (t !== "accept" || fe(e, this.#a.document) && window.confirm(this.#b("findingAcceptConfirm", {
+			size: e.size,
+			source: e.source
+		}))) && await this.#P("set_finding", {
+			finding_id: e.id,
+			action: t,
+			...t === "accept" ? { acceptance_confirmation: e.acceptance_confirmation } : {}
+		}, "findingSaved", !0);
+	}
+	async #P(e, t, n, r = !1) {
+		let i = this.#p, a = this.#i, o = this.#a.document, s = r ? this.#d : 0, c = r ? this.#f : 0;
 		this.#o = !0, this.#l = {
 			kind: "busy",
 			key: "saving"
 		}, this.render();
 		try {
-			let n = this.#s = this.#T("set_mode", {
-				dashboard: o,
-				entity_id: e,
-				mode: t,
-				incarnation: r.incarnation,
-				edit_revision: r.edit_revision,
-				...i ? { exclusion_confirmation: i } : {}
-			}), s;
+			let l = this.#s = this.#T(e, {
+				dashboard: a,
+				incarnation: o.incarnation,
+				edit_revision: o.edit_revision,
+				...t
+			}), u;
 			try {
-				s = await n;
+				u = await l;
 			} finally {
-				this.#s === n && (this.#s = null);
+				this.#s === l && (this.#s = null);
 			}
-			if (!this.#x(a, o)) return;
-			if (s?.stored !== !0 || s.serving !== !1 || s.dashboard !== o || s.incarnation !== r.incarnation || s.entity_id !== e || s.mode !== t || !j(s.edit_revision) || s.edit_revision < r.edit_revision) throw Error("unconfirmed storage");
-			if (this.#a = null, await this.#k(a, o, 0, 0, { incarnation: r.incarnation }), !this.#x(a, o)) return;
-			if (this.#a.document.edit_revision < s.edit_revision) throw Error("stale storage readback");
-			this.#v("ef-add-id").value = "", this.#l = {
+			if (!this.#x(i, a)) return !1;
+			let d = e === "set_mode" ? ["entity_id", "mode"] : ["finding_id", "action"];
+			if (u?.stored !== !0 || u.serving !== !1 || u.dashboard !== a || u.incarnation !== o.incarnation || !d.every((e) => u[e] === t[e]) || typeof u.changed != "boolean" || !N(u.edit_revision) || u.edit_revision !== o.edit_revision + +!!u.changed || !N(u.revision) || u.revision < o.revision) throw Error("unconfirmed storage");
+			if (this.#a = null, await this.#k(i, a, s, c, { incarnation: o.incarnation }, r), !this.#x(i, a)) return !1;
+			if (this.#a.document.edit_revision < u.edit_revision) throw Error("stale storage readback");
+			return this.#l = {
 				kind: "ok",
-				key: "saved"
-			};
+				key: n
+			}, !0;
 		} catch (e) {
-			this.#x(a, o) && this.#E(e, !0);
+			this.#x(i, a) && this.#E(e, !0);
 		} finally {
-			this.#x(a, o) && (this.#o = !1, this.render(), this.#w());
+			this.#x(i, a) && (this.#o = !1, this.render(), this.#w());
 		}
 	}
-	#N() {
+	#F() {
 		let e = this.#v("ef-entities");
 		if (e.replaceChildren(), !this.#a) {
 			this.#v("ef-page").textContent = "", this.#v("ef-previous").disabled = !0, this.#v("ef-next").disabled = !0, this.#v("ef-no-entities").hidden = !0;
@@ -5086,22 +5257,22 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 		let t = this.#y, n = this.#u.trim().toLowerCase(), r = this.#a.entities.items.filter((e) => !n || `${e.entity_id} ${this.#t.hass()?.states?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(n));
 		for (let n of r) {
-			let r = n.entity_id, i = A("div", void 0, "frow"), a = A("div", void 0, "flabel"), o = this.#t.hass()?.states?.[r]?.attributes?.friendly_name;
-			a.append(A("span", o || r));
+			let r = n.entity_id, i = M("div", void 0, "frow"), a = M("div", void 0, "flabel"), o = this.#t.hass()?.states?.[r]?.attributes?.friendly_name;
+			a.append(M("span", o || r));
 			let s = [
 				n.static ? t.configReference : null,
 				n.candidate ? t.candidate : null,
 				n.observed ? t.observed : null
 			].filter(Boolean);
-			s.length || s.push(t.manual), a.append(A("small", [...o ? [r] : [], ...s].join(" · ")));
-			let c = A("select");
+			s.length || s.push(t.manual), a.append(M("small", [...o ? [r] : [], ...s].join(" · ")));
+			let c = M("select");
 			c.setAttribute("aria-label", this.#b("modeFor", { entity: r })), c.setAttribute("data-entity", r);
-			for (let e of ie) {
-				let n = A("option", t[e]);
+			for (let e of re) {
+				let n = M("option", t[e]);
 				n.value = e, c.append(n);
 			}
-			c.value = fe(n), c.disabled = this.#o, c.addEventListener("change", (e) => this.#M(r, e.target.value, n));
-			let l = A("div", void 0, "fctl");
+			c.value = ue(n), c.disabled = this.#o, c.addEventListener("change", (e) => this.#M(r, e.target.value, n));
+			let l = M("div", void 0, "fctl");
 			l.append(c), i.append(a, l), e.append(i);
 		}
 		this.#v("ef-no-entities").hidden = r.length !== 0, this.#v("ef-page").textContent = this.#b("page", {
@@ -5117,12 +5288,12 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 		if (this.#v("all-entities").hidden = !this.#n, !this.#n) return;
 		let e = this.#y;
-		for (let [t, n] of Object.entries(de)) this.#v(t).textContent = e[n];
+		for (let [t, n] of Object.entries(le)) this.#v(t).textContent = e[n];
 		let t = this.#v("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = A("option", e.dashboard);
+				let n = M("option", e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
@@ -5137,14 +5308,14 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-findings-card",
 			"ef-detail"
 		]) this.#v(e).hidden = !this.#a;
-		let r = this.#l?.kind === "ok" && this.#a && !this.#a.document.analysis_available ? {
+		let r = this.#l?.kind === "ok" && this.#l.key !== "findingSaved" && this.#a && !this.#a.document.analysis_available ? {
 			kind: "error",
 			key: "unavailable"
 		} : this.#l ?? (this.#a && !this.#a.document.analysis_available ? {
 			kind: "error",
 			key: "unavailable"
 		} : null);
-		this.#v("ef-status").textContent = r ? e[r.key] : "", this.#v("ef-status").setAttribute("data-kind", r?.kind ?? ""), this.#v("ef-live-status").textContent = this.#m?.unavailable ? e.liveUnavailable : "", this.#N();
+		this.#v("ef-status").textContent = r ? e[r.key] : "", this.#v("ef-status").setAttribute("data-kind", r?.kind ?? ""), this.#v("ef-live-status").textContent = this.#m?.unavailable ? e.liveUnavailable : "", this.#F();
 		let i = this.#v("ef-findings");
 		if (i.replaceChildren(), this.#v("ef-dashboard-title").textContent = this.#i, this.#v("ef-summary").textContent = "", this.#v("ef-analyzed").textContent = "", this.#v("ef-findings-count").textContent = "", this.#v("ef-findings-page").textContent = "", this.#v("ef-findings-previous").disabled = !0, this.#v("ef-findings-next").disabled = !0, this.#v("ef-no-findings").hidden = !0, !this.#a) return;
 		let a = this.#a.document;
@@ -5162,17 +5333,41 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			total: this.#a.findings.total
 		}), this.#v("ef-findings-previous").disabled = this.#o || this.#f === 0, this.#v("ef-findings-next").disabled = this.#o || this.#a.findings.next_offset === null;
 		for (let t of this.#a.findings.items) {
-			let n = A("div", void 0, "frow frow-compact"), r = A("div", void 0, "flabel");
-			r.append(A("span", String(t.type ?? "").replaceAll("_", " ")), A("small", t.reason)), r.append(A("small", this.#b("findingSource", {
+			let n = M("div", void 0, "frow frow-compact"), r = M("div", void 0, "flabel");
+			if (r.append(M("span", String(t.type ?? "").replaceAll("_", " ")), M("small", t.reason)), r.append(M("small", this.#b("findingSource", {
 				view: t.view ?? e.dashboard,
 				source: t.source
-			}))), t.size !== null && t.size !== void 0 && r.append(A("small", t.limit == null ? this.#b("findingSize", { size: t.size }) : this.#b("findingLimit", {
+			}))), t.size !== null && t.size !== void 0 && r.append(M("small", t.limit == null ? this.#b("findingSize", { size: t.size }) : this.#b("findingLimit", {
 				size: t.size,
 				limit: t.limit
-			}))), n.append(r), i.append(n);
+			}))), n.append(r), de(t)) {
+				n.setAttribute("data-finding", t.id), n.setAttribute("class", "frow frow-action");
+				let i = [
+					t.acknowledged ? e.findingAcknowledged : null,
+					t.accepted ? e.findingAccepted : null,
+					t.acceptance_stale ? e.findingStale : null,
+					t.present ? null : e.findingAbsent
+				].filter(Boolean);
+				r.append(M("small", i.length ? i.join(" · ") : e.findingPending));
+				let o = M("div", void 0, "fctl"), s = [
+					t.present && !t.acknowledged ? "acknowledge" : null,
+					fe(t, a) ? "accept" : null,
+					t.acknowledged || t.accepted || t.acceptance_stale || !t.present ? "restore" : null
+				].filter(Boolean);
+				for (let r of s) {
+					let i = M("button", e[{
+						acknowledge: "findingAcknowledge",
+						accept: "findingAccept",
+						restore: "findingRestore"
+					}[r]], "pbtn");
+					i.setAttribute("type", "button"), i.setAttribute("data-action", r), i.disabled = this.#o, i.addEventListener("click", () => this.#N(t, r, n)), o.append(i);
+				}
+				n.append(o);
+			}
+			i.append(n);
 		}
 	}
-}, N = Object.freeze([
+}, F = Object.freeze([
 	"settings",
 	"entities",
 	"profiles",
@@ -5198,7 +5393,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, P = /* @__PURE__ */ new Set([
+}, I = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
@@ -5206,7 +5401,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, F = (e) => `/panel-assistant/all/${e}`, be = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", xe = `<section id="all" class="all" hidden>
+}, L = (e) => `/panel-assistant/all/${e}`, be = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", xe = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
@@ -5236,7 +5431,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
       <p id="logs-hint" class="note"></p>
     </section>
   </div>
-  ${ce}
+  ${oe}
 </section>`, Se = {
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
@@ -5270,18 +5465,18 @@ function Ce(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function I(e, t) {
+function R(e, t) {
 	let n = e.value;
 	e.replaceChildren();
 	for (let [n, r] of t) e.append(Ce(n, r));
 	e.value = n;
 }
-function L(e, t = 2) {
+function z(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
 function we(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${L(t.getMonth() + 1)}-${L(t.getDate())} ${L(t.getHours())}:${L(t.getMinutes())}:${L(t.getSeconds())}.${L(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}:${z(t.getMinutes())}:${z(t.getSeconds())}.${z(t.getMilliseconds(), 3)}`;
 }
 function Te(e) {
 	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && ge.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
@@ -5330,13 +5525,13 @@ var Oe = class {
 	#y;
 	#b = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#y = new pe(e, t), this.#e = new re(e, t);
-		for (let e of N) {
+		this.#t = e, this.#n = t, this.#y = new pe(e, t), this.#e = new ne(e, t);
+		for (let e of F) {
 			let t = this.#b(`tab-${e}`);
-			t.setAttribute("href", F(e)), t.addEventListener("click", (t) => this.#S(t, e));
+			t.setAttribute("href", L(e)), t.addEventListener("click", (t) => this.#S(t, e));
 		}
 		let n = this.#b("logs-note-link");
-		n.setAttribute("href", F("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
+		n.setAttribute("href", L("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
 		let r = this.#b("log-help"), i = this.#b("log-help-button"), a = (e) => {
 			if (r.classList.toggle("open", e), i.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof i.getBoundingClientRect != "function") return;
 			let t = i.getBoundingClientRect();
@@ -5389,7 +5584,7 @@ var Oe = class {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
-		this.#r = N.includes(e) ? e : "settings";
+		this.#r = F.includes(e) ? e : "settings";
 		let t = !this.#i;
 		this.#i = !0, t && this.load(), this.#C(), this.render();
 	}
@@ -5454,7 +5649,7 @@ var Oe = class {
 		if (t === this.#_) return;
 		this.#_ = t;
 		let n = ge.map((t) => [String(t), e[ve[t]]]);
-		I(this.#b("log-destination"), [
+		R(this.#b("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -5465,13 +5660,13 @@ var Oe = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), I(this.#b("log-app-level"), n), I(this.#b("log-system-level"), [["0", e.levelOff], ...n]), I(this.#b("log-source"), [
+		]), R(this.#b("log-app-level"), n), R(this.#b("log-system-level"), [["0", e.levelOff], ...n]), R(this.#b("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), I(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
+		]), R(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), I(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), R(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
 	}
 	async #D() {
 		let e = this.#n.hass();
@@ -5481,7 +5676,7 @@ var Oe = class {
 			return;
 		}
 		let t = this.#b("log-destination").value;
-		if (P.has(t) && !this.#b("log-host").value.trim()) {
+		if (I.has(t) && !this.#b("log-host").value.trim()) {
 			this.#l = {
 				kind: "error",
 				key: "errorHost"
@@ -5501,7 +5696,7 @@ var Oe = class {
 			system_level: Number(this.#b("log-system-level").value),
 			also_home_assistant: this.#b("log-also").checked === !0
 		};
-		P.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
+		I.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
 			this.#a = t, this.#v === n && (this.#o = !1, this.#T(t.policy)), this.#l = {
@@ -5542,14 +5737,14 @@ var Oe = class {
 		e.querySelector("#all").hidden = !this.#i;
 		for (let [e, n] of Object.entries(Se)) this.#b(e).textContent = t[n];
 		this.#b("log-help-button").setAttribute("aria-label", t.logsHelp), this.#b("log-help-close").setAttribute("aria-label", t.close), this.#b("log-help-close").textContent = "×";
-		for (let e of N) {
+		for (let e of F) {
 			let t = this.#b(`tab-${e}`);
 			e === this.#r ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
 		}
 		if (this.#b("all-settings").hidden = this.#r !== "settings", this.#b("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
 		this.#E();
 		let n = this.#b("log-destination").value;
-		this.#b("row-host").hidden = !P.has(n), this.#b("row-port").hidden = !P.has(n), this.#b("row-also").hidden = !P.has(n) && !n.startsWith("saved:");
+		this.#b("row-host").hidden = !I.has(n), this.#b("row-port").hidden = !I.has(n), this.#b("row-also").hidden = !I.has(n) && !n.startsWith("saved:");
 		let r = this.#b("log-result");
 		r.textContent = this.#l ? t[this.#l.key] : "", this.#b("row-result").hidden = !this.#l, this.#l ? r.setAttribute("data-kind", this.#l.kind) : r.removeAttribute("data-kind");
 		let i = this.#O();
@@ -5575,8 +5770,8 @@ var Oe = class {
 		}
 		c.hidden = o.length === 0, this.#b("logs-empty").hidden = o.length !== 0;
 	}
-}, ke = "https://github.com/panel-assistant/ha-integration", Ae = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", R = "panel-assistant-ui", je = "panel-assistant-config-view", Me = "ha-paneld.configure.view.v1";
-function z(e) {
+}, ke = "https://github.com/panel-assistant/ha-integration", Ae = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", B = "panel-assistant-ui", je = "panel-assistant-config-view", Me = "ha-paneld.configure.view.v1";
+function Ne(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -5584,27 +5779,27 @@ function z(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Ne = "panel-assistant-wait", Pe = "panel-assistant-ready", Fe = 2e3, Ie = 15e4, Le = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Re = "/config/integrations/dashboard/add?domain=panel_assistant", ze = "/config/integrations/integration/panel_assistant", Be = /* @__PURE__ */ new Set([
+var Pe = "panel-assistant-wait", Fe = "panel-assistant-ready", Ie = 2e3, Le = 15e4, Re = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", ze = "/config/integrations/dashboard/add?domain=panel_assistant", Be = "/config/integrations/integration/panel_assistant", Ve = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Ve = /* @__PURE__ */ new Set([
+]), He = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), He = 5e3, Ue = /* @__PURE__ */ new Set([
+]), Ue = 5e3, We = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function We(e) {
+function Ge(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Be.has(e.state) || e.state === "restarting" && !Ve.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Ve.has(e.state) || e.state === "restarting" && !He.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -5614,10 +5809,10 @@ function We(e) {
 		};
 	});
 }
-function Ge(e) {
+function Ke(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var Ke = /* @__PURE__ */ new Set([
+var qe = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -5625,12 +5820,12 @@ var Ke = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function B(e) {
+function Je(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: N.includes(n) ? n : ""
-	} : Ke.has(n) ? {
+		suffix: F.includes(n) ? n : ""
+	} : qe.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -5638,13 +5833,13 @@ function B(e) {
 		suffix: ""
 	};
 }
-function qe(e, t = "en") {
+function Ye(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function Je(e) {
+function Xe(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var Ye = class extends HTMLElement {
+var Ze = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -5671,7 +5866,7 @@ var Ye = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#T;
-		this.#U(() => this.#E >= n, Fe);
+		this.#U(() => this.#E >= n, Ie);
 	};
 	#x = /* @__PURE__ */ new Map();
 	#S = 0;
@@ -5684,21 +5879,21 @@ var Ye = class extends HTMLElement {
 		if (e.data?.type === je && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#w = z(JSON.parse(localStorage.getItem(Me))) ?? this.#w;
+					this.#w = Ne(JSON.parse(localStorage.getItem(Me))) ?? this.#w;
 				} catch {}
 				this.#K({
 					type: je,
 					value: this.#w
 				});
 			} else {
-				let t = z(e.data.value);
+				let t = Ne(e.data.value);
 				if (!t) return;
 				this.#w = t;
 				try {
 					localStorage.setItem(Me, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === Ne || n === Pe) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Pe), this.#E++, n === Ne && this.#W()), this.#Y()) : this.#J(e);
+		} else (n === Pe || n === Fe) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Fe), this.#E++, n === Pe && this.#W()), this.#Y()) : this.#J(e);
 	};
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${be}
@@ -5777,7 +5972,7 @@ var Ye = class extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${xe}<iframe id="frame" sandbox="${Le}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${xe}<iframe id="frame" sandbox="${Re}"></iframe></div>`;
 		let e = this.shadowRoot;
 		this.#v = new Oe(e, {
 			hass: () => this.#t,
@@ -5803,12 +5998,12 @@ var Ye = class extends HTMLElement {
 			if (this.#k(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#g;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), Je(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), Xe(t);
 		});
-		for (let [t, n] of [["add", Re], ["settings", ze]]) {
+		for (let [t, n] of [["add", ze], ["settings", Be]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), Je(n));
+				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), Xe(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
@@ -5845,7 +6040,7 @@ var Ye = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = B(e?.path);
+		let n = Je(e?.path);
 		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#L(n.suffix || this.#_, !1)) : (this.#d = n.suffix ? n : null, this.#I(n.entryId));
 	}
 	get narrow() {
@@ -5886,7 +6081,7 @@ var Ye = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#j(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#j(e, t) {
-		if (this.#h === e && Ue.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && We.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -5897,7 +6092,7 @@ var Ye = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), He);
+		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), Ue);
 	}
 	disconnectedCallback() {
 		window.removeEventListener("message", this.#D), clearInterval(this.#m), this.#m = null, this.#c++, this.#N(), this.#H(), this.#v.hide(), this.#A();
@@ -5926,7 +6121,7 @@ var Ye = class extends HTMLElement {
 				if (this.#o) return;
 				throw e;
 			}
-			t = We(e);
+			t = Ge(e);
 		} catch {
 			if (e !== this.#c) return;
 			this.#o = null, this.#s = "failed", this.#H(), this.#Y();
@@ -5934,13 +6129,13 @@ var Ye = class extends HTMLElement {
 		}
 		if (e !== this.#c) return;
 		if (this.#o = t, this.#s = t.length ? "ready" : "empty", this.#u !== "all" && !t.some((e) => e.entry_id === this.#u)) {
-			let e = B(this.#r?.path).entryId;
+			let e = Je(this.#r?.path).entryId;
 			this.#u = t.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
 		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#K({
-			type: R,
+			type: B,
 			open: !0
 		}));
 	}
@@ -5948,7 +6143,7 @@ var Ye = class extends HTMLElement {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#H(), this.#R());
 	}
 	#L(e, t = !0) {
-		this.#_ = N.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", F(this.#_)), this.#H(), this.#R();
+		this.#_ = F.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", L(this.#_)), this.#H(), this.#R();
 	}
 	#R() {
 		if (this.#u === "all") {
@@ -5984,7 +6179,7 @@ var Ye = class extends HTMLElement {
 	#B(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = Ge(t.url);
+				let n = Ke(t.url);
 				if (!n) {
 					this.#H(), this.#p = {
 						entryId: e.entryId,
@@ -6001,12 +6196,12 @@ var Ye = class extends HTMLElement {
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
 				} else e.reopen && this.#K({
-					type: R,
+					type: B,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#W();
 				e.reopen = !1, this.#Y();
-			} else t.kind === "page" ? (t.page === "" || Ke.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
-				type: R,
+			} else t.kind === "page" ? (t.page === "" || qe.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
+				type: B,
 				closed: !0
 			}), this.#H(), this.#p = {
 				entryId: e.entryId,
@@ -6020,7 +6215,7 @@ var Ye = class extends HTMLElement {
 		this.isConnected && this.#v.reconnected();
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#q(!1), this.#K({
-			type: R,
+			type: B,
 			closed: !0
 		}), this.#z(e.entryId, e.token, e.url), this.#Y());
 	}
@@ -6037,7 +6232,7 @@ var Ye = class extends HTMLElement {
 	}
 	#W() {
 		let e = this.#E;
-		this.#U(() => this.#E > e, Ie);
+		this.#U(() => this.#E > e, Le);
 	}
 	#G() {
 		let e = this.shadowRoot.querySelector("#frame");
@@ -6060,7 +6255,7 @@ var Ye = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#S, o = (e) => {
 			!i && a === this.#S && this.#K({
-				type: R,
+				type: B,
 				frame: e
 			});
 		}, s = () => o({
@@ -6088,7 +6283,7 @@ var Ye = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#x.delete(n.command_id), a !== this.#S) return;
 					this.#C = !0, this.#K({
-						type: R,
+						type: B,
 						closed: !0
 					});
 				} else o(e);
@@ -6170,12 +6365,12 @@ var Ye = class extends HTMLElement {
 		let y = e.querySelector("#loading"), b = m === "restarting";
 		y.hidden = !h && !b;
 		let x = e.querySelector("#loading-text");
-		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? qe(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
+		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? Ye(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Ye);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Ze);
 // src/display-provisioning.mjs
-function Xe(e) {
+function Qe(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -6184,31 +6379,31 @@ function Xe(e) {
 	});
 }
 // src/app-identity.mjs
-var Ze = "io.panelassistant.android";
+var $e = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
 var V = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", H = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [Ze]: Object.freeze([V, H]) }), Object.freeze({
+Object.freeze({ [$e]: Object.freeze([V, H]) }), Object.freeze({
 	[V]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
 	[H]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
 	[V]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
 	[H]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var Qe = Object.freeze({
+var et = Object.freeze({
 	[V]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
 	[H]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
 	[V]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
 	[H]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [H]: Object.freeze([Qe[V]]) });
-var $e = 262144, et = 2147483647, tt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, nt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, rt = /^build-([1-9][0-9]{0,9})(-successor)?$/, U = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, it = (e) => U(tt, e), at = (e) => U(nt, e), ot = (e) => it(e) || at(e);
-function st(e) {
-	if (!U(rt, e)) return null;
-	let t = Number(rt.exec(e)[1]);
-	return t <= et ? t : null;
+}), Object.freeze({ [H]: Object.freeze([et[V]]) });
+var tt = 262144, nt = 2147483647, rt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, it = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, at = /^build-([1-9][0-9]{0,9})(-successor)?$/, U = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, ot = (e) => U(rt, e), st = (e) => U(it, e), ct = (e) => ot(e) || st(e);
+function lt(e) {
+	if (!U(at, e)) return null;
+	let t = Number(at.exec(e)[1]);
+	return t <= nt ? t : null;
 }
-var W = (e) => st(e) !== null, ct = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), lt = (e = crypto) => ct(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), G = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, K = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), q = "/api/panel_assistant/usb/release", ut = "/api/panel_assistant/usb/handover", dt = "/api/panel_assistant/usb/adb_key", ft = 35e3, pt = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, mt = /[a-z_]{1,48}/, ht = 67108864, gt = 18e5, _t = [
+var W = (e) => lt(e) !== null, ut = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), dt = (e = crypto) => ut(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), G = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, K = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), q = "/api/panel_assistant/usb/release", ft = "/api/panel_assistant/usb/handover", pt = "/api/panel_assistant/usb/adb_key", mt = 35e3, ht = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, gt = /[a-z_]{1,48}/, _t = 67108864, vt = 18e5, yt = [
 	"id",
 	"tag",
 	"checksum",
@@ -6217,14 +6412,14 @@ var W = (e) => st(e) !== null, ct = (e) => Array.from(new Uint8Array(e), (e) => 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], vt = [
+], bt = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], J = 8192, yt = Math.ceil($e / 3) * 4 + J, Y = class extends Error {
+], J = 8192, xt = Math.ceil(tt / 3) * 4 + J, Y = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
@@ -6262,11 +6457,11 @@ async function Q(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function St(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
-		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", D);
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", O);
 	}, T = (e) => {
 		try {
 			i(e);
@@ -6274,7 +6469,7 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	}, E = (e = null) => {
 		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Y(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, gt), c()));
+		}, 2e3), S = setTimeout(w, vt), c()));
 	};
 	async function ee() {
 		try {
@@ -6287,17 +6482,17 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			X(!f, "cancelled"), X(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Q(t, yt, d.signal), i;
+			let r = await Q(t, xt, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
 				throw new Y("invalid_response");
 			}
 			let a = W(i?.tag);
-			X(a || r.size <= J), X(!f, "cancelled"), X(K(i, a ? vt : _t) && G(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? ot(i.tag) || W(i.tag) : i.tag === n) && G(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= ht);
+			X(a || r.size <= J), X(!f, "cancelled"), X(K(i, a ? bt : yt) && G(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? ct(i.tag) || W(i.tag) : i.tag === n) && G(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= _t);
 			let o = a ? {
 				tag: i.tag,
-				feed: Z(i.feed, $e),
+				feed: Z(i.feed, tt),
 				feedSignature: Z(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -6313,7 +6508,7 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			X(!f, "cancelled");
-			let c = await Q(s, ht, d.signal, i.apk_size);
+			let c = await Q(s, _t, d.signal, i.apk_size);
 			X(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -6343,8 +6538,8 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			X(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Q(a, W(t.tag) ? yt : J, i)).text());
-			X(K(o, W(t.tag) ? vt : _t) && G(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Q(a, W(t.tag) ? xt : J, i)).text());
+			X(K(o, W(t.tag) ? bt : yt) && G(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -6357,12 +6552,12 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function ne(t) {
+	async function D(t) {
 		if (C || !f || !y || p.closed || !K(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !G(pt, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !G(ht, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -6376,14 +6571,14 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(ut, {
+			let n = await e.fetchWithAuth(ft, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(ft)
+				signal: AbortSignal.timeout(mt)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = G(mt, s) ? s : `http_${n.status}`, n.status === 200 && (i = Xe(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = G(gt, s) ? s : `http_${n.status}`, n.status === 200 && (i = Qe(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -6398,10 +6593,10 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			...a ? { registration: a } : {}
 		}), T("installed");
 	}
-	async function re() {
+	async function ne() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(dt, {
+			let n = await e.fetchWithAuth(pt, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -6416,21 +6611,21 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function D(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && K(e.data, ["type", "nonce"]) ? f && re() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? te(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? ne(e.data) : K(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, ee()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+	function O(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && K(e.data, ["type", "nonce"]) ? f && ne() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? te(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? D(e.data) : K(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, ee()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		X(e && typeof e.fetchWithAuth == "function" && (n === null || ot(n) || W(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		X(e && typeof e.fetchWithAuth == "function" && (n === null || ct(n) || W(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		X(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = lt(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = dt(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", D), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
+		}).toString(), o.addEventListener("message", O), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
 		E(e instanceof Y ? e.code : "invalid_request");
 	}
@@ -6442,28 +6637,28 @@ function bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var xt = 30, St = 500, Ct = 131072;
+var Ct = 30, wt = 500, Tt = 131072;
 function $(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var wt = 128, Tt = (e) => W(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= wt;
-function Et(e) {
+var Et = 128, Dt = (e) => W(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Et;
+function Ot(e) {
 	$(K(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => K(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? ($(Tt(e) && !t.has(e.tag) && ++r <= St), t.add(e.tag), Object.freeze({
+	]) ? ($(Dt(e) && !t.has(e.tag) && ++r <= wt), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : ($(K(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? at(e.tag) : it(e.tag)) && !t.has(e.tag) && ++n <= xt), t.add(e.tag), Object.freeze({
+	})) : ($(K(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? st(e.tag) : ot(e.tag)) && !t.has(e.tag) && ++n <= Ct), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Dt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function kt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -6478,15 +6673,15 @@ async function Dt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 				signal: r.signal
 			});
 			$(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Q(t, Ct, r.signal);
-			return Et(JSON.parse(await n.text()));
+			let n = await Q(t, Tt, r.signal);
+			return Ot(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Ot = class extends HTMLElement {
+var At = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -6543,7 +6738,7 @@ var Ot = class extends HTMLElement {
 		let e = new AbortController();
 		this.#o = e;
 		try {
-			let t = await Dt(this.#e, { signal: e.signal });
+			let t = await kt(this.#e, { signal: e.signal });
 			if (this.#o !== e) return;
 			this.#c = t, this.#s = t.length ? "ready" : "empty";
 			let n = this.shadowRoot.querySelector("#release-choices");
@@ -6586,7 +6781,7 @@ var Ot = class extends HTMLElement {
 		if (!(e === "" ? this.#c[0] : this.#c.find((t) => t.tag === e)) || !this.isConnected) return;
 		this.#i?.cancel(), this.#i = void 0;
 		let t;
-		t = bt(this.#e, this.#n?.config?.installer_url, {
+		t = St(this.#e, this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -6599,4 +6794,4 @@ var Ot = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Ot);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", At);
