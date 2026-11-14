@@ -173,6 +173,7 @@ def _project(
     msg: dict[str, Any],
     confirmations: dict[str, str],
     confirmation_snapshot: str | None,
+    clear_observed_confirmation: dict[str, Any],
     registration: dict[str, Any],
 ) -> dict[str, Any]:
     """Project only public read fields; fingerprint is never source identity."""
@@ -210,6 +211,7 @@ def _project(
                 manual,
                 inactive,
                 confirmation_snapshot,
+                clear_observed_confirmation,
                 observed_days,
             ],
             ensure_ascii=False,
@@ -252,6 +254,7 @@ def _project(
         "read_only": True,
         "serving": False,
         "snapshot": fingerprint,
+        "clear_observed_confirmation": clear_observed_confirmation,
         "document": metadata,
         "entities": page,
         "findings": _page(findings, msg["findings_offset"], msg["findings_limit"]),
@@ -312,7 +315,11 @@ async def _read(
                     unavailable = _unavailable(service, msg["dashboard"])
                     confirmations = {}
                     confirmation_snapshot = None
+                    clear_observed_confirmation = {}
                     if document is not None:
+                        clear_observed_confirmation = (
+                            service.clear_observed_confirmation(document)
+                        )
                         registration = _registration(
                             document, registry, service._retired_contexts
                         )
@@ -347,6 +354,7 @@ async def _read(
                         msg,
                         confirmations,
                         confirmation_snapshot,
+                        clear_observed_confirmation,
                         registration,
                     )
                     if "snapshot" in msg and result["snapshot"] != msg["snapshot"]:
@@ -694,6 +702,79 @@ async def _manual_edit(
 @require_admin
 @websocket_command(
     {
+        vol.Required("type"): _PREFIX + "clear_observed",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+        vol.Required("observed_snapshot"): vol.All(str, vol.Match(r"^[a-f0-9]{64}\Z")),
+    }
+)
+@async_response
+async def ws_clear_observed(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Clear only the confirmed promoted observations through the document owner."""
+    closed = False
+    subscription_key = object()
+
+    def disconnected() -> None:
+        nonlocal closed
+        closed = True
+
+    async def authorized() -> bool:
+        current_user = await hass.auth.async_get_user(connection.user.id)
+        return bool(
+            not closed
+            and current_user is not None
+            and current_user.is_active
+            and current_user.is_admin
+        )
+
+    connection.subscriptions[subscription_key] = disconnected
+    result: dict[str, Any] = {}
+    error: str | None = None
+    try:
+        service: EntityFilterDocuments | None = hass.data.get(DOMAIN, {}).get(
+            DATA_DOCUMENTS
+        )
+        if service is None:
+            error = "analysis_unavailable"
+        else:
+            try:
+                result = await service.async_clear_observed(
+                    msg["dashboard"],
+                    incarnation=msg["incarnation"],
+                    edit_revision=msg["edit_revision"],
+                    observed_snapshot=msg["observed_snapshot"],
+                    authorize=authorized,
+                )
+            except ManualEditError as err:
+                error = err.code
+        current_admin = await authorized()
+        if closed:
+            return
+        if not current_admin:
+            connection.send_error(msg["id"], "unauthorized", "Administrator required")
+        elif error is not None:
+            connection.send_error(msg["id"], error, error)
+        else:
+            response = result | {"stored": True, "serving": False}
+            if (
+                len(message_to_json_bytes(result_message(msg["id"], response)))
+                > MAX_RESPONSE_BYTES
+            ):
+                connection.send_error(msg["id"], "result_limit", "result_limit")
+            else:
+                connection.send_result(msg["id"], response)
+    finally:
+        connection.subscriptions.pop(subscription_key, None)
+
+
+@require_admin
+@websocket_command(
+    {
         vol.Required("type"): _PREFIX + "set_finding",
         vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
         vol.Required("finding_id"): vol.All(str, vol.Match(r"^[a-f0-9]{64}$")),
@@ -814,6 +895,7 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_set_mode)
     websocket_api.async_register_command(hass, ws_activate_exclusion)
+    websocket_api.async_register_command(hass, ws_clear_observed)
     websocket_api.async_register_command(hass, ws_set_finding)
     websocket_api.async_register_command(hass, ws_subscribe)
     await async_setup_entity_filter_retired_admin(hass)
