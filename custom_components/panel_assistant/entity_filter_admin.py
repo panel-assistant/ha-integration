@@ -32,6 +32,7 @@ from .entity_filter_documents import (
     ManualEditError,
     inactive_exclusion_snapshot,
 )
+from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
 MAX_RESPONSE_BYTES = 262_144
 _DATA_REGISTERED = "entity_filter_admin_registered"
@@ -47,6 +48,7 @@ _METADATA = (
     "source_revision",
     "analyzer_version",
     "audit_generation",
+    "report_day",
     "analysis_available",
     "analyzed_at",
     "structural",
@@ -79,8 +81,38 @@ _OFFSET = vol.All(_integer, vol.Range(min=0))
 _LIMIT = vol.All(_integer, vol.Range(min=1, max=100))
 
 
-def _metadata(document: dict[str, Any], unavailable: str | None) -> dict[str, Any]:
+def _registration(
+    document: dict[str, Any],
+    registry: dict[str, dict[str, Any]] | None,
+    retired_contexts: set[str],
+) -> dict[str, Any]:
+    """Do not attach a replacement route's title to retained document intent."""
+    key = document["dashboard"]
+    row = registry.get(key) if registry is not None else None
+    status = (
+        "unavailable"
+        if registry is None
+        else "missing"
+        if row is None
+        else "replaced"
+        if row["identity"] != document["identity"] or key in retired_contexts
+        else "registered"
+    )
+    return {
+        "title": row["title"] if row is not None and status == "registered" else None,
+        "registration_status": status,
+    }
+
+
+def _metadata(
+    document: dict[str, Any],
+    unavailable: str | None,
+    registration: dict[str, Any],
+) -> dict[str, Any]:
     result = {key: copy.deepcopy(document.get(key)) for key in _METADATA}
+    result.update(registration)
+    result["coverage"] = {"status": "unqualified"}
+    result["panel_status"] = {"status": "unavailable"}
     result["edit_revision"] = document.get("edit_revision", 0)
     result["analysis_available"] = bool(
         document["analysis_available"] and unavailable is None
@@ -141,9 +173,10 @@ def _project(
     msg: dict[str, Any],
     confirmations: dict[str, str],
     confirmation_snapshot: str | None,
+    registration: dict[str, Any],
 ) -> dict[str, Any]:
     """Project only public read fields; fingerprint is never source identity."""
-    metadata = _metadata(document, unavailable)
+    metadata = _metadata(document, unavailable, registration)
     fields = {key: sorted(document[key]) for key in _FIELDS}
     findings = [
         {key: finding.get(key) for key in _FINDING_FIELDS}
@@ -161,12 +194,24 @@ def _project(
         }
         for entity_id, entry in document.get("inactive_exclusions", {}).items()
     }
+    observed_days = {
+        entity_id: entry["last_day"]
+        for entity_id, entry in document["observed"].items()
+    }
     # This fingerprint fences pagination of this read projection only. It is
     # neither the saved-source binding nor an edit-concurrency token.
     fingerprint = hashlib.sha256(
         b"pa-entity-filter-document-read-v1\0"
         + json.dumps(
-            [metadata, fields, findings, manual, inactive, confirmation_snapshot],
+            [
+                metadata,
+                fields,
+                findings,
+                manual,
+                inactive,
+                confirmation_snapshot,
+                observed_days,
+            ],
             ensure_ascii=False,
             sort_keys=True,
             separators=(",", ":"),
@@ -179,6 +224,7 @@ def _project(
         {
             "entity_id": entity_id,
             "manual": manual.get(entity_id),
+            "last_read_report_day": observed_days.get(entity_id),
             **(
                 {"inactive_exclusion": inactive[entity_id]}
                 if entity_id in inactive
@@ -237,9 +283,19 @@ async def _read(
             error = "analysis_unavailable"
         else:
             async with service.lock:
+                try:
+                    registry = dashboard_registry(hass)
+                except AnalysisUnavailable:
+                    registry = None
                 if listing:
                     rows = [
-                        _metadata(document, _unavailable(service, key))
+                        _metadata(
+                            document,
+                            _unavailable(service, key),
+                            _registration(
+                                document, registry, service._retired_contexts
+                            ),
+                        )
                         for key, document in sorted(service.documents.items())
                     ]
                     result = {
@@ -257,6 +313,9 @@ async def _read(
                     confirmations = {}
                     confirmation_snapshot = None
                     if document is not None:
+                        registration = _registration(
+                            document, registry, service._retired_contexts
+                        )
                         document["findings"] = service.finding_rows(document)
                         page_ids = sorted(
                             set(document.get("inactive_exclusions", {})).union(
@@ -288,6 +347,7 @@ async def _read(
                         msg,
                         confirmations,
                         confirmation_snapshot,
+                        registration,
                     )
                     if "snapshot" in msg and result["snapshot"] != msg["snapshot"]:
                         error = "snapshot_changed"
