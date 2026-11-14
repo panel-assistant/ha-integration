@@ -112,7 +112,7 @@ async def test_retired_pages_are_safe_stable_and_do_not_create_scope(
         response = await _call(client, command, **payload, snapshot="0" * 64)
         assert response["error"]["code"] == "snapshot_changed"
     response = await _call(client, "remove", **_source(archive))
-    assert response["error"]["code"] == "unknown_command"
+    assert response["error"]["code"] == "invalid_format"
 
 
 async def test_get_snapshot_binds_unseen_archive_fields_and_pins(

@@ -1,4 +1,4 @@
-"""Bounded administrator reads and explicit adoption of retired pin intent."""
+"""Bounded administrator reads, adoption and removal of retired intent."""
 
 from __future__ import annotations
 
@@ -114,7 +114,16 @@ async def _handle(
             error = "analysis_unavailable"
         else:
             try:
-                if action == "adopt_pins":
+                if action == "remove":
+                    result = await service.async_remove_retired(
+                        msg["dashboard"],
+                        msg["retired_incarnation"],
+                        retired_snapshot=msg["retired_snapshot"],
+                        actor_id=connection.user.id,
+                        authorize=authorized,
+                    )
+                    result |= {"stored": True, "serving": False}
+                elif action == "adopt_pins":
                     result = await service.async_adopt_retired_pins(
                         msg["dashboard"],
                         msg["retired_incarnation"],
@@ -218,6 +227,23 @@ async def ws_adopt_pins(
     await _handle(hass, connection, msg, "adopt_pins")
 
 
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): _PREFIX + "remove",
+        vol.Required("dashboard"): _DASHBOARD,
+        vol.Required("retired_incarnation"): _RETIRED_INCARNATION,
+        vol.Required("retired_snapshot"): _SNAPSHOT,
+    }
+)
+@async_response
+async def ws_remove(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Remove only the explicitly selected archived document."""
+    await _handle(hass, connection, msg, "remove")
+
+
 async def async_setup_entity_filter_retired_admin(hass: HomeAssistant) -> None:
     """Register retired commands without initializing documents or scopes."""
     data = hass.data.setdefault(DOMAIN, {})
@@ -226,4 +252,5 @@ async def async_setup_entity_filter_retired_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_adopt_pins)
+    websocket_api.async_register_command(hass, ws_remove)
     data[_DATA_REGISTERED] = True

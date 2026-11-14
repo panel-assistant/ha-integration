@@ -116,6 +116,18 @@ def inactive_exclusion_snapshot(document: dict[str, Any], entity_id: str) -> str
     )
 
 
+def _valid_retired_removal(value: Any) -> bool:
+    return (
+        isinstance(value, dict)
+        and set(value) == {"snapshot", "actor", "at"}
+        and isinstance(value["snapshot"], str)
+        and re.fullmatch(r"[a-f0-9]{64}", value["snapshot"]) is not None
+        and isinstance(value["actor"], str)
+        and 1 <= len(value["actor"]) <= 128
+        and _valid_date(value["at"])
+    )
+
+
 @dataclass(frozen=True)
 class _UnconfirmedWrite:
     key: str
@@ -797,6 +809,12 @@ class EntityFilterDocuments:
             not isinstance(panels, dict)
             or not isinstance(browsers, dict)
             or not isinstance(retired, list)
+            or any(
+                isinstance(row, dict)
+                and "removal" in row
+                and not _valid_retired_removal(row["removal"])
+                for row in retired
+            )
         ):
             self.unavailable["index"] = "invalid_document"
             return False
@@ -859,6 +877,13 @@ class EntityFilterDocuments:
             self._context_fences[key] = self._context_fences.get(key, 0) + 1
 
     async def _retire_document(self, key: str, doc: dict[str, Any], now: Any) -> None:
+        if any(
+            row["dashboard"] == key
+            and row["incarnation"] == doc["incarnation"]
+            and "removal" in row
+            for row in self._retired_locators()
+        ):
+            raise OSError("Retired filter document removal is pending")
         archive = (
             key not in self.browsers
             or any(key in scope for scope in self.scopes.values())
@@ -897,7 +922,7 @@ class EntityFilterDocuments:
         self._indexed.discard(key)
         self._retired_contexts.discard(key)
 
-    async def _save_index(self) -> None:
+    async def _save_index(self, *, retired: list[dict[str, Any]] | None = None) -> None:
         if "index" in self.unavailable:
             return
         for key in self.documents.keys() - self._indexed:
@@ -908,13 +933,16 @@ class EntityFilterDocuments:
             "dashboards": sorted(self.documents.keys() | self.invalid),
             "panels": copy.deepcopy(self.panels),
             "browsers": copy.deepcopy(self.browsers),
-            "retired": copy.deepcopy(self.retired),
+            "retired": copy.deepcopy(self.retired if retired is None else retired),
         }
         try:
             await self.index.async_save(data)
         finally:
             if self.index.confirmed is data:
                 self._indexed = set(data["dashboards"])
+                if retired is not None:
+                    self.retired = retired
+                    self._notify_documents()
 
     async def async_get_document(self, dashboard: str) -> dict[str, Any] | None:
         """Read an independent diagnostic snapshot, never a mutable live document."""
@@ -946,6 +974,7 @@ class EntityFilterDocuments:
                 or row.get("storage_key")
                 != f"{storage_key(dashboard)}.retired.{incarnation}"
                 or (dashboard, incarnation) in seen
+                or ("removal" in row and not _valid_retired_removal(row["removal"]))
             ):
                 raise ManualEditError("invalid_document")
             seen.add((dashboard, incarnation))
@@ -957,7 +986,14 @@ class EntityFilterDocuments:
         return [
             {
                 key: copy.deepcopy(row[key])
-                for key in ("dashboard", "identity", "incarnation", "retired_at")
+                for key in (
+                    "dashboard",
+                    "identity",
+                    "incarnation",
+                    "retired_at",
+                    "removal",
+                )
+                if key in row
             }
             for row in sorted(
                 self._retired_locators(),
@@ -965,10 +1001,9 @@ class EntityFilterDocuments:
             )
         ]
 
-    async def async_get_retired(
+    def _retired_locator(
         self, dashboard: str, retired_incarnation: str
     ) -> dict[str, Any]:
-        """Read one validated full archive; the caller holds the owner lock."""
         if (
             not _dashboard_key(dashboard)
             or not isinstance(retired_incarnation, str)
@@ -979,34 +1014,149 @@ class EntityFilterDocuments:
             (
                 row
                 for row in self._retired_locators()
-                if (
-                    row["dashboard"] == dashboard
-                    and row["incarnation"] == retired_incarnation
-                )
+                if row["dashboard"] == dashboard
+                and row["incarnation"] == retired_incarnation
             ),
             None,
         )
         if locator is None:
             raise ManualEditError("retired_not_found")
+        return locator
+
+    async def _async_read_retired(
+        self, locator: dict[str, Any]
+    ) -> dict[str, Any] | None:
         try:
             archive = await Store[dict[str, Any]](
-                self.hass,
-                1,
-                f"{storage_key(dashboard)}.retired.{retired_incarnation}",
-                read_only=True,
+                self.hass, 1, locator["storage_key"], read_only=True
             ).async_load()
         except (HomeAssistantError, OSError) as err:
             raise ManualEditError("storage_error") from err
-        if archive is None:
-            raise ManualEditError("retired_not_found")
-        if (
-            not _valid(archive, dashboard)
-            or archive["incarnation"] != retired_incarnation
+        if archive is not None and (
+            not _valid(archive, locator["dashboard"])
+            or archive["incarnation"] != locator["incarnation"]
             or archive["identity"] != locator["identity"]
             or not _valid_date(archive.get("retired_at"))
         ):
             raise ManualEditError("invalid_document")
         return copy.deepcopy(archive)
+
+    async def async_get_retired(
+        self, dashboard: str, retired_incarnation: str
+    ) -> dict[str, Any]:
+        """Read one validated full archive; the caller holds the owner lock."""
+        locator = self._retired_locator(dashboard, retired_incarnation)
+        if "removal" in locator:
+            raise ManualEditError("removal_pending")
+        archive = await self._async_read_retired(locator)
+        if archive is None:
+            raise ManualEditError("retired_not_found")
+        return archive
+
+    async def async_remove_retired(
+        self,
+        dashboard: str,
+        retired_incarnation: str,
+        *,
+        retired_snapshot: str,
+        actor_id: str,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Keep custody of every deletion phase despite caller cancellation."""
+        if (
+            not isinstance(retired_snapshot, str)
+            or re.fullmatch(r"[a-f0-9]{64}", retired_snapshot) is None
+            or not isinstance(actor_id, str)
+            or not 1 <= len(actor_id) <= 128
+        ):
+            raise ManualEditError("invalid_edit")
+        task = self.hass.async_create_task(
+            self._async_remove_retired(
+                dashboard, retired_incarnation, retired_snapshot, actor_id, authorize
+            ),
+            f"{DOMAIN} retired filter document removal",
+            eager_start=False,
+        )
+        cancellation = None
+        while not task.done():
+            try:
+                await asyncio.wait((task,))
+            except asyncio.CancelledError as err:
+                cancellation = err
+        result = task.result()
+        if cancellation is not None:
+            raise cancellation
+        return result
+
+    async def _async_remove_retired(
+        self,
+        dashboard: str,
+        retired_incarnation: str,
+        snapshot: str,
+        actor_id: str,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        async with self.lock:
+            locator = self._retired_locator(dashboard, retired_incarnation)
+            removal = locator.get("removal")
+            if removal is not None and removal["snapshot"] != snapshot:
+                raise ManualEditError("snapshot_changed")
+            archive = await self._async_read_retired(locator)
+            if archive is None:
+                if removal is None:
+                    raise ManualEditError("retired_not_found")
+            elif (
+                await self.hass.async_add_executor_job(retired_snapshot, archive)
+                != snapshot
+            ):
+                raise ManualEditError("snapshot_changed")
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            # Authorization may have stopped/replaced the service. A current
+            # replacement route is unrelated; only this old active copy blocks.
+            self._retired_locators()
+            current = self.documents.get(dashboard)
+            if current is not None and current["incarnation"] == retired_incarnation:
+                raise ManualEditError("retirement_pending")
+            try:
+                if removal is None:
+                    marked = copy.deepcopy(self.retired)
+                    target = marked[self.retired.index(locator)]
+                    target["removal"] = {
+                        "snapshot": snapshot,
+                        "actor": actor_id,
+                        "at": dt_util.utcnow().isoformat(),
+                    }
+                    await self._save_index(retired=marked)
+                    if self.retired is not marked:
+                        raise OSError("Retired removal intent was not confirmed")
+                # The durable marker owns an absent archive even if this call
+                # loses its result or final index confirmation fails.
+                key = locator["storage_key"]
+                await Store[dict[str, Any]](self.hass, 1, key).async_remove()
+                if (
+                    await Store[dict[str, Any]](
+                        self.hass, 1, key, read_only=True
+                    ).async_load()
+                    is not None
+                ):
+                    raise OSError("Retired archive removal was not confirmed")
+                remaining = [
+                    row
+                    for row in self.retired
+                    if (row["dashboard"], row["incarnation"])
+                    != (dashboard, retired_incarnation)
+                ]
+                await self._save_index(retired=remaining)
+                if self.retired is not remaining:
+                    raise OSError("Retired removal index was not confirmed")
+            except (HomeAssistantError, OSError) as err:
+                raise ManualEditError("storage_error") from err
+            return {
+                "dashboard": dashboard,
+                "retired_incarnation": retired_incarnation,
+                "removed": True,
+            }
 
     async def async_adopt_retired_pins(
         self,
