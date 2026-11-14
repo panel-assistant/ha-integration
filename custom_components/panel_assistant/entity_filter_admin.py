@@ -683,6 +683,8 @@ async def ws_get(
 
 async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     """Register authoritative administrator commands once after documents exist."""
+    from .entity_filter_retired_admin import async_setup_entity_filter_retired_admin
+
     data = hass.data.setdefault(DOMAIN, {})
     if data.get(_DATA_REGISTERED):
         return
@@ -691,4 +693,5 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_set_mode)
     websocket_api.async_register_command(hass, ws_set_finding)
     websocket_api.async_register_command(hass, ws_subscribe)
+    await async_setup_entity_filter_retired_admin(hass)
     data[_DATA_REGISTERED] = True

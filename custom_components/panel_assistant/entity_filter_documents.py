@@ -78,6 +78,30 @@ class ManualEditError(Exception):
         self.code = code
 
 
+def _retired_digest(domain: bytes, value: Any) -> str:
+    try:
+        raw = json.dumps(
+            value,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        ).encode()
+    except (TypeError, ValueError) as err:
+        raise ManualEditError("invalid_document") from err
+    return hashlib.sha256(domain + raw).hexdigest()
+
+
+def retired_snapshot(document: dict[str, Any]) -> str:
+    """Fence the whole validated archive, independently of a projected page."""
+    return _retired_digest(b"pa-entity-filter-retired-archive-v1\0", document)
+
+
+def retired_catalogue_snapshot(rows: list[dict[str, Any]]) -> str:
+    """Fence a safe complete catalogue, without exposing its storage locators."""
+    return _retired_digest(b"pa-entity-filter-retired-catalogue-v1\0", rows)
+
+
 @dataclass(frozen=True)
 class _UnconfirmedWrite:
     key: str
@@ -833,6 +857,224 @@ class EntityFilterDocuments:
         """Read an independent diagnostic snapshot, never a mutable live document."""
         doc = self.documents.get(dashboard)
         return copy.deepcopy(doc) if doc is not None else None
+
+    def _retired_locators(self) -> list[dict[str, Any]]:
+        """Validate indexed custody before following any archive locator."""
+        if (
+            self._stopped
+            or "index" in self.unavailable
+            or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
+        ):
+            raise ManualEditError("storage_error")
+        rows = []
+        seen: set[tuple[str, str]] = set()
+        for row in self.retired:
+            if not isinstance(row, dict):
+                raise ManualEditError("invalid_document")
+            dashboard, incarnation = row.get("dashboard"), row.get("incarnation")
+            if (
+                not isinstance(dashboard, str)
+                or not _dashboard_key(dashboard)
+                or not isinstance(incarnation, str)
+                or re.fullmatch(r"[a-f0-9]{32}", incarnation) is None
+                or not isinstance(row.get("identity"), str)
+                or not row["identity"]
+                or not _valid_date(row.get("retired_at"))
+                or row.get("storage_key")
+                != f"{storage_key(dashboard)}.retired.{incarnation}"
+                or (dashboard, incarnation) in seen
+            ):
+                raise ManualEditError("invalid_document")
+            seen.add((dashboard, incarnation))
+            rows.append(row)
+        return rows
+
+    async def async_list_retired(self) -> list[dict[str, Any]]:
+        """Copy safe catalogue metadata; the caller holds the owner lock."""
+        return [
+            {
+                key: copy.deepcopy(row[key])
+                for key in ("dashboard", "identity", "incarnation", "retired_at")
+            }
+            for row in sorted(
+                self._retired_locators(),
+                key=lambda row: (row["dashboard"], row["incarnation"]),
+            )
+        ]
+
+    async def async_get_retired(
+        self, dashboard: str, retired_incarnation: str
+    ) -> dict[str, Any]:
+        """Read one validated full archive; the caller holds the owner lock."""
+        if (
+            not _dashboard_key(dashboard)
+            or not isinstance(retired_incarnation, str)
+            or re.fullmatch(r"[a-f0-9]{32}", retired_incarnation) is None
+        ):
+            raise ManualEditError("invalid_edit")
+        locator = next(
+            (
+                row
+                for row in self._retired_locators()
+                if (
+                    row["dashboard"] == dashboard
+                    and row["incarnation"] == retired_incarnation
+                )
+            ),
+            None,
+        )
+        if locator is None:
+            raise ManualEditError("retired_not_found")
+        try:
+            archive = await Store[dict[str, Any]](
+                self.hass,
+                1,
+                f"{storage_key(dashboard)}.retired.{retired_incarnation}",
+                read_only=True,
+            ).async_load()
+        except (HomeAssistantError, OSError) as err:
+            raise ManualEditError("storage_error") from err
+        if archive is None:
+            raise ManualEditError("retired_not_found")
+        if (
+            not _valid(archive, dashboard)
+            or archive["incarnation"] != retired_incarnation
+            or archive["identity"] != locator["identity"]
+            or not _valid_date(archive.get("retired_at"))
+        ):
+            raise ManualEditError("invalid_document")
+        return copy.deepcopy(archive)
+
+    async def async_adopt_retired_pins(
+        self,
+        dashboard: str,
+        retired_incarnation: str,
+        *,
+        retired_snapshot: str,
+        incarnation: str,
+        edit_revision: int,
+        actor_id: str,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Import only historical pins through the existing manual transaction."""
+        if (
+            not _dashboard_key(dashboard)
+            or not isinstance(retired_snapshot, str)
+            or re.fullmatch(r"[a-f0-9]{64}", retired_snapshot) is None
+            or type(edit_revision) is not int
+            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
+            or not isinstance(actor_id, str)
+            or not 1 <= len(actor_id) <= 128
+        ):
+            raise ManualEditError("invalid_edit")
+        async with self.lock:
+            if (
+                self._stopped
+                or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
+                or "index" in self.unavailable
+            ):
+                raise ManualEditError("storage_error")
+            archive = await self.async_get_retired(dashboard, retired_incarnation)
+            if (
+                await self.hass.async_add_executor_job(
+                    _retired_digest, b"pa-entity-filter-retired-archive-v1\0", archive
+                )
+                != retired_snapshot
+            ):
+                raise ManualEditError("snapshot_changed")
+            current = self.documents.get(dashboard)
+            if current is not None and current["incarnation"] == retired_incarnation:
+                raise ManualEditError("retirement_pending")
+            try:
+                registry = dashboard_registry(self.hass)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if current is None or dashboard not in registry:
+                raise ManualEditError("not_found")
+            if (
+                current["incarnation"] != incarnation
+                or current["identity"] != registry[dashboard]["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if not _valid(current, dashboard):
+                raise ManualEditError("invalid_edit")
+            if current.get("edit_revision", 0) != edit_revision:
+                raise ManualEditError("conflict")
+            old_pins, exclusions = set(current["pins"]), set(current["exclusions"])
+            source_pins = set(archive["pins"])
+            added = source_pins - old_pins - exclusions
+            candidate = copy.deepcopy(current)
+            changed = bool(added)
+            if changed:
+                now = dt_util.utcnow().isoformat()
+                candidate["pins"] = sorted(old_pins | added)
+                for entity_id in sorted(added):
+                    candidate.setdefault("manual_entries", {})[entity_id] = {
+                        "mode": "pinned",
+                        "actor": actor_id,
+                        "at": now,
+                    }
+                candidate["edit_revision"] = edit_revision + 1
+                before, after = _effective(current), _effective(candidate)
+                candidate["effective"] = after
+                if before != after:
+                    candidate["revision"] += 1
+                    candidate["last_change"] = {
+                        "reasons": ["retired_pins_adopted"],
+                        "added": sorted(set(after) - set(before)),
+                        "removed": sorted(set(before) - set(after)),
+                        "at": now,
+                    }
+                if not _valid(candidate, dashboard):
+                    raise ManualEditError("result_limit")
+            if dashboard not in self._indexed:
+                try:
+                    await self._save_index()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+                if dashboard not in self._indexed:
+                    raise ManualEditError("storage_error")
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
+                DOMAIN, {}
+            ):
+                raise ManualEditError("storage_error")
+            try:
+                latest = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if (
+                latest is None
+                or latest["identity"] != current["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if changed:
+                store = _ManualStore(
+                    self.hass, 1, storage_key(dashboard), atomic_writes=True
+                )
+                try:
+                    try:
+                        await store.async_save(candidate)
+                    finally:
+                        if store.confirmed is candidate:
+                            self.documents[dashboard] = candidate
+                            self._notify_documents()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+            return {
+                "dashboard": dashboard,
+                "incarnation": incarnation,
+                "edit_revision": candidate.get("edit_revision", 0),
+                "revision": candidate["revision"],
+                "retired_incarnation": retired_incarnation,
+                "changed": changed,
+                "added": len(added),
+                "already_pinned": len(source_pins & old_pins),
+                "skipped_excluded": len(source_pins & exclusions),
+            }
 
     def _manual_fence(self, dashboard: str) -> tuple[str, int, int]:
         return (
