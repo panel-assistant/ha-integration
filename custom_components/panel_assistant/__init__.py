@@ -145,6 +145,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_get_blobs(hass)
     await async_register_browser_panel(hass)
     await async_setup_restart_check(hass)
+    from .known_panel_search import async_setup_known_panel_search
+
+    await async_setup_known_panel_search(hass)
     feed = config.get(DOMAIN, {}).get(CONF_BUILD_FEED)
     if feed is not None:
         try:
@@ -381,6 +384,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
     entry.async_on_unload(
         coordinator.async_add_listener(lambda: async_evaluate_app_too_old(hass, entry))
     )
+    from .known_panel_search import async_get_known_panel_search
+
+    # Again after a reload, whose unload stopped a search still waiting.
+    if (search := async_get_known_panel_search(hass)) is not None:
+        search.arm()
     return True
 
 
@@ -412,6 +420,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     )
     if unloaded:
         async_remove_notify_target(hass, entry.entry_id)
+        from .known_panel_search import async_get_known_panel_search
+
+        if (search := async_get_known_panel_search(hass)) is not None:
+            search.entry_unloaded(entry.entry_id)
     return unloaded
 
 

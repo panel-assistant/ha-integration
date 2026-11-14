@@ -6,10 +6,11 @@ network ADB announcement, and the panels other integrations already know.
 
 Those known panels are offered in the add-panel form so nobody has to look up an
 address, and each is raised as a discovery under Discovered when someone opens
-Add integration. They are searched for only then, never as Panel Assistant
-starts or on a timer, so another integration's devices are not contacted
-unasked. A device is a definite target when its network ADB port answers,
-because that is what the installer needs.
+Add integration. They are never searched for as Panel Assistant starts; only
+when the owner turns it on does `known_panel_search` also look once, some time
+after Home Assistant has started and while it is idle. A device is a definite
+target when its network ADB port answers, because that is what the installer
+needs.
 Otherwise it is listed only when its integration runs on nothing but Android
 screens; a relay with ADB closed is left out, and a phone never appears.
 """
@@ -652,6 +653,24 @@ async def async_find_migration_targets(hass: HomeAssistant) -> list[MigrationTar
         if task in done and (target := task.result()) is not None
     ]
     return sorted(targets, key=lambda target: not target.adb_open)
+
+
+def migration_lookup_seconds() -> float:
+    """The longest one candidate not yet added takes to check."""
+    return _MIGRATION_LOOKUP_SECONDS
+
+
+def background_candidates(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The known candidates a background search may contact.
+
+    An address Panel Assistant already has an entry for is left out: only
+    someone opening Add integration has it checked for a clean reinstall.
+    """
+    return [
+        candidate
+        for candidate in _candidates(hass).values()
+        if not configured_entries_for_host(hass, candidate["address"])
+    ]
 
 
 @callback

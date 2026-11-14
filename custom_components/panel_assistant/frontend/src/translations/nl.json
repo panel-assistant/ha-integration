@@ -219,7 +219,11 @@
     "pause": "Pauzeren",
     "resume": "Hervatten",
     "clear": "Wissen",
-    "filterText": "Regels filteren"
+    "filterText": "Regels filteren",
+    "searchCard": "Panels other apps know",
+    "searchLabel": "Look for them after Home Assistant starts",
+    "descSearch": "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+    "searchSaved": "Saved."
   },
   "entityFilter": {
     "liveUnavailable": "Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.",

@@ -345,3 +345,54 @@ test('a saved destination asks only whether to also write to Home Assistant, whi
   $('#log-destination').fire('change', { target: $('#log-destination') });
   assert.deepEqual(shown(), ['row-also']);
 });
+
+test('the All panels Settings tab turns the search for panels other apps know on and off', async () => {
+  markup.length = 0;
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
+  let enabled = false;
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled, default: false });
+  hass.handlers['panel_assistant/known_panel_search/set'] = message => { enabled = message.enabled; return { enabled, default: false }; };
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  assert.equal($('#search-card').hidden, false);
+  assert.equal($('#search-card-title').textContent, M.searchCard);
+  assert.equal($('#desc-search').textContent, M.descSearch);
+  assert.equal($('#search-on').checked, false, 'off until the owner turns it on');
+  assert.equal($('#row-search-result').hidden, true);
+
+  commit($('#search-on'), true);
+  await tick(); await tick();
+  assert.deepEqual(hass.ws.filter(message => message.type === 'panel_assistant/known_panel_search/set'), [
+    { type: 'panel_assistant/known_panel_search/set', enabled: true },
+  ]);
+  assert.equal(enabled, true);
+  assert.equal($('#search-on').checked, true);
+  assert.equal($('#search-result').textContent, M.searchSaved);
+
+  hass.handlers['panel_assistant/known_panel_search/set'] = () => { throw Error('refused'); };
+  commit($('#search-on'), false);
+  await tick(); await tick();
+  assert.equal($('#search-on').checked, true, 'a refused change shows what Panel Assistant kept');
+  assert.equal($('#search-result').textContent, M.errorFailed);
+  assert.equal($('#search-result').getAttribute('data-kind'), 'error');
+});
+
+test('the search card stays hidden when Panel Assistant has no such setting', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  assert.equal($('#search-card').hidden, true);
+  assert.equal($('#log-card').hidden, false);
+});
+
+test('the search switch appears when Settings is chosen after another tab', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', 'Office')] }));
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled: true, default: false });
+  const { $ } = await mount(hass, false, '/all/logs');
+  await tick(); await tick();
+  assert.ok(!hass.ws.some(message => message.type === 'panel_assistant/known_panel_search'));
+  click($('#tab-settings'));
+  await tick(); await tick();
+  assert.equal($('#search-card').hidden, false);
+  assert.equal($('#search-on').checked, true);
+});

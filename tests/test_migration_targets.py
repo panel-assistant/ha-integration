@@ -1,6 +1,7 @@
 """Panels other integrations already know: offered in the add-panel form and
-raised under Discovered with no Panel Assistant entry, searched for only when
-someone opens Add integration."""
+raised under Discovered with no Panel Assistant entry, searched for when
+someone opens Add integration. The background search an owner may turn on is
+in test_known_panel_search."""
 
 import asyncio
 import json
