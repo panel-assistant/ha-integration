@@ -2,7 +2,8 @@ import { formatFrontendMessage, frontendMessages } from './frontend-localization
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 
 // Page order follows the app's profile page: the library menu and its toolbar, the editor, the
-// status line, then the issue list beside the comparison with the panel's active profile, then the delivery, assignment and recovery steps collapsed beneath it.
+// status line, then the issue list beside the comparison with the panel's active profile. Shared
+// assignments stay visible; delivery, individual exceptions and recovery are explicit disclosures.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
@@ -52,17 +53,25 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div></div>
   <pre id="pr-detail" class="wiz-preview"></pre>
 </details>
-<details id="pr-assign-section" class="card">
+<details id="pr-assign-section" class="card" open>
   <summary id="pr-assign-title"></summary>
+  <p id="pr-assign-help" class="note"></p>
   <div class="frow"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
   <div class="frow frow-action"><div class="fctl">
-    <button id="pr-assign-type" class="pbtn" type="button"></button>
+    <button id="pr-assign-type" class="pbtn primary" type="button"></button>
     <button id="pr-clear-type" class="pbtn" type="button"></button>
-    <button id="pr-assign-panel" class="pbtn" type="button"></button>
-    <button id="pr-clear-panel" class="pbtn" type="button"></button>
   </div></div>
+  <p id="pr-effective" class="note" role="status" aria-live="polite"></p>
   <pre id="pr-assignments" class="wiz-preview"></pre>
   <pre id="pr-desired" class="wiz-preview" aria-live="polite"></pre>
+  <details id="pr-panel-override-section" class="disclosure">
+    <summary id="pr-panel-override-title"></summary>
+    <p id="pr-panel-override-help" class="note"></p>
+    <div class="frow frow-action"><div class="fctl">
+      <button id="pr-assign-panel" class="pbtn" type="button"></button>
+      <button id="pr-clear-panel" class="pbtn" type="button"></button>
+    </div></div>
+  </details>
 </details>
 <details id="pr-recovery-section" class="card">
   <summary id="pr-recovery-title"></summary>
@@ -78,7 +87,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div class="frow frow-action"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
 </details>
 </div>`;
-const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
+const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -120,6 +129,7 @@ export class ProfilesLibrary {
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
+  #typeChosen=false;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -140,7 +150,7 @@ export class ProfilesLibrary {
       this.#get(key);
     });
     this.#$('target').addEventListener('change',()=>{this.#target=this.#$('target').value;this.#catalog=null;this.#detail='';this.#desired=null;this.#desiredError='';this.render();this.#readDesired(this.#target);this.#readSchema(this.#target);});
-    this.#$('type').addEventListener('change',()=>this.render());
+    this.#$('type').addEventListener('change',()=>{this.#typeChosen=true;this.render();});
     this.#$('recovery').addEventListener('change',()=>this.render());
     this.#$('reload').addEventListener('click',()=>{if(!this.#busy)this.load();});
     this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
@@ -488,6 +498,15 @@ export class ProfilesLibrary {
     const target=assignment.scope==='panel'?this.#panelName(assignment.target):this.#profiles.find(p=>p.source==='stock'&&p.ref.id===assignment.target)?.display_name??assignment.target??'—';
     return `${assignment.scope==='panel'?this.#m.target:this.#m.profileType}: ${target} → ${this.#profileName(profile)||assignment.key}`;
   }
+  #suggestedType() {
+    // Offer only a type the fresh panel catalogue resolves on its own. A deliberate choice, even
+    // the blank option, stays put. This suggestion never creates an assignment.
+    const profiles=this.#desired?.catalog?.profiles??[];
+    const types=[...new Set(profiles.filter(p=>p.origin==='bundled'&&p.compatible===true&&p.matches_this_device===true).map(p=>p.ref.id))];
+    if(types.length===1)return types[0];
+    if(!types.length&&profiles.some(p=>p.origin==='bundled'&&p.compatible===true&&p.ref?.id==='generic'))return 'generic';
+    return '';
+  }
   render() {
     const theme=this.#pageTheme??'';
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
@@ -495,8 +514,9 @@ export class ProfilesLibrary {
     for(const [id,key] of Object.entries(TEXT))this.#$(id).textContent=m[key];
     this.#options('library',[['',m.chooseProfile],...this.#profiles.map(p=>[p.key,`${p.source==='stock'?m.stock:m.custom} · ${p.display_name} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`])],this.#loadingKey??this.#key);
     this.#options('target',[['',m.choosePanel],...this.#panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])],this.#target);
-    const typeValue=this.#$('type').value;
     const types=[...new Map(this.#profiles.filter(p=>p.source==='stock').map(p=>[p.ref.id,p.display_name])).entries()];
+    const suggested=this.#suggestedType();
+    const typeValue=this.#typeChosen?this.#$('type').value:types.some(([id])=>id===suggested)?suggested:'';
     this.#options('type',[[ '',m.chooseType],...types],typeValue);
     const recoveryValue=this.#$('recovery').value;
     this.#options('recovery',[[ '',m.chooseRecovery],...this.#recovery.map(p=>[refKey(p.ref),`${p.ref.id} · ${p.ref.revision} · ${p.reason}`])],recoveryValue);
@@ -506,6 +526,8 @@ export class ProfilesLibrary {
     this.#$('assignments').textContent=`${m.storedAssignments}\n${assignments.map(a=>this.#assignmentSummary(a)).join('\n')||m.stateUnassigned}`;
     const storedOverride=this.#assignments.filter(a=>a.scope==='panel'&&a.target===this.#target);
     const desired=this.#desired;
+    const effective=desired?.state==='assigned'?({type:m.effectiveTypeDefault,panel:m.effectivePanelOverride})[desired.assignment?.scope]:desired?.state==='ambiguous'?m.effectiveAmbiguous:desired?.state==='unassigned'?m.effectiveUnassigned:null;
+    this.#$('effective').textContent=`${m.target}: ${this.#panelName(this.#target)||'—'} · ${effective??m.effectiveUnavailable}`;
     const desiredSummary=desired?[this.#stateName(desired.state),this.#profileName(desired.profile),...(desired.candidates??[]).map(a=>this.#assignmentSummary(a)),...(desired.types??[]).map(id=>this.#profiles.find(p=>p.source==='stock'&&p.ref.id===id)?.display_name??id)].filter(Boolean).join('\n'):'—';
     this.#$('desired').textContent=`${m.desired}\n${this.#desiredError?`${this.#desiredError}\n${m.storedAssignments}\n${storedOverride.map(a=>this.#assignmentSummary(a)).join('\n')}`:desiredSummary}`;
     const receipt=this.#migrations[this.#target];

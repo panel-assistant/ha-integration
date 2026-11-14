@@ -328,8 +328,8 @@ var n = Object.freeze({
 			reload: "Reload library and assignments",
 			profileType: "Supplied panel type",
 			chooseType: "Choose a panel type",
-			assignType: "Use revision as type default",
-			clearType: "Clear type default",
+			assignType: "Use revision as shared type default",
+			clearType: "Clear shared type default",
 			assignPanel: "Use revision as panel override",
 			clearPanel: "Clear panel override",
 			storedAssignments: "Stored assignments (panel override takes precedence)",
@@ -357,7 +357,7 @@ var n = Object.freeze({
 			selection: "Panel selection",
 			stateAssigned: "Revision assigned",
 			stateUnassigned: "No assignment",
-			stateAmbiguous: "Assignment is ambiguous: multiple panel types or defaults match. Set a panel override or correct the type defaults.",
+			stateAmbiguous: "Assignment is ambiguous: multiple panel types or defaults match. Review the matching types and shared defaults; use an explicit panel override if needed.",
 			statePending: "Delivery pending; retry explicitly when available",
 			stateDelivered: "Revision delivered; activation unchanged",
 			stateRefused: "Delivery refused",
@@ -374,13 +374,21 @@ var n = Object.freeze({
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
 			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			assignSection: "Shared type default",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			assignHelp: "Use one profile for panels that match the same supplied type. Choose a saved revision above, then set it as their shared default.",
+			panelOverrideSection: "Use a different profile for one panel",
+			panelOverrideHelp: "For any panel that needs a different profile, choose its target under Deliver to a panel, then set an override. Clearing it returns to the type default.",
+			effectiveTypeDefault: "Effective source: shared type default",
+			effectivePanelOverride: "Effective source: per-panel override",
+			effectiveUnassigned: "Effective source: no assignment",
+			effectiveAmbiguous: "Effective source: unresolved matching types",
+			effectiveUnavailable: "Effective source: not freshly resolved"
 		}
 	},
 	cs: {
@@ -700,8 +708,8 @@ var n = Object.freeze({
 			reload: "Znovu načíst knihovnu a přiřazení",
 			profileType: "Dodaný typ panelu",
 			chooseType: "Vyberte typ panelu",
-			assignType: "Použít revizi jako výchozí pro typ",
-			clearType: "Zrušit výchozí revizi pro typ",
+			assignType: "Použít revizi jako společnou výchozí pro typ",
+			clearType: "Zrušit společnou výchozí revizi pro typ",
 			assignPanel: "Použít revizi jako výjimku pro panel",
 			clearPanel: "Zrušit výjimku pro panel",
 			storedAssignments: "Uložená přiřazení (výjimka pro panel má přednost)",
@@ -729,7 +737,7 @@ var n = Object.freeze({
 			selection: "Výběr panelu",
 			stateAssigned: "Revize přiřazena",
 			stateUnassigned: "Žádné přiřazení",
-			stateAmbiguous: "Přiřazení je nejednoznačné: odpovídá více typů panelu nebo výchozích revizí. Nastavte výjimku pro panel nebo opravte výchozí revize typů.",
+			stateAmbiguous: "Přiřazení je nejednoznačné: odpovídá více typů panelu nebo výchozích revizí. Zkontrolujte odpovídající typy a společné výchozí revize; podle potřeby nastavte výslovnou výjimku pro panel.",
 			statePending: "Doručení čeká; až bude dostupné, výslovně je zopakujte",
 			stateDelivered: "Revize doručena; aktivace beze změny",
 			stateRefused: "Doručení odmítnuto",
@@ -745,8 +753,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Doručit do panelu",
+			assignSection: "Společná výchozí revize pro typ",
+			assignHelp: "Používejte jeden profil pro panely, které odpovídají stejnému dodanému typu. Výše vyberte uloženou revizi a nastavte ji jako jejich společnou výchozí revizi.",
+			panelOverrideSection: "Použít jiný profil pro jeden panel",
+			panelOverrideHelp: "U libovolného panelu, který potřebuje jiný profil, vyberte cílový panel v části „Doručit do panelu“ a nastavte výjimku. Jejím zrušením se opět použije výchozí revize pro typ.",
+			effectiveTypeDefault: "Použitý zdroj: společná výchozí revize pro typ",
+			effectivePanelOverride: "Použitý zdroj: výjimka pro panel",
+			effectiveUnassigned: "Použitý zdroj: bez přiřazení",
+			effectiveAmbiguous: "Použitý zdroj: nevyřešená shoda typů",
+			effectiveUnavailable: "Použitý zdroj: aktuálně nezjištěn",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -1072,8 +1088,8 @@ var n = Object.freeze({
 			reload: "Bibliothek und Zuweisungen neu laden",
 			profileType: "Mitgelieferter Paneltyp",
 			chooseType: "Paneltyp wählen",
-			assignType: "Revision als Typstandard verwenden",
-			clearType: "Typstandard löschen",
+			assignType: "Revision als gemeinsamen Typstandard verwenden",
+			clearType: "Gemeinsamen Typstandard löschen",
 			assignPanel: "Revision als Ausnahme für das Panel verwenden",
 			clearPanel: "Panelausnahme löschen",
 			storedAssignments: "Gespeicherte Zuweisungen (Panelausnahme hat Vorrang)",
@@ -1101,7 +1117,7 @@ var n = Object.freeze({
 			selection: "Panelauswahl",
 			stateAssigned: "Revision zugewiesen",
 			stateUnassigned: "Keine Zuweisung",
-			stateAmbiguous: "Zuweisung ist mehrdeutig: Mehrere Paneltypen oder Standards passen. Lege eine Panelausnahme fest oder korrigiere die Typstandards.",
+			stateAmbiguous: "Zuweisung ist mehrdeutig: Mehrere Paneltypen oder Standards passen. Prüfe die passenden Typen und gemeinsamen Standards; lege bei Bedarf ausdrücklich eine Panelausnahme fest.",
 			statePending: "Übertragung ausstehend; bei Verfügbarkeit ausdrücklich erneut versuchen",
 			stateDelivered: "Revision übertragen; Aktivierung unverändert",
 			stateRefused: "Übertragung abgelehnt",
@@ -1117,8 +1133,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "An ein Panel übertragen",
+			assignSection: "Gemeinsamer Typstandard",
+			assignHelp: "Verwende ein Profil für Panels, die demselben mitgelieferten Typ entsprechen. Wähle oben eine gespeicherte Revision und lege sie als gemeinsamen Standard fest.",
+			panelOverrideSection: "Anderes Profil für ein einzelnes Panel verwenden",
+			panelOverrideHelp: "Wähle für jedes Panel, das ein anderes Profil benötigt, das Ziel unter „An ein Panel übertragen“ und lege eine Ausnahme fest. Nach dem Löschen der Ausnahme gilt wieder der Typstandard.",
+			effectiveTypeDefault: "Wirksame Quelle: gemeinsamer Typstandard",
+			effectivePanelOverride: "Wirksame Quelle: Panelausnahme",
+			effectiveUnassigned: "Wirksame Quelle: keine Zuweisung",
+			effectiveAmbiguous: "Wirksame Quelle: passende Typen nicht eindeutig",
+			effectiveUnavailable: "Wirksame Quelle: nicht aktuell ermittelt",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -1444,8 +1468,8 @@ var n = Object.freeze({
 			reload: "Recargar biblioteca y asignaciones",
 			profileType: "Tipo de panel incluido",
 			chooseType: "Elige un tipo de panel",
-			assignType: "Usar revisión como predeterminada del tipo",
-			clearType: "Borrar valor predeterminado del tipo",
+			assignType: "Usar revisión como predeterminada compartida del tipo",
+			clearType: "Borrar valor predeterminado compartido del tipo",
 			assignPanel: "Usar revisión como excepción del panel",
 			clearPanel: "Borrar excepción del panel",
 			storedAssignments: "Asignaciones guardadas (la excepción del panel tiene prioridad)",
@@ -1473,7 +1497,7 @@ var n = Object.freeze({
 			selection: "Selección del panel",
 			stateAssigned: "Revisión asignada",
 			stateUnassigned: "Sin asignación",
-			stateAmbiguous: "La asignación es ambigua: coinciden varios tipos de panel o valores predeterminados. Establece una excepción del panel o corrige los valores predeterminados de los tipos.",
+			stateAmbiguous: "La asignación es ambigua: coinciden varios tipos de panel o valores predeterminados. Revisa los tipos coincidentes y los valores predeterminados compartidos; establece una excepción explícita del panel si es necesario.",
 			statePending: "Transferencia pendiente; reintenta explícitamente cuando esté disponible",
 			stateDelivered: "Revisión transferida; activación sin cambios",
 			stateRefused: "Transferencia rechazada",
@@ -1489,8 +1513,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Enviar a un panel",
+			assignSection: "Valor predeterminado compartido del tipo",
+			assignHelp: "Usa un mismo perfil para los paneles que coincidan con el mismo tipo suministrado. Elige arriba una revisión guardada y establécela como su valor predeterminado compartido.",
+			panelOverrideSection: "Usar un perfil diferente para un panel",
+			panelOverrideHelp: "Para cualquier panel que necesite un perfil diferente, elige el destino en «Enviar a un panel» y establece una excepción. Al borrarla, se vuelve al valor predeterminado del tipo.",
+			effectiveTypeDefault: "Origen efectivo: valor predeterminado compartido del tipo",
+			effectivePanelOverride: "Origen efectivo: excepción del panel",
+			effectiveUnassigned: "Origen efectivo: sin asignación",
+			effectiveAmbiguous: "Origen efectivo: tipos coincidentes sin resolver",
+			effectiveUnavailable: "Origen efectivo: sin resolución actualizada",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -1816,8 +1848,8 @@ var n = Object.freeze({
 			reload: "Recharger la bibliothèque et les affectations",
 			profileType: "Type de panneau fourni",
 			chooseType: "Choisir un type de panneau",
-			assignType: "Utiliser la révision par défaut pour ce type",
-			clearType: "Effacer la valeur par défaut du type",
+			assignType: "Utiliser la révision comme valeur par défaut commune au type",
+			clearType: "Effacer la valeur par défaut commune au type",
 			assignPanel: "Utiliser la révision comme exception pour ce panneau",
 			clearPanel: "Effacer l’exception du panneau",
 			storedAssignments: "Affectations enregistrées (l’exception du panneau est prioritaire)",
@@ -1845,7 +1877,7 @@ var n = Object.freeze({
 			selection: "Choix du panneau",
 			stateAssigned: "Révision affectée",
 			stateUnassigned: "Aucune affectation",
-			stateAmbiguous: "L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Définissez une exception pour le panneau ou corrigez les valeurs par défaut des types.",
+			stateAmbiguous: "L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Vérifiez les types correspondants et les valeurs par défaut communes ; définissez une exception explicite pour le panneau si nécessaire.",
 			statePending: "Transfert en attente ; réessayez explicitement dès que possible",
 			stateDelivered: "Révision transférée ; activation inchangée",
 			stateRefused: "Transfert refusé",
@@ -1861,8 +1893,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Transférer vers un panneau",
+			assignSection: "Valeur par défaut commune au type",
+			assignHelp: "Utilisez un même profil pour les panneaux correspondant au même type fourni. Choisissez une révision enregistrée ci-dessus, puis définissez-la comme leur valeur par défaut commune.",
+			panelOverrideSection: "Utiliser un autre profil pour un seul panneau",
+			panelOverrideHelp: "Pour tout panneau nécessitant un autre profil, choisissez la cible dans « Transférer vers un panneau », puis définissez une exception. Effacer cette exception rétablit la valeur par défaut du type.",
+			effectiveTypeDefault: "Source effective : valeur par défaut commune au type",
+			effectivePanelOverride: "Source effective : exception du panneau",
+			effectiveUnassigned: "Source effective : aucune affectation",
+			effectiveAmbiguous: "Source effective : types correspondants non résolus",
+			effectiveUnavailable: "Source effective : non déterminée récemment",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -2188,8 +2228,8 @@ var n = Object.freeze({
 			reload: "Ricarica libreria e assegnazioni",
 			profileType: "Tipo di pannello fornito",
 			chooseType: "Scegli un tipo di pannello",
-			assignType: "Usa revisione come predefinita per il tipo",
-			clearType: "Rimuovi predefinita del tipo",
+			assignType: "Usa revisione come predefinita condivisa per il tipo",
+			clearType: "Rimuovi predefinita condivisa del tipo",
 			assignPanel: "Usa revisione come eccezione per il pannello",
 			clearPanel: "Rimuovi eccezione del pannello",
 			storedAssignments: "Assegnazioni salvate (l’eccezione del pannello ha precedenza)",
@@ -2217,7 +2257,7 @@ var n = Object.freeze({
 			selection: "Selezione del pannello",
 			stateAssigned: "Revisione assegnata",
 			stateUnassigned: "Nessuna assegnazione",
-			stateAmbiguous: "L’assegnazione è ambigua: corrispondono più tipi di pannello o revisioni predefinite. Imposta un’eccezione per il pannello o correggi le revisioni predefinite dei tipi.",
+			stateAmbiguous: "L’assegnazione è ambigua: corrispondono più tipi di pannello o revisioni predefinite. Controlla i tipi corrispondenti e le revisioni predefinite condivise; imposta un’eccezione esplicita per il pannello se necessario.",
 			statePending: "Trasferimento in sospeso; riprova esplicitamente quando disponibile",
 			stateDelivered: "Revisione trasferita; attivazione invariata",
 			stateRefused: "Trasferimento rifiutato",
@@ -2233,8 +2273,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Invia a un pannello",
+			assignSection: "Revisione predefinita condivisa per il tipo",
+			assignHelp: "Usa un unico profilo per i pannelli che corrispondono allo stesso tipo fornito. Scegli una revisione salvata qui sopra e impostala come predefinita condivisa.",
+			panelOverrideSection: "Usa un profilo diverso per un singolo pannello",
+			panelOverrideHelp: "Per qualsiasi pannello che richieda un profilo diverso, scegli la destinazione in «Invia a un pannello», poi imposta un’eccezione. Rimuovendola, si torna alla revisione predefinita del tipo.",
+			effectiveTypeDefault: "Origine effettiva: predefinita condivisa del tipo",
+			effectivePanelOverride: "Origine effettiva: eccezione del pannello",
+			effectiveUnassigned: "Origine effettiva: nessuna assegnazione",
+			effectiveAmbiguous: "Origine effettiva: tipi corrispondenti non risolti",
+			effectiveUnavailable: "Origine effettiva: non determinata di recente",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -2560,8 +2608,8 @@ var n = Object.freeze({
 			reload: "Bibliotheek en toewijzingen opnieuw laden",
 			profileType: "Meegeleverd paneeltype",
 			chooseType: "Kies een paneeltype",
-			assignType: "Revisie gebruiken als standaard voor type",
-			clearType: "Standaard voor type wissen",
+			assignType: "Revisie gebruiken als gedeelde standaard voor type",
+			clearType: "Gedeelde standaard voor type wissen",
 			assignPanel: "Revisie gebruiken als uitzondering voor paneel",
 			clearPanel: "Paneeluitzondering wissen",
 			storedAssignments: "Opgeslagen toewijzingen (paneeluitzondering heeft voorrang)",
@@ -2589,7 +2637,7 @@ var n = Object.freeze({
 			selection: "Paneelselectie",
 			stateAssigned: "Revisie toegewezen",
 			stateUnassigned: "Geen toewijzing",
-			stateAmbiguous: "Toewijzing is dubbelzinnig: meerdere paneeltypen of standaarden komen overeen. Stel een paneeluitzondering in of corrigeer de standaarden voor de typen.",
+			stateAmbiguous: "Toewijzing is dubbelzinnig: meerdere paneeltypen of standaarden komen overeen. Controleer de overeenkomende typen en gedeelde standaarden; stel zo nodig expliciet een paneeluitzondering in.",
 			statePending: "Overdracht wacht; probeer expliciet opnieuw wanneer beschikbaar",
 			stateDelivered: "Revisie overgedragen; activering ongewijzigd",
 			stateRefused: "Overdracht geweigerd",
@@ -2605,8 +2653,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Naar een paneel overbrengen",
+			assignSection: "Gedeelde standaard voor type",
+			assignHelp: "Gebruik één profiel voor panelen die overeenkomen met hetzelfde meegeleverde type. Kies hierboven een opgeslagen revisie en stel deze in als hun gedeelde standaard.",
+			panelOverrideSection: "Een ander profiel gebruiken voor één paneel",
+			panelOverrideHelp: "Kies voor elk paneel dat een ander profiel nodig heeft het doel onder ‘Naar een paneel overbrengen’ en stel een uitzondering in. Na het wissen geldt weer de standaard voor het type.",
+			effectiveTypeDefault: "Effectieve bron: gedeelde standaard voor type",
+			effectivePanelOverride: "Effectieve bron: paneeluitzondering",
+			effectiveUnassigned: "Effectieve bron: geen toewijzing",
+			effectiveAmbiguous: "Effectieve bron: overeenkomende typen niet opgelost",
+			effectiveUnavailable: "Effectieve bron: niet opnieuw vastgesteld",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -2932,8 +2988,8 @@ var n = Object.freeze({
 			reload: "Odśwież bibliotekę i przypisania",
 			profileType: "Dostarczony typ panelu",
 			chooseType: "Wybierz typ panelu",
-			assignType: "Użyj rewizji jako domyślnej dla typu",
-			clearType: "Usuń domyślną rewizję typu",
+			assignType: "Użyj rewizji jako wspólnej domyślnej dla typu",
+			clearType: "Usuń wspólną domyślną rewizję typu",
 			assignPanel: "Użyj rewizji jako wyjątku dla panelu",
 			clearPanel: "Usuń wyjątek panelu",
 			storedAssignments: "Zapisane przypisania (wyjątek panelu ma pierwszeństwo)",
@@ -2961,7 +3017,7 @@ var n = Object.freeze({
 			selection: "Wybór panelu",
 			stateAssigned: "Rewizja przypisana",
 			stateUnassigned: "Brak przypisania",
-			stateAmbiguous: "Przypisanie jest niejednoznaczne: pasuje wiele typów panelu lub domyślnych rewizji. Ustaw wyjątek panelu lub popraw domyślne rewizje typów.",
+			stateAmbiguous: "Przypisanie jest niejednoznaczne: pasuje wiele typów panelu lub domyślnych rewizji. Sprawdź pasujące typy i wspólne rewizje domyślne; w razie potrzeby ustaw jawny wyjątek dla panelu.",
 			statePending: "Przesyłanie oczekuje; jawnie ponów, gdy będzie dostępne",
 			stateDelivered: "Rewizja przesłana; aktywacja bez zmian",
 			stateRefused: "Przesyłanie odrzucone",
@@ -2977,8 +3033,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Dostarcz do panelu",
+			assignSection: "Wspólna domyślna rewizja typu",
+			assignHelp: "Używaj jednego profilu dla paneli pasujących do tego samego dostarczonego typu. Wybierz powyżej zapisaną rewizję i ustaw ją jako wspólną rewizję domyślną.",
+			panelOverrideSection: "Użyj innego profilu dla jednego panelu",
+			panelOverrideHelp: "Dla dowolnego panelu wymagającego innego profilu wybierz cel w sekcji „Dostarcz do panelu”, a następnie ustaw wyjątek. Usunięcie wyjątku przywraca domyślną rewizję typu.",
+			effectiveTypeDefault: "Obowiązujące źródło: wspólna domyślna rewizja typu",
+			effectivePanelOverride: "Obowiązujące źródło: wyjątek dla panelu",
+			effectiveUnassigned: "Obowiązujące źródło: brak przypisania",
+			effectiveAmbiguous: "Obowiązujące źródło: nierozstrzygnięte dopasowanie typów",
+			effectiveUnavailable: "Obowiązujące źródło: nieustalone na nowo",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -3304,8 +3368,8 @@ var n = Object.freeze({
 			reload: "Recarregar biblioteca e atribuições",
 			profileType: "Tipo de painel fornecido",
 			chooseType: "Escolha um tipo de painel",
-			assignType: "Usar revisão como padrão do tipo",
-			clearType: "Limpar padrão do tipo",
+			assignType: "Usar revisão como padrão compartilhado do tipo",
+			clearType: "Limpar padrão compartilhado do tipo",
 			assignPanel: "Usar revisão como exceção do painel",
 			clearPanel: "Limpar exceção do painel",
 			storedAssignments: "Atribuições salvas (a exceção do painel tem prioridade)",
@@ -3333,7 +3397,7 @@ var n = Object.freeze({
 			selection: "Seleção do painel",
 			stateAssigned: "Revisão atribuída",
 			stateUnassigned: "Sem atribuição",
-			stateAmbiguous: "A atribuição é ambígua: há correspondência com vários tipos de painel ou padrões. Defina uma exceção do painel ou corrija os padrões dos tipos.",
+			stateAmbiguous: "A atribuição é ambígua: há correspondência com vários tipos de painel ou padrões. Revise os tipos correspondentes e os padrões compartilhados; defina uma exceção explícita do painel se necessário.",
 			statePending: "Transferência pendente; tente novamente de forma explícita quando disponível",
 			stateDelivered: "Revisão transferida; ativação inalterada",
 			stateRefused: "Transferência recusada",
@@ -3349,8 +3413,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "Enviar para um painel",
+			assignSection: "Padrão compartilhado do tipo",
+			assignHelp: "Use um só perfil para os painéis que correspondam ao mesmo tipo fornecido. Escolha uma revisão salva acima e defina-a como o padrão compartilhado deles.",
+			panelOverrideSection: "Usar um perfil diferente para um painel",
+			panelOverrideHelp: "Para qualquer painel que precise de um perfil diferente, escolha o destino em “Enviar para um painel” e defina uma exceção. Ao removê-la, o padrão do tipo volta a ser usado.",
+			effectiveTypeDefault: "Origem efetiva: padrão compartilhado do tipo",
+			effectivePanelOverride: "Origem efetiva: exceção do painel",
+			effectiveUnassigned: "Origem efetiva: nenhuma atribuição",
+			effectiveAmbiguous: "Origem efetiva: tipos correspondentes não resolvidos",
+			effectiveUnavailable: "Origem efetiva: não determinada novamente",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -3635,101 +3707,7 @@ var n = Object.freeze({
 			observed: "Observed",
 			refreshed: "Stored dashboard facts reloaded. Panel entity filters are unchanged."
 		},
-		profiles: {
-			title: "Hardware profiles",
-			note: "Зберігайте повні редакції, задавайте типову редакцію для типу панелі або виняток для окремої панелі, а потім явно передавайте її. Призначення й передавання зберігають поточний активний профіль. Активація — окремий крок, що перезапускає застосунок. Локальні профілі панелі залишаються доступними.",
-			about: "About hardware profiles",
-			library: "Library revision",
-			new: "New profile",
-			fork: "Edit a copy",
-			discard: "Discard edits",
-			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
-			target: "Target panel",
-			inspect: "Refresh panel status",
-			preview: "Validate for panel",
-			deliver: "Deliver to panel",
-			panelProfiles: "Profiles on this panel",
-			capture: "Copy panel revision to library",
-			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
-			choosePanel: "Choose a panel",
-			stock: "Supplied",
-			custom: "Custom",
-			offline: "offline",
-			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
-			failed: "The operation failed. Refresh and try again.",
-			working: "Working…",
-			saved: "Revision saved to the library.",
-			refreshed: "Panel status refreshed.",
-			validated: "Validation returned. Review the details before delivery.",
-			delivered: "Revision delivered. The current panel profile was kept.",
-			activationRequested: "Activation requested. Refresh status after the app restarts to verify the active revision.",
-			refused: "The panel did not complete this operation. Review the details.",
-			activationState: "Activation state",
-			active: "Active profile",
-			reportedProfile: "Reported profile",
-			reload: "Перезавантажити бібліотеку та призначення",
-			profileType: "Наданий тип панелі",
-			chooseType: "Виберіть тип панелі",
-			assignType: "Використати редакцію як типову для типу",
-			clearType: "Очистити типову редакцію для типу",
-			assignPanel: "Використати редакцію як виняток для панелі",
-			clearPanel: "Очистити виняток панелі",
-			storedAssignments: "Збережені призначення (виняток панелі має пріоритет)",
-			desired: "Бажане призначення (окремо від вибору панелі та активного профілю)",
-			assignmentSaved: "Призначення збережено. Жоден профіль не передано й не активовано.",
-			offlineDesired: "Панель не в мережі. Збережені призначення зберігаються; її тип і поточну бажану редакцію неможливо визначити заново. Передайте призначену редакцію, щоб явно повторити перевірку.",
-			reconcile: "Передати призначену редакцію на цю панель",
-			reconcileResult: "Передавання призначеної редакції повернуло результат. Перегляньте нижче результат для кожної панелі. Передавання не активує профіль. Результати в очікуванні потребують явної повторної спроби.",
-			migrate: "Скопіювати інвентар панелі до бібліотеки",
-			migration: "Оновити підтвердження копіювання",
-			migrationComplete: "Копіювання експортованого інвентарю завершено.",
-			migrationIncomplete: "Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.",
-			migrationBound: "Це підтвердження охоплює лише експортований інвентар. Воно не доводить наявність повної резервної копії й не дозволяє видаляти оригінали з панелі. Копіювання ніколи не вибирає й не активує профіль.",
-			noMigration: "Для цієї панелі немає підтвердження копіювання інвентарю.",
-			recovery: "Збережені байти для відновлення",
-			chooseRecovery: "Виберіть збережені байти для експорту",
-			recoveryHelp: "Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.",
-			export: "Експортувати точний YAML для відновлення",
-			exported: "Точний YAML для відновлення експортовано.",
-			storageLoading: "Завантаження сховища профілів…",
-			storageReady: "Сховище профілів доступне для запису.",
-			storageReadOnly: "Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.",
-			storageUnreadable: "Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.",
-			conflict: "Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.",
-			selection: "Вибір панелі",
-			stateAssigned: "Редакцію призначено",
-			stateUnassigned: "Немає призначення",
-			stateAmbiguous: "Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Задайте виняток для панелі або виправте типові редакції для типів.",
-			statePending: "Передавання очікує; явно повторіть, коли буде доступно",
-			stateDelivered: "Редакцію передано; активація без змін",
-			stateRefused: "Передавання відхилено",
-			assignmentChanged: "Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.",
-			validate: "Validate",
-			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
-			valid: "Valid profile.",
-			incompatible: "Profile is not compatible; fix the reported issues.",
-			invalidProfile: "Invalid profile",
-			noIssues: "No validation issues.",
-			notValidated: "Not validated yet. Validate checks this YAML on the target panel without saving it.",
-			yamlChanged: "YAML changed. Validate before saving or activating.",
-			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
-			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
-			recoverySection: "Migration and recovery",
-			validationTitle: "Validation",
-			comparedActive: "Compared with active",
-			comparePending: "Validate the current YAML to compare it with the active profile.",
-			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
-		}
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardware profiles\",\"note\":\"Зберігайте повні редакції, задавайте типову редакцію для типу панелі або виняток для окремої панелі, а потім явно передавайте її. Призначення й передавання зберігають поточний активний профіль. Активація — окремий крок, що перезапускає застосунок. Локальні профілі панелі залишаються доступними.\",\"about\":\"About hardware profiles\",\"library\":\"Library revision\",\"new\":\"New profile\",\"fork\":\"Edit a copy\",\"discard\":\"Discard edits\",\"yaml\":\"Profile YAML (paste YAML to import)\",\"save\":\"Save revision\",\"target\":\"Target panel\",\"inspect\":\"Refresh panel status\",\"preview\":\"Validate for panel\",\"deliver\":\"Deliver to panel\",\"panelProfiles\":\"Profiles on this panel\",\"capture\":\"Copy panel revision to library\",\"activate\":\"Activate library revision (restart app)\",\"chooseProfile\":\"Choose a revision\",\"choosePanel\":\"Choose a panel\",\"stock\":\"Supplied\",\"custom\":\"Custom\",\"offline\":\"offline\",\"stockHelp\":\"Supplied revisions stay unchanged. Editing saves a custom revision.\",\"customHelp\":\"Saved revisions are immutable. Editing creates a new revision.\",\"unsaved\":\"Unsaved edits. Save a revision before validating or delivering.\",\"keepDraft\":\"Save or discard your edits before choosing another revision.\",\"forkHelp\":\"Edit the YAML, including its id for a distinct profile, then save a custom revision.\",\"failed\":\"The operation failed. Refresh and try again.\",\"working\":\"Working…\",\"saved\":\"Revision saved to the library.\",\"refreshed\":\"Panel status refreshed.\",\"validated\":\"Validation returned. Review the details before delivery.\",\"delivered\":\"Revision delivered. The current panel profile was kept.\",\"activationRequested\":\"Activation requested. Refresh status after the app restarts to verify the active revision.\",\"refused\":\"The panel did not complete this operation. Review the details.\",\"activationState\":\"Activation state\",\"active\":\"Active profile\",\"reportedProfile\":\"Reported profile\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати редакцію як спільну типову для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати редакцію як виняток для панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажане призначення (окремо від вибору панелі та активного профілю)\",\"assignmentSaved\":\"Призначення збережено. Жоден профіль не передано й не активовано.\",\"offlineDesired\":\"Панель не в мережі. Збережені призначення зберігаються; її тип і поточну бажану редакцію неможливо визначити заново. Передайте призначену редакцію, щоб явно повторити перевірку.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Передавання призначеної редакції повернуло результат. Перегляньте нижче результат для кожної панелі. Передавання не активує профіль. Результати в очікуванні потребують явної повторної спроби.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Це підтвердження охоплює лише експортований інвентар. Воно не доводить наявність повної резервної копії й не дозволяє видаляти оригінали з панелі. Копіювання ніколи не вибирає й не активує профіль.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Виберіть збережені байти для експорту\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Передавання очікує; явно повторіть, коли буде доступно\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Validate\",\"validating\":\"Validating YAML…\",\"validationNeedsPanel\":\"Validation needs a connected panel. Choose one under Deliver to a panel.\",\"valid\":\"Valid profile.\",\"incompatible\":\"Profile is not compatible; fix the reported issues.\",\"invalidProfile\":\"Invalid profile\",\"noIssues\":\"No validation issues.\",\"notValidated\":\"Not validated yet. Validate checks this YAML on the target panel without saving it.\",\"yamlChanged\":\"YAML changed. Validate before saving or activating.\",\"yamlChangedIssue\":\"YAML changed; validate it to refresh issues.\",\"lineColumn\":\"line {line}:{column}\",\"deliverSection\":\"Передати на панель\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один профіль для панелей, що відповідають одному й тому самому наданому типу. Виберіть збережену редакцію вище та призначте її спільною типовою редакцією.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Для будь-якої панелі, якій потрібен інший профіль, виберіть ціль у розділі «Передати на панель», а потім задайте виняток. Його видалення повертає типову редакцію для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"recoverySection\":\"Migration and recovery\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Compared with active\",\"comparePending\":\"Validate the current YAML to compare it with the active profile.\",\"compareNoChanges\":\"No semantic changes from the active profile.\",\"compareUnset\":\"(unset)\"}")
 	},
 	"zh-Hans": {
 		sidebar: {
@@ -4048,8 +4026,8 @@ var n = Object.freeze({
 			reload: "重新加载库和分配",
 			profileType: "内置面板类型",
 			chooseType: "选择面板类型",
-			assignType: "将修订版用作类型默认值",
-			clearType: "清除类型默认值",
+			assignType: "将修订版用作类型共享默认值",
+			clearType: "清除类型共享默认值",
 			assignPanel: "将修订版用作面板覆盖项",
 			clearPanel: "清除面板覆盖项",
 			storedAssignments: "已保存的分配（面板覆盖项优先）",
@@ -4077,7 +4055,7 @@ var n = Object.freeze({
 			selection: "面板选择",
 			stateAssigned: "已分配修订版",
 			stateUnassigned: "未分配",
-			stateAmbiguous: "分配不明确：匹配了多个面板类型或默认值。请设置面板覆盖项或更正类型默认值。",
+			stateAmbiguous: "分配不明确：匹配了多个面板类型或默认值。请检查匹配的类型和共享默认值；如有需要，请明确设置单个面板覆盖项。",
 			statePending: "等待传送；可用时请明确重试",
 			stateDelivered: "修订版已传送；启用状态未变",
 			stateRefused: "传送被拒绝",
@@ -4093,8 +4071,16 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
-			assignSection: "Assignments",
+			deliverSection: "传送到面板",
+			assignSection: "类型共享默认值",
+			assignHelp: "对于匹配同一随附类型的面板，请共用一个配置文件。选择上方已保存的修订版，然后将其设为这些面板的共享默认值。",
+			panelOverrideSection: "为单个面板使用不同的配置文件",
+			panelOverrideHelp: "对于任何需要不同配置文件的面板，请在“传送到面板”下选择目标面板，然后设置覆盖项。清除覆盖项后将恢复使用类型默认值。",
+			effectiveTypeDefault: "实际来源：类型共享默认值",
+			effectivePanelOverride: "实际来源：单个面板覆盖项",
+			effectiveUnassigned: "实际来源：未分配",
+			effectiveAmbiguous: "实际来源：尚未明确匹配的类型",
+			effectiveUnavailable: "实际来源：尚未重新确定",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
 			comparedActive: "Compared with active",
@@ -4205,7 +4191,7 @@ function S(e, t = {}) {
 	};
 }
 // src/profiles-library.mjs
-var C = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"pr-title\"></h2>\n  <div class=\"profile-toolbar\">\n    <div class=\"profile-pickers\">\n      <label id=\"pr-library-label\" for=\"pr-library\"></label>\n      <select id=\"pr-library\"></select>\n    </div>\n    <div class=\"profile-actions\">\n      <div class=\"profile-action-group\">\n        <button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button>\n      </div>\n      <div class=\"profile-action-group\">\n        <button id=\"pr-validate\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button>\n      </div>\n    </div>\n  </div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <details id=\"pr-about\" class=\"disclosure\"><summary id=\"pr-about-label\"></summary><p id=\"pr-note\" class=\"note\"></p></details>\n  <div class=\"profile-editor-pane\">\n    <div class=\"profile-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label></div>\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div>\n  <p id=\"pr-validate-note\" class=\"note\"></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"profile-review\">\n    <section><h3 id=\"pr-validation-title\"></h3><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div></section>\n    <section><h3 id=\"pr-compared-title\"></h3><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></section>\n  </div>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\">\n  <summary id=\"pr-deliver-title\"></summary>\n  <div class=\"frow\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <div class=\"frow\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</details>\n<details id=\"pr-assign-section\" class=\"card\">\n  <summary id=\"pr-assign-title\"></summary>\n  <div class=\"frow\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-assignments\" class=\"wiz-preview\"></pre>\n  <pre id=\"pr-desired\" class=\"wiz-preview\" aria-live=\"polite\"></pre>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\">\n  <summary id=\"pr-recovery-title\"></summary>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n  <div class=\"frow\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n  <p id=\"pr-storage\" class=\"note\" role=\"status\"></p>\n  <div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button></div></div>\n</details>\n</div>", w = {
+var C = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"pr-title\"></h2>\n  <div class=\"profile-toolbar\">\n    <div class=\"profile-pickers\">\n      <label id=\"pr-library-label\" for=\"pr-library\"></label>\n      <select id=\"pr-library\"></select>\n    </div>\n    <div class=\"profile-actions\">\n      <div class=\"profile-action-group\">\n        <button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button>\n      </div>\n      <div class=\"profile-action-group\">\n        <button id=\"pr-validate\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button>\n      </div>\n    </div>\n  </div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <details id=\"pr-about\" class=\"disclosure\"><summary id=\"pr-about-label\"></summary><p id=\"pr-note\" class=\"note\"></p></details>\n  <div class=\"profile-editor-pane\">\n    <div class=\"profile-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label></div>\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div>\n  <p id=\"pr-validate-note\" class=\"note\"></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"profile-review\">\n    <section><h3 id=\"pr-validation-title\"></h3><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div></section>\n    <section><h3 id=\"pr-compared-title\"></h3><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></section>\n  </div>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\">\n  <summary id=\"pr-deliver-title\"></summary>\n  <div class=\"frow\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <div class=\"frow\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</details>\n<details id=\"pr-assign-section\" class=\"card\" open>\n  <summary id=\"pr-assign-title\"></summary>\n  <p id=\"pr-assign-help\" class=\"note\"></p>\n  <div class=\"frow\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-assign-type\" class=\"pbtn primary\" type=\"button\"></button>\n    <button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <p id=\"pr-effective\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n  <pre id=\"pr-assignments\" class=\"wiz-preview\"></pre>\n  <pre id=\"pr-desired\" class=\"wiz-preview\" aria-live=\"polite\"></pre>\n  <details id=\"pr-panel-override-section\" class=\"disclosure\">\n    <summary id=\"pr-panel-override-title\"></summary>\n    <p id=\"pr-panel-override-help\" class=\"note\"></p>\n    <div class=\"frow frow-action\"><div class=\"fctl\">\n      <button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button>\n      <button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button>\n    </div></div>\n  </details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\">\n  <summary id=\"pr-recovery-title\"></summary>\n  <div class=\"frow frow-action\"><div class=\"fctl\">\n    <button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n  <div class=\"frow\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n  <p id=\"pr-storage\" class=\"note\" role=\"status\"></p>\n  <div class=\"frow frow-action\"><div class=\"fctl\"><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button></div></div>\n</details>\n</div>", w = {
 	title: "title",
 	note: "note",
 	"about-label": "about",
@@ -4226,6 +4212,9 @@ var C = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"
 	validate: "validate",
 	"deliver-title": "deliverSection",
 	"assign-title": "assignSection",
+	"assign-help": "assignHelp",
+	"panel-override-title": "panelOverrideSection",
+	"panel-override-help": "panelOverrideHelp",
 	"recovery-title": "recoverySection",
 	"type-label": "profileType",
 	"assign-type": "assignType",
@@ -4309,34 +4298,37 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#M = [];
 	#N = null;
 	#P = "";
-	#F = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #I() {
+	#F = !1;
+	#I = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #L() {
 		return o("profiles", this.#t.hass()?.language);
 	}
-	get #L() {
+	get #R() {
 		let e = this.#t.hass()?.themes?.darkMode;
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#b = S(this.#F("editor"), {
-			textarea: this.#F("yaml"),
+		this.#e = e, this.#t = t, this.#b = S(this.#I("editor"), {
+			textarea: this.#I("yaml"),
 			codeEditor: null,
 			readOnly: !0,
-			onChange: (e) => this.#B(e)
-		}), this.#F("library").addEventListener("change", () => {
-			let e = this.#F("library").value;
-			this.#u ? (this.#m = this.#I.keepDraft, this.render()) : this.#X(e);
-		}), this.#F("target").addEventListener("change", () => {
-			this.#c = this.#F("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#Y(this.#c), this.#U(this.#c);
-		}), this.#F("type").addEventListener("change", () => this.render()), this.#F("recovery").addEventListener("change", () => this.render()), this.#F("reload").addEventListener("click", () => {
+			onChange: (e) => this.#V(e)
+		}), this.#I("library").addEventListener("change", () => {
+			let e = this.#I("library").value;
+			this.#u ? (this.#m = this.#L.keepDraft, this.render()) : this.#Z(e);
+		}), this.#I("target").addEventListener("change", () => {
+			this.#c = this.#I("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#X(this.#c), this.#W(this.#c);
+		}), this.#I("type").addEventListener("change", () => {
+			this.#F = !0, this.render();
+		}), this.#I("recovery").addEventListener("change", () => this.render()), this.#I("reload").addEventListener("click", () => {
 			this.#d || this.load();
-		}), this.#F("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#z(ne, !0), this.#u = !0, this.#p++, this.#V(), this.render());
-		}), this.#F("fork").addEventListener("click", () => {
-			this.#d || this.#f !== null || (this.#x = !0, this.#b.setReadOnly(!1), this.#V(), this.#u = !0, this.#p++, this.#m = this.#I.forkHelp, this.render());
-		}), this.#F("discard").addEventListener("click", () => {
-			this.#u = !1, this.#p++, this.#s ? this.#X(this.#s) : (this.#z("", !1), this.render());
-		}), this.#F("validate").addEventListener("click", () => this.#W());
+		}), this.#I("new").addEventListener("click", () => {
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#B(ne, !0), this.#u = !0, this.#p++, this.#H(), this.render());
+		}), this.#I("fork").addEventListener("click", () => {
+			this.#d || this.#f !== null || (this.#x = !0, this.#b.setReadOnly(!1), this.#H(), this.#u = !0, this.#p++, this.#m = this.#L.forkHelp, this.render());
+		}), this.#I("discard").addEventListener("click", () => {
+			this.#u = !1, this.#p++, this.#s ? this.#Z(this.#s) : (this.#B("", !1), this.render());
+		}), this.#I("validate").addEventListener("click", () => this.#G());
 		for (let e of [
 			"save",
 			"inspect",
@@ -4352,12 +4344,12 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"migrate",
 			"migration",
 			"export"
-		]) this.#F(e).addEventListener("click", () => this.#Q(e));
+		]) this.#I(e).addEventListener("click", () => this.#$(e));
 	}
 	show() {
-		this.#n || (this.#n = !0, this.#R(), this.load()), this.render();
+		this.#n || (this.#n = !0, this.#z(), this.load()), this.render();
 	}
-	async #R() {
+	async #z() {
 		if (this.#C) return;
 		this.#C = !0;
 		let e = await x();
@@ -4365,15 +4357,15 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			this.#C = !1;
 			return;
 		}
-		let t = this.#F("editor"), n;
+		let t = this.#I("editor"), n;
 		this.#S = !0;
 		try {
 			t.hidden = !1, n = e.create(t, {
 				value: this.#b.getValue(),
 				readOnly: !this.#x,
-				theme: this.#L ?? void 0,
-				invalidDiagnostic: this.#I.invalidProfile,
-				onChange: (e) => this.#B(e)
+				theme: this.#R ?? void 0,
+				invalidDiagnostic: this.#L.invalidProfile,
+				onChange: (e) => this.#V(e)
 			});
 		} catch {
 			t.hidden = !0;
@@ -4381,36 +4373,36 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		} finally {
 			this.#S = !1;
 		}
-		this.#F("yaml").hidden = !0, this.#b = n, this.#w = this.#L ?? "", this.#T && n.setSchema(this.#T), this.#G();
+		this.#I("yaml").hidden = !0, this.#b = n, this.#w = this.#R ?? "", this.#T && n.setSchema(this.#T), this.#K();
 	}
-	#z(e, t) {
+	#B(e, t) {
 		this.#x = t, this.#D = null, this.#O = null, this.#S = !0;
 		try {
 			this.#b.setValue(e), this.#b.setReadOnly(!t);
 		} finally {
 			this.#S = !1;
 		}
-		this.#G();
-	}
-	#B() {
-		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#I.yamlChanged, this.#h = !1, this.#D = [{
-			severity: "info",
-			message: this.#I.yamlChangedIssue
-		}], this.#O = null, this.#G(), this.render());
+		this.#K();
 	}
 	#V() {
+		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#L.yamlChanged, this.#h = !1, this.#D = [{
+			severity: "info",
+			message: this.#L.yamlChangedIssue
+		}], this.#O = null, this.#K(), this.render());
+	}
+	#H() {
 		try {
 			this.#b.focus();
 		} catch {}
 	}
-	#H() {
+	#U() {
 		return this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
 	}
-	async #U(e) {
-		if (e && e !== this.#E && this.#H()) {
+	async #W(e) {
+		if (e && e !== this.#E && this.#U()) {
 			this.#E = e;
 			try {
-				let t = await this.#q("schema", { entry_id: e });
+				let t = await this.#J("schema", { entry_id: e });
 				if (e !== this.#c || !Array.isArray(t?.fields)) return;
 				this.#T = t.fields, this.#b.setSchema(t.fields);
 			} catch {
@@ -4418,17 +4410,17 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 		}
 	}
-	async #W() {
+	async #G() {
 		let e = this.#c, t = this.#b.getValue();
 		if (this.#d || !t.trim() || !e) return;
-		if (!this.#H()) {
-			this.#m = this.#I.validationNeedsPanel, this.#h = !0, this.render();
+		if (!this.#U()) {
+			this.#m = this.#L.validationNeedsPanel, this.#h = !0, this.render();
 			return;
 		}
 		let n = ++this.#k;
-		this.#d = !0, this.#m = this.#I.validating, this.#h = !1, this.render();
+		this.#d = !0, this.#m = this.#L.validating, this.#h = !1, this.render();
 		try {
-			let r = await this.#q("validate", {
+			let r = await this.#J("validate", {
 				entry_id: e,
 				yaml: t
 			});
@@ -4436,27 +4428,27 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (r.outcome !== "applied") {
 				this.#D = [{
 					severity: "error",
-					message: r.code || this.#I.refused
-				}], this.#O = null, this.#m = this.#I.refused, this.#h = !0;
+					message: r.code || this.#L.refused
+				}], this.#O = null, this.#m = this.#L.refused, this.#h = !0;
 				return;
 			}
 			let i = r.result ?? {}, a = /* @__PURE__ */ new Set();
 			this.#D = [...i.issues ?? [], ...i.summary?.issues ?? []].filter((e) => {
 				let t = `${e.severity}|${e.path}|${e.message}`;
 				return !a.has(t) && a.add(t);
-			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#I.incompatible : this.#I.valid;
+			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#L.incompatible : this.#L.valid;
 		} catch (e) {
 			if (n !== this.#k) return;
 			this.#D = [{
 				severity: "error",
-				message: e.message || this.#I.failed
-			}], this.#O = null, this.#m = e.message || this.#I.failed, this.#h = !0;
+				message: e.message || this.#L.failed
+			}], this.#O = null, this.#m = e.message || this.#L.failed, this.#h = !0;
 		} finally {
-			this.#d = !1, this.#G(), this.render();
+			this.#d = !1, this.#K(), this.render();
 		}
 	}
-	#G() {
-		let e = this.#I, t = this.#F("issues");
+	#K() {
+		let e = this.#L, t = this.#I("issues");
 		t.replaceChildren();
 		let n = this.#b.getValue(), r = [];
 		if (!this.#D?.length) {
@@ -4486,10 +4478,10 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				message: d.textContent
 			});
 		}
-		this.#b.setDiagnostics(r), this.#K();
+		this.#b.setDiagnostics(r), this.#q();
 	}
-	#K() {
-		let e = this.#I, t = this.#F("diff");
+	#q() {
+		let e = this.#L, t = this.#I("diff");
 		if (t.replaceChildren(), !this.#O?.length) {
 			let n = document.createElement("p");
 			n.className = "profile-empty", n.textContent = this.#O ? e.compareNoChanges : e.comparePending, t.append(n);
@@ -4508,7 +4500,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	hide() {
 		this.#n = !1, this.render();
 	}
-	async #q(e, t = {}) {
+	async #J(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: "panel_assistant/profiles",
 			action: e,
@@ -4518,33 +4510,33 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	async load() {
 		if (this.#n) {
 			try {
-				let e = await this.#q("list");
-				this.#J(e), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#X(this.#i[0].key), await this.#Y(this.#c), await this.#U(this.#c);
+				let e = await this.#J("list");
+				this.#Y(e), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#Z(this.#i[0].key), await this.#X(this.#c), await this.#W(this.#c);
 			} catch (e) {
-				this.#m = e.message || this.#I.failed, this.#h = !0;
+				this.#m = e.message || this.#L.failed, this.#h = !0;
 			}
 			this.render();
 		}
 	}
-	#J(e) {
+	#Y(e) {
 		this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [];
 	}
-	async #Y(e) {
+	async #X(e) {
 		if (e) {
-			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#N = null, this.#P = this.#I.offlineDesired, this.render();
+			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#N = null, this.#P = this.#L.offlineDesired, this.render();
 			else {
 				try {
-					let t = await this.#q("desired", { entry_id: e });
+					let t = await this.#J("desired", { entry_id: e });
 					if (e !== this.#c) return;
 					this.#N = t, this.#P = "", t.catalog && (this.#l = t.catalog);
 				} catch (t) {
-					e === this.#c && (this.#N = null, this.#P = t.message || this.#I.failed);
+					e === this.#c && (this.#N = null, this.#P = t.message || this.#L.failed);
 				}
 				this.render();
 			}
 		}
 	}
-	async #X(e) {
+	async #Z(e) {
 		if (!e) {
 			this.render();
 			return;
@@ -4552,23 +4544,23 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let t = ++this.#_, n = this.#p;
 		this.#f = e, this.render();
 		try {
-			let r = await this.#q("get", { key: e });
+			let r = await this.#J("get", { key: e });
 			if (t !== this.#_ || n !== this.#p) return;
-			this.#s = e, this.#z(r.profile.yaml, r.profile.source !== "stock"), this.#u = !1, this.#m = "", this.#h = !1;
+			this.#s = e, this.#B(r.profile.yaml, r.profile.source !== "stock"), this.#u = !1, this.#m = "", this.#h = !1;
 		} catch (e) {
-			t === this.#_ && (this.#m = e.message || this.#I.failed, this.#h = !0);
+			t === this.#_ && (this.#m = e.message || this.#L.failed, this.#h = !0);
 		} finally {
 			t === this.#_ && (this.#f = null), this.render();
 		}
 	}
-	async #Z(e) {
-		let t = await this.#q("panel", { entry_id: e });
+	async #Q(e) {
+		let t = await this.#J("panel", { entry_id: e });
 		if (e !== this.#c) return;
 		this.#l = t.catalog;
 		let n = this.#l;
-		this.#g = `${this.#I.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#I.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#I.active : this.#I.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
+		this.#g = `${this.#L.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#L.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#L.active : this.#L.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
 	}
-	async #Q(e) {
+	async #$(e) {
 		if (this.#d || this.#f !== null) return;
 		let t = this.#s, n = this.#c, r = this.#p, i = this.#i.find((e) => e.key === t);
 		if (!([
@@ -4586,7 +4578,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"clear-panel",
 			"migrate",
 			"reconcile"
-		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#F("type").value) && (![
+		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#I("type").value) && (![
 			"inspect",
 			"preview",
 			"deliver",
@@ -4597,11 +4589,11 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"reconcile",
 			"migrate",
 			"migration"
-		].includes(e) || n) && (e !== "export" || this.#F("recovery").value) && (e !== "activate" || this.#$()) && (e !== "save" || this.#u)) {
-			this.#d = !0, this.#m = this.#I.working, this.#h = !1, this.render();
+		].includes(e) || n) && (e !== "export" || this.#I("recovery").value) && (e !== "activate" || this.#ee()) && (e !== "save" || this.#u)) {
+			this.#d = !0, this.#m = this.#L.working, this.#h = !1, this.render();
 			try {
 				let i;
-				if (e === "inspect") await this.#Z(n), await this.#Y(n), this.#m = this.#I.refreshed;
+				if (e === "inspect") await this.#Q(n), await this.#X(n), this.#m = this.#L.refreshed;
 				else if ([
 					"assign-type",
 					"clear-type",
@@ -4609,41 +4601,41 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					"clear-panel"
 				].includes(e)) {
 					let r = e.endsWith("type") ? "type" : "panel";
-					i = await this.#q("assign", {
+					i = await this.#J("assign", {
 						scope: r,
-						target: r === "type" ? this.#F("type").value : n,
+						target: r === "type" ? this.#I("type").value : n,
 						key: e.startsWith("clear") ? null : t,
 						expected_generation: this.#o
-					}), this.#J(i), await this.#Y(n), this.#m = this.#I.assignmentSaved;
+					}), this.#Y(i), await this.#X(n), this.#m = this.#L.assignmentSaved;
 				} else if (e === "reconcile") {
-					i = await this.#q("reconcile", {
+					i = await this.#J("reconcile", {
 						entry_ids: [n],
 						expected_generation: this.#o
 					});
 					let e = i.results ?? [];
-					this.#g = e.map((e) => `${this.#te(e.entry_id)}: ${this.#re(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#I.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
+					this.#g = e.map((e) => `${this.#ne(e.entry_id)}: ${this.#ie(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#L.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
 					let t = e.some((e) => e.assignment_changed || e.reason === "assignment_changed");
-					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#I.assignmentChanged : this.#I.reconcileResult, await this.load();
-				} else if (e === "migrate" || e === "migration") i = await this.#q(e, {
+					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#L.assignmentChanged : this.#L.reconcileResult, await this.load();
+				} else if (e === "migrate" || e === "migration") i = await this.#J(e, {
 					entry_id: n,
 					...e === "migrate" ? { expected_generation: this.#o } : {}
 				}), e === "migrate" && await this.load(), this.#j = {
 					...this.#j,
 					[n]: i.migration
-				}, this.#m = i.migration?.complete === !0 ? this.#I.migrationComplete : i.migration ? this.#I.migrationIncomplete : this.#I.noMigration;
+				}, this.#m = i.migration?.complete === !0 ? this.#L.migrationComplete : i.migration ? this.#L.migrationIncomplete : this.#L.noMigration;
 				else if (e === "export") {
-					i = await this.#q("recovery", { ref: JSON.parse(this.#F("recovery").value) });
+					i = await this.#J("recovery", { ref: JSON.parse(this.#I("recovery").value) });
 					let e = URL.createObjectURL(new Blob([i.yaml], { type: "application/yaml;charset=utf-8" })), t = document.createElement("a");
-					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#I.exported;
+					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#L.exported;
 				} else if (e === "save" || e === "capture") {
 					let t = e === "save" ? { yaml: this.#b.getValue() } : {
 						entry_id: n,
-						ref: JSON.parse(this.#F("panel-profile").value)
+						ref: JSON.parse(this.#I("panel-profile").value)
 					};
-					i = await this.#q(e, {
+					i = await this.#J(e, {
 						...t,
 						expected_generation: this.#o
-					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#z(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? this.#I.saved : this.#I.unsaved, await this.load();
+					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#B(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? this.#L.saved : this.#L.unsaved, await this.load();
 				} else {
 					let r = {
 						entry_id: n,
@@ -4652,23 +4644,23 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					e === "activate" && Object.assign(r, {
 						expected_catalog_revision: this.#l.catalog_revision,
 						confirm: !0
-					}), i = await this.#q(e, r);
+					}), i = await this.#J(e, r);
 					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#I[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#I.refused, this.#g = ee(i), a && e !== "preview" && await this.#Z(n);
+					this.#h = !a, this.#m = a ? this.#L[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#L.refused, this.#g = ee(i), a && e !== "preview" && await this.#Q(n);
 				}
 			} catch (e) {
-				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#I.conflict) : this.#m = e.message || this.#I.failed, this.#h = !0;
+				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#L.conflict) : this.#m = e.message || this.#L.failed, this.#h = !0;
 			} finally {
 				this.#d = !1, this.render();
 			}
 		}
 	}
-	#$() {
+	#ee() {
 		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => T(t.ref, e?.ref));
 		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
 	}
-	#ee(e, t, n) {
-		let r = this.#F(e);
+	#te(e, t, n) {
+		let r = this.#I(e);
 		r.replaceChildren();
 		for (let [e, n] of t) {
 			let t = document.createElement("option");
@@ -4676,14 +4668,14 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 		r.value = n;
 	}
-	#te(e) {
+	#ne(e) {
 		return this.#a.find((t) => t.entry_id === e)?.title ?? e;
 	}
-	#ne(e) {
+	#re(e) {
 		return e ? `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}` : "";
 	}
-	#re(e) {
-		return this.#I[{
+	#ie(e) {
+		return this.#L[{
 			assigned: "stateAssigned",
 			unassigned: "stateUnassigned",
 			ambiguous: "stateAmbiguous",
@@ -4692,37 +4684,46 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			refused: "stateRefused"
 		}[e]] ?? e ?? "—";
 	}
-	#ie(e) {
-		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#te(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
-		return `${e.scope === "panel" ? this.#I.target : this.#I.profileType}: ${n} → ${this.#ne(t) || e.key}`;
+	#ae(e) {
+		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#ne(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
+		return `${e.scope === "panel" ? this.#L.target : this.#L.profileType}: ${n} → ${this.#re(t) || e.key}`;
+	}
+	#oe() {
+		let e = this.#N?.catalog?.profiles ?? [], t = [...new Set(e.filter((e) => e.origin === "bundled" && e.compatible === !0 && e.matches_this_device === !0).map((e) => e.ref.id))];
+		return t.length === 1 ? t[0] : !t.length && e.some((e) => e.origin === "bundled" && e.compatible === !0 && e.ref?.id === "generic") ? "generic" : "";
 	}
 	render() {
-		let e = this.#L ?? "";
+		let e = this.#R ?? "";
 		e !== this.#w && (this.#w = e, this.#b.setTheme?.(e || null));
-		let t = this.#I;
+		let t = this.#L;
 		this.#e.querySelector("#all-profiles").hidden = !this.#n;
-		for (let [e, n] of Object.entries(w)) this.#F(e).textContent = t[n];
-		this.#ee("library", [["", t.chooseProfile], ...this.#i.map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#ee("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
-		let n = this.#F("type").value, r = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()];
-		this.#ee("type", [["", t.chooseType], ...r], n);
-		let i = this.#F("recovery").value;
-		this.#ee("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [E(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], i), this.#F("storage").textContent = this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading;
-		let a = this.#F("type").value, o = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === a);
-		this.#F("assignments").textContent = `${t.storedAssignments}\n${o.map((e) => this.#ie(e)).join("\n") || t.stateUnassigned}`;
-		let s = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), c = this.#N, l = c ? [
-			this.#re(c.state),
-			this.#ne(c.profile),
-			...(c.candidates ?? []).map((e) => this.#ie(e)),
-			...(c.types ?? []).map((e) => this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e)
+		for (let [e, n] of Object.entries(w)) this.#I(e).textContent = t[n];
+		this.#te("library", [["", t.chooseProfile], ...this.#i.map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#te("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
+		let n = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], r = this.#oe(), i = this.#F ? this.#I("type").value : n.some(([e]) => e === r) ? r : "";
+		this.#te("type", [["", t.chooseType], ...n], i);
+		let a = this.#I("recovery").value;
+		this.#te("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [E(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], a), this.#I("storage").textContent = this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading;
+		let o = this.#I("type").value, s = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === o);
+		this.#I("assignments").textContent = `${t.storedAssignments}\n${s.map((e) => this.#ae(e)).join("\n") || t.stateUnassigned}`;
+		let c = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), l = this.#N, u = l?.state === "assigned" ? {
+			type: t.effectiveTypeDefault,
+			panel: t.effectivePanelOverride
+		}[l.assignment?.scope] : l?.state === "ambiguous" ? t.effectiveAmbiguous : l?.state === "unassigned" ? t.effectiveUnassigned : null;
+		this.#I("effective").textContent = `${t.target}: ${this.#ne(this.#c) || "—"} · ${u ?? t.effectiveUnavailable}`;
+		let d = l ? [
+			this.#ie(l.state),
+			this.#re(l.profile),
+			...(l.candidates ?? []).map((e) => this.#ae(e)),
+			...(l.types ?? []).map((e) => this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e)
 		].filter(Boolean).join("\n") : "—";
-		this.#F("desired").textContent = `${t.desired}\n${this.#P ? `${this.#P}\n${t.storedAssignments}\n${s.map((e) => this.#ie(e)).join("\n")}` : l}`;
-		let u = this.#j[this.#c];
-		this.#F("receipt").textContent = u ? `${u.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(u, null, 2)}` : t.noMigration;
-		let d = this.#F("panel-profile").value, f = this.#l?.profiles ?? [];
-		this.#ee("panel-profile", f.map((e) => [E(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), f.some((e) => E(e.ref) === d) ? d : f[0] ? E(f[0].ref) : "");
-		let p = this.#F("library").selectedOptions?.[0]?.textContent ?? "", m = this.#u ? t.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? t.stockHelp : t.customHelp;
-		this.#F("source").textContent = this.#s && p ? `${p}. ${m}` : m, this.#F("library").title = p;
-		let h = this.#d || this.#f !== null;
+		this.#I("desired").textContent = `${t.desired}\n${this.#P ? `${this.#P}\n${t.storedAssignments}\n${c.map((e) => this.#ae(e)).join("\n")}` : d}`;
+		let f = this.#j[this.#c];
+		this.#I("receipt").textContent = f ? `${f.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(f, null, 2)}` : t.noMigration;
+		let p = this.#I("panel-profile").value, m = this.#l?.profiles ?? [];
+		this.#te("panel-profile", m.map((e) => [E(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), m.some((e) => E(e.ref) === p) ? p : m[0] ? E(m[0].ref) : "");
+		let h = this.#I("library").selectedOptions?.[0]?.textContent ?? "", g = this.#u ? t.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? t.stockHelp : t.customHelp;
+		this.#I("source").textContent = this.#s && h ? `${h}. ${g}` : g, this.#I("library").title = h;
+		let _ = this.#d || this.#f !== null;
 		for (let e of [
 			"library",
 			"target",
@@ -4732,17 +4733,17 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"reload",
 			"type",
 			"recovery"
-		]) this.#F(e).disabled = h;
-		this.#F("new").disabled = h || this.#u, this.#F("fork").disabled = h || !this.#s, this.#F("discard").disabled = h || !this.#u;
-		let g = this.#H();
-		this.#F("validate").disabled = h || !g || !this.#b.getValue().trim(), this.#F("validate-note").textContent = g ? "" : t.validationNeedsPanel, this.#F("validate-note").hidden = g, this.#F("save").disabled = h || !this.#u || !this.#r || !this.#v, this.#F("inspect").disabled = h || !g, this.#F("capture").disabled = h || !g || !f.length || this.#u || !this.#v;
+		]) this.#I(e).disabled = _;
+		this.#I("new").disabled = _ || this.#u, this.#I("fork").disabled = _ || !this.#s, this.#I("discard").disabled = _ || !this.#u;
+		let v = this.#U();
+		this.#I("validate").disabled = _ || !v || !this.#b.getValue().trim(), this.#I("validate-note").textContent = v ? "" : t.validationNeedsPanel, this.#I("validate-note").hidden = v, this.#I("save").disabled = _ || !this.#u || !this.#r || !this.#v, this.#I("inspect").disabled = _ || !v, this.#I("capture").disabled = _ || !v || !m.length || this.#u || !this.#v;
 		for (let e of ["type", "panel"]) {
-			let t = e === "type" ? a : this.#c;
-			this.#F(`assign-${e}`).disabled = h || !this.#v || !t || !this.#s || this.#u, this.#F(`clear-${e}`).disabled = h || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t);
+			let t = e === "type" ? o : this.#c;
+			this.#I(`assign-${e}`).disabled = _ || !this.#v || !t || !this.#s || this.#u, this.#I(`clear-${e}`).disabled = _ || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t);
 		}
-		this.#F("reconcile").disabled = h || !this.#c || !this.#r || !this.#v, this.#F("migrate").disabled = h || !g || !this.#v, this.#F("migration").disabled = h || !this.#c || !this.#r, this.#F("export").disabled = h || !this.#F("recovery").value;
-		for (let e of ["preview", "deliver"]) this.#F(e).disabled = h || !g || !this.#s || this.#u;
-		this.#F("activate").disabled = h || !g || !this.#$(), this.#F("status").textContent = this.#m, this.#F("status").hidden = !this.#m, this.#F("status").setAttribute("data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), this.#F("detail").textContent = this.#g;
+		this.#I("reconcile").disabled = _ || !this.#c || !this.#r || !this.#v, this.#I("migrate").disabled = _ || !v || !this.#v, this.#I("migration").disabled = _ || !this.#c || !this.#r, this.#I("export").disabled = _ || !this.#I("recovery").value;
+		for (let e of ["preview", "deliver"]) this.#I(e).disabled = _ || !v || !this.#s || this.#u;
+		this.#I("activate").disabled = _ || !v || !this.#ee(), this.#I("status").textContent = this.#m, this.#I("status").hidden = !this.#m, this.#I("status").setAttribute("data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), this.#I("detail").textContent = this.#g;
 	}
 }, D = "panel_assistant/entity_filter/document/", O = 100, k = 50, ie = [
 	"automatic",
@@ -5142,7 +5143,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, I = (e) => `/panel-assistant/all/${e}`, ye = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n", be = `<section id="all" class="all" hidden>
+}, I = (e) => `/panel-assistant/all/${e}`, ye = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", be = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
