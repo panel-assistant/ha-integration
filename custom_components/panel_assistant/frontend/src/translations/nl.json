@@ -222,6 +222,7 @@
     "filterText": "Regels filteren"
   },
   "entityFilter": {
+    "liveUnavailable": "Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.",
     "prototype": "Development",
     "notice": "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
     "about": "About stored choices",

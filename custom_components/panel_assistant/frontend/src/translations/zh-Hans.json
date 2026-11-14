@@ -222,6 +222,7 @@
     "filterText": "筛选日志行"
   },
   "entityFilter": {
+    "liveUnavailable": "实时更新不可用。显示的数据可能已过时。请重新加载以重新连接。",
     "prototype": "Development",
     "notice": "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
     "about": "About stored choices",

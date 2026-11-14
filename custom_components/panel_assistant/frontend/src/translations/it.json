@@ -222,6 +222,7 @@
     "filterText": "Filtra righe"
   },
   "entityFilter": {
+    "liveUnavailable": "Gli aggiornamenti in tempo reale non sono disponibili. I dati visualizzati potrebbero essere obsoleti. Ricarica per riconnetterti.",
     "prototype": "Development",
     "notice": "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
     "about": "About stored choices",

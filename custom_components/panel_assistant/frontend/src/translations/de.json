@@ -222,6 +222,7 @@
     "filterText": "Zeilen filtern"
   },
   "entityFilter": {
+    "liveUnavailable": "Live-Aktualisierungen sind nicht verfügbar. Angezeigte Daten können veraltet sein. Zum erneuten Verbinden neu laden.",
     "prototype": "Development",
     "notice": "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
     "about": "About stored choices",

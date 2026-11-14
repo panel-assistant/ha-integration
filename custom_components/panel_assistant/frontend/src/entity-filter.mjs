@@ -18,7 +18,7 @@ const ERRORS = {
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   <section class="card"><h2 id="ef-title"></h2>
     <div class="notice"><span class="pill" id="ef-preview-label"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p class="note" id="ef-notice"></p></details></div>
-    <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small class="muted" id="ef-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-reload" type="button"></button></div></div>
+    <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small class="muted" id="ef-status" role="status" aria-live="polite"></small><small class="muted" id="ef-live-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-reload" type="button"></button></div></div>
   </section>
   <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
     <div class="frow"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
@@ -69,11 +69,13 @@ export class EntityFilter {
   #root; #host; #active = false; #dashboards = []; #dashboard = ''; #doc = null;
   #busy = false; #writeRequest = null; #needsReload = false; #result = null; #query = '';
   #offset = 0; #findingsOffset = 0; #generation = 0;
+  #subscription = null; #connection; #socketEpoch = 0; #dirty = false;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
   #current(generation, dashboard = this.#dashboard) {
-    return this.#active && generation === this.#generation && dashboard === this.#dashboard;
+    return this.#active && generation === this.#generation && dashboard === this.#dashboard
+      && this.#connection === this.#host.hass()?.connection && this.#host.hass()?.user?.is_admin !== false;
   }
 
   constructor(root, host) {
@@ -83,7 +85,12 @@ export class EntityFilter {
       if (this.#busy || this.#needsReload) { this.#$('ef-dashboard').value = this.#dashboard; return; }
       this.#open(event.target.value);
     });
-    this.#$('ef-reload').addEventListener('click', () => { if (this.#active && !this.#busy) this.#load(); });
+    this.#$('ef-reload').addEventListener('click', () => {
+      if (!this.#active || this.#busy) return;
+      this.#endSubscription(true);
+      this.#load();
+      this.#syncSubscription();
+    });
     this.#$('ef-search').addEventListener('input', event => {
       this.#query = event.target.value;
       if (this.#active) this.#renderEntities();
@@ -113,15 +120,25 @@ export class EntityFilter {
   }
 
   show() {
-    if (!this.#active) {
+    if (this.#host.hass()?.user?.is_admin === false) { this.hide(); return; }
+    const connection = this.#host.hass()?.connection;
+    if (!this.#active || connection !== this.#connection) {
+      this.#endSubscription(true);
+      this.#connection = connection;
       this.#active = true;
+      this.#generation++;
+      this.#busy = false;
+      this.#doc = null;
       if (!this.#needsReload) this.#load();
     }
+    this.#syncSubscription();
     this.render();
   }
 
   hide() {
     this.#active = false;
+    this.#endSubscription(true);
+    this.#dirty = false;
     this.#generation++;
     this.#doc = null;
     this.#busy = false;
@@ -129,7 +146,51 @@ export class EntityFilter {
   }
 
   reconnected() {
+    this.#socketEpoch++;
+    this.#endSubscription(false);
+    this.#generation++;
+    this.#busy = false;
+    this.#doc = null;
+    this.#connection = this.#host.hass()?.connection;
     if (this.#active && !this.#needsReload) this.#load();
+    this.#syncSubscription();
+    this.render();
+  }
+
+  #syncSubscription() {
+    if (!this.#active || this.#host.hass()?.user?.is_admin === false) return;
+    const connection = this.#connection;
+    if (this.#subscription && this.#subscription.connection === connection) return;
+    const subscription = { connection, epoch: this.#socketEpoch, unsubscribe: null, unavailable: false };
+    this.#subscription = subscription;
+    // Install custody first: Core may send initial invalidation before subscribeMessage resolves.
+    subscription.unsubscribe = Promise.resolve().then(() => {
+      if (this.#subscription !== subscription) return null;
+      if (!connection?.subscribeMessage) throw Error('subscription unavailable');
+      return connection.subscribeMessage(event => {
+        if (this.#subscription !== subscription || !this.#current(this.#generation) || event?.type !== 'invalidate') return;
+        this.#dirty = true;
+        this.#drain();
+      }, { type: PREFIX + 'subscribe' }, { resubscribe: false });
+    });
+    subscription.unsubscribe.catch(() => {
+      if (this.#subscription !== subscription) return;
+      subscription.unavailable = true;
+      this.render();
+    });
+  }
+
+  #endSubscription(cleanup) {
+    const subscription = this.#subscription;
+    this.#subscription = null;
+    if (cleanup) subscription?.unsubscribe?.then(end => {
+      // An old socket's command id can name an unrelated subscription after reconnect.
+      if (typeof end === 'function' && (subscription.epoch === this.#socketEpoch || subscription.connection !== this.#connection)) return end();
+    }).catch(() => {});
+  }
+
+  #drain() {
+    if (this.#active && this.#dirty && !this.#busy && !this.#writeRequest && !this.#needsReload) this.#load(true);
   }
 
   async #call(command, values = {}) {
@@ -144,8 +205,11 @@ export class EntityFilter {
     }
   }
 
-  async #load() {
+  async #load(live = false) {
     const generation = ++this.#generation;
+    const offset = live ? this.#offset : 0;
+    const findingsOffset = live ? this.#findingsOffset : 0;
+    this.#dirty = false;
     this.#doc = null;
     this.#needsReload = false;
     this.#busy = true;
@@ -156,25 +220,25 @@ export class EntityFilter {
       if (this.#writeRequest) { try { await this.#writeRequest; } catch { /* reread authoritative facts */ } }
       if (!this.#current(generation)) return;
       const dashboards = [];
-      let offset = 0;
+      let listOffset = 0;
       let unavailable = false;
       do {
-        const reply = await this.#call('list', { offset, limit: PAGE_SIZE });
+        const reply = await this.#call('list', { offset: listOffset, limit: PAGE_SIZE });
         if (!this.#current(generation)) return;
-        if (reply?.read_only !== true || reply.serving !== false || !validPage(reply.documents, offset, PAGE_SIZE)
+        if (reply?.read_only !== true || reply.serving !== false || !validPage(reply.documents, listOffset, PAGE_SIZE)
           || !reply.documents.items.every(row => typeof row.dashboard === 'string')) throw Error('invalid document list');
         dashboards.push(...reply.documents.items);
         unavailable ||= Boolean(reply.unavailable);
-        offset = reply.documents.next_offset;
-      } while (offset !== null);
+        listOffset = reply.documents.next_offset;
+      } while (listOffset !== null);
       this.#dashboards = dashboards;
       this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
       if (this.#dashboard) {
-        await this.#read(generation, this.#dashboard, 0, 0);
+        await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
         if (this.#current(generation)) this.#result = { kind: 'ok', key: 'refreshed' };
       } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
     } catch (error) { if (this.#current(generation)) this.#failure(error); }
-    finally { if (this.#current(generation)) { this.#busy = false; this.render(); } }
+    finally { if (this.#current(generation)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
   async #open(dashboard) {
@@ -192,10 +256,10 @@ export class EntityFilter {
       await this.#read(generation, dashboard, 0, 0);
       if (this.#current(generation, dashboard)) this.#result = null;
     } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
-    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); } }
+    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
-  async #read(generation, dashboard, offset, findingsOffset, fence = {}) {
+  async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
     const reply = await this.#call('get', {
       dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE, ...fence,
     });
@@ -209,6 +273,17 @@ export class EntityFilter {
         && ['static', 'candidate', 'pinned', 'excluded', 'observed'].every(key => typeof row[key] === 'boolean'))
       || (fence.incarnation && doc.incarnation !== fence.incarnation)
       || (fence.snapshot && reply.snapshot !== fence.snapshot)) throw Error('invalid document page');
+    if (clamp) {
+      const lastPage = (total, size) => total ? Math.floor((total - 1) / size) * size : 0;
+      const nextOffset = Math.min(offset, lastPage(reply.entities.total, PAGE_SIZE));
+      const nextFindingsOffset = Math.min(findingsOffset, lastPage(reply.findings.total, FINDINGS_SIZE));
+      if (nextOffset !== offset || nextFindingsOffset !== findingsOffset) {
+        // The replacement page belongs to this fresh snapshot, never the previously shown one.
+        await this.#read(generation, dashboard, nextOffset, nextFindingsOffset,
+          { incarnation: doc.incarnation, snapshot: reply.snapshot });
+        return;
+      }
+    }
     this.#doc = reply;
     this.#offset = offset;
     this.#findingsOffset = findingsOffset;
@@ -226,7 +301,7 @@ export class EntityFilter {
       await this.#read(generation, dashboard, offset, findingsOffset, fence);
       if (this.#current(generation, dashboard)) this.#result = null;
     } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error); }
-    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); } }
+    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
   #addPin() {
@@ -277,7 +352,7 @@ export class EntityFilter {
       this.#$('ef-add-id').value = '';
       this.#result = { kind: 'ok', key: 'saved' };
     } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error, true); }
-    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); } }
+    finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
   #renderEntities() {
@@ -323,6 +398,7 @@ export class EntityFilter {
   }
 
   render() {
+    if (this.#host.hass()?.user?.is_admin === false) { this.hide(); return; }
     this.#$('all-entities').hidden = !this.#active;
     if (!this.#active) return;
     const messages = this.#messages;
@@ -344,6 +420,7 @@ export class EntityFilter {
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     this.#$('ef-status').textContent = result ? messages[result.key] : '';
     this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
+    this.#$('ef-live-status').textContent = this.#subscription?.unavailable ? messages.liveUnavailable : '';
     this.#renderEntities();
     const findings = this.#$('ef-findings'); findings.replaceChildren();
     this.#$('ef-dashboard-title').textContent = this.#dashboard;
