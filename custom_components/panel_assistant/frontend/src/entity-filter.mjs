@@ -5,6 +5,7 @@ const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
 const RETIRED_SIZE = 50;
 const MODES = ['automatic', 'pinned', 'excluded'];
+const INACTIVE_REASONS = { panel_conflict: 'inactivePanelConflict', previously_served: 'inactivePreviouslyServed' };
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const PROOF = /^[a-f0-9]{64}$/;
 const INCARNATION = /^[a-f0-9]{32}$/;
@@ -16,6 +17,7 @@ const ERRORS = {
   finding_not_found: 'findingChanged', finding_not_acceptable: 'findingNotAcceptable',
   acceptance_confirmation_required: 'findingConfirmationRequired',
   retired_not_found: 'retiredNotFound', retirement_pending: 'retirementPending', invalid_document: 'retiredInvalid',
+  inactive_exclusion_not_found: 'inactiveChanged', inactive_confirmation_required: 'inactiveConfirmationRequired',
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
 
@@ -91,6 +93,11 @@ const canAccept = (finding, doc) => finding.present && finding.type === 'broad_s
   && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
   && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
 const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const inactiveDetails = row => row.inactive_exclusion && typeof row.inactive_exclusion.reason === 'string'
+  && Object.hasOwn(INACTIVE_REASONS, row.inactive_exclusion.reason) && validDate(row.inactive_exclusion.at);
+const canActivate = row => !row.excluded && inactiveDetails(row)
+  && typeof row.inactive_exclusion.snapshot === 'string' && PROOF.test(row.inactive_exclusion.snapshot)
+  && (!row.static || (typeof row.exclusion_confirmation === 'string' && PROOF.test(row.exclusion_confirmation)));
 const retiredIdentity = row => row && typeof row.dashboard === 'string' && /^[a-z0-9_-]{1,256}$/.test(row.dashboard)
   && typeof row.identity === 'string' && Boolean(row.identity) && typeof row.incarnation === 'string'
   && INCARNATION.test(row.incarnation) && validDate(row.retired_at);
@@ -364,6 +371,7 @@ export class EntityFilter {
   async #setMode(id, mode, row) {
     if (!this.#active || this.#busy || this.#writeRequest || !this.#doc || !MODES.includes(mode)) return;
     if (row && !this.#doc.entities.items.includes(row)) return;
+    if (mode === 'excluded' && row?.inactive_exclusion !== undefined) { this.#renderEntities(); return; }
     const doc = this.#doc.document;
     let confirmation;
     if (mode === 'excluded') {
@@ -379,6 +387,27 @@ export class EntityFilter {
       entity_id: id, mode, ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
     }, 'saved');
     if (saved) this.#$('ef-add-id').value = '';
+  }
+
+  async #activateInactive(item, row) {
+    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#doc
+      || !this.#doc.entities.items.includes(item) || !Array.from(this.#$('ef-entities').children).includes(row)
+      || !canActivate(item)) return;
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
+    const doc = this.#doc.document;
+    if (!window.confirm(this.#text('inactiveConfirm', {
+      entity: item.entity_id, dashboard, reason: this.#text(INACTIVE_REASONS[item.inactive_exclusion.reason]),
+      time: new Date(item.inactive_exclusion.at).toLocaleString(),
+      impact: item.static ? this.#text('inactiveStaticImpact') : '',
+    }))) return;
+    if (!this.#current(generation, dashboard) || this.#doc?.document !== doc || this.#busy || this.#writeRequest
+      || !this.#doc.entities.items.includes(item) || !Array.from(this.#$('ef-entities').children).includes(row)
+      || !canActivate(item)) return;
+    await this.#store('activate_exclusion', {
+      entity_id: item.entity_id, inactive_snapshot: item.inactive_exclusion.snapshot,
+      ...(item.static ? { exclusion_confirmation: item.exclusion_confirmation } : {}),
+    }, 'inactiveSaved', true);
   }
 
   async #setFinding(finding, action, row) {
@@ -486,6 +515,7 @@ export class EntityFilter {
     const offset = preservePage ? this.#offset : 0;
     const findingsOffset = preservePage ? this.#findingsOffset : 0;
     const adopting = command === 'retired/adopt_pins';
+    const activating = command === 'activate_exclusion';
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
     if (adopting) this.#retiredResult = this.#result;
@@ -499,12 +529,13 @@ export class EntityFilter {
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
       const identity = command === 'set_mode' ? ['entity_id', 'mode']
-        : adopting ? ['retired_incarnation'] : ['finding_id', 'action'];
+        : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : ['finding_id', 'action'];
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
         || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
         || typeof reply.changed !== 'boolean' || !integer(reply.edit_revision)
         || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
         || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
+      if (activating && (reply.mode !== 'excluded' || reply.changed !== true)) throw Error('unconfirmed activation');
       if (adopting && (!['added', 'already_pinned', 'skipped_excluded'].every(key => integer(reply[key]))
         || reply.changed !== (reply.added > 0)
         || reply.added + reply.already_pinned + reply.skipped_excluded !== this.#archive.pins.total)) throw Error('invalid adoption counts');
@@ -520,7 +551,7 @@ export class EntityFilter {
       return true;
     } catch (error) {
       if (this.#current(generation, dashboard)) {
-        this.#failure(error, !adopting);
+        this.#failure(error, !adopting && !activating);
         if (adopting) this.#retiredResult = this.#result;
       }
     }
@@ -598,7 +629,9 @@ export class EntityFilter {
       || `${row.entity_id} ${this.#host.hass()?.states?.[row.entity_id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
     for (const item of items) {
       const id = item.entity_id;
-      const row = node('div', undefined, 'frow');
+      const inactive = item.inactive_exclusion !== undefined;
+      const row = node('div', undefined, inactive ? 'frow frow-action' : 'frow');
+      row.setAttribute('data-entity-row', id);
       const identity = node('div', undefined, 'flabel');
       const name = this.#host.hass()?.states?.[id]?.attributes?.friendly_name;
       identity.append(node('span', name || id));
@@ -606,16 +639,27 @@ export class EntityFilter {
         item.observed ? messages.observed : null].filter(Boolean);
       if (!reasons.length) reasons.push(messages.manual);
       identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
+      if (inactive) identity.append(node('small', inactiveDetails(item) ? this.#text('inactiveLabel', {
+        reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
+      }) : messages.inactiveUnknown));
       const select = node('select');
       select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
       select.setAttribute('data-entity', id);
       for (const mode of MODES) {
+        if (inactive && mode === 'excluded') continue;
         const option = node('option', messages[mode]); option.value = mode; select.append(option);
       }
       select.value = modeOf(item);
       select.disabled = this.#busy;
       select.addEventListener('change', event => this.#setMode(id, event.target.value, item));
       const control = node('div', undefined, 'fctl'); control.append(select);
+      if (canActivate(item)) {
+        const activate = node('button', messages.activateExclusion, 'pbtn');
+        activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
+        activate.disabled = this.#busy;
+        activate.addEventListener('click', () => this.#activateInactive(item, row));
+        control.append(activate);
+      }
       row.append(identity, control); list.append(row);
     }
     this.#$('ef-no-entities').hidden = items.length !== 0;
@@ -644,7 +688,7 @@ export class EntityFilter {
     this.#$('ef-reload').disabled = this.#busy;
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || !this.#doc;
     for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
-    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
+    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
     this.#$('ef-status').textContent = result ? this.#text(result.key, result.values) : '';
     this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
@@ -664,6 +708,7 @@ export class EntityFilter {
     const doc = this.#doc.document;
     this.#$('ef-summary').textContent = this.#text('summary', { static: doc.counts?.static ?? 0,
       candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 });
+    if (integer(doc.counts?.inactive_exclusions)) this.#$('ef-summary').textContent += ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}`;
     this.#$('ef-analyzed').textContent = doc.analyzed_at
       ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed;
     this.#$('ef-findings-count').textContent = String(this.#doc.findings.total);

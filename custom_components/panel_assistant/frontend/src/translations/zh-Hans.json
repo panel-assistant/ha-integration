@@ -302,7 +302,18 @@
     "retiredNotFound": "This retired document is no longer available. Reload retired documents.",
     "retirementPending": "Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.",
     "retiredInvalid": "This retired document could not be validated. Its pins cannot be adopted.",
-    "retiredAttribution": "Historical {mode} choice · {actor} · {time}"
+    "retiredAttribution": "Historical {mode} choice · {actor} · {time}",
+    "activateExclusion": "Activate exclusion",
+    "inactiveLabel": "Inactive exclusion · {reason} · {time}",
+    "inactiveUnknown": "Inactive exclusion · details unavailable",
+    "inactivePanelConflict": "Panel conflict",
+    "inactivePreviouslyServed": "Previously served",
+    "inactiveConfirm": "Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.",
+    "inactiveStaticImpact": "The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.",
+    "inactiveSaved": "Exclusion activated and stored. Panel entity filters are unchanged.",
+    "inactiveChanged": "This inactive exclusion changed or is no longer available. Reload before activating it.",
+    "inactiveConfirmationRequired": "Activation needs current inactive intent and dashboard confirmation. Reload before trying again.",
+    "inactiveCount": "{count} inactive exclusions"
   },
   "profiles": {
     "title": "Hardware profiles",
