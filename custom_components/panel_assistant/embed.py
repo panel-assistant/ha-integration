@@ -19,6 +19,7 @@ about it, which an expired frame would do for every one of its subresources.
 
 from __future__ import annotations
 
+import json
 import re
 import secrets
 import time
@@ -48,6 +49,7 @@ from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .device import panel_display_name
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
+from .transport_sessions import PanelSession
 from .ui_relay import (
     BROWSER_BLOB,
     async_get_bundles,
@@ -165,6 +167,8 @@ class EmbedSession:
     detached_at: float | None = None
     # The relay connection its page requests name to the panel.
     relay_id: str = field(default_factory=lambda: secrets.token_urlsafe(16))
+    # Page renders the panel is working on for this session now.
+    pages_in_flight: int = 0
 
     @property
     def url(self) -> str:
@@ -483,11 +487,17 @@ def _respond(status: int, **fields: Any) -> web.Response:
 # update) asks again shortly, so an open sidebar shows the panel once it is back
 # instead of staying blank until another panel is chosen.
 RETRY_SECONDS: Final = 3
+# The page renders one session may have the panel working on at once. Its
+# frame shows one page at a time, and a navigation it abandons ends that
+# request (Core cancels a handler whose client went away), so a second covers a
+# tab chosen while the last one is still cancelling. More are loads from
+# outside the frame, and each would cost the panel a render.
+MAX_PAGES_IN_FLIGHT: Final = 2
 
 
-def _retry(session: EmbedSession) -> web.Response:
+def _retry(session: EmbedSession, status: int = 503) -> web.Response:
     return _respond(
-        503,
+        status,
         body=(
             '<!doctype html><meta name="panel-assistant-wait" content="true">'
             # The sidebar cannot read a sandboxed document, so this one says so.
@@ -505,15 +515,25 @@ def _retry(session: EmbedSession) -> web.Response:
 # sidebar shows the frame on that message, never on the frame's load event:
 # WebKit delivers the retry document's message after that document's load, so
 # a load cannot tell a page from a retry document (Safari, 2026-10-24).
-READY_SCRIPT: Final = (
-    b'<script>addEventListener("load",function(){'
-    b'parent.postMessage({type:"panel-assistant-ready"},"*")})</script>'
-)
+#
+# A page the sidebar may keep as its current tab names itself in that message.
+# The sidebar takes it only from its own frame's window, so the tab follows the
+# frame's own navigation and a load of the link from anywhere else moves
+# nothing in the administrator's sidebar.
+def _ready_script(page: str | None) -> bytes:
+    message: dict[str, str] = {"type": "panel-assistant-ready"}
+    if page is not None:
+        message["page"] = page
+    return (
+        b'<script>addEventListener("load",function(){parent.postMessage('
+        + json.dumps(message, separators=(",", ":")).encode()
+        + b',"*")})</script>'
+    )
 
 
-def _page_body(page: bytes, prefix: str) -> bytes:
+def _page_body(page: bytes, prefix: str, tab: str | None) -> bytes:
     """The page as the frame gets it: inside the embed view, and announcing itself."""
-    return _rebase(page, prefix) + READY_SCRIPT
+    return _rebase(page, prefix) + _ready_script(tab)
 
 
 def _rebase(page: bytes, prefix: str) -> bytes:
@@ -611,6 +631,22 @@ class EmbedView(HomeAssistantView):
         panel = live_ui_session(self.hass, entry.entry_id)
         if panel is None:
             return _retry(session)
+        if session.pages_in_flight >= MAX_PAGES_IN_FLIGHT:
+            return _retry(session, 429)
+        session.pages_in_flight += 1
+        try:
+            return await self._render(request, session, entry, name, panel)
+        finally:
+            session.pages_in_flight -= 1
+
+    async def _render(
+        self,
+        request: web.Request,
+        session: EmbedSession,
+        entry: ConfigEntry,
+        name: str,
+        panel: PanelSession,
+    ) -> web.Response:
         args: dict[str, Any] = {"embed": session.embed_header}
         for key in ("lang", "ha_lang"):
             if (value := request.query.get(key)) and _valid_language(value):
@@ -637,6 +673,7 @@ class EmbedView(HomeAssistantView):
             )
         if data is None or (outcome.outcome != OUTCOME_APPLIED and not outcome.status):
             return _respond(502)
+        tab: str | None = None
         if (outcome.status or 200) == 200:
             # A pure-Python parse of the whole page: in the executor, since a
             # panel page has no size bound below the session's transfer limit.
@@ -650,16 +687,10 @@ class EmbedView(HomeAssistantView):
                 return _respond(
                     302, headers={"Location": f"{EMBED_PREFIX}/{session.token}/"}
                 )
-            if session.connection is not None and session.subscription_id is not None:
-                session.connection.send_message(
-                    event_message(
-                        session.subscription_id,
-                        {"kind": "page", "page": "" if name == "info" else name},
-                    )
-                )
+            tab = "" if name == "info" else name
         return _respond(
             outcome.status or 200,
-            body=_page_body(data, f"{EMBED_PREFIX}/{session.token}"),
+            body=_page_body(data, f"{EMBED_PREFIX}/{session.token}", tab),
             content_type="text/html",
             charset="utf-8",
         )

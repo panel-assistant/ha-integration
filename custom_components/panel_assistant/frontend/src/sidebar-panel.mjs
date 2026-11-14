@@ -133,6 +133,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#frameWords++;
         // A retry document refreshes itself; the refresh must answer too.
         if (kind === WAIT_TYPE) this.#failSilentOpen();
+        else this.#servedTab(event.data.page);
       }
       this.#render();
     } else this.#relayFrame(event);
@@ -544,13 +545,6 @@ export class PanelAssistantSidebar extends HTMLElement {
       }
       session.reopen = false;
       this.#render();
-    } else if (event.kind === 'page') {
-      // The embed view sees navigation inside the opaque frame; the sidebar cannot read its URL.
-      if (event.page === '' || ROUTE_PAGES.has(event.page)) {
-        this.#servedPage = session.page = event.page;
-        // Reuse the normal deep-link route on reload without adding a history entry per tab.
-        history.replaceState(history.state, '', `/panel-assistant/${session.entryId}${event.page ? '/' + event.page : ''}`);
-      }
     } else if (event.kind === 'closed') {
       // The server has ended this subscription; drop it and let the list decide when to reopen.
       this.#postToFrame({ type: RELAY_TYPE, closed: true });
@@ -583,6 +577,17 @@ export class PanelAssistantSidebar extends HTMLElement {
     // A failed subscription has nothing to end, and the server has already ended a closed one.
     session.unsubscribe?.then(unsubscribe => unsubscribe()).catch(() => {});
     this.#clearFrame();
+  }
+
+  // A page this frame loaded names itself, so the tab follows the frame's own navigation, which the
+  // sidebar cannot read from the opaque frame. Only this frame's window is heard: a load of the link
+  // anywhere else, or by a frame already replaced, moves nothing here.
+  #servedTab(page) {
+    const session = this.#session;
+    if (session?.state !== 'open' || !(page === '' || ROUTE_PAGES.has(page))) return;
+    this.#servedPage = session.page = page;
+    // Reuse the normal deep-link route on reload without adding a history entry per tab.
+    history.replaceState(history.state, '', `/panel-assistant/${session.entryId}${page ? '/' + page : ''}`);
   }
 
   // Fails the open, after `ms`, unless `spoke()` by then or another session has taken the frame.

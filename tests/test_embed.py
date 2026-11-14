@@ -5,6 +5,7 @@ import dataclasses
 import gc
 import hashlib
 import io
+import json
 import re
 import threading
 import weakref
@@ -24,6 +25,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -207,6 +209,25 @@ async def _ws_via_proxy(
     await ws.send_json({"type": "auth", "access_token": access_token})
     assert (await ws.receive_json())["type"] == "auth_ok"
     return ProxiedWs(ws)
+
+
+_ANNOUNCED = re.compile(
+    r'parent\.postMessage\((\{"type":"panel-assistant-ready"[^)]*\})'
+)
+
+
+def _announced(document: str) -> dict[str, Any]:
+    """Return what a served page posts to its sidebar from its own load."""
+    found = _ANNOUNCED.findall(document)
+    assert len(found) == 1, document[-300:]
+    message: dict[str, Any] = json.loads(found[0])
+    return message
+
+
+async def _hears_nothing(ws: Any) -> None:
+    """Prove the sidebar's subscription got nothing before this command's answer."""
+    await ws.send_json_auto_id({"type": "panel_assistant/embed_panels"})
+    assert (await _receive(ws))["type"] == "result"
 
 
 def blob_registry(hass: HomeAssistant) -> dict[str, Any]:
@@ -829,7 +850,7 @@ async def test_the_link_serves_only_the_address_that_opened_it(
 
     live.answers["config.export"] = export
     ws = await _ws_via_proxy(hass, aiohttp_client, hass_access_token, "192.0.2.10")
-    subscription, url = await _open_session(ws, entry.entry_id)
+    _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
     reply = await _ui(
         ws,
@@ -849,11 +870,6 @@ async def test_the_link_serves_only_the_address_that_opened_it(
     # The browser that opened it still gets every one, the download included.
     here = {"X-Forwarded-For": "192.0.2.10"}
     assert (await browser.get(url, headers=here)).status == 200
-    assert await _receive(ws) == {
-        "id": subscription,
-        "type": "event",
-        "event": {"kind": "page", "page": ""},
-    }
     download = await browser.get(blob, headers=here)
     assert download.status == 200
     assert await download.read() == data
@@ -1029,7 +1045,7 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
         '<base href="/">', f'<base href="{url}">', 1
     ) + (
         '<script>addEventListener("load",function(){'
-        'parent.postMessage({type:"panel-assistant-ready"},"*")})</script>'
+        'parent.postMessage({"type":"panel-assistant-ready","page":""},"*")})</script>'
     )
     request = await live.event("page.info")
     assert {k: v for k, v in request["args"].items() if k != "blob_token"} == {
@@ -1120,14 +1136,17 @@ async def test_a_page_parsed_while_its_session_is_replaced_asks_again(
         await asyncio.gather(old_request, return_exceptions=True)
 
 
-async def test_page_events_follow_navigation_inside_the_embed_frame(
+async def test_each_page_names_itself_to_its_own_frame_and_tells_the_sidebar_nothing(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_client_no_auth: Any,
     entry: MockConfigEntry,
     live: SessionPanel,
 ) -> None:
-    """The sidebar learns the current tab even when the frame navigates itself."""
+    """The sidebar learns the current tab from its own frame's document only.
+
+    Any load of the link would otherwise move the administrator's address bar.
+    """
 
     async def configure(event: dict[str, Any]) -> dict[str, Any]:
         return {
@@ -1151,27 +1170,75 @@ async def test_page_events_follow_navigation_inside_the_embed_frame(
 
     live.answers.update({"page.configure": configure, "page.logs": logs})
     ws = await hass_ws_client(hass)
-    subscription, url = await _open_session(ws, entry.entry_id)
+    _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
     response = await browser.get(url + "configure")
     assert response.status == 200
-    assert await _receive(ws) == {
-        "id": subscription,
-        "type": "event",
-        "event": {"kind": "page", "page": "configure"},
+    document = await response.text()
+    assert _announced(document) == {
+        "type": "panel-assistant-ready",
+        "page": "configure",
     }
+    await _hears_nothing(ws)
 
     # Follow the frame's own link; no sidebar command changes the selected tab.
-    document = await response.text()
     link = re.search(r'<a href="([^"]+)">Logs</a>', document)
     assert link is not None
     response = await browser.get(url + link.group(1))
     assert response.status == 200
-    assert await _receive(ws) == {
-        "id": subscription,
-        "type": "event",
-        "event": {"kind": "page", "page": "logs"},
-    }
+    assert _announced(await response.text())["page"] == "logs"
+    await _hears_nothing(ws)
+
+
+async def test_one_link_holds_only_a_few_page_renders_at_once(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Loads of one link beyond what its frame can have open cost the panel nothing."""
+    release = asyncio.Event()
+    all_asked = asyncio.Event()
+    asked: list[str] = []
+    failing = False
+    manage = embed.async_manage
+
+    async def slow_panel(*args: Any, **kwargs: Any) -> Any:
+        # Requests the panel is still rendering, held open here.
+        asked.append(args[2])
+        if len(asked) == embed.MAX_PAGES_IN_FLIGHT:
+            all_asked.set()
+        await release.wait()
+        if failing:
+            raise HomeAssistantError("the panel's session ended")
+        return await manage(*args, **kwargs)
+
+    monkeypatch.setattr(embed, "async_manage", slow_panel)
+    ws = await hass_ws_client(hass)
+    _, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+    held = [
+        asyncio.create_task(browser.get(url)) for _ in range(embed.MAX_PAGES_IN_FLIGHT)
+    ]
+    async with asyncio.timeout(5):
+        await all_asked.wait()
+        refused = await browser.get(url + "configure")
+    assert refused.status == 429
+    assert refused.headers["Retry-After"] == str(embed.RETRY_SECONDS)
+    # The frame waits and asks again rather than failing its open.
+    assert "panel-assistant-wait" in await refused.text()
+    assert asked == ["page.info"] * embed.MAX_PAGES_IN_FLIGHT
+
+    release.set()
+    assert [(await task).status for task in held] == [200] * len(held)
+    # Finished renders give their places back.
+    assert (await browser.get(url)).status == 200
+    # A render the panel failed gives its place back too.
+    failing = True
+    for _ in range(embed.MAX_PAGES_IN_FLIGHT + 1):
+        assert (await browser.get(url)).status == 503
 
 
 @pytest.mark.parametrize("missing", [False, True])
@@ -1200,22 +1267,17 @@ async def test_unavailable_page_falls_back_to_default_before_reporting_current_t
 
     live.answers["page.setup"] = hidden_setup
     ws = await hass_ws_client(hass)
-    subscription, url = await _open_session(ws, entry.entry_id)
+    _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
     response = await browser.get(url + "setup?theme=light", allow_redirects=False)
     assert response.status == 302
     assert response.headers["Location"] == url
-    # Ordering against a WS command proves the redirect emitted no page event.
-    await ws.send_json_auto_id({"type": "panel_assistant/embed_panels"})
-    assert (await _receive(ws))["type"] == "result"
+    await _hears_nothing(ws)
 
     response = await browser.get(response.headers["Location"])
     assert response.status == 200
-    assert await _receive(ws) == {
-        "id": subscription,
-        "type": "event",
-        "event": {"kind": "page", "page": ""},
-    }
+    assert _announced(await response.text())["page"] == ""
+    await _hears_nothing(ws)
 
 
 @pytest.mark.parametrize("status", [None, 503])
@@ -1245,8 +1307,10 @@ async def test_failed_page_does_not_replace_the_current_tab(
     browser = await hass_client_no_auth()
     response = await browser.get(url + "configure")
     assert response.status == (status or 502)
-    await ws.send_json_auto_id({"type": "panel_assistant/embed_panels"})
-    assert (await _receive(ws))["type"] == "result"
+    if status is not None:
+        # Shown in the frame, but it names no page for the sidebar to keep.
+        assert _announced(await response.text()) == {"type": "panel-assistant-ready"}
+    await _hears_nothing(ws)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

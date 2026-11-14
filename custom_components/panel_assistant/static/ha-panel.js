@@ -6730,7 +6730,7 @@ var at = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#T;
-		this.#U(() => this.#E >= n, We);
+		this.#W(() => this.#E >= n, We);
 	};
 	#x = /* @__PURE__ */ new Map();
 	#S = 0;
@@ -6745,7 +6745,7 @@ var at = class extends HTMLElement {
 				try {
 					this.#w = Ve(JSON.parse(localStorage.getItem(Be))) ?? this.#w;
 				} catch {}
-				this.#K({
+				this.#q({
 					type: ze,
 					value: this.#w
 				});
@@ -6757,7 +6757,7 @@ var at = class extends HTMLElement {
 					localStorage.setItem(Be, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === He || n === Ue) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ue), this.#E++, n === He && this.#W()), this.#Y()) : this.#J(e);
+		} else (n === He || n === Ue) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ue), this.#E++, n === He ? this.#G() : this.#U(e.data.page)), this.#X()) : this.#Y(e);
 	};
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${Oe}
@@ -6881,7 +6881,7 @@ var at = class extends HTMLElement {
 				entryId: t,
 				suffix: n
 			} : null, this.#I(t);
-		}), this.#Y();
+		}), this.#X();
 	}
 	get hass() {
 		return this.#t;
@@ -6968,12 +6968,12 @@ var at = class extends HTMLElement {
 		this.#a?.removeEventListener?.("ready", this.#y), this.#a = void 0;
 	}
 	#P() {
-		this.#N(), this.#H(), this.#o = null, this.#l = "", this.#s = "loading", this.#M() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#y)), this.#Y(), this.#F();
+		this.#N(), this.#H(), this.#o = null, this.#l = "", this.#s = "loading", this.#M() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#y)), this.#X(), this.#F();
 	}
 	async #F() {
 		let e = ++this.#c;
 		if (!this.#M()) {
-			this.#Y();
+			this.#X();
 			return;
 		}
 		let t;
@@ -6988,7 +6988,7 @@ var at = class extends HTMLElement {
 			t = $e(e);
 		} catch {
 			if (e !== this.#c) return;
-			this.#o = null, this.#s = "failed", this.#H(), this.#Y();
+			this.#o = null, this.#s = "failed", this.#H(), this.#X();
 			return;
 		}
 		if (e !== this.#c) return;
@@ -6998,7 +6998,7 @@ var at = class extends HTMLElement {
 		}
 		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
-		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#K({
+		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#q({
 			type: U,
 			open: !0
 		}));
@@ -7011,11 +7011,11 @@ var at = class extends HTMLElement {
 	}
 	#R() {
 		if (this.#u === "all") {
-			this.#Y();
+			this.#X();
 			return;
 		}
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
-		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#H() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#H(), this.#z(e.entry_id, null, null)), this.#Y();
+		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#H() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#H(), this.#z(e.entry_id, null, null)), this.#X();
 	}
 	#z(e, t, n) {
 		let r = this.#t, i = {
@@ -7037,7 +7037,7 @@ var at = class extends HTMLElement {
 			...t ? { resume: t } : {}
 		};
 		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#B(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
-			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#G(), this.#Y());
+			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#K(), this.#X());
 		});
 	}
 	#B(e, t) {
@@ -7050,21 +7050,21 @@ var at = class extends HTMLElement {
 						state: "failed",
 						code: null,
 						unsubscribe: null
-					}, this.#Y();
+					}, this.#X();
 					return;
 				}
 				e.token = n, e.url = t.url, e.state = "open";
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
-					delete r.dataset.ready, this.#f = t.url, this.#W();
+					delete r.dataset.ready, this.#f = t.url, this.#G();
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
-				} else e.reopen && this.#K({
+				} else e.reopen && this.#q({
 					type: U,
 					open: !0
-				}), r.dataset.ready !== "true" && this.#W();
-				e.reopen = !1, this.#Y();
-			} else t.kind === "page" ? (t.page === "" || tt.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
+				}), r.dataset.ready !== "true" && this.#G();
+				e.reopen = !1, this.#X();
+			} else t.kind === "closed" && (this.#q({
 				type: U,
 				closed: !0
 			}), this.#H(), this.#p = {
@@ -7072,53 +7072,57 @@ var at = class extends HTMLElement {
 				state: "closed",
 				code: null,
 				unsubscribe: null
-			}, this.#Y(), this.#F());
+			}, this.#X(), this.#F());
 		}
 	}
 	#V() {
 		this.isConnected && this.#v.reconnected();
 		let e = this.#p;
-		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#q(!1), this.#K({
+		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#J(!1), this.#q({
 			type: U,
 			closed: !0
-		}), this.#z(e.entryId, e.token, e.url), this.#Y());
+		}), this.#z(e.entryId, e.token, e.url), this.#X());
 	}
 	#H() {
-		this.#q(!0);
+		this.#J(!0);
 		let e = this.#p;
-		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#G());
+		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#K());
 	}
-	#U(e, t) {
+	#U(e) {
+		let t = this.#p;
+		t?.state === "open" && (e === "" || tt.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
+	}
+	#W(e, t) {
 		let n = this.#p;
 		setTimeout(() => {
-			this.#p !== n || e() || (n.state = "failed", n.code = null, this.#G(), this.#Y());
+			this.#p !== n || e() || (n.state = "failed", n.code = null, this.#K(), this.#X());
 		}, t);
 	}
-	#W() {
-		let e = this.#E;
-		this.#U(() => this.#E > e, Ge);
-	}
 	#G() {
+		let e = this.#E;
+		this.#W(() => this.#E > e, Ge);
+	}
+	#K() {
 		let e = this.shadowRoot.querySelector("#frame");
 		delete e.dataset.ready, this.#f = null, this.#T = this.#E = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
 		t.addEventListener("load", this.#b), e.replaceWith(t);
 	}
-	#K(e) {
+	#q(e) {
 		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
 	}
-	#q(e) {
+	#J(e) {
 		this.#S++, this.#C = !1;
 		let t = [...this.#x.values()];
 		if (this.#x.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
 	}
-	#J(e) {
+	#Y(e) {
 		let t = this.shadowRoot.querySelector("#frame").contentWindow, n = e.data?.frame, r = this.#p;
 		if (!t || e.data?.type !== "panel-assistant-ui" || !n || typeof n != "object") return;
 		let i = e.source === null && e.origin === "null" && n.op === "unsubscribe";
 		if (e.source !== t && !i) return;
 		let a = this.#S, o = (e) => {
-			!i && a === this.#S && this.#K({
+			!i && a === this.#S && this.#q({
 				type: U,
 				frame: e
 			});
@@ -7146,7 +7150,7 @@ var at = class extends HTMLElement {
 			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
 				if (e?.closed === !0) {
 					if (this.#x.delete(n.command_id), a !== this.#S) return;
-					this.#C = !0, this.#K({
+					this.#C = !0, this.#q({
 						type: U,
 						closed: !0
 					});
@@ -7176,7 +7180,7 @@ var at = class extends HTMLElement {
 			});
 		}
 	}
-	#Y() {
+	#X() {
 		let e = this.shadowRoot, t = this.#t?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		let n = this.#e;

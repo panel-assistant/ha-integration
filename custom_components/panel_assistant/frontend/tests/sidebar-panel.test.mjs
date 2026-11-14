@@ -4,7 +4,7 @@ import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import {
   markup, store, pushed, replaced, intervals, SIDEBAR_MESSAGES, RELAY_TYPE, parsePanels, embedToken, versionText,
-  openingText, PanelAssistantSidebar, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow, fromWindow,
+  openingText, PanelAssistantSidebar, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow, fromWindow, served,
 } from './fixtures/sidebar-harness.mjs';
 
 
@@ -220,18 +220,19 @@ test('a Repair link opens its panel at the Configure card once; a reconnect keep
 test('the panel picker keeps the served tab, drops its anchor, and follows later frame navigation', async () => {
   const { $, subs } = await mount(fakeHass(), false, `/one/configure/${CARD}`);
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
-  subs[0].callback({ kind: 'page', page: 'configure' });
+  served($('#frame'), 'configure');
+  const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   assert.equal(subs[1].message.entry_id, 'two');
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
   assert.equal($('#frame').getAttribute('src'), `${url(TOKEN2)}configure`);
-  subs[0].callback({ kind: 'page', page: 'install' }); // A late old-session event cannot replace the tab.
-  subs[1].callback({ kind: 'page', page: 'logs' });
+  served(first, 'install'); // A late page in the replaced frame cannot replace the tab.
+  served($('#frame'), 'logs');
   $('#panels').fire('change', { target: { value: 'one' } }); await tick();
   subs[2].callback({ kind: 'opened', url: url(TOKEN) });
   assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}logs`);
-  subs[2].callback({ kind: 'page', page: '' });
-  subs[2].callback({ kind: 'page', page: '../configure' });
+  served($('#frame'), '');
+  served($('#frame'), '../configure');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[3].callback({ kind: 'opened', url: url(TOKEN2) });
   assert.equal($('#frame').getAttribute('src'), url(TOKEN2), 'the default tab and invalid pages never add a path');
@@ -242,7 +243,7 @@ test('the panel picker keeps the tab after the sidebar connection resumes', asyn
   const hass = fakeHass();
   const { $, subs } = await mount(hass, false, '/one');
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
-  subs[0].callback({ kind: 'page', page: 'entities' });
+  served($('#frame'), 'entities');
   hass.connection.listeners.get('ready')(); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN) });
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
@@ -974,11 +975,12 @@ test('a foreign window cannot make the sidebar open a sign-in tab', async t => {
 
 test('the device icon leaves a top-level return entry for the selected panel and served tab', async () => {
   const { panel, $, subs } = await mount(fakeHass(), false, '/one');
+  const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN) });
-  subs[1].callback({ kind: 'page', page: 'entities' });
-  subs[0].callback({ kind: 'page', page: 'configure' });
-  subs[1].callback({ kind: 'page', page: '../config' });
+  served($('#frame'), 'entities');
+  served(first, 'configure');
+  served($('#frame'), '../config');
   const before = pushed.length;
   $('#device').fire('click', { button: 0, preventDefault() {} });
   assert.deepEqual(pushed.slice(before).map(args => args[2]), [
@@ -991,15 +993,16 @@ test('served tabs replace the reload route without adding history or accepting s
   const { panel, $, subs } = await mount(fakeHass(), false, '/one/configure/voice');
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
   const before = replaced.length, historyBefore = pushed.length;
-  for (const page of ['configure', 'profiles', 'entities', 'install', 'logs', '']) subs[0].callback({ kind: 'page', page });
+  for (const page of ['configure', 'profiles', 'entities', 'install', 'logs', '']) served($('#frame'), page);
   assert.deepEqual(replaced.slice(before).map(args => args[2]),
     ['configure', 'profiles', 'entities', 'install', 'logs', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')));
+  const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
-  subs[1].callback({ kind: 'page', page: 'logs' });
+  served($('#frame'), 'logs');
   const count = replaced.length;
-  subs[0].callback({ kind: 'page', page: 'install' });
-  subs[1].callback({ kind: 'page', page: '../config' });
+  served(first, 'install');
+  served($('#frame'), '../config');
   assert.equal(replaced.length, count);
   assert.equal(replaced.at(-1)[2], '/panel-assistant/two/logs');
   assert.equal(pushed.length, historyBefore, 'tab reporting adds no top-level history entry');
