@@ -20,6 +20,7 @@ jobs:
   validate:
     # Pinned: the help-topic check's Python 3.14.2 step has no build for ubuntu-latest (now 26.04).
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       actions: read
       contents: read
@@ -61,6 +62,7 @@ jobs:
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: [validate]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
