@@ -242,3 +242,109 @@ async def test_the_fix_restarts_home_assistant(
     await hass.async_block_till_done()
 
     assert len(restarts) == 1
+
+
+@pytest.mark.parametrize("store_domain", ["marketplace", "hacs"])
+@pytest.mark.parametrize("pa_first", [False, True], ids=["store-first", "pa-first"])
+async def test_store_restart_repair_replaces_the_direct_copy_repair(
+    hass: HomeAssistant, tmp_path: Path, store_domain: str, pa_first: bool
+) -> None:
+    """Either arrival order leaves one Repair and the build mismatch pending."""
+    root = _install(tmp_path, "0.7.0", 270)
+    if pa_first:
+        await _check(hass, root)
+        assert _issue(hass) is not None
+    store_id = "restart_required_12345_0.7.0"
+    ir.async_create_issue(
+        hass,
+        store_domain,
+        store_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="restart_required",
+        issue_domain=DOMAIN,
+    )
+
+    await _check(hass, root)
+
+    assert _issue(hass) is None
+    assert ir.async_get(hass).async_get_issue(store_domain, store_id) is not None
+    assert restart_pending(hass) == {
+        "loaded_version": "0.7.0-rc1",
+        "loaded_build": 267,
+        "installed_version": "0.7.0",
+        "installed_build": 270,
+    }
+
+    # Dismissing the store's Repair must not leave a copied build without one.
+    ir.async_ignore_issue(hass, store_domain, store_id, True)
+    await _check(hass, root)
+    assert _issue(hass) is not None
+    assert restart_pending(hass) is not None
+
+    ir.async_ignore_issue(hass, store_domain, store_id, False)
+    await _check(hass, root)
+    assert _issue(hass) is None
+
+    ir.async_delete_issue(hass, store_domain, store_id)
+    await _check(hass, root)
+    assert _issue(hass) is not None
+
+    await _check(hass, _install(tmp_path, *LOADED))
+    assert _issue(hass) is None
+    assert restart_pending(hass) is None
+
+
+@pytest.mark.parametrize(
+    ("store_domain", "issue_id", "issue_domain"),
+    [
+        ("marketplace", "restart_required_12345_0.7.0", "other_integration"),
+        ("hacs", "restart_required_12345_0.7.0", None),
+        ("marketplace", "other_problem", DOMAIN),
+        ("other_store", "restart_required_12345_0.7.0", DOMAIN),
+    ],
+)
+async def test_unrelated_store_issue_keeps_the_direct_copy_repair(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    store_domain: str,
+    issue_id: str,
+    issue_domain: str | None,
+) -> None:
+    ir.async_create_issue(
+        hass,
+        store_domain,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="restart_required",
+        issue_domain=issue_domain,
+    )
+    await _check(hass, _install(tmp_path, "0.7.0", 270))
+    assert _issue(hass) is not None
+    assert restart_pending(hass) is not None
+
+
+async def test_store_repair_takes_over_even_during_a_partial_copy(
+    hass: HomeAssistant, tmp_path: Path
+) -> None:
+    root = _install(tmp_path, "0.7.0", 270)
+    await _check(hass, root)
+    pending = restart_pending(hass)
+    assert pending is not None
+    assert _issue(hass) is not None
+    (root / "manifest.json").write_text("{", encoding="utf-8")
+    ir.async_create_issue(
+        hass,
+        "marketplace",
+        "restart_required_12345_0.7.0",
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="restart_required",
+        issue_domain=DOMAIN,
+    )
+
+    await _check(hass, root)
+
+    assert _issue(hass) is None
+    assert restart_pending(hass) == pending

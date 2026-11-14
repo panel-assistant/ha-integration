@@ -2,7 +2,8 @@
 
 A new build is copied into Home Assistant without restarting it, so the code
 running is the build that was loaded at startup. This compares that build with
-the files on disk now and raises one Repairs issue while they differ.
+the files on disk now and raises one Repairs issue while they differ, unless
+Marketplace or HACS already has an open restart issue for Panel Assistant.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ def read_installed_build(root: Path | None = None) -> Build | None:
     """Return the version and build the files under root describe.
 
     None when they cannot be read, as while an update is still being copied:
-    an unknown build neither raises nor clears the issue.
+    an unknown build leaves the last build comparison unchanged.
     """
     root = root or INTEGRATION_ROOT
     try:
@@ -71,11 +72,21 @@ async def async_check_restart_needed(
 ) -> None:
     """Raise or clear the restart issue from one read of the files on disk."""
     installed = await hass.async_add_executor_job(reader or read_installed_build)
-    if installed is None:
-        return
     state = hass.data.setdefault(DOMAIN, {}).setdefault(DATA_RESTART_CHECK, {})
     registry = ir.async_get(hass)
     issue = registry.async_get_issue(DOMAIN, ISSUE_RESTART_REQUIRED)
+    store_restart = any(
+        entry.domain in {"marketplace", "hacs"}
+        and entry.issue_id.startswith("restart_required_")
+        and entry.issue_domain == DOMAIN
+        and entry.active
+        and entry.dismissed_version is None
+        for entry in registry.issues.values()
+    )
+    if store_restart and issue is not None:
+        ir.async_delete_issue(hass, DOMAIN, ISSUE_RESTART_REQUIRED)
+    if installed is None:
+        return
     if installed == loaded:
         state["pending"] = None
         if issue is not None:
@@ -93,6 +104,10 @@ async def async_check_restart_needed(
         "installed_version": installed[0],
         "installed_build": installed[1],
     }
+    # The build comparison still drives restart_pending(), even when the store
+    # owns the visible Repair. A direct copy has no store issue to defer to.
+    if store_restart:
+        return
     if issue is not None and issue.translation_placeholders == placeholders:
         return
     _LOGGER.info(
