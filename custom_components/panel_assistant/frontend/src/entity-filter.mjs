@@ -3,9 +3,11 @@ import { frontendMessages, formatFrontendMessage } from './frontend-localization
 const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
 const FINDINGS_SIZE = 50;
+const RETIRED_SIZE = 50;
 const MODES = ['automatic', 'pinned', 'excluded'];
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const PROOF = /^[a-f0-9]{64}$/;
+const INCARNATION = /^[a-f0-9]{32}$/;
 const ERRORS = {
   invalid_entity_id: 'invalidEntity', invalid_edit: 'invalidEdit', result_limit: 'invalidEdit',
   conflict: 'conflict', stale_revision: 'conflict', snapshot_changed: 'snapshotChanged',
@@ -13,6 +15,7 @@ const ERRORS = {
   unknown_entity: 'unknownEntity', exclusion_confirmation_required: 'confirmationRequired',
   finding_not_found: 'findingChanged', finding_not_acceptable: 'findingNotAcceptable',
   acceptance_confirmation_required: 'findingConfirmationRequired',
+  retired_not_found: 'retiredNotFound', retirement_pending: 'retirementPending', invalid_document: 'retiredInvalid',
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
 
@@ -36,6 +39,19 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
     <p id="ef-no-findings" class="muted"></p>
     <div class="frow frow-action"><p id="ef-findings-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-findings-previous" type="button"></button><button class="pbtn" id="ef-findings-next" type="button"></button></div></div>
   </details>
+  <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
+    <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
+    <p class="muted" id="ef-retired-status" role="status" aria-live="polite"></p>
+    <div id="ef-retired-items"></div>
+    <p class="muted" id="ef-retired-empty"></p>
+    <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
+    <div id="ef-retired-preview" hidden>
+      <p class="note" id="ef-retired-identity"></p><p class="muted" id="ef-retired-counts"></p>
+      <div id="ef-retired-pins"></div><p class="muted" id="ef-retired-no-pins"></p>
+      <div class="frow frow-action"><p class="flabel muted" id="ef-retired-pins-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-pins-previous" type="button"></button><button class="pbtn" id="ef-retired-pins-next" type="button"></button></div></div>
+      <div class="frow frow-action"><p class="flabel note" id="ef-retired-target"></p><div class="fctl"><button class="pbtn" id="ef-retired-adopt" type="button"></button></div></div>
+    </div>
+  </details>
   <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
     <p class="note" id="ef-dashboard-title"></p>
     <p class="note" id="ef-summary"></p>
@@ -45,7 +61,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
 
 // Storage is a convenience: when it throws, the defaults apply to this view.
 const OPEN_KEY = 'panel_assistant.entity_filter.open';
-const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-findings-card': false, 'ef-detail': false };
+const OPEN_DEFAULTS = { 'ef-about': false, 'ef-entities-card': true, 'ef-findings-card': false, 'ef-retired-card': false, 'ef-detail': false };
 const TEXT = {
   'ef-preview-label': 'prototype', 'ef-notice': 'notice', 'ef-title': 'title', 'ef-dashboard-label': 'dashboard',
   'ef-reload': 'reload', 'ef-findings-title': 'findings', 'ef-findings-help': 'findingsHelp',
@@ -53,6 +69,10 @@ const TEXT = {
   'ef-add-label': 'entityId', 'ef-add': 'addPin', 'ef-entities-help': 'entitiesHelp',
   'ef-no-entities': 'noEntities', 'ef-previous': 'previous', 'ef-next': 'next', 'ef-about-label': 'about',
   'ef-findings-previous': 'previous', 'ef-findings-next': 'next', 'ef-detail-title': 'details',
+  'ef-retired-title': 'retiredTitle', 'ef-retired-help': 'retiredHelp', 'ef-retired-load': 'retiredLoad',
+  'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
+  'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
+  'ef-retired-adopt': 'retiredAdopt',
 };
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
@@ -70,6 +90,10 @@ const findingIdentity = finding => typeof finding.id === 'string' && PROOF.test(
 const canAccept = (finding, doc) => finding.present && finding.type === 'broad_selector'
   && integer(finding.size) && !finding.accepted && doc.analysis_available === true && !doc.unavailable
   && typeof finding.acceptance_confirmation === 'string' && PROOF.test(finding.acceptance_confirmation);
+const validDate = value => typeof value === 'string' && Number.isFinite(Date.parse(value));
+const retiredIdentity = row => row && typeof row.dashboard === 'string' && /^[a-z0-9_-]{1,256}$/.test(row.dashboard)
+  && typeof row.identity === 'string' && Boolean(row.identity) && typeof row.incarnation === 'string'
+  && INCARNATION.test(row.incarnation) && validDate(row.retired_at);
 
 // Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
@@ -77,6 +101,7 @@ export class EntityFilter {
   #busy = false; #writeRequest = null; #needsReload = false; #result = null; #query = '';
   #offset = 0; #findingsOffset = 0; #generation = 0;
   #subscription = null; #connection; #socketEpoch = 0; #dirty = false;
+  #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
   #text(key, values = {}) { return formatFrontendMessage(this.#messages[key], values); }
@@ -114,6 +139,17 @@ export class EntityFilter {
     this.#$('ef-findings-next').addEventListener('click', () => {
       if (this.#doc?.findings.next_offset !== null) this.#page(this.#offset, this.#doc?.findings.next_offset);
     });
+    this.#$('ef-retired-load').addEventListener('click', () => this.#readRetired(null, 0, true));
+    this.#$('ef-retired-previous').addEventListener('click', () => this.#readRetired(null, Math.max(0, this.#retiredOffset - RETIRED_SIZE)));
+    this.#$('ef-retired-next').addEventListener('click', () => this.#readRetired(null, this.#retired?.retired.next_offset));
+    this.#$('ef-retired-pins-previous').addEventListener('click', () => {
+      if (this.#archive) this.#readRetired(this.#archive.document, Math.max(0, this.#pinsOffset - RETIRED_SIZE));
+    });
+    this.#$('ef-retired-pins-next').addEventListener('click', () => {
+      if (this.#archive) this.#readRetired(this.#archive.document, this.#archive.pins.next_offset);
+    });
+    const adopt = this.#$('ef-retired-adopt');
+    adopt.addEventListener('click', () => this.#adoptRetired(adopt));
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(OPEN_KEY)) ?? {}; } catch { /* defaults */ }
     for (const [id, fallback] of Object.entries(OPEN_DEFAULTS)) {
@@ -136,6 +172,7 @@ export class EntityFilter {
       this.#generation++;
       this.#busy = false;
       this.#doc = null;
+      this.#clearRetired();
       if (!this.#needsReload) this.#load();
     }
     this.#syncSubscription();
@@ -149,6 +186,7 @@ export class EntityFilter {
     this.#generation++;
     this.#doc = null;
     this.#busy = false;
+    this.#clearRetired();
     this.#$('all-entities').hidden = true;
   }
 
@@ -159,6 +197,7 @@ export class EntityFilter {
     this.#busy = false;
     this.#doc = null;
     this.#connection = this.#host.hass()?.connection;
+    this.#clearRetired();
     if (this.#active && !this.#needsReload) this.#load();
     this.#syncSubscription();
     this.render();
@@ -217,6 +256,7 @@ export class EntityFilter {
     const generation = ++this.#generation;
     const offset = live ? this.#offset : 0;
     const findingsOffset = live ? this.#findingsOffset : 0;
+    if (!live) this.#clearRetired();
     this.#dirty = false;
     this.#doc = null;
     this.#needsReload = false;
@@ -356,14 +396,99 @@ export class EntityFilter {
     }, 'findingSaved', true);
   }
 
+  #clearRetired() {
+    this.#retired = null;
+    this.#archive = null;
+    this.#retiredOffset = 0;
+    this.#pinsOffset = 0;
+    this.#retiredResult = null;
+  }
+
+  async #readRetired(locator, offset, fresh = false, row) {
+    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !integer(offset)) return;
+    if (locator && (!retiredIdentity(locator) || (row
+      ? !this.#retired?.retired.items.includes(locator) || !Array.from(this.#$('ef-retired-items').children).includes(row)
+      : this.#archive?.document !== locator))) return;
+    const previous = locator ? this.#archive : this.#retired;
+    const snapshot = fresh ? null : previous?.snapshot;
+    if (!fresh && !snapshot) return;
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
+    if (!locator) this.#retired = null;
+    this.#archive = null;
+    this.#busy = true;
+    this.#retiredResult = { kind: 'busy', key: 'loading' };
+    this.render();
+    try {
+      const reply = await this.#call(locator ? 'retired/get' : 'retired/list', {
+        offset, limit: RETIRED_SIZE, ...(snapshot ? { snapshot } : {}),
+        ...(locator ? { dashboard: locator.dashboard, retired_incarnation: locator.incarnation } : {}),
+      });
+      if (!this.#current(generation, dashboard)) return;
+      if (reply?.read_only !== true || reply.serving !== false || typeof reply.snapshot !== 'string'
+        || !PROOF.test(reply.snapshot) || (snapshot && reply.snapshot !== snapshot)) throw Error('invalid retired snapshot');
+      if (locator) {
+        const doc = reply.document;
+        if (!retiredIdentity(doc) || doc.dashboard !== locator.dashboard || doc.incarnation !== locator.incarnation
+          || doc.identity !== locator.identity || !integer(doc.edit_revision)
+          || !integer(doc.counts?.pins) || !integer(doc.counts?.exclusions)
+          || !validPage(reply.pins, offset, RETIRED_SIZE) || reply.pins.total !== doc.counts.pins
+          || (snapshot && reply.pins.total !== previous.pins.total)
+          || !reply.pins.items.every(pin => typeof pin.entity_id === 'string' && pin.entity_id.length <= 255
+            && ENTITY_ID.test(pin.entity_id) && (pin.manual === undefined || (pin.manual
+              && MODES.includes(pin.manual.mode) && typeof pin.manual.actor === 'string'
+              && Boolean(pin.manual.actor) && validDate(pin.manual.at))))) throw Error('invalid retired pin page');
+        this.#archive = reply;
+        this.#pinsOffset = offset;
+      } else {
+        if (!validPage(reply.retired, offset, RETIRED_SIZE) || !reply.retired.items.every(retiredIdentity)
+          || (snapshot && reply.retired.total !== previous.retired.total)) throw Error('invalid retired catalogue');
+        this.#retired = reply;
+        this.#retiredOffset = offset;
+      }
+      this.#retiredResult = null;
+    } catch (error) {
+      if (this.#current(generation, dashboard)) {
+        // A bad archive must not discard valid current dashboard facts.
+        this.#clearRetired();
+        this.#retiredResult = { kind: 'error', key: ERRORS[error?.code] ?? 'failed' };
+      }
+    } finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
+  }
+
+  #canAdopt() {
+    return this.#doc && this.#archive && !this.#needsReload
+      && this.#archive.document.dashboard === this.#dashboard
+      && this.#archive.document.incarnation !== this.#doc.document.incarnation;
+  }
+
+  async #adoptRetired(button) {
+    if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !this.#canAdopt()
+      || this.#$('ef-retired-adopt') !== button) return;
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
+    const doc = this.#doc.document;
+    const archive = this.#archive;
+    if (!window.confirm(this.#text('retiredConfirm', {
+      pins: archive.pins.total, dashboard: archive.document.dashboard, incarnation: archive.document.incarnation,
+    }))) return;
+    if (!this.#current(generation, dashboard) || this.#archive !== archive || this.#doc?.document !== doc
+      || this.#busy || this.#writeRequest || !this.#canAdopt()) return;
+    await this.#store('retired/adopt_pins', {
+      retired_incarnation: archive.document.incarnation, retired_snapshot: archive.snapshot,
+    }, 'retiredSaved', true);
+  }
+
   async #store(command, values, success, preservePage = false) {
     const generation = this.#generation;
     const dashboard = this.#dashboard;
     const doc = this.#doc.document;
     const offset = preservePage ? this.#offset : 0;
     const findingsOffset = preservePage ? this.#findingsOffset : 0;
+    const adopting = command === 'retired/adopt_pins';
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
+    if (adopting) this.#retiredResult = this.#result;
     this.render();
     try {
       const request = this.#writeRequest = this.#call(command, {
@@ -373,21 +498,89 @@ export class EntityFilter {
       try { reply = await request; }
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
-      const identity = command === 'set_mode' ? ['entity_id', 'mode'] : ['finding_id', 'action'];
+      const identity = command === 'set_mode' ? ['entity_id', 'mode']
+        : adopting ? ['retired_incarnation'] : ['finding_id', 'action'];
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
         || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
         || typeof reply.changed !== 'boolean' || !integer(reply.edit_revision)
         || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
         || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
+      if (adopting && (!['added', 'already_pinned', 'skipped_excluded'].every(key => integer(reply[key]))
+        || reply.changed !== (reply.added > 0)
+        || reply.added + reply.already_pinned + reply.skipped_excluded !== this.#archive.pins.total)) throw Error('invalid adoption counts');
       // Drop the old snapshot and its proofs before reading the newly stored facts.
       this.#doc = null;
       await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, preservePage);
       if (!this.#current(generation, dashboard)) return false;
       if (this.#doc.document.edit_revision < reply.edit_revision) throw Error('stale storage readback');
-      this.#result = { kind: 'ok', key: success };
+      this.#result = { kind: 'ok', key: success, ...(adopting ? { values: {
+        added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
+      } } : {}) };
+      if (adopting) this.#retiredResult = this.#result;
       return true;
-    } catch (error) { if (this.#current(generation, dashboard)) this.#failure(error, true); }
+    } catch (error) {
+      if (this.#current(generation, dashboard)) {
+        this.#failure(error, !adopting);
+        if (adopting) this.#retiredResult = this.#result;
+      }
+    }
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
+  }
+
+  #renderRetired() {
+    const messages = this.#messages;
+    const busy = this.#busy || Boolean(this.#writeRequest);
+    const result = this.#retiredResult;
+    this.#$('ef-retired-status').textContent = result ? this.#text(result.key, result.values) : '';
+    this.#$('ef-retired-status').setAttribute('data-kind', result?.kind ?? '');
+    this.#$('ef-retired-load').disabled = busy;
+    const items = this.#$('ef-retired-items'); items.replaceChildren();
+    this.#$('ef-retired-empty').hidden = !this.#retired || this.#retired.retired.total !== 0;
+    for (const locator of this.#retired?.retired.items ?? []) {
+      const row = node('div', undefined, 'frow frow-action');
+      row.setAttribute('data-retired', locator.incarnation);
+      const label = node('div', undefined, 'flabel');
+      label.append(node('span', locator.dashboard), node('small', this.#text('retiredAt', {
+        time: new Date(locator.retired_at).toLocaleString(), incarnation: locator.incarnation,
+      })));
+      const controls = node('div', undefined, 'fctl');
+      const inspect = node('button', messages.retiredInspect, 'pbtn');
+      inspect.setAttribute('type', 'button'); inspect.setAttribute('data-action', 'inspect');
+      inspect.disabled = busy;
+      inspect.addEventListener('click', () => this.#readRetired(locator, 0, true, row));
+      controls.append(inspect); row.append(label, controls); items.append(row);
+    }
+    for (const [prefix, page, offset] of [
+      ['ef-retired', this.#retired?.retired, this.#retiredOffset],
+      ['ef-retired-pins', this.#archive?.pins, this.#pinsOffset],
+    ]) {
+      this.#$(prefix + '-page').textContent = page ? this.#text('page', {
+        first: page.items.length ? offset + 1 : 0, last: offset + page.items.length, total: page.total,
+      }) : '';
+      this.#$(prefix + '-previous').disabled = busy || !page || offset === 0;
+      this.#$(prefix + '-next').disabled = busy || !page || page.next_offset === null;
+    }
+    this.#$('ef-retired-preview').hidden = !this.#archive;
+    const pins = this.#$('ef-retired-pins'); pins.replaceChildren();
+    const canAdopt = this.#canAdopt();
+    this.#$('ef-retired-adopt').hidden = !canAdopt;
+    this.#$('ef-retired-adopt').disabled = busy || !canAdopt;
+    this.#$('ef-retired-target').textContent = canAdopt ? '' : messages.retiredTargetRequired;
+    if (!this.#archive) return;
+    const doc = this.#archive.document;
+    this.#$('ef-retired-identity').textContent = `${doc.dashboard} · ${this.#text('retiredAt', {
+      time: new Date(doc.retired_at).toLocaleString(), incarnation: doc.incarnation,
+    })}`;
+    this.#$('ef-retired-counts').textContent = this.#text('retiredCounts', doc.counts);
+    this.#$('ef-retired-no-pins').hidden = this.#archive.pins.total !== 0;
+    for (const pin of this.#archive.pins.items) {
+      const row = node('div', undefined, 'frow');
+      const label = node('div', undefined, 'flabel'); label.append(node('span', pin.entity_id));
+      if (pin.manual) label.append(node('small', this.#text('retiredAttribution', {
+        mode: messages[pin.manual.mode], actor: pin.manual.actor, time: new Date(pin.manual.at).toLocaleString(),
+      })));
+      row.append(label); pins.append(row);
+    }
   }
 
   #renderEntities() {
@@ -451,11 +644,12 @@ export class EntityFilter {
     this.#$('ef-reload').disabled = this.#busy;
     for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || !this.#doc;
     for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
-    const result = this.#result?.kind === 'ok' && this.#result.key !== 'findingSaved' && this.#doc && !this.#doc.document.analysis_available
+    const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
-    this.#$('ef-status').textContent = result ? messages[result.key] : '';
+    this.#$('ef-status').textContent = result ? this.#text(result.key, result.values) : '';
     this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
     this.#$('ef-live-status').textContent = this.#subscription?.unavailable ? messages.liveUnavailable : '';
+    this.#renderRetired();
     this.#renderEntities();
     const findings = this.#$('ef-findings'); findings.replaceChildren();
     this.#$('ef-dashboard-title').textContent = this.#dashboard;
