@@ -17,6 +17,7 @@ const ERRORS = {
   finding_not_found: 'findingChanged', finding_not_acceptable: 'findingNotAcceptable',
   acceptance_confirmation_required: 'findingConfirmationRequired',
   retired_not_found: 'retiredNotFound', retirement_pending: 'retirementPending', invalid_document: 'retiredInvalid',
+  removal_pending: 'retiredRemovalPending',
   inactive_exclusion_not_found: 'inactiveChanged', inactive_confirmation_required: 'inactiveConfirmationRequired',
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
@@ -52,6 +53,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
       <div id="ef-retired-pins"></div><p class="muted" id="ef-retired-no-pins"></p>
       <div class="frow frow-action"><p class="flabel muted" id="ef-retired-pins-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-pins-previous" type="button"></button><button class="pbtn" id="ef-retired-pins-next" type="button"></button></div></div>
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-target"></p><div class="fctl"><button class="pbtn" id="ef-retired-adopt" type="button"></button></div></div>
+      <div class="frow frow-action"><p class="flabel note" id="ef-retired-remove-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-remove" type="button"></button></div></div>
     </div>
   </details>
   <details class="card" id="ef-detail"><summary id="ef-detail-title"></summary>
@@ -74,7 +76,7 @@ const TEXT = {
   'ef-retired-title': 'retiredTitle', 'ef-retired-help': 'retiredHelp', 'ef-retired-load': 'retiredLoad',
   'ef-retired-empty': 'retiredEmpty', 'ef-retired-previous': 'previous', 'ef-retired-next': 'next',
   'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
-  'ef-retired-adopt': 'retiredAdopt',
+  'ef-retired-adopt': 'retiredAdopt', 'ef-retired-remove': 'retiredRemove', 'ef-retired-remove-help': 'retiredRemoveHelp',
 };
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
@@ -101,6 +103,9 @@ const canActivate = row => !row.excluded && inactiveDetails(row)
 const retiredIdentity = row => row && typeof row.dashboard === 'string' && /^[a-z0-9_-]{1,256}$/.test(row.dashboard)
   && typeof row.identity === 'string' && Boolean(row.identity) && typeof row.incarnation === 'string'
   && INCARNATION.test(row.incarnation) && validDate(row.retired_at);
+const retiredLocator = row => retiredIdentity(row) && (row.removal === undefined || (row.removal
+  && typeof row.removal.snapshot === 'string' && PROOF.test(row.removal.snapshot)
+  && typeof row.removal.actor === 'string' && Boolean(row.removal.actor) && validDate(row.removal.at)));
 
 // Every edit persists one intent. Neither a stored choice nor a read snapshot is panel-serving evidence.
 export class EntityFilter {
@@ -157,6 +162,8 @@ export class EntityFilter {
     });
     const adopt = this.#$('ef-retired-adopt');
     adopt.addEventListener('click', () => this.#adoptRetired(adopt));
+    const remove = this.#$('ef-retired-remove');
+    remove.addEventListener('click', () => this.#removeRetired(remove));
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(OPEN_KEY)) ?? {}; } catch { /* defaults */ }
     for (const [id, fallback] of Object.entries(OPEN_DEFAULTS)) {
@@ -435,7 +442,7 @@ export class EntityFilter {
 
   async #readRetired(locator, offset, fresh = false, row) {
     if (!this.#current(this.#generation) || this.#busy || this.#writeRequest || !integer(offset)) return;
-    if (locator && (!retiredIdentity(locator) || (row
+    if (locator && (!retiredIdentity(locator) || locator.removal !== undefined || (row
       ? !this.#retired?.retired.items.includes(locator) || !Array.from(this.#$('ef-retired-items').children).includes(row)
       : this.#archive?.document !== locator))) return;
     const previous = locator ? this.#archive : this.#retired;
@@ -470,7 +477,7 @@ export class EntityFilter {
         this.#archive = reply;
         this.#pinsOffset = offset;
       } else {
-        if (!validPage(reply.retired, offset, RETIRED_SIZE) || !reply.retired.items.every(retiredIdentity)
+        if (!validPage(reply.retired, offset, RETIRED_SIZE) || !reply.retired.items.every(retiredLocator)
           || (snapshot && reply.retired.total !== previous.retired.total)) throw Error('invalid retired catalogue');
         this.#retired = reply;
         this.#retiredOffset = offset;
@@ -508,7 +515,69 @@ export class EntityFilter {
     }, 'retiredSaved', true);
   }
 
+  async #removeRetired(button, locator, row) {
+    const generation = this.#generation;
+    const dashboard = this.#dashboard;
+    const archive = this.#archive;
+    const selected = locator ?? archive?.document;
+    const snapshot = locator?.removal?.snapshot ?? archive?.snapshot;
+    const current = () => this.#current(generation, dashboard) && !this.#busy && !this.#writeRequest && !this.#needsReload
+      && (locator ? retiredLocator(locator) && locator.removal && this.#retired?.retired.items.includes(locator)
+        && Array.from(this.#$('ef-retired-items').children).includes(row)
+        && Array.from(row.children).some(control => Array.from(control.children).includes(button))
+        : this.#archive === archive && this.#$('ef-retired-remove') === button);
+    if (!current() || !retiredIdentity(selected) || typeof snapshot !== 'string' || !PROOF.test(snapshot)) return;
+    if (!window.confirm(this.#text('retiredRemoveConfirm', { dashboard: selected.dashboard, incarnation: selected.incarnation }))) return;
+    if (!current()) return;
+    const doc = this.#doc?.document;
+    const offset = this.#offset;
+    const findingsOffset = this.#findingsOffset;
+    const retiredOffset = this.#retiredOffset;
+    this.#busy = true;
+    this.#retiredResult = { kind: 'busy', key: 'saving' };
+    this.render();
+    try {
+      const request = this.#writeRequest = this.#call('retired/remove', {
+        dashboard: selected.dashboard, retired_incarnation: selected.incarnation, retired_snapshot: snapshot,
+      });
+      let reply;
+      try { reply = await request; }
+      finally { if (this.#writeRequest === request) this.#writeRequest = null; }
+      if (!this.#current(generation, dashboard)) return;
+      if (reply?.stored !== true || reply.serving !== false || reply.removed !== true
+        || reply.dashboard !== selected.dashboard || reply.retired_incarnation !== selected.incarnation) throw Error('unconfirmed removal');
+      this.#archive = null;
+      let page, token, total, next = 0;
+      do {
+        const offset = next;
+        const catalogue = await this.#call('retired/list', { offset, limit: RETIRED_SIZE, ...(token ? { snapshot: token } : {}) });
+        if (!this.#current(generation, dashboard)) return;
+        if (catalogue?.read_only !== true || catalogue.serving !== false || typeof catalogue.snapshot !== 'string'
+          || !PROOF.test(catalogue.snapshot) || (token && catalogue.snapshot !== token)
+          || !validPage(catalogue.retired, offset, RETIRED_SIZE) || !catalogue.retired.items.every(retiredLocator)
+          || (total !== undefined && catalogue.retired.total !== total)
+          || catalogue.retired.items.some(item => item.dashboard === selected.dashboard && item.incarnation === selected.incarnation)) throw Error('unconfirmed removal catalogue');
+        token = catalogue.snapshot;
+        total = catalogue.retired.total;
+        if (offset <= retiredOffset) page = { catalogue, offset };
+        next = catalogue.retired.next_offset;
+      } while (next !== null);
+      if (doc) await this.#read(generation, dashboard, offset, findingsOffset, { incarnation: doc.incarnation }, true);
+      if (!this.#current(generation, dashboard)) return;
+      this.#retired = page.catalogue;
+      this.#retiredOffset = page.offset;
+      this.#retiredResult = { kind: 'ok', key: 'retiredRemoved' };
+    } catch (error) {
+      if (this.#current(generation, dashboard)) {
+        this.#archive = null;
+        this.#needsReload = true;
+        this.#retiredResult = { kind: 'error', key: ERRORS[error?.code] ?? 'failed' };
+      }
+    } finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
+  }
+
   async #store(command, values, success, preservePage = false) {
+    if (this.#needsReload) return false;
     const generation = this.#generation;
     const dashboard = this.#dashboard;
     const doc = this.#doc.document;
@@ -582,9 +651,20 @@ export class EntityFilter {
       const controls = node('div', undefined, 'fctl');
       const inspect = node('button', messages.retiredInspect, 'pbtn');
       inspect.setAttribute('type', 'button'); inspect.setAttribute('data-action', 'inspect');
-      inspect.disabled = busy;
+      inspect.disabled = busy || locator.removal !== undefined;
       inspect.addEventListener('click', () => this.#readRetired(locator, 0, true, row));
-      controls.append(inspect); row.append(label, controls); items.append(row);
+      controls.append(inspect);
+      if (locator.removal) {
+        label.append(node('small', this.#text('retiredRemovalMarker', {
+          actor: locator.removal.actor, time: new Date(locator.removal.at).toLocaleString(),
+        })));
+        const retry = node('button', messages.retiredRemoveRetry, 'pbtn');
+        retry.setAttribute('type', 'button'); retry.setAttribute('data-action', 'retry-remove');
+        retry.disabled = busy || this.#needsReload;
+        retry.addEventListener('click', () => this.#removeRetired(retry, locator, row));
+        controls.append(retry);
+      }
+      row.append(label, controls); items.append(row);
     }
     for (const [prefix, page, offset] of [
       ['ef-retired', this.#retired?.retired, this.#retiredOffset],
@@ -597,6 +677,7 @@ export class EntityFilter {
       this.#$(prefix + '-next').disabled = busy || !page || page.next_offset === null;
     }
     this.#$('ef-retired-preview').hidden = !this.#archive;
+    this.#$('ef-retired-remove').disabled = busy || this.#needsReload || !this.#archive;
     const pins = this.#$('ef-retired-pins'); pins.replaceChildren();
     const canAdopt = this.#canAdopt();
     this.#$('ef-retired-adopt').hidden = !canAdopt;
@@ -655,13 +736,13 @@ export class EntityFilter {
         const option = node('option', messages[mode]); option.value = mode; select.append(option);
       }
       select.value = modeOf(item);
-      select.disabled = this.#busy;
+      select.disabled = this.#busy || this.#needsReload;
       select.addEventListener('change', event => this.#setMode(id, event.target.value, item));
       const control = node('div', undefined, 'fctl'); control.append(select);
       if (canActivate(item)) {
         const activate = node('button', messages.activateExclusion, 'pbtn');
         activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
-        activate.disabled = this.#busy;
+        activate.disabled = this.#busy || this.#needsReload;
         activate.addEventListener('click', () => this.#activateInactive(item, row));
         control.append(activate);
       }
@@ -691,7 +772,7 @@ export class EntityFilter {
     picker.value = this.#dashboard;
     picker.disabled = this.#busy || this.#needsReload || !this.#dashboards.length;
     this.#$('ef-reload').disabled = this.#busy;
-    for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || !this.#doc;
+    for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || this.#needsReload || !this.#doc;
     for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
     const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
@@ -744,7 +825,7 @@ export class EntityFilter {
         for (const action of actions) {
           const button = node('button', messages[{ acknowledge: 'findingAcknowledge', accept: 'findingAccept', restore: 'findingRestore' }[action]], 'pbtn');
           button.setAttribute('type', 'button'); button.setAttribute('data-action', action);
-          button.disabled = this.#busy;
+          button.disabled = this.#busy || this.#needsReload;
           button.addEventListener('click', () => this.#setFinding(finding, action, row));
           controls.append(button);
         }
