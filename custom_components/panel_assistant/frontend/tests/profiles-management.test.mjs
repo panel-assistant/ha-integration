@@ -26,6 +26,82 @@ function fixture(overrides={}) {
 }
 async function open(f) {const mounted=await mount(f.hass,false,'/all/profiles');await settle();return mounted;}
 
+test('a sole matching type offers a shared default without assigning until requested, and keeps a manual type choice',async()=>{
+  const other={...profile,key:'other-key',ref:{id:'other',revision:'c'.repeat(64)},display_name:'Other hardware'};
+  const f=fixture({profiles:[profile,other]});
+  const catalog={...native,profiles:[{ref,origin:'bundled',compatible:true,matches_this_device:true}]};
+  f.results.desired=()=>({generation:11,state:'unassigned',candidates:[],catalog});
+  const {$}=await open(f);
+  assert.equal($('#pr-type').value,'panel','offer the only matching type without making an assignment');
+  assert.equal($('#pr-assign-type').disabled,false);
+  assert.match($('#pr-effective').textContent,/Kitchen/);
+  assert.match($('#pr-effective').textContent,/no assignment/i);
+  assert.equal(calls(f.hass).some(m=>['assign','reconcile','deliver','activate'].includes(m.action)),false);
+  click($,'assign-type');await settle();
+  assert.deepEqual(calls(f.hass).find(m=>m.action==='assign'),{type:'panel_assistant/profiles',action:'assign',scope:'type',target:'panel',key:profile.key,expected_generation:11});
+  $('#pr-type').value='other';$('#pr-type').fire('change');
+  click($,'inspect');await settle();
+  assert.equal($('#pr-type').value,'other','a new matching observation does not replace a deliberate choice');
+  $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+  assert.equal($('#pr-type').value,'other','changing the target does not silently retarget a chosen type assignment');
+  $('#pr-type').value='';$('#pr-type').fire('change');
+  $('#pr-target').value='one';$('#pr-target').fire('change');await settle();
+  assert.equal($('#pr-type').value,'','a deliberate blank choice is not replaced by the matching suggestion');
+  assert.equal($('#pr-assign-type').disabled,true);
+  assert.equal(calls(f.hass).filter(m=>m.action==='assign').length,1);
+  assert.equal(calls(f.hass).some(m=>['deliver','activate','reconcile'].includes(m.action)),false);
+});
+
+test('the compatible generic fallback is offered only when it is present in the supplied library',async()=>{
+  const generic={...profile,key:'generic-key',ref:{id:'generic',revision:'9'.repeat(64)},display_name:'Generic panel'};
+  const f=fixture({profiles:[profile,generic]});
+  f.results.desired=()=>({generation:f.state.generation,state:'unassigned',candidates:[],catalog:{...native,profiles:[{ref:generic.ref,origin:'bundled',compatible:true,matches_this_device:false}]}});
+  const {$}=await open(f);
+  assert.equal($('#pr-type').value,'generic');
+  f.state.profiles=[profile];
+  click($,'reload');await settle();
+  assert.equal($('#pr-type').value,'','an unavailable supplied type cannot become an invisible assignment target');
+  assert.equal($('#pr-assign-type').disabled,true);
+  assert.equal(calls(f.hass).some(m=>['assign','reconcile','deliver','activate'].includes(m.action)),false);
+});
+
+test('the effective source follows explicit override creation and removal back to the shared default',async()=>{
+  const custom={...profile,key:'custom-key',source:'custom',display_name:'Individual hardware',ref:{id:'individual',revision:'d'.repeat(64)}};
+  const f=fixture({profiles:[profile,custom],assignments:[{scope:'type',target:'panel',key:profile.key}]});
+  f.results.get=m=>({generation:f.state.generation,profile:f.state.profiles.find(p=>p.key===m.key)});
+  f.results.desired=()=>{
+    const assignment=f.state.assignments.find(a=>a.scope==='panel'&&a.target==='one')??f.state.assignments.find(a=>a.scope==='type'&&a.target==='panel');
+    return {generation:f.state.generation,state:'assigned',assignment,profile:f.state.profiles.find(p=>p.key===assignment.key),catalog:native};
+  };
+  const {$}=await open(f);
+  assert.match($('#pr-effective').textContent,/shared type default/i);
+  $('#pr-library').value=custom.key;$('#pr-library').fire('change');await settle();
+  assert.equal(calls(f.hass).some(m=>m.action==='assign'),false,'choosing a different revision does not create an exception');
+  click($,'assign-panel');await settle();
+  assert.match($('#pr-effective').textContent,/panel override/i);
+  assert.match($('#pr-desired').textContent,/Individual hardware/);
+  click($,'clear-panel');await settle();
+  assert.match($('#pr-effective').textContent,/shared type default/i);
+  assert.match($('#pr-desired').textContent,/Assigned hardware/);
+  assert.deepEqual(calls(f.hass).filter(m=>m.action==='assign').map(m=>[m.scope,m.target,m.key]),[['panel','one',custom.key],['panel','one',null]]);
+  assert.equal(calls(f.hass).some(m=>['reconcile','deliver','activate'].includes(m.action)),false);
+});
+
+test('ambiguous hardware never suggests a type, while an offline override remains stored without a fresh effective claim',async()=>{
+  const f=fixture({assignments:[{scope:'panel',target:'two',key:profile.key}]});
+  f.results.desired=()=>({generation:11,state:'ambiguous',types:['panel','other'],candidates:[],catalog:{...native,profiles:[{ref,origin:'bundled',compatible:true,matches_this_device:true},{ref:{id:'other',revision:'c'.repeat(64)},origin:'bundled',compatible:true,matches_this_device:true}]}});
+  const {$}=await open(f);
+  assert.equal($('#pr-type').value,'');
+  assert.equal($('#pr-assign-type').disabled,true);
+  assert.match($('#pr-effective').textContent,/unresolved matching types/i);
+  $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
+  assert.match($('#pr-effective').textContent,/Hall/);
+  assert.match($('#pr-effective').textContent,/not freshly resolved/i);
+  assert.match($('#pr-assignments').textContent,/Hall.*Assigned hardware/);
+  assert.equal($('#pr-clear-panel').disabled,false,'the stored exception can still be removed explicitly');
+  assert.equal(calls(f.hass).some(m=>['assign','reconcile','deliver','activate'].includes(m.action)),false);
+});
+
 test('unreadable central storage is visible and refuses mutations while supplied YAML remains readable',async()=>{
   const f=fixture({writable:false,storage_status:'unreadable'});const {$}=await open(f);
   assert.match($('#pr-storage').textContent,/unreadable|read.only|unavailable|could not be read/i);
