@@ -158,6 +158,7 @@ export class EntityFilter {
   }
 
   #syncSubscription() {
+    // An admitted feed can stop silently; Reload/reconnect, rather than silence, establishes a new feed.
     if (!this.#active || this.#host.hass()?.user?.is_admin === false) return;
     const connection = this.#connection;
     if (this.#subscription && this.#subscription.connection === connection) return;

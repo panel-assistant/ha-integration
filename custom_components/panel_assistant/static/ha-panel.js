@@ -235,6 +235,7 @@ var n = Object.freeze({
 			filterText: "Filter lines"
 		},
 		entityFilter: {
+			liveUnavailable: "Live updates are unavailable. Shown facts may be stale. Reload to reconnect.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -615,6 +616,7 @@ var n = Object.freeze({
 			filterText: "Filtrovat řádky"
 		},
 		entityFilter: {
+			liveUnavailable: "Průběžné aktualizace nejsou dostupné. Zobrazené údaje mohou být zastaralé. Znovu načtěte pro obnovení spojení.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -995,6 +997,7 @@ var n = Object.freeze({
 			filterText: "Zeilen filtern"
 		},
 		entityFilter: {
+			liveUnavailable: "Live-Aktualisierungen sind nicht verfügbar. Angezeigte Daten können veraltet sein. Zum erneuten Verbinden neu laden.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -1375,6 +1378,7 @@ var n = Object.freeze({
 			filterText: "Filtrar líneas"
 		},
 		entityFilter: {
+			liveUnavailable: "Las actualizaciones en directo no están disponibles. Los datos mostrados pueden estar desactualizados. Recarga para volver a conectar.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -1755,6 +1759,7 @@ var n = Object.freeze({
 			filterText: "Filtrer les lignes"
 		},
 		entityFilter: {
+			liveUnavailable: "Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -2135,6 +2140,7 @@ var n = Object.freeze({
 			filterText: "Filtra righe"
 		},
 		entityFilter: {
+			liveUnavailable: "Gli aggiornamenti in tempo reale non sono disponibili. I dati visualizzati potrebbero essere obsoleti. Ricarica per riconnetterti.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -2515,6 +2521,7 @@ var n = Object.freeze({
 			filterText: "Regels filteren"
 		},
 		entityFilter: {
+			liveUnavailable: "Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -2895,6 +2902,7 @@ var n = Object.freeze({
 			filterText: "Filtruj wiersze"
 		},
 		entityFilter: {
+			liveUnavailable: "Aktualizacje na żywo są niedostępne. Wyświetlane dane mogą być nieaktualne. Wczytaj ponownie, aby połączyć się ponownie.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -3275,6 +3283,7 @@ var n = Object.freeze({
 			filterText: "Filtrar linhas"
 		},
 		entityFilter: {
+			liveUnavailable: "As atualizações em tempo real estão indisponíveis. Os dados exibidos podem estar desatualizados. Recarregue para reconectar.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -3655,6 +3664,7 @@ var n = Object.freeze({
 			filterText: "Фільтрувати рядки"
 		},
 		entityFilter: {
+			liveUnavailable: "Оновлення в реальному часі недоступні. Показані дані можуть бути застарілими. Перезавантажте, щоб відновити з’єднання.",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -3933,6 +3943,7 @@ var n = Object.freeze({
 			filterText: "筛选日志行"
 		},
 		entityFilter: {
+			liveUnavailable: "实时更新不可用。显示的数据可能已过时。请重新加载以重新连接。",
 			prototype: "Development",
 			notice: "v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.",
 			about: "About stored choices",
@@ -4764,12 +4775,12 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, ce = "<div id=\"all-entities\" hidden>\n  <section class=\"card\"><h2 id=\"ef-title\"></h2>\n    <div class=\"notice\"><span class=\"pill\" id=\"ef-preview-label\"></span><details class=\"disclosure\" id=\"ef-about\"><summary id=\"ef-about-label\"></summary><p class=\"note\" id=\"ef-notice\"></p></details></div>\n    <div class=\"frow frow-action\"><div class=\"flabel\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><small class=\"muted\" id=\"ef-status\" role=\"status\" aria-live=\"polite\"></small></div><div class=\"fctl\"><select id=\"ef-dashboard\"></select><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n  </section>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-search\"><span id=\"ef-search-label\"></span></label><div class=\"fctl\"><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><div class=\"fctl\"><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-entities-help\"></p>\n    <div id=\"ef-entities\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note\"></p>\n    <div id=\"ef-findings\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n</div>", le = "panel_assistant.entity_filter.open", A = {
+}, ce = "<div id=\"all-entities\" hidden>\n  <section class=\"card\"><h2 id=\"ef-title\"></h2>\n    <div class=\"notice\"><span class=\"pill\" id=\"ef-preview-label\"></span><details class=\"disclosure\" id=\"ef-about\"><summary id=\"ef-about-label\"></summary><p class=\"note\" id=\"ef-notice\"></p></details></div>\n    <div class=\"frow frow-action\"><div class=\"flabel\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><small class=\"muted\" id=\"ef-status\" role=\"status\" aria-live=\"polite\"></small><small class=\"muted\" id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></small></div><div class=\"fctl\"><select id=\"ef-dashboard\"></select><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n  </section>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-search\"><span id=\"ef-search-label\"></span></label><div class=\"fctl\"><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"></div></div>\n    <div class=\"frow\"><label class=\"flabel\" for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><div class=\"fctl\"><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div></div>\n    <p class=\"note\" id=\"ef-entities-help\"></p>\n    <div id=\"ef-entities\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note\"></p>\n    <div id=\"ef-findings\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n</div>", le = "panel_assistant.entity_filter.open", ue = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-findings-card": !1,
 	"ef-detail": !1
-}, ue = {
+}, de = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -4790,10 +4801,10 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"ef-findings-previous": "previous",
 	"ef-findings-next": "next",
 	"ef-detail-title": "details"
-}, j = (e, t, n) => {
+}, A = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
-}, M = (e) => Number.isSafeInteger(e) && e >= 0, N = (e, t, n) => e && Array.isArray(e.items) && M(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), de = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", fe = class {
+}, j = (e) => Number.isSafeInteger(e) && e >= 0, M = (e, t, n) => e && Array.isArray(e.items) && j(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), fe = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", pe = class {
 	#e;
 	#t;
 	#n = !1;
@@ -4808,38 +4819,42 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#d = 0;
 	#f = 0;
 	#p = 0;
-	#m = (e) => this.#e.querySelector(`#${e}`);
-	get #h() {
+	#m = null;
+	#h;
+	#g = 0;
+	#_ = !1;
+	#v = (e) => this.#e.querySelector(`#${e}`);
+	get #y() {
 		return o("entityFilter", this.#t.hass()?.language);
 	}
-	#g(e, t = {}) {
-		return s(this.#h[e], t);
+	#b(e, t = {}) {
+		return s(this.#y[e], t);
 	}
-	#_(e, t = this.#i) {
-		return this.#n && e === this.#p && t === this.#i;
+	#x(e, t = this.#i) {
+		return this.#n && e === this.#p && t === this.#i && this.#h === this.#t.hass()?.connection && this.#t.hass()?.user?.is_admin !== !1;
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#m("ef-dashboard").addEventListener("change", (e) => {
-			this.#o || this.#c ? this.#m("ef-dashboard").value = this.#i : this.#x(e.target.value);
-		}), this.#m("ef-reload").addEventListener("click", () => {
-			this.#n && !this.#o && this.#b();
-		}), this.#m("ef-search").addEventListener("input", (e) => {
-			this.#u = e.target.value, this.#n && this.#E();
-		}), this.#m("ef-add").addEventListener("click", () => this.#w()), this.#m("ef-add-id").addEventListener("keydown", (e) => {
-			e.key === "Enter" && (e.preventDefault(), this.#w());
-		}), this.#m("ef-previous").addEventListener("click", () => this.#C(Math.max(0, this.#d - O), this.#f)), this.#m("ef-next").addEventListener("click", () => {
-			this.#a?.entities.next_offset !== null && this.#C(this.#a?.entities.next_offset, this.#f);
-		}), this.#m("ef-findings-previous").addEventListener("click", () => this.#C(this.#d, Math.max(0, this.#f - k))), this.#m("ef-findings-next").addEventListener("click", () => {
-			this.#a?.findings.next_offset !== null && this.#C(this.#d, this.#a?.findings.next_offset);
+		this.#e = e, this.#t = t, this.#v("ef-dashboard").addEventListener("change", (e) => {
+			this.#o || this.#c ? this.#v("ef-dashboard").value = this.#i : this.#O(e.target.value);
+		}), this.#v("ef-reload").addEventListener("click", () => {
+			!this.#n || this.#o || (this.#C(!0), this.#D(), this.#S());
+		}), this.#v("ef-search").addEventListener("input", (e) => {
+			this.#u = e.target.value, this.#n && this.#N();
+		}), this.#v("ef-add").addEventListener("click", () => this.#j()), this.#v("ef-add-id").addEventListener("keydown", (e) => {
+			e.key === "Enter" && (e.preventDefault(), this.#j());
+		}), this.#v("ef-previous").addEventListener("click", () => this.#A(Math.max(0, this.#d - O), this.#f)), this.#v("ef-next").addEventListener("click", () => {
+			this.#a?.entities.next_offset !== null && this.#A(this.#a?.entities.next_offset, this.#f);
+		}), this.#v("ef-findings-previous").addEventListener("click", () => this.#A(this.#d, Math.max(0, this.#f - k))), this.#v("ef-findings-next").addEventListener("click", () => {
+			this.#a?.findings.next_offset !== null && this.#A(this.#d, this.#a?.findings.next_offset);
 		});
 		let n = {};
 		try {
 			n = JSON.parse(localStorage.getItem(le)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(A)) {
-			let r = this.#m(e);
+		for (let [e, t] of Object.entries(ue)) {
+			let r = this.#v(e);
 			r.open = typeof n[e] == "boolean" ? n[e] : t, r.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(A).map((e) => [e, !!this.#m(e).open]));
+				let e = Object.fromEntries(Object.keys(ue).map((e) => [e, !!this.#v(e).open]));
 				try {
 					localStorage.setItem(le, JSON.stringify(e));
 				} catch {}
@@ -4847,21 +4862,55 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 	}
 	show() {
-		this.#n || (this.#n = !0, this.#c || this.#b()), this.render();
+		if (this.#t.hass()?.user?.is_admin === !1) {
+			this.hide();
+			return;
+		}
+		let e = this.#t.hass()?.connection;
+		this.#n && e === this.#h || (this.#C(!0), this.#h = e, this.#n = !0, this.#p++, this.#o = !1, this.#a = null, this.#c || this.#D()), this.#S(), this.render();
 	}
 	hide() {
-		this.#n = !1, this.#p++, this.#a = null, this.#o = !1, this.#m("all-entities").hidden = !0;
+		this.#n = !1, this.#C(!0), this.#_ = !1, this.#p++, this.#a = null, this.#o = !1, this.#v("all-entities").hidden = !0;
 	}
 	reconnected() {
-		this.#n && !this.#c && this.#b();
+		this.#g++, this.#C(!1), this.#p++, this.#o = !1, this.#a = null, this.#h = this.#t.hass()?.connection, this.#n && !this.#c && this.#D(), this.#S(), this.render();
 	}
-	async #v(e, t = {}) {
+	#S() {
+		if (!this.#n || this.#t.hass()?.user?.is_admin === !1) return;
+		let e = this.#h;
+		if (this.#m && this.#m.connection === e) return;
+		let t = {
+			connection: e,
+			epoch: this.#g,
+			unsubscribe: null,
+			unavailable: !1
+		};
+		this.#m = t, t.unsubscribe = Promise.resolve().then(() => {
+			if (this.#m !== t) return null;
+			if (!e?.subscribeMessage) throw Error("subscription unavailable");
+			return e.subscribeMessage((e) => {
+				this.#m === t && this.#x(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#w());
+			}, { type: D + "subscribe" }, { resubscribe: !1 });
+		}), t.unsubscribe.catch(() => {
+			this.#m === t && (t.unavailable = !0, this.render());
+		});
+	}
+	#C(e) {
+		let t = this.#m;
+		this.#m = null, e && t?.unsubscribe?.then((e) => {
+			if (typeof e == "function" && (t.epoch === this.#g || t.connection !== this.#h)) return e();
+		}).catch(() => {});
+	}
+	#w() {
+		this.#n && this.#_ && !this.#o && !this.#s && !this.#c && this.#D(!0);
+	}
+	async #T(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: D + e,
 			...t
 		});
 	}
-	#y(e, t = !1) {
+	#E(e, t = !1) {
 		this.#l = {
 			kind: "error",
 			key: se[e?.code] ?? "failed"
@@ -4872,9 +4921,9 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"invalid_entity_id"
 		].includes(e?.code) || (this.#a = null, this.#c = !0);
 	}
-	async #b() {
-		let e = ++this.#p;
-		this.#a = null, this.#c = !1, this.#o = !0, this.#l = {
+	async #D(e = !1) {
+		let t = ++this.#p, n = e ? this.#d : 0, r = e ? this.#f : 0;
+		this.#_ = !1, this.#a = null, this.#c = !1, this.#o = !0, this.#l = {
 			kind: "busy",
 			key: "loading"
 		}, this.render();
@@ -4882,47 +4931,47 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (this.#s) try {
 				await this.#s;
 			} catch {}
-			if (!this.#_(e)) return;
-			let t = [], n = 0, r = !1;
+			if (!this.#x(t)) return;
+			let e = [], i = 0, a = !1;
 			do {
-				let i = await this.#v("list", {
-					offset: n,
+				let n = await this.#T("list", {
+					offset: i,
 					limit: O
 				});
-				if (!this.#_(e)) return;
-				if (i?.read_only !== !0 || i.serving !== !1 || !N(i.documents, n, O) || !i.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
-				t.push(...i.documents.items), r ||= !!i.unavailable, n = i.documents.next_offset;
-			} while (n !== null);
-			this.#r = t, this.#i = t.some((e) => e.dashboard === this.#i) ? this.#i : t[0]?.dashboard ?? "", this.#i ? (await this.#S(e, this.#i, 0, 0), this.#_(e) && (this.#l = {
+				if (!this.#x(t)) return;
+				if (n?.read_only !== !0 || n.serving !== !1 || !M(n.documents, i, O) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				e.push(...n.documents.items), a ||= !!n.unavailable, i = n.documents.next_offset;
+			} while (i !== null);
+			this.#r = e, this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i ? (await this.#k(t, this.#i, n, r, {}, !0), this.#x(t) && (this.#l = {
 				kind: "ok",
 				key: "refreshed"
 			})) : this.#l = {
 				kind: "error",
-				key: r ? "unavailable" : "noDashboards"
+				key: a ? "unavailable" : "noDashboards"
 			};
-		} catch (t) {
-			this.#_(e) && this.#y(t);
+		} catch (e) {
+			this.#x(t) && this.#E(e);
 		} finally {
-			this.#_(e) && (this.#o = !1, this.render());
+			this.#x(t) && (this.#o = !1, this.render(), this.#w());
 		}
 	}
-	async #x(e) {
+	async #O(e) {
 		if (!this.#n || this.#o || !this.#r.some((t) => t.dashboard === e)) return;
 		let t = ++this.#p;
-		this.#i = e, this.#a = null, this.#c = !1, this.#u = "", this.#m("ef-search").value = "", this.#o = !0, this.#l = {
+		this.#i = e, this.#a = null, this.#c = !1, this.#u = "", this.#v("ef-search").value = "", this.#o = !0, this.#l = {
 			kind: "busy",
 			key: "loading"
 		}, this.render();
 		try {
-			await this.#S(t, e, 0, 0), this.#_(t, e) && (this.#l = null);
+			await this.#k(t, e, 0, 0), this.#x(t, e) && (this.#l = null);
 		} catch (n) {
-			this.#_(t, e) && this.#y(n);
+			this.#x(t, e) && this.#E(n);
 		} finally {
-			this.#_(t, e) && (this.#o = !1, this.render());
+			this.#x(t, e) && (this.#o = !1, this.render(), this.#w());
 		}
 	}
-	async #S(e, t, n, r, i = {}) {
-		let a = await this.#v("get", {
+	async #k(e, t, n, r, i = {}, a = !1) {
+		let o = await this.#T("get", {
 			dashboard: t,
 			offset: n,
 			limit: O,
@@ -4930,19 +4979,29 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			findings_limit: k,
 			...i
 		});
-		if (!this.#_(e, t)) return;
-		let o = a?.document;
-		if (a?.read_only !== !0 || a.serving !== !1 || !oe.test(a.snapshot) || o?.dashboard !== t || typeof o.incarnation != "string" || !o.incarnation || !M(o.edit_revision) || !M(o.revision) || !N(a.entities, n, O) || !N(a.findings, r, k) || !a.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && ae.test(e.entity_id) && [
+		if (!this.#x(e, t)) return;
+		let s = o?.document;
+		if (o?.read_only !== !0 || o.serving !== !1 || !oe.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !j(s.edit_revision) || !j(s.revision) || !M(o.entities, n, O) || !M(o.findings, r, k) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && ae.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
 			"excluded",
 			"observed"
-		].every((t) => typeof e[t] == "boolean")) || i.incarnation && o.incarnation !== i.incarnation || i.snapshot && a.snapshot !== i.snapshot) throw Error("invalid document page");
-		this.#a = a, this.#d = n, this.#f = r;
+		].every((t) => typeof e[t] == "boolean")) || i.incarnation && s.incarnation !== i.incarnation || i.snapshot && o.snapshot !== i.snapshot) throw Error("invalid document page");
+		if (a) {
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, O)), c = Math.min(r, i(o.findings.total, k));
+			if (a !== n || c !== r) {
+				await this.#k(e, t, a, c, {
+					incarnation: s.incarnation,
+					snapshot: o.snapshot
+				});
+				return;
+			}
+		}
+		this.#a = o, this.#d = n, this.#f = r;
 	}
-	async #C(e, t) {
-		if (!this.#n || this.#o || !this.#a || !M(e) || !M(t)) return;
+	async #A(e, t) {
+		if (!this.#n || this.#o || !this.#a || !j(e) || !j(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
 			snapshot: this.#a.snapshot
@@ -4952,22 +5011,22 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			key: "loading"
 		}, this.render();
 		try {
-			await this.#S(n, r, e, t, i), this.#_(n, r) && (this.#l = null);
+			await this.#k(n, r, e, t, i), this.#x(n, r) && (this.#l = null);
 		} catch (e) {
-			this.#_(n, r) && this.#y(e);
+			this.#x(n, r) && this.#E(e);
 		} finally {
-			this.#_(n, r) && (this.#o = !1, this.render());
+			this.#x(n, r) && (this.#o = !1, this.render(), this.#w());
 		}
 	}
-	#w() {
+	#j() {
 		if (!this.#n || this.#o || !this.#a) return;
-		let e = this.#m("ef-add-id").value.trim();
+		let e = this.#v("ef-add-id").value.trim();
 		e.length > 255 || !ae.test(e) ? (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
-		}, this.render()) : this.#T(e, "pinned");
+		}, this.render()) : this.#M(e, "pinned");
 	}
-	async #T(e, t, n) {
+	async #M(e, t, n) {
 		if (!this.#n || this.#o || this.#s || !this.#a || !ie.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		let r = this.#a.document, i;
 		if (t === "excluded") {
@@ -4979,8 +5038,8 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				return;
 			}
 			if (n?.static) {
-				if (!window.confirm(this.#g("excludeConfirm", { entity: e }))) {
-					this.#E();
+				if (!window.confirm(this.#b("excludeConfirm", { entity: e }))) {
+					this.#N();
 					return;
 				}
 				i = n.exclusion_confirmation;
@@ -4992,7 +5051,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			key: "saving"
 		}, this.render();
 		try {
-			let n = this.#s = this.#v("set_mode", {
+			let n = this.#s = this.#T("set_mode", {
 				dashboard: o,
 				entity_id: e,
 				mode: t,
@@ -5005,75 +5064,79 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			} finally {
 				this.#s === n && (this.#s = null);
 			}
-			if (!this.#_(a, o)) return;
-			if (s?.stored !== !0 || s.serving !== !1 || s.dashboard !== o || s.incarnation !== r.incarnation || s.entity_id !== e || s.mode !== t || !M(s.edit_revision) || s.edit_revision < r.edit_revision) throw Error("unconfirmed storage");
-			if (this.#a = null, await this.#S(a, o, 0, 0, { incarnation: r.incarnation }), !this.#_(a, o)) return;
+			if (!this.#x(a, o)) return;
+			if (s?.stored !== !0 || s.serving !== !1 || s.dashboard !== o || s.incarnation !== r.incarnation || s.entity_id !== e || s.mode !== t || !j(s.edit_revision) || s.edit_revision < r.edit_revision) throw Error("unconfirmed storage");
+			if (this.#a = null, await this.#k(a, o, 0, 0, { incarnation: r.incarnation }), !this.#x(a, o)) return;
 			if (this.#a.document.edit_revision < s.edit_revision) throw Error("stale storage readback");
-			this.#m("ef-add-id").value = "", this.#l = {
+			this.#v("ef-add-id").value = "", this.#l = {
 				kind: "ok",
 				key: "saved"
 			};
 		} catch (e) {
-			this.#_(a, o) && this.#y(e, !0);
+			this.#x(a, o) && this.#E(e, !0);
 		} finally {
-			this.#_(a, o) && (this.#o = !1, this.render());
+			this.#x(a, o) && (this.#o = !1, this.render(), this.#w());
 		}
 	}
-	#E() {
-		let e = this.#m("ef-entities");
+	#N() {
+		let e = this.#v("ef-entities");
 		if (e.replaceChildren(), !this.#a) {
-			this.#m("ef-page").textContent = "", this.#m("ef-previous").disabled = !0, this.#m("ef-next").disabled = !0, this.#m("ef-no-entities").hidden = !0;
+			this.#v("ef-page").textContent = "", this.#v("ef-previous").disabled = !0, this.#v("ef-next").disabled = !0, this.#v("ef-no-entities").hidden = !0;
 			return;
 		}
-		let t = this.#h, n = this.#u.trim().toLowerCase(), r = this.#a.entities.items.filter((e) => !n || `${e.entity_id} ${this.#t.hass()?.states?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(n));
+		let t = this.#y, n = this.#u.trim().toLowerCase(), r = this.#a.entities.items.filter((e) => !n || `${e.entity_id} ${this.#t.hass()?.states?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(n));
 		for (let n of r) {
-			let r = n.entity_id, i = j("div", void 0, "frow"), a = j("div", void 0, "flabel"), o = this.#t.hass()?.states?.[r]?.attributes?.friendly_name;
-			a.append(j("span", o || r));
+			let r = n.entity_id, i = A("div", void 0, "frow"), a = A("div", void 0, "flabel"), o = this.#t.hass()?.states?.[r]?.attributes?.friendly_name;
+			a.append(A("span", o || r));
 			let s = [
 				n.static ? t.configReference : null,
 				n.candidate ? t.candidate : null,
 				n.observed ? t.observed : null
 			].filter(Boolean);
-			s.length || s.push(t.manual), a.append(j("small", [...o ? [r] : [], ...s].join(" · ")));
-			let c = j("select");
-			c.setAttribute("aria-label", this.#g("modeFor", { entity: r })), c.setAttribute("data-entity", r);
+			s.length || s.push(t.manual), a.append(A("small", [...o ? [r] : [], ...s].join(" · ")));
+			let c = A("select");
+			c.setAttribute("aria-label", this.#b("modeFor", { entity: r })), c.setAttribute("data-entity", r);
 			for (let e of ie) {
-				let n = j("option", t[e]);
+				let n = A("option", t[e]);
 				n.value = e, c.append(n);
 			}
-			c.value = de(n), c.disabled = this.#o, c.addEventListener("change", (e) => this.#T(r, e.target.value, n));
-			let l = j("div", void 0, "fctl");
+			c.value = fe(n), c.disabled = this.#o, c.addEventListener("change", (e) => this.#M(r, e.target.value, n));
+			let l = A("div", void 0, "fctl");
 			l.append(c), i.append(a, l), e.append(i);
 		}
-		this.#m("ef-no-entities").hidden = r.length !== 0, this.#m("ef-page").textContent = this.#g("page", {
+		this.#v("ef-no-entities").hidden = r.length !== 0, this.#v("ef-page").textContent = this.#b("page", {
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		}), this.#m("ef-previous").disabled = this.#o || this.#d === 0, this.#m("ef-next").disabled = this.#o || this.#a.entities.next_offset === null;
+		}), this.#v("ef-previous").disabled = this.#o || this.#d === 0, this.#v("ef-next").disabled = this.#o || this.#a.entities.next_offset === null;
 	}
 	render() {
-		if (this.#m("all-entities").hidden = !this.#n, !this.#n) return;
-		let e = this.#h;
-		for (let [t, n] of Object.entries(ue)) this.#m(t).textContent = e[n];
-		let t = this.#m("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
+		if (this.#t.hass()?.user?.is_admin === !1) {
+			this.hide();
+			return;
+		}
+		if (this.#v("all-entities").hidden = !this.#n, !this.#n) return;
+		let e = this.#y;
+		for (let [t, n] of Object.entries(de)) this.#v(t).textContent = e[n];
+		let t = this.#v("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = j("option", e.dashboard);
+				let n = A("option", e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
-		t.value = this.#i, t.disabled = this.#o || this.#c || !this.#r.length, this.#m("ef-reload").disabled = this.#o;
+		t.value = this.#i, t.disabled = this.#o || this.#c || !this.#r.length, this.#v("ef-reload").disabled = this.#o;
 		for (let e of [
 			"ef-add",
 			"ef-add-id",
 			"ef-search"
-		]) this.#m(e).disabled = this.#o || !this.#a;
+		]) this.#v(e).disabled = this.#o || !this.#a;
 		for (let e of [
 			"ef-entities-card",
 			"ef-findings-card",
 			"ef-detail"
-		]) this.#m(e).hidden = !this.#a;
+		]) this.#v(e).hidden = !this.#a;
 		let r = this.#l?.kind === "ok" && this.#a && !this.#a.document.analysis_available ? {
 			kind: "error",
 			key: "unavailable"
@@ -5081,69 +5144,69 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			kind: "error",
 			key: "unavailable"
 		} : null);
-		this.#m("ef-status").textContent = r ? e[r.key] : "", this.#m("ef-status").setAttribute("data-kind", r?.kind ?? ""), this.#E();
-		let i = this.#m("ef-findings");
-		if (i.replaceChildren(), this.#m("ef-dashboard-title").textContent = this.#i, this.#m("ef-summary").textContent = "", this.#m("ef-analyzed").textContent = "", this.#m("ef-findings-count").textContent = "", this.#m("ef-findings-page").textContent = "", this.#m("ef-findings-previous").disabled = !0, this.#m("ef-findings-next").disabled = !0, this.#m("ef-no-findings").hidden = !0, !this.#a) return;
+		this.#v("ef-status").textContent = r ? e[r.key] : "", this.#v("ef-status").setAttribute("data-kind", r?.kind ?? ""), this.#v("ef-live-status").textContent = this.#m?.unavailable ? e.liveUnavailable : "", this.#N();
+		let i = this.#v("ef-findings");
+		if (i.replaceChildren(), this.#v("ef-dashboard-title").textContent = this.#i, this.#v("ef-summary").textContent = "", this.#v("ef-analyzed").textContent = "", this.#v("ef-findings-count").textContent = "", this.#v("ef-findings-page").textContent = "", this.#v("ef-findings-previous").disabled = !0, this.#v("ef-findings-next").disabled = !0, this.#v("ef-no-findings").hidden = !0, !this.#a) return;
 		let a = this.#a.document;
-		this.#m("ef-summary").textContent = this.#g("summary", {
+		this.#v("ef-summary").textContent = this.#b("summary", {
 			static: a.counts?.static ?? 0,
 			candidates: a.counts?.candidates ?? 0,
 			pins: a.counts?.pins ?? 0,
 			exclusions: a.counts?.exclusions ?? 0
-		}), this.#m("ef-analyzed").textContent = a.analyzed_at ? this.#g("analyzedAt", {
+		}), this.#v("ef-analyzed").textContent = a.analyzed_at ? this.#b("analyzedAt", {
 			time: new Date(a.analyzed_at).toLocaleString(),
 			revision: a.revision
-		}) : e.notAnalyzed, this.#m("ef-findings-count").textContent = String(this.#a.findings.total), this.#m("ef-no-findings").hidden = this.#a.findings.items.length !== 0, this.#m("ef-findings-page").textContent = this.#g("page", {
+		}) : e.notAnalyzed, this.#v("ef-findings-count").textContent = String(this.#a.findings.total), this.#v("ef-no-findings").hidden = this.#a.findings.items.length !== 0, this.#v("ef-findings-page").textContent = this.#b("page", {
 			first: this.#a.findings.items.length ? this.#f + 1 : 0,
 			last: this.#f + this.#a.findings.items.length,
 			total: this.#a.findings.total
-		}), this.#m("ef-findings-previous").disabled = this.#o || this.#f === 0, this.#m("ef-findings-next").disabled = this.#o || this.#a.findings.next_offset === null;
+		}), this.#v("ef-findings-previous").disabled = this.#o || this.#f === 0, this.#v("ef-findings-next").disabled = this.#o || this.#a.findings.next_offset === null;
 		for (let t of this.#a.findings.items) {
-			let n = j("div", void 0, "frow frow-compact"), r = j("div", void 0, "flabel");
-			r.append(j("span", String(t.type ?? "").replaceAll("_", " ")), j("small", t.reason)), r.append(j("small", this.#g("findingSource", {
+			let n = A("div", void 0, "frow frow-compact"), r = A("div", void 0, "flabel");
+			r.append(A("span", String(t.type ?? "").replaceAll("_", " ")), A("small", t.reason)), r.append(A("small", this.#b("findingSource", {
 				view: t.view ?? e.dashboard,
 				source: t.source
-			}))), t.size !== null && t.size !== void 0 && r.append(j("small", t.limit == null ? this.#g("findingSize", { size: t.size }) : this.#g("findingLimit", {
+			}))), t.size !== null && t.size !== void 0 && r.append(A("small", t.limit == null ? this.#b("findingSize", { size: t.size }) : this.#b("findingLimit", {
 				size: t.size,
 				limit: t.limit
 			}))), n.append(r), i.append(n);
 		}
 	}
-}, P = Object.freeze([
+}, N = Object.freeze([
 	"settings",
 	"entities",
 	"profiles",
 	"logs"
-]), pe = 5e3, me = 1e3, he = [
+]), me = 5e3, he = 1e3, ge = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], ge = {
+], _e = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, _e = {
+}, ve = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, F = /* @__PURE__ */ new Set([
+}, P = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), ve = {
+]), ye = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, I = (e) => `/panel-assistant/all/${e}`, ye = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", be = `<section id="all" class="all" hidden>
+}, F = (e) => `/panel-assistant/all/${e}`, be = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", xe = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
@@ -5174,7 +5237,7 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
     </section>
   </div>
   ${ce}
-</section>`, xe = {
+</section>`, Se = {
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
 	"tab-profiles": "tabProfiles",
@@ -5203,35 +5266,35 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"logs-empty": "logsEmpty",
 	"log-clear": "clear"
 };
-function Se(e, t) {
+function Ce(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function L(e, t) {
+function I(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(Se(n, r));
+	for (let [n, r] of t) e.append(Ce(n, r));
 	e.value = n;
 }
-function R(e, t = 2) {
+function L(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function Ce(e) {
-	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${R(t.getMonth() + 1)}-${R(t.getDate())} ${R(t.getHours())}:${R(t.getMinutes())}:${R(t.getSeconds())}.${R(t.getMilliseconds(), 3)}`;
-}
 function we(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && he.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+	let t = new Date(e);
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${L(t.getMonth() + 1)}-${L(t.getDate())} ${L(t.getHours())}:${L(t.getMinutes())}:${L(t.getSeconds())}.${L(t.getMilliseconds(), 3)}`;
 }
-function Te(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(we).map((e) => ({
+function Te(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && ge.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+}
+function Ee(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Te).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, pe);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, me);
 }
-function Ee(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function De(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
 	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r && (!a || [
 		e.panel,
@@ -5239,7 +5302,7 @@ function Ee(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } 
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var De = class {
+var Oe = class {
 	#e;
 	#t;
 	#n;
@@ -5267,13 +5330,13 @@ var De = class {
 	#y;
 	#b = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#y = new fe(e, t), this.#e = new re(e, t);
-		for (let e of P) {
+		this.#t = e, this.#n = t, this.#y = new pe(e, t), this.#e = new re(e, t);
+		for (let e of N) {
 			let t = this.#b(`tab-${e}`);
-			t.setAttribute("href", I(e)), t.addEventListener("click", (t) => this.#S(t, e));
+			t.setAttribute("href", F(e)), t.addEventListener("click", (t) => this.#S(t, e));
 		}
 		let n = this.#b("logs-note-link");
-		n.setAttribute("href", I("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
+		n.setAttribute("href", F("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
 		let r = this.#b("log-help"), i = this.#b("log-help-button"), a = (e) => {
 			if (r.classList.toggle("open", e), i.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof i.getBoundingClientRect != "function") return;
 			let t = i.getBoundingClientRect();
@@ -5326,7 +5389,7 @@ var De = class {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
-		this.#r = P.includes(e) ? e : "settings";
+		this.#r = N.includes(e) ? e : "settings";
 		let t = !this.#i;
 		this.#i = !0, t && this.load(), this.#C(), this.render();
 	}
@@ -5366,9 +5429,9 @@ var De = class {
 			if (this.#d !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#m && (this.#m = n, this.#h = 0, this.#g = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(we).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
-			if (e.kind === "backlog") this.#u = Te([], r, !0);
-			else if (e.kind === "records") this.#u = Te(this.#u, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(Te).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
+			if (e.kind === "backlog") this.#u = Ee([], r, !0);
+			else if (e.kind === "records") this.#u = Ee(this.#u, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
@@ -5390,8 +5453,8 @@ var De = class {
 		]);
 		if (t === this.#_) return;
 		this.#_ = t;
-		let n = he.map((t) => [String(t), e[_e[t]]]);
-		L(this.#b("log-destination"), [
+		let n = ge.map((t) => [String(t), e[ve[t]]]);
+		I(this.#b("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -5402,13 +5465,13 @@ var De = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), L(this.#b("log-app-level"), n), L(this.#b("log-system-level"), [["0", e.levelOff], ...n]), L(this.#b("log-source"), [
+		]), I(this.#b("log-app-level"), n), I(this.#b("log-system-level"), [["0", e.levelOff], ...n]), I(this.#b("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), L(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
+		]), I(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), L(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), I(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
 	}
 	async #D() {
 		let e = this.#n.hass();
@@ -5418,7 +5481,7 @@ var De = class {
 			return;
 		}
 		let t = this.#b("log-destination").value;
-		if (F.has(t) && !this.#b("log-host").value.trim()) {
+		if (P.has(t) && !this.#b("log-host").value.trim()) {
 			this.#l = {
 				kind: "error",
 				key: "errorHost"
@@ -5438,7 +5501,7 @@ var De = class {
 			system_level: Number(this.#b("log-system-level").value),
 			also_home_assistant: this.#b("log-also").checked === !0
 		};
-		F.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
+		P.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
 			this.#a = t, this.#v === n && (this.#o = !1, this.#T(t.policy)), this.#l = {
@@ -5448,7 +5511,7 @@ var De = class {
 		} catch (e) {
 			this.#l = {
 				kind: "error",
-				key: ve[e?.code] ?? "errorFailed"
+				key: ye[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#s = !1;
@@ -5477,31 +5540,31 @@ var De = class {
 	render() {
 		let e = this.#t, t = this.#x;
 		e.querySelector("#all").hidden = !this.#i;
-		for (let [e, n] of Object.entries(xe)) this.#b(e).textContent = t[n];
+		for (let [e, n] of Object.entries(Se)) this.#b(e).textContent = t[n];
 		this.#b("log-help-button").setAttribute("aria-label", t.logsHelp), this.#b("log-help-close").setAttribute("aria-label", t.close), this.#b("log-help-close").textContent = "×";
-		for (let e of P) {
+		for (let e of N) {
 			let t = this.#b(`tab-${e}`);
 			e === this.#r ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
 		}
 		if (this.#b("all-settings").hidden = this.#r !== "settings", this.#b("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
 		this.#E();
 		let n = this.#b("log-destination").value;
-		this.#b("row-host").hidden = !F.has(n), this.#b("row-port").hidden = !F.has(n), this.#b("row-also").hidden = !F.has(n) && !n.startsWith("saved:");
+		this.#b("row-host").hidden = !P.has(n), this.#b("row-port").hidden = !P.has(n), this.#b("row-also").hidden = !P.has(n) && !n.startsWith("saved:");
 		let r = this.#b("log-result");
 		r.textContent = this.#l ? t[this.#l.key] : "", this.#b("row-result").hidden = !this.#l, this.#l ? r.setAttribute("data-kind", this.#l.kind) : r.removeAttribute("data-kind");
 		let i = this.#O();
 		this.#b("logs-note").hidden = !i, this.#b("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#b("logs-note-link").hidden = !i?.settings;
 		let a = this.#b("log-pause");
 		a.textContent = this.#p ? t.resume : t.pause, this.#p ? a.setAttribute("class", "pbtn on") : a.setAttribute("class", "pbtn"), a.setAttribute("aria-pressed", String(!!this.#p)), this.#b("log-filter").setAttribute("placeholder", t.filterText), this.#b("log-filter").setAttribute("aria-label", t.filterText);
-		let o = Ee(this.#p ?? this.#u, this.#f).slice(0, me), c = this.#b("log-list");
+		let o = De(this.#p ?? this.#u, this.#f).slice(0, he), c = this.#b("log-list");
 		c.replaceChildren();
 		for (let e of o) {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${ge[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${_e[e.priority]}`);
 			let n = [
-				["lg-meta", Ce(e.timestamp)],
+				["lg-meta", we(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${ge[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${_e[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -5512,8 +5575,8 @@ var De = class {
 		}
 		c.hidden = o.length === 0, this.#b("logs-empty").hidden = o.length !== 0;
 	}
-}, Oe = "https://github.com/panel-assistant/ha-integration", ke = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", z = "panel-assistant-ui", Ae = "panel-assistant-config-view", je = "ha-paneld.configure.view.v1";
-function Me(e) {
+}, ke = "https://github.com/panel-assistant/ha-integration", Ae = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", R = "panel-assistant-ui", je = "panel-assistant-config-view", Me = "ha-paneld.configure.view.v1";
+function z(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -5554,7 +5617,7 @@ function We(e) {
 function Ge(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var B = /* @__PURE__ */ new Set([
+var Ke = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -5562,12 +5625,12 @@ var B = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function Ke(e) {
+function B(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: P.includes(n) ? n : ""
-	} : B.has(n) ? {
+		suffix: N.includes(n) ? n : ""
+	} : Ke.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -5618,27 +5681,27 @@ var Ye = class extends HTMLElement {
 	#E = 0;
 	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === Ae && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === je && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#w = Me(JSON.parse(localStorage.getItem(je))) ?? this.#w;
+					this.#w = z(JSON.parse(localStorage.getItem(Me))) ?? this.#w;
 				} catch {}
 				this.#K({
-					type: Ae,
+					type: je,
 					value: this.#w
 				});
 			} else {
-				let t = Me(e.data.value);
+				let t = z(e.data.value);
 				if (!t) return;
 				this.#w = t;
 				try {
-					localStorage.setItem(je, JSON.stringify(t));
+					localStorage.setItem(Me, JSON.stringify(t));
 				} catch {}
 			}
 		} else (n === Ne || n === Pe) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Pe), this.#E++, n === Ne && this.#W()), this.#Y()) : this.#J(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${ye}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${be}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -5709,14 +5772,14 @@ var Ye = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${Oe}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ke}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${ke}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Ae}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${be}<iframe id="frame" sandbox="${Le}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${xe}<iframe id="frame" sandbox="${Le}"></iframe></div>`;
 		let e = this.shadowRoot;
-		this.#v = new De(e, {
+		this.#v = new Oe(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#L(e)
 		});
@@ -5782,7 +5845,7 @@ var Ye = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = Ke(e?.path);
+		let n = B(e?.path);
 		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#L(n.suffix || this.#_, !1)) : (this.#d = n.suffix ? n : null, this.#I(n.entryId));
 	}
 	get narrow() {
@@ -5871,13 +5934,13 @@ var Ye = class extends HTMLElement {
 		}
 		if (e !== this.#c) return;
 		if (this.#o = t, this.#s = t.length ? "ready" : "empty", this.#u !== "all" && !t.some((e) => e.entry_id === this.#u)) {
-			let e = Ke(this.#r?.path).entryId;
+			let e = B(this.#r?.path).entryId;
 			this.#u = t.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
 		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#K({
-			type: z,
+			type: R,
 			open: !0
 		}));
 	}
@@ -5885,7 +5948,7 @@ var Ye = class extends HTMLElement {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#H(), this.#R());
 	}
 	#L(e, t = !0) {
-		this.#_ = P.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", I(this.#_)), this.#H(), this.#R();
+		this.#_ = N.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", F(this.#_)), this.#H(), this.#R();
 	}
 	#R() {
 		if (this.#u === "all") {
@@ -5938,12 +6001,12 @@ var Ye = class extends HTMLElement {
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
 				} else e.reopen && this.#K({
-					type: z,
+					type: R,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#W();
 				e.reopen = !1, this.#Y();
-			} else t.kind === "page" ? (t.page === "" || B.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
-				type: z,
+			} else t.kind === "page" ? (t.page === "" || Ke.has(t.page)) && (this.#g = e.page = t.page, history.replaceState(history.state, "", `/panel-assistant/${e.entryId}${t.page ? "/" + t.page : ""}`)) : t.kind === "closed" && (this.#K({
+				type: R,
 				closed: !0
 			}), this.#H(), this.#p = {
 				entryId: e.entryId,
@@ -5957,7 +6020,7 @@ var Ye = class extends HTMLElement {
 		this.isConnected && this.#v.reconnected();
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#q(!1), this.#K({
-			type: z,
+			type: R,
 			closed: !0
 		}), this.#z(e.entryId, e.token, e.url), this.#Y());
 	}
@@ -5997,7 +6060,7 @@ var Ye = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#S, o = (e) => {
 			!i && a === this.#S && this.#K({
-				type: z,
+				type: R,
 				frame: e
 			});
 		}, s = () => o({
@@ -6025,7 +6088,7 @@ var Ye = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#x.delete(n.command_id), a !== this.#S) return;
 					this.#C = !0, this.#K({
-						type: z,
+						type: R,
 						closed: !0
 					});
 				} else o(e);
