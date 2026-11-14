@@ -1402,6 +1402,158 @@ class EntityFilterDocuments:
             result.append(row)
         return result
 
+    def clear_observed_confirmation(self, document: dict[str, Any]) -> dict[str, Any]:
+        """Select promoted evidence and current owner fences, never raw activity."""
+        key = document["dashboard"]
+        selected = {
+            name: document.get(name)
+            for name in (
+                "dashboard",
+                "incarnation",
+                "edit_revision",
+                "observed",
+                "report_day",
+                "audit_generation",
+                "audits",
+                "source_revision",
+                "source_binding",
+                "static",
+                "pins",
+                "exclusions",
+            )
+        }
+        selected["context_fence"] = self.context_fence(key)
+        selected["manual_fence"] = self._manual_fence(key)
+        return {
+            "snapshot": _retired_digest(
+                b"pa-entity-filter-clear-observed-v1\0", selected
+            ),
+            "count": len(document["observed"]),
+        }
+
+    async def async_clear_observed(
+        self,
+        dashboard: str,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        observed_snapshot: str,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Clear selected promoted evidence; raw diagnostics never become learned."""
+        if (
+            not _dashboard_key(dashboard)
+            or not isinstance(incarnation, str)
+            or not 1 <= len(incarnation) <= 128
+            or type(edit_revision) is not int
+            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
+            or not isinstance(observed_snapshot, str)
+            or re.fullmatch(r"[a-f0-9]{64}", observed_snapshot) is None
+        ):
+            raise ManualEditError("invalid_edit")
+        async with self.lock:
+            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
+                DOMAIN, {}
+            ):
+                raise ManualEditError("storage_error")
+            try:
+                metadata = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            current = self.documents.get(dashboard)
+            if current is None or metadata is None:
+                raise ManualEditError("not_found")
+            if (
+                incarnation != current["incarnation"]
+                or current["identity"] != metadata["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if not _valid(current, dashboard):
+                raise ManualEditError("invalid_edit")
+            if edit_revision != current.get("edit_revision", 0):
+                raise ManualEditError("conflict")
+            if (
+                observed_snapshot
+                != self.clear_observed_confirmation(current)["snapshot"]
+            ):
+                raise ManualEditError("snapshot_changed")
+            count = len(current["observed"])
+            candidate = copy.deepcopy(current)
+            if count:
+                candidate["observed"] = {}
+                candidate["audits"] = {}
+                candidate["edit_revision"] = edit_revision + 1
+                candidate["audit_generation"] += 1
+                before, after = _effective(current), _effective(candidate)
+                candidate["effective"] = after
+                if before != after:
+                    candidate["revision"] += 1
+                    candidate["last_change"] = {
+                        "reasons": ["clear_observed"],
+                        "added": sorted(set(after) - set(before)),
+                        "removed": sorted(set(before) - set(after)),
+                        "at": dt_util.utcnow().isoformat(),
+                    }
+            # Preflight response and increments before even index assurance.
+            if any(
+                type(candidate.get(name, 0)) is not int
+                or not 0 <= candidate.get(name, 0) <= _MAX_EDIT_REVISION
+                for name in ("edit_revision", "revision", "audit_generation")
+            ) or not _valid(candidate, dashboard):
+                raise ManualEditError("result_limit")
+            if count and dashboard not in self._indexed:
+                try:
+                    await self._save_index()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+                if dashboard not in self._indexed:
+                    raise ManualEditError("storage_error")
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
+                DOMAIN, {}
+            ):
+                raise ManualEditError("storage_error")
+            try:
+                latest = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if (
+                latest is None
+                or latest["identity"] != current["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if (
+                self.documents.get(dashboard) is not current
+                or observed_snapshot
+                != self.clear_observed_confirmation(current)["snapshot"]
+            ):
+                raise ManualEditError("snapshot_changed")
+            if count:
+                store = _ManualStore(
+                    self.hass, 1, storage_key(dashboard), atomic_writes=True
+                )
+                try:
+                    try:
+                        await store.async_save(candidate)
+                    finally:
+                        if store.confirmed is candidate:
+                            self.documents[dashboard] = candidate
+                            self._notify_documents()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+            return {
+                "dashboard": dashboard,
+                "incarnation": incarnation,
+                "edit_revision": candidate.get("edit_revision", 0),
+                "revision": candidate["revision"],
+                "audit_generation": candidate["audit_generation"],
+                "changed": bool(count),
+                "cleared_observed": count,
+            }
+
     async def async_set_finding_action(
         self,
         dashboard: str,
