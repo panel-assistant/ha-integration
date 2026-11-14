@@ -248,7 +248,7 @@
     "unknownDashboard": "This dashboard is no longer available. Reload the dashboard list.",
     "confirmationRequired": "Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.",
     "unavailable": "Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.",
-    "invalidEdit": "Panel Assistant refused this manual choice. Review the entity id and try again.",
+    "invalidEdit": "Panel Assistant refused this stored choice. Review it and try again.",
     "failed": "Panel Assistant could not complete this request. Reload before trying again.",
     "excludeConfirm": "The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.",
     "loading": "Loading stored dashboard facts…",
