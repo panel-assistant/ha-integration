@@ -65,6 +65,9 @@ CAPABILITY_UI_BUNDLE: Final = "ui_bundle"
 CAPABILITY_UNKNOWN_STATE: Final = "unknown_state"
 # Arrival metadata for HA-native persistent notifications, never a private inbox.
 CAPABILITY_NOTIFICATIONS: Final = "notifications_v2"
+# A panel that offers this may receive a same-HA ``image`` path on an arrival;
+# without it the arrival carries text only.
+CAPABILITY_NOTIFICATION_IMAGES: Final = "notification_images_v1"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -84,6 +87,7 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UI_BUNDLE,
         CAPABILITY_UNKNOWN_STATE,
         CAPABILITY_NOTIFICATIONS,
+        CAPABILITY_NOTIFICATION_IMAGES,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.

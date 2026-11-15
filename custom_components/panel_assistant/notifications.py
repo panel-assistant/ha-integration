@@ -24,6 +24,7 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN
 from .transport_protocol import (
+    CAPABILITY_NOTIFICATION_IMAGES,
     CAPABILITY_NOTIFICATIONS,
     COMMAND_DEADLINE_MS,
     COMMAND_TIMEOUT,
@@ -35,6 +36,7 @@ DATA_NOTIFICATIONS: Final = "notifications"
 DATA_NOTIFICATION_LOCK: Final = "notification_setup_lock"
 CONF_NOTIFY_SLUG: Final = "notification_service_slug"
 MAX_REQUEST_BYTES: Final = 16 * 1024
+MAX_IMAGE_PATH_BYTES: Final = 2048
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -81,7 +83,7 @@ def _request(message: Any, title: Any, data: Any) -> tuple[dict[str, Any], int]:
         "TTS",
     }:
         raise _error("unsupported", feature="Companion device commands")
-    for field in ("actions", "image", "video", "attachment", "tts_text", "sound"):
+    for field in ("actions", "video", "attachment", "tts_text", "sound"):
         if field in data:
             raise _error("unsupported", feature=field)
     ttl = data.get("ttl", 60)
@@ -97,7 +99,14 @@ def _request(message: Any, title: Any, data: Any) -> tuple[dict[str, Any], int]:
         raise _error("invalid", reason="data.push.interruption-level is invalid")
     if "sound" in push:
         raise _error("unsupported", feature="push.sound")
-    unknown = len(data.keys() - {"ttl", "priority", "push"}) + len(
+    image = data.get("image")
+    if image is not None and not _same_ha_path(image):
+        # The panel fetches through the HA document's own authenticated
+        # connection, so only a path on that HA instance can be honoured.
+        raise _error(
+            "invalid", reason="data.image must be a path on this Home Assistant"
+        )
+    unknown = len(data.keys() - {"ttl", "priority", "push", "image"}) + len(
         push.keys() - {"interruption-level"}
     )
     if unknown:
@@ -106,7 +115,21 @@ def _request(message: Any, title: Any, data: Any) -> tuple[dict[str, Any], int]:
     notification: dict[str, Any] = {"message": message, "prominence": level}
     if title is not None:
         notification["title"] = title
+    if image is not None:
+        notification["image"] = image
     return notification, ttl
+
+
+def _same_ha_path(value: Any) -> bool:
+    """A root-relative path: no scheme, authority, backslash or control text."""
+    return (
+        isinstance(value, str)
+        and 1 < len(value.encode("utf-8")) <= MAX_IMAGE_PATH_BYTES
+        and value.startswith("/")
+        and not value.startswith("//")
+        and "\\" not in value
+        and all(" " < char != "\x7f" for char in value)
+    )
 
 
 class PanelNotificationService(BaseNotificationService):
@@ -150,6 +173,9 @@ class PanelNotificationService(BaseNotificationService):
         )
         if remaining_ms <= 0:
             return
+        if CAPABILITY_NOTIFICATION_IMAGES not in session.capabilities:
+            # An older panel refuses unknown fields; it still presents the text.
+            notification.pop("image", None)
         try:
             result = await async_deliver(
                 self.hass,

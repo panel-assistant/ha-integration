@@ -95,7 +95,15 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
     ("payload", "error"),
     [
         ({"message": "x", "data": {"actions": []}}, "unsupported"),
-        ({"message": "x", "data": {"image": "/api/image"}}, "unsupported"),
+        ({"message": "x", "data": {"image": "https://example.com/a.png"}}, "invalid"),
+        ({"message": "x", "data": {"image": "//example.com/a.png"}}, "invalid"),
+        ({"message": "x", "data": {"image": "@example.com/a.png"}}, "invalid"),
+        ({"message": "x", "data": {"image": "/a\\b.png"}}, "invalid"),
+        ({"message": "x", "data": {"image": "/a b.png"}}, "invalid"),
+        ({"message": "x", "data": {"image": "/"}}, "invalid"),
+        ({"message": "x", "data": {"image": "/" + "a" * 2048}}, "invalid"),
+        ({"message": "x", "data": {"image": ["/a.png"]}}, "invalid"),
+        ({"message": "x", "data": {"video": "/a.mp4"}}, "unsupported"),
         ({"message": "command_screen_on"}, "unsupported"),
         ({"message": "x", "data": {"push": {"sound": "default"}}}, "unsupported"),
         ({"message": "x", "data": {"ttl": True}}, "invalid"),
@@ -470,3 +478,56 @@ async def test_concurrently_loaded_entries_share_target_lifecycle(
         assert await hass.config_entries.async_unload(first.entry_id)
     assert not hass.services.has_service("notify", _service(first))
     assert hass.services.has_service("notify", _service(second))
+
+
+@pytest.mark.parametrize(
+    ("capabilities", "carried"),
+    [
+        (["state", "notifications_v2", "notification_images_v1"], True),
+        (["state", "notifications_v2"], False),
+    ],
+)
+async def test_same_ha_image_reaches_capable_panel_and_text_reaches_older_one(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    capabilities: list[str],
+    carried: bool,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=capabilities
+    )
+    assert set(capabilities) <= set(panel.result["capabilities"])
+    call = _call(
+        hass,
+        "notify",
+        _service(entry),
+        {
+            "message": "Someone is at the door",
+            "title": "Doorbell",
+            "data": {
+                "image": "/api/camera_proxy/camera.porch?x=1",
+                "push": {"interruption-level": "active"},
+            },
+        },
+    )
+    event = (await _receive(panel.client))["event"]
+    expected = {
+        "id": event["command_id"],
+        "message": "Someone is at the door",
+        "title": "Doorbell",
+        "prominence": "active",
+    }
+    if carried:
+        expected["image"] = "/api/camera_proxy/camera.porch?x=1"
+    assert event["notification"] == expected
+    await panel.answer(event["command_id"], "applied")
+    await call
+    viewer = await hass_ws_client(hass)
+    records = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    # The canonical record keeps the text alone; the image is arrival metadata.
+    assert [(r["message"], r["title"]) for r in records] == [
+        ("Someone is at the door", "Doorbell")
+    ]
