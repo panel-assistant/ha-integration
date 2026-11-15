@@ -296,13 +296,19 @@ def adb_candidate(hass: HomeAssistant, host: str, serial: str) -> dict[str, Any]
 
 
 def vendor_candidate(
-    hass: HomeAssistant, host: str, instance: str, source: str
+    hass: HomeAssistant,
+    host: str,
+    instance: str,
+    source: str,
+    *,
+    service_type: str | None = None,
 ) -> dict[str, Any] | None:
     """The panel its vendor's software announces, unless it is off the LAN.
 
     The announcement names a panel model, so it is offered even with ADB closed.
     """
-    return _unconfigured(hass, host, f"mdns:{instance.lower()}", instance, source, True)
+    identity = f"{instance}.{service_type}" if service_type is not None else instance
+    return _unconfigured(hass, host, f"mdns:{identity.lower()}", instance, source, True)
 
 
 def _unconfigured(
@@ -1179,7 +1185,15 @@ async def _async_discovered_vendor(
         vendor_label = current_label
     if health is None:
         instance = discovery_info.name.removesuffix(f".{discovery_info.type}")
-        candidate = vendor_candidate(flow.hass, host, instance, vendor_label)
+        candidate = vendor_candidate(
+            flow.hass,
+            host,
+            instance,
+            vendor_label,
+            service_type=discovery_info.type
+            if runtime is not None and not runtime.uses_supplied_rule(discovery_info)
+            else None,
+        )
         if candidate is None:
             return flow.async_abort(reason="not_panel")
         candidate["hosts"] = sorted(announced_hosts(discovery_info))

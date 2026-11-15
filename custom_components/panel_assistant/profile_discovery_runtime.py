@@ -86,6 +86,7 @@ class ProfileDiscoveryRuntime:
     def __init__(self, hass: HomeAssistant) -> None:
         self.hass = hass
         self._rules: tuple[Rule, ...] = ()
+        self._supplied_rules: tuple[Rule, ...] = ()
         self._errors: list[str] = []
         self._subscription_error: str | None = None
         self._generation = 0
@@ -123,6 +124,7 @@ class ProfileDiscoveryRuntime:
         async with self._lock:
             if not self._running or requested_generation != self._requested_generation:
                 return
+            self._supplied_rules = supplied
             if rules != self._rules:
                 self._generation += 1
                 self._rules = rules
@@ -140,6 +142,14 @@ class ProfileDiscoveryRuntime:
         if not self._running:
             return None
         return self._label(info.type.lower(), info.name)
+
+    def uses_supplied_rule(self, info: ZeroconfServiceInfo) -> bool:
+        """Retain existing shipped discovery identities and Ignore entries."""
+        return any(
+            rule_type == info.type.lower()
+            and fnmatch.fnmatchcase(info.name.lower(), pattern)
+            for rule_type, pattern, _label in self._supplied_rules
+        )
 
     def _label(self, service_type: str, name: str) -> str | None:
         return next(

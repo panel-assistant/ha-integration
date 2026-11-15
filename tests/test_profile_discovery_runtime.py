@@ -24,7 +24,13 @@ from custom_components.panel_assistant import profile_discovery_runtime as runti
 from custom_components.panel_assistant.client import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
-from .test_migration_targets import APP_HEALTH, HEALTH_CHECK, _adb_advertised, _offers
+from .test_migration_targets import (
+    APP_HEALTH,
+    HEALTH_CHECK,
+    _adb_advertised,
+    _ignore_card,
+    _offers,
+)
 from .test_migration_targets import adb_open as adb_open
 
 
@@ -168,9 +174,76 @@ async def test_new_custom_matchers_reach_vendor_install_flow(
         [card] = _offers(hass)
         assert card["step_id"] == "confirm_migration"
         assert card["context"]["title_placeholders"]["address"] == "192.168.1.70"
-        assert card["context"]["unique_id"] == f"mdns:{matching.lower()}"
+        assert card["context"]["unique_id"] == (
+            f"mdns:{matching.lower()}._custom._tcp.local."
+        )
         assert manager.view()["state"] == "active"
         assert "_custom._tcp.local." in manager.view()["service_types"]
+    finally:
+        await manager.async_stop()
+
+
+@pytest.mark.parametrize("same_host", [False, True])
+async def test_equal_instances_on_different_service_types_keep_device_identity(
+    hass: HomeAssistant,
+    network: Network,
+    adb_open: Any,
+    same_host: bool,
+) -> None:
+    """DNS-SD scopes instance names by type; shared addresses still deduplicate."""
+    docs = [document("Panel-*._custom._tcp", "Panel-*._other._tcp")]
+    manager = runtime.ProfileDiscoveryRuntime(hass)
+    await manager.async_start(docs)
+    expected = {"192.168.1.70"} if same_host else {"192.168.1.70", "192.168.1.71"}
+    try:
+        network.announce("Panel-123")
+        await drain(hass)
+        network.announce(
+            "Panel-123",
+            "_other._tcp.local.",
+            ("192.168.1.70" if same_host else "192.168.1.71",),
+        )
+        await drain(hass)
+        assert len(_offers(hass)) == len(expected)
+        assert {
+            card["context"]["title_placeholders"]["address"] for card in _offers(hass)
+        } == expected
+        await manager.async_stop()
+        manager = runtime.ProfileDiscoveryRuntime(hass)
+        await manager.async_start(docs)
+        await drain(hass)
+        assert len(_offers(hass)) == len(expected)
+        assert {
+            card["context"]["title_placeholders"]["address"] for card in _offers(hass)
+        } == expected
+    finally:
+        await manager.async_stop()
+
+
+async def test_ignoring_one_service_identity_keeps_same_named_other_type_visible(
+    hass: HomeAssistant,
+    network: Network,
+    adb_open: Any,
+) -> None:
+    docs = [document("Panel-*._custom._tcp", "Panel-*._other._tcp")]
+    manager = runtime.ProfileDiscoveryRuntime(hass)
+    await manager.async_start(docs)
+    try:
+        network.announce("Panel-123")
+        await drain(hass)
+        [card] = _offers(hass)
+        await _ignore_card(hass, card)
+        network.announce("Panel-123")
+        network.announce("Panel-123", "_other._tcp.local.", ("192.168.1.71",))
+        await drain(hass)
+        [other] = _offers(hass)
+        assert other["context"]["title_placeholders"]["address"] == "192.168.1.71"
+        await manager.async_stop()
+        manager = runtime.ProfileDiscoveryRuntime(hass)
+        await manager.async_start(docs)
+        await drain(hass)
+        [restored] = _offers(hass)
+        assert restored["flow_id"] == other["flow_id"]
     finally:
         await manager.async_stop()
 
@@ -194,7 +267,7 @@ async def test_same_type_edit_reconsiders_cached_nonmatching_announcement(
         assert len(network.browsers) == browsers
         assert key in network.lookups
         [card] = _offers(hass)
-        assert card["context"]["unique_id"] == "mdns:after-123"
+        assert card["context"]["unique_id"] == "mdns:after-123._custom._tcp.local."
     finally:
         await manager.async_stop()
 
@@ -212,7 +285,7 @@ async def test_new_service_subscription_enumerates_shared_cached_announcements(
         await manager.async_reconcile([document("Cached-*._custom._tcp")])
         await drain(hass)
         [card] = _offers(hass)
-        assert card["context"]["unique_id"] == "mdns:cached-123"
+        assert card["context"]["unique_id"] == "mdns:cached-123._custom._tcp.local."
     finally:
         await manager.async_stop()
 
