@@ -43,6 +43,7 @@ appops() {
 }
 pm() {
   if [ "$1" = path ]; then [ ! -f "$STATE/package.$2" ] || echo "package:/system/app/$2.apk"
+  elif [ "$1 $2 $3" = 'list packages -s' ]; then echo package:com.android.settings; echo package:com.facebook.alohaapps.launcher
   elif [ "$1" = list ]; then echo reqGlEsVersion=0x30002; [ ! -f "$STATE/microphone" ] || echo feature:android.hardware.microphone
     [ ! -f "$STATE/camera" ] || echo "feature:android.hardware.camera.any$(cat "$STATE/camera")"
     [ ! -f "$STATE/features.fail" ] || return 1
@@ -74,6 +75,9 @@ cmd() {
   elif [ "$2" = resolve-activity ]; then
     echo "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true"
     if [ -f "$STATE/home" ]; then cat "$STATE/home"; else echo android/com.android.internal.app.ResolverActivity; fi
+  elif [ "$2" = query-activities ]; then
+    echo '    com.facebook.alohaapps.launcher/com.facebook.aloha.app.home.touch.HomeActivity'
+    echo '    io.panelassistant.android/.DashboardActivity'
   elif [ "$2" = set-home-activity ]; then
     echo "cmd $*" >> "$STATE/calls"
     [ -f "$STATE/refuse.home" ] || echo "$3" > "$STATE/home"

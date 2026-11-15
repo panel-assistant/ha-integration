@@ -4,7 +4,7 @@
 // the chooser's Always button, but only when its title names this app. The
 // program leaves what it did in hp_chooser. A test compares this text with the
 // Python one by value.
-import { PACKAGE_ID, homeComponentFor, homeComponentsFor } from './app-identity.mjs';
+import { LEGACY_PACKAGE_ID, PACKAGE_ID, homeComponentFor, homeComponentsFor } from './app-identity.mjs';
 
 export const HOME_QUERY = 'cmd package resolve-activity --brief ' +
   '-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tail -n 1';
@@ -13,6 +13,9 @@ export const HOME_QUERY = 'cmd package resolve-activity --brief ' +
 export const APP_LABELS = Object.freeze({
   [PACKAGE_ID]: Object.freeze(['Panel Assistant', 'ha-paneld']),
 });
+// Every HOME candidate, one component per line among Android's other lines.
+export const HOME_CANDIDATES_QUERY = 'cmd package query-activities --brief ' +
+  '-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null';
 export const CHOOSER_DUMP = '/data/local/tmp/panel-assistant-home-chooser.xml';
 export const CHOOSER_OUTCOMES = Object.freeze(['deferred', 'retained', 'kept', 'set', 'tapped', 'other_app', 'no_button', 'other_home']);
 
@@ -24,6 +27,16 @@ export function buildHomeClaim(launchComponent, claimAllowed = null) {
   const dashboard = homeComponentFor(launchComponent);
   const labels = APP_LABELS[launchComponent.split('/')[0]].map(label => `*'${label}'*`).join('|');
   const dump = CHOOSER_DUMP;
+  // The window cannot say which package Always selects (every node is
+  // package="android", and another app may carry this app's label), so the
+  // package manager must: every HOME candidate is this app or preinstalled,
+  // and this app is among them. An unexpected line presses nothing.
+  const trusted = 'hp_own=0; hp_bad=0; hp_sys=$(pm list packages -s 2>/dev/null); ' +
+    `for hp_c in $(${HOME_CANDIDATES_QUERY} | grep -F /); do case "$hp_c" in ` +
+    `'${PACKAGE_ID}'/*|'${LEGACY_PACKAGE_ID}'/*) hp_own=1 ;; ` +
+    '*[!A-Za-z0-9_.$/]*|/*) hp_bad=1 ;; ' +
+    '*) printf \'%s\\n\' "$hp_sys" | grep -qxF "package:${hp_c%%/*}" ' +
+    '|| hp_bad=1 ;; esac; done';
   let tap = 'input tap $(((hp_l+hp_r)/2)) $(((hp_t+hp_b)/2)) ' +
     `${QUIET}; hp_chooser=tapped; sleep 1`;
   if (claimAllowed !== null) tap = `if ${claimAllowed}; then ${tap}; else hp_chooser=deferred; fi`;
@@ -48,11 +61,12 @@ export function buildHomeClaim(launchComponent, claimAllowed = null) {
       '\\[\\([0-9]\\{1,5\\}\\),\\([0-9]\\{1,5\\}\\)\\]".*/\\1 \\2 \\3 \\4/p\')',
     'case "$hp_always$hp_title$hp_box" in *\'\n\'*) hp_always= ;; esac',
     'if [ -n "$hp_always" ] && [ -n "$hp_box" ]; then ' +
-      `case "$hp_title" in ${labels}) ` +
+      `case "$hp_title" in ${labels}) ${trusted}; ` +
+      'if [ "$hp_own$hp_bad" != 10 ]; then hp_chooser=other_app; else ' +
       'hp_l=${hp_box%% *}; hp_box=${hp_box#* }; hp_t=${hp_box%% *}; ' +
       'hp_box=${hp_box#* }; hp_r=${hp_box%% *}; hp_b=${hp_box#* }; ' +
       'if [ "$hp_r" -gt "$hp_l" ] && [ "$hp_b" -gt "$hp_t" ]; then ' +
-      `${tap}; fi ;; ` +
+      `${tap}; fi; fi ;; ` +
       '*) hp_chooser=other_app ;; esac; fi',
     'if [ "$hp_chooser" != tapped ]; then ' +
       'case "$hp_ui" in *\'resource-id="android:id/button_\'*) ' +

@@ -981,3 +981,53 @@ async def test_home_and_vendor_ownership_require_completed_setup_or_proven_legac
             for call in _calls(tmp_path)
         )
         assert _HOME_WARNING not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "candidate",
+    [
+        # A user-installed launcher; its label may be this app's own, or contain it.
+        "com.example.launcher/.Home",
+        # A candidate line Android never prints: nothing is trusted from it.
+        "com.example.launcher/.Home;id",
+    ],
+)
+async def test_a_chooser_naming_the_app_is_untouched_beside_a_user_installed_home(
+    monkeypatch: pytest.MonkeyPatch,
+    signer: PythonRSASigner,  # noqa: F811
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    candidate: str,
+) -> None:
+    _chooser_panel(tmp_path)
+    (tmp_path / "home.candidates").write_text(candidate + "\n")
+
+    await _launch(monkeypatch, signer, target, descriptor, tmp_path)
+
+    calls = _calls(tmp_path)
+    assert not any(call.startswith("input tap") for call in calls)
+    assert "input keyevent 4" in calls
+    assert _value(tmp_path, "home") is None
+    assert f"{_HOME_WARNING} (other_app)" in caplog.text
+
+
+async def test_a_german_chooser_with_only_system_homes_is_pressed(
+    monkeypatch: pytest.MonkeyPatch,
+    signer: PythonRSASigner,  # noqa: F811
+    target: AdbInstallTarget,  # noqa: F811
+    descriptor: InstallDescriptor,  # noqa: F811
+    tmp_path: Path,
+) -> None:
+    _chooser_panel(
+        tmp_path,
+        _CHOOSER.replace(
+            "Use ha-paneld as Home", "ha-paneld als Startbildschirm verwenden"
+        ),
+    )
+
+    await _launch(monkeypatch, signer, target, descriptor, tmp_path)
+
+    assert _value(tmp_path, "home") == _DASHBOARD
+    assert "input tap 817 623" in _calls(tmp_path)

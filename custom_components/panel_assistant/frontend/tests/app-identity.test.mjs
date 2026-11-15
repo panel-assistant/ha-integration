@@ -110,6 +110,37 @@ echo "$hp_chooser"`);
   }
 });
 
+test("the HOME claim presses the chooser's Always only beside system HOME candidates", t => {
+  const dir = mkdtempSync(join(tmpdir(), 'identity-chooser-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const chooser = readFileSync(new URL('../../../../tests/fixtures/portal_home_chooser.xml', import.meta.url), 'utf8');
+  const [component] = LAUNCH_COMPONENTS[PACKAGE_ID];
+  const run = (xml, extra = '') => {
+    rmSync(join(dir, 'tapped'), { force: true });
+    return runPanel(`
+cmd() { case "$2" in
+  set-home-activity) ;;
+  query-activities) printf '%s\\n' '4 activities found:' '  Activity #0:' \
+    '    com.facebook.alohaapps.launcher/com.facebook.aloha.app.home.touch.HomeActivity' \
+    '    ${component}' ${extra} '    com.android.settings/.FallbackHome' ;;
+  *) echo android/com.android.internal.app.ResolverActivity ;; esac; }
+pm() { printf '%s\\n' package:com.android.settings package:com.facebook.alohaapps.launcher; }
+input() { [ "$1" = tap ] && touch "${dir}/tapped"; :; }; sleep() { :; }
+uiautomator() { cat > "$2" <<'XML'
+${xml}
+XML
+}
+${buildHomeClaim(component).replaceAll('/data/local/tmp/', `${dir}/`)}
+echo "$hp_chooser"`).stdout;
+  };
+  assert.equal(run(chooser), 'tapped\n');
+  assert.equal(run(chooser.replace('Use Panel Assistant as Home', 'Panel Assistant als Startbildschirm verwenden')), 'tapped\n');
+  // A user-installed launcher may carry this app's label: Always is never pressed.
+  assert.equal(run(chooser, "'    com.example.launcher/.Home'"), 'other_app\n');
+  assert.equal(run(chooser.replace('Use Panel Assistant as Home', 'Use Evil Panel Assistant as Home'),
+    "'    com.example.evil/.Home'"), 'other_app\n');
+});
+
 test('the executed preflight refuses either app, retained package, and every data location', t => {
   const root = mkdtempSync(join(tmpdir(), 'identity-preflight-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));

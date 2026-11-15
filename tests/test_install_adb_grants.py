@@ -221,6 +221,18 @@ cmd() {
     echo "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true"
     if [ -f "$STATE/home" ]; then cat "$STATE/home"
     else echo android/com.android.internal.app.ResolverActivity; fi
+  elif [ "$1 $2" = "package query-activities" ]; then
+    # A Portal's HOME candidates; home.candidates adds others.
+    echo "4 activities found:"
+    meta=com.facebook.alohaapps.launcher/com.facebook.aloha.app.home.touch
+    app=io.panelassistant.android
+    for c in "$meta.HomeActivity" "$app/.DashboardActivity" \
+        "$app/.AdminLauncherActivity" $(cat "$STATE/home.candidates" 2>/dev/null) \
+        com.android.settings/.FallbackHome; do
+      echo "  Activity #0:"
+      echo "    priority=0 preferredOrder=0 isDefault=true"
+      echo "    $c"
+    done
   elif [ "$1 $2" = "package set-home-activity" ]; then
     stat -Lc '%d:%i' /proc/self/fd/0 > "$STATE/home.stdin"
     home_write_barrier set-home
@@ -281,6 +293,9 @@ pm() {
     for f in "$STATE"/read_fail.android.hardware.*; do
       if [ -e "$f" ]; then return 2; fi
     done
+  elif [ "$1 $2 $3" = "list packages -s" ]; then
+    echo package:com.android.settings
+    echo package:com.facebook.alohaapps.launcher
   elif [ "$1" = has-feature ]; then
     # Android 8.1, like the Sonoff PX30 panels: no has-feature, only its usage.
     echo "Error: unknown command 'has-feature'"
