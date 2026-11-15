@@ -43,10 +43,10 @@ PANELS = 30
 # The largest fleet measured; Home Assistant sets entries up side by side.
 # On the development rig, 30 panels answering at production latency set up
 # in a median of 0.37 s (0.14 s shared, then 0.23 s for the slowest panel,
-# most of it the panel's own answer time). Here the panels answer at once
-# and the first setup also starts Panel Assistant's dependencies; five runs
-# took a median of 0.81 s. The budget is three times that, for a slower or
-# loaded CI runner.
+# most of it the panel's own answer time). Here the panels answer at once.
+# Pinned to two cores beside another test file, as on a hosted runner, 12 runs
+# across both supported Home Assistant releases took at most 0.74 s for the
+# whole test, setup included. The budget is about three times that.
 ANSWERING_BUDGET_SECONDS = 2.5
 # Beyond the bounded wait, a panel that never answers costs only the setup
 # work that follows it, which the answering budget already covers.
@@ -251,4 +251,4 @@ async def test_one_info_line_gives_the_setup_time_at_start(
     ]
     assert len(lines) == 1
     assert lines[0].levelno == logging.INFO
-    assert "then 3 panels side by side" in lines[0].getMessage()
+    assert "panels 3 set up side by side" in lines[0].getMessage()

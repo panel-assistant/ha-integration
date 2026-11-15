@@ -30,7 +30,7 @@ from .browser_panel import async_register_browser_panel
 from .build_feed import BuildFeedError, normalize_feed_url
 from .client import HaPaneldClient, PanelHealth, normalize_address
 from .const import CONF_AUTHORITY, CONF_DEVICE_SETUP, DEVICE_SETUP_ADOPT, DOMAIN
-from .coordinator import HaPaneldDataUpdateCoordinator
+from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import (
     async_follow_panel_area,
     async_follow_panel_name,
@@ -153,15 +153,14 @@ def _log_setup_time(hass: HomeAssistant) -> None:
         return
     slowest = max(times.entries.values(), default=0.0)
     _LOGGER.info(
-        "Panel Assistant set up in %.2f s: %.2f s shared, then %d panels side by"
-        " side, the slowest in %.2f s; %d had not answered within %.1f s and are"
-        " read in the background",
+        "Panel Assistant set up in %.2f s (shared %.2f s, panels %d set up side by"
+        " side, slowest panel %.2f s, not answered within %.1f s: %d)",
         times.shared + slowest,
         times.shared,
         len(times.entries),
         slowest,
-        len(times.unanswered),
         FIRST_ANSWER_WAIT_SECONDS,
+        len(times.unanswered),
     )
 
 
@@ -272,9 +271,10 @@ async def _async_after_late_first_read(
 ) -> None:
     """Do what setup does with a first answer that arrived after setup returned."""
     await first_read
-    if coordinator.data is None:
+    snapshot: PanelSnapshot | None = coordinator.data
+    if snapshot is None:
         return
-    health = coordinator.data.health
+    health = snapshot.health
     if needs_090(hass, entry, health):
         # The refusal setup gives when it has the answer in time: reload, so
         # the next setup refuses the entry before its entities write again.
@@ -400,7 +400,8 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         await _async_reconcile_install_receipt(
             hass, entry, address.stored_value, coordinator.data.health
         )
-    if update_coordinator.data is None:
+    operation: PanelUpdateSnapshot | None = update_coordinator.data
+    if operation is None:
         # Not read yet: no operation is known, as when the panel cannot be read.
         update_coordinator.data = PanelUpdateSnapshot(
             operation=None, error="unavailable"
