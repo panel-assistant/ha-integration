@@ -9,6 +9,10 @@ const native={catalog_revision:7,profiles:[],selection:{mode:'auto'},active:{ref
 const calls=hass=>hass.ws.filter(m=>m.type==='panel_assistant/profiles');
 const click=($,id)=>$(`#pr-${id}`).fire('click');
 const settle=async()=>{await tick();await tick();};
+// Fact rows: a heading note, then a label and a quiet value per row; the full revision is the value's title.
+const descendants=el=>[el,...el.children.flatMap(descendants)];
+const facts=el=>descendants(el).map(child=>child.textContent).filter(Boolean).join(' ');
+const titles=el=>descendants(el).map(child=>child.getAttribute?.('title')).filter(Boolean);
 function fixture(overrides={}) {
   const hass=fakeHass();
   const state={generation:11,writable:true,storage_status:'ready',profiles:[profile],panels:[{entry_id:'one',title:'Kitchen',online:true},{entry_id:'two',title:'Hall',online:false}],assignments:[],migrations:{},recovery:[],...overrides};
@@ -79,10 +83,10 @@ test('the effective source follows explicit override creation and removal back t
   assert.equal(calls(f.hass).some(m=>m.action==='assign'),false,'choosing a different revision does not create an exception');
   click($,'assign-panel');await settle();
   assert.match($('#pr-effective').textContent,/panel override/i);
-  assert.match($('#pr-desired').textContent,/Individual hardware/);
+  assert.match(facts($('#pr-desired')),/Individual hardware/);
   click($,'clear-panel');await settle();
   assert.match($('#pr-effective').textContent,/shared type default/i);
-  assert.match($('#pr-desired').textContent,/Assigned hardware/);
+  assert.match(facts($('#pr-desired')),/Assigned hardware/);
   assert.deepEqual(calls(f.hass).filter(m=>m.action==='assign').map(m=>[m.scope,m.target,m.key]),[['panel','one',custom.key],['panel','one',null]]);
   assert.equal(calls(f.hass).some(m=>['reconcile','deliver','activate'].includes(m.action)),false);
 });
@@ -97,7 +101,10 @@ test('ambiguous hardware never suggests a type, while an offline override remain
   $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
   assert.match($('#pr-effective').textContent,/Hall/);
   assert.match($('#pr-effective').textContent,/not freshly resolved/i);
-  assert.match($('#pr-assignments').textContent,/Hall.*Assigned hardware/);
+  assert.match(facts($('#pr-assignments')),/Hall.*Assigned hardware/);
+  assert.ok(facts($('#pr-assignments')).includes(`panel @ ${ref.revision.slice(0,8)}`));
+  assert.ok(titles($('#pr-assignments')).includes(ref.revision),'the full revision is the title of its short form');
+  assert.ok(!facts($('#pr-assignments')).includes(ref.revision),'no 64-character revision in the text');
   assert.equal($('#pr-clear-panel').disabled,false,'the stored exception can still be removed explicitly');
   assert.equal(calls(f.hass).some(m=>['assign','reconcile','deliver','activate'].includes(m.action)),false);
 });
@@ -135,14 +142,14 @@ test('panel and type assignment save and clear exact keys with the returned gene
 test('desired assignment stays separate from native activation and survives an unavailable observation',async()=>{
   const f=fixture({assignments:[{scope:'panel',target:'one',key:profile.key}]});const {$}=await open(f);
   click($,'inspect');await settle();
-  assert.match($('#pr-desired').textContent,/Assigned hardware|opaque-library-key/);
+  assert.match(facts($('#pr-desired')),/Assigned hardware|opaque-library-key/);
   assert.match($('#pr-detail').textContent,/Native active/);
   assert.match($('#pr-detail').textContent,/pending/);
   f.results.desired=()=>{throw Object.assign(Error('The panel cannot be reached now.'),{code:'profile_unavailable'});};
   click($,'inspect');await settle();
-  assert.match($('#pr-desired').textContent,/Assigned hardware|opaque-library-key/);
-  assert.doesNotMatch($('#pr-desired').textContent,/^unassigned$/i);
-  assert.match($('#pr-desired').textContent,/unavailable|unknown|cannot|offline/i);
+  assert.match(facts($('#pr-desired')),/Assigned hardware|opaque-library-key/);
+  assert.doesNotMatch(facts($('#pr-desired')),/^unassigned$/i);
+  assert.match(facts($('#pr-desired')),/unavailable|unknown|cannot|offline/i);
 });
 
 test('explicit reconcile preserves delivered and pending results when assignments change and never retries',async()=>{
@@ -210,9 +217,9 @@ test('ambiguous desired matches stay ambiguous without inventing a default or re
   const f=fixture();
   f.results.desired=()=>({generation:11,state:'ambiguous',candidates:[{scope:'type',target:'panel',key:'first-candidate'},{scope:'type',target:'other',key:'second-candidate'}],catalog:native});
   const {$}=await open(f);
-  assert.match($('#pr-desired').textContent,/ambiguous/i);
-  assert.match($('#pr-desired').textContent,/first-candidate/);
-  assert.match($('#pr-desired').textContent,/second-candidate/);
+  assert.match(facts($('#pr-desired')),/ambiguous/i);
+  assert.match(facts($('#pr-desired')),/first-candidate/);
+  assert.match(facts($('#pr-desired')),/second-candidate/);
   assert.equal(calls(f.hass).some(m=>['assign','reconcile','deliver','activate'].includes(m.action)),false);
 });
 

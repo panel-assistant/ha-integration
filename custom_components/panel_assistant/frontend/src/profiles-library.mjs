@@ -1,6 +1,6 @@
 import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
-import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 
 // Page order follows the app's profile page: the library menu and its toolbar, the editor, the
 // status line, then the issue list beside the comparison with the panel's active profile. Shared
@@ -8,7 +8,7 @@ import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
-  <div class="profile-toolbar">
+  <div class="profile-toolbar profile-toolbar-start">
     <div class="profile-pickers">
       <label id="pr-library-label" for="pr-library"></label>
       <select id="pr-library"></select>
@@ -27,19 +27,23 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div>
   <p id="pr-source" class="note"></p>
   <details id="pr-about" class="disclosure"><summary id="pr-about-label"></summary><p id="pr-note" class="note note-measure"></p></details>
+  <div class="profile-workspace">
   <div class="profile-editor-pane">
     <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
     <div id="pr-editor" class="profile-editor" hidden></div>
     <textarea id="pr-yaml" class="profile-source-fallback" spellcheck="false" autocomplete="off"></textarea>
   </div>
+  <div class="profile-side">
   <p id="pr-validate-note" class="note note-measure"></p>
   <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
   <div class="profile-review">
     <section><h3 id="pr-validation-title"></h3><div id="pr-issues" class="profile-issues" aria-live="polite"></div></section>
     <section><h3 id="pr-compared-title"></h3><div id="pr-diff" class="profile-diff" aria-live="polite"></div></section>
   </div>
+  </div>
+  </div>
 </section>
-<div class="cards">
+<div class="card-grid">
 <details id="pr-delivery-section" class="card">
   <summary id="pr-deliver-title"></summary>
   <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
@@ -64,8 +68,8 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     <button id="pr-clear-type" class="pbtn" type="button"></button>
   </div></div>
   <p id="pr-effective" class="note" role="status" aria-live="polite"></p>
-  <pre id="pr-assignments" class="wiz-preview"></pre>
-  <pre id="pr-desired" class="wiz-preview" aria-live="polite"></pre>
+  <div id="pr-assignments" class="fact-rows"></div>
+  <div id="pr-desired" class="fact-rows" aria-live="polite"></div>
   <details id="pr-panel-override-section" class="disclosure">
     <summary id="pr-panel-override-title"></summary>
     <p id="pr-panel-override-help" class="note"></p>
@@ -495,14 +499,29 @@ export class ProfilesLibrary {
     if(el.value!==value)el.value=value;
   }
   #panelName(entryId) { return this.#panels.find(p=>p.entry_id===entryId)?.title??entryId; }
-  #profileName(profile) { return profile?`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision}`:''; }
   #stateName(state) {
     return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused'})[state]]??state??'—';
   }
-  #assignmentSummary(assignment) {
+  // One assignment as a label and its value: the target, then the profile's name · id @ the first eight
+  // characters of its revision, with the full revision in the value's title.
+  #assignmentFact(assignment) {
     const profile=this.#profiles.find(p=>p.key===assignment.key);
     const target=assignment.scope==='panel'?this.#panelName(assignment.target):this.#profiles.find(p=>p.source==='stock'&&p.ref.id===assignment.target)?.display_name??assignment.target??'—';
-    return `${assignment.scope==='panel'?this.#m.target:this.#m.profileType}: ${target} → ${this.#profileName(profile)||assignment.key}`;
+    return {label:`${assignment.scope==='panel'?this.#m.target:this.#m.profileType}: ${target}`,...this.#profileFact(profile,assignment.key)};
+  }
+  #profileFact(profile,fallback='') {
+    return profile?{value:`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision.slice(0,8)}`,title:profile.ref.revision}:{value:fallback};
+  }
+  // Fact rows: a heading note, then a row per fact with its label and a quiet value.
+  #facts(id,heading,facts) {
+    keyedRows(this.#$(id),[{head:heading},...facts],fact=>facts.indexOf(fact),fact=>JSON.stringify(fact),fact=>{
+      if(fact.head!==undefined){const note=document.createElement('p');note.className='note';note.textContent=fact.head;return note;}
+      const row=document.createElement('div');row.className='frow';
+      const label=document.createElement('div');label.className='flabel';
+      const name=document.createElement('span');name.textContent=fact.label;label.append(name);
+      if(fact.value){const value=document.createElement('small');value.textContent=fact.value;if(fact.title)value.setAttribute('title',fact.title);label.append(value);}
+      row.append(label);return row;
+    });
   }
   #suggestedType() {
     // Offer only a type the fresh panel catalogue resolves on its own. A deliberate choice, even
@@ -529,13 +548,15 @@ export class ProfilesLibrary {
     setText(this.#$('storage'),!this.#loaded?m.storageLoading:this.#storage==='unreadable'?m.storageUnreadable:this.#writable?m.storageReady:m.storageReadOnly);
     const type=this.#$('type').value;
     const assignments=this.#assignments.filter(a=>a.scope==='panel'?a.target===this.#target:a.target===type);
-    setText(this.#$('assignments'),`${m.storedAssignments}\n${assignments.map(a=>this.#assignmentSummary(a)).join('\n')||m.stateUnassigned}`);
+    this.#facts('assignments',m.storedAssignments,assignments.length?assignments.map(a=>this.#assignmentFact(a)):[{label:m.stateUnassigned}]);
     const storedOverride=this.#assignments.filter(a=>a.scope==='panel'&&a.target===this.#target);
     const desired=this.#desired;
     const effective=desired?.state==='assigned'?({type:m.effectiveTypeDefault,panel:m.effectivePanelOverride})[desired.assignment?.scope]:desired?.state==='ambiguous'?m.effectiveAmbiguous:desired?.state==='unassigned'?m.effectiveUnassigned:null;
     setText(this.#$('effective'),`${m.target}: ${this.#panelName(this.#target)||'—'} · ${effective??m.effectiveUnavailable}`);
-    const desiredSummary=desired?[this.#stateName(desired.state),this.#profileName(desired.profile),...(desired.candidates??[]).map(a=>this.#assignmentSummary(a)),...(desired.types??[]).map(id=>this.#profiles.find(p=>p.source==='stock'&&p.ref.id===id)?.display_name??id)].filter(Boolean).join('\n'):'—';
-    setText(this.#$('desired'),`${m.desired}\n${this.#desiredError?`${this.#desiredError}\n${m.storedAssignments}\n${storedOverride.map(a=>this.#assignmentSummary(a)).join('\n')}`:desiredSummary}`);
+    const desiredFacts=this.#desiredError?[{label:this.#desiredError},{label:m.storedAssignments},...storedOverride.map(a=>this.#assignmentFact(a))]
+      :desired?[{label:this.#stateName(desired.state),...(desired.profile?this.#profileFact(desired.profile):{})},...(desired.candidates??[]).map(a=>this.#assignmentFact(a)),
+        ...(desired.types??[]).map(id=>({label:this.#profiles.find(p=>p.source==='stock'&&p.ref.id===id)?.display_name??id}))]:[{label:'—'}];
+    this.#facts('desired',m.desired,desiredFacts);
     const receipt=this.#migrations[this.#target];
     setText(this.#$('receipt'),receipt?`${receipt.complete===true?m.migrationComplete:m.migrationIncomplete}\n${m.migrationBound}\n${JSON.stringify(receipt,null,2)}`:m.noMigration);
     const panelValue=this.#$('panel-profile').value;

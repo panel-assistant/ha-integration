@@ -50,7 +50,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   <div id="all-logs" hidden>
     <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
     <section class="card"><h2 id="logs-title"></h2>
-      <div class="log-toolbar">
+      <div class="log-toolbar log-toolbar-even">
         <label class="log-source"><span id="label-filter-panel" class="muted"></span><select id="log-panel"></select></label>
         <label class="log-source"><span id="label-filter-source" class="muted"></span><select id="log-source"></select></label>
         <label class="log-source"><span id="label-filter-priority" class="muted"></span><select id="log-priority"></select></label>

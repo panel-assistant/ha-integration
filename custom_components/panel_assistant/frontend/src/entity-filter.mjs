@@ -25,38 +25,37 @@ const ERRORS = {
 };
 
 // The dashboard every section depends on comes first, then the entity list; the longer explanation and
-// diagnostic sections are folded away in a card wall below it.
+// diagnostic sections are folded away in a card grid below it.
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
-  <div class="profile-toolbar profile-toolbar-start">
+  <div class="profile-toolbar profile-toolbar-start profile-toolbar-compact">
     <div class="profile-pickers"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><select id="ef-dashboard"></select></div>
     <div class="profile-actions"><div class="profile-action-group"><button class="pbtn" id="ef-reload" type="button"></button></div></div>
+    <span class="profile-toolbar-status"><span id="ef-status" role="status" aria-live="polite"></span> <span id="ef-live-status" role="status" aria-live="polite"></span></span>
   </div>
-  <p class="profile-status"><span id="ef-status" role="status" aria-live="polite"></span> <span class="muted" id="ef-live-status" role="status" aria-live="polite"></span></p>
-  <div class="notice notice-inline"><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p id="ef-notice" class="note note-measure"></p></details></div>
+  <details class="disclosure disclosure-line" id="ef-about"><summary><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><span id="ef-about-label"></span></summary><p id="ef-notice" class="note"></p></details>
   <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
-    <div class="frow frow-field"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
-    <div class="frow frow-field"><label class="flabel" for="ef-add-id"><span id="ef-add-label"></span></label><div class="fctl"><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div></div>
+    <div class="field-bar"><label for="ef-search"><span id="ef-search-label"></span></label><input id="ef-search" type="search" autocomplete="off" spellcheck="false"><label for="ef-add-id"><span id="ef-add-label"></span></label><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div>
     <p id="ef-entities-help" class="note note-measure"></p>
-    <div id="ef-entities" class="cards"></div>
+    <div id="ef-entities" class="row-grid"></div>
     <p class="muted" id="ef-no-entities"></p>
     <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
-  <div class="cards">
+  <div class="card-grid">
   <details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
     <p id="ef-findings-help" class="note note-measure"></p>
-    <div id="ef-findings" class="cards"></div>
+    <div id="ef-findings" class="row-grid"></div>
     <p id="ef-no-findings" class="muted"></p>
     <div class="frow frow-action"><p id="ef-findings-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-findings-previous" type="button"></button><button class="pbtn" id="ef-findings-next" type="button"></button></div></div>
   </details>
   <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
     <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
     <p class="muted" id="ef-retired-status" role="status" aria-live="polite"></p>
-    <div id="ef-retired-items" class="cards"></div>
+    <div id="ef-retired-items" class="row-grid"></div>
     <p class="muted" id="ef-retired-empty"></p>
     <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
     <div id="ef-retired-preview" hidden>
       <p class="note" id="ef-retired-identity"></p><p class="muted" id="ef-retired-counts"></p>
-      <div id="ef-retired-pins" class="cards"></div><p class="muted" id="ef-retired-no-pins"></p>
+      <div id="ef-retired-pins" class="row-grid"></div><p class="muted" id="ef-retired-no-pins"></p>
       <div class="frow frow-action"><p class="flabel muted" id="ef-retired-pins-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-pins-previous" type="button"></button><button class="pbtn" id="ef-retired-pins-next" type="button"></button></div></div>
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-target"></p><div class="fctl"><button class="pbtn" id="ef-retired-adopt" type="button"></button></div></div>
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-remove-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-remove" type="button"></button></div></div>
@@ -684,6 +683,13 @@ export class EntityFilter {
     finally { if (this.#current(generation, dashboard)) { this.#busy = false; this.render(); this.#drain(); } }
   }
 
+  // A single page needs no Previous or Next; the count stays.
+  #pager(prefix, offset, next) {
+    const single = offset === 0 && next === null;
+    setHidden(this.#$(prefix + '-previous'), single);
+    setHidden(this.#$(prefix + '-next'), single);
+  }
+
   #renderRetired() {
     const messages = this.#messages;
     const busy = this.#busy || Boolean(this.#writeRequest);
@@ -733,6 +739,7 @@ export class EntityFilter {
       }) : '');
       setDisabled(this.#$(prefix + '-previous'), busy || !page || offset === 0);
       setDisabled(this.#$(prefix + '-next'), busy || !page || page.next_offset === null);
+      this.#pager(prefix, offset, page ? page.next_offset : null);
     }
     setHidden(this.#$('ef-retired-preview'), !this.#archive);
     setDisabled(this.#$('ef-retired-remove'), busy || this.#needsReload || !this.#archive);
@@ -765,6 +772,7 @@ export class EntityFilter {
       setText(this.#$('ef-page'), '');
       setDisabled(this.#$('ef-previous'), true);
       setDisabled(this.#$('ef-next'), true);
+      this.#pager('ef', 0, null);
       setHidden(this.#$('ef-no-entities'), true);
       return;
     }
@@ -787,11 +795,14 @@ export class EntityFilter {
         const reasons = [item.static ? messages.configReference : null, item.candidate ? messages.candidate : null,
           item.observed ? messages.observed : null].filter(Boolean);
         if (!reasons.length) reasons.push(messages.manual);
-        identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
-        const reportDay = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
+        if (name) identity.append(node('small', id));
+        // One line of facts: why the entity is listed, then when a panel last read it.
+        const facts = node('small', `${reasons.join(' · ')} · `);
+        const reportDay = node('span', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
           ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }));
         reportDay.setAttribute('data-report-day', '');
-        identity.append(reportDay);
+        facts.append(reportDay);
+        identity.append(facts);
         if (inactive) identity.append(node('small', inactiveDetails(item) ? this.#text('inactiveLabel', {
           reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
         }) : messages.inactiveUnknown));
@@ -826,6 +837,7 @@ export class EntityFilter {
       last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total }));
     setDisabled(this.#$('ef-previous'), this.#busy || this.#offset === 0);
     setDisabled(this.#$('ef-next'), this.#busy || this.#doc.entities.next_offset === null);
+    this.#pager('ef', this.#offset, this.#doc.entities.next_offset);
   }
 
   render() {
@@ -898,6 +910,7 @@ export class EntityFilter {
     setHidden(this.#$('ef-no-findings'), !doc || this.#doc.findings.items.length !== 0);
     setDisabled(this.#$('ef-findings-previous'), !doc || this.#busy || this.#findingsOffset === 0);
     setDisabled(this.#$('ef-findings-next'), !doc || this.#busy || this.#doc.findings.next_offset === null);
+    this.#pager('ef-findings', this.#findingsOffset, doc ? this.#doc.findings.next_offset : null);
     const language = this.#host.hass()?.language;
     const rows = keyedRows(this.#$('ef-findings'), this.#doc?.findings.items ?? [],
       finding => typeof finding.id === 'string' ? finding.id : JSON.stringify(finding),
