@@ -232,7 +232,11 @@ var n = Object.freeze({
 			pause: "Pause",
 			resume: "Resume",
 			clear: "Clear",
-			filterText: "Filter lines"
+			filterText: "Filter lines",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Live updates are unavailable. Shown facts may be stale. Reload to reconnect.",
@@ -678,7 +682,11 @@ var n = Object.freeze({
 			pause: "Pozastavit",
 			resume: "Pokračovat",
 			clear: "Vymazat",
-			filterText: "Filtrovat řádky"
+			filterText: "Filtrovat řádky",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Průběžné aktualizace nejsou dostupné. Zobrazené údaje mohou být zastaralé. Znovu načtěte pro obnovení spojení.",
@@ -1124,7 +1132,11 @@ var n = Object.freeze({
 			pause: "Pausieren",
 			resume: "Fortsetzen",
 			clear: "Leeren",
-			filterText: "Zeilen filtern"
+			filterText: "Zeilen filtern",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Live-Aktualisierungen sind nicht verfügbar. Angezeigte Daten können veraltet sein. Zum erneuten Verbinden neu laden.",
@@ -1570,7 +1582,11 @@ var n = Object.freeze({
 			pause: "Pausar",
 			resume: "Reanudar",
 			clear: "Vaciar",
-			filterText: "Filtrar líneas"
+			filterText: "Filtrar líneas",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Las actualizaciones en directo no están disponibles. Los datos mostrados pueden estar desactualizados. Recarga para volver a conectar.",
@@ -2016,7 +2032,11 @@ var n = Object.freeze({
 			pause: "Mettre en pause",
 			resume: "Reprendre",
 			clear: "Effacer",
-			filterText: "Filtrer les lignes"
+			filterText: "Filtrer les lignes",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.",
@@ -2462,7 +2482,11 @@ var n = Object.freeze({
 			pause: "Pausa",
 			resume: "Riprendi",
 			clear: "Cancella",
-			filterText: "Filtra righe"
+			filterText: "Filtra righe",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Gli aggiornamenti in tempo reale non sono disponibili. I dati visualizzati potrebbero essere obsoleti. Ricarica per riconnetterti.",
@@ -2908,7 +2932,11 @@ var n = Object.freeze({
 			pause: "Pauzeren",
 			resume: "Hervatten",
 			clear: "Wissen",
-			filterText: "Regels filteren"
+			filterText: "Regels filteren",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.",
@@ -3354,7 +3382,11 @@ var n = Object.freeze({
 			pause: "Wstrzymaj",
 			resume: "Wznów",
 			clear: "Wyczyść",
-			filterText: "Filtruj wiersze"
+			filterText: "Filtruj wiersze",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Aktualizacje na żywo są niedostępne. Wyświetlane dane mogą być nieaktualne. Wczytaj ponownie, aby połączyć się ponownie.",
@@ -3800,7 +3832,11 @@ var n = Object.freeze({
 			pause: "Pausar",
 			resume: "Retomar",
 			clear: "Limpar",
-			filterText: "Filtrar linhas"
+			filterText: "Filtrar linhas",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "As atualizações em tempo real estão indisponíveis. Os dados exibidos podem estar desatualizados. Recarregue para reconectar.",
@@ -4246,7 +4282,11 @@ var n = Object.freeze({
 			pause: "Призупинити",
 			resume: "Відновити",
 			clear: "Очистити",
-			filterText: "Фільтрувати рядки"
+			filterText: "Фільтрувати рядки",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Оновлення в реальному часі недоступні. Показані дані можуть бути застарілими. Перезавантажте, щоб відновити з’єднання.",
@@ -4590,7 +4630,11 @@ var n = Object.freeze({
 			pause: "暂停",
 			resume: "继续",
 			clear: "清空",
-			filterText: "筛选日志行"
+			filterText: "筛选日志行",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "实时更新不可用。显示的数据可能已过时。请重新加载以重新连接。",
@@ -6268,6 +6312,11 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 }, De = (e) => `/panel-assistant/all/${e}`, Oe = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", ke = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
+    <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
+    <section class="card" id="search-card"><h2 id="search-card-title"></h2>
+      <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="row-search-result" class="frow" hidden><p id="search-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+    </section>
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
       <div class="frow" id="row-host"><div class="flabel"><span><label for="log-host" id="label-host"></label></span><small id="desc-host"></small></div><div class="fctl"><input id="log-host" type="text" size="1" autocomplete="off" spellcheck="false"></div></div>
@@ -6323,7 +6372,10 @@ var ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"label-filter-priority": "filterPriority",
 	"logs-hint": "logsHint",
 	"logs-empty": "logsEmpty",
-	"log-clear": "clear"
+	"log-clear": "clear",
+	"search-card-title": "searchCard",
+	"label-search": "searchLabel",
+	"desc-search": "descSearch"
 };
 function je(e, t) {
 	let n = document.createElement("option");
@@ -6387,21 +6439,24 @@ var Ie = class {
 	#_ = "";
 	#v = 0;
 	#y;
-	#b = (e) => this.#t.querySelector(`#${e}`);
+	#b = null;
+	#x = !1;
+	#S = null;
+	#C = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
 		this.#t = e, this.#n = t, this.#y = new be(e, t), this.#e = new re(e, t);
 		for (let e of z) {
-			let t = this.#b(`tab-${e}`);
-			t.setAttribute("href", De(e)), t.addEventListener("click", (t) => this.#S(t, e));
+			let t = this.#C(`tab-${e}`);
+			t.setAttribute("href", De(e)), t.addEventListener("click", (t) => this.#T(t, e));
 		}
-		let n = this.#b("logs-note-link");
-		n.setAttribute("href", De("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
-		let r = this.#b("log-help"), i = this.#b("log-help-button"), a = (e) => {
+		let n = this.#C("logs-note-link");
+		n.setAttribute("href", De("settings")), n.addEventListener("click", (e) => this.#T(e, "settings"));
+		let r = this.#C("log-help"), i = this.#C("log-help-button"), a = (e) => {
 			if (r.classList.toggle("open", e), i.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof i.getBoundingClientRect != "function") return;
 			let t = i.getBoundingClientRect();
 			r.style.left = `${Math.max(16, Math.min(t.left, (globalThis.innerWidth ?? 0) - r.offsetWidth - 16))}px`, r.style.top = `${t.bottom + 6}px`;
 		};
-		i.addEventListener("click", () => a(i.getAttribute("aria-expanded") !== "true")), this.#b("log-help-close").addEventListener("click", () => a(!1)), r.addEventListener("keydown", (e) => {
+		i.addEventListener("click", () => a(i.getAttribute("aria-expanded") !== "true")), this.#C("log-help-close").addEventListener("click", () => a(!1)), r.addEventListener("keydown", (e) => {
 			e?.key === "Escape" && a(!1);
 		});
 		for (let e of [
@@ -6412,30 +6467,30 @@ var Ie = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#b(e);
+			let t = this.#C(e);
 			t.addEventListener("input", () => {
 				this.#o = !0, this.#v++;
 			}), t.addEventListener("change", () => {
-				this.#o = !0, this.#v++, this.#D();
+				this.#o = !0, this.#v++, this.#A();
 			});
 		}
-		this.#b("log-filter").addEventListener("input", (e) => {
-			this.#f.text = String(e?.target?.value ?? this.#b("log-filter").value ?? ""), this.render();
-		}), this.#b("log-pause").addEventListener("click", () => {
+		this.#C("search-on").addEventListener("change", () => this.#j()), this.#C("log-filter").addEventListener("input", (e) => {
+			this.#f.text = String(e?.target?.value ?? this.#C("log-filter").value ?? ""), this.render();
+		}), this.#C("log-pause").addEventListener("click", () => {
 			this.#p = this.#p ? null : this.#u, this.render();
-		}), this.#b("log-clear").addEventListener("click", () => {
+		}), this.#C("log-clear").addEventListener("click", () => {
 			this.#g = this.#h, this.#u = [], this.#p &&= [], this.render();
 		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#b(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#b(e).value;
+		]) this.#C(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#C(e).value;
 			this.#f[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #x() {
+	get #w() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	get tab() {
@@ -6444,42 +6499,46 @@ var Ie = class {
 	get records() {
 		return this.#u;
 	}
-	#S(e, t) {
+	#T(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
 		this.#r = z.includes(e) ? e : "settings";
 		let t = !this.#i;
-		this.#i = !0, t && this.load(), this.#C(), this.render();
+		this.#i = !0, (t || this.#r === "settings" && !this.#b) && this.load(), this.#E(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#y.hide(), this.#e.hide(), this.#w(!0), this.render();
+		this.#i = !1, this.#y.hide(), this.#e.hide(), this.#D(!0), this.render();
 	}
 	reconnected() {
-		this.#w(!1), this.#y.reconnected(), this.#C(), this.#i && this.load();
+		this.#D(!1), this.#y.reconnected(), this.#E(), this.#i && this.load();
 	}
 	async load() {
 		let e = this.#n.hass();
 		if (this.#i && e?.callWS) {
 			if (this.#r === "profiles") await this.#e.load();
 			else {
+				if (this.#r === "settings") try {
+					let t = await e.callWS({ type: "panel_assistant/known_panel_search" });
+					this.#i && typeof t?.enabled == "boolean" && (this.#b = t, this.#x || (this.#C("search-on").checked = t.enabled));
+				} catch {}
 				try {
 					let t = await e.callWS({ type: "panel_assistant/fleet_log_policy" });
 					if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-					this.#a = t, !this.#o && !this.#s && this.#T(t.policy);
+					this.#a = t, !this.#o && !this.#s && this.#O(t.policy);
 				} catch {}
 				this.render();
 			}
 		}
 	}
-	#C() {
+	#E() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#w(!0);
+			this.#D(!0);
 			return;
 		}
 		if (this.#d?.connection === e.connection) return;
-		this.#w(!0);
+		this.#D(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -6497,15 +6556,15 @@ var Ie = class {
 			this.#d === t && (this.#d = null);
 		});
 	}
-	#w(e) {
+	#D(e) {
 		let t = this.#d;
 		this.#d = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#T(e) {
-		this.#E(), this.#b("log-destination").value = e.destination, this.#b("log-host").value = e.host ?? "", this.#b("log-port").value = String(e.port ?? 514), this.#b("log-also").checked = e.also_home_assistant === !0, this.#b("log-app-level").value = String(e.app_level), this.#b("log-system-level").value = String(e.system_level);
+	#O(e) {
+		this.#k(), this.#C("log-destination").value = e.destination, this.#C("log-host").value = e.host ?? "", this.#C("log-port").value = String(e.port ?? 514), this.#C("log-also").checked = e.also_home_assistant === !0, this.#C("log-app-level").value = String(e.app_level), this.#C("log-system-level").value = String(e.system_level);
 	}
-	#E() {
-		let e = this.#x, t = JSON.stringify([
+	#k() {
+		let e = this.#w, t = JSON.stringify([
 			e,
 			this.#a?.saved ?? [],
 			this.#a?.panels?.map((e) => [e.entry_id, e.title]) ?? []
@@ -6513,7 +6572,7 @@ var Ie = class {
 		if (t === this.#_) return;
 		this.#_ = t;
 		let n = Ce.map((t) => [String(t), e[Te[t]]]);
-		V(this.#b("log-destination"), [
+		V(this.#C("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -6524,23 +6583,23 @@ var Ie = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), V(this.#b("log-app-level"), n), V(this.#b("log-system-level"), [["0", e.levelOff], ...n]), V(this.#b("log-source"), [
+		]), V(this.#C("log-app-level"), n), V(this.#C("log-system-level"), [["0", e.levelOff], ...n]), V(this.#C("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), V(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
+		]), V(this.#C("log-priority"), n), this.#C("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), V(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), V(this.#C("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#C("log-panel").value = this.#f.panel;
 	}
-	async #D() {
+	async #A() {
 		let e = this.#n.hass();
 		if (!e?.callWS) return;
 		if (this.#s) {
 			this.#c = !0;
 			return;
 		}
-		let t = this.#b("log-destination").value;
-		if (B.has(t) && !this.#b("log-host").value.trim()) {
+		let t = this.#C("log-destination").value;
+		if (B.has(t) && !this.#C("log-host").value.trim()) {
 			this.#l = {
 				kind: "error",
 				key: "errorHost"
@@ -6556,14 +6615,14 @@ var Ie = class {
 		let r = {
 			type: "panel_assistant/fleet_log_policy/set",
 			destination: t,
-			app_level: Number(this.#b("log-app-level").value),
-			system_level: Number(this.#b("log-system-level").value),
-			also_home_assistant: this.#b("log-also").checked === !0
+			app_level: Number(this.#C("log-app-level").value),
+			system_level: Number(this.#C("log-system-level").value),
+			also_home_assistant: this.#C("log-also").checked === !0
 		};
-		B.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
+		B.has(t) && (r.host = this.#C("log-host").value, r.port = Number(this.#C("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
-			this.#a = t, this.#v === n && (this.#o = !1, this.#T(t.policy)), this.#l = {
+			this.#a = t, this.#v === n && (this.#o = !1, this.#O(t.policy)), this.#l = {
 				kind: "ok",
 				key: "saved"
 			};
@@ -6575,9 +6634,35 @@ var Ie = class {
 		} finally {
 			this.#s = !1;
 		}
-		this.#c ? (this.#c = !1, this.#D()) : this.render();
+		this.#c ? (this.#c = !1, this.#A()) : this.render();
 	}
-	#O() {
+	async #j() {
+		let e = this.#n.hass();
+		if (!(!e?.callWS || this.#x)) {
+			this.#x = !0, this.#S = {
+				kind: "busy",
+				key: "saving"
+			}, this.render();
+			try {
+				this.#b = await e.callWS({
+					type: "panel_assistant/known_panel_search/set",
+					enabled: this.#C("search-on").checked === !0
+				}), this.#S = {
+					kind: "ok",
+					key: "searchSaved"
+				};
+			} catch {
+				this.#S = {
+					kind: "error",
+					key: "errorFailed"
+				};
+			} finally {
+				this.#x = !1;
+			}
+			this.#b && (this.#C("search-on").checked = this.#b.enabled === !0), this.render();
+		}
+	}
+	#M() {
 		let e = this.#a?.panels;
 		if (!e) return null;
 		if (this.#a.policy?.destination === "none") return {
@@ -6597,27 +6682,29 @@ var Ie = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#x;
+		let e = this.#t, t = this.#w;
 		e.querySelector("#all").hidden = !this.#i;
-		for (let [e, n] of Object.entries(Ae)) this.#b(e).textContent = t[n];
-		this.#b("log-help-button").setAttribute("aria-label", t.logsHelp), this.#b("log-help-close").setAttribute("aria-label", t.close), this.#b("log-help-close").textContent = "×";
+		for (let [e, n] of Object.entries(Ae)) this.#C(e).textContent = t[n];
+		this.#C("log-help-button").setAttribute("aria-label", t.logsHelp), this.#C("log-help-close").setAttribute("aria-label", t.close), this.#C("log-help-close").textContent = "×";
 		for (let e of z) {
-			let t = this.#b(`tab-${e}`);
+			let t = this.#C(`tab-${e}`);
 			e === this.#r ? (t.setAttribute("class", "active"), t.setAttribute("aria-current", "page")) : (t.removeAttribute("class"), t.removeAttribute("aria-current"));
 		}
-		if (this.#b("all-settings").hidden = this.#r !== "settings", this.#b("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
-		this.#E();
-		let n = this.#b("log-destination").value;
-		this.#b("row-host").hidden = !B.has(n), this.#b("row-port").hidden = !B.has(n), this.#b("row-also").hidden = !B.has(n) && !n.startsWith("saved:");
-		let r = this.#b("log-result");
-		r.textContent = this.#l ? t[this.#l.key] : "", this.#b("row-result").hidden = !this.#l, this.#l ? r.setAttribute("data-kind", this.#l.kind) : r.removeAttribute("data-kind");
-		let i = this.#O();
-		this.#b("logs-note").hidden = !i, this.#b("logs-note-text").textContent = i ? s(t[i.key], { panel: i.panel ?? "" }) : "", this.#b("logs-note-link").hidden = !i?.settings;
-		let a = this.#b("log-pause");
-		a.textContent = this.#p ? t.resume : t.pause, this.#p ? a.setAttribute("class", "pbtn on") : a.setAttribute("class", "pbtn"), a.setAttribute("aria-pressed", String(!!this.#p)), this.#b("log-filter").setAttribute("placeholder", t.filterText), this.#b("log-filter").setAttribute("aria-label", t.filterText);
-		let o = Fe(this.#p ?? this.#u, this.#f).slice(0, Se), c = this.#b("log-list");
-		c.replaceChildren();
-		for (let e of o) {
+		if (this.#C("all-settings").hidden = this.#r !== "settings", this.#C("all-logs").hidden = this.#r !== "logs", this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
+		this.#k();
+		let n = this.#C("log-destination").value;
+		this.#C("row-host").hidden = !B.has(n), this.#C("row-port").hidden = !B.has(n), this.#C("row-also").hidden = !B.has(n) && !n.startsWith("saved:");
+		let r = this.#C("log-result");
+		r.textContent = this.#l ? t[this.#l.key] : "", this.#C("row-result").hidden = !this.#l, this.#l ? r.setAttribute("data-kind", this.#l.kind) : r.removeAttribute("data-kind"), this.#C("search-card").hidden = !this.#b;
+		let i = this.#C("search-result");
+		i.textContent = this.#S ? t[this.#S.key] : "", this.#C("row-search-result").hidden = !this.#S, this.#S ? i.setAttribute("data-kind", this.#S.kind) : i.removeAttribute("data-kind");
+		let a = this.#M();
+		this.#C("logs-note").hidden = !a, this.#C("logs-note-text").textContent = a ? s(t[a.key], { panel: a.panel ?? "" }) : "", this.#C("logs-note-link").hidden = !a?.settings;
+		let o = this.#C("log-pause");
+		o.textContent = this.#p ? t.resume : t.pause, this.#p ? o.setAttribute("class", "pbtn on") : o.setAttribute("class", "pbtn"), o.setAttribute("aria-pressed", String(!!this.#p)), this.#C("log-filter").setAttribute("placeholder", t.filterText), this.#C("log-filter").setAttribute("aria-label", t.filterText);
+		let c = Fe(this.#p ?? this.#u, this.#f).slice(0, Se), l = this.#C("log-list");
+		l.replaceChildren();
+		for (let e of c) {
 			let t = document.createElement("div");
 			t.setAttribute("class", `lg-line lg-${we[e.priority]}`);
 			let n = [
@@ -6630,9 +6717,9 @@ var Ie = class {
 				let n = document.createElement("span");
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
-			c.append(t);
+			l.append(t);
 		}
-		c.hidden = o.length === 0, this.#b("logs-empty").hidden = o.length !== 0;
+		l.hidden = c.length === 0, this.#C("logs-empty").hidden = c.length !== 0;
 	}
 }, Le = "https://github.com/panel-assistant/ha-integration", Re = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", U = "panel-assistant-ui", ze = "panel-assistant-config-view", Be = "ha-paneld.configure.view.v1";
 function Ve(e) {
