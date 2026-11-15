@@ -187,7 +187,7 @@ class BuildDelivery:
         if apk is None:
             try:
                 apk = await async_download_build(
-                    async_get_clientsession(hass), artifact
+                    hass, async_get_clientsession(hass), artifact
                 )
             except BuildDownloadError as err:
                 raise _update_error(
@@ -336,7 +336,7 @@ class BuildDelivery:
         if apk is None:
             try:
                 apk = await async_download_build(
-                    async_get_clientsession(hass), artifact
+                    hass, async_get_clientsession(hass), artifact
                 )
             except BuildDownloadError as err:
                 raise _update_error(

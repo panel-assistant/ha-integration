@@ -402,6 +402,17 @@ def _shared_settings_offer(value: Any) -> dict[str, Any] | None:
         return {}
 
 
+def _managed_profiles_offer(value: Any) -> dict[str, int] | None:
+    """Keep only the managed-profile protocol version this build serves."""
+    if (
+        isinstance(value, dict)
+        and type(value.get("version")) is int
+        and value["version"] == 1
+    ):
+        return {"version": 1}
+    return None
+
+
 HELLO_SCHEMA: Final = vol.Schema(
     {
         vol.Required("type"): COMMAND_HELLO,
@@ -444,6 +455,7 @@ HELLO_SCHEMA: Final = vol.Schema(
         # The shared-settings revision the panel last applied, or {} for none;
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,
+        vol.Optional("managed_profiles"): _managed_profiles_offer,
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,
         vol.Required("capabilities"): _bounded_list(MAX_CAPABILITIES, _code),

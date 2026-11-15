@@ -232,7 +232,11 @@ var n = Object.freeze({
 			pause: "Pause",
 			resume: "Resume",
 			clear: "Clear",
-			filterText: "Filter lines"
+			filterText: "Filter lines",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Live updates are unavailable. Shown facts may be stale. Reload to reconnect.",
@@ -355,14 +359,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Save whole revisions, set a default for a panel type or an override for one panel, then deliver explicitly. Assignments and delivery keep the current active profile. Activation is a separate step and restarts the app. Local panel profiles remain available.",
+			note: "Shared profiles update their assigned panels automatically when saved. Offline panels update when they reconnect. Supplied profiles stay unchanged; edit a copy to customise one. Local recovery remains available.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profiles and revision history",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Save profile",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -370,19 +374,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Choose a profile or revision",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Validate checks them now; save a revision before validating it for a panel or delivering it.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Editing the latest revision updates all followers. Previous revisions remain available.",
+			unsaved: "Unsaved edits. Validate checks them without saving. Saving a shared profile updates its followers.",
+			keepDraft: "Save or discard your edits before choosing another profile.",
+			forkHelp: "Edit and save an independent custom profile. Existing followers keep their current profile.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profile saved to the library.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -394,21 +398,21 @@ var n = Object.freeze({
 			reload: "Reload library and assignments",
 			profileType: "Supplied panel type",
 			chooseType: "Choose a panel type",
-			assignType: "Use revision as shared type default",
+			assignType: "Use profile as shared type default",
 			clearType: "Clear shared type default",
-			assignPanel: "Use revision as panel override",
+			assignPanel: "Use profile for this panel",
 			clearPanel: "Clear panel override",
 			storedAssignments: "Stored assignments (panel override takes precedence)",
-			desired: "Desired assignment (separate from panel selection and active profile)",
-			assignmentSaved: "Assignment saved. No profile was delivered or activated.",
-			offlineDesired: "Panel offline. Stored assignments are retained; its type and current desired revision cannot be freshly resolved. Deliver assigned revision to check again explicitly.",
+			desired: "Desired profile",
+			assignmentSaved: "Assignment saved. Assigned panels will update automatically.",
+			offlineDesired: "Panel offline. Its saved assignment is retained and updates when it reconnects. The running profile is not yet confirmed.",
 			reconcile: "Deliver assigned revision to this panel",
-			reconcileResult: "Assigned delivery returned. Review each panel result below. Delivery does not activate. Pending results require an explicit retry.",
+			reconcileResult: "Delivery results received. Assigned panels also update automatically; check the confirmed running status below.",
 			migrate: "Capture panel inventory into library",
 			migration: "Refresh capture receipt",
 			migrationComplete: "Capture complete for the exported inventory.",
 			migrationIncomplete: "Capture incomplete. Retained local revisions and recovery references are listed below.",
-			migrationBound: "This receipt covers exported inventory only. It does not prove a full backup or permit removal of panel originals. Capture never selects or activates a profile.",
+			migrationBound: "Capture preserves original revisions and recovery references. Matching effective settings can share one managed profile. This receipt is not a full backup and does not permit removal of panel originals.",
 			noMigration: "No inventory capture receipt for this panel.",
 			recovery: "Retained recovery bytes",
 			chooseRecovery: "Choose retained bytes to export",
@@ -424,13 +428,13 @@ var n = Object.freeze({
 			stateAssigned: "Revision assigned",
 			stateUnassigned: "No assignment",
 			stateAmbiguous: "Assignment is ambiguous: multiple panel types or defaults match. Review the matching types and shared defaults; use an explicit panel override if needed.",
-			statePending: "Delivery pending; retry explicitly when available",
+			statePending: "Waiting for automatic profile update",
 			stateDelivered: "Revision delivered; activation unchanged",
 			stateRefused: "Delivery refused",
 			assignmentChanged: "Assignments changed during delivery. Completed deliveries are retained below. Current assignments were refreshed; review them before retrying explicitly.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "Validation needs a connected panel. Choose one under Panel tools.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -439,7 +443,7 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Deliver to a panel",
+			deliverSection: "Panel tools",
 			assignSection: "Shared type default",
 			recoverySection: "Migration and recovery",
 			validationTitle: "Validation",
@@ -447,14 +451,41 @@ var n = Object.freeze({
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
 			compareUnset: "(unset)",
-			assignHelp: "Use one profile for panels that match the same supplied type. Choose a saved revision above, then set it as their shared default.",
+			assignHelp: "Use one shared profile for panels matching the same supplied type. Saving edits automatically updates all panels following that profile.",
 			panelOverrideSection: "Use a different profile for one panel",
-			panelOverrideHelp: "For any panel that needs a different profile, choose its target under Deliver to a panel, then set an override. Clearing it returns to the type default.",
+			panelOverrideHelp: "Any panel can use a different whole profile. Choose the target under Panel tools, then set its override. Clearing it returns to the shared type default.",
 			effectiveTypeDefault: "Effective source: shared type default",
 			effectivePanelOverride: "Effective source: per-panel override",
 			effectiveUnassigned: "Effective source: no assignment",
 			effectiveAmbiguous: "Effective source: unresolved matching types",
-			effectiveUnavailable: "Effective source: not freshly resolved"
+			effectiveUnavailable: "Effective source: not freshly resolved",
+			saveFollowers: "Saving updates {count} following panels automatically. Offline panels update when they reconnect.",
+			saveProfile: "Saving advances this shared profile. Panels using it update automatically.",
+			copyHelp: "This is an independent copy. Existing followers keep their current profile.",
+			copyNeedsChange: "This YAML already exists as a custom profile. Change the copy before saving; existing profiles and their followers are unchanged.",
+			revisionHistory: "Earlier revision (read-only); edit a copy to use it separately.",
+			followingSection: "Automatic profile updates",
+			followingHelp: "Assigned panels follow the latest saved revision. Applied means the panel confirmed a healthy running profile.",
+			desiredRevision: "Desired revision",
+			appliedRevision: "Confirmed running revision",
+			stateOffline: "Waiting for panel to reconnect",
+			stateApplying: "Applying profile",
+			stateApplied: "Applied",
+			stateRejected: "Profile rejected; last working profile retained",
+			stateRolledBack: "Profile rolled back; last working profile retained",
+			stateUnsupported: "Panel app update required for automatic profiles",
+			stateError: "Profile update failed",
+			stateUnknown: "Not confirmed",
+			noFollowers: "No panels are following this profile yet.",
+			discoveryActive: "Profile discovery rules are active.",
+			discoveryPending: "Profile discovery rules are waiting to start.",
+			discoveryFailed: "Some profile discovery rules could not start.",
+			discoverySection: "Discovery",
+			migrationGroups: "Matching effective settings share one profile. Original revisions and labels remain in the receipt.",
+			sourceRevisions: "Original revisions",
+			savedFollowing: "Profile saved. Following panels update automatically.",
+			historical: "Earlier revision",
+			editingShared: "Editing shared profile"
 		}
 	},
 	cs: {
@@ -678,7 +709,11 @@ var n = Object.freeze({
 			pause: "Pozastavit",
 			resume: "Pokračovat",
 			clear: "Vymazat",
-			filterText: "Filtrovat řádky"
+			filterText: "Filtrovat řádky",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Průběžné aktualizace nejsou dostupné. Zobrazené údaje mohou být zastaralé. Znovu načtěte pro obnovení spojení.",
@@ -801,14 +836,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Uložte celé revize, nastavte výchozí revizi pro typ panelu nebo výjimku pro jeden panel a pak ji výslovně doručte. Přiřazení ani doručení nemění aktivní profil. Aktivace je samostatný krok a restartuje aplikaci. Místní profily panelu zůstávají dostupné.",
+			note: "Sdílené profily po uložení automaticky aktualizují přiřazené panely. Panely offline se aktualizují po opětovném připojení. Dodané profily zůstávají beze změny; pro úpravy vytvořte kopii. Místní obnova zůstává dostupná.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profily a historie revizí",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Uložit profil",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -816,19 +851,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Vyberte profil nebo revizi",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Úprava nejnovější revize aktualizuje všechny panely, které ji používají. Předchozí revize zůstávají dostupné.",
+			unsaved: "Neuložené úpravy. Ověření je zkontroluje bez uložení. Uložení sdíleného profilu aktualizuje panely, které jej používají.",
+			keepDraft: "Před výběrem jiného profilu úpravy uložte nebo zahoďte.",
+			forkHelp: "Upravte a uložte samostatný vlastní profil. Ostatní panely si ponechají svůj současný profil.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profil uložen do knihovny.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -840,21 +875,21 @@ var n = Object.freeze({
 			reload: "Znovu načíst knihovnu a přiřazení",
 			profileType: "Dodaný typ panelu",
 			chooseType: "Vyberte typ panelu",
-			assignType: "Použít revizi jako společnou výchozí pro typ",
+			assignType: "Použít profil jako společný výchozí pro typ",
 			clearType: "Zrušit společnou výchozí revizi pro typ",
-			assignPanel: "Použít revizi jako výjimku pro panel",
+			assignPanel: "Použít profil pro tento panel",
 			clearPanel: "Zrušit výjimku pro panel",
 			storedAssignments: "Uložená přiřazení (výjimka pro panel má přednost)",
-			desired: "Požadované přiřazení (nezávislé na výběru panelu a aktivním profilu)",
-			assignmentSaved: "Přiřazení uloženo. Žádný profil nebyl doručen ani aktivován.",
-			offlineDesired: "Panel je offline. Uložená přiřazení zůstávají zachována; jeho typ a aktuální požadovanou revizi nelze nově zjistit. Pro další výslovnou kontrolu doručte přiřazenou revizi.",
+			desired: "Požadovaný profil",
+			assignmentSaved: "Přiřazení uloženo. Přiřazené panely se aktualizují automaticky.",
+			offlineDesired: "Panel je offline. Uložené přiřazení zůstává zachováno a použije se po opětovném připojení. Běžící profil zatím není potvrzen.",
 			reconcile: "Doručit přiřazenou revizi tomuto panelu",
-			reconcileResult: "Doručování přiřazené revize vrátilo výsledek. Níže zkontrolujte výsledek pro každý panel. Doručení neaktivuje profil. Čekající výsledky vyžadují výslovné opakování.",
+			reconcileResult: "Výsledky doručení přijaty. Přiřazené panely se aktualizují také automaticky; níže ověřte potvrzený běžící profil.",
 			migrate: "Zkopírovat inventář panelu do knihovny",
 			migration: "Obnovit záznam o kopírování",
 			migrationComplete: "Kopírování exportovaného inventáře dokončeno.",
 			migrationIncomplete: "Kopírování není úplné. Zachované místní revize a odkazy pro obnovu jsou uvedeny níže.",
-			migrationBound: "Tento záznam pokrývá pouze exportovaný inventář. Nepotvrzuje úplnou zálohu ani neopravňuje k odstranění originálů z panelu. Kopírování nikdy nevybírá ani neaktivuje profil.",
+			migrationBound: "Kopírování zachovává původní revize a odkazy pro obnovu. Shodná účinná nastavení mohou sdílet jeden spravovaný profil. Tento záznam není úplnou zálohou a neopravňuje k odstranění originálů z panelu.",
 			noMigration: "Pro tento panel neexistuje záznam o kopírování inventáře.",
 			recovery: "Zachované bajty pro obnovu",
 			chooseRecovery: "Vyberte zachované bajty k exportu",
@@ -870,13 +905,13 @@ var n = Object.freeze({
 			stateAssigned: "Revize přiřazena",
 			stateUnassigned: "Žádné přiřazení",
 			stateAmbiguous: "Přiřazení je nejednoznačné: odpovídá více typů panelu nebo výchozích revizí. Zkontrolujte odpovídající typy a společné výchozí revize; podle potřeby nastavte výslovnou výjimku pro panel.",
-			statePending: "Doručení čeká; až bude dostupné, výslovně je zopakujte",
+			statePending: "Čeká se na automatickou aktualizaci profilu",
 			stateDelivered: "Revize doručena; aktivace beze změny",
 			stateRefused: "Doručení odmítnuto",
 			assignmentChanged: "Přiřazení se během doručování změnila. Dokončená doručení jsou zachována níže. Aktuální přiřazení byla obnovena; před výslovným opakováním je zkontrolujte.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "Ověření vyžaduje připojený panel. Vyberte jej v části Nástroje panelu.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -885,11 +920,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Doručit do panelu",
+			deliverSection: "Nástroje panelu",
 			assignSection: "Společná výchozí revize pro typ",
-			assignHelp: "Používejte jeden profil pro panely, které odpovídají stejnému dodanému typu. Výše vyberte uloženou revizi a nastavte ji jako jejich společnou výchozí revizi.",
+			assignHelp: "Používejte jeden sdílený profil pro panely odpovídající stejnému dodanému typu. Uložení úprav automaticky aktualizuje všechny panely, které tento profil používají.",
 			panelOverrideSection: "Použít jiný profil pro jeden panel",
-			panelOverrideHelp: "U libovolného panelu, který potřebuje jiný profil, vyberte cílový panel v části „Doručit do panelu“ a nastavte výjimku. Jejím zrušením se opět použije výchozí revize pro typ.",
+			panelOverrideHelp: "Kterýkoli panel může používat jiný úplný profil. Vyberte cíl v části Nástroje panelu a nastavte výjimku. Jejím zrušením se vrátíte ke společnému výchozímu profilu pro typ.",
 			effectiveTypeDefault: "Použitý zdroj: společná výchozí revize pro typ",
 			effectivePanelOverride: "Použitý zdroj: výjimka pro panel",
 			effectiveUnassigned: "Použitý zdroj: bez přiřazení",
@@ -900,7 +935,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Uložení automaticky aktualizuje {count} panelů používajících tento profil. Panely offline se aktualizují po opětovném připojení.",
+			saveProfile: "Uložení vytvoří novou revizi tohoto sdíleného profilu. Panely, které jej používají, se aktualizují automaticky.",
+			copyHelp: "Toto je samostatná kopie. Ostatní panely si ponechají svůj současný profil.",
+			copyNeedsChange: "Tento YAML již existuje jako vlastní profil. Před uložením kopii změňte; stávající profily a panely, které je používají, zůstanou beze změny.",
+			revisionHistory: "Starší revize (pouze pro čtení); pro samostatné použití upravte kopii.",
+			followingSection: "Automatické aktualizace profilů",
+			followingHelp: "Přiřazené panely používají nejnovější uloženou revizi. Použito znamená, že panel potvrdil funkční běžící profil.",
+			desiredRevision: "Požadovaná revize",
+			appliedRevision: "Potvrzená běžící revize",
+			stateOffline: "Čeká se na opětovné připojení panelu",
+			stateApplying: "Aplikování profilu",
+			stateApplied: "Použito",
+			stateRejected: "Profil odmítnut; poslední funkční profil zachován",
+			stateRolledBack: "Profil vrácen zpět; poslední funkční profil zachován",
+			stateUnsupported: "Automatické profily vyžadují aktualizaci aplikace panelu",
+			stateError: "Aktualizace profilu selhala",
+			stateUnknown: "Nepotvrzeno",
+			noFollowers: "Tento profil zatím nepoužívá žádný panel.",
+			discoveryActive: "Pravidla vyhledávání z profilů jsou aktivní.",
+			discoveryPending: "Pravidla vyhledávání z profilů čekají na spuštění.",
+			discoveryFailed: "Některá pravidla vyhledávání z profilů se nepodařilo spustit.",
+			discoverySection: "Vyhledávání zařízení",
+			migrationGroups: "Shodná účinná nastavení sdílejí jeden profil. Původní revize a názvy zůstávají v záznamu.",
+			sourceRevisions: "Původní revize",
+			savedFollowing: "Profil uložen. Panely, které jej používají, se aktualizují automaticky.",
+			historical: "Starší revize",
+			editingShared: "Úprava sdíleného profilu"
 		}
 	},
 	de: {
@@ -1124,7 +1186,11 @@ var n = Object.freeze({
 			pause: "Pausieren",
 			resume: "Fortsetzen",
 			clear: "Leeren",
-			filterText: "Zeilen filtern"
+			filterText: "Zeilen filtern",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Live-Aktualisierungen sind nicht verfügbar. Angezeigte Daten können veraltet sein. Zum erneuten Verbinden neu laden.",
@@ -1247,14 +1313,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Speichere vollständige Revisionen, lege einen Standard für einen Paneltyp oder eine Ausnahme für ein Panel fest und übertrage sie dann ausdrücklich. Zuweisungen und Übertragungen behalten das aktive Profil bei. Die Aktivierung ist ein eigener Schritt und startet die App neu. Lokale Panelprofile bleiben verfügbar.",
+			note: "Gemeinsame Profile aktualisieren zugewiesene Panels nach dem Speichern automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert. Mitgelieferte Profile bleiben unverändert; bearbeiten Sie zum Anpassen eine Kopie. Die lokale Wiederherstellung bleibt verfügbar.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profile und Versionsverlauf",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Profil speichern",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -1262,19 +1328,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Profil oder Revision auswählen",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Änderungen an der neuesten Revision aktualisieren alle zugeordneten Panels. Frühere Revisionen bleiben verfügbar.",
+			unsaved: "Ungespeicherte Änderungen. Die Prüfung kontrolliert sie ohne zu speichern. Das Speichern eines gemeinsamen Profils aktualisiert die zugeordneten Panels.",
+			keepDraft: "Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie ein anderes Profil auswählen.",
+			forkHelp: "Bearbeiten und speichern Sie ein eigenständiges benutzerdefiniertes Profil. Bisherige Zuordnungen behalten ihr aktuelles Profil.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profil in der Bibliothek gespeichert.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -1286,21 +1352,21 @@ var n = Object.freeze({
 			reload: "Bibliothek und Zuweisungen neu laden",
 			profileType: "Mitgelieferter Paneltyp",
 			chooseType: "Paneltyp wählen",
-			assignType: "Revision als gemeinsamen Typstandard verwenden",
+			assignType: "Profil als gemeinsamen Typstandard verwenden",
 			clearType: "Gemeinsamen Typstandard löschen",
-			assignPanel: "Revision als Ausnahme für das Panel verwenden",
+			assignPanel: "Profil für dieses Panel verwenden",
 			clearPanel: "Panelausnahme löschen",
 			storedAssignments: "Gespeicherte Zuweisungen (Panelausnahme hat Vorrang)",
-			desired: "Gewünschte Zuweisung (unabhängig von Panelauswahl und aktivem Profil)",
-			assignmentSaved: "Zuweisung gespeichert. Kein Profil wurde übertragen oder aktiviert.",
-			offlineDesired: "Panel offline. Gespeicherte Zuweisungen bleiben erhalten; sein Typ und die aktuell gewünschte Revision können nicht neu ermittelt werden. Übertrage die zugewiesene Revision, um dies ausdrücklich erneut zu prüfen.",
+			desired: "Gewünschtes Profil",
+			assignmentSaved: "Zuordnung gespeichert. Zugewiesene Panels werden automatisch aktualisiert.",
+			offlineDesired: "Panel offline. Die gespeicherte Zuordnung bleibt erhalten und wird beim erneuten Verbinden angewendet. Das laufende Profil ist noch nicht bestätigt.",
 			reconcile: "Zugewiesene Revision an dieses Panel übertragen",
-			reconcileResult: "Die zugewiesene Übertragung hat ein Ergebnis geliefert. Prüfe unten das Ergebnis für jedes Panel. Die Übertragung aktiviert nichts. Ausstehende Ergebnisse erfordern einen ausdrücklichen neuen Versuch.",
+			reconcileResult: "Übertragungsergebnisse empfangen. Zugewiesene Panels werden auch automatisch aktualisiert; prüfen Sie unten den bestätigten Betriebsstatus.",
 			migrate: "Panelinventar in die Bibliothek kopieren",
 			migration: "Kopiernachweis aktualisieren",
 			migrationComplete: "Kopie des exportierten Inventars vollständig.",
 			migrationIncomplete: "Kopie unvollständig. Erhaltene lokale Revisionen und Wiederherstellungsverweise stehen unten.",
-			migrationBound: "Dieser Nachweis umfasst nur das exportierte Inventar. Er belegt keine vollständige Sicherung und erlaubt nicht das Entfernen der Originale vom Panel. Beim Kopieren wird kein Profil ausgewählt oder aktiviert.",
+			migrationBound: "Die Erfassung bewahrt ursprüngliche Revisionen und Wiederherstellungsverweise. Gleiche wirksame Einstellungen können ein verwaltetes Profil teilen. Dieser Nachweis ist keine vollständige Sicherung und erlaubt nicht das Entfernen der Originale vom Panel.",
 			noMigration: "Kein Inventar-Kopiernachweis für dieses Panel.",
 			recovery: "Erhaltene Wiederherstellungsbytes",
 			chooseRecovery: "Erhaltene Bytes zum Export wählen",
@@ -1316,13 +1382,13 @@ var n = Object.freeze({
 			stateAssigned: "Revision zugewiesen",
 			stateUnassigned: "Keine Zuweisung",
 			stateAmbiguous: "Zuweisung ist mehrdeutig: Mehrere Paneltypen oder Standards passen. Prüfe die passenden Typen und gemeinsamen Standards; lege bei Bedarf ausdrücklich eine Panelausnahme fest.",
-			statePending: "Übertragung ausstehend; bei Verfügbarkeit ausdrücklich erneut versuchen",
+			statePending: "Warten auf automatische Profilaktualisierung",
 			stateDelivered: "Revision übertragen; Aktivierung unverändert",
 			stateRefused: "Übertragung abgelehnt",
 			assignmentChanged: "Zuweisungen wurden während der Übertragung geändert. Abgeschlossene Übertragungen bleiben unten erhalten. Aktuelle Zuweisungen wurden aktualisiert; prüfe sie vor einem ausdrücklichen neuen Versuch.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "Die Prüfung benötigt ein verbundenes Panel. Wählen Sie eines unter Panel-Werkzeuge aus.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -1331,11 +1397,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "An ein Panel übertragen",
+			deliverSection: "Panel-Werkzeuge",
 			assignSection: "Gemeinsamer Typstandard",
-			assignHelp: "Verwende ein Profil für Panels, die demselben mitgelieferten Typ entsprechen. Wähle oben eine gespeicherte Revision und lege sie als gemeinsamen Standard fest.",
+			assignHelp: "Verwenden Sie ein gemeinsames Profil für Panels desselben mitgelieferten Typs. Gespeicherte Änderungen aktualisieren alle diesem Profil zugeordneten Panels automatisch.",
 			panelOverrideSection: "Anderes Profil für ein einzelnes Panel verwenden",
-			panelOverrideHelp: "Wähle für jedes Panel, das ein anderes Profil benötigt, das Ziel unter „An ein Panel übertragen“ und lege eine Ausnahme fest. Nach dem Löschen der Ausnahme gilt wieder der Typstandard.",
+			panelOverrideHelp: "Jedes Panel kann ein anderes vollständiges Profil verwenden. Wählen Sie das Ziel unter Panel-Werkzeuge und legen Sie seine Ausnahme fest. Das Aufheben stellt den gemeinsamen Typstandard wieder her.",
 			effectiveTypeDefault: "Wirksame Quelle: gemeinsamer Typstandard",
 			effectivePanelOverride: "Wirksame Quelle: Panelausnahme",
 			effectiveUnassigned: "Wirksame Quelle: keine Zuweisung",
@@ -1346,7 +1412,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Das Speichern aktualisiert {count} zugeordnete Panels automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert.",
+			saveProfile: "Das Speichern erstellt die nächste Revision dieses gemeinsamen Profils. Zugeordnete Panels werden automatisch aktualisiert.",
+			copyHelp: "Dies ist eine eigenständige Kopie. Bisherige Zuordnungen behalten ihr aktuelles Profil.",
+			copyNeedsChange: "Dieses YAML ist bereits als benutzerdefiniertes Profil vorhanden. Ändern Sie die Kopie vor dem Speichern; bestehende Profile und die ihnen zugeordneten Panels bleiben unverändert.",
+			revisionHistory: "Frühere Revision (schreibgeschützt); bearbeiten Sie eine Kopie zur eigenständigen Verwendung.",
+			followingSection: "Automatische Profilaktualisierungen",
+			followingHelp: "Zugewiesene Panels folgen der neuesten gespeicherten Revision. Angewendet bedeutet, dass das Panel ein fehlerfrei laufendes Profil bestätigt hat.",
+			desiredRevision: "Gewünschte Revision",
+			appliedRevision: "Bestätigte laufende Revision",
+			stateOffline: "Warten auf erneute Panel-Verbindung",
+			stateApplying: "Profil wird angewendet",
+			stateApplied: "Angewendet",
+			stateRejected: "Profil abgelehnt; letztes funktionierendes Profil beibehalten",
+			stateRolledBack: "Profil zurückgesetzt; letztes funktionierendes Profil beibehalten",
+			stateUnsupported: "Für automatische Profile ist ein Update der Panel-App erforderlich",
+			stateError: "Profilaktualisierung fehlgeschlagen",
+			stateUnknown: "Nicht bestätigt",
+			noFollowers: "Diesem Profil sind noch keine Panels zugeordnet.",
+			discoveryActive: "Profilspezifische Erkennungsregeln sind aktiv.",
+			discoveryPending: "Profilspezifische Erkennungsregeln warten auf den Start.",
+			discoveryFailed: "Einige profilspezifische Erkennungsregeln konnten nicht gestartet werden.",
+			discoverySection: "Geräteerkennung",
+			migrationGroups: "Gleiche wirksame Einstellungen teilen ein Profil. Ursprüngliche Revisionen und Bezeichnungen bleiben im Nachweis erhalten.",
+			sourceRevisions: "Ursprüngliche Revisionen",
+			savedFollowing: "Profil gespeichert. Zugeordnete Panels werden automatisch aktualisiert.",
+			historical: "Frühere Revision",
+			editingShared: "Gemeinsames Profil bearbeiten"
 		}
 	},
 	es: {
@@ -1570,7 +1663,11 @@ var n = Object.freeze({
 			pause: "Pausar",
 			resume: "Reanudar",
 			clear: "Vaciar",
-			filterText: "Filtrar líneas"
+			filterText: "Filtrar líneas",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Las actualizaciones en directo no están disponibles. Los datos mostrados pueden estar desactualizados. Recarga para volver a conectar.",
@@ -1693,14 +1790,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Guarda revisiones completas, establece una predeterminada para un tipo de panel o una excepción para un panel y luego transfiérela explícitamente. Las asignaciones y las transferencias conservan el perfil activo. La activación es un paso aparte y reinicia la aplicación. Los perfiles locales del panel siguen disponibles.",
+			note: "Los perfiles compartidos actualizan automáticamente los paneles asignados al guardarse. Los paneles sin conexión se actualizan al reconectarse. Los perfiles incluidos no cambian; edite una copia para personalizarlos. La recuperación local sigue disponible.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Perfiles e historial de revisiones",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Guardar perfil",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -1708,19 +1805,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Elija un perfil o una revisión",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Editar la última revisión actualiza todos los paneles que la siguen. Las revisiones anteriores siguen disponibles.",
+			unsaved: "Cambios sin guardar. La validación los comprueba sin guardarlos. Guardar un perfil compartido actualiza los paneles que lo siguen.",
+			keepDraft: "Guarde o descarte los cambios antes de elegir otro perfil.",
+			forkHelp: "Edite y guarde un perfil personalizado independiente. Los paneles que siguen el original mantienen su perfil actual.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Perfil guardado en la biblioteca.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -1732,21 +1829,21 @@ var n = Object.freeze({
 			reload: "Recargar biblioteca y asignaciones",
 			profileType: "Tipo de panel incluido",
 			chooseType: "Elige un tipo de panel",
-			assignType: "Usar revisión como predeterminada compartida del tipo",
+			assignType: "Usar perfil como predeterminado compartido del tipo",
 			clearType: "Borrar valor predeterminado compartido del tipo",
-			assignPanel: "Usar revisión como excepción del panel",
+			assignPanel: "Usar perfil para este panel",
 			clearPanel: "Borrar excepción del panel",
 			storedAssignments: "Asignaciones guardadas (la excepción del panel tiene prioridad)",
-			desired: "Asignación deseada (independiente de la selección del panel y del perfil activo)",
-			assignmentSaved: "Asignación guardada. No se ha transferido ni activado ningún perfil.",
-			offlineDesired: "Panel sin conexión. Se conservan las asignaciones guardadas; no se pueden volver a determinar su tipo ni la revisión deseada actual. Transfiere la revisión asignada para volver a comprobarlo explícitamente.",
+			desired: "Perfil deseado",
+			assignmentSaved: "Asignación guardada. Los paneles asignados se actualizarán automáticamente.",
+			offlineDesired: "Panel sin conexión. Su asignación guardada se conserva y se aplicará al reconectarse. El perfil en ejecución aún no está confirmado.",
 			reconcile: "Transferir la revisión asignada a este panel",
-			reconcileResult: "La transferencia asignada ha devuelto un resultado. Revisa abajo el resultado de cada panel. La transferencia no activa perfiles. Los resultados pendientes requieren un reintento explícito.",
+			reconcileResult: "Resultados de entrega recibidos. Los paneles asignados también se actualizan automáticamente; compruebe el estado de ejecución confirmado a continuación.",
 			migrate: "Copiar inventario del panel a la biblioteca",
 			migration: "Actualizar comprobante de copia",
 			migrationComplete: "Copia completa del inventario exportado.",
 			migrationIncomplete: "Copia incompleta. Las revisiones locales conservadas y las referencias de recuperación se indican abajo.",
-			migrationBound: "Este comprobante solo cubre el inventario exportado. No acredita una copia de seguridad completa ni permite eliminar los originales del panel. La copia nunca selecciona ni activa un perfil.",
+			migrationBound: "La captura conserva las revisiones originales y las referencias de recuperación. Una configuración efectiva idéntica puede compartir un perfil administrado. Este comprobante no es una copia de seguridad completa ni permite eliminar los originales del panel.",
 			noMigration: "No hay comprobante de copia del inventario para este panel.",
 			recovery: "Bytes de recuperación conservados",
 			chooseRecovery: "Elige los bytes conservados para exportar",
@@ -1762,13 +1859,13 @@ var n = Object.freeze({
 			stateAssigned: "Revisión asignada",
 			stateUnassigned: "Sin asignación",
 			stateAmbiguous: "La asignación es ambigua: coinciden varios tipos de panel o valores predeterminados. Revisa los tipos coincidentes y los valores predeterminados compartidos; establece una excepción explícita del panel si es necesario.",
-			statePending: "Transferencia pendiente; reintenta explícitamente cuando esté disponible",
+			statePending: "Esperando la actualización automática del perfil",
 			stateDelivered: "Revisión transferida; activación sin cambios",
 			stateRefused: "Transferencia rechazada",
 			assignmentChanged: "Las asignaciones cambiaron durante la transferencia. Las transferencias completadas se conservan abajo. Las asignaciones actuales se han actualizado; revísalas antes de reintentar explícitamente.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "La validación necesita un panel conectado. Elija uno en Herramientas del panel.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -1777,11 +1874,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Enviar a un panel",
+			deliverSection: "Herramientas del panel",
 			assignSection: "Valor predeterminado compartido del tipo",
-			assignHelp: "Usa un mismo perfil para los paneles que coincidan con el mismo tipo suministrado. Elige arriba una revisión guardada y establécela como su valor predeterminado compartido.",
+			assignHelp: "Use un perfil compartido para los paneles que coincidan con el mismo tipo incluido. Guardar los cambios actualiza automáticamente todos los paneles que siguen ese perfil.",
 			panelOverrideSection: "Usar un perfil diferente para un panel",
-			panelOverrideHelp: "Para cualquier panel que necesite un perfil diferente, elige el destino en «Enviar a un panel» y establece una excepción. Al borrarla, se vuelve al valor predeterminado del tipo.",
+			panelOverrideHelp: "Cualquier panel puede usar un perfil completo diferente. Elija el destino en Herramientas del panel y establezca su excepción. Al borrarla vuelve al perfil predeterminado compartido del tipo.",
 			effectiveTypeDefault: "Origen efectivo: valor predeterminado compartido del tipo",
 			effectivePanelOverride: "Origen efectivo: excepción del panel",
 			effectiveUnassigned: "Origen efectivo: sin asignación",
@@ -1792,7 +1889,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Guardar actualiza automáticamente {count} paneles que siguen este perfil. Los paneles sin conexión se actualizan al reconectarse.",
+			saveProfile: "Guardar crea la siguiente revisión de este perfil compartido. Los paneles que lo usan se actualizan automáticamente.",
+			copyHelp: "Esta es una copia independiente. Los paneles que siguen el original mantienen su perfil actual.",
+			copyNeedsChange: "Este YAML ya existe como perfil personalizado. Modifique la copia antes de guardarla; los perfiles existentes y los paneles que los siguen no cambian.",
+			revisionHistory: "Revisión anterior (solo lectura); edite una copia para usarla por separado.",
+			followingSection: "Actualizaciones automáticas de perfiles",
+			followingHelp: "Los paneles asignados siguen la última revisión guardada. Aplicado significa que el panel confirmó un perfil en ejecución correcto.",
+			desiredRevision: "Revisión deseada",
+			appliedRevision: "Revisión en ejecución confirmada",
+			stateOffline: "Esperando que el panel se reconecte",
+			stateApplying: "Aplicando perfil",
+			stateApplied: "Aplicado",
+			stateRejected: "Perfil rechazado; se conserva el último perfil funcional",
+			stateRolledBack: "Perfil revertido; se conserva el último perfil funcional",
+			stateUnsupported: "Los perfiles automáticos requieren actualizar la aplicación del panel",
+			stateError: "Error al actualizar el perfil",
+			stateUnknown: "Sin confirmar",
+			noFollowers: "Todavía ningún panel sigue este perfil.",
+			discoveryActive: "Las reglas de detección de perfiles están activas.",
+			discoveryPending: "Las reglas de detección de perfiles esperan iniciarse.",
+			discoveryFailed: "No se pudieron iniciar algunas reglas de detección de perfiles.",
+			discoverySection: "Detección",
+			migrationGroups: "Una configuración efectiva idéntica comparte un perfil. Las revisiones y los nombres originales permanecen en el comprobante.",
+			sourceRevisions: "Revisiones originales",
+			savedFollowing: "Perfil guardado. Los paneles que lo siguen se actualizan automáticamente.",
+			historical: "Revisión anterior",
+			editingShared: "Editando perfil compartido"
 		}
 	},
 	fr: {
@@ -2016,7 +2140,11 @@ var n = Object.freeze({
 			pause: "Mettre en pause",
 			resume: "Reprendre",
 			clear: "Effacer",
-			filterText: "Filtrer les lignes"
+			filterText: "Filtrer les lignes",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.",
@@ -2139,14 +2267,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Enregistrez des révisions complètes, définissez une révision par défaut pour un type de panneau ou une exception pour un panneau, puis transférez-la explicitement. Les affectations et les transferts conservent le profil actif. L’activation est une étape distincte qui redémarre l’application. Les profils locaux du panneau restent disponibles.",
+			note: "Les profils partagés mettent automatiquement à jour les panneaux affectés lors de leur enregistrement. Les panneaux hors ligne sont mis à jour à leur reconnexion. Les profils fournis restent inchangés ; modifiez une copie pour les personnaliser. La récupération locale reste disponible.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profils et historique des révisions",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Enregistrer le profil",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -2154,19 +2282,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Choisir un profil ou une révision",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Modifier la dernière révision met à jour tous les panneaux qui la suivent. Les révisions précédentes restent disponibles.",
+			unsaved: "Modifications non enregistrées. La validation les vérifie sans les enregistrer. Enregistrer un profil partagé met à jour les panneaux qui le suivent.",
+			keepDraft: "Enregistrez ou abandonnez vos modifications avant de choisir un autre profil.",
+			forkHelp: "Modifiez et enregistrez un profil personnalisé indépendant. Les panneaux suivant l’original conservent leur profil actuel.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profil enregistré dans la bibliothèque.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -2178,21 +2306,21 @@ var n = Object.freeze({
 			reload: "Recharger la bibliothèque et les affectations",
 			profileType: "Type de panneau fourni",
 			chooseType: "Choisir un type de panneau",
-			assignType: "Utiliser la révision comme valeur par défaut commune au type",
+			assignType: "Utiliser le profil comme valeur partagée par défaut du type",
 			clearType: "Effacer la valeur par défaut commune au type",
-			assignPanel: "Utiliser la révision comme exception pour ce panneau",
+			assignPanel: "Utiliser le profil pour ce panneau",
 			clearPanel: "Effacer l’exception du panneau",
 			storedAssignments: "Affectations enregistrées (l’exception du panneau est prioritaire)",
-			desired: "Affectation souhaitée (distincte du choix du panneau et du profil actif)",
-			assignmentSaved: "Affectation enregistrée. Aucun profil n’a été transféré ni activé.",
-			offlineDesired: "Panneau hors ligne. Les affectations enregistrées sont conservées ; son type et la révision souhaitée actuelle ne peuvent pas être déterminés à nouveau. Transférez la révision affectée pour relancer explicitement la vérification.",
+			desired: "Profil souhaité",
+			assignmentSaved: "Affectation enregistrée. Les panneaux affectés seront mis à jour automatiquement.",
+			offlineDesired: "Panneau hors ligne. Son affectation enregistrée est conservée et sera appliquée à sa reconnexion. Le profil en cours d’exécution n’est pas encore confirmé.",
 			reconcile: "Transférer la révision affectée à ce panneau",
-			reconcileResult: "Le transfert affecté a renvoyé un résultat. Vérifiez ci-dessous le résultat de chaque panneau. Le transfert n’active aucun profil. Les résultats en attente nécessitent une nouvelle tentative explicite.",
+			reconcileResult: "Résultats du transfert reçus. Les panneaux affectés se mettent aussi à jour automatiquement ; vérifiez ci-dessous l’état d’exécution confirmé.",
 			migrate: "Copier l’inventaire du panneau dans la bibliothèque",
 			migration: "Actualiser le compte rendu de copie",
 			migrationComplete: "Copie complète de l’inventaire exporté.",
 			migrationIncomplete: "Copie incomplète. Les révisions locales conservées et les références de récupération sont indiquées ci-dessous.",
-			migrationBound: "Ce compte rendu couvre uniquement l’inventaire exporté. Il ne prouve pas une sauvegarde complète et n’autorise pas la suppression des originaux du panneau. La copie ne sélectionne ni n’active jamais de profil.",
+			migrationBound: "La capture conserve les révisions d’origine et les références de récupération. Des réglages effectifs identiques peuvent partager un profil géré. Ce reçu n’est pas une sauvegarde complète et n’autorise pas la suppression des originaux sur le panneau.",
 			noMigration: "Aucun compte rendu de copie d’inventaire pour ce panneau.",
 			recovery: "Octets de récupération conservés",
 			chooseRecovery: "Choisir les octets conservés à exporter",
@@ -2208,13 +2336,13 @@ var n = Object.freeze({
 			stateAssigned: "Révision affectée",
 			stateUnassigned: "Aucune affectation",
 			stateAmbiguous: "L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Vérifiez les types correspondants et les valeurs par défaut communes ; définissez une exception explicite pour le panneau si nécessaire.",
-			statePending: "Transfert en attente ; réessayez explicitement dès que possible",
+			statePending: "En attente de mise à jour automatique du profil",
 			stateDelivered: "Révision transférée ; activation inchangée",
 			stateRefused: "Transfert refusé",
 			assignmentChanged: "Les affectations ont changé pendant le transfert. Les transferts terminés sont conservés ci-dessous. Les affectations actuelles ont été actualisées ; vérifiez-les avant de réessayer explicitement.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "La validation nécessite un panneau connecté. Choisissez-en un dans Outils du panneau.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -2223,11 +2351,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Transférer vers un panneau",
+			deliverSection: "Outils du panneau",
 			assignSection: "Valeur par défaut commune au type",
-			assignHelp: "Utilisez un même profil pour les panneaux correspondant au même type fourni. Choisissez une révision enregistrée ci-dessus, puis définissez-la comme leur valeur par défaut commune.",
+			assignHelp: "Utilisez un profil partagé pour les panneaux correspondant au même type fourni. Enregistrer les modifications met automatiquement à jour tous les panneaux qui suivent ce profil.",
 			panelOverrideSection: "Utiliser un autre profil pour un seul panneau",
-			panelOverrideHelp: "Pour tout panneau nécessitant un autre profil, choisissez la cible dans « Transférer vers un panneau », puis définissez une exception. Effacer cette exception rétablit la valeur par défaut du type.",
+			panelOverrideHelp: "Chaque panneau peut utiliser un autre profil complet. Choisissez la cible dans Outils du panneau, puis définissez son exception. La supprimer rétablit le profil partagé par défaut du type.",
 			effectiveTypeDefault: "Source effective : valeur par défaut commune au type",
 			effectivePanelOverride: "Source effective : exception du panneau",
 			effectiveUnassigned: "Source effective : aucune affectation",
@@ -2238,7 +2366,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "L’enregistrement met automatiquement à jour {count} panneaux suivant ce profil. Les panneaux hors ligne sont mis à jour à leur reconnexion.",
+			saveProfile: "L’enregistrement crée la révision suivante de ce profil partagé. Les panneaux qui l’utilisent se mettent à jour automatiquement.",
+			copyHelp: "Il s’agit d’une copie indépendante. Les panneaux suivant l’original conservent leur profil actuel.",
+			copyNeedsChange: "Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.",
+			revisionHistory: "Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.",
+			followingSection: "Mises à jour automatiques des profils",
+			followingHelp: "Les panneaux affectés suivent la dernière révision enregistrée. Appliqué signifie que le panneau a confirmé un profil en cours d’exécution sain.",
+			desiredRevision: "Révision souhaitée",
+			appliedRevision: "Révision en cours d’exécution confirmée",
+			stateOffline: "En attente de reconnexion du panneau",
+			stateApplying: "Application du profil",
+			stateApplied: "Appliqué",
+			stateRejected: "Profil refusé ; dernier profil fonctionnel conservé",
+			stateRolledBack: "Profil rétabli ; dernier profil fonctionnel conservé",
+			stateUnsupported: "Une mise à jour de l’application du panneau est requise pour les profils automatiques",
+			stateError: "Échec de la mise à jour du profil",
+			stateUnknown: "Non confirmé",
+			noFollowers: "Aucun panneau ne suit encore ce profil.",
+			discoveryActive: "Les règles de découverte des profils sont actives.",
+			discoveryPending: "Les règles de découverte des profils attendent leur démarrage.",
+			discoveryFailed: "Certaines règles de découverte des profils n’ont pas pu démarrer.",
+			discoverySection: "Découverte",
+			migrationGroups: "Des réglages effectifs identiques partagent un profil. Les révisions et libellés d’origine restent dans le reçu.",
+			sourceRevisions: "Révisions d’origine",
+			savedFollowing: "Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.",
+			historical: "Révision précédente",
+			editingShared: "Modification du profil partagé"
 		}
 	},
 	it: {
@@ -2462,7 +2617,11 @@ var n = Object.freeze({
 			pause: "Pausa",
 			resume: "Riprendi",
 			clear: "Cancella",
-			filterText: "Filtra righe"
+			filterText: "Filtra righe",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Gli aggiornamenti in tempo reale non sono disponibili. I dati visualizzati potrebbero essere obsoleti. Ricarica per riconnetterti.",
@@ -2585,14 +2744,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Salva revisioni complete, imposta una predefinita per un tipo di pannello o un’eccezione per un pannello, quindi trasferiscila esplicitamente. Le assegnazioni e i trasferimenti mantengono il profilo attivo. L’attivazione è un passaggio separato e riavvia l’app. I profili locali del pannello restano disponibili.",
+			note: "I profili condivisi aggiornano automaticamente i pannelli assegnati quando vengono salvati. I pannelli offline si aggiornano alla riconnessione. I profili forniti restano invariati; modificarne una copia per personalizzarli. Il ripristino locale rimane disponibile.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profili e cronologia delle revisioni",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Salva profilo",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -2600,19 +2759,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Scegli un profilo o una revisione",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Modificare la revisione più recente aggiorna tutti i pannelli che la seguono. Le revisioni precedenti rimangono disponibili.",
+			unsaved: "Modifiche non salvate. La convalida le verifica senza salvarle. Salvare un profilo condiviso aggiorna i pannelli che lo seguono.",
+			keepDraft: "Salvare o scartare le modifiche prima di scegliere un altro profilo.",
+			forkHelp: "Modificare e salvare un profilo personalizzato indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profilo salvato nella libreria.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -2624,21 +2783,21 @@ var n = Object.freeze({
 			reload: "Ricarica libreria e assegnazioni",
 			profileType: "Tipo di pannello fornito",
 			chooseType: "Scegli un tipo di pannello",
-			assignType: "Usa revisione come predefinita condivisa per il tipo",
+			assignType: "Usa profilo come predefinito condiviso del tipo",
 			clearType: "Rimuovi predefinita condivisa del tipo",
-			assignPanel: "Usa revisione come eccezione per il pannello",
+			assignPanel: "Usa profilo per questo pannello",
 			clearPanel: "Rimuovi eccezione del pannello",
 			storedAssignments: "Assegnazioni salvate (l’eccezione del pannello ha precedenza)",
-			desired: "Assegnazione desiderata (separata dalla selezione del pannello e dal profilo attivo)",
-			assignmentSaved: "Assegnazione salvata. Nessun profilo è stato trasferito o attivato.",
-			offlineDesired: "Pannello offline. Le assegnazioni salvate vengono conservate; non è possibile determinare nuovamente il tipo e la revisione desiderata attuale. Trasferisci la revisione assegnata per ripetere esplicitamente la verifica.",
+			desired: "Profilo desiderato",
+			assignmentSaved: "Assegnazione salvata. I pannelli assegnati si aggiorneranno automaticamente.",
+			offlineDesired: "Pannello offline. L’assegnazione salvata viene conservata e applicata alla riconnessione. Il profilo in esecuzione non è ancora confermato.",
 			reconcile: "Trasferisci la revisione assegnata a questo pannello",
-			reconcileResult: "Il trasferimento assegnato ha restituito un risultato. Controlla sotto il risultato di ciascun pannello. Il trasferimento non attiva profili. I risultati in sospeso richiedono un nuovo tentativo esplicito.",
+			reconcileResult: "Risultati della consegna ricevuti. I pannelli assegnati si aggiornano anche automaticamente; verificare sotto lo stato di esecuzione confermato.",
 			migrate: "Copia inventario del pannello nella libreria",
 			migration: "Aggiorna ricevuta di copia",
 			migrationComplete: "Copia completa dell’inventario esportato.",
 			migrationIncomplete: "Copia incompleta. Le revisioni locali conservate e i riferimenti di recupero sono elencati sotto.",
-			migrationBound: "Questa ricevuta riguarda solo l’inventario esportato. Non dimostra un backup completo né autorizza la rimozione degli originali dal pannello. La copia non seleziona né attiva mai un profilo.",
+			migrationBound: "L’acquisizione conserva le revisioni originali e i riferimenti di ripristino. Impostazioni effettive identiche possono condividere un profilo gestito. Questa ricevuta non è un backup completo e non consente di rimuovere gli originali dal pannello.",
 			noMigration: "Nessuna ricevuta di copia dell’inventario per questo pannello.",
 			recovery: "Byte di recupero conservati",
 			chooseRecovery: "Scegli i byte conservati da esportare",
@@ -2654,13 +2813,13 @@ var n = Object.freeze({
 			stateAssigned: "Revisione assegnata",
 			stateUnassigned: "Nessuna assegnazione",
 			stateAmbiguous: "L’assegnazione è ambigua: corrispondono più tipi di pannello o revisioni predefinite. Controlla i tipi corrispondenti e le revisioni predefinite condivise; imposta un’eccezione esplicita per il pannello se necessario.",
-			statePending: "Trasferimento in sospeso; riprova esplicitamente quando disponibile",
+			statePending: "In attesa dell’aggiornamento automatico del profilo",
 			stateDelivered: "Revisione trasferita; attivazione invariata",
 			stateRefused: "Trasferimento rifiutato",
 			assignmentChanged: "Le assegnazioni sono cambiate durante il trasferimento. I trasferimenti completati sono conservati sotto. Le assegnazioni attuali sono state aggiornate; controllale prima di riprovare esplicitamente.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "La convalida richiede un pannello connesso. Sceglierne uno in Strumenti del pannello.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -2669,11 +2828,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Invia a un pannello",
+			deliverSection: "Strumenti del pannello",
 			assignSection: "Revisione predefinita condivisa per il tipo",
-			assignHelp: "Usa un unico profilo per i pannelli che corrispondono allo stesso tipo fornito. Scegli una revisione salvata qui sopra e impostala come predefinita condivisa.",
+			assignHelp: "Usare un profilo condiviso per i pannelli che corrispondono allo stesso tipo fornito. Salvare le modifiche aggiorna automaticamente tutti i pannelli che seguono quel profilo.",
 			panelOverrideSection: "Usa un profilo diverso per un singolo pannello",
-			panelOverrideHelp: "Per qualsiasi pannello che richieda un profilo diverso, scegli la destinazione in «Invia a un pannello», poi imposta un’eccezione. Rimuovendola, si torna alla revisione predefinita del tipo.",
+			panelOverrideHelp: "Qualsiasi pannello può usare un profilo completo diverso. Scegliere la destinazione in Strumenti del pannello e impostarne l’eccezione. Rimuoverla ripristina il profilo predefinito condiviso del tipo.",
 			effectiveTypeDefault: "Origine effettiva: predefinita condivisa del tipo",
 			effectivePanelOverride: "Origine effettiva: eccezione del pannello",
 			effectiveUnassigned: "Origine effettiva: nessuna assegnazione",
@@ -2684,7 +2843,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Il salvataggio aggiorna automaticamente {count} pannelli che seguono questo profilo. I pannelli offline si aggiornano alla riconnessione.",
+			saveProfile: "Il salvataggio crea la revisione successiva di questo profilo condiviso. I pannelli che lo usano si aggiornano automaticamente.",
+			copyHelp: "Questa è una copia indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.",
+			copyNeedsChange: "Questo YAML esiste già come profilo personalizzato. Modificare la copia prima di salvarla; i profili esistenti e i pannelli che li seguono rimangono invariati.",
+			revisionHistory: "Revisione precedente (sola lettura); modificarne una copia per usarla separatamente.",
+			followingSection: "Aggiornamenti automatici dei profili",
+			followingHelp: "I pannelli assegnati seguono l’ultima revisione salvata. Applicato significa che il pannello ha confermato un profilo in esecuzione funzionante.",
+			desiredRevision: "Revisione desiderata",
+			appliedRevision: "Revisione in esecuzione confermata",
+			stateOffline: "In attesa della riconnessione del pannello",
+			stateApplying: "Applicazione del profilo",
+			stateApplied: "Applicato",
+			stateRejected: "Profilo rifiutato; mantenuto l’ultimo profilo funzionante",
+			stateRolledBack: "Profilo ripristinato; mantenuto l’ultimo profilo funzionante",
+			stateUnsupported: "I profili automatici richiedono un aggiornamento dell’app del pannello",
+			stateError: "Aggiornamento del profilo non riuscito",
+			stateUnknown: "Non confermato",
+			noFollowers: "Nessun pannello segue ancora questo profilo.",
+			discoveryActive: "Le regole di rilevamento dei profili sono attive.",
+			discoveryPending: "Le regole di rilevamento dei profili sono in attesa di avvio.",
+			discoveryFailed: "Impossibile avviare alcune regole di rilevamento dei profili.",
+			discoverySection: "Rilevamento",
+			migrationGroups: "Impostazioni effettive identiche condividono un profilo. Le revisioni e le etichette originali rimangono nella ricevuta.",
+			sourceRevisions: "Revisioni originali",
+			savedFollowing: "Profilo salvato. I pannelli che lo seguono si aggiornano automaticamente.",
+			historical: "Revisione precedente",
+			editingShared: "Modifica del profilo condiviso"
 		}
 	},
 	nl: {
@@ -2908,7 +3094,11 @@ var n = Object.freeze({
 			pause: "Pauzeren",
 			resume: "Hervatten",
 			clear: "Wissen",
-			filterText: "Regels filteren"
+			filterText: "Regels filteren",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.",
@@ -3031,14 +3221,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Sla volledige revisies op, stel een standaard in voor een paneeltype of een uitzondering voor één paneel en draag de revisie daarna expliciet over. Toewijzingen en overdrachten behouden het actieve profiel. Activeren is een aparte stap en herstart de app. Lokale paneelprofielen blijven beschikbaar.",
+			note: "Gedeelde profielen werken toegewezen panelen automatisch bij na het opslaan. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden. Meegeleverde profielen blijven ongewijzigd; bewerk een kopie om ze aan te passen. Lokaal herstel blijft beschikbaar.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profielen en revisiegeschiedenis",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Profiel opslaan",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -3046,19 +3236,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Kies een profiel of revisie",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Het bewerken van de nieuwste revisie werkt alle gekoppelde panelen bij. Eerdere revisies blijven beschikbaar.",
+			unsaved: "Niet-opgeslagen wijzigingen. Valideren controleert ze zonder op te slaan. Een gedeeld profiel opslaan werkt de gekoppelde panelen bij.",
+			keepDraft: "Sla wijzigingen op of verwerp ze voordat u een ander profiel kiest.",
+			forkHelp: "Bewerk en bewaar een onafhankelijk aangepast profiel. Bestaande volgers behouden hun huidige profiel.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profiel opgeslagen in de bibliotheek.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -3070,21 +3260,21 @@ var n = Object.freeze({
 			reload: "Bibliotheek en toewijzingen opnieuw laden",
 			profileType: "Meegeleverd paneeltype",
 			chooseType: "Kies een paneeltype",
-			assignType: "Revisie gebruiken als gedeelde standaard voor type",
+			assignType: "Profiel als gedeelde typestandaard gebruiken",
 			clearType: "Gedeelde standaard voor type wissen",
-			assignPanel: "Revisie gebruiken als uitzondering voor paneel",
+			assignPanel: "Profiel voor dit paneel gebruiken",
 			clearPanel: "Paneeluitzondering wissen",
 			storedAssignments: "Opgeslagen toewijzingen (paneeluitzondering heeft voorrang)",
-			desired: "Gewenste toewijzing (los van paneelselectie en actief profiel)",
-			assignmentSaved: "Toewijzing opgeslagen. Er is geen profiel overgedragen of geactiveerd.",
-			offlineDesired: "Paneel offline. Opgeslagen toewijzingen blijven behouden; het type en de huidige gewenste revisie kunnen niet opnieuw worden bepaald. Draag de toegewezen revisie over om dit expliciet opnieuw te controleren.",
+			desired: "Gewenst profiel",
+			assignmentSaved: "Toewijzing opgeslagen. Toegewezen panelen worden automatisch bijgewerkt.",
+			offlineDesired: "Paneel offline. De opgeslagen toewijzing blijft behouden en wordt toegepast na opnieuw verbinden. Het actieve profiel is nog niet bevestigd.",
 			reconcile: "Toegewezen revisie naar dit paneel overdragen",
-			reconcileResult: "De toegewezen overdracht heeft een resultaat opgeleverd. Bekijk hieronder het resultaat per paneel. Overdragen activeert niets. Resultaten die nog wachten vereisen een expliciete nieuwe poging.",
+			reconcileResult: "Overdrachtsresultaten ontvangen. Toegewezen panelen worden ook automatisch bijgewerkt; controleer hieronder de bevestigde actieve status.",
 			migrate: "Paneelinventaris naar bibliotheek kopiëren",
 			migration: "Kopieerbewijs vernieuwen",
 			migrationComplete: "Kopie van de geëxporteerde inventaris voltooid.",
 			migrationIncomplete: "Kopie onvolledig. Behouden lokale revisies en herstelverwijzingen staan hieronder.",
-			migrationBound: "Dit bewijs dekt alleen de geëxporteerde inventaris. Het bewijst geen volledige back-up en staat niet toe om originelen van het paneel te verwijderen. Kopiëren selecteert of activeert nooit een profiel.",
+			migrationBound: "De inventarisatie bewaart oorspronkelijke revisies en herstelverwijzingen. Gelijke effectieve instellingen kunnen één beheerd profiel delen. Dit bewijs is geen volledige back-up en staat het verwijderen van originelen op het paneel niet toe.",
 			noMigration: "Geen bewijs van inventariskopie voor dit paneel.",
 			recovery: "Bewaarde herstelbytes",
 			chooseRecovery: "Kies bewaarde bytes om te exporteren",
@@ -3100,13 +3290,13 @@ var n = Object.freeze({
 			stateAssigned: "Revisie toegewezen",
 			stateUnassigned: "Geen toewijzing",
 			stateAmbiguous: "Toewijzing is dubbelzinnig: meerdere paneeltypen of standaarden komen overeen. Controleer de overeenkomende typen en gedeelde standaarden; stel zo nodig expliciet een paneeluitzondering in.",
-			statePending: "Overdracht wacht; probeer expliciet opnieuw wanneer beschikbaar",
+			statePending: "Wachten op automatische profielupdate",
 			stateDelivered: "Revisie overgedragen; activering ongewijzigd",
 			stateRefused: "Overdracht geweigerd",
 			assignmentChanged: "Toewijzingen zijn tijdens de overdracht gewijzigd. Voltooide overdrachten blijven hieronder behouden. De huidige toewijzingen zijn vernieuwd; bekijk ze voordat je expliciet opnieuw probeert.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "Validatie vereist een verbonden paneel. Kies er een onder Paneelhulpmiddelen.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -3115,11 +3305,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Naar een paneel overbrengen",
+			deliverSection: "Paneelhulpmiddelen",
 			assignSection: "Gedeelde standaard voor type",
-			assignHelp: "Gebruik één profiel voor panelen die overeenkomen met hetzelfde meegeleverde type. Kies hierboven een opgeslagen revisie en stel deze in als hun gedeelde standaard.",
+			assignHelp: "Gebruik één gedeeld profiel voor panelen die overeenkomen met hetzelfde meegeleverde type. Opgeslagen wijzigingen werken automatisch alle panelen bij die dat profiel volgen.",
 			panelOverrideSection: "Een ander profiel gebruiken voor één paneel",
-			panelOverrideHelp: "Kies voor elk paneel dat een ander profiel nodig heeft het doel onder ‘Naar een paneel overbrengen’ en stel een uitzondering in. Na het wissen geldt weer de standaard voor het type.",
+			panelOverrideHelp: "Elk paneel kan een ander volledig profiel gebruiken. Kies het doel onder Paneelhulpmiddelen en stel de uitzondering in. Wissen herstelt de gedeelde typestandaard.",
 			effectiveTypeDefault: "Effectieve bron: gedeelde standaard voor type",
 			effectivePanelOverride: "Effectieve bron: paneeluitzondering",
 			effectiveUnassigned: "Effectieve bron: geen toewijzing",
@@ -3130,7 +3320,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Opslaan werkt {count} gekoppelde panelen automatisch bij. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden.",
+			saveProfile: "Opslaan maakt de volgende revisie van dit gedeelde profiel. Panelen die het gebruiken worden automatisch bijgewerkt.",
+			copyHelp: "Dit is een onafhankelijke kopie. Bestaande volgers behouden hun huidige profiel.",
+			copyNeedsChange: "Deze YAML bestaat al als aangepast profiel. Wijzig de kopie voordat u deze opslaat; bestaande profielen en de daaraan gekoppelde panelen blijven ongewijzigd.",
+			revisionHistory: "Eerdere revisie (alleen lezen); bewerk een kopie om deze apart te gebruiken.",
+			followingSection: "Automatische profielupdates",
+			followingHelp: "Toegewezen panelen volgen de nieuwste opgeslagen revisie. Toegepast betekent dat het paneel een gezond actief profiel heeft bevestigd.",
+			desiredRevision: "Gewenste revisie",
+			appliedRevision: "Bevestigde actieve revisie",
+			stateOffline: "Wachten totdat het paneel opnieuw verbindt",
+			stateApplying: "Profiel toepassen",
+			stateApplied: "Toegepast",
+			stateRejected: "Profiel geweigerd; laatste werkende profiel behouden",
+			stateRolledBack: "Profiel teruggedraaid; laatste werkende profiel behouden",
+			stateUnsupported: "Update van de paneelapp vereist voor automatische profielen",
+			stateError: "Profielupdate mislukt",
+			stateUnknown: "Niet bevestigd",
+			noFollowers: "Er zijn nog geen panelen die dit profiel volgen.",
+			discoveryActive: "Regels voor profielherkenning zijn actief.",
+			discoveryPending: "Regels voor profielherkenning wachten op starten.",
+			discoveryFailed: "Sommige regels voor profielherkenning konden niet starten.",
+			discoverySection: "Apparaatdetectie",
+			migrationGroups: "Gelijke effectieve instellingen delen één profiel. Oorspronkelijke revisies en namen blijven in het bewijs bewaard.",
+			sourceRevisions: "Oorspronkelijke revisies",
+			savedFollowing: "Profiel opgeslagen. Gekoppelde panelen worden automatisch bijgewerkt.",
+			historical: "Eerdere revisie",
+			editingShared: "Gedeeld profiel bewerken"
 		}
 	},
 	pl: {
@@ -3354,7 +3571,11 @@ var n = Object.freeze({
 			pause: "Wstrzymaj",
 			resume: "Wznów",
 			clear: "Wyczyść",
-			filterText: "Filtruj wiersze"
+			filterText: "Filtruj wiersze",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Aktualizacje na żywo są niedostępne. Wyświetlane dane mogą być nieaktualne. Wczytaj ponownie, aby połączyć się ponownie.",
@@ -3477,14 +3698,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Zapisuj całe rewizje, ustaw domyślną dla typu panelu lub wyjątek dla jednego panelu, a następnie jawnie ją prześlij. Przypisania i przesyłanie zachowują aktywny profil. Aktywacja to osobny krok, który uruchamia aplikację ponownie. Lokalne profile panelu pozostają dostępne.",
+			note: "Współdzielone profile po zapisaniu automatycznie aktualizują przypisane panele. Panele offline aktualizują się po ponownym połączeniu. Dostarczone profile pozostają niezmienione; dostosuj kopię. Odzyskiwanie lokalne pozostaje dostępne.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Profile i historia wersji",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Zapisz profil",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -3492,19 +3713,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Wybierz profil lub wersję",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Edycja najnowszej wersji aktualizuje wszystkie korzystające z niej panele. Poprzednie wersje pozostają dostępne.",
+			unsaved: "Niezapisane zmiany. Walidacja sprawdza je bez zapisywania. Zapisanie współdzielonego profilu aktualizuje korzystające z niego panele.",
+			keepDraft: "Przed wybraniem innego profilu zapisz lub odrzuć zmiany.",
+			forkHelp: "Edytuj i zapisz niezależny profil niestandardowy. Panele korzystające z oryginału zachowają obecny profil.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Profil zapisany w bibliotece.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -3516,21 +3737,21 @@ var n = Object.freeze({
 			reload: "Odśwież bibliotekę i przypisania",
 			profileType: "Dostarczony typ panelu",
 			chooseType: "Wybierz typ panelu",
-			assignType: "Użyj rewizji jako wspólnej domyślnej dla typu",
+			assignType: "Użyj profilu jako wspólnego domyślnego dla typu",
 			clearType: "Usuń wspólną domyślną rewizję typu",
-			assignPanel: "Użyj rewizji jako wyjątku dla panelu",
+			assignPanel: "Użyj profilu na tym panelu",
 			clearPanel: "Usuń wyjątek panelu",
 			storedAssignments: "Zapisane przypisania (wyjątek panelu ma pierwszeństwo)",
-			desired: "Żądane przypisanie (niezależne od wyboru panelu i aktywnego profilu)",
-			assignmentSaved: "Zapisano przypisanie. Nie przesłano ani nie aktywowano żadnego profilu.",
-			offlineDesired: "Panel jest offline. Zapisane przypisania zostają zachowane; nie można ponownie ustalić jego typu ani aktualnej żądanej rewizji. Prześlij przypisaną rewizję, aby jawnie ponowić sprawdzenie.",
+			desired: "Żądany profil",
+			assignmentSaved: "Przypisanie zapisane. Przypisane panele zaktualizują się automatycznie.",
+			offlineDesired: "Panel jest offline. Zapisane przypisanie zostaje zachowane i zastosowane po ponownym połączeniu. Uruchomiony profil nie został jeszcze potwierdzony.",
 			reconcile: "Prześlij przypisaną rewizję do tego panelu",
-			reconcileResult: "Przesyłanie przypisanej rewizji zwróciło wynik. Sprawdź poniżej wynik każdego panelu. Przesyłanie nie aktywuje profilu. Oczekujące wyniki wymagają jawnego ponowienia próby.",
+			reconcileResult: "Otrzymano wyniki dostarczenia. Przypisane panele aktualizują się także automatycznie; sprawdź poniżej potwierdzony stan działania.",
 			migrate: "Skopiuj inwentarz panelu do biblioteki",
 			migration: "Odśwież potwierdzenie kopiowania",
 			migrationComplete: "Kopiowanie wyeksportowanego inwentarza zakończone.",
 			migrationIncomplete: "Kopiowanie niepełne. Zachowane lokalne rewizje i odwołania do odzyskiwania są wymienione poniżej.",
-			migrationBound: "To potwierdzenie obejmuje tylko wyeksportowany inwentarz. Nie potwierdza pełnej kopii zapasowej ani nie pozwala usunąć oryginałów z panelu. Kopiowanie nigdy nie wybiera ani nie aktywuje profilu.",
+			migrationBound: "Przechwycenie zachowuje oryginalne wersje i odwołania do odzyskiwania. Zgodne ustawienia efektywne mogą współdzielić jeden zarządzany profil. To potwierdzenie nie jest pełną kopią zapasową i nie pozwala usunąć oryginałów z panelu.",
 			noMigration: "Brak potwierdzenia kopiowania inwentarza dla tego panelu.",
 			recovery: "Zachowane bajty odzyskiwania",
 			chooseRecovery: "Wybierz zachowane bajty do eksportu",
@@ -3546,13 +3767,13 @@ var n = Object.freeze({
 			stateAssigned: "Rewizja przypisana",
 			stateUnassigned: "Brak przypisania",
 			stateAmbiguous: "Przypisanie jest niejednoznaczne: pasuje wiele typów panelu lub domyślnych rewizji. Sprawdź pasujące typy i wspólne rewizje domyślne; w razie potrzeby ustaw jawny wyjątek dla panelu.",
-			statePending: "Przesyłanie oczekuje; jawnie ponów, gdy będzie dostępne",
+			statePending: "Oczekiwanie na automatyczną aktualizację profilu",
 			stateDelivered: "Rewizja przesłana; aktywacja bez zmian",
 			stateRefused: "Przesyłanie odrzucone",
 			assignmentChanged: "Przypisania zmieniły się podczas przesyłania. Ukończone przesyłania są zachowane poniżej. Bieżące przypisania zostały odświeżone; sprawdź je przed jawnym ponowieniem próby.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "Walidacja wymaga połączonego panelu. Wybierz go w Narzędziach panelu.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -3561,11 +3782,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Dostarcz do panelu",
+			deliverSection: "Narzędzia panelu",
 			assignSection: "Wspólna domyślna rewizja typu",
-			assignHelp: "Używaj jednego profilu dla paneli pasujących do tego samego dostarczonego typu. Wybierz powyżej zapisaną rewizję i ustaw ją jako wspólną rewizję domyślną.",
+			assignHelp: "Używaj jednego współdzielonego profilu dla paneli pasujących do tego samego dostarczonego typu. Zapis zmian automatycznie aktualizuje wszystkie panele korzystające z tego profilu.",
 			panelOverrideSection: "Użyj innego profilu dla jednego panelu",
-			panelOverrideHelp: "Dla dowolnego panelu wymagającego innego profilu wybierz cel w sekcji „Dostarcz do panelu”, a następnie ustaw wyjątek. Usunięcie wyjątku przywraca domyślną rewizję typu.",
+			panelOverrideHelp: "Każdy panel może używać innego kompletnego profilu. Wybierz cel w Narzędziach panelu i ustaw wyjątek. Usunięcie go przywraca wspólny profil domyślny dla typu.",
 			effectiveTypeDefault: "Obowiązujące źródło: wspólna domyślna rewizja typu",
 			effectivePanelOverride: "Obowiązujące źródło: wyjątek dla panelu",
 			effectiveUnassigned: "Obowiązujące źródło: brak przypisania",
@@ -3576,7 +3797,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Zapis automatycznie aktualizuje {count} paneli korzystających z tego profilu. Panele offline aktualizują się po ponownym połączeniu.",
+			saveProfile: "Zapis tworzy kolejną wersję tego współdzielonego profilu. Korzystające z niego panele aktualizują się automatycznie.",
+			copyHelp: "To niezależna kopia. Panele korzystające z oryginału zachowają obecny profil.",
+			copyNeedsChange: "Ten YAML już istnieje jako profil niestandardowy. Zmień kopię przed zapisaniem; istniejące profile i korzystające z nich panele pozostaną bez zmian.",
+			revisionHistory: "Poprzednia wersja (tylko do odczytu); edytuj kopię, aby używać jej osobno.",
+			followingSection: "Automatyczne aktualizacje profili",
+			followingHelp: "Przypisane panele korzystają z najnowszej zapisanej wersji. Zastosowano oznacza, że panel potwierdził prawidłowo działający profil.",
+			desiredRevision: "Żądana wersja",
+			appliedRevision: "Potwierdzona uruchomiona wersja",
+			stateOffline: "Oczekiwanie na ponowne połączenie panelu",
+			stateApplying: "Stosowanie profilu",
+			stateApplied: "Zastosowano",
+			stateRejected: "Profil odrzucony; zachowano ostatni działający profil",
+			stateRolledBack: "Profil wycofany; zachowano ostatni działający profil",
+			stateUnsupported: "Automatyczne profile wymagają aktualizacji aplikacji panelu",
+			stateError: "Aktualizacja profilu nie powiodła się",
+			stateUnknown: "Niepotwierdzone",
+			noFollowers: "Żaden panel nie korzysta jeszcze z tego profilu.",
+			discoveryActive: "Reguły wykrywania z profili są aktywne.",
+			discoveryPending: "Reguły wykrywania z profili czekają na uruchomienie.",
+			discoveryFailed: "Nie udało się uruchomić niektórych reguł wykrywania z profili.",
+			discoverySection: "Wykrywanie",
+			migrationGroups: "Zgodne ustawienia efektywne współdzielą jeden profil. Oryginalne wersje i etykiety pozostają w potwierdzeniu.",
+			sourceRevisions: "Oryginalne wersje",
+			savedFollowing: "Profil zapisany. Korzystające z niego panele aktualizują się automatycznie.",
+			historical: "Poprzednia wersja",
+			editingShared: "Edycja współdzielonego profilu"
 		}
 	},
 	"pt-BR": {
@@ -3800,7 +4048,11 @@ var n = Object.freeze({
 			pause: "Pausar",
 			resume: "Retomar",
 			clear: "Limpar",
-			filterText: "Filtrar linhas"
+			filterText: "Filtrar linhas",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "As atualizações em tempo real estão indisponíveis. Os dados exibidos podem estar desatualizados. Recarregue para reconectar.",
@@ -3923,14 +4175,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "Salve revisões completas, defina uma padrão para um tipo de painel ou uma exceção para um painel e depois transfira-a explicitamente. As atribuições e transferências mantêm o perfil ativo. A ativação é uma etapa separada e reinicia o aplicativo. Os perfis locais do painel continuam disponíveis.",
+			note: "Os perfis compartilhados atualizam automaticamente os painéis atribuídos ao serem salvos. Painéis offline são atualizados quando se reconectam. Os perfis fornecidos permanecem intactos; edite uma cópia para personalizá-los. A recuperação local continua disponível.",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "Perfis e histórico de revisões",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "Salvar perfil",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -3938,19 +4190,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "Escolha um perfil ou revisão",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "Editar a revisão mais recente atualiza todos os painéis que a seguem. As revisões anteriores continuam disponíveis.",
+			unsaved: "Alterações não salvas. A validação as verifica sem salvar. Salvar um perfil compartilhado atualiza os painéis que o seguem.",
+			keepDraft: "Salve ou descarte as alterações antes de escolher outro perfil.",
+			forkHelp: "Edite e salve um perfil personalizado independente. Os painéis que seguem o original mantêm o perfil atual.",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "Perfil salvo na biblioteca.",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -3962,21 +4214,21 @@ var n = Object.freeze({
 			reload: "Recarregar biblioteca e atribuições",
 			profileType: "Tipo de painel fornecido",
 			chooseType: "Escolha um tipo de painel",
-			assignType: "Usar revisão como padrão compartilhado do tipo",
+			assignType: "Usar perfil como padrão compartilhado do tipo",
 			clearType: "Limpar padrão compartilhado do tipo",
-			assignPanel: "Usar revisão como exceção do painel",
+			assignPanel: "Usar perfil neste painel",
 			clearPanel: "Limpar exceção do painel",
 			storedAssignments: "Atribuições salvas (a exceção do painel tem prioridade)",
-			desired: "Atribuição desejada (separada da seleção do painel e do perfil ativo)",
-			assignmentSaved: "Atribuição salva. Nenhum perfil foi transferido ou ativado.",
-			offlineDesired: "Painel offline. As atribuições salvas são mantidas; não é possível determinar novamente seu tipo e a revisão desejada atual. Transfira a revisão atribuída para verificar novamente de forma explícita.",
+			desired: "Perfil desejado",
+			assignmentSaved: "Atribuição salva. Os painéis atribuídos serão atualizados automaticamente.",
+			offlineDesired: "Painel offline. A atribuição salva é mantida e aplicada quando ele se reconecta. O perfil em execução ainda não foi confirmado.",
 			reconcile: "Transferir revisão atribuída para este painel",
-			reconcileResult: "A transferência atribuída retornou um resultado. Confira abaixo o resultado de cada painel. A transferência não ativa perfis. Resultados pendentes exigem uma nova tentativa explícita.",
+			reconcileResult: "Resultados da entrega recebidos. Os painéis atribuídos também são atualizados automaticamente; verifique abaixo o estado de execução confirmado.",
 			migrate: "Copiar inventário do painel para a biblioteca",
 			migration: "Atualizar comprovante de cópia",
 			migrationComplete: "Cópia completa do inventário exportado.",
 			migrationIncomplete: "Cópia incompleta. As revisões locais mantidas e as referências de recuperação estão listadas abaixo.",
-			migrationBound: "Este comprovante abrange apenas o inventário exportado. Ele não comprova um backup completo nem permite remover os originais do painel. A cópia nunca seleciona nem ativa um perfil.",
+			migrationBound: "A captura preserva as revisões originais e as referências de recuperação. Configurações efetivas idênticas podem compartilhar um perfil gerenciado. Este comprovante não é um backup completo nem permite remover os originais do painel.",
 			noMigration: "Nenhum comprovante de cópia de inventário para este painel.",
 			recovery: "Bytes de recuperação mantidos",
 			chooseRecovery: "Escolha os bytes mantidos para exportar",
@@ -3992,13 +4244,13 @@ var n = Object.freeze({
 			stateAssigned: "Revisão atribuída",
 			stateUnassigned: "Sem atribuição",
 			stateAmbiguous: "A atribuição é ambígua: há correspondência com vários tipos de painel ou padrões. Revise os tipos correspondentes e os padrões compartilhados; defina uma exceção explícita do painel se necessário.",
-			statePending: "Transferência pendente; tente novamente de forma explícita quando disponível",
+			statePending: "Aguardando atualização automática do perfil",
 			stateDelivered: "Revisão transferida; ativação inalterada",
 			stateRefused: "Transferência recusada",
 			assignmentChanged: "As atribuições mudaram durante a transferência. As transferências concluídas são mantidas abaixo. As atribuições atuais foram atualizadas; confira-as antes de tentar novamente de forma explícita.",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "A validação requer um painel conectado. Escolha um em Ferramentas do painel.",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -4007,11 +4259,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "Enviar para um painel",
+			deliverSection: "Ferramentas do painel",
 			assignSection: "Padrão compartilhado do tipo",
-			assignHelp: "Use um só perfil para os painéis que correspondam ao mesmo tipo fornecido. Escolha uma revisão salva acima e defina-a como o padrão compartilhado deles.",
+			assignHelp: "Use um perfil compartilhado para painéis que correspondam ao mesmo tipo fornecido. Salvar alterações atualiza automaticamente todos os painéis que seguem esse perfil.",
 			panelOverrideSection: "Usar um perfil diferente para um painel",
-			panelOverrideHelp: "Para qualquer painel que precise de um perfil diferente, escolha o destino em “Enviar para um painel” e defina uma exceção. Ao removê-la, o padrão do tipo volta a ser usado.",
+			panelOverrideHelp: "Qualquer painel pode usar outro perfil completo. Escolha o destino em Ferramentas do painel e defina a exceção. Removê-la restaura o padrão compartilhado do tipo.",
 			effectiveTypeDefault: "Origem efetiva: padrão compartilhado do tipo",
 			effectivePanelOverride: "Origem efetiva: exceção do painel",
 			effectiveUnassigned: "Origem efetiva: nenhuma atribuição",
@@ -4022,7 +4274,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "Salvar atualiza automaticamente {count} painéis que seguem este perfil. Painéis offline são atualizados quando se reconectam.",
+			saveProfile: "Salvar cria a próxima revisão deste perfil compartilhado. Os painéis que o usam são atualizados automaticamente.",
+			copyHelp: "Esta é uma cópia independente. Os painéis que seguem o original mantêm o perfil atual.",
+			copyNeedsChange: "Este YAML já existe como perfil personalizado. Altere a cópia antes de salvar; os perfis existentes e os painéis que os seguem permanecem inalterados.",
+			revisionHistory: "Revisão anterior (somente leitura); edite uma cópia para usá-la separadamente.",
+			followingSection: "Atualizações automáticas de perfis",
+			followingHelp: "Os painéis atribuídos seguem a última revisão salva. Aplicado significa que o painel confirmou um perfil em execução saudável.",
+			desiredRevision: "Revisão desejada",
+			appliedRevision: "Revisão em execução confirmada",
+			stateOffline: "Aguardando o painel se reconectar",
+			stateApplying: "Aplicando perfil",
+			stateApplied: "Aplicado",
+			stateRejected: "Perfil rejeitado; último perfil funcional mantido",
+			stateRolledBack: "Perfil revertido; último perfil funcional mantido",
+			stateUnsupported: "Os perfis automáticos exigem atualização do app do painel",
+			stateError: "Falha na atualização do perfil",
+			stateUnknown: "Não confirmado",
+			noFollowers: "Nenhum painel segue este perfil ainda.",
+			discoveryActive: "As regras de descoberta dos perfis estão ativas.",
+			discoveryPending: "As regras de descoberta dos perfis aguardam inicialização.",
+			discoveryFailed: "Não foi possível iniciar algumas regras de descoberta dos perfis.",
+			discoverySection: "Descoberta",
+			migrationGroups: "Configurações efetivas idênticas compartilham um perfil. As revisões e os nomes originais permanecem no comprovante.",
+			sourceRevisions: "Revisões originais",
+			savedFollowing: "Perfil salvo. Os painéis que o seguem são atualizados automaticamente.",
+			historical: "Revisão anterior",
+			editingShared: "Editando perfil compartilhado"
 		}
 	},
 	uk: {
@@ -4246,7 +4525,11 @@ var n = Object.freeze({
 			pause: "Призупинити",
 			resume: "Відновити",
 			clear: "Очистити",
-			filterText: "Фільтрувати рядки"
+			filterText: "Фільтрувати рядки",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "Оновлення в реальному часі недоступні. Показані дані можуть бути застарілими. Перезавантажте, щоб відновити з’єднання.",
@@ -4367,7 +4650,7 @@ var n = Object.freeze({
 			coverageUnqualified: "Unqualified",
 			panelConvergence: "Panel convergence: {status}"
 		},
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardware profiles\",\"note\":\"Зберігайте повні редакції, задавайте типову редакцію для типу панелі або виняток для окремої панелі, а потім явно передавайте її. Призначення й передавання зберігають поточний активний профіль. Активація — окремий крок, що перезапускає застосунок. Локальні профілі панелі залишаються доступними.\",\"about\":\"About hardware profiles\",\"library\":\"Library revision\",\"new\":\"New profile\",\"fork\":\"Edit a copy\",\"discard\":\"Discard edits\",\"yaml\":\"Profile YAML (paste YAML to import)\",\"save\":\"Save revision\",\"target\":\"Target panel\",\"inspect\":\"Refresh panel status\",\"preview\":\"Validate for panel\",\"deliver\":\"Deliver to panel\",\"panelProfiles\":\"Profiles on this panel\",\"capture\":\"Copy panel revision to library\",\"activate\":\"Activate library revision (restart app)\",\"chooseProfile\":\"Choose a revision\",\"choosePanel\":\"Choose a panel\",\"stock\":\"Supplied\",\"custom\":\"Custom\",\"offline\":\"offline\",\"stockHelp\":\"Supplied revisions stay unchanged. Editing saves a custom revision.\",\"customHelp\":\"Saved revisions are immutable. Editing creates a new revision.\",\"unsaved\":\"Unsaved edits. Save a revision before validating or delivering.\",\"keepDraft\":\"Save or discard your edits before choosing another revision.\",\"forkHelp\":\"Edit the YAML, including its id for a distinct profile, then save a custom revision.\",\"failed\":\"The operation failed. Refresh and try again.\",\"working\":\"Working…\",\"saved\":\"Revision saved to the library.\",\"refreshed\":\"Panel status refreshed.\",\"validated\":\"Validation returned. Review the details before delivery.\",\"delivered\":\"Revision delivered. The current panel profile was kept.\",\"activationRequested\":\"Activation requested. Refresh status after the app restarts to verify the active revision.\",\"refused\":\"The panel did not complete this operation. Review the details.\",\"activationState\":\"Activation state\",\"active\":\"Active profile\",\"reportedProfile\":\"Reported profile\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати редакцію як спільну типову для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати редакцію як виняток для панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажане призначення (окремо від вибору панелі та активного профілю)\",\"assignmentSaved\":\"Призначення збережено. Жоден профіль не передано й не активовано.\",\"offlineDesired\":\"Панель не в мережі. Збережені призначення зберігаються; її тип і поточну бажану редакцію неможливо визначити заново. Передайте призначену редакцію, щоб явно повторити перевірку.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Передавання призначеної редакції повернуло результат. Перегляньте нижче результат для кожної панелі. Передавання не активує профіль. Результати в очікуванні потребують явної повторної спроби.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Це підтвердження охоплює лише експортований інвентар. Воно не доводить наявність повної резервної копії й не дозволяє видаляти оригінали з панелі. Копіювання ніколи не вибирає й не активує профіль.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Виберіть збережені байти для експорту\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Передавання очікує; явно повторіть, коли буде доступно\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Validate\",\"validating\":\"Validating YAML…\",\"validationNeedsPanel\":\"Validation needs a connected panel. Choose one under Deliver to a panel.\",\"valid\":\"Valid profile.\",\"incompatible\":\"Profile is not compatible; fix the reported issues.\",\"invalidProfile\":\"Invalid profile\",\"noIssues\":\"No validation issues.\",\"notValidated\":\"Not validated yet. Validate checks this YAML on the target panel without saving it.\",\"yamlChanged\":\"YAML changed. Validate before saving or activating.\",\"yamlChangedIssue\":\"YAML changed; validate it to refresh issues.\",\"lineColumn\":\"line {line}:{column}\",\"deliverSection\":\"Передати на панель\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один профіль для панелей, що відповідають одному й тому самому наданому типу. Виберіть збережену редакцію вище та призначте її спільною типовою редакцією.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Для будь-якої панелі, якій потрібен інший профіль, виберіть ціль у розділі «Передати на панель», а потім задайте виняток. Його видалення повертає типову редакцію для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"recoverySection\":\"Migration and recovery\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Compared with active\",\"comparePending\":\"Validate the current YAML to compare it with the active profile.\",\"compareNoChanges\":\"No semantic changes from the active profile.\",\"compareUnset\":\"(unset)\"}")
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardware profiles\",\"note\":\"Спільні профілі після збереження автоматично оновлюють призначені панелі. Панелі поза мережею оновлюються після повторного підключення. Надані профілі залишаються незмінними; для налаштування редагуйте копію. Локальне відновлення залишається доступним.\",\"about\":\"About hardware profiles\",\"library\":\"Профілі та історія редакцій\",\"new\":\"New profile\",\"fork\":\"Edit a copy\",\"discard\":\"Discard edits\",\"yaml\":\"Profile YAML (paste YAML to import)\",\"save\":\"Зберегти профіль\",\"target\":\"Target panel\",\"inspect\":\"Refresh panel status\",\"preview\":\"Validate for panel\",\"deliver\":\"Deliver to panel\",\"panelProfiles\":\"Profiles on this panel\",\"capture\":\"Copy panel revision to library\",\"activate\":\"Activate library revision (restart app)\",\"chooseProfile\":\"Виберіть профіль або редакцію\",\"choosePanel\":\"Choose a panel\",\"stock\":\"Supplied\",\"custom\":\"Custom\",\"offline\":\"offline\",\"stockHelp\":\"Supplied revisions stay unchanged. Editing saves a custom revision.\",\"customHelp\":\"Редагування найновішої редакції оновлює всі панелі, які її використовують. Попередні редакції залишаються доступними.\",\"unsaved\":\"Незбережені зміни. Їх можна перевірити без збереження. Збереження спільного профілю оновлює панелі, які його використовують.\",\"keepDraft\":\"Збережіть або відкиньте зміни, перш ніж вибрати інший профіль.\",\"forkHelp\":\"Відредагуйте й збережіть незалежний власний профіль. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"failed\":\"The operation failed. Refresh and try again.\",\"working\":\"Working…\",\"saved\":\"Профіль збережено в бібліотеці.\",\"refreshed\":\"Panel status refreshed.\",\"validated\":\"Validation returned. Review the details before delivery.\",\"delivered\":\"Revision delivered. The current panel profile was kept.\",\"activationRequested\":\"Activation requested. Refresh status after the app restarts to verify the active revision.\",\"refused\":\"The panel did not complete this operation. Review the details.\",\"activationState\":\"Activation state\",\"active\":\"Active profile\",\"reportedProfile\":\"Reported profile\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати профіль як спільний типовий для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати профіль для цієї панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажаний профіль\",\"assignmentSaved\":\"Призначення збережено. Призначені панелі оновляться автоматично.\",\"offlineDesired\":\"Панель поза мережею. Збережене призначення залишається й буде застосоване після повторного підключення. Профіль у роботі ще не підтверджено.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Отримано результати передавання. Призначені панелі також оновлюються автоматично; перевірте підтверджений стан роботи нижче.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Копіювання зберігає оригінальні редакції та посилання для відновлення. Однакові чинні налаштування можуть використовувати спільний керований профіль. Це підтвердження не є повною резервною копією й не дозволяє видаляти оригінали з панелі.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Виберіть збережені байти для експорту\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Очікування автоматичного оновлення профілю\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Validate\",\"validating\":\"Validating YAML…\",\"validationNeedsPanel\":\"Перевірка потребує підключеної панелі. Виберіть її в розділі Інструменти панелі.\",\"valid\":\"Valid profile.\",\"incompatible\":\"Profile is not compatible; fix the reported issues.\",\"invalidProfile\":\"Invalid profile\",\"noIssues\":\"No validation issues.\",\"notValidated\":\"Not validated yet. Validate checks this YAML on the target panel without saving it.\",\"yamlChanged\":\"YAML changed. Validate before saving or activating.\",\"yamlChangedIssue\":\"YAML changed; validate it to refresh issues.\",\"lineColumn\":\"line {line}:{column}\",\"deliverSection\":\"Інструменти панелі\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один спільний профіль для панелей, що відповідають тому самому наданому типу. Збереження змін автоматично оновлює всі панелі, які використовують цей профіль.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Будь-яка панель може використовувати інший повний профіль. Виберіть ціль у розділі Інструменти панелі та задайте виняток. Його видалення повертає спільний типовий профіль для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"recoverySection\":\"Migration and recovery\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Compared with active\",\"comparePending\":\"Validate the current YAML to compare it with the active profile.\",\"compareNoChanges\":\"No semantic changes from the active profile.\",\"compareUnset\":\"(unset)\",\"saveFollowers\":\"Збереження автоматично оновлює {count} панелей, які використовують цей профіль. Панелі поза мережею оновлюються після повторного підключення.\",\"saveProfile\":\"Збереження створює наступну редакцію цього спільного профілю. Панелі, які його використовують, оновлюються автоматично.\",\"copyHelp\":\"Це незалежна копія. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"copyNeedsChange\":\"Цей YAML уже існує як власний профіль. Змініть копію перед збереженням; наявні профілі та панелі, які їх використовують, залишаться без змін.\",\"revisionHistory\":\"Попередня редакція (лише читання); відредагуйте копію, щоб використовувати її окремо.\",\"followingSection\":\"Автоматичні оновлення профілів\",\"followingHelp\":\"Призначені панелі використовують найновішу збережену редакцію. Застосовано означає, що панель підтвердила справний профіль у роботі.\",\"desiredRevision\":\"Бажана редакція\",\"appliedRevision\":\"Підтверджена редакція в роботі\",\"stateOffline\":\"Очікування повторного підключення панелі\",\"stateApplying\":\"Застосування профілю\",\"stateApplied\":\"Застосовано\",\"stateRejected\":\"Профіль відхилено; збережено останній справний профіль\",\"stateRolledBack\":\"Профіль відкочено; збережено останній справний профіль\",\"stateUnsupported\":\"Автоматичні профілі потребують оновлення застосунку панелі\",\"stateError\":\"Помилка оновлення профілю\",\"stateUnknown\":\"Не підтверджено\",\"noFollowers\":\"Жодна панель ще не використовує цей профіль.\",\"discoveryActive\":\"Правила виявлення з профілів активні.\",\"discoveryPending\":\"Правила виявлення з профілів очікують запуску.\",\"discoveryFailed\":\"Не вдалося запустити деякі правила виявлення з профілів.\",\"discoverySection\":\"Виявлення пристроїв\",\"migrationGroups\":\"Однакові чинні налаштування використовують спільний профіль. Оригінальні редакції та назви залишаються в підтвердженні.\",\"sourceRevisions\":\"Оригінальні редакції\",\"savedFollowing\":\"Профіль збережено. Панелі, які його використовують, оновлюються автоматично.\",\"historical\":\"Попередня редакція\",\"editingShared\":\"Редагування спільного профілю\"}")
 	},
 	"zh-Hans": {
 		sidebar: {
@@ -4590,7 +4873,11 @@ var n = Object.freeze({
 			pause: "暂停",
 			resume: "继续",
 			clear: "清空",
-			filterText: "筛选日志行"
+			filterText: "筛选日志行",
+			searchCard: "Panels other apps know",
+			searchLabel: "Look for them after Home Assistant starts",
+			descSearch: "Once, 15 minutes after Home Assistant starts and only while it is idle, Panel Assistant checks the devices Fully Kiosk, Shelly, ESPHome and the Home Assistant Companion app know, and offers the panels among them under Discovered. Addresses already added are not contacted. Opening Add integration always looks for them.",
+			searchSaved: "Saved."
 		},
 		entityFilter: {
 			liveUnavailable: "实时更新不可用。显示的数据可能已过时。请重新加载以重新连接。",
@@ -4713,14 +5000,14 @@ var n = Object.freeze({
 		},
 		profiles: {
 			title: "Hardware profiles",
-			note: "保存完整修订版，为面板类型设置默认修订版或为单个面板设置覆盖项，然后明确执行传送。分配和传送均保留当前启用的配置。启用是单独的步骤，会重启应用。面板本地配置仍然可用。",
+			note: "保存共享配置后，已分配的面板会自动更新。离线面板会在重新连接时更新。预置配置保持不变；如需自定义，请编辑副本。本地恢复功能仍然可用。",
 			about: "About hardware profiles",
-			library: "Library revision",
+			library: "配置与修订历史",
 			new: "New profile",
 			fork: "Edit a copy",
 			discard: "Discard edits",
 			yaml: "Profile YAML (paste YAML to import)",
-			save: "Save revision",
+			save: "保存配置",
 			target: "Target panel",
 			inspect: "Refresh panel status",
 			preview: "Validate for panel",
@@ -4728,19 +5015,19 @@ var n = Object.freeze({
 			panelProfiles: "Profiles on this panel",
 			capture: "Copy panel revision to library",
 			activate: "Activate library revision (restart app)",
-			chooseProfile: "Choose a revision",
+			chooseProfile: "选择配置或修订版本",
 			choosePanel: "Choose a panel",
 			stock: "Supplied",
 			custom: "Custom",
 			offline: "offline",
 			stockHelp: "Supplied revisions stay unchanged. Editing saves a custom revision.",
-			customHelp: "Saved revisions are immutable. Editing creates a new revision.",
-			unsaved: "Unsaved edits. Save a revision before validating or delivering.",
-			keepDraft: "Save or discard your edits before choosing another revision.",
-			forkHelp: "Edit the YAML, including its id for a distinct profile, then save a custom revision.",
+			customHelp: "编辑最新修订版本会更新所有使用该配置的面板。旧修订版本仍会保留。",
+			unsaved: "有未保存的修改。验证只检查修改，不会保存。保存共享配置会更新使用该配置的面板。",
+			keepDraft: "选择其他配置前，请先保存或放弃修改。",
+			forkHelp: "编辑并保存独立的自定义配置。使用原配置的面板会保持当前配置。",
 			failed: "The operation failed. Refresh and try again.",
 			working: "Working…",
-			saved: "Revision saved to the library.",
+			saved: "配置已保存到库中。",
 			refreshed: "Panel status refreshed.",
 			validated: "Validation returned. Review the details before delivery.",
 			delivered: "Revision delivered. The current panel profile was kept.",
@@ -4752,21 +5039,21 @@ var n = Object.freeze({
 			reload: "重新加载库和分配",
 			profileType: "内置面板类型",
 			chooseType: "选择面板类型",
-			assignType: "将修订版用作类型共享默认值",
+			assignType: "将配置用作此类型的共享默认配置",
 			clearType: "清除类型共享默认值",
-			assignPanel: "将修订版用作面板覆盖项",
+			assignPanel: "对此面板使用该配置",
 			clearPanel: "清除面板覆盖项",
 			storedAssignments: "已保存的分配（面板覆盖项优先）",
-			desired: "目标分配（独立于面板选择和当前启用的配置）",
-			assignmentSaved: "分配已保存。未传送或启用任何配置。",
-			offlineDesired: "面板已离线。已保存的分配会保留；无法重新确定其类型和当前目标修订版。请明确执行“传送已分配的修订版”以再次检查。",
+			desired: "目标配置",
+			assignmentSaved: "分配已保存。已分配的面板会自动更新。",
+			offlineDesired: "面板离线。已保存的分配仍会保留，并在重新连接时应用。目前尚未确认正在运行的配置。",
 			reconcile: "将已分配的修订版传送至此面板",
-			reconcileResult: "分配传送已返回结果。请查看下方各面板的结果。传送不会启用配置。待处理的结果需要明确重试。",
+			reconcileResult: "已收到传送结果。已分配的面板也会自动更新；请查看下方已确认的运行状态。",
 			migrate: "将面板清单复制到库",
 			migration: "刷新复制回执",
 			migrationComplete: "已完成所导出清单的复制。",
 			migrationIncomplete: "复制不完整。保留的本地修订版和恢复引用列于下方。",
-			migrationBound: "此回执仅涵盖已导出的清单，不能证明已完成完整备份，也不允许删除面板上的原件。复制绝不会选择或启用配置。",
+			migrationBound: "采集会保留原始修订版本和恢复引用。生效设置相同的配置可以合并为一个托管配置。此记录并非完整备份，也不代表可以删除面板上的原始配置。",
 			noMigration: "此面板没有清单复制回执。",
 			recovery: "保留的恢复字节",
 			chooseRecovery: "选择要导出的保留字节",
@@ -4782,13 +5069,13 @@ var n = Object.freeze({
 			stateAssigned: "已分配修订版",
 			stateUnassigned: "未分配",
 			stateAmbiguous: "分配不明确：匹配了多个面板类型或默认值。请检查匹配的类型和共享默认值；如有需要，请明确设置单个面板覆盖项。",
-			statePending: "等待传送；可用时请明确重试",
+			statePending: "等待自动更新配置",
 			stateDelivered: "修订版已传送；启用状态未变",
 			stateRefused: "传送被拒绝",
 			assignmentChanged: "传送期间分配发生了更改。已完成的传送保留于下方。当前分配已刷新；请先查看，再明确重试。",
 			validate: "Validate",
 			validating: "Validating YAML…",
-			validationNeedsPanel: "Validation needs a connected panel. Choose one under Deliver to a panel.",
+			validationNeedsPanel: "验证需要已连接的面板。请在“面板工具”中选择。",
 			valid: "Valid profile.",
 			incompatible: "Profile is not compatible; fix the reported issues.",
 			invalidProfile: "Invalid profile",
@@ -4797,11 +5084,11 @@ var n = Object.freeze({
 			yamlChanged: "YAML changed. Validate before saving or activating.",
 			yamlChangedIssue: "YAML changed; validate it to refresh issues.",
 			lineColumn: "line {line}:{column}",
-			deliverSection: "传送到面板",
+			deliverSection: "面板工具",
 			assignSection: "类型共享默认值",
-			assignHelp: "对于匹配同一随附类型的面板，请共用一个配置文件。选择上方已保存的修订版，然后将其设为这些面板的共享默认值。",
+			assignHelp: "对匹配同一预置类型的面板使用一个共享配置。保存修改后，所有使用该配置的面板会自动更新。",
 			panelOverrideSection: "为单个面板使用不同的配置文件",
-			panelOverrideHelp: "对于任何需要不同配置文件的面板，请在“传送到面板”下选择目标面板，然后设置覆盖项。清除覆盖项后将恢复使用类型默认值。",
+			panelOverrideHelp: "任何面板都可以使用其他完整配置。请在“面板工具”中选择目标，然后设置单独配置。清除后会恢复使用此类型的共享默认配置。",
 			effectiveTypeDefault: "实际来源：类型共享默认值",
 			effectivePanelOverride: "实际来源：单个面板覆盖项",
 			effectiveUnassigned: "实际来源：未分配",
@@ -4812,7 +5099,34 @@ var n = Object.freeze({
 			comparedActive: "Compared with active",
 			comparePending: "Validate the current YAML to compare it with the active profile.",
 			compareNoChanges: "No semantic changes from the active profile.",
-			compareUnset: "(unset)"
+			compareUnset: "(unset)",
+			saveFollowers: "保存会自动更新 {count} 个使用该配置的面板。离线面板会在重新连接时更新。",
+			saveProfile: "保存会创建此共享配置的下一个修订版本。使用该配置的面板会自动更新。",
+			copyHelp: "这是独立副本。使用原配置的面板会保持当前配置。",
+			copyNeedsChange: "此 YAML 已作为自定义配置存在。请先修改副本再保存；现有配置及使用这些配置的面板保持不变。",
+			revisionHistory: "旧修订版本（只读）；如需单独使用，请编辑副本。",
+			followingSection: "配置自动更新",
+			followingHelp: "已分配的面板会跟随最新保存的修订版本。“已应用”表示面板已确认配置正常运行。",
+			desiredRevision: "目标修订版本",
+			appliedRevision: "已确认运行的修订版本",
+			stateOffline: "等待面板重新连接",
+			stateApplying: "正在应用配置",
+			stateApplied: "已应用",
+			stateRejected: "配置被拒绝；已保留上次正常工作的配置",
+			stateRolledBack: "配置已回滚；已保留上次正常工作的配置",
+			stateUnsupported: "自动配置需要更新面板应用",
+			stateError: "配置更新失败",
+			stateUnknown: "尚未确认",
+			noFollowers: "尚无面板使用此配置。",
+			discoveryActive: "配置中的发现规则已启用。",
+			discoveryPending: "配置中的发现规则正在等待启动。",
+			discoveryFailed: "部分配置发现规则未能启动。",
+			discoverySection: "设备发现",
+			migrationGroups: "生效设置相同的配置会共享一个配置。原始修订版本和名称仍保留在记录中。",
+			sourceRevisions: "原始修订版本",
+			savedFollowing: "配置已保存。使用该配置的面板会自动更新。",
+			historical: "旧修订版本",
+			editingShared: "正在编辑共享配置"
 		}
 	}
 }), r = n.en, i = Object.keys(n);
@@ -4896,7 +5210,7 @@ function x(e = y) {
 		}
 	}).then((e) => (e || (b = null), e)), b);
 }
-function ee(e, t = {}) {
+function S(e, t = {}) {
 	let { codeEditor: n, textarea: r, label: i, ...a } = t;
 	if (n?.create) try {
 		return n.create(e, a);
@@ -4917,20 +5231,20 @@ function ee(e, t = {}) {
 	};
 }
 // src/dom-update.mjs
-function S(e, t) {
+function C(e, t) {
 	let n = String(t ?? "");
 	e.textContent !== n && (e.textContent = n);
 }
-function C(e, t, n) {
+function w(e, t, n) {
 	n == null || n === !1 ? e.getAttribute(t) !== null && e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, String(n));
 }
-function w(e, t) {
+function T(e, t) {
 	e.hidden !== !!t && (e.hidden = !!t);
 }
-function T(e, t) {
+function E(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function E(e, t, n, r, i) {
+function D(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
@@ -4940,7 +5254,7 @@ function E(e, t, n, r, i) {
 	return (s.length !== o.length || o.some((e, t) => s[t] !== e)) && e.replaceChildren(...o), o;
 }
 // src/profiles-library.mjs
-var te = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"pr-title\"></h2>\n  <div class=\"profile-toolbar profile-toolbar-start\">\n    <div class=\"profile-pickers\">\n      <label id=\"pr-library-label\" for=\"pr-library\"></label>\n      <select id=\"pr-library\"></select>\n    </div>\n    <div class=\"profile-actions\">\n      <div class=\"profile-action-group\">\n        <button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button>\n      </div>\n      <div class=\"profile-action-group\">\n        <button id=\"pr-validate\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button>\n      </div>\n    </div>\n  </div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <details id=\"pr-about\" class=\"disclosure disclosure-spaced\"><summary id=\"pr-about-label\"></summary><p id=\"pr-note\" class=\"note note-measure\"></p></details>\n  <div class=\"profile-workspace\">\n  <div class=\"profile-editor-pane\">\n    <div class=\"profile-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label></div>\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div>\n  <div class=\"profile-side\">\n  <p id=\"pr-validate-note\" class=\"note note-measure\"></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"profile-review profile-review-panes\">\n    <section><h3 id=\"pr-validation-title\"></h3><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div></section>\n    <section><h3 id=\"pr-compared-title\"></h3><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></section>\n  </div>\n  </div>\n  </div>\n</section>\n<div class=\"card-grid\">\n<details id=\"pr-delivery-section\" class=\"card\">\n  <summary id=\"pr-deliver-title\"></summary>\n  <div class=\"frow frow-field\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <div class=\"frow frow-field\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</details>\n<details id=\"pr-assign-section\" class=\"card\" open>\n  <summary id=\"pr-assign-title\"></summary>\n  <p id=\"pr-assign-help\" class=\"note\"></p>\n  <div class=\"frow frow-field\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-assign-type\" class=\"pbtn primary\" type=\"button\"></button>\n    <button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <p id=\"pr-effective\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n  <div id=\"pr-assignments\" class=\"fact-rows\"></div>\n  <div id=\"pr-desired\" class=\"fact-rows\" aria-live=\"polite\"></div>\n  <details id=\"pr-panel-override-section\" class=\"disclosure\">\n    <summary id=\"pr-panel-override-title\"></summary>\n    <p id=\"pr-panel-override-help\" class=\"note\"></p>\n    <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n      <button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button>\n      <button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button>\n    </div></div>\n  </details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\">\n  <summary id=\"pr-recovery-title\"></summary>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n  <div class=\"frow frow-field\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n  <p id=\"pr-storage\" class=\"note\" role=\"status\"></p>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\"><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button></div></div>\n</details>\n</div>\n</div>", ne = {
+var ee = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"pr-title\"></h2>\n  <div class=\"profile-toolbar profile-toolbar-start\">\n    <div class=\"profile-pickers\">\n      <label id=\"pr-library-label\" for=\"pr-library\"></label>\n      <select id=\"pr-library\"></select>\n    </div>\n    <div class=\"profile-actions\">\n      <div class=\"profile-action-group\">\n        <button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button>\n      </div>\n      <div class=\"profile-action-group\">\n        <button id=\"pr-validate\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button>\n      </div>\n    </div>\n  </div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <p id=\"pr-save-impact\" class=\"note\" aria-live=\"polite\"></p>\n  <details id=\"pr-about\" class=\"disclosure disclosure-spaced\"><summary id=\"pr-about-label\"></summary><p id=\"pr-note\" class=\"note note-measure\"></p></details>\n  <div class=\"profile-workspace\">\n  <div class=\"profile-editor-pane\">\n    <div class=\"profile-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label></div>\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div>\n  <div class=\"profile-side\">\n  <p id=\"pr-validate-note\" class=\"note note-measure\"></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"profile-review profile-review-panes\">\n    <section><h3 id=\"pr-validation-title\"></h3><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div></section>\n    <section><h3 id=\"pr-compared-title\"></h3><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></section>\n  </div>\n  </div>\n  </div>\n</section>\n<div class=\"card-grid\">\n<section class=\"card\">\n  <h2 id=\"pr-following-title\"></h2>\n  <p id=\"pr-following-help\" class=\"note\"></p>\n  <div id=\"pr-following\" class=\"fact-rows\" role=\"status\" aria-live=\"polite\"></div>\n  <p id=\"pr-discovery\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\">\n  <summary id=\"pr-deliver-title\"></summary>\n  <div class=\"frow frow-field\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <div class=\"frow frow-field\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</details>\n<details id=\"pr-assign-section\" class=\"card\" open>\n  <summary id=\"pr-assign-title\"></summary>\n  <p id=\"pr-assign-help\" class=\"note\"></p>\n  <div class=\"frow frow-field\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-assign-type\" class=\"pbtn primary\" type=\"button\"></button>\n    <button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <p id=\"pr-effective\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n  <div id=\"pr-assignments\" class=\"fact-rows\"></div>\n  <div id=\"pr-desired\" class=\"fact-rows\" aria-live=\"polite\"></div>\n  <details id=\"pr-panel-override-section\" class=\"disclosure\">\n    <summary id=\"pr-panel-override-title\"></summary>\n    <p id=\"pr-panel-override-help\" class=\"note\"></p>\n    <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n      <button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button>\n      <button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button>\n    </div></div>\n  </details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\">\n  <summary id=\"pr-recovery-title\"></summary>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n  <p id=\"pr-migration-groups\" class=\"note\"></p>\n  <div class=\"frow frow-field\"><label id=\"pr-history-label\" class=\"flabel\" for=\"pr-history\"></label><div class=\"fctl\"><select id=\"pr-history\"></select></div></div>\n  <div class=\"frow frow-field\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n  <p id=\"pr-storage\" class=\"note\" role=\"status\"></p>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\"><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button></div></div>\n</details>\n</div>\n</div>", te = {
 	title: "title",
 	note: "note",
 	"about-label": "about",
@@ -4978,7 +5292,7 @@ var te = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\
 	"recovery-note": "recoveryHelp",
 	"validation-title": "validationTitle",
 	"compared-title": "comparedActive"
-}, re = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, D = (e) => JSON.stringify(e), ie = (e) => {
+}, O = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, k = (e) => JSON.stringify(e), ne = (e) => {
 	let t = e.result ?? {}, n = t.summary, r = [
 		e.code,
 		t.message,
@@ -4988,7 +5302,7 @@ var te = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\
 	for (let e of [...t.issues ?? [], ...n?.issues ?? []]) r.push(`${e.severity ?? ""} ${e.path ?? ""}: ${e.message ?? ""}`);
 	return t.diff_from_active && r.push(JSON.stringify(t.diff_from_active, null, 2)), r.filter(Boolean).join("\n");
 };
-function ae(e, t) {
+function re(e, t) {
 	if (t.offset != null) {
 		let e = Number(t.offset) || 0;
 		return {
@@ -5011,7 +5325,7 @@ function ae(e, t) {
 		to: o + r[a].length
 	};
 }
-var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", se = class {
+var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", ae = class {
 	#e;
 	#t;
 	#n = !1;
@@ -5048,36 +5362,43 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#N = null;
 	#P = "";
 	#F = !1;
-	#I = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #L() {
+	#I = !1;
+	#L = "";
+	#R = null;
+	#z = 0;
+	#B = 0;
+	#V = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #H() {
 		return o("profiles", this.#t.hass()?.language);
 	}
-	get #R() {
+	get #U() {
 		let e = this.#t.hass()?.themes?.darkMode;
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#b = ee(this.#I("editor"), {
-			textarea: this.#I("yaml"),
+		this.#e = e, this.#t = t, this.#b = S(this.#V("editor"), {
+			textarea: this.#V("yaml"),
 			codeEditor: null,
 			readOnly: !0,
-			onChange: (e) => this.#V(e)
-		}), this.#I("library").addEventListener("change", () => {
-			let e = this.#I("library").value;
-			this.#u ? (this.#m = this.#L.keepDraft, this.render()) : this.#Z(e);
-		}), this.#I("target").addEventListener("change", () => {
-			this.#c = this.#I("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#X(this.#c), this.#W(this.#c);
-		}), this.#I("type").addEventListener("change", () => {
+			onChange: (e) => this.#K(e)
+		}), this.#V("library").addEventListener("change", () => {
+			let e = this.#V("library").value;
+			this.#u ? (this.#m = this.#H.keepDraft, this.render()) : this.#ne(e);
+		}), this.#V("target").addEventListener("change", () => {
+			this.#c = this.#V("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#te(this.#c), this.#Y(this.#c);
+		}), this.#V("type").addEventListener("change", () => {
 			this.#F = !0, this.render();
-		}), this.#I("recovery").addEventListener("change", () => this.render()), this.#I("reload").addEventListener("click", () => {
+		}), this.#V("recovery").addEventListener("change", () => this.render()), this.#V("history").addEventListener("change", () => {
+			this.#u ? (this.#m = this.#H.keepDraft, this.render()) : this.#ne(this.#V("history").value);
+		}), this.#V("reload").addEventListener("click", () => {
 			this.#d || this.load();
-		}), this.#I("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#B(oe, !0), this.#u = !0, this.#p++, this.#H(), this.render());
-		}), this.#I("fork").addEventListener("click", () => {
-			this.#d || this.#f !== null || (this.#x = !0, this.#b.setReadOnly(!1), this.#H(), this.#u = !0, this.#p++, this.#m = this.#L.forkHelp, this.render());
-		}), this.#I("discard").addEventListener("click", () => {
-			this.#u = !1, this.#p++, this.#s ? this.#Z(this.#s) : (this.#B("", !1), this.render());
-		}), this.#I("validate").addEventListener("click", () => this.#G());
+		}), this.#V("new").addEventListener("click", () => {
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#L = "", this.#I = !0, this.#G(ie, !0), this.#u = !0, this.#p++, this.#q(), this.render());
+		}), this.#V("fork").addEventListener("click", () => {
+			this.#d || this.#f !== null || (this.#I = !0, this.#L = "", this.#x = !0, this.#b.setReadOnly(!1), this.#q(), this.#u = !0, this.#p++, this.#m = this.#H.forkHelp, this.render());
+		}), this.#V("discard").addEventListener("click", () => {
+			this.#u = !1, this.#p++, this.#s ? this.#ne(this.#s) : (this.#G("", !1), this.render());
+		}), this.#V("validate").addEventListener("click", () => this.#X());
 		for (let e of [
 			"save",
 			"inspect",
@@ -5093,12 +5414,12 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"migrate",
 			"migration",
 			"export"
-		]) this.#I(e).addEventListener("click", () => this.#$(e));
+		]) this.#V(e).addEventListener("click", () => this.#ie(e));
 	}
 	show() {
-		this.#n || (this.#n = !0, this.#z(), this.load()), this.render();
+		this.#n || (this.#n = !0, this.#W(), this.load()), this.render();
 	}
-	async #z() {
+	async #W() {
 		if (this.#C) return;
 		this.#C = !0;
 		let e = await x();
@@ -5106,15 +5427,15 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			this.#C = !1;
 			return;
 		}
-		let t = this.#I("editor"), n;
+		let t = this.#V("editor"), n;
 		this.#S = !0;
 		try {
 			t.hidden = !1, n = e.create(t, {
 				value: this.#b.getValue(),
 				readOnly: !this.#x,
-				theme: this.#R ?? void 0,
-				invalidDiagnostic: this.#L.invalidProfile,
-				onChange: (e) => this.#V(e)
+				theme: this.#U ?? void 0,
+				invalidDiagnostic: this.#H.invalidProfile,
+				onChange: (e) => this.#K(e)
 			});
 		} catch {
 			t.hidden = !0;
@@ -5122,36 +5443,36 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		} finally {
 			this.#S = !1;
 		}
-		this.#I("yaml").hidden = !0, this.#b = n, this.#w = this.#R ?? "", this.#T && n.setSchema(this.#T), this.#K();
+		this.#V("yaml").hidden = !0, this.#b = n, this.#w = this.#U ?? "", this.#T && n.setSchema(this.#T), this.#Z();
 	}
-	#B(e, t) {
+	#G(e, t) {
 		this.#x = t, this.#D = null, this.#O = null, this.#S = !0;
 		try {
 			this.#b.setValue(e), this.#b.setReadOnly(!t);
 		} finally {
 			this.#S = !1;
 		}
-		this.#K();
+		this.#Z();
 	}
-	#V() {
-		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#L.yamlChanged, this.#h = !1, this.#D = [{
+	#K() {
+		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#H.yamlChanged, this.#h = !1, this.#D = [{
 			severity: "info",
-			message: this.#L.yamlChangedIssue
-		}], this.#O = null, this.#K(), this.render());
+			message: this.#H.yamlChangedIssue
+		}], this.#O = null, this.#Z(), this.render());
 	}
-	#H() {
+	#q() {
 		try {
 			this.#b.focus();
 		} catch {}
 	}
-	#U() {
+	#J() {
 		return this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
 	}
-	async #W(e) {
-		if (e && e !== this.#E && this.#U()) {
+	async #Y(e) {
+		if (e && e !== this.#E && this.#J()) {
 			this.#E = e;
 			try {
-				let t = await this.#J("schema", { entry_id: e });
+				let t = await this.#$("schema", { entry_id: e });
 				if (e !== this.#c || !Array.isArray(t?.fields)) return;
 				this.#T = t.fields, this.#b.setSchema(t.fields);
 			} catch {
@@ -5159,17 +5480,17 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 		}
 	}
-	async #G() {
+	async #X() {
 		let e = this.#c, t = this.#b.getValue();
 		if (this.#d || !t.trim() || !e) return;
-		if (!this.#U()) {
-			this.#m = this.#L.validationNeedsPanel, this.#h = !0, this.render();
+		if (!this.#J()) {
+			this.#m = this.#H.validationNeedsPanel, this.#h = !0, this.render();
 			return;
 		}
 		let n = ++this.#k;
-		this.#d = !0, this.#m = this.#L.validating, this.#h = !1, this.render();
+		this.#d = !0, this.#m = this.#H.validating, this.#h = !1, this.render();
 		try {
-			let r = await this.#J("validate", {
+			let r = await this.#$("validate", {
 				entry_id: e,
 				yaml: t
 			});
@@ -5177,27 +5498,27 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (r.outcome !== "applied") {
 				this.#D = [{
 					severity: "error",
-					message: r.code || this.#L.refused
-				}], this.#O = null, this.#m = this.#L.refused, this.#h = !0;
+					message: r.code || this.#H.refused
+				}], this.#O = null, this.#m = this.#H.refused, this.#h = !0;
 				return;
 			}
 			let i = r.result ?? {}, a = /* @__PURE__ */ new Set();
 			this.#D = [...i.issues ?? [], ...i.summary?.issues ?? []].filter((e) => {
 				let t = `${e.severity}|${e.path}|${e.message}`;
 				return !a.has(t) && a.add(t);
-			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#L.incompatible : this.#L.valid;
+			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#H.incompatible : this.#H.valid;
 		} catch (e) {
 			if (n !== this.#k) return;
 			this.#D = [{
 				severity: "error",
-				message: e.message || this.#L.failed
-			}], this.#O = null, this.#m = e.message || this.#L.failed, this.#h = !0;
+				message: e.message || this.#H.failed
+			}], this.#O = null, this.#m = e.message || this.#H.failed, this.#h = !0;
 		} finally {
-			this.#d = !1, this.#K(), this.render();
+			this.#d = !1, this.#Z(), this.render();
 		}
 	}
-	#K() {
-		let e = this.#L, t = this.#I("issues");
+	#Z() {
+		let e = this.#H, t = this.#V("issues");
 		t.replaceChildren();
 		let n = this.#b.getValue(), r = [];
 		if (!this.#D?.length) {
@@ -5220,17 +5541,17 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			u.className = "profile-issue-loc", u.textContent = l.join(" · ") || o;
 			let d = document.createElement("span");
 			d.textContent = String(i.message || i.code || e.invalidProfile), c.append(u, d), t.append(c);
-			let f = i.path || i.offset != null ? ae(n, i) : null;
+			let f = i.path || i.offset != null ? re(n, i) : null;
 			f && r.push({
 				...f,
 				severity: o,
 				message: d.textContent
 			});
 		}
-		this.#b.setDiagnostics(r), this.#q();
+		this.#b.setDiagnostics(r), this.#Q();
 	}
-	#q() {
-		let e = this.#L, t = this.#I("diff");
+	#Q() {
+		let e = this.#H, t = this.#V("diff");
 		if (t.replaceChildren(), !this.#O?.length) {
 			let n = document.createElement("p");
 			n.className = "profile-empty", n.textContent = this.#O ? e.compareNoChanges : e.comparePending, t.append(n);
@@ -5247,9 +5568,9 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 	}
 	hide() {
-		this.#n = !1, this.render();
+		this.#n = !1, this.#z++, this.#B++, this.render();
 	}
-	async #J(e, t = {}) {
+	async #$(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: "panel_assistant/profiles",
 			action: e,
@@ -5257,35 +5578,40 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		});
 	}
 	async load() {
-		if (this.#n) {
-			try {
-				let e = await this.#J("list");
-				this.#Y(e), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), !this.#u && !this.#d && !this.#s && this.#i.length && await this.#Z(this.#i[0].key), await this.#X(this.#c), await this.#W(this.#c);
-			} catch (e) {
-				this.#m = e.message || this.#L.failed, this.#h = !0;
-			}
-			this.render();
+		if (!this.#n) return;
+		let e = ++this.#z;
+		try {
+			let t = await this.#$("list");
+			if (e !== this.#z || !this.#n) return;
+			this.#ee(t), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null);
+			let n = this.#i.find((e) => e.is_head !== !1);
+			!this.#u && !this.#d && !this.#s && n && await this.#ne(n.key), await this.#te(this.#c), await this.#Y(this.#c);
+		} catch (t) {
+			if (e !== this.#z) return;
+			this.#m = t.message || this.#H.failed, this.#h = !0;
 		}
+		this.render();
 	}
-	#Y(e) {
-		this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [];
+	#ee(e) {
+		Number.isInteger(e.generation) && e.generation < this.#o || (this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [], this.#R = e.discovery ?? null);
 	}
-	async #X(e) {
+	async #te(e) {
+		let t = ++this.#B;
 		if (e) {
-			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#N = null, this.#P = this.#L.offlineDesired, this.render();
+			if (!this.#a.find((t) => t.entry_id === e)?.online) this.#N = null, this.#P = this.#H.offlineDesired, this.render();
 			else {
 				try {
-					let t = await this.#J("desired", { entry_id: e });
-					if (e !== this.#c) return;
-					this.#N = t, this.#P = "", t.catalog && (this.#l = t.catalog);
-				} catch (t) {
-					e === this.#c && (this.#N = null, this.#P = t.message || this.#L.failed);
+					let n = await this.#$("desired", { entry_id: e });
+					if (e !== this.#c || t !== this.#B || n.generation < this.#o) return;
+					this.#N = n, this.#P = "", n.catalog && (this.#l = n.catalog);
+				} catch (n) {
+					e === this.#c && t === this.#B && (this.#N = null, this.#P = n.message || this.#H.failed);
 				}
 				this.render();
 			}
 		}
 	}
-	async #Z(e) {
+	async #ne(e) {
 		if (!e) {
 			this.render();
 			return;
@@ -5293,23 +5619,23 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let t = ++this.#_, n = this.#p;
 		this.#f = e, this.render();
 		try {
-			let r = await this.#J("get", { key: e });
+			let r = await this.#$("get", { key: e });
 			if (t !== this.#_ || n !== this.#p) return;
-			this.#s = e, this.#B(r.profile.yaml, r.profile.source !== "stock"), this.#u = !1, this.#m = "", this.#h = !1;
+			this.#s = e, this.#I = !1, this.#L = r.profile.source === "custom" && r.profile.is_head !== !1 ? e : "", this.#G(r.profile.yaml, r.profile.source !== "stock" && r.profile.is_head !== !1), this.#u = !1, this.#m = "", this.#h = !1;
 		} catch (e) {
-			t === this.#_ && (this.#m = e.message || this.#L.failed, this.#h = !0);
+			t === this.#_ && (this.#m = e.message || this.#H.failed, this.#h = !0);
 		} finally {
 			t === this.#_ && (this.#f = null), this.render();
 		}
 	}
-	async #Q(e) {
-		let t = await this.#J("panel", { entry_id: e });
+	async #re(e) {
+		let t = await this.#$("panel", { entry_id: e });
 		if (e !== this.#c) return;
 		this.#l = t.catalog;
 		let n = this.#l;
-		this.#g = `${this.#L.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#L.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#L.active : this.#L.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
+		this.#g = `${this.#H.selection}: ${JSON.stringify(n.selection ?? null)}\n${this.#H.activationState}: ${n.activation?.state ?? "—"}\n${n.activation?.state === "active" ? this.#H.active : this.#H.reportedProfile}: ${n.active?.display_name ?? "—"}${n.active?.ref ? ` (${n.active.ref.id} @ ${n.active.ref.revision})` : ""}`, n.activation?.message && (this.#g += `\n${n.activation.message}`);
 	}
-	async #$(e) {
+	async #ie(e) {
 		if (this.#d || this.#f !== null) return;
 		let t = this.#s, n = this.#c, r = this.#p, i = this.#i.find((e) => e.key === t);
 		if (!([
@@ -5318,7 +5644,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"activate",
 			"assign-type",
 			"assign-panel"
-		].includes(e) && (!i || this.#u)) && (![
+		].includes(e) && (!i || this.#u)) && !(["assign-type", "assign-panel"].includes(e) && i?.is_head === !1) && (![
 			"save",
 			"capture",
 			"assign-type",
@@ -5327,7 +5653,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"clear-panel",
 			"migrate",
 			"reconcile"
-		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#I("type").value) && (![
+		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#V("type").value) && (![
 			"inspect",
 			"preview",
 			"deliver",
@@ -5338,11 +5664,11 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"reconcile",
 			"migrate",
 			"migration"
-		].includes(e) || n) && (e !== "export" || this.#I("recovery").value) && (e !== "activate" || this.#ee()) && (e !== "save" || this.#u)) {
-			this.#d = !0, this.#m = this.#L.working, this.#h = !1, this.render();
+		].includes(e) || n) && (e !== "export" || this.#V("recovery").value) && (e !== "activate" || this.#ae()) && (e !== "save" || this.#u)) {
+			this.#d = !0, this.#m = this.#H.working, this.#h = !1, this.render();
 			try {
 				let i;
-				if (e === "inspect") await this.#Q(n), await this.#X(n), this.#m = this.#L.refreshed;
+				if (e === "inspect") await this.#re(n), await this.#te(n), this.#m = this.#H.refreshed;
 				else if ([
 					"assign-type",
 					"clear-type",
@@ -5350,41 +5676,48 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					"clear-panel"
 				].includes(e)) {
 					let r = e.endsWith("type") ? "type" : "panel";
-					i = await this.#J("assign", {
+					i = await this.#$("assign", {
 						scope: r,
-						target: r === "type" ? this.#I("type").value : n,
+						target: r === "type" ? this.#V("type").value : n,
 						key: e.startsWith("clear") ? null : t,
 						expected_generation: this.#o
-					}), this.#Y(i), await this.#X(n), this.#m = this.#L.assignmentSaved;
+					}), this.#ee(i), await this.#te(n), this.#m = this.#H.assignmentSaved;
 				} else if (e === "reconcile") {
-					i = await this.#J("reconcile", {
+					i = await this.#$("reconcile", {
 						entry_ids: [n],
 						expected_generation: this.#o
 					});
 					let e = i.results ?? [];
-					this.#g = e.map((e) => `${this.#ne(e.entry_id)}: ${this.#re(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#L.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
+					this.#g = e.map((e) => `${this.#se(e.entry_id)}: ${this.#ce(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#H.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
 					let t = e.some((e) => e.assignment_changed || e.reason === "assignment_changed");
-					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#L.assignmentChanged : this.#L.reconcileResult, await this.load();
-				} else if (e === "migrate" || e === "migration") i = await this.#J(e, {
+					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#H.assignmentChanged : this.#H.reconcileResult, await this.load();
+				} else if (e === "migrate" || e === "migration") i = await this.#$(e, {
 					entry_id: n,
 					...e === "migrate" ? { expected_generation: this.#o } : {}
 				}), e === "migrate" && await this.load(), this.#j = {
 					...this.#j,
 					[n]: i.migration
-				}, this.#m = i.migration?.complete === !0 ? this.#L.migrationComplete : i.migration ? this.#L.migrationIncomplete : this.#L.noMigration;
+				}, this.#m = i.migration?.complete === !0 ? this.#H.migrationComplete : i.migration ? this.#H.migrationIncomplete : this.#H.noMigration;
 				else if (e === "export") {
-					i = await this.#J("recovery", { ref: JSON.parse(this.#I("recovery").value) });
+					i = await this.#$("recovery", { ref: JSON.parse(this.#V("recovery").value) });
 					let e = URL.createObjectURL(new Blob([i.yaml], { type: "application/yaml;charset=utf-8" })), t = document.createElement("a");
-					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#L.exported;
+					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#H.exported;
 				} else if (e === "save" || e === "capture") {
-					let t = e === "save" ? { yaml: this.#b.getValue() } : {
+					let t = e === "save" && !!this.#L, a = e === "save" && this.#I, o = this.#o, s = e === "save" ? {
+						yaml: this.#b.getValue(),
+						...t ? { edit_key: this.#L } : {}
+					} : {
 						entry_id: n,
-						ref: JSON.parse(this.#I("panel-profile").value)
+						ref: JSON.parse(this.#V("panel-profile").value)
 					};
-					i = await this.#J(e, {
-						...t,
-						expected_generation: this.#o
-					}), this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#B(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? this.#L.saved : this.#L.unsaved, await this.load();
+					if (i = await this.#$(e, {
+						...s,
+						expected_generation: o
+					}), a && i.generation === o) {
+						this.#m = this.#H.copyNeedsChange, this.#h = !0;
+						return;
+					}
+					this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#I = !1, this.#L = i.profile.key, this.#G(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? t ? this.#H.savedFollowing : this.#H.saved : this.#H.unsaved, await this.load();
 				} else {
 					let r = {
 						entry_id: n,
@@ -5393,23 +5726,23 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					e === "activate" && Object.assign(r, {
 						expected_catalog_revision: this.#l.catalog_revision,
 						confirm: !0
-					}), i = await this.#J(e, r);
+					}), i = await this.#$(e, r);
 					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#L[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#L.refused, this.#g = ie(i), a && e !== "preview" && await this.#Q(n);
+					this.#h = !a, this.#m = a ? this.#H[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#H.refused, this.#g = ne(i), a && e !== "preview" && await this.#re(n);
 				}
 			} catch (e) {
-				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#L.conflict) : this.#m = e.message || this.#L.failed, this.#h = !0;
+				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#H.conflict) : this.#m = e.message || this.#H.failed, this.#h = !0;
 			} finally {
 				this.#d = !1, this.render();
 			}
 		}
 	}
-	#ee() {
-		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => re(t.ref, e?.ref));
+	#ae() {
+		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => O(t.ref, e?.ref));
 		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
 	}
-	#te(e, t, n) {
-		let r = this.#I(e), i = JSON.stringify(t);
+	#oe(e, t, n) {
+		let r = this.#V(e), i = JSON.stringify(t);
 		if (r.dataset.options !== i) {
 			r.dataset.options = i, r.replaceChildren();
 			for (let [e, n] of t) {
@@ -5419,34 +5752,65 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 		r.value !== n && (r.value = n);
 	}
-	#ne(e) {
+	#se(e) {
 		return this.#a.find((t) => t.entry_id === e)?.title ?? e;
 	}
-	#re(e) {
-		return this.#L[{
+	#ce(e) {
+		return this.#H[{
 			assigned: "stateAssigned",
 			unassigned: "stateUnassigned",
 			ambiguous: "stateAmbiguous",
 			pending: "statePending",
 			delivered: "stateDelivered",
-			refused: "stateRefused"
+			refused: "stateRefused",
+			offline: "stateOffline",
+			applying: "stateApplying",
+			applied: "stateApplied",
+			rejected: "stateRejected",
+			rolled_back: "stateRolledBack",
+			unsupported: "stateUnsupported",
+			error: "stateError",
+			unknown: "stateUnknown"
 		}[e]] ?? e ?? "—";
 	}
-	#ie(e) {
-		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#ne(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
+	#le(e) {
+		let t = this.#N?.convergence, n = e.entry_id === this.#c && t && (!e.convergence || O(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence;
+		if (!n) return null;
+		let r = n.state === "applied" && !O(n.desired_ref, n.applied_ref) ? "pending" : n.state, i = (e) => e ? `${e.id} @ ${String(e.revision).slice(0, 8)}` : "—";
 		return {
-			label: `${e.scope === "panel" ? this.#L.target : this.#L.profileType}: ${n}`,
-			...this.#ae(t, e.key)
+			label: `${e.title}: ${this.#ce(r)}`,
+			lines: [
+				{
+					text: `${this.#H.desiredRevision}: ${i(n.desired_ref)}`,
+					title: n.desired_ref?.revision
+				},
+				{
+					text: `${this.#H.appliedRevision}: ${i(n.applied_ref)}`,
+					title: n.applied_ref?.revision
+				},
+				...n.error ? [{ text: n.error }] : []
+			]
 		};
 	}
-	#ae(e, t = "") {
+	#ue(e) {
+		return e ? `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}` : "";
+	}
+	#de(e) {
+		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#se(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
+		return {
+			label: `${e.scope === "panel" ? this.#H.target : this.#H.profileType}: ${n}`,
+			...this.#fe(t, e.key)
+		};
+	}
+	#fe(e, t = "") {
 		return e ? {
 			value: `${e.display_name} · ${e.ref.id} @ ${e.ref.revision.slice(0, 8)}`,
 			title: e.ref.revision
 		} : { value: t };
 	}
-	#oe(e, t, n) {
-		E(this.#I(e), [{ head: t }, ...n], (e) => n.indexOf(e), (e) => JSON.stringify(e), (e) => {
+	#pe(e, t, n) {
+		let r = t === null ? n : [{ head: t }, ...n];
+		D(this.#V(e), r, (e) => r.indexOf(e), (e) => JSON.stringify(e), (e) => {
 			if (e.head !== void 0) {
 				let t = document.createElement("p");
 				return t.className = "note", t.textContent = e.head, t;
@@ -5456,86 +5820,95 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			let n = document.createElement("div");
 			n.className = "flabel";
 			let r = document.createElement("span");
-			if (r.textContent = e.label, n.append(r), e.value) {
-				let t = document.createElement("small");
-				t.textContent = e.value, e.title && t.setAttribute("title", e.title), n.append(t);
+			r.textContent = e.label, n.append(r);
+			for (let t of e.lines ?? (e.value ? [{
+				text: e.value,
+				title: e.title
+			}] : [])) {
+				let e = document.createElement("small");
+				e.textContent = t.text, t.title && e.setAttribute("title", t.title), n.append(e);
 			}
 			return t.append(n), t;
 		});
 	}
-	#se() {
+	#me() {
 		let e = this.#N?.catalog?.profiles ?? [], t = [...new Set(e.filter((e) => e.origin === "bundled" && e.compatible === !0 && e.matches_this_device === !0).map((e) => e.ref.id))];
 		return t.length === 1 ? t[0] : !t.length && e.some((e) => e.origin === "bundled" && e.compatible === !0 && e.ref?.id === "generic") ? "generic" : "";
 	}
 	render() {
-		let e = this.#R ?? "";
+		let e = this.#U ?? "";
 		e !== this.#w && (this.#w = e, this.#b.setTheme?.(e || null));
-		let t = this.#L;
-		w(this.#e.querySelector("#all-profiles"), !this.#n);
-		for (let [e, n] of Object.entries(ne)) S(this.#I(e), t[n]);
-		this.#te("library", [["", t.chooseProfile], ...this.#i.map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), this.#te("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
-		let n = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], r = this.#se(), i = this.#F ? this.#I("type").value : n.some(([e]) => e === r) ? r : "";
-		this.#te("type", [["", t.chooseType], ...n], i);
-		let a = this.#I("recovery").value;
-		this.#te("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [D(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], a), S(this.#I("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading);
-		let o = this.#I("type").value, s = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === o);
-		this.#oe("assignments", t.storedAssignments, s.length ? s.map((e) => this.#ie(e)) : [{ label: t.stateUnassigned }]);
-		let c = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), l = this.#N, u = l?.state === "assigned" ? {
+		let t = this.#H;
+		T(this.#e.querySelector("#all-profiles"), !this.#n);
+		for (let [e, n] of Object.entries(te)) C(this.#V(e), t[n]);
+		this.#oe("library", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head !== !1).map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), C(this.#V("history-label"), t.sourceRevisions), this.#oe("history", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head === !1).map((e) => [e.key, `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}`])], this.#i.find((e) => e.key === this.#s)?.is_head === !1 ? this.#s : ""), this.#oe("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
+		let n = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], r = this.#me(), i = this.#F ? this.#V("type").value : n.some(([e]) => e === r) ? r : "";
+		this.#oe("type", [["", t.chooseType], ...n], i);
+		let a = this.#V("recovery").value;
+		this.#oe("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [k(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], a), C(this.#V("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading), C(this.#V("following-title"), t.followingSection), C(this.#V("following-help"), t.followingHelp);
+		let o = this.#a.map((e) => this.#le(e)).filter(Boolean);
+		this.#pe("following", null, o.length ? o : [{ label: t.noFollowers }]), C(this.#V("discovery"), this.#R ? `${t.discoverySection}: ${this.#R.state === "error" || this.#R.errors?.length ? t.discoveryFailed : this.#R.state === "active" ? t.discoveryActive : t.discoveryPending}${this.#R.errors?.length ? `\n${this.#R.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), T(this.#V("discovery"), !this.#R), C(this.#V("migration-groups"), t.migrationGroups);
+		let c = this.#V("type").value, l = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === c);
+		this.#pe("assignments", t.storedAssignments, l.length ? l.map((e) => this.#de(e)) : [{ label: t.stateUnassigned }]);
+		let u = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), d = this.#N, f = d?.state === "assigned" ? {
 			type: t.effectiveTypeDefault,
 			panel: t.effectivePanelOverride
-		}[l.assignment?.scope] : l?.state === "ambiguous" ? t.effectiveAmbiguous : l?.state === "unassigned" ? t.effectiveUnassigned : null;
-		S(this.#I("effective"), `${t.target}: ${this.#ne(this.#c) || "—"} · ${u ?? t.effectiveUnavailable}`);
-		let d = this.#P ? [
+		}[d.assignment?.scope] : d?.state === "ambiguous" ? t.effectiveAmbiguous : d?.state === "unassigned" ? t.effectiveUnassigned : null;
+		C(this.#V("effective"), `${t.target}: ${this.#se(this.#c) || "—"} · ${f ?? t.effectiveUnavailable}`);
+		let p = this.#P ? [
 			{ label: this.#P },
 			{ label: t.storedAssignments },
-			...c.map((e) => this.#ie(e))
-		] : l ? [
+			...u.map((e) => this.#de(e))
+		] : d ? [
 			{
-				label: this.#re(l.state),
-				...l.profile ? this.#ae(l.profile) : {}
+				label: this.#ce(d.state),
+				...d.profile ? this.#fe(d.profile) : {}
 			},
-			...(l.candidates ?? []).map((e) => this.#ie(e)),
-			...(l.types ?? []).map((e) => ({ label: this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e }))
+			...(d.candidates ?? []).map((e) => this.#de(e)),
+			...(d.types ?? []).map((e) => ({ label: this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e }))
 		] : [{ label: "—" }];
-		this.#oe("desired", t.desired, d);
-		let f = this.#j[this.#c];
-		S(this.#I("receipt"), f ? `${f.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(f, null, 2)}` : t.noMigration);
-		let p = this.#I("panel-profile").value, m = this.#l?.profiles ?? [];
-		this.#te("panel-profile", m.map((e) => [D(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), m.some((e) => D(e.ref) === p) ? p : m[0] ? D(m[0].ref) : "");
-		let h = this.#I("library").selectedOptions?.[0]?.textContent ?? "", g = this.#u ? t.unsaved : this.#i.find((e) => e.key === this.#s)?.source === "stock" ? t.stockHelp : t.customHelp;
-		S(this.#I("source"), this.#s && h ? `${h}. ${g}` : g), C(this.#I("library"), "title", h || null);
-		let _ = this.#d || this.#f !== null;
+		this.#pe("desired", t.desired, p);
+		let m = this.#j[this.#c];
+		C(this.#V("receipt"), m ? `${m.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(m, null, 2)}` : t.noMigration);
+		let h = this.#V("panel-profile").value, g = this.#l?.profiles ?? [];
+		this.#oe("panel-profile", g.map((e) => [k(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), g.some((e) => k(e.ref) === h) ? h : g[0] ? k(g[0].ref) : "");
+		let _ = this.#i.find((e) => e.key === this.#s), v = _?.is_head === !1 ? this.#ue(_) : this.#V("library").selectedOptions?.[0]?.textContent ?? this.#ue(_), y = !!this.#L, b = this.#I ? t.copyHelp : _?.is_head === !1 && !y ? t.revisionHistory : this.#u ? t.unsaved : _?.source === "stock" ? t.stockHelp : t.customHelp;
+		C(this.#V("source"), this.#s && v ? `${v}. ${b}` : b);
+		let x = y ? _?.follower_count > 0 ? s(t.saveFollowers, { count: _.follower_count }) : t.saveProfile : this.#I ? t.copyHelp : "";
+		C(this.#V("save-impact"), x), T(this.#V("save-impact"), !x), w(this.#V("library"), "title", v || null);
+		let S = this.#d || this.#f !== null;
 		for (let e of [
 			"library",
 			"target",
 			"reload",
 			"type",
-			"recovery"
-		]) T(this.#I(e), _);
-		T(this.#I("new"), _ || this.#u), T(this.#I("fork"), _ || !this.#s), T(this.#I("discard"), _ || !this.#u);
-		let v = this.#U();
-		T(this.#I("validate"), _ || !v || !this.#b.getValue().trim()), S(this.#I("validate-note"), v ? "" : t.validationNeedsPanel), w(this.#I("validate-note"), v), T(this.#I("save"), _ || !this.#u || !this.#r || !this.#v), T(this.#I("inspect"), _ || !v), T(this.#I("capture"), _ || !v || !m.length || this.#u || !this.#v);
+			"recovery",
+			"history"
+		]) E(this.#V(e), S);
+		E(this.#V("new"), S || this.#u), E(this.#V("fork"), S || !this.#s), E(this.#V("discard"), S || !this.#u);
+		let D = this.#J();
+		E(this.#V("validate"), S || !D || !this.#b.getValue().trim()), C(this.#V("validate-note"), D ? "" : t.validationNeedsPanel), T(this.#V("validate-note"), D), E(this.#V("save"), S || !this.#u || !this.#r || !this.#v), E(this.#V("inspect"), S || !D), E(this.#V("capture"), S || !D || !g.length || this.#u || !this.#v);
 		for (let e of ["type", "panel"]) {
-			let t = e === "type" ? o : this.#c;
-			T(this.#I(`assign-${e}`), _ || !this.#v || !t || !this.#s || this.#u), T(this.#I(`clear-${e}`), _ || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t));
+			let t = e === "type" ? c : this.#c;
+			E(this.#V(`assign-${e}`), S || !this.#v || !t || !this.#s || this.#u || _?.is_head === !1), E(this.#V(`clear-${e}`), S || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t));
 		}
-		T(this.#I("reconcile"), _ || !this.#c || !this.#r || !this.#v), T(this.#I("migrate"), _ || !v || !this.#v), T(this.#I("migration"), _ || !this.#c || !this.#r), T(this.#I("export"), _ || !this.#I("recovery").value);
-		for (let e of ["preview", "deliver"]) T(this.#I(e), _ || !v || !this.#s || this.#u);
-		T(this.#I("activate"), _ || !v || !this.#ee()), S(this.#I("status"), this.#m), w(this.#I("status"), !this.#m), C(this.#I("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), S(this.#I("detail"), this.#g);
+		E(this.#V("reconcile"), S || !this.#c || !this.#r || !this.#v), E(this.#V("migrate"), S || !D || !this.#v), E(this.#V("migration"), S || !this.#c || !this.#r), E(this.#V("export"), S || !this.#V("recovery").value);
+		for (let e of ["preview", "deliver"]) E(this.#V(e), S || !D || !this.#s || this.#u);
+		E(this.#V("activate"), S || !D || !this.#ae()), C(this.#V("status"), this.#m), T(this.#V("status"), !this.#m), w(this.#V("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), C(this.#V("detail"), this.#g);
 	}
-}, ce = "panel_assistant/entity_filter/document/", O = 100, k = 50, A = 50, le = [
+}, oe = "panel_assistant/entity_filter/document/", A = 100, se = 50, j = 50, ce = [
 	"automatic",
 	"pinned",
 	"excluded"
-], ue = {
+], le = {
 	registered: "registrationRegistered",
 	missing: "registrationMissing",
 	replaced: "registrationReplaced",
 	unavailable: "statusUnavailable"
-}, de = {
+}, ue = {
 	panel_conflict: "inactivePanelConflict",
 	previously_served: "inactivePreviouslyServed"
-}, fe = /^[a-z0-9_]+\.[a-z0-9_]+$/, j = /^[a-f0-9]{64}$/, pe = /^[a-f0-9]{32}$/, me = {
+}, de = /^[a-z0-9_]+\.[a-z0-9_]+$/, M = /^[a-f0-9]{64}$/, fe = /^[a-f0-9]{32}$/, pe = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -5559,13 +5932,13 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, he = "<div id=\"all-entities\" hidden>\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-entities\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"row-grid\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", ge = "panel_assistant.entity_filter.open", _e = {
+}, me = "<div id=\"all-entities\" hidden>\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-entities\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"row-grid\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", he = "panel_assistant.entity_filter.open", ge = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-findings-card": !1,
 	"ef-retired-card": !1,
 	"ef-detail": !1
-}, ve = {
+}, _e = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -5599,25 +5972,25 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"ef-retired-remove": "retiredRemove",
 	"ef-retired-remove-help": "retiredRemoveHelp",
 	"ef-clear-observed": "clearObserved"
-}, M = (e, t, n) => {
+}, N = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
-}, N = (e) => {
-	let t = M("small", void 0, "fact-line"), n = M("span", void 0, "fact-run");
+}, P = (e) => {
+	let t = N("small", void 0, "fact-line"), n = N("span", void 0, "fact-run");
 	for (let t of String(e ?? "").split(" · ")) {
-		let e = M("span", void 0, "fact");
-		e.append(M("span", "·", "fact-sep"), M("span", t)), n.append(e);
+		let e = N("span", void 0, "fact");
+		e.append(N("span", "·", "fact-sep"), N("span", t)), n.append(e);
 	}
 	return t.append(n), t;
-}, P = (e) => Number.isSafeInteger(e) && e >= 0, F = (e, t, n) => e && Array.isArray(e.items) && P(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), ye = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", be = (e) => typeof e.id == "string" && j.test(e.id) && [
+}, F = (e) => Number.isSafeInteger(e) && e >= 0, I = (e, t, n) => e && Array.isArray(e.items) && F(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), ve = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", ye = (e) => typeof e.id == "string" && M.test(e.id) && [
 	"present",
 	"acknowledged",
 	"accepted",
 	"acceptance_stale"
-].every((t) => typeof e[t] == "boolean"), xe = (e, t) => e.present && e.type === "broad_selector" && P(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && j.test(e.acceptance_confirmation), I = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), Se = (e) => {
+].every((t) => typeof e[t] == "boolean"), be = (e, t) => e.present && e.type === "broad_selector" && F(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && M.test(e.acceptance_confirmation), L = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), xe = (e) => {
 	let t = e?.document, n = e?.clear_observed_confirmation;
-	return t && typeof t.incarnation == "string" && pe.test(t.incarnation) && P(t.edit_revision) && P(t.revision) && P(t.audit_generation) && P(t.counts?.observed) && n && typeof n.snapshot == "string" && j.test(n.snapshot) && P(n.count) && n.count === t.counts.observed;
-}, Ce = (e) => Se(e) && e.clear_observed_confirmation.count > 0 && P(e.document.edit_revision + 1) && P(e.document.audit_generation + 1), we = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(de, e.inactive_exclusion.reason) && I(e.inactive_exclusion.at), Te = (e) => !e.excluded && we(e) && typeof e.inactive_exclusion.snapshot == "string" && j.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && j.test(e.exclusion_confirmation)), L = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && pe.test(e.incarnation) && I(e.retired_at), Ee = (e) => L(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && j.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && I(e.removal.at)), De = class {
+	return t && typeof t.incarnation == "string" && fe.test(t.incarnation) && F(t.edit_revision) && F(t.revision) && F(t.audit_generation) && F(t.counts?.observed) && n && typeof n.snapshot == "string" && M.test(n.snapshot) && F(n.count) && n.count === t.counts.observed;
+}, Se = (e) => xe(e) && e.clear_observed_confirmation.count > 0 && F(e.document.edit_revision + 1) && F(e.document.audit_generation + 1), Ce = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(ue, e.inactive_exclusion.reason) && L(e.inactive_exclusion.at), we = (e) => !e.excluded && Ce(e) && typeof e.inactive_exclusion.snapshot == "string" && M.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && M.test(e.exclusion_confirmation)), R = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && fe.test(e.incarnation) && L(e.retired_at), Te = (e) => R(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && M.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && L(e.removal.at)), Ee = class {
 	#e;
 	#t;
 	#n = !1;
@@ -5662,12 +6035,12 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let n = this.#C("ef-clear-observed");
 		n.addEventListener("click", () => this.#z(n)), this.#C("ef-add-id").addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.#I());
-		}), this.#C("ef-previous").addEventListener("click", () => this.#F(Math.max(0, this.#d - O), this.#f)), this.#C("ef-next").addEventListener("click", () => {
+		}), this.#C("ef-previous").addEventListener("click", () => this.#F(Math.max(0, this.#d - A), this.#f)), this.#C("ef-next").addEventListener("click", () => {
 			this.#a?.entities.next_offset !== null && this.#F(this.#a?.entities.next_offset, this.#f);
-		}), this.#C("ef-findings-previous").addEventListener("click", () => this.#F(this.#d, Math.max(0, this.#f - k))), this.#C("ef-findings-next").addEventListener("click", () => {
+		}), this.#C("ef-findings-previous").addEventListener("click", () => this.#F(this.#d, Math.max(0, this.#f - se))), this.#C("ef-findings-next").addEventListener("click", () => {
 			this.#a?.findings.next_offset !== null && this.#F(this.#d, this.#a?.findings.next_offset);
-		}), this.#C("ef-retired-load").addEventListener("click", () => this.#H(null, 0, !0)), this.#C("ef-retired-previous").addEventListener("click", () => this.#H(null, Math.max(0, this.#b - A))), this.#C("ef-retired-next").addEventListener("click", () => this.#H(null, this.#v?.retired.next_offset)), this.#C("ef-retired-pins-previous").addEventListener("click", () => {
-			this.#y && this.#H(this.#y.document, Math.max(0, this.#x - A));
+		}), this.#C("ef-retired-load").addEventListener("click", () => this.#H(null, 0, !0)), this.#C("ef-retired-previous").addEventListener("click", () => this.#H(null, Math.max(0, this.#b - j))), this.#C("ef-retired-next").addEventListener("click", () => this.#H(null, this.#v?.retired.next_offset)), this.#C("ef-retired-pins-previous").addEventListener("click", () => {
+			this.#y && this.#H(this.#y.document, Math.max(0, this.#x - j));
 		}), this.#C("ef-retired-pins-next").addEventListener("click", () => {
 			this.#y && this.#H(this.#y.document, this.#y.pins.next_offset);
 		});
@@ -5677,14 +6050,14 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		i.addEventListener("click", () => this.#G(i));
 		let a = {};
 		try {
-			a = JSON.parse(localStorage.getItem(ge)) ?? {};
+			a = JSON.parse(localStorage.getItem(he)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(_e)) {
+		for (let [e, t] of Object.entries(ge)) {
 			let n = this.#C(e);
 			n.open = typeof a[e] == "boolean" ? a[e] : t, n.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(_e).map((e) => [e, !!this.#C(e).open]));
+				let e = Object.fromEntries(Object.keys(ge).map((e) => [e, !!this.#C(e).open]));
 				try {
-					localStorage.setItem(ge, JSON.stringify(e));
+					localStorage.setItem(he, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -5718,7 +6091,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (!e?.subscribeMessage) throw Error("subscription unavailable");
 			return e.subscribeMessage((e) => {
 				this.#m === t && this.#E(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#k());
-			}, { type: ce + "subscribe" }, { resubscribe: !1 });
+			}, { type: oe + "subscribe" }, { resubscribe: !1 });
 		}), t.unsubscribe.catch(() => {
 			this.#m === t && (t.unavailable = !0, this.render());
 		});
@@ -5734,14 +6107,14 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	async #A(e, t = {}) {
 		return this.#t.hass().callWS({
-			type: ce + e,
+			type: oe + e,
 			...t
 		});
 	}
 	#j(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: me[e?.code] ?? "failed"
+			key: pe[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -5764,10 +6137,10 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			do {
 				let n = await this.#A("list", {
 					offset: i,
-					limit: O
+					limit: A
 				});
 				if (!this.#E(t)) return;
-				if (n?.read_only !== !0 || n.serving !== !1 || !F(n.documents, i, O) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				if (n?.read_only !== !0 || n.serving !== !1 || !I(n.documents, i, A) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
 				e.push(...n.documents.items), a ||= !!n.unavailable, i = n.documents.next_offset;
 			} while (i !== null);
 			this.#r = e, this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i ? (await this.#P(t, this.#i, n, r, {}, !0), this.#E(t) && (this.#l = {
@@ -5802,14 +6175,14 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let o = await this.#A("get", {
 			dashboard: t,
 			offset: n,
-			limit: O,
+			limit: A,
 			findings_offset: r,
-			findings_limit: k,
+			findings_limit: se,
 			...i
 		});
 		if (!this.#E(e, t)) return;
 		let s = o?.document;
-		if (o?.read_only !== !0 || o.serving !== !1 || !j.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !P(s.edit_revision) || !P(s.revision) || !F(o.entities, n, O) || !F(o.findings, r, k) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && fe.test(e.entity_id) && [
+		if (o?.read_only !== !0 || o.serving !== !1 || !M.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !F(s.edit_revision) || !F(s.revision) || !I(o.entities, n, A) || !I(o.findings, r, se) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && de.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
@@ -5817,7 +6190,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"observed"
 		].every((t) => typeof e[t] == "boolean")) || i.incarnation && s.incarnation !== i.incarnation || i.snapshot && o.snapshot !== i.snapshot) throw Error("invalid document page");
 		if (a) {
-			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, O)), c = Math.min(r, i(o.findings.total, k));
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, A)), c = Math.min(r, i(o.findings.total, se));
 			if (a !== n || c !== r) {
 				await this.#P(e, t, a, c, {
 					incarnation: s.incarnation,
@@ -5829,7 +6202,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#a = o, this.#d = n, this.#f = r;
 	}
 	async #F(e, t) {
-		if (!this.#n || this.#o || !this.#a || !P(e) || !P(t)) return;
+		if (!this.#n || this.#o || !this.#a || !F(e) || !F(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
 			snapshot: this.#a.snapshot
@@ -5849,20 +6222,20 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#I() {
 		if (!this.#n || this.#o || !this.#a) return;
 		let e = this.#C("ef-add-id").value.trim();
-		e.length > 255 || !fe.test(e) ? (this.#l = {
+		e.length > 255 || !de.test(e) ? (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
 		}, this.render()) : this.#L(e, "pinned");
 	}
 	async #L(e, t, n) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !le.includes(t) || n && !this.#a.entities.items.includes(n)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !ce.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		if (t === "excluded" && n?.inactive_exclusion !== void 0) {
 			this.#Y();
 			return;
 		}
 		let r = this.#a.document, i;
 		if (t === "excluded") {
-			if (!r.analysis_available || r.unavailable || n?.static && !j.test(n.exclusion_confirmation)) {
+			if (!r.analysis_available || r.unavailable || n?.static && !M.test(n.exclusion_confirmation)) {
 				this.#l = {
 					kind: "error",
 					key: "confirmationRequired"
@@ -5884,33 +6257,33 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}, "saved") && (this.#C("ef-add-id").value = "");
 	}
 	async #R(e, t) {
-		if (!this.#E(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !Te(e)) return;
+		if (!this.#E(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !we(e)) return;
 		let n = this.#p, r = this.#i, i = this.#a.document;
 		window.confirm(this.#T("inactiveConfirm", {
 			entity: e.entity_id,
 			dashboard: r,
-			reason: this.#T(de[e.inactive_exclusion.reason]),
+			reason: this.#T(ue[e.inactive_exclusion.reason]),
 			time: new Date(e.inactive_exclusion.at).toLocaleString(),
 			impact: e.static ? this.#T("inactiveStaticImpact") : ""
-		})) && (!this.#E(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !Te(e) || await this.#K("activate_exclusion", {
+		})) && (!this.#E(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !we(e) || await this.#K("activate_exclusion", {
 			entity_id: e.entity_id,
 			inactive_snapshot: e.inactive_exclusion.snapshot,
 			...e.static ? { exclusion_confirmation: e.exclusion_confirmation } : {}
 		}, "inactiveSaved", !0));
 	}
 	async #z(e) {
-		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#E(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#C("ef-clear-observed") === e && Ce(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
+		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#E(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#C("ef-clear-observed") === e && Se(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
 		s() && window.confirm(this.#T("clearObservedConfirm", {
 			count: o,
 			dashboard: n
 		})) && s() && await this.#K("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
 	}
 	async #B(e, t, n) {
-		!this.#E(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#C("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !be(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
+		!this.#E(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#C("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !ye(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
 			"acknowledge",
 			"accept",
 			"restore"
-		].includes(t) && (t !== "accept" || xe(e, this.#a.document) && window.confirm(this.#T("findingAcceptConfirm", {
+		].includes(t) && (t !== "accept" || be(e, this.#a.document) && window.confirm(this.#T("findingAcceptConfirm", {
 			size: e.size,
 			source: e.source
 		}))) && await this.#K("set_finding", {
@@ -5923,7 +6296,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#v = null, this.#y = null, this.#b = 0, this.#x = 0, this.#S = null;
 	}
 	async #H(e, t, n = !1, r) {
-		if (!this.#E(this.#p) || this.#o || this.#s || !P(t) || e && (!L(e) || e.removal !== void 0 || (r ? !this.#v?.retired.items.includes(e) || !Array.from(this.#C("ef-retired-items").children).includes(r) : this.#y?.document !== e))) return;
+		if (!this.#E(this.#p) || this.#o || this.#s || !F(t) || e && (!R(e) || e.removal !== void 0 || (r ? !this.#v?.retired.items.includes(e) || !Array.from(this.#C("ef-retired-items").children).includes(r) : this.#y?.document !== e))) return;
 		let i = e ? this.#y : this.#v, a = n ? null : i?.snapshot;
 		if (!n && !a) return;
 		let o = this.#p, s = this.#i;
@@ -5934,7 +6307,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		try {
 			let n = await this.#A(e ? "retired/get" : "retired/list", {
 				offset: t,
-				limit: A,
+				limit: j,
 				...a ? { snapshot: a } : {},
 				...e ? {
 					dashboard: e.dashboard,
@@ -5942,20 +6315,20 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				} : {}
 			});
 			if (!this.#E(o, s)) return;
-			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !j.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
+			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !M.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
 			if (e) {
 				let r = n.document;
-				if (!L(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !P(r.edit_revision) || !P(r.counts?.pins) || !P(r.counts?.exclusions) || !F(n.pins, t, A) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && fe.test(e.entity_id) && (e.manual === void 0 || e.manual && le.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && I(e.manual.at)))) throw Error("invalid retired pin page");
+				if (!R(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !F(r.edit_revision) || !F(r.counts?.pins) || !F(r.counts?.exclusions) || !I(n.pins, t, j) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && de.test(e.entity_id) && (e.manual === void 0 || e.manual && ce.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && L(e.manual.at)))) throw Error("invalid retired pin page");
 				this.#y = n, this.#x = t;
 			} else {
-				if (!F(n.retired, t, A) || !n.retired.items.every(Ee) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
+				if (!I(n.retired, t, j) || !n.retired.items.every(Te) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
 				this.#v = n, this.#b = t;
 			}
 			this.#S = null;
 		} catch (e) {
 			this.#E(o, s) && (this.#V(), this.#S = {
 				kind: "error",
-				key: me[e?.code] ?? "failed"
+				key: pe[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#E(o, s) && (this.#o = !1, this.render(), this.#k());
@@ -5977,8 +6350,8 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}, "retiredSaved", !0));
 	}
 	async #G(e, t, n) {
-		let r = this.#p, i = this.#i, a = this.#y, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#E(r, i) && !this.#o && !this.#s && !this.#c && (t ? Ee(t) && t.removal && this.#v?.retired.items.includes(t) && Array.from(this.#C("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#y === a && this.#C("ef-retired-remove") === e);
-		if (!c() || !L(o) || typeof s != "string" || !j.test(s) || !window.confirm(this.#T("retiredRemoveConfirm", {
+		let r = this.#p, i = this.#i, a = this.#y, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#E(r, i) && !this.#o && !this.#s && !this.#c && (t ? Te(t) && t.removal && this.#v?.retired.items.includes(t) && Array.from(this.#C("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#y === a && this.#C("ef-retired-remove") === e);
+		if (!c() || !R(o) || typeof s != "string" || !M.test(s) || !window.confirm(this.#T("retiredRemoveConfirm", {
 			dashboard: o.dashboard,
 			incarnation: o.incarnation
 		})) || !c()) return;
@@ -6005,11 +6378,11 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			do {
 				let e = p, t = await this.#A("retired/list", {
 					offset: e,
-					limit: A,
+					limit: j,
 					...a ? { snapshot: a } : {}
 				});
 				if (!this.#E(r, i)) return;
-				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !j.test(t.snapshot) || a && t.snapshot !== a || !F(t.retired, e, A) || !t.retired.items.every(Ee) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
+				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !M.test(t.snapshot) || a && t.snapshot !== a || !I(t.retired, e, j) || !t.retired.items.every(Te) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
 				a = t.snapshot, c = t.retired.total, e <= f && (n = {
 					catalogue: t,
 					offset: e
@@ -6023,7 +6396,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		} catch (e) {
 			this.#E(r, i) && (this.#y = null, this.#c = !0, this.#S = {
 				kind: "error",
-				key: me[e?.code] ?? "failed"
+				key: pe[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#E(r, i) && (this.#o = !1, this.render(), this.#k());
@@ -6050,17 +6423,17 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			if (!this.#E(i, a)) return !1;
 			let h = e === "set_mode" ? ["entity_id", "mode"] : u ? ["entity_id"] : l ? ["retired_incarnation"] : d ? [] : ["finding_id", "action"];
-			if (m?.stored !== !0 || m.serving !== !1 || m.dashboard !== a || m.incarnation !== o.incarnation || !h.every((e) => m[e] === t[e]) || typeof m.changed != "boolean" || !P(m.edit_revision) || m.edit_revision !== o.edit_revision + +!!m.changed || !P(m.revision) || m.revision < o.revision) throw Error("unconfirmed storage");
+			if (m?.stored !== !0 || m.serving !== !1 || m.dashboard !== a || m.incarnation !== o.incarnation || !h.every((e) => m[e] === t[e]) || typeof m.changed != "boolean" || !F(m.edit_revision) || m.edit_revision !== o.edit_revision + +!!m.changed || !F(m.revision) || m.revision < o.revision) throw Error("unconfirmed storage");
 			if (u && (m.mode !== "excluded" || m.changed !== !0)) throw Error("unconfirmed activation");
-			if (d && (m.changed !== !0 || m.cleared_observed !== f || !P(m.audit_generation) || m.audit_generation !== o.audit_generation + 1 || m.revision > o.revision + 1)) throw Error("unconfirmed observed clear");
+			if (d && (m.changed !== !0 || m.cleared_observed !== f || !F(m.audit_generation) || m.audit_generation !== o.audit_generation + 1 || m.revision > o.revision + 1)) throw Error("unconfirmed observed clear");
 			if (l && (![
 				"added",
 				"already_pinned",
 				"skipped_excluded"
-			].every((e) => P(m[e])) || m.changed !== m.added > 0 || m.added + m.already_pinned + m.skipped_excluded !== this.#y.pins.total)) throw Error("invalid adoption counts");
+			].every((e) => F(m[e])) || m.changed !== m.added > 0 || m.added + m.already_pinned + m.skipped_excluded !== this.#y.pins.total)) throw Error("invalid adoption counts");
 			if (this.#a = null, await this.#P(i, a, s, c, { incarnation: o.incarnation }, r), !this.#E(i, a)) return !1;
 			if (this.#a.document.edit_revision < m.edit_revision) throw Error("stale storage readback");
-			if (d && (!Se(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== m.edit_revision || this.#a.document.revision !== m.revision || this.#a.document.audit_generation !== m.audit_generation)) throw Error("unconfirmed observed clear readback");
+			if (d && (!xe(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== m.edit_revision || this.#a.document.revision !== m.revision || this.#a.document.audit_generation !== m.audit_generation)) throw Error("unconfirmed observed clear readback");
 			if (u) {
 				let e = this.#a.entities.items.find((e) => e.entity_id === t.entity_id);
 				if (this.#a.document.edit_revision !== m.edit_revision || e?.excluded !== !0 || e.pinned !== !1 || e.inactive_exclusion !== void 0) throw Error("unconfirmed activation readback");
@@ -6082,31 +6455,31 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	#q(e, t, n) {
 		let r = t === 0 && n === null;
-		w(this.#C(e + "-previous"), r), w(this.#C(e + "-next"), r);
+		T(this.#C(e + "-previous"), r), T(this.#C(e + "-next"), r);
 	}
 	#J() {
 		let e = this.#w, t = this.#o || !!this.#s, n = this.#S;
-		S(this.#C("ef-retired-status"), n ? this.#T(n.key, n.values) : ""), C(this.#C("ef-retired-status"), "data-kind", n?.kind ?? ""), T(this.#C("ef-retired-load"), t), w(this.#C("ef-retired-empty"), !this.#v || this.#v.retired.total !== 0);
-		let r = this.#t.hass()?.language, i = E(this.#C("ef-retired-items"), this.#v?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
-			let r = M("div", void 0, "frow frow-action");
+		C(this.#C("ef-retired-status"), n ? this.#T(n.key, n.values) : ""), w(this.#C("ef-retired-status"), "data-kind", n?.kind ?? ""), E(this.#C("ef-retired-load"), t), T(this.#C("ef-retired-empty"), !this.#v || this.#v.retired.total !== 0);
+		let r = this.#t.hass()?.language, i = D(this.#C("ef-retired-items"), this.#v?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
+			let r = N("div", void 0, "frow frow-action");
 			r.setAttribute("data-retired", t.incarnation);
-			let i = M("div", void 0, "flabel");
-			i.append(M("span", t.dashboard), N(this.#T("retiredAt", {
+			let i = N("div", void 0, "flabel");
+			i.append(N("span", t.dashboard), P(this.#T("retiredAt", {
 				time: new Date(t.retired_at).toLocaleString(),
 				incarnation: t.incarnation
 			})));
-			let a = M("div", void 0, "fctl"), o = M("button", e.retiredInspect, "pbtn");
+			let a = N("div", void 0, "fctl"), o = N("button", e.retiredInspect, "pbtn");
 			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#H(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
-				i.append(N(this.#T("retiredRemovalMarker", {
+				i.append(P(this.#T("retiredRemovalMarker", {
 					actor: t.removal.actor,
 					time: new Date(t.removal.at).toLocaleString()
 				})));
-				let o = M("button", e.retiredRemoveRetry, "pbtn");
+				let o = N("button", e.retiredRemoveRetry, "pbtn");
 				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#G(o, n(), r)), a.append(o), r.controls.retry = o;
 			}
 			return r.append(i, a), r;
 		});
-		for (let e of i) T(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && T(e.controls.retry, t || this.#c);
+		for (let e of i) E(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && E(e.controls.retry, t || this.#c);
 		for (let [e, n, r] of [[
 			"ef-retired",
 			this.#v?.retired,
@@ -6115,106 +6488,106 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-retired-pins",
 			this.#y?.pins,
 			this.#x
-		]]) S(this.#C(e + "-page"), n ? this.#T("page", {
+		]]) C(this.#C(e + "-page"), n ? this.#T("page", {
 			first: n.items.length ? r + 1 : 0,
 			last: r + n.items.length,
 			total: n.total
-		}) : ""), T(this.#C(e + "-previous"), t || !n || r === 0), T(this.#C(e + "-next"), t || !n || n.next_offset === null), this.#q(e, r, n ? n.next_offset : null);
-		w(this.#C("ef-retired-preview"), !this.#y), T(this.#C("ef-retired-remove"), t || this.#c || !this.#y);
+		}) : ""), E(this.#C(e + "-previous"), t || !n || r === 0), E(this.#C(e + "-next"), t || !n || n.next_offset === null), this.#q(e, r, n ? n.next_offset : null);
+		T(this.#C("ef-retired-preview"), !this.#y), E(this.#C("ef-retired-remove"), t || this.#c || !this.#y);
 		let a = this.#U();
-		if (w(this.#C("ef-retired-adopt"), !a), T(this.#C("ef-retired-adopt"), t || !a), S(this.#C("ef-retired-target"), a ? "" : e.retiredTargetRequired), E(this.#C("ef-retired-pins"), this.#y?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
-			let n = M("div", void 0, "frow"), r = M("div", void 0, "flabel");
-			return r.append(M("span", t.entity_id)), t.manual && r.append(N(this.#T("retiredAttribution", {
+		if (T(this.#C("ef-retired-adopt"), !a), E(this.#C("ef-retired-adopt"), t || !a), C(this.#C("ef-retired-target"), a ? "" : e.retiredTargetRequired), D(this.#C("ef-retired-pins"), this.#y?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
+			let n = N("div", void 0, "frow"), r = N("div", void 0, "flabel");
+			return r.append(N("span", t.entity_id)), t.manual && r.append(P(this.#T("retiredAttribution", {
 				mode: e[t.manual.mode],
 				actor: t.manual.actor,
 				time: new Date(t.manual.at).toLocaleString()
 			}))), n.append(r), n;
 		}), !this.#y) return;
 		let o = this.#y.document;
-		S(this.#C("ef-retired-identity"), `${o.dashboard} · ${this.#T("retiredAt", {
+		C(this.#C("ef-retired-identity"), `${o.dashboard} · ${this.#T("retiredAt", {
 			time: new Date(o.retired_at).toLocaleString(),
 			incarnation: o.incarnation
-		})}`), S(this.#C("ef-retired-counts"), this.#T("retiredCounts", o.counts)), w(this.#C("ef-retired-no-pins"), this.#y.pins.total !== 0);
+		})}`), C(this.#C("ef-retired-counts"), this.#T("retiredCounts", o.counts)), T(this.#C("ef-retired-no-pins"), this.#y.pins.total !== 0);
 	}
 	#Y() {
 		let e = this.#C("ef-entities");
 		if (!this.#a) {
-			E(e, [], () => "", () => "", () => null), S(this.#C("ef-page"), ""), T(this.#C("ef-previous"), !0), T(this.#C("ef-next"), !0), this.#q("ef", 0, null), w(this.#C("ef-no-entities"), !0);
+			D(e, [], () => "", () => "", () => null), C(this.#C("ef-page"), ""), E(this.#C("ef-previous"), !0), E(this.#C("ef-next"), !0), this.#q("ef", 0, null), T(this.#C("ef-no-entities"), !0);
 			return;
 		}
-		let t = this.#w, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#u.trim().toLowerCase(), a = this.#a.entities.items.filter((e) => !i || `${e.entity_id} ${n?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(i)), o = E(e, a, (e) => e.entity_id, (e) => JSON.stringify([
+		let t = this.#w, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#u.trim().toLowerCase(), a = this.#a.entities.items.filter((e) => !i || `${e.entity_id} ${n?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(i)), o = D(e, a, (e) => e.entity_id, (e) => JSON.stringify([
 			e,
 			n?.[e.entity_id]?.attributes?.friendly_name ?? null,
 			r
 		]), (e, r) => {
-			let i = e.entity_id, a = e.inactive_exclusion !== void 0, o = M("div", void 0, a ? "frow frow-action" : "frow");
+			let i = e.entity_id, a = e.inactive_exclusion !== void 0, o = N("div", void 0, a ? "frow frow-action" : "frow");
 			o.setAttribute("data-entity-row", i);
-			let s = M("div", void 0, "flabel"), c = n?.[i]?.attributes?.friendly_name;
-			s.append(M("span", c || i));
+			let s = N("div", void 0, "flabel"), c = n?.[i]?.attributes?.friendly_name;
+			s.append(N("span", c || i));
 			let l = [
 				e.static ? t.configReference : null,
 				e.candidate ? t.candidate : null,
 				e.observed ? t.observed : null
 			].filter(Boolean);
-			l.length || l.push(t.manual), c && s.append(M("small", i)), s.append(N(l.join(" · ")));
-			let u = M("small", this.#T("lastReadReportDay", { day: P(e.last_read_report_day) ? this.#T("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }));
-			u.setAttribute("data-report-day", ""), s.append(u), a && s.append(N(we(e) ? this.#T("inactiveLabel", {
-				reason: t[de[e.inactive_exclusion.reason]],
+			l.length || l.push(t.manual), c && s.append(N("small", i)), s.append(P(l.join(" · ")));
+			let u = N("small", this.#T("lastReadReportDay", { day: F(e.last_read_report_day) ? this.#T("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }));
+			u.setAttribute("data-report-day", ""), s.append(u), a && s.append(P(Ce(e) ? this.#T("inactiveLabel", {
+				reason: t[ue[e.inactive_exclusion.reason]],
 				time: new Date(e.inactive_exclusion.at).toLocaleString()
 			}) : t.inactiveUnknown));
-			let d = M("select");
+			let d = N("select");
 			d.setAttribute("aria-label", this.#T("modeFor", { entity: i })), d.setAttribute("data-entity", i);
-			for (let e of le) {
+			for (let e of ce) {
 				if (a && e === "excluded") continue;
-				let n = M("option", t[e]);
+				let n = N("option", t[e]);
 				n.value = e, d.append(n);
 			}
-			d.value = ye(e), d.addEventListener("change", (e) => this.#L(i, e.target.value, r()));
-			let f = M("div", void 0, "fctl");
-			if (f.append(d), o.controls = [d], Te(e)) {
-				let e = M("button", t.activateExclusion, "pbtn");
+			d.value = ve(e), d.addEventListener("change", (e) => this.#L(i, e.target.value, r()));
+			let f = N("div", void 0, "fctl");
+			if (f.append(d), o.controls = [d], we(e)) {
+				let e = N("button", t.activateExclusion, "pbtn");
 				e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.addEventListener("click", () => this.#R(r(), o)), f.append(e), o.controls.push(e);
 			}
 			return o.append(s, f), o;
 		});
 		for (let e of o) {
-			e.controls[0].value !== ye(e.item) && (e.controls[0].value = ye(e.item));
-			for (let t of e.controls) T(t, this.#o || this.#c);
+			e.controls[0].value !== ve(e.item) && (e.controls[0].value = ve(e.item));
+			for (let t of e.controls) E(t, this.#o || this.#c);
 		}
-		w(this.#C("ef-no-entities"), a.length !== 0), S(this.#C("ef-page"), this.#T("page", {
+		T(this.#C("ef-no-entities"), a.length !== 0), C(this.#C("ef-page"), this.#T("page", {
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		})), T(this.#C("ef-previous"), this.#o || this.#d === 0), T(this.#C("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#q("ef", this.#d, this.#a.entities.next_offset);
+		})), E(this.#C("ef-previous"), this.#o || this.#d === 0), E(this.#C("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#q("ef", this.#d, this.#a.entities.next_offset);
 	}
 	render() {
 		if (this.#t.hass()?.user?.is_admin === !1) {
 			this.hide();
 			return;
 		}
-		if (w(this.#C("all-entities"), !this.#n), !this.#n) return;
+		if (T(this.#C("all-entities"), !this.#n), !this.#n) return;
 		let e = this.#w;
-		for (let [t, n] of Object.entries(ve)) S(this.#C(t), e[n]);
+		for (let [t, n] of Object.entries(_e)) C(this.#C(t), e[n]);
 		let t = this.#C("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = M("option", e.dashboard);
+				let n = N("option", e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
-		t.value !== this.#i && (t.value = this.#i), T(t, this.#o || this.#c || !this.#r.length), T(this.#C("ef-reload"), this.#o);
+		t.value !== this.#i && (t.value = this.#i), E(t, this.#o || this.#c || !this.#r.length), E(this.#C("ef-reload"), this.#o);
 		for (let e of [
 			"ef-add",
 			"ef-add-id",
 			"ef-search"
-		]) T(this.#C(e), this.#o || this.#c || !this.#a);
-		T(this.#C("ef-clear-observed"), this.#o || !!this.#s || this.#c || !Ce(this.#a));
+		]) E(this.#C(e), this.#o || this.#c || !this.#a);
+		E(this.#C("ef-clear-observed"), this.#o || !!this.#s || this.#c || !Se(this.#a));
 		for (let e of [
 			"ef-entities-card",
 			"ef-findings-card",
 			"ef-detail"
-		]) w(this.#C(e), !this.#a);
+		]) T(this.#C(e), !this.#a);
 		let r = this.#l?.kind === "ok" && ![
 			"findingSaved",
 			"retiredSaved",
@@ -6227,17 +6600,17 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			kind: "error",
 			key: "unavailable"
 		} : null);
-		S(this.#C("ef-status"), r ? this.#T(r.key, r.values) : ""), C(this.#C("ef-status"), "data-kind", r?.kind ?? ""), S(this.#C("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#J(), this.#Y();
+		C(this.#C("ef-status"), r ? this.#T(r.key, r.values) : ""), w(this.#C("ef-status"), "data-kind", r?.kind ?? ""), C(this.#C("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#J(), this.#Y();
 		let i = this.#a?.document, a = {};
 		if (i) {
 			let t = i.last_change;
 			Object.assign(a, {
 				"ef-dashboard-title": this.#T("documentTitle", { title: i.registration_status === "registered" && typeof i.title == "string" && i.title.trim() ? i.title : e.statusUnavailable }),
 				"ef-document-key": this.#T("documentKey", { key: i.dashboard }),
-				"ef-registration": this.#T("registrationStatus", { status: e[typeof i.registration_status == "string" && Object.hasOwn(ue, i.registration_status) ? ue[i.registration_status] : "statusUnavailable"] }),
-				"ef-observed-count": this.#T("observedCount", { count: P(i.counts?.observed) ? i.counts.observed : e.statusUnavailable }),
-				"ef-report-day": this.#T("reportDay", { day: P(i.report_day) ? i.report_day : e.statusUnavailable }),
-				"ef-last-change": t && I(t.at) && P(t.added) && P(t.removed) && Array.isArray(t.reasons) && t.reasons.every((e) => typeof e == "string" && e.trim()) ? this.#T("lastChange", {
+				"ef-registration": this.#T("registrationStatus", { status: e[typeof i.registration_status == "string" && Object.hasOwn(le, i.registration_status) ? le[i.registration_status] : "statusUnavailable"] }),
+				"ef-observed-count": this.#T("observedCount", { count: F(i.counts?.observed) ? i.counts.observed : e.statusUnavailable }),
+				"ef-report-day": this.#T("reportDay", { day: F(i.report_day) ? i.report_day : e.statusUnavailable }),
+				"ef-last-change": t && L(t.at) && F(t.added) && F(t.removed) && Array.isArray(t.reasons) && t.reasons.every((e) => typeof e == "string" && e.trim()) ? this.#T("lastChange", {
 					time: new Date(t.at).toLocaleString(),
 					added: t.added,
 					removed: t.removed,
@@ -6250,7 +6623,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					candidates: i.counts?.candidates ?? 0,
 					pins: i.counts?.pins ?? 0,
 					exclusions: i.counts?.exclusions ?? 0
-				}) + (P(i.counts?.inactive_exclusions) ? ` · ${this.#T("inactiveCount", { count: i.counts.inactive_exclusions })}` : ""),
+				}) + (F(i.counts?.inactive_exclusions) ? ` · ${this.#T("inactiveCount", { count: i.counts.inactive_exclusions })}` : ""),
 				"ef-analyzed": i.analyzed_at ? this.#T("analyzedAt", {
 					time: new Date(i.analyzed_at).toLocaleString(),
 					revision: i.revision
@@ -6276,23 +6649,23 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-analyzed",
 			"ef-findings-count",
 			"ef-findings-page"
-		]) S(this.#C(e), a[e] ?? "");
-		w(this.#C("ef-no-findings"), !i || this.#a.findings.items.length !== 0), T(this.#C("ef-findings-previous"), !i || this.#o || this.#f === 0), T(this.#C("ef-findings-next"), !i || this.#o || this.#a.findings.next_offset === null), this.#q("ef-findings", this.#f, i ? this.#a.findings.next_offset : null);
-		let o = this.#t.hass()?.language, s = E(this.#C("ef-findings"), this.#a?.findings.items ?? [], (e) => typeof e.id == "string" ? e.id : JSON.stringify(e), (e) => JSON.stringify([
+		]) C(this.#C(e), a[e] ?? "");
+		T(this.#C("ef-no-findings"), !i || this.#a.findings.items.length !== 0), E(this.#C("ef-findings-previous"), !i || this.#o || this.#f === 0), E(this.#C("ef-findings-next"), !i || this.#o || this.#a.findings.next_offset === null), this.#q("ef-findings", this.#f, i ? this.#a.findings.next_offset : null);
+		let o = this.#t.hass()?.language, s = D(this.#C("ef-findings"), this.#a?.findings.items ?? [], (e) => typeof e.id == "string" ? e.id : JSON.stringify(e), (e) => JSON.stringify([
 			e,
-			xe(e, i),
+			be(e, i),
 			o
 		]), (t, n) => {
-			let r = M("div", void 0, "frow frow-compact");
+			let r = N("div", void 0, "frow frow-compact");
 			r.controls = [];
-			let a = M("div", void 0, "flabel");
-			if (a.append(M("span", String(t.type ?? "").replaceAll("_", " ")), M("small", t.reason)), a.append(N(this.#T("findingSource", {
+			let a = N("div", void 0, "flabel");
+			if (a.append(N("span", String(t.type ?? "").replaceAll("_", " ")), N("small", t.reason)), a.append(P(this.#T("findingSource", {
 				view: t.view ?? e.dashboard,
 				source: t.source
-			}))), t.size !== null && t.size !== void 0 && a.append(N(t.limit == null ? this.#T("findingSize", { size: t.size }) : this.#T("findingLimit", {
+			}))), t.size !== null && t.size !== void 0 && a.append(P(t.limit == null ? this.#T("findingSize", { size: t.size }) : this.#T("findingLimit", {
 				size: t.size,
 				limit: t.limit
-			}))), r.append(a), be(t)) {
+			}))), r.append(a), ye(t)) {
 				r.setAttribute("data-finding", t.id), r.setAttribute("class", "frow frow-action");
 				let o = [
 					t.acknowledged ? e.findingAcknowledged : null,
@@ -6300,14 +6673,14 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					t.acceptance_stale ? e.findingStale : null,
 					t.present ? null : e.findingAbsent
 				].filter(Boolean);
-				a.append(N(o.length ? o.join(" · ") : e.findingPending));
-				let s = M("div", void 0, "fctl"), c = [
+				a.append(P(o.length ? o.join(" · ") : e.findingPending));
+				let s = N("div", void 0, "fctl"), c = [
 					t.present && !t.acknowledged ? "acknowledge" : null,
-					xe(t, i) ? "accept" : null,
+					be(t, i) ? "accept" : null,
 					t.acknowledged || t.accepted || t.acceptance_stale || !t.present ? "restore" : null
 				].filter(Boolean);
 				for (let t of c) {
-					let i = M("button", e[{
+					let i = N("button", e[{
 						acknowledge: "findingAcknowledge",
 						accept: "findingAccept",
 						restore: "findingRestore"
@@ -6318,45 +6691,50 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			return r;
 		});
-		for (let e of s) for (let t of e.controls) T(t, this.#o || this.#c);
+		for (let e of s) for (let t of e.controls) E(t, this.#o || this.#c);
 	}
-}, R = Object.freeze([
+}, z = Object.freeze([
 	"settings",
 	"entities",
 	"profiles",
 	"logs"
-]), Oe = 5e3, ke = 1e3, Ae = [
+]), De = 5e3, Oe = 1e3, ke = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], je = {
+], Ae = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, Me = {
+}, je = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, z = /* @__PURE__ */ new Set([
+}, B = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), Ne = {
+]), Me = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, Pe = (e) => `/panel-assistant/all/${e}`, Fe = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:max(clamp(8px,50vw - 409px,20px),calc(50% - 930px));background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", Ie = `<section id="all" class="all" hidden>
+}, Ne = (e) => `/panel-assistant/all/${e}`, Pe = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:max(clamp(8px,50vw - 409px,20px),calc(50% - 930px));background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  .all a{min-height:0;border-radius:0}\n  .all .notice a{padding:0;font-size:inherit}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", Fe = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
+    <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
+    <section class="card" id="search-card"><h2 id="search-card-title"></h2>
+      <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="row-search-result" class="frow" hidden><p id="search-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+    </section>
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
       <div class="frow" id="row-host"><div class="flabel"><span><label for="log-host" id="label-host"></label></span><small id="desc-host"></small></div><div class="fctl"><input id="log-host" type="text" size="1" autocomplete="off" spellcheck="false"></div></div>
@@ -6368,7 +6746,7 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
     </section>
     <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
   </div>
-  ${te}
+  ${ee}
   <div id="all-logs" hidden>
     <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
     <section class="card"><h2 id="logs-title"></h2>
@@ -6384,8 +6762,8 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
       <p id="logs-hint" class="note note-measure"></p>
     </section>
   </div>
-  ${he}
-</section>`, Le = {
+  ${me}
+</section>`, Ie = {
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
 	"tab-profiles": "tabProfiles",
@@ -6412,37 +6790,40 @@ var oe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"label-filter-priority": "filterPriority",
 	"logs-hint": "logsHint",
 	"logs-empty": "logsEmpty",
-	"log-clear": "clear"
+	"log-clear": "clear",
+	"search-card-title": "searchCard",
+	"label-search": "searchLabel",
+	"desc-search": "descSearch"
 };
-function Re(e, t) {
+function Le(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function B(e, t) {
+function V(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(Re(n, r));
+	for (let [n, r] of t) e.append(Le(n, r));
 	e.value = n;
 }
-function V(e, t = 2) {
+function H(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function ze(e) {
+function Re(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${V(t.getMonth() + 1)}-${V(t.getDate())} ${V(t.getHours())}:${V(t.getMinutes())}:${V(t.getSeconds())}.${V(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${H(t.getMonth() + 1)}-${H(t.getDate())} ${H(t.getHours())}:${H(t.getMinutes())}:${H(t.getSeconds())}.${H(t.getMilliseconds(), 3)}`;
 }
-function Be(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && Ae.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function ze(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && ke.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function Ve(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Be).map((e) => ({
+function Be(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(ze).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, Oe);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, De);
 }
-function He(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function Ve(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
 	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r && (!a || [
 		e.panel,
@@ -6450,7 +6831,7 @@ function He(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } 
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var Ue = class {
+var He = class {
 	#e;
 	#t;
 	#n;
@@ -6476,21 +6857,24 @@ var Ue = class {
 	#_ = "";
 	#v = 0;
 	#y;
-	#b = (e) => this.#t.querySelector(`#${e}`);
+	#b = null;
+	#x = !1;
+	#S = null;
+	#C = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#y = new De(e, t), this.#e = new se(e, t);
-		for (let e of R) {
-			let t = this.#b(`tab-${e}`);
-			t.setAttribute("href", Pe(e)), t.addEventListener("click", (t) => this.#S(t, e));
+		this.#t = e, this.#n = t, this.#y = new Ee(e, t), this.#e = new ae(e, t);
+		for (let e of z) {
+			let t = this.#C(`tab-${e}`);
+			t.setAttribute("href", Ne(e)), t.addEventListener("click", (t) => this.#T(t, e));
 		}
-		let n = this.#b("logs-note-link");
-		n.setAttribute("href", Pe("settings")), n.addEventListener("click", (e) => this.#S(e, "settings"));
-		let r = this.#b("log-help"), i = this.#b("log-help-button"), a = (e) => {
+		let n = this.#C("logs-note-link");
+		n.setAttribute("href", Ne("settings")), n.addEventListener("click", (e) => this.#T(e, "settings"));
+		let r = this.#C("log-help"), i = this.#C("log-help-button"), a = (e) => {
 			if (r.classList.toggle("open", e), i.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof i.getBoundingClientRect != "function") return;
 			let t = i.getBoundingClientRect();
 			r.style.left = `${Math.max(16, Math.min(t.left, (globalThis.innerWidth ?? 0) - r.offsetWidth - 16))}px`, r.style.top = `${t.bottom + 6}px`;
 		};
-		i.addEventListener("click", () => a(i.getAttribute("aria-expanded") !== "true")), this.#b("log-help-close").addEventListener("click", () => a(!1)), r.addEventListener("keydown", (e) => {
+		i.addEventListener("click", () => a(i.getAttribute("aria-expanded") !== "true")), this.#C("log-help-close").addEventListener("click", () => a(!1)), r.addEventListener("keydown", (e) => {
 			e?.key === "Escape" && a(!1);
 		});
 		for (let e of [
@@ -6501,30 +6885,30 @@ var Ue = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#b(e);
+			let t = this.#C(e);
 			t.addEventListener("input", () => {
 				this.#o = !0, this.#v++;
 			}), t.addEventListener("change", () => {
-				this.#o = !0, this.#v++, this.#D();
+				this.#o = !0, this.#v++, this.#A();
 			});
 		}
-		this.#b("log-filter").addEventListener("input", (e) => {
-			this.#f.text = String(e?.target?.value ?? this.#b("log-filter").value ?? ""), this.render();
-		}), this.#b("log-pause").addEventListener("click", () => {
+		this.#C("search-on").addEventListener("change", () => this.#j()), this.#C("log-filter").addEventListener("input", (e) => {
+			this.#f.text = String(e?.target?.value ?? this.#C("log-filter").value ?? ""), this.render();
+		}), this.#C("log-pause").addEventListener("click", () => {
 			this.#p = this.#p ? null : this.#u, this.render();
-		}), this.#b("log-clear").addEventListener("click", () => {
+		}), this.#C("log-clear").addEventListener("click", () => {
 			this.#g = this.#h, this.#u = [], this.#p &&= [], this.render();
 		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#b(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#b(e).value;
+		]) this.#C(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#C(e).value;
 			this.#f[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #x() {
+	get #w() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	get tab() {
@@ -6533,42 +6917,46 @@ var Ue = class {
 	get records() {
 		return this.#u;
 	}
-	#S(e, t) {
+	#T(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
-		this.#r = R.includes(e) ? e : "settings";
+		this.#r = z.includes(e) ? e : "settings";
 		let t = !this.#i;
-		this.#i = !0, t && this.load(), this.#C(), this.render();
+		this.#i = !0, (t || this.#r === "settings" && !this.#b) && this.load(), this.#E(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#y.hide(), this.#e.hide(), this.#w(!0), this.render();
+		this.#i = !1, this.#y.hide(), this.#e.hide(), this.#D(!0), this.render();
 	}
 	reconnected() {
-		this.#w(!1), this.#y.reconnected(), this.#C(), this.#i && this.load();
+		this.#D(!1), this.#y.reconnected(), this.#E(), this.#i && this.load();
 	}
 	async load() {
 		let e = this.#n.hass();
 		if (this.#i && e?.callWS) {
 			if (this.#r === "profiles") await this.#e.load();
 			else {
+				if (this.#r === "settings") try {
+					let t = await e.callWS({ type: "panel_assistant/known_panel_search" });
+					this.#i && typeof t?.enabled == "boolean" && (this.#b = t, this.#x || (this.#C("search-on").checked = t.enabled));
+				} catch {}
 				try {
 					let t = await e.callWS({ type: "panel_assistant/fleet_log_policy" });
 					if (!this.#i || !t?.policy || !Array.isArray(t.panels)) return;
-					this.#a = t, !this.#o && !this.#s && this.#T(t.policy);
+					this.#a = t, !this.#o && !this.#s && this.#O(t.policy);
 				} catch {}
 				this.render();
 			}
 		}
 	}
-	#C() {
+	#E() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#w(!0);
+			this.#D(!0);
 			return;
 		}
 		if (this.#d?.connection === e.connection) return;
-		this.#w(!0);
+		this.#D(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -6577,32 +6965,32 @@ var Ue = class {
 			if (this.#d !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#m && (this.#m = n, this.#h = 0, this.#g = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(Be).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
-			if (e.kind === "backlog") this.#u = Ve([], r, !0);
-			else if (e.kind === "records") this.#u = Ve(this.#u, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(ze).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
+			if (e.kind === "backlog") this.#u = Be([], r, !0);
+			else if (e.kind === "records") this.#u = Be(this.#u, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
 			this.#d === t && (this.#d = null);
 		});
 	}
-	#w(e) {
+	#D(e) {
 		let t = this.#d;
 		this.#d = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#T(e) {
-		this.#E(), this.#b("log-destination").value = e.destination, this.#b("log-host").value = e.host ?? "", this.#b("log-port").value = String(e.port ?? 514), this.#b("log-also").checked = e.also_home_assistant === !0, this.#b("log-app-level").value = String(e.app_level), this.#b("log-system-level").value = String(e.system_level);
+	#O(e) {
+		this.#k(), this.#C("log-destination").value = e.destination, this.#C("log-host").value = e.host ?? "", this.#C("log-port").value = String(e.port ?? 514), this.#C("log-also").checked = e.also_home_assistant === !0, this.#C("log-app-level").value = String(e.app_level), this.#C("log-system-level").value = String(e.system_level);
 	}
-	#E() {
-		let e = this.#x, t = JSON.stringify([
+	#k() {
+		let e = this.#w, t = JSON.stringify([
 			e,
 			this.#a?.saved ?? [],
 			this.#a?.panels?.map((e) => [e.entry_id, e.title]) ?? []
 		]);
 		if (t === this.#_) return;
 		this.#_ = t;
-		let n = Ae.map((t) => [String(t), e[Me[t]]]);
-		B(this.#b("log-destination"), [
+		let n = ke.map((t) => [String(t), e[je[t]]]);
+		V(this.#C("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -6613,23 +7001,23 @@ var Ue = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), B(this.#b("log-app-level"), n), B(this.#b("log-system-level"), [["0", e.levelOff], ...n]), B(this.#b("log-source"), [
+		]), V(this.#C("log-app-level"), n), V(this.#C("log-system-level"), [["0", e.levelOff], ...n]), V(this.#C("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), B(this.#b("log-priority"), n), this.#b("log-priority").value = String(this.#f.priority);
+		]), V(this.#C("log-priority"), n), this.#C("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), B(this.#b("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#b("log-panel").value = this.#f.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), V(this.#C("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#C("log-panel").value = this.#f.panel;
 	}
-	async #D() {
+	async #A() {
 		let e = this.#n.hass();
 		if (!e?.callWS) return;
 		if (this.#s) {
 			this.#c = !0;
 			return;
 		}
-		let t = this.#b("log-destination").value;
-		if (z.has(t) && !this.#b("log-host").value.trim()) {
+		let t = this.#C("log-destination").value;
+		if (B.has(t) && !this.#C("log-host").value.trim()) {
 			this.#l = {
 				kind: "error",
 				key: "errorHost"
@@ -6645,28 +7033,54 @@ var Ue = class {
 		let r = {
 			type: "panel_assistant/fleet_log_policy/set",
 			destination: t,
-			app_level: Number(this.#b("log-app-level").value),
-			system_level: Number(this.#b("log-system-level").value),
-			also_home_assistant: this.#b("log-also").checked === !0
+			app_level: Number(this.#C("log-app-level").value),
+			system_level: Number(this.#C("log-system-level").value),
+			also_home_assistant: this.#C("log-also").checked === !0
 		};
-		z.has(t) && (r.host = this.#b("log-host").value, r.port = Number(this.#b("log-port").value) || 514);
+		B.has(t) && (r.host = this.#C("log-host").value, r.port = Number(this.#C("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
-			this.#a = t, this.#v === n && (this.#o = !1, this.#T(t.policy)), this.#l = {
+			this.#a = t, this.#v === n && (this.#o = !1, this.#O(t.policy)), this.#l = {
 				kind: "ok",
 				key: "saved"
 			};
 		} catch (e) {
 			this.#l = {
 				kind: "error",
-				key: Ne[e?.code] ?? "errorFailed"
+				key: Me[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#s = !1;
 		}
-		this.#c ? (this.#c = !1, this.#D()) : this.render();
+		this.#c ? (this.#c = !1, this.#A()) : this.render();
 	}
-	#O() {
+	async #j() {
+		let e = this.#n.hass();
+		if (!(!e?.callWS || this.#x)) {
+			this.#x = !0, this.#S = {
+				kind: "busy",
+				key: "saving"
+			}, this.render();
+			try {
+				this.#b = await e.callWS({
+					type: "panel_assistant/known_panel_search/set",
+					enabled: this.#C("search-on").checked === !0
+				}), this.#S = {
+					kind: "ok",
+					key: "searchSaved"
+				};
+			} catch {
+				this.#S = {
+					kind: "error",
+					key: "errorFailed"
+				};
+			} finally {
+				this.#x = !1;
+			}
+			this.#b && (this.#C("search-on").checked = this.#b.enabled === !0), this.render();
+		}
+	}
+	#M() {
 		let e = this.#a?.panels;
 		if (!e) return null;
 		if (this.#a.policy?.destination === "none") return {
@@ -6686,32 +7100,34 @@ var Ue = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#x;
-		w(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(Le)) S(this.#b(e), t[n]);
-		C(this.#b("log-help-button"), "aria-label", t.logsHelp), C(this.#b("log-help-close"), "aria-label", t.close), S(this.#b("log-help-close"), "×");
-		for (let e of R) {
-			let t = this.#b(`tab-${e}`);
-			C(t, "class", e === this.#r ? "active" : null), C(t, "aria-current", e === this.#r ? "page" : null);
+		let e = this.#t, t = this.#w;
+		T(e.querySelector("#all"), !this.#i);
+		for (let [e, n] of Object.entries(Ie)) C(this.#C(e), t[n]);
+		w(this.#C("log-help-button"), "aria-label", t.logsHelp), w(this.#C("log-help-close"), "aria-label", t.close), C(this.#C("log-help-close"), "×");
+		for (let e of z) {
+			let t = this.#C(`tab-${e}`);
+			w(t, "class", e === this.#r ? "active" : null), w(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		if (w(this.#b("all-settings"), this.#r !== "settings"), w(this.#b("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
-		this.#E();
-		let n = this.#b("log-destination").value;
-		w(this.#b("row-host"), !z.has(n)), w(this.#b("row-port"), !z.has(n)), w(this.#b("row-also"), !z.has(n) && !n.startsWith("saved:"));
-		let r = this.#b("log-result");
-		S(r, this.#l ? t[this.#l.key] : ""), w(this.#b("row-result"), !this.#l), C(r, "data-kind", this.#l ? this.#l.kind : null);
-		let i = this.#O();
-		w(this.#b("logs-note"), !i), S(this.#b("logs-note-text"), i ? s(t[i.key], { panel: i.panel ?? "" }) : ""), w(this.#b("logs-note-link"), !i?.settings);
-		let a = this.#b("log-pause");
-		S(a, this.#p ? t.resume : t.pause), C(a, "class", this.#p ? "pbtn on" : "pbtn"), C(a, "aria-pressed", String(!!this.#p)), C(this.#b("log-filter"), "placeholder", t.filterText), C(this.#b("log-filter"), "aria-label", t.filterText);
-		let o = He(this.#p ?? this.#u, this.#f).slice(0, ke), c = this.#b("log-list");
-		E(c, o, (e) => e, () => "", (e) => {
+		if (T(this.#C("all-settings"), this.#r !== "settings"), T(this.#C("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
+		this.#k();
+		let n = this.#C("log-destination").value;
+		T(this.#C("row-host"), !B.has(n)), T(this.#C("row-port"), !B.has(n)), T(this.#C("row-also"), !B.has(n) && !n.startsWith("saved:"));
+		let r = this.#C("log-result");
+		C(r, this.#l ? t[this.#l.key] : ""), T(this.#C("row-result"), !this.#l), w(r, "data-kind", this.#l ? this.#l.kind : null), T(this.#C("search-card"), !this.#b);
+		let i = this.#C("search-result");
+		C(i, this.#S ? t[this.#S.key] : ""), T(this.#C("row-search-result"), !this.#S), w(i, "data-kind", this.#S ? this.#S.kind : null);
+		let a = this.#M();
+		T(this.#C("logs-note"), !a), C(this.#C("logs-note-text"), a ? s(t[a.key], { panel: a.panel ?? "" }) : ""), T(this.#C("logs-note-link"), !a?.settings);
+		let o = this.#C("log-pause");
+		C(o, this.#p ? t.resume : t.pause), w(o, "class", this.#p ? "pbtn on" : "pbtn"), w(o, "aria-pressed", String(!!this.#p)), w(this.#C("log-filter"), "placeholder", t.filterText), w(this.#C("log-filter"), "aria-label", t.filterText);
+		let c = Ve(this.#p ?? this.#u, this.#f).slice(0, Oe), l = this.#C("log-list");
+		D(l, c, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${je[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${Ae[e.priority]}`);
 			let n = [
-				["lg-meta", ze(e.timestamp)],
+				["lg-meta", Re(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${je[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${Ae[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -6719,10 +7135,10 @@ var Ue = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), w(c, o.length === 0), w(this.#b("logs-empty"), o.length !== 0);
+		}), T(l, c.length === 0), T(this.#C("logs-empty"), c.length !== 0);
 	}
-}, We = "https://github.com/panel-assistant/ha-integration", Ge = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", H = "panel-assistant-ui", Ke = "panel-assistant-config-view", qe = "ha-paneld.configure.view.v1";
-function Je(e) {
+}, Ue = "https://github.com/panel-assistant/ha-integration", We = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", U = "panel-assistant-ui", Ge = "panel-assistant-config-view", Ke = "ha-paneld.configure.view.v1";
+function qe(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -6730,27 +7146,27 @@ function Je(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Ye = "panel-assistant-wait", Xe = "panel-assistant-ready", Ze = 2e3, Qe = 15e4, $e = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", et = "/config/integrations/dashboard/add?domain=panel_assistant", tt = "/config/integrations/integration/panel_assistant", nt = /* @__PURE__ */ new Set([
+var Je = "panel-assistant-wait", Ye = "panel-assistant-ready", Xe = 2e3, Ze = 15e4, Qe = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", $e = "/config/integrations/dashboard/add?domain=panel_assistant", et = "/config/integrations/integration/panel_assistant", tt = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), rt = /* @__PURE__ */ new Set([
+]), nt = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), it = 5e3, at = /* @__PURE__ */ new Set([
+]), rt = 5e3, it = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function ot(e) {
+function at(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !nt.has(e.state) || e.state === "restarting" && !rt.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !tt.has(e.state) || e.state === "restarting" && !nt.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -6760,10 +7176,10 @@ function ot(e) {
 		};
 	});
 }
-function st(e) {
+function ot(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var ct = /* @__PURE__ */ new Set([
+var st = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -6771,12 +7187,12 @@ var ct = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function lt(e) {
+function ct(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: R.includes(n) ? n : ""
-	} : ct.has(n) ? {
+		suffix: z.includes(n) ? n : ""
+	} : st.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -6784,13 +7200,13 @@ function lt(e) {
 		suffix: ""
 	};
 }
-function ut(e, t = "en") {
+function lt(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function dt(e) {
+function ut(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var ft = class extends HTMLElement {
+var dt = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -6817,7 +7233,7 @@ var ft = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#T;
-		this.#W(() => this.#E >= n, Ze);
+		this.#W(() => this.#E >= n, Xe);
 	};
 	#x = /* @__PURE__ */ new Map();
 	#S = 0;
@@ -6827,27 +7243,27 @@ var ft = class extends HTMLElement {
 	#E = 0;
 	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === Ke && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === Ge && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#w = Je(JSON.parse(localStorage.getItem(qe))) ?? this.#w;
+					this.#w = qe(JSON.parse(localStorage.getItem(Ke))) ?? this.#w;
 				} catch {}
 				this.#q({
-					type: Ke,
+					type: Ge,
 					value: this.#w
 				});
 			} else {
-				let t = Je(e.data.value);
+				let t = qe(e.data.value);
 				if (!t) return;
 				this.#w = t;
 				try {
-					localStorage.setItem(qe, JSON.stringify(t));
+					localStorage.setItem(Ke, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === Ye || n === Xe) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Xe), this.#E++, n === Ye ? this.#G() : this.#U(e.data.page)), this.#X()) : this.#Y(e);
+		} else (n === Je || n === Ye) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ye), this.#E++, n === Je ? this.#G() : this.#U(e.data.page)), this.#X()) : this.#Y(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${Fe}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${Pe}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -6918,14 +7334,14 @@ var ft = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${We}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Ge}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${Ue}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${We}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Ie}<iframe id="frame" sandbox="${$e}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Fe}<iframe id="frame" sandbox="${Qe}"></iframe></div>`;
 		let e = this.shadowRoot;
-		this.#v = new Ue(e, {
+		this.#v = new He(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#L(e)
 		});
@@ -6949,12 +7365,12 @@ var ft = class extends HTMLElement {
 			if (this.#k(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#g;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), dt(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), ut(t);
 		});
-		for (let [t, n] of [["add", et], ["settings", tt]]) {
+		for (let [t, n] of [["add", $e], ["settings", et]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), dt(n));
+				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), ut(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
@@ -6991,7 +7407,7 @@ var ft = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = lt(e?.path);
+		let n = ct(e?.path);
 		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#L(n.suffix || this.#_, !1)) : (this.#d = n.suffix ? n : null, this.#I(n.entryId));
 	}
 	get narrow() {
@@ -7032,7 +7448,7 @@ var ft = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#j(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#j(e, t) {
-		if (this.#h === e && at.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && it.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -7043,7 +7459,7 @@ var ft = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), it);
+		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), rt);
 	}
 	disconnectedCallback() {
 		window.removeEventListener("message", this.#D), clearInterval(this.#m), this.#m = null, this.#c++, this.#N(), this.#H(), this.#v.hide(), this.#A();
@@ -7072,7 +7488,7 @@ var ft = class extends HTMLElement {
 				if (this.#o) return;
 				throw e;
 			}
-			t = ot(e);
+			t = at(e);
 		} catch {
 			if (e !== this.#c) return;
 			this.#o = null, this.#s = "failed", this.#H(), this.#X();
@@ -7080,13 +7496,13 @@ var ft = class extends HTMLElement {
 		}
 		if (e !== this.#c) return;
 		if (this.#o = t, this.#s = t.length ? "ready" : "empty", this.#u !== "all" && !t.some((e) => e.entry_id === this.#u)) {
-			let e = lt(this.#r?.path).entryId;
+			let e = ct(this.#r?.path).entryId;
 			this.#u = t.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#R(), this.#u === "all" && this.#v.load();
 		let n = this.#p;
 		this.#C && n?.state === "open" && t.some((e) => e.entry_id === n.entryId && e.state === "reachable") && (this.#C = !1, this.#q({
-			type: H,
+			type: U,
 			open: !0
 		}));
 	}
@@ -7094,7 +7510,7 @@ var ft = class extends HTMLElement {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#H(), this.#R());
 	}
 	#L(e, t = !0) {
-		this.#_ = R.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", Pe(this.#_)), this.#H(), this.#R();
+		this.#_ = z.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", Ne(this.#_)), this.#H(), this.#R();
 	}
 	#R() {
 		if (this.#u === "all") {
@@ -7130,7 +7546,7 @@ var ft = class extends HTMLElement {
 	#B(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = st(t.url);
+				let n = ot(t.url);
 				if (!n) {
 					this.#H(), this.#p = {
 						entryId: e.entryId,
@@ -7147,12 +7563,12 @@ var ft = class extends HTMLElement {
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
 				} else e.reopen && this.#q({
-					type: H,
+					type: U,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#G();
 				e.reopen = !1, this.#X();
 			} else t.kind === "closed" && (this.#q({
-				type: H,
+				type: U,
 				closed: !0
 			}), this.#H(), this.#p = {
 				entryId: e.entryId,
@@ -7166,7 +7582,7 @@ var ft = class extends HTMLElement {
 		this.isConnected && this.#v.reconnected();
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#J(!1), this.#q({
-			type: H,
+			type: U,
 			closed: !0
 		}), this.#z(e.entryId, e.token, e.url), this.#X());
 	}
@@ -7177,7 +7593,7 @@ var ft = class extends HTMLElement {
 	}
 	#U(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || ct.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
+		t?.state === "open" && (e === "" || st.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
 	}
 	#W(e, t) {
 		let n = this.#p;
@@ -7187,7 +7603,7 @@ var ft = class extends HTMLElement {
 	}
 	#G() {
 		let e = this.#E;
-		this.#W(() => this.#E > e, Qe);
+		this.#W(() => this.#E > e, Ze);
 	}
 	#K() {
 		let e = this.shadowRoot.querySelector("#frame");
@@ -7210,7 +7626,7 @@ var ft = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#S, o = (e) => {
 			!i && a === this.#S && this.#q({
-				type: H,
+				type: U,
 				frame: e
 			});
 		}, s = () => o({
@@ -7238,7 +7654,7 @@ var ft = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#x.delete(n.command_id), a !== this.#S) return;
 					this.#C = !0, this.#q({
-						type: H,
+						type: U,
 						closed: !0
 					});
 				} else o(e);
@@ -7320,12 +7736,12 @@ var ft = class extends HTMLElement {
 		let y = e.querySelector("#loading"), b = m === "restarting";
 		y.hidden = !h && !b;
 		let x = e.querySelector("#loading-text");
-		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? ut(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
+		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? lt(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", ft);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", dt);
 // src/display-provisioning.mjs
-function pt(e) {
+function ft(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -7334,31 +7750,31 @@ function pt(e) {
 	});
 }
 // src/app-identity.mjs
-var mt = "io.panelassistant.android";
+var pt = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var U = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", W = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [mt]: Object.freeze([U, W]) }), Object.freeze({
-	[U]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[W]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var W = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", G = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [pt]: Object.freeze([W, G]) }), Object.freeze({
+	[W]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[G]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[U]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[W]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[W]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[G]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var ht = Object.freeze({
-	[U]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[W]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var mt = Object.freeze({
+	[W]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[G]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[U]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[W]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [W]: Object.freeze([ht[U]]) });
-var gt = 262144, _t = 2147483647, vt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, yt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, bt = /^build-([1-9][0-9]{0,9})(-successor)?$/, xt = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, St = (e) => xt(vt, e), Ct = (e) => xt(yt, e), wt = (e) => St(e) || Ct(e);
-function Tt(e) {
-	if (!xt(bt, e)) return null;
-	let t = Number(bt.exec(e)[1]);
-	return t <= _t ? t : null;
+	[W]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[G]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [G]: Object.freeze([mt[W]]) });
+var ht = 262144, gt = 2147483647, _t = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, vt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, yt = /^build-([1-9][0-9]{0,9})(-successor)?$/, bt = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, xt = (e) => bt(_t, e), St = (e) => bt(vt, e), Ct = (e) => xt(e) || St(e);
+function wt(e) {
+	if (!bt(yt, e)) return null;
+	let t = Number(yt.exec(e)[1]);
+	return t <= gt ? t : null;
 }
-var G = (e) => Tt(e) !== null, Et = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Dt = (e = crypto) => Et(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), K = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Ot = "/api/panel_assistant/usb/release", kt = "/api/panel_assistant/usb/handover", At = "/api/panel_assistant/usb/adb_key", jt = 35e3, Mt = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Nt = /[a-z_]{1,48}/, Pt = 67108864, Ft = 18e5, It = [
+var K = (e) => wt(e) !== null, Tt = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Et = (e = crypto) => Tt(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), q = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, J = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Dt = "/api/panel_assistant/usb/release", Ot = "/api/panel_assistant/usb/handover", kt = "/api/panel_assistant/usb/adb_key", At = 35e3, jt = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Mt = /[a-z_]{1,48}/, Nt = 67108864, Pt = 18e5, Ft = [
 	"id",
 	"tag",
 	"checksum",
@@ -7367,14 +7783,14 @@ var G = (e) => Tt(e) !== null, Et = (e) => Array.from(new Uint8Array(e), (e) => 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Lt = [
+], It = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], J = 8192, Rt = Math.ceil(gt / 3) * 4 + J, Y = class extends Error {
+], Lt = 8192, Rt = Math.ceil(ht / 3) * 4 + Lt, Y = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
@@ -7383,7 +7799,7 @@ function X(e, t = "invalid_response") {
 	if (!e) throw new Y(t);
 }
 function Z(e, t, n = !1) {
-	X(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && K(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
+	X(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && q(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return X(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
@@ -7391,7 +7807,7 @@ async function Q(e, t, n, r = null) {
 	X(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
-		X(K(/0|[1-9][0-9]*/, i));
+		X(q(/0|[1-9][0-9]*/, i));
 		let e = Number(i);
 		X(Number.isSafeInteger(e) && e <= t && (r === null || e === r));
 	}
@@ -7415,21 +7831,21 @@ async function Q(e, t, n, r = null) {
 function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
-	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, ee, S = !1, C = () => {
-		clearInterval(x), clearTimeout(ee), y = void 0, o.removeEventListener("message", D);
-	}, w = (e) => {
+	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", k);
+	}, T = (e) => {
 		try {
 			i(e);
 		} catch {}
-	}, T = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), w(e ?? "verified"), e ? (C(), l(new Y(e))) : (x = setInterval(() => {
-			p.closed && C();
-		}, 2e3), ee = setTimeout(C, Ft), c()));
+	}, E = (e = null) => {
+		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Y(e))) : (x = setInterval(() => {
+			p.closed && w();
+		}, 2e3), S = setTimeout(w, Pt), c()));
 	};
-	async function E() {
+	async function D() {
 		try {
-			w("preparing"), X(!f, "cancelled");
-			let t = await e.fetchWithAuth(Ot, {
+			T("preparing"), X(!f, "cancelled");
+			let t = await e.fetchWithAuth(Dt, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -7443,11 +7859,11 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			} catch {
 				throw new Y("invalid_response");
 			}
-			let a = G(i?.tag);
-			X(a || r.size <= J), X(!f, "cancelled"), X(q(i, a ? Lt : It) && K(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? wt(i.tag) || G(i.tag) : i.tag === n) && K(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Pt);
+			let a = K(i?.tag);
+			X(a || r.size <= Lt), X(!f, "cancelled"), X(J(i, a ? It : Ft) && q(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Ct(i.tag) || K(i.tag) : i.tag === n) && q(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Nt);
 			let o = a ? {
 				tag: i.tag,
-				feed: Z(i.feed, gt),
+				feed: Z(i.feed, ht),
 				feedSignature: Z(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -7456,36 +7872,36 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptor: Z(i.descriptor, 4096),
 				descriptorSignature: Z(i.descriptor_signature, 256, !0)
 			};
-			w("downloading"), X(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${Ot}/${i.id}/apk`, {
+			T("downloading"), X(!f, "cancelled");
+			let s = await e.fetchWithAuth(`${Dt}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			X(!f, "cancelled");
-			let c = await Q(s, Pt, d.signal, i.apk_size);
+			let c = await Q(s, Nt, d.signal, i.apk_size);
 			X(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
 				bundle: o,
 				apk: c
-			}, p.postMessage(y, h), w("verifying");
+			}, p.postMessage(y, h), T("verifying");
 		} catch (e) {
-			T(e instanceof Y ? e.code : "delivery_failed");
+			E(e instanceof Y ? e.code : "delivery_failed");
 		}
 	}
-	async function te(t) {
-		if (!f || !y || p.closed || !q(t, [
+	async function ee(t) {
+		if (!f || !y || p.closed || !J(t, [
 			"type",
 			"nonce",
 			"requestId",
 			"tag",
 			"apkSha256"
-		]) || !K(/[0-9a-f]{32}/, t.requestId)) return;
+		]) || !q(/[0-9a-f]{32}/, t.requestId)) return;
 		let r = !1;
 		try {
 			X(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Ot, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Dt, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -7493,8 +7909,8 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			X(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Q(a, G(t.tag) ? Rt : J, i)).text());
-			X(q(o, G(t.tag) ? Lt : It) && K(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Q(a, K(t.tag) ? Rt : Lt, i)).text());
+			X(J(o, K(t.tag) ? It : Ft) && q(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -7507,13 +7923,13 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function ne(t) {
-		if (S || !f || !y || p.closed || !q(t, [
+	async function te(t) {
+		if (C || !f || !y || p.closed || !J(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !K(Mt, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
-		S = !0;
+		]) || !q(jt, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		C = !0;
 		let n = (e, t = {}) => {
 			try {
 				p.closed || p.postMessage({
@@ -7526,18 +7942,18 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(kt, {
+			let n = await e.fetchWithAuth(Ot, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(jt)
+				signal: AbortSignal.timeout(At)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = K(Nt, s) ? s : `http_${n.status}`, n.status === 200 && (i = pt(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = q(Mt, s) ? s : `http_${n.status}`, n.status === 200 && (i = ft(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
-			S = !1;
+			C = !1;
 		}
 		n("ha-paneld/usb-handover-result", {
 			outcome: r,
@@ -7546,12 +7962,12 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				font_scale: i.fontScale
 			} } : {},
 			...a ? { registration: a } : {}
-		}), w("installed");
+		}), T("installed");
 	}
-	async function re() {
+	async function O() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(At, {
+			let n = await e.fetchWithAuth(kt, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -7566,28 +7982,28 @@ function zt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function D(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && q(e.data, ["type", "nonce"]) ? f && re() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? te(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? ne(e.data) : q(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, E()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? T() : e.data.type === "ha-paneld/usb-error" && T("verification_failed"))));
+	function k(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && J(e.data, ["type", "nonce"]) ? f && O() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? te(e.data) : J(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		X(e && typeof e.fetchWithAuth == "function" && (n === null || wt(n) || G(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		X(e && typeof e.fetchWithAuth == "function" && (n === null || Ct(n) || K(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		X(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Dt(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Et(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", D), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => T("timeout"), s), w("waiting");
+		}).toString(), o.addEventListener("message", k), p = o.open(i.href, "_blank"), X(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
-		T(e instanceof Y ? e.code : "invalid_request");
+		E(e instanceof Y ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
 		cancel: () => {
-			T("cancelled"), C();
+			E("cancelled"), w();
 		}
 	};
 }
@@ -7596,11 +8012,11 @@ var Bt = 30, Vt = 500, Ht = 131072;
 function $(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Ut = 128, Wt = (e) => G(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ut;
+var Ut = 128, Wt = (e) => K(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Ut;
 function Gt(e) {
-	$(q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+	$(J(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
-	return Object.freeze(e.releases.map((e) => q(e, [
+	return Object.freeze(e.releases.map((e) => J(e, [
 		"tag",
 		"prerelease",
 		"name"
@@ -7608,7 +8024,7 @@ function Gt(e) {
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : ($(q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? Ct(e.tag) : St(e.tag)) && !t.has(e.tag) && ++n <= Bt), t.add(e.tag), Object.freeze({
+	})) : ($(J(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? St(e.tag) : xt(e.tag)) && !t.has(e.tag) && ++n <= Bt), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));

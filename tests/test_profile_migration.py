@@ -103,6 +103,48 @@ def _assert_read_only(live: SessionPanel) -> None:
     )
 
 
+@pytest.mark.parametrize("fingerprint", [None, {"version": 1, "sha256": "b" * 64}])
+async def test_inventory_preserves_native_comparison_and_exact_bytes(
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    monkeypatch: pytest.MonkeyPatch,
+    fingerprint: dict[str, Any] | None,
+) -> None:
+    from custom_components.panel_assistant import device_profiles
+
+    catalog = _catalog(_summary(effective_configuration=fingerprint))
+    _answer(live, catalog, {_ref()["revision"]: YAML})
+    inventory: dict[str, Any] = {}
+    inventory_reader = device_profiles.async_inventory
+
+    async def captured(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        result = await inventory_reader(*args, **kwargs)
+        inventory.update(deepcopy(result))
+        return result
+
+    # Capture the inventory callback's output, retaining the real administrator
+    # WS route, relay, export bytes and durable migration caller.
+    monkeypatch.setattr(device_profiles, "async_inventory", captured)
+    await _migrate(admin, entry)
+    assert inventory["documents"] == [
+        {
+            "ref": _ref(),
+            "yaml": YAML,
+            "origin": "imported",
+            "schema": 2,
+            "compatible": True,
+            **({"effective_configuration": fingerprint} if fingerprint else {}),
+        }
+    ]
+    assert inventory["snapshot"] == {**catalog, "entry_id": entry.entry_id}
+    assert [event["op"] for event in live.events] == [
+        "profiles",
+        "profiles.revision",
+        "profiles",
+    ]
+
+
 async def test_migration_retains_every_imported_revision_and_recovery_identity(
     admin: Any, entry: MockConfigEntry, live: SessionPanel
 ) -> None:
@@ -166,7 +208,9 @@ async def test_migration_retains_every_imported_revision_and_recovery_identity(
     assert len({event["origin"]["connection"] for event in live.events}) == 1
 
 
-@pytest.mark.parametrize("change", ["revision", "activation"])
+@pytest.mark.parametrize(
+    "change", ["revision", "activation", "effective_configuration"]
+)
 async def test_changed_catalogue_cannot_publish_a_mixed_migration(
     admin: Any, entry: MockConfigEntry, live: SessionPanel, change: str
 ) -> None:
@@ -178,8 +222,13 @@ async def test_changed_catalogue_cannot_publish_a_mixed_migration(
         reply = await export(event)
         if change == "revision":
             catalog["catalog_revision"] += 1
-        else:
+        elif change == "activation":
             catalog["activation"]["state"] = "pending"
+        else:
+            catalog["profiles"][0]["effective_configuration"] = {
+                "version": 1,
+                "sha256": "c" * 64,
+            }
         return reply
 
     live.answers["profiles.revision"] = changed
@@ -223,8 +272,55 @@ async def test_wrong_export_hash_leaves_library_unchanged(
         {"profiles": [_summary(), _summary()]},
         {"profiles": [_summary(ref={"id": "../bad", "revision": "a" * 64})]},
         {"profiles": [_summary(compatible="true")]},
+        {
+            "profiles": [
+                _summary(effective_configuration={"version": True, "sha256": "a" * 64})
+            ]
+        },
+        {
+            "profiles": [
+                _summary(effective_configuration={"version": 2, "sha256": "a" * 64})
+            ]
+        },
+        {
+            "profiles": [
+                _summary(effective_configuration={"version": 1, "sha256": "A" * 64})
+            ]
+        },
+        {
+            "profiles": [
+                _summary(effective_configuration={"version": 1, "sha256": "a" * 63})
+            ]
+        },
+        {
+            "profiles": [
+                _summary(
+                    effective_configuration={
+                        "version": 1,
+                        "sha256": "a" * 64,
+                        "extra": True,
+                    }
+                )
+            ]
+        },
+        {
+            "profiles": [
+                _summary(
+                    compatible=False,
+                    effective_configuration={"version": 1, "sha256": "a" * 64},
+                )
+            ]
+        },
+        {
+            "profiles": [
+                _summary(
+                    schema=1, effective_configuration={"version": 1, "sha256": "a" * 64}
+                )
+            ]
+        },
         {"active": _summary(origin="unknown")},
         {"active": _summary(schema="2")},
+        {"active": _summary(effective_configuration={"version": 1, "sha256": "bad"})},
         {"rollback_ref": _ref(), "rollback_auto": True},
         {"activation": {"state": "unknown"}},
         {"issues": "unstructured"},

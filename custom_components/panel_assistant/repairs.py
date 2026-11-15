@@ -9,7 +9,6 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
-from homeassistant.components.update import DATA_COMPONENT as UPDATE_COMPONENT
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, Platform
 from homeassistant.core import HomeAssistant
@@ -653,10 +652,9 @@ class InstallerFailureFlow(RepairsFlow):
             except HomeAssistantError as err:
                 # An update that began after the state was read is refused,
                 # by Home Assistant or by the panel's own operation claim.
-                component = self.hass.data.get(UPDATE_COMPONENT)
-                entity = component.get_entity(entity_id) if component else None
+                state = self.hass.states.get(entity_id)
                 if err.translation_key == "update_busy" or (
-                    entity is not None and entity.in_progress
+                    state is not None and state.attributes.get("in_progress")
                 ):
                     return "retry_panel_busy"
                 raise

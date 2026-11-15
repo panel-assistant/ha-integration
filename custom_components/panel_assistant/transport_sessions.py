@@ -21,9 +21,10 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.messages import event_message
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from .app_identity import PACKAGE_ID
@@ -156,6 +157,7 @@ class PanelSession:
     # this session's panel last answered applied (protocol section 25).
     shared_settings_offer: dict[str, Any] | None = None
     shared_settings_applied: int | None = None
+    managed_profiles_offer: dict[str, int] | None = None
     # One bounded native filter status, diagnostic only and live-session scoped.
     filter_status: dict[str, Any] | None = None
     app_package: str = PACKAGE_ID
@@ -245,7 +247,7 @@ class TransportSessions:
         self._by_token: dict[str, PanelSession] = {}
         self._last_by_entry: dict[str, PanelSession] = {}
         self._restart: dict[str, RestartNotice] = {}
-        self._restart_timers: dict[str, asyncio.TimerHandle] = {}
+        self._restart_timers: dict[str, CALLBACK_TYPE] = {}
 
     @callback
     def broadcast_lifecycle(self, lifecycle: dict[str, Any]) -> None:
@@ -276,13 +278,18 @@ class TransportSessions:
         """Replace a notice and schedule its state change at expiry."""
         previous = self._restart_timers.pop(entry_id, None)
         if previous is not None:
-            previous.cancel()
+            previous()
         notice = RestartNotice(
             scope, reason, remaining_ms, self._hass.loop.time() + remaining_ms / 1000
         )
         self._restart[entry_id] = notice
-        self._restart_timers[entry_id] = self._hass.loop.call_later(
-            remaining_ms / 1000, self.clear_restart_notice, entry_id
+
+        @callback
+        def _expire(_now: datetime) -> None:
+            self.clear_restart_notice(entry_id)
+
+        self._restart_timers[entry_id] = async_call_later(
+            self._hass, remaining_ms / 1000, _expire
         )
         self._changed(entry_id)
 
@@ -291,7 +298,7 @@ class TransportSessions:
         """Forget a returned or timed-out panel's notice."""
         timer = self._restart_timers.pop(entry_id, None)
         if timer is not None:
-            timer.cancel()
+            timer()
         if self._restart.pop(entry_id, None) is not None:
             self._changed(entry_id)
 
@@ -485,6 +492,7 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
             "offered": session.shared_settings_offer is not None,
             "applied_revision": session.shared_settings_applied,
         },
+        "managed_profiles": {"offered": session.managed_profiles_offer is not None},
         # Outcomes and counts only: a command's value may be user data.
         "commands": {
             "counts": dict(sorted(session.command_counts.items())),

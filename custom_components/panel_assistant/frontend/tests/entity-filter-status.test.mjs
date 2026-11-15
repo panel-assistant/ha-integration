@@ -143,5 +143,6 @@ test('document switching and retired older responses cannot replace the selected
   assert.match($('#ef-report-day').textContent, /report.day[^\d]*12\b/i);
   const before = details($), commandCount = current.hass.ws.length;
   held(); await settle(); assert.equal(details($), before); assert.equal(current.hass.ws.length, commandCount);
-  assert.ok(current.hass.ws.every(message => [DOCUMENT + 'list', DOCUMENT + 'get', 'panel_assistant/fleet_log_policy'].includes(message.type)));
+  // The visit to Settings asks for its own switch; the filter itself sends nothing else.
+  assert.ok(current.hass.ws.every(message => [DOCUMENT + 'list', DOCUMENT + 'get', 'panel_assistant/fleet_log_policy', 'panel_assistant/known_panel_search'].includes(message.type)));
 });

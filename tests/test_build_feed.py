@@ -631,7 +631,7 @@ def _download_build(**replacements: Any) -> FeedBuild:
     return FeedBuild(**values)
 
 
-async def test_download_returns_exact_signed_bytes() -> None:
+async def test_download_returns_exact_signed_bytes(hass: Any) -> None:
     """Bytes that match the signed size and hash are returned intact."""
     session = _FakeSession(
         {
@@ -642,7 +642,9 @@ async def test_download_returns_exact_signed_bytes() -> None:
     )
 
     assert (
-        await async_download_build(session, feed_release_artifact(_download_build()))
+        await async_download_build(
+            hass, session, feed_release_artifact(_download_build())
+        )
         == APK
     )  # type: ignore[arg-type]
     assert [url for url, _ in session.requests] == [str(APK_URL)]
@@ -683,13 +685,13 @@ async def test_download_returns_exact_signed_bytes() -> None:
     ],
 )
 async def test_download_refuses_anything_but_the_signed_bytes(
-    response: FakeResponse, build: FeedBuild
+    hass: Any, response: FakeResponse, build: FeedBuild
 ) -> None:
     """Hash, size, status, final URL and declared length must all match."""
     session = _FakeSession({str(build.apk_url): response})
 
     with pytest.raises(BuildFeedError):
-        await async_download_build(session, feed_release_artifact(build))  # type: ignore[arg-type]
+        await async_download_build(hass, session, feed_release_artifact(build))  # type: ignore[arg-type]
 
 
 GITHUB_APK_URL = URL(
@@ -706,7 +708,7 @@ GITHUB_APK_URL = URL(
     ids=["github-asset-host", "any-other-host"],
 )
 async def test_a_github_asset_redirect_is_followed_only_to_github(
-    location: str, downloaded: bool
+    hass: Any, location: str, downloaded: bool
 ) -> None:
     """A release asset redirects to GitHub's asset host and nowhere else."""
     artifact = replace(
@@ -722,14 +724,15 @@ async def test_a_github_asset_redirect_is_followed_only_to_github(
     )
 
     if downloaded:
-        assert await async_download_build(session, artifact) == APK  # type: ignore[arg-type]
+        assert await async_download_build(hass, session, artifact) == APK  # type: ignore[arg-type]
     else:
         with pytest.raises(BuildFeedError):
-            await async_download_build(session, artifact)  # type: ignore[arg-type]
+            await async_download_build(hass, session, artifact)  # type: ignore[arg-type]
     assert (location in [url for url, _ in session.requests]) is downloaded
 
 
 async def test_a_downloaded_build_is_hashed_off_the_event_loop(
+    hass: Any,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The whole APK's digest is computed in the executor, not on the loop."""
@@ -744,16 +747,18 @@ async def test_a_downloaded_build_is_hashed_off_the_event_loop(
     )
     artifact = feed_release_artifact(_download_build())
 
-    assert await async_download_build(session, artifact) == APK  # type: ignore[arg-type]
+    assert await async_download_build(hass, session, artifact) == APK  # type: ignore[arg-type]
     assert guard.on_loop == []
 
 
-async def test_download_maps_network_failure() -> None:
+async def test_download_maps_network_failure(hass: Any) -> None:
     """A transport failure during download is a verification failure."""
     session = _FakeSession({}, error=ClientConnectionError())
 
     with pytest.raises(BuildFeedError):
-        await async_download_build(session, feed_release_artifact(_download_build()))  # type: ignore[arg-type]
+        await async_download_build(
+            hass, session, feed_release_artifact(_download_build())
+        )  # type: ignore[arg-type]
 
 
 # --- one fixture, two verifiers ------------------------------------------------

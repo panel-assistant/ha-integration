@@ -14,7 +14,6 @@ from typing import Any, cast
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -142,16 +141,6 @@ def _software_version(
     return health.version
 
 
-def _is_null_area_name(name: str) -> bool:
-    return name.strip().casefold() == "null"
-
-
-def is_literal_null_area(hass: HomeAssistant, area_id: str | None) -> bool:
-    """Identify the accidental area by its name, preserving every other area ID."""
-    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
-    return area is not None and _is_null_area_name(area.name)
-
-
 def panel_reported_name(snapshot: PanelSnapshot | None) -> str | None:
     """The name the panel itself reports (its friendly name), or None."""
     status = snapshot.status if snapshot is not None else None
@@ -197,8 +186,6 @@ def async_refresh_panel_device(
             "configuration_url",
         )
     }
-    if is_literal_null_area(hass, device.area_id):
-        updates["area_id"] = None
     if reported_name:
         updates["name"] = reported_name
     # Replace, rather than merge, only a stated and changed connection set.

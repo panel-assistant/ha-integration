@@ -139,12 +139,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_embed(hass)
     async_setup_ui_relay(hass)
     from .device_profiles import async_setup_device_profiles
+    from .profile_runtime import async_setup_profile_runtime
 
     await async_setup_device_profiles(hass)
+    await async_setup_profile_runtime(hass)
     async_register_browser_delivery(hass)
     async_get_blobs(hass)
     await async_register_browser_panel(hass)
     await async_setup_restart_check(hass)
+    from .known_panel_search import async_setup_known_panel_search
+
+    await async_setup_known_panel_search(hass)
     feed = config.get(DOMAIN, {}).get(CONF_BUILD_FEED)
     if feed is not None:
         try:
@@ -362,7 +367,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
     if satellite_known(hass, entry):
         await async_load_voice(hass, entry, platforms)
     runtime_data.voice_setup = async_follow_voice(hass, entry, platforms)
-    # A panel still on the old app id is told to install 0.9.0 first.
+    # A panel still on the old app id gets the manual-route Repair.
     async_evaluate_old_app(hass, entry)
     entry.async_on_unload(
         coordinator.async_add_listener(lambda: async_evaluate_old_app(hass, entry))
@@ -381,6 +386,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
     entry.async_on_unload(
         coordinator.async_add_listener(lambda: async_evaluate_app_too_old(hass, entry))
     )
+    from .known_panel_search import async_get_known_panel_search
+
+    # Again after a reload, whose unload stopped a search still waiting.
+    if (search := async_get_known_panel_search(hass)) is not None:
+        search.arm()
+    from .profile_convergence import async_get_profile_convergence
+
+    if (profiles := async_get_profile_convergence(hass)) is not None:
+        profiles.changed(entry.entry_id)
     return True
 
 
@@ -412,6 +426,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     )
     if unloaded:
         async_remove_notify_target(hass, entry.entry_id)
+        from .known_panel_search import async_get_known_panel_search
+
+        if (search := async_get_known_panel_search(hass)) is not None:
+            search.entry_unloaded(entry.entry_id)
     return unloaded
 
 

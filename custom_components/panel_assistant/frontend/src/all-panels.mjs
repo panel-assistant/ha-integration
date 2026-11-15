@@ -28,6 +28,7 @@ export const ALL_PANELS_CSS = `
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
   .all .profile-toolbar select{flex:1 1 auto}
+  .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
   .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
 `;
 
@@ -35,6 +36,11 @@ export const ALL_PANELS_CSS = `
 export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
   <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
   <div id="all-settings" class="cards">
+    <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
+    <section class="card" id="search-card"><h2 id="search-card-title"></h2>
+      <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
+      <div id="row-search-result" class="frow" hidden><p id="search-result" class="flabel muted" role="status" aria-live="polite"></p></div>
+    </section>
     <section class="card" id="log-card"><h2 id="log-card-title"></h2>
       <div class="frow"><div class="flabel"><span><span class="flabel-tail"><span id="label-destination"></span><button class="info-btn" id="log-help-button" type="button" aria-expanded="false" aria-controls="log-help"></button></span></span><small id="desc-destination"></small></div><div class="fctl"><select id="log-destination" aria-labelledby="label-destination"></select></div></div>
       <div class="frow" id="row-host"><div class="flabel"><span><label for="log-host" id="label-host"></label></span><small id="desc-host"></small></div><div class="fctl"><input id="log-host" type="text" size="1" autocomplete="off" spellcheck="false"></div></div>
@@ -73,6 +79,7 @@ const TEXT = {
   'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
   'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear',
+  'search-card-title': 'searchCard', 'label-search': 'searchLabel', 'desc-search': 'descSearch',
 };
 
 function option(value, text) {
@@ -129,6 +136,8 @@ export class AllPanels {
   // covers even records outside the display cap, without comparing different panels' clocks.
   #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
   #entityFilter;
+  // The background search for panels other integrations know: its own switch and status row.
+  #search = null; #searchSaving = false; #searchResult = null;
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass() and choose(tab), the sidebar's route change for a tab.
@@ -169,6 +178,7 @@ export class AllPanels {
       control.addEventListener('input', () => { this.#dirty = true; this.#edits++; });
       control.addEventListener('change', () => { this.#dirty = true; this.#edits++; this.#save(); });
     }
+    this.#$('search-on').addEventListener('change', () => this.#saveSearch());
     this.#$('log-filter').addEventListener('input', event => {
       this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
       this.render();
@@ -207,7 +217,8 @@ export class AllPanels {
     this.#tab = ALL_TABS.includes(tab) ? tab : 'settings';
     const opening = !this.#active;
     this.#active = true;
-    if (opening) this.load();
+    // Opened on another tab, Settings has not asked for the search switch yet.
+    if (opening || (this.#tab === 'settings' && !this.#search)) this.load();
     this.#syncSubscription();
     this.render();
   }
@@ -234,6 +245,16 @@ export class AllPanels {
     const hass = this.#host.hass();
     if (!this.#active || !hass?.callWS) return;
     if (this.#tab === 'profiles') { await this.#profiles.load(); return; }
+    // The search switch is shown, and so asked for, on the Settings tab alone.
+    if (this.#tab === 'settings') {
+      try {
+        const search = await hass.callWS({ type: 'panel_assistant/known_panel_search' });
+        if (this.#active && typeof search?.enabled === 'boolean') {
+          this.#search = search;
+          if (!this.#searchSaving) this.#$('search-on').checked = search.enabled;
+        }
+      } catch { /* An older Panel Assistant has no such setting; the card stays hidden. */ }
+    }
     try {
       const view = await hass.callWS({ type: 'panel_assistant/fleet_log_policy' });
       if (!this.#active || !view?.policy || !Array.isArray(view.panels)) return;
@@ -361,6 +382,24 @@ export class AllPanels {
     this.render();
   }
 
+  async #saveSearch() {
+    const hass = this.#host.hass();
+    if (!hass?.callWS || this.#searchSaving) return;
+    this.#searchSaving = true;
+    this.#searchResult = { kind: 'busy', key: 'saving' };
+    this.render();
+    try {
+      this.#search = await hass.callWS({ type: 'panel_assistant/known_panel_search/set', enabled: this.#$('search-on').checked === true });
+      this.#searchResult = { kind: 'ok', key: 'searchSaved' };
+    } catch {
+      this.#searchResult = { kind: 'error', key: 'errorFailed' };
+    } finally {
+      this.#searchSaving = false;
+    }
+    if (this.#search) this.#$('search-on').checked = this.#search.enabled === true;
+    this.render();
+  }
+
   // Why the shown panels send nothing: the policy asks for nothing, or one chosen panel cannot send.
   #note() {
     const panels = this.#view?.panels;
@@ -404,6 +443,11 @@ export class AllPanels {
     // The status row shows only while it has something to say, so an idle card ends on its last setting.
     setHidden(this.#$('row-result'), !this.#result);
     setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
+    setHidden(this.#$('search-card'), !this.#search);
+    const searchResult = this.#$('search-result');
+    setText(searchResult, this.#searchResult ? messages[this.#searchResult.key] : '');
+    setHidden(this.#$('row-search-result'), !this.#searchResult);
+    setAttr(searchResult, 'data-kind', this.#searchResult ? this.#searchResult.kind : null);
     const note = this.#note();
     setHidden(this.#$('logs-note'), !note);
     setText(this.#$('logs-note-text'), note ? formatFrontendMessage(messages[note.key], { panel: note.panel ?? '' }) : '');
