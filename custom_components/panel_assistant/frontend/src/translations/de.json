@@ -473,6 +473,20 @@
     "sourceRevisions": "Ursprüngliche Revisionen",
     "savedFollowing": "Profil gespeichert. Zugeordnete Panels werden automatisch aktualisiert.",
     "historical": "Frühere Revision",
-    "editingShared": "Gemeinsames Profil bearbeiten"
+    "editingShared": "Gemeinsames Profil bearbeiten",
+    "viewLabel": "Anzeigen",
+    "viewFleet": "Von Ihren Panels verwendete Profile",
+    "viewAll": "Alle Profile",
+    "fleetHelp": "Beginnen Sie mit den von Ihren Panels gemeldeten Profilen und ihren gespeicherten Zuordnungen. Wählen Sie Alle Profile, um die übrige Bibliothek zu durchsuchen.",
+    "fleetReading": "Profile werden von Ihren Panels gelesen…",
+    "fleetUnknown": "Einige Panels konnten nicht ausgelesen werden. Ihre aktuelle Profilnutzung ist unbekannt.",
+    "fleetEmpty": "Keine passenden Bibliotheksprofile wurden gemeldet oder zugeordnet. Durchsuchen Sie Alle Profile oder kopieren Sie eine Panel-Revision mit den Panel-Werkzeugen in die Bibliothek.",
+    "fleetOnlyOnPanel": "Diese genaue Revision ist nur auf dem Panel vorhanden. Kopieren Sie sie mit den Panel-Werkzeugen in die Bibliothek.",
+    "fleetCount": "Meldende Panels: {count}",
+    "usageSection": "Wo dieses Profil verwendet wird",
+    "usageHelp": "Von Panels gemeldete Profile und gespeicherte Zuordnungen werden getrennt angezeigt. Passende Hardware allein bedeutet nicht, dass ein Profil verwendet wird.",
+    "usageNone": "Keine Panels haben dieses Profil gemeldet.",
+    "usageFollowing": "Diesem Profil folgend",
+    "usageLastObserved": "Zuletzt beobachtetes Profil; aktuelle Nutzung nicht bestätigt"
   }
 }

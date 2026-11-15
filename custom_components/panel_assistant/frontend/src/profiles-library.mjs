@@ -2,17 +2,14 @@ import { formatFrontendMessage, frontendMessages } from './frontend-localization
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 
-// Page order follows the app's profile page: the library menu and its toolbar, the editor, the
-// status line, then the issue list beside the comparison with the panel's active profile. Shared
-// assignments and automatic application stay visible; individual exceptions and recovery are disclosures.
+// Start with the fleet's observed profiles and assignments. The selected profile's usage follows
+// its content; shared assignments and automatic application stay visible below it.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
+  <div class="frow frow-field"><label id="pr-view-label" class="flabel" for="pr-view"></label><div class="fctl"><select id="pr-view"></select></div></div>
+  <div class="frow frow-field"><label id="pr-library-label" class="flabel" for="pr-library"></label><div class="fctl"><select id="pr-library"></select></div></div>
   <div class="profile-toolbar profile-toolbar-start">
-    <div class="profile-pickers">
-      <label id="pr-library-label" for="pr-library"></label>
-      <select id="pr-library"></select>
-    </div>
     <div class="profile-actions">
       <div class="profile-action-group">
         <button id="pr-new" class="pbtn" type="button"></button>
@@ -25,6 +22,8 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
       </div>
     </div>
   </div>
+  <p id="pr-fleet-note" class="note" role="status" aria-live="polite"></p>
+  <div id="pr-fleet-unmatched" class="fact-rows"></div>
   <p id="pr-source" class="note"></p>
   <p id="pr-save-impact" class="note" aria-live="polite"></p>
   <details id="pr-about" class="disclosure disclosure-spaced"><summary id="pr-about-label"></summary><p id="pr-note" class="note note-measure"></p></details>
@@ -43,6 +42,11 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div>
   </div>
   </div>
+</section>
+<section id="pr-usage-section" class="card">
+  <h2 id="pr-usage-title"></h2>
+  <p id="pr-usage-help" class="note"></p>
+  <div id="pr-usage" class="fact-rows" aria-live="polite"></div>
 </section>
 <div class="card-grid">
 <section class="card">
@@ -145,7 +149,7 @@ export class ProfilesLibrary {
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
-  #typeChosen=false;
+  #typeChosen=false; #view='fleet'; #fleet=new Map(); #fleetReading=false;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -160,6 +164,16 @@ export class ProfilesLibrary {
       codeEditor: null,
       readOnly: true,
       onChange: value => this.#changed(value),
+    });
+    this.#$('view').addEventListener('change',()=>{
+      if(this.#dirty||this.#busy||this.#loadingKey!==null){this.#status=this.#m.keepDraft;this.render();return;}
+      this.#view=this.#$('view').value;
+      const profiles=this.#availableProfiles();
+      if(!profiles.some(p=>p.key===this.#key)){
+        this.#key='';this.#editKey='';this.#setText('',false);
+        if(profiles[0])this.#get(profiles[0].key);
+      }
+      this.render();
     });
     this.#$('library').addEventListener('change',()=>{
       const key=this.#$('library').value;
@@ -397,10 +411,11 @@ export class ProfilesLibrary {
       if(request!==this.#listRequest||!this.#shown)return;
       this.#apply(view);
       if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
-      const first=this.#profiles.find(profile=>profile.is_head!==false);
-      if(!this.#dirty&&!this.#busy&&!this.#key&&first)await this.#get(first.key);
-      await this.#readDesired(this.#target);
-      await this.#readSchema(this.#target);
+      this.render();
+      await Promise.all([this.#readFleet(request),this.#readDesired(this.#target),this.#readSchema(this.#target)]);
+      if(request!==this.#listRequest||!this.#shown)return;
+      const first=this.#availableProfiles()[0];
+      if(!this.#dirty&&!this.#busy&&!this.#key&&this.#loadingKey===null&&first)await this.#get(first.key);
     }catch(e){if(request!==this.#listRequest)return;this.#status=e.message||this.#m.failed;this.#error=true;}
     this.render();
   }
@@ -412,6 +427,86 @@ export class ProfilesLibrary {
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
     this.#discovery=view.discovery??null;
   }
+  async #readFleet(request) {
+    const previous=new Map(this.#fleet);
+    const next=new Map(this.#panels.map(panel=>[panel.entry_id,{catalog:previous.get(panel.entry_id)?.catalog,fresh:false}]));
+    const pending=this.#panels.filter(panel=>panel.online);
+    this.#fleetReading=pending.length>0;this.render();
+    // Profile reads are independent of the tools target and never import, assign or activate.
+    // Bound the fan-out even for large fleets; one unavailable panel does not discard other reads.
+    const read=async()=>{
+      while(pending.length&&request===this.#listRequest&&this.#shown){
+        const panel=pending.shift();
+        try{
+          const view=await this.#ws('panel',{entry_id:panel.entry_id});
+          if(request!==this.#listRequest||!this.#shown)return;
+          next.set(panel.entry_id,{catalog:view.catalog,fresh:!!view.catalog});
+        }catch{
+          if(request!==this.#listRequest||!this.#shown)return;
+        }
+      }
+    };
+    await Promise.all(Array.from({length:Math.min(3,pending.length)},read));
+    if(request!==this.#listRequest||!this.#shown)return;
+    // A later explicit panel refresh must survive an older fleet sweep still in flight.
+    for(const [entry,observation] of this.#fleet){
+      if(next.has(entry)&&observation!==previous.get(entry))next.set(entry,observation);
+    }
+    this.#fleet=next;this.#fleetReading=false;this.render();
+  }
+  #observedProfile(active) {
+    const matches=this.#profiles.filter(p=>sameRef(p.ref,active?.ref));
+    const source=active?.origin==='bundled'?'stock':active?.origin==='imported'?'custom':null;
+    const preferred=matches.filter(p=>p.source===source);
+    const candidates=preferred.length?preferred:matches;
+    return candidates.find(p=>p.is_head!==false)??candidates[0];
+  }
+  #sameProfile(a,b) { return !!a&&!!b&&(a.key===b.key||a.source==='custom'&&b.source==='custom'&&!!a.profile_id&&a.profile_id===b.profile_id); }
+  #followingProfile(panel) {
+    const ref=panel.convergence?.desired_ref;
+    const desired=panel.entry_id===this.#target?this.#desired?.profile:null;
+    if(desired&&sameRef(desired.ref,ref))return this.#profiles.find(p=>p.key===desired.key);
+    // A desired reference alone cannot distinguish supplied bytes from an identical custom copy.
+    const matches=this.#profiles.filter(p=>sameRef(p.ref,ref));
+    const identities=new Set(matches.map(p=>p.source==='custom'?(p.profile_id??p.key):p.key));
+    return identities.size===1?(matches.find(p=>p.is_head!==false)??matches[0]):null;
+  }
+  #usage(profile) {
+    return this.#panels.flatMap(panel=>{
+      const observation=this.#fleet.get(panel.entry_id);
+      const active=observation?.catalog?.active;
+      const member=this.#observedProfile(active);
+      return this.#sameProfile(profile,member)?[{panel,observation,active,member}]:[];
+    });
+  }
+  #assigned(profile) {
+    return this.#assignments.filter(a=>this.#sameProfile(profile,this.#profiles.find(p=>p.key===a.key)));
+  }
+  #availableProfiles() {
+    const heads=this.#profiles.filter(p=>p.is_head!==false);
+    if(this.#view==='all')return heads;
+    const score=profile=>{
+      const usage=this.#usage(profile);
+      return [usage.filter(u=>u.observation.fresh).length,Number(profile.follower_count??0)+this.#assigned(profile).length,usage.length];
+    };
+    return heads.map(profile=>({profile,score:score(profile)})).filter(p=>p.score.some(Boolean)||p.profile.key===this.#key)
+      .sort((a,b)=>b.score[0]-a.score[0]||b.score[1]-a.score[1]||b.score[2]-a.score[2]||a.profile.display_name.localeCompare(b.profile.display_name))
+      .map(p=>p.profile);
+  }
+  #renderUsage(selected) {
+    const m=this.#m;
+    const usage=this.#usage(selected);
+    const facts=usage.map(({panel,observation,active,member})=>({label:panel.title,lines:[
+      {text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},
+      ...(member.is_head===false?[{text:m.historical}]:[]),
+      ...(observation.catalog.activation?.state?[{text:`${m.activationState}: ${observation.catalog.activation.state}`}]:[]),
+    ]}));
+    const following=this.#panels.filter(panel=>this.#sameProfile(selected,this.#followingProfile(panel)));
+    this.#facts('usage',null,[...(facts.length?facts:[{label:selected?m.usageNone:m.chooseProfile}]),
+      ...following.map(panel=>({label:`${panel.title}: ${m.usageFollowing}`,value:this.#stateName(panel.convergence.state==='applied'&&!sameRef(panel.convergence.desired_ref,panel.convergence.applied_ref)?'pending':panel.convergence.state)})),
+      ...this.#assigned(selected).map(a=>this.#assignmentFact(a)),
+      ...(this.#panels.some(panel=>!this.#fleet.get(panel.entry_id)?.fresh)?[{label:m.fleetUnknown}]:[])]);
+  }
   async #readDesired(target) {
     const request=++this.#desiredRequest;
     if(!target)return;
@@ -420,7 +515,7 @@ export class ProfilesLibrary {
       const view=await this.#ws('desired',{entry_id:target});
       if(target!==this.#target||request!==this.#desiredRequest||view.generation<this.#generation)return;
       this.#desired=view;this.#desiredError='';
-      if(view.catalog)this.#catalog=view.catalog;
+      if(view.catalog){this.#catalog=view.catalog;this.#fleet.set(target,{catalog:view.catalog,fresh:true});}
     }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
   }
@@ -434,9 +529,18 @@ export class ProfilesLibrary {
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
   async #inspect(target) {
-    const view=await this.#ws('panel',{entry_id:target});
-    if(target!==this.#target)return;
+    const request=this.#listRequest;
+    let view;
+    try {view=await this.#ws('panel',{entry_id:target});}
+    catch(error){
+      if(target===this.#target&&request===this.#listRequest&&this.#shown){
+        this.#fleet.set(target,{catalog:this.#fleet.get(target)?.catalog,fresh:false});
+      }
+      throw error;
+    }
+    if(target!==this.#target||request!==this.#listRequest||!this.#shown)return;
     this.#catalog=view.catalog;
+    this.#fleet.set(target,{catalog:view.catalog,fresh:!!view.catalog});
     const c=this.#catalog;
     this.#detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
     if(c.activation?.message)this.#detail+=`\n${c.activation.message}`;
@@ -579,7 +683,24 @@ export class ProfilesLibrary {
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
-    this.#options('library',[['',m.chooseProfile],...this.#profiles.filter(p=>p.is_head!==false).map(p=>[p.key,`${p.source==='stock'?m.stock:m.custom} · ${p.display_name} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`])],this.#loadingKey??this.#key);
+    this.#options('view',[['fleet',m.viewFleet],['all',m.viewAll]],this.#view);
+    setText(this.#$('view-label'),m.viewLabel);
+    const available=this.#availableProfiles();
+    this.#options('library',[['',m.chooseProfile],...available.map(p=>{
+      const count=this.#usage(p).filter(u=>u.observation.fresh).length;
+      const usage=count?formatFrontendMessage(m.fleetCount,{count}):this.#assigned(p).length||p.follower_count?m.stateAssigned:'';
+      return [p.key,`${p.display_name}${usage?` · ${usage}`:''} · ${p.source==='stock'?m.stock:m.custom} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`];
+    })],this.#loadingKey??this.#key);
+    const unknown=this.#panels.some(p=>!this.#fleet.get(p.entry_id)?.fresh);
+    setText(this.#$('fleet-note'),this.#fleetReading?m.fleetReading:[m.fleetHelp,...(this.#view==='fleet'&&!available.length?[m.fleetEmpty]:[]),...(unknown?[m.fleetUnknown]:[])].join(' '));
+    const unmatched=this.#panels.flatMap(panel=>{
+      const observation=this.#fleet.get(panel.entry_id),active=observation?.catalog?.active;
+      return active&&!this.#observedProfile(active)?[{label:`${panel.title}: ${active.display_name??active.ref.id}`,lines:[{text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},{text:m.fleetOnlyOnPanel}]}]:[];
+    });
+    this.#facts('fleet-unmatched',null,unmatched);
+    setHidden(this.#$('fleet-unmatched'),!unmatched.length);
+    setText(this.#$('usage-title'),m.usageSection);setText(this.#$('usage-help'),m.usageHelp);
+    this.#renderUsage(this.#profiles.find(p=>p.key===this.#key));
     setText(this.#$('history-label'),m.sourceRevisions);
     this.#options('history',[['',m.chooseProfile],...this.#profiles.filter(p=>p.is_head===false).map(p=>[p.key,`${p.display_name} · ${p.ref.id} @ ${p.ref.revision}`])],this.#profiles.find(p=>p.key===this.#key)?.is_head===false?this.#key:'');
     this.#options('target',[['',m.choosePanel],...this.#panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])],this.#target);
@@ -624,7 +745,7 @@ export class ProfilesLibrary {
     setHidden(this.#$('save-impact'),!impact);
     setAttr(this.#$('library'),'title',chosen||null);
     const blocked=this.#busy||this.#loadingKey!==null;
-    for(const id of ['library','target','reload','type','recovery','history'])setDisabled(this.#$(id),blocked);
+    for(const id of ['view','library','target','reload','type','recovery','history'])setDisabled(this.#$(id),blocked);
     setDisabled(this.#$('new'),blocked||this.#dirty);
     setDisabled(this.#$('fork'),blocked||!this.#key);
     setDisabled(this.#$('discard'),blocked||!this.#dirty);

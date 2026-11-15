@@ -473,6 +473,20 @@
     "sourceRevisions": "Revisiones originales",
     "savedFollowing": "Perfil guardado. Los paneles que lo siguen se actualizan automáticamente.",
     "historical": "Revisión anterior",
-    "editingShared": "Editando perfil compartido"
+    "editingShared": "Editando perfil compartido",
+    "viewLabel": "Mostrar",
+    "viewFleet": "Perfiles usados por tus paneles",
+    "viewAll": "Todos los perfiles",
+    "fleetHelp": "Empieza por los perfiles que indican tus paneles y sus asignaciones guardadas. Elige Todos los perfiles para explorar el resto de la biblioteca.",
+    "fleetReading": "Leyendo perfiles de tus paneles…",
+    "fleetUnknown": "No se pudieron leer algunos paneles. Se desconoce qué perfil usan actualmente.",
+    "fleetEmpty": "No se indican ni hay asignados perfiles coincidentes de la biblioteca. Explora Todos los perfiles o copia una revisión del panel a la biblioteca con las herramientas del panel.",
+    "fleetOnlyOnPanel": "Esta revisión exacta solo está en el panel. Usa las herramientas del panel para copiarla a la biblioteca.",
+    "fleetCount": "Paneles que informan: {count}",
+    "usageSection": "Dónde se usa este perfil",
+    "usageHelp": "Los perfiles indicados por los paneles y las asignaciones guardadas se muestran por separado. Que el hardware coincida no significa por sí solo que se esté usando un perfil.",
+    "usageNone": "Ningún panel ha indicado este perfil.",
+    "usageFollowing": "Siguiendo este perfil",
+    "usageLastObserved": "Último perfil observado; uso actual sin confirmar"
   }
 }
