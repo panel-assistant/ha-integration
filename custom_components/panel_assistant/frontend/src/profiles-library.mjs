@@ -149,7 +149,7 @@ export class ProfilesLibrary {
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
-  #typeChosen=false; #view='fleet'; #fleet=new Map(); #fleetReading=false;
+  #typeChosen=false; #view='fleet'; #fleet=new Map(); #fleetReading=false; #fleetRead=false;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -431,7 +431,10 @@ export class ProfilesLibrary {
     const previous=new Map(this.#fleet);
     const next=new Map(this.#panels.map(panel=>[panel.entry_id,{catalog:previous.get(panel.entry_id)?.catalog,fresh:false}]));
     const pending=this.#panels.filter(panel=>panel.online);
-    this.#fleetReading=pending.length>0;this.render();
+    // Only the first sweep shows the reading note. A later refresh keeps what is shown until its answers
+    // arrive, so a tab whose fleet has not changed is not redrawn on every refresh.
+    this.#fleetReading=pending.length>0&&!this.#fleetRead;
+    if(this.#fleetReading)this.render();
     // Profile reads are independent of the tools target and never import, assign or activate.
     // Bound the fan-out even for large fleets; one unavailable panel does not discard other reads.
     const read=async()=>{
@@ -452,7 +455,7 @@ export class ProfilesLibrary {
     for(const [entry,observation] of this.#fleet){
       if(next.has(entry)&&observation!==previous.get(entry))next.set(entry,observation);
     }
-    this.#fleet=next;this.#fleetReading=false;this.render();
+    this.#fleet=next;this.#fleetReading=false;this.#fleetRead=true;this.render();
   }
   #observedProfile(active) {
     const matches=this.#profiles.filter(p=>sameRef(p.ref,active?.ref));

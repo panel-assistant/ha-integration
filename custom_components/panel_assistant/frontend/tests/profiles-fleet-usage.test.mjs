@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mount as mountSidebar, fakeHass, tick } from './fixtures/sidebar-harness.mjs';
+import { mount as mountSidebar, fakeHass, tick, intervals } from './fixtures/sidebar-harness.mjs';
 
 const mounted=[];
 const mount=async(...args)=>{const view=await mountSidebar(...args);mounted.push(view.panel);return view;};
@@ -186,4 +186,21 @@ test('an explicit panel or desired observation survives an older fleet sweep com
     assert.match(text($('#pr-usage')),/Kitchen/,'the newer profile owns Kitchen after the sweep completes');
     assert.match(text($('#pr-usage')),/Office/);
   }
+});
+
+test('a refresh with an unchanged fleet shows no reading note and keeps the usage rows it drew',async()=>{
+  const {hass,state}=fixture();const {$}=await mount(hass,false,'/all/profiles');await settle();
+  const note=text($('#pr-fleet-note')),rows=[...$('#pr-usage').children],usage=text($('#pr-usage'));
+  assert.ok(rows.length>0);
+  // Hold the next sweep's panel reads open: the tab must stay as drawn while they are in flight.
+  const gate=deferred(),read=state.read;
+  state.read=async id=>{await gate.promise;return read(id);};
+  intervals.at(-1).fn();await settle();
+  assert.equal(text($('#pr-fleet-note')),note,'no reading note during a later sweep');
+  assert.equal(text($('#pr-usage')),usage);
+  rows.forEach((row,index)=>assert.equal($('#pr-usage').children[index],row,'same usage row node while reading'));
+  gate.resolve();await settle();
+  assert.equal(text($('#pr-fleet-note')),note);
+  assert.equal($('#pr-usage').children.length,rows.length);
+  rows.forEach((row,index)=>assert.equal($('#pr-usage').children[index],row,'same usage row node after the sweep'));
 });
