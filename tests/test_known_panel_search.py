@@ -487,3 +487,36 @@ async def test_stopping_while_the_idle_probe_runs_stops_the_search(
     assert not {"192.168.1.11", "192.168.1.30"} & set(asked_health)
     assert adb_open.asked == []
     assert _discovered(hass) == {}
+
+
+async def test_search_skips_a_panel_added_while_waiting_its_turn(
+    hass: HomeAssistant, hass_storage, adb_open: SimpleNamespace, lag, clock
+) -> None:
+    """Adding a queued address keeps the background search from contacting it."""
+    from custom_components.panel_assistant.client import HaPaneldClient
+
+    _owner_chose(hass_storage, True)
+    for last in range(10, 15):
+        _host_entry(hass, "fully_kiosk", f"Tablet {last}", f"192.168.1.{last}")
+    adb_open.gate = asyncio.Event()
+    await _start(hass)
+    clock.tick(START_DELAY)
+    for _ in range(50):
+        await asyncio.sleep(0)
+    assert len(adb_open.asked) == known_panel_search.CONCURRENCY
+    queued = next(
+        f"192.168.1.{last}"
+        for last in range(10, 15)
+        if f"192.168.1.{last}" not in adb_open.asked
+    )
+    MockConfigEntry(
+        domain=DOMAIN,
+        title="Added while queued",
+        data={"address": queued},
+        disabled_by=ConfigEntryDisabler.USER,
+    ).add_to_hass(hass)
+    with patch.object(HaPaneldClient, "async_get_health", AsyncMock()) as health:
+        adb_open.gate.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+    health.assert_not_awaited()
+    assert queued not in adb_open.asked

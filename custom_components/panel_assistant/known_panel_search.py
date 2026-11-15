@@ -48,7 +48,11 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .discovery import background_candidates, migration_lookup_seconds
+from .discovery import (
+    background_candidates,
+    configured_entries_for_host,
+    migration_lookup_seconds,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -244,6 +248,9 @@ class KnownPanelSearch:
     ) -> None:
         """Raise one candidate's card through the discovery step, within its time."""
         async with limit:
+            # An owner may have added this address while it waited its turn.
+            if configured_entries_for_host(self._hass, candidate["address"]):
+                return
             try:
                 async with asyncio.timeout(migration_lookup_seconds()):
                     result = await self._hass.config_entries.flow.async_init(
