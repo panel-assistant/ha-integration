@@ -6,7 +6,8 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -19,6 +20,7 @@ from custom_components.panel_assistant.transport_protocol import HELLO_SCHEMA
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
     session_diagnostics,
+    signal_session_changed,
 )
 from tests.test_embed import (
     HELLO,
@@ -45,6 +47,7 @@ class DurableIntent:
 
     async def edit(self, body: str = BODY) -> None:
         sequence = self.intent["sequence"] + 1 if self.intent else 1
+        applied_ref = self.intent.get("applied_ref") if self.intent else None
         revision = hashlib.sha256(body.encode()).hexdigest()
         self.intent = {
             "assignment_id": "a" * 32,
@@ -54,6 +57,7 @@ class DurableIntent:
             "key": "custom:owner-test:" + revision,
             "ref": {"id": "owner-test", "revision": revision},
             "yaml": body,
+            "applied_ref": applied_ref,
         }
         await self.store.async_save(self.intent)
 
@@ -83,6 +87,7 @@ class DurableIntent:
         if self.intent is None or self.intent["intent_id"] != intent_id:
             return False
         self.intent["result"] = deepcopy(result)
+        self.intent["applied_ref"] = deepcopy(result.get("applied_ref"))
         self.results.append(deepcopy(result))
         await self.store.async_save(self.intent)
         return True
@@ -235,7 +240,10 @@ async def test_background_apply_waits_for_exact_healthy_native_receipt(
     assert len(native.applies) == 1
     assert native.applies[0]["body"] == BODY
     assert library.state == "applying"
-    assert library.intent["result"]["applied_ref"] is None
+    assert library.intent["result"]["applied_ref"] == {
+        "id": "generic",
+        "revision": "0" * 64,
+    }
     assert session_diagnostics(hass, entry.entry_id)["managed_profiles"] == {
         "offered": True
     }
@@ -504,6 +512,67 @@ async def test_native_preselection_interruption_resumes_with_fresh_sequence(
         "sequence": 7,
         "state": "rejected",
         "error": error,
+    }
+    worker.changed()
+    await _settle(hass)
+    assert [request["sequence"] for request in native.applies] == [8]
+    assert library.state == "applying"
+
+
+async def test_last_healthy_bytes_remain_visible_during_new_apply_and_offline(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    owner: Any,
+    native: NativeProfiles,
+    live: SessionPanel,
+) -> None:
+    library, worker = owner
+    worker.changed()
+    await _settle(hass)
+    native.healthy()
+    worker.changed()
+    await _settle(hass)
+    previous_ref = deepcopy(library.intent["ref"])
+    assert library.state == "applied"
+    await library.edit(BODY + "# next revision\n")
+    worker.changed()
+    await _settle(hass)
+    assert library.state == "applying"
+    assert library.intent["result"]["desired_ref"] != previous_ref
+    assert library.intent["result"]["applied_ref"] == previous_ref
+    disconnected = asyncio.Event()
+
+    @callback
+    def observe_disconnect() -> None:
+        if async_get_sessions(hass).get(entry.entry_id) is None:
+            disconnected.set()
+
+    unsubscribe = async_dispatcher_connect(
+        hass, signal_session_changed(entry.entry_id), observe_disconnect
+    )
+    assert live.task is not None
+    live.task.cancel()
+    await live.ws.close()
+    async with asyncio.timeout(5):
+        await disconnected.wait()
+    unsubscribe()
+    await _settle(hass)
+    assert library.state == "offline"
+    assert library.intent["result"]["applied_ref"] == previous_ref
+
+
+async def test_older_same_intent_rollback_cannot_poison_newer_sequence(
+    hass: HomeAssistant,
+    owner: Any,
+    native: NativeProfiles,
+) -> None:
+    library, worker = owner
+    library.intent["sequence"] = 8
+    native.receipt = {
+        **{key: library.intent[key] for key in ("assignment_id", "intent_id", "ref")},
+        "sequence": 7,
+        "state": "rolled_back",
+        "error": "startup-unhealthy",
     }
     worker.changed()
     await _settle(hass)

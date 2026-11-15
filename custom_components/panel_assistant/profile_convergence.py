@@ -259,20 +259,28 @@ class ProfileConvergence:
         data: dict[str, Any] | None = None,
         error: str | None = None,
     ) -> None:
-        if state not in TERMINAL_STATES:
-            current = await self._library.async_follow_intent(entry_id, None)
-            if current is not None and current["intent_id"] == intent["intent_id"]:
-                previous = current.get("result")
-                if (
-                    isinstance(previous, dict)
-                    and previous.get("state") in TERMINAL_STATES
-                ):
-                    return
+        current = await self._library.async_follow_intent(entry_id, None)
+        if current is None or _identity(current) != _identity(intent):
+            return
+        previous = current.get("result")
+        if (
+            state not in TERMINAL_STATES
+            and isinstance(previous, dict)
+            and previous.get("state") in TERMINAL_STATES
+        ):
+            return
+        applied_ref = _healthy_ref(data) if data else None
+        if applied_ref is None:
+            # Last confirmed running bytes stay useful while offline or while
+            # a new candidate is applying. The state still exposes divergence.
+            applied_ref = current.get("applied_ref")
+            if applied_ref is None and isinstance(previous, dict):
+                applied_ref = previous.get("applied_ref")
         result: dict[str, Any] = {
             "state": state,
             "sequence": intent["sequence"],
             "desired_ref": deepcopy(intent["ref"]),
-            "applied_ref": _healthy_ref(data) if data else None,
+            "applied_ref": deepcopy(applied_ref),
         }
         if data is not None and isinstance(data.get("receipt"), dict):
             result["receipt"] = deepcopy(data["receipt"])
@@ -289,6 +297,8 @@ class ProfileConvergence:
             receipt["assignment_id"] != intent["assignment_id"]
             or receipt["intent_id"] != intent["intent_id"]
         ):
+            return False
+        if receipt["sequence"] < intent["sequence"]:
             return False
         state = receipt["state"]
         if state in TERMINAL_STATES:
