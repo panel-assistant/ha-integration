@@ -156,6 +156,7 @@ class PanelSession:
     # this session's panel last answered applied (protocol section 25).
     shared_settings_offer: dict[str, Any] | None = None
     shared_settings_applied: int | None = None
+    managed_profiles_offer: dict[str, int] | None = None
     # One bounded native filter status, diagnostic only and live-session scoped.
     filter_status: dict[str, Any] | None = None
     app_package: str = PACKAGE_ID
@@ -485,6 +486,7 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
             "offered": session.shared_settings_offer is not None,
             "applied_revision": session.shared_settings_applied,
         },
+        "managed_profiles": {"offered": session.managed_profiles_offer is not None},
         # Outcomes and counts only: a command's value may be user data.
         "commands": {
             "counts": dict(sorted(session.command_counts.items())),
