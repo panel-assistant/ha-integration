@@ -417,3 +417,73 @@ async def test_turning_the_search_off_cancels_its_wait(
 
     lag.assert_not_called()
     assert adb_open.asked == []
+
+
+def _probe_held(lag: AsyncMock, result: float) -> tuple[asyncio.Event, asyncio.Event]:
+    """Hold the idle probe once it starts; it answers `result` when released."""
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def measured() -> float:
+        entered.set()
+        await release.wait()
+        return result
+
+    lag.side_effect = measured
+    return entered, release
+
+
+@pytest.mark.parametrize("measured", [0.0, 1.0], ids=["idle", "busy"])
+@pytest.mark.parametrize("route", ["switched off", "last entry unloaded", "core stops"])
+async def test_stopping_while_the_idle_probe_runs_stops_the_search(
+    hass: HomeAssistant,
+    hass_ws_client,
+    hass_storage,
+    adb_open: SimpleNamespace,
+    lag,
+    clock,
+    hass_read_only_user,
+    route: str,
+    measured: float,
+) -> None:
+    """A stop that lands during the busy test leaves nothing to search or retry."""
+    from custom_components.panel_assistant.client import (
+        CannotConnectError,
+        HaPaneldClient,
+    )
+
+    _owner_chose(hass_storage, True)
+    _known_panels(hass, adb_open)
+    entry = await _start(hass, entry=True, user_id=hass_read_only_user.id)
+    client = await hass_ws_client(hass)
+    entered, release = _probe_held(lag, measured)
+    asked_health: list[str] = []
+
+    async def health(panel: HaPaneldClient) -> Any:
+        asked_health.append(panel.address.host)
+        raise CannotConnectError
+
+    contacts = patch.object(
+        HaPaneldClient, "async_get_health", autospec=True, side_effect=health
+    )
+    contacts.start()
+    clock.tick(START_DELAY)
+    async with asyncio.timeout(5):
+        await entered.wait()
+    if route == "switched off":
+        await client.send_json_auto_id(
+            {"type": f"{DOMAIN}/known_panel_search/set", "enabled": False}
+        )
+        assert (await client.receive_json())["result"]["enabled"] is False
+    elif route == "last entry unloaded":
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    else:
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await clock.advance(BUSY_GIVE_UP)
+    contacts.stop()
+
+    assert lag.await_count == 1
+    assert not {"192.168.1.11", "192.168.1.30"} & set(asked_health)
+    assert adb_open.asked == []
+    assert _discovered(hass) == {}

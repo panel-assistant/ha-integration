@@ -107,6 +107,9 @@ class KnownPanelSearch:
         self._busy_since: datetime | None = None
         self._done = False
         self._stopping = False
+        # Moved on by every stop, so a busy test under way when it came finds
+        # its turn gone and neither searches nor tries again.
+        self._turn = 0
 
     @property
     def enabled(self) -> bool:
@@ -158,6 +161,7 @@ class KnownPanelSearch:
     @callback
     def stop(self) -> None:
         """Cancel the wait or the search; a later `arm` may schedule it again."""
+        self._turn += 1
         if self._timer is not None:
             self._timer()
             self._timer = None
@@ -187,8 +191,14 @@ class KnownPanelSearch:
         self._timer = None
         if not self.enabled or self._stopping:
             return
+        turn = self._turn
         lag = await async_loop_lag()
-        if self._timer is not None or self._task is not None or self._stopping:
+        if (
+            turn != self._turn
+            or self._timer is not None
+            or self._task is not None
+            or self._stopping
+        ):
             return
         now = dt_util.utcnow()
         if lag > BUSY_LAG_SECONDS:
