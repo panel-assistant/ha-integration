@@ -1267,3 +1267,35 @@ async def test_a_config_media_player_in_the_room_is_left_alone(
     await _played(hass, panel)
     assert speaker.level == LEVEL
     assert chime.changes == []
+
+
+async def test_an_owner_who_turns_ducking_off_keeps_the_rooms_players_as_they_are(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+) -> None:
+    panel, satellite = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=False)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"next_step_id": "voice"}
+    )
+    assert flow["step_id"] == "voice"
+    done = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {"duck_players": False}
+    )
+    assert done["type"] == "create_entry"
+
+    await _turn(panel)
+    await hass.async_block_till_done()
+    assert hass.states.get(satellite).state == "responding"
+    await _played(hass, panel)
+
+    assert speaker.level == LEVEL
+    assert speaker.changes == []

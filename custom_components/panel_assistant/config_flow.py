@@ -70,6 +70,7 @@ from .client import (
     normalize_address,
 )
 from .const import (
+    CONF_DUCK_PLAYERS,
     CONF_PRERELEASE_PANEL_BUILDS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -2491,7 +2492,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
         """Offer this panel's setup, updates and available ADB consent."""
         if self.context.get("source") == "onboarding":
             return await self.async_step_onboarding()
-        options = ["updates", "owner_report"]
+        options = ["updates", "voice", "owner_report"]
         if self._current_panel_health() is not None:
             options.append("authorize_adb")
         if CONF_TRANSPORT_USER_ID not in self.config_entry.data:
@@ -2540,6 +2541,29 @@ class HaPaneldOptionsFlow(OptionsFlow):
                         default=self.config_entry.options.get(
                             CONF_PRERELEASE_PANEL_BUILDS, False
                         ),
+                    ): BooleanSelector()
+                }
+            ),
+        )
+
+    async def async_step_voice(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose whether a voice turn lowers the other players in the area."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data={
+                    **self.config_entry.options,
+                    CONF_DUCK_PLAYERS: user_input[CONF_DUCK_PLAYERS],
+                }
+            )
+        return self.async_show_form(
+            step_id="voice",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_DUCK_PLAYERS,
+                        default=self.config_entry.options.get(CONF_DUCK_PLAYERS, True),
                     ): BooleanSelector()
                 }
             ),
