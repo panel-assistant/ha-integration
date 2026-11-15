@@ -225,6 +225,9 @@ async def test_ignoring_one_service_identity_keeps_same_named_other_type_visible
     network: Network,
     adb_open: Any,
 ) -> None:
+    # Ignore creates a config entry. Set up the domain before installing this
+    # isolated rule snapshot, so entry setup cannot replace it with stored rules.
+    assert await async_setup_component(hass, DOMAIN, {})
     docs = [document("Panel-*._custom._tcp", "Panel-*._other._tcp")]
     manager = runtime.ProfileDiscoveryRuntime(hass)
     await manager.async_start(docs)
