@@ -365,3 +365,28 @@ async def test_drop_notice_reaches_the_selected_ha_logger(
     assert len(records) == 1
     assert records[0].levelno == logging.WARNING
     assert "17 log records" in records[0].getMessage()
+
+
+async def test_panel_message_cannot_forge_ha_log_lines(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A panel's line breaks stay inside its one record in Home Assistant's log."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    grant = await _logs(client)
+    forged = "real\r\n2026-11-15 ERROR (MainThread) [homeassistant.core] forged\\n"
+    response = await _send(
+        client, _batch(grant["result"]["session"], {**RECORD, "message": forged})
+    )
+    assert response["result"] == {"accepted": 1, "dropped": 0}
+    records = [r for r in caplog.records if r.name.endswith(f".panel.{DID}")]
+    assert len(records) == 1
+    message = records[0].getMessage()
+    assert "\n" not in message
+    assert "\r" not in message
+    assert message.endswith(
+        "real\\r\\n2026-11-15 ERROR (MainThread) [homeassistant.core] forged\\\\n"
+    )
