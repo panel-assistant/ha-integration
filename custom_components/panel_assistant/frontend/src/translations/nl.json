@@ -445,6 +445,7 @@
     "saveFollowers": "Opslaan werkt {count} gekoppelde panelen automatisch bij. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden.",
     "saveProfile": "Opslaan maakt de volgende revisie van dit gedeelde profiel. Panelen die het gebruiken worden automatisch bijgewerkt.",
     "copyHelp": "Dit is een onafhankelijke kopie. Bestaande volgers behouden hun huidige profiel.",
+    "copyNeedsChange": "Deze YAML bestaat al als aangepast profiel. Wijzig de kopie voordat u deze opslaat; bestaande profielen en de daaraan gekoppelde panelen blijven ongewijzigd.",
     "revisionHistory": "Eerdere revisie (alleen lezen); bewerk een kopie om deze apart te gebruiken.",
     "followingSection": "Automatische profielupdates",
     "followingHelp": "Toegewezen panelen volgen de nieuwste opgeslagen revisie. Toegepast betekent dat het paneel een gezond actief profiel heeft bevestigd.",

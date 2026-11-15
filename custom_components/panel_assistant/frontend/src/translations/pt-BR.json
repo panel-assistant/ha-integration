@@ -445,6 +445,7 @@
     "saveFollowers": "Salvar atualiza automaticamente {count} painéis que seguem este perfil. Painéis offline são atualizados quando se reconectam.",
     "saveProfile": "Salvar cria a próxima revisão deste perfil compartilhado. Os painéis que o usam são atualizados automaticamente.",
     "copyHelp": "Esta é uma cópia independente. Os painéis que seguem o original mantêm o perfil atual.",
+    "copyNeedsChange": "Este YAML já existe como perfil personalizado. Altere a cópia antes de salvar; os perfis existentes e os painéis que os seguem permanecem inalterados.",
     "revisionHistory": "Revisão anterior (somente leitura); edite uma cópia para usá-la separadamente.",
     "followingSection": "Atualizações automáticas de perfis",
     "followingHelp": "Os painéis atribuídos seguem a última revisão salva. Aplicado significa que o painel confirmou um perfil em execução saudável.",

@@ -48,6 +48,45 @@ test('Edit a copy saves independently and keeps originals available in read-only
   assert.match($('#pr-source').textContent,/Earlier revision/);
 });
 
+test('saving copy bytes already held by any custom revision keeps later edits independent of its followers',async()=>{
+  for(const duplicate of ['head','history']) {
+    const f=fixture();
+    f.state.profiles=structuredClone([custom,{...previous,yaml:'older custom settings'}]);
+    f.state.assignments=[{scope:'type',target:'panel',key:custom.key}];
+    const original=structuredClone(f.state.profiles[0]);
+    const assignments=structuredClone(f.state.assignments);
+    const handler=f.hass.handlers['panel_assistant/profiles'];
+    f.hass.handlers['panel_assistant/profiles']=message=>{
+      if(message.action!=='save')return handler(message);
+      assert.equal(message.expected_generation,f.state.generation);
+      const existing=f.state.profiles.find(p=>p.yaml===message.yaml);
+      // The production storage returns an existing exact revision without a commit.
+      if(!message.edit_key&&existing)return {generation:f.state.generation,profile:existing};
+      const source=message.edit_key?f.state.profiles.find(p=>p.key===message.edit_key):null;
+      const saved={...custom,key:'custom:independent',profile_id:source?.profile_id??'independent',
+        follower_count:source?.follower_count??0,yaml:message.yaml};
+      if(source)source.yaml=message.yaml;
+      f.state.profiles.push(saved);
+      return {generation:++f.state.generation,profile:saved};
+    };
+    const {$}=await open(f);
+    click($,'fork');
+    if(duplicate==='history'){$('#pr-yaml').value='older custom settings';$('#pr-yaml').fire('input');}
+    click($,'save');await settle();
+    assert.match($('#pr-status').textContent,/already exists as a custom profile/,duplicate);
+    assert.match($('#pr-save-impact').textContent,/independent copy/,duplicate);
+    assert.equal($('#pr-save').disabled,false,duplicate);
+    $('#pr-yaml').value='separate settings';$('#pr-yaml').fire('input');
+    click($,'save');await settle();
+    const saves=actions(f.hass).filter(m=>m.action==='save');
+    assert.equal(saves.length,2,duplicate);
+    assert.ok(saves.every(m=>!Object.hasOwn(m,'edit_key')),duplicate);
+    assert.deepEqual(f.state.profiles.find(p=>p.key===custom.key),original,duplicate);
+    assert.deepEqual(f.state.assignments,assignments,duplicate);
+    assert.equal(f.state.profiles.find(p=>p.key==='custom:independent').follower_count,0,duplicate);
+  }
+});
+
 test('automatic application distinguishes desired, healthy running, offline, rollback and stale applied receipts',async()=>{
   const f=fixture();const {$}=await open(f);
   assert.match($('#pr-following').textContent,/Kitchen: Applying profile/);

@@ -445,6 +445,7 @@
     "saveFollowers": "Uložení automaticky aktualizuje {count} panelů používajících tento profil. Panely offline se aktualizují po opětovném připojení.",
     "saveProfile": "Uložení vytvoří novou revizi tohoto sdíleného profilu. Panely, které jej používají, se aktualizují automaticky.",
     "copyHelp": "Toto je samostatná kopie. Ostatní panely si ponechají svůj současný profil.",
+    "copyNeedsChange": "Tento YAML již existuje jako vlastní profil. Před uložením kopii změňte; stávající profily a panely, které je používají, zůstanou beze změny.",
     "revisionHistory": "Starší revize (pouze pro čtení); pro samostatné použití upravte kopii.",
     "followingSection": "Automatické aktualizace profilů",
     "followingHelp": "Přiřazené panely používají nejnovější uloženou revizi. Použito znamená, že panel potvrdil funkční běžící profil.",

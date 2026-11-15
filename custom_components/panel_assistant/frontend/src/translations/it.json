@@ -445,6 +445,7 @@
     "saveFollowers": "Il salvataggio aggiorna automaticamente {count} pannelli che seguono questo profilo. I pannelli offline si aggiornano alla riconnessione.",
     "saveProfile": "Il salvataggio crea la revisione successiva di questo profilo condiviso. I pannelli che lo usano si aggiornano automaticamente.",
     "copyHelp": "Questa è una copia indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.",
+    "copyNeedsChange": "Questo YAML esiste già come profilo personalizzato. Modificare la copia prima di salvarla; i profili esistenti e i pannelli che li seguono rimangono invariati.",
     "revisionHistory": "Revisione precedente (sola lettura); modificarne una copia per usarla separatamente.",
     "followingSection": "Aggiornamenti automatici dei profili",
     "followingHelp": "I pannelli assegnati seguono l’ultima revisione salvata. Applicato significa che il pannello ha confermato un profilo in esecuzione funzionante.",

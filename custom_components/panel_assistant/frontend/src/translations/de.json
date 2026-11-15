@@ -445,6 +445,7 @@
     "saveFollowers": "Das Speichern aktualisiert {count} zugeordnete Panels automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert.",
     "saveProfile": "Das Speichern erstellt die nächste Revision dieses gemeinsamen Profils. Zugeordnete Panels werden automatisch aktualisiert.",
     "copyHelp": "Dies ist eine eigenständige Kopie. Bisherige Zuordnungen behalten ihr aktuelles Profil.",
+    "copyNeedsChange": "Dieses YAML ist bereits als benutzerdefiniertes Profil vorhanden. Ändern Sie die Kopie vor dem Speichern; bestehende Profile und die ihnen zugeordneten Panels bleiben unverändert.",
     "revisionHistory": "Frühere Revision (schreibgeschützt); bearbeiten Sie eine Kopie zur eigenständigen Verwendung.",
     "followingSection": "Automatische Profilaktualisierungen",
     "followingHelp": "Zugewiesene Panels folgen der neuesten gespeicherten Revision. Angewendet bedeutet, dass das Panel ein fehlerfrei laufendes Profil bestätigt hat.",

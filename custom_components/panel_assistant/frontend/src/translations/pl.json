@@ -445,6 +445,7 @@
     "saveFollowers": "Zapis automatycznie aktualizuje {count} paneli korzystających z tego profilu. Panele offline aktualizują się po ponownym połączeniu.",
     "saveProfile": "Zapis tworzy kolejną wersję tego współdzielonego profilu. Korzystające z niego panele aktualizują się automatycznie.",
     "copyHelp": "To niezależna kopia. Panele korzystające z oryginału zachowają obecny profil.",
+    "copyNeedsChange": "Ten YAML już istnieje jako profil niestandardowy. Zmień kopię przed zapisaniem; istniejące profile i korzystające z nich panele pozostaną bez zmian.",
     "revisionHistory": "Poprzednia wersja (tylko do odczytu); edytuj kopię, aby używać jej osobno.",
     "followingSection": "Automatyczne aktualizacje profili",
     "followingHelp": "Przypisane panele korzystają z najnowszej zapisanej wersji. Zastosowano oznacza, że panel potwierdził prawidłowo działający profil.",

@@ -445,6 +445,7 @@
     "saveFollowers": "L’enregistrement met automatiquement à jour {count} panneaux suivant ce profil. Les panneaux hors ligne sont mis à jour à leur reconnexion.",
     "saveProfile": "L’enregistrement crée la révision suivante de ce profil partagé. Les panneaux qui l’utilisent se mettent à jour automatiquement.",
     "copyHelp": "Il s’agit d’une copie indépendante. Les panneaux suivant l’original conservent leur profil actuel.",
+    "copyNeedsChange": "Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.",
     "revisionHistory": "Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.",
     "followingSection": "Mises à jour automatiques des profils",
     "followingHelp": "Les panneaux affectés suivent la dernière révision enregistrée. Appliqué signifie que le panneau a confirmé un profil en cours d’exécution sain.",

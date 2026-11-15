@@ -445,6 +445,7 @@
     "saveFollowers": "Saving updates {count} following panels automatically. Offline panels update when they reconnect.",
     "saveProfile": "Saving advances this shared profile. Panels using it update automatically.",
     "copyHelp": "This is an independent copy. Existing followers keep their current profile.",
+    "copyNeedsChange": "This YAML already exists as a custom profile. Change the copy before saving; existing profiles and their followers are unchanged.",
     "revisionHistory": "Earlier revision (read-only); edit a copy to use it separately.",
     "followingSection": "Automatic profile updates",
     "followingHelp": "Assigned panels follow the latest saved revision. Applied means the panel confirmed a healthy running profile.",

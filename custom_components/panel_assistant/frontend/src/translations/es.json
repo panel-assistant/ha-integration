@@ -445,6 +445,7 @@
     "saveFollowers": "Guardar actualiza automáticamente {count} paneles que siguen este perfil. Los paneles sin conexión se actualizan al reconectarse.",
     "saveProfile": "Guardar crea la siguiente revisión de este perfil compartido. Los paneles que lo usan se actualizan automáticamente.",
     "copyHelp": "Esta es una copia independiente. Los paneles que siguen el original mantienen su perfil actual.",
+    "copyNeedsChange": "Este YAML ya existe como perfil personalizado. Modifique la copia antes de guardarla; los perfiles existentes y los paneles que los siguen no cambian.",
     "revisionHistory": "Revisión anterior (solo lectura); edite una copia para usarla por separado.",
     "followingSection": "Actualizaciones automáticas de perfiles",
     "followingHelp": "Los paneles asignados siguen la última revisión guardada. Aplicado significa que el panel confirmó un perfil en ejecución correcto.",

@@ -476,8 +476,13 @@ export class ProfilesLibrary {
         // Preserve the edit's original identity across refreshes. A remotely advanced head must
         // conflict rather than silently turning this shared edit into an independent copy.
         const editsShared=action==='save'&&!!this.#editKey;
+        const copying=action==='save'&&this.#copy;
+        const submittedGeneration=this.#generation;
         const fields=action==='save'?{yaml:this.#editor.getValue(),...(editsShared?{edit_key:this.#editKey}:{})}:{entry_id:target,ref:JSON.parse(this.#$('panel-profile').value)};
-        view=await this.#ws(action,{...fields,expected_generation:this.#generation});
+        view=await this.#ws(action,{...fields,expected_generation:submittedGeneration});
+        // An exact custom revision may already exist, including in another profile's history.
+        // That no-op save keeps the generation unchanged; it did not create an independent copy.
+        if(copying&&view.generation===submittedGeneration){this.#status=this.#m.copyNeedsChange;this.#error=true;return;}
         this.#request++;this.#loadingKey=null;this.#generation=view.generation;
         if(edits===this.#edits) {this.#key=view.profile.key;this.#copy=false;this.#editKey=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
         this.#status=edits===this.#edits?(editsShared?this.#m.savedFollowing:this.#m.saved):this.#m.unsaved;

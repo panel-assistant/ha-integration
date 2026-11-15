@@ -28,7 +28,13 @@ if(m.action==='list')return structuredClone(state);
 if(m.action==='get')return {generation:state.generation,profile:state.profiles.find(p=>p.key===m.key)};
 if(m.action==='schema')return {fields:[]};
 if(m.action==='desired')return {generation:state.generation,state:'assigned',profile:custom,assignment:{scope:'type',target:'panel',key:custom.key},convergence:state.panels[0].convergence};
-if(m.action==='save'){state.generation++;return {generation:state.generation,profile:{...custom,yaml:m.yaml}};}
+if(m.action==='save'){
+const existing=state.profiles.find(p=>p.source==='custom'&&p.yaml===m.yaml);
+if(!m.edit_key&&existing)return {generation:state.generation,profile:existing};
+state.generation++;
+if(m.edit_key){custom.yaml=m.yaml;return {generation:state.generation,profile:{...custom}};}
+const copy={...custom,key:'custom:copy',profile_id:'independent',follower_count:0,yaml:m.yaml};state.profiles.push(copy);
+return {generation:state.generation,profile:copy};}
 throw Error('Unexpected profile action '+m.action);
 }};
 const el=document.createElement('panel-assistant-sidebar');el.hass=hass;el.narrow=innerWidth<870;el.route={path:'/all/profiles'};document.body.append(el);
@@ -72,9 +78,15 @@ try {
         assert.equal(await page.evaluate(()=>requests.some(m=>['activate','deliver','reconcile'].includes(m.action))),false);
         await page.locator('#pr-fork').click();
         assert.match(await page.locator('#pr-save-impact').textContent(),/independent copy/);
+        await page.locator('#pr-save').click();
+        await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-status').textContent.includes('already exists as a custom profile'));
+        assert.match(await page.locator('#pr-save-impact').textContent(),/independent copy/);
+        assert.equal(await page.locator('#pr-save').isEnabled(),true);
         await page.locator('#pr-yaml').fill('independent copy');await page.locator('#pr-save').click();
-        await page.waitForFunction(()=>requests.filter(m=>m.action==='save').length===2);
-        assert.equal(await page.evaluate(()=>Object.hasOwn(requests.filter(m=>m.action==='save')[1],'edit_key')),false);
+        await page.waitForFunction(()=>requests.filter(m=>m.action==='save').length===3);
+        assert.equal(await page.evaluate(()=>requests.filter(m=>m.action==='save').slice(1).every(m=>!Object.hasOwn(m,'edit_key'))),true);
+        assert.equal(await page.evaluate(()=>state.profiles.find(p=>p.key==='custom:head').yaml),'shared settings edit');
+        assert.equal(await page.evaluate(()=>state.profiles.find(p=>p.key==='custom:head').follower_count),2);
         await page.evaluate(()=>{state.panels[0].convergence.state='applied';});await refresh(page,'Kitchen: Waiting for automatic profile update');
         assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen: Applied/);
         await page.evaluate(()=>{state.panels[0].convergence.applied_ref=state.panels[0].convergence.desired_ref;});await refresh(page,'Kitchen: Applied');
