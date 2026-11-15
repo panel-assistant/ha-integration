@@ -1522,3 +1522,65 @@ async def test_address_edit_during_health_proof_is_not_overwritten(
         await hass.async_block_till_done()
     assert entry.data[CONF_ADDRESS] == chosen
     assert entry.runtime_data.client.address == normalize_address(chosen)
+
+
+async def test_a_panel_that_connects_while_its_first_read_hangs_is_never_unavailable(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Setup stops waiting for a hung first read; the session still counts.
+
+    A panel whose address accepts and never answers holds its entry only for
+    the bounded first-read wait. The session it opens then makes it available,
+    and nothing is written unavailable while that session is open.
+    """
+    import custom_components.panel_assistant as panel_assistant
+
+    monkeypatch.setattr(panel_assistant, "FIRST_ANSWER_WAIT_SECONDS", 0.05)
+    release = asyncio.Event()
+
+    async def hung(self: HaPaneldClient, *args: object, **kwargs: object) -> Any:
+        await release.wait()
+        raise CannotConnectError
+
+    config_entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="alpha",
+        data={
+            CONF_ADDRESS: STORED,
+            CONF_TRANSPORT_USER_ID: hass_read_only_user.id,
+            "installation_identity": True,
+        },
+        unique_id=DID,
+    )
+    config_entry.add_to_hass(hass)
+    written: list[str] = []
+
+    @callback
+    def record(event: Event[EventStateChangedData]) -> None:
+        if (state := event.data["new_state"]) is not None and state.entity_id in (
+            STATUS_ENTITY,
+            UPDATE_ENTITY,
+        ):
+            written.append(state.state)
+
+    with patch.object(HaPaneldClient, "_async_get_bounded", hung):
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        assert config_entry.state is ConfigEntryState.LOADED
+        await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, config_entry, "127.0.0.1"
+        )
+        unsubscribe = hass.bus.async_listen(EVENT_STATE_CHANGED, record)
+        await hass.async_block_till_done()
+        assert _state(hass, STATUS_ENTITY) == "connected"
+        assert _state(hass, UPDATE_ENTITY) != STATE_UNAVAILABLE
+
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        unsubscribe()
+
+    assert _state(hass, STATUS_ENTITY) == "connected"
+    assert STATE_UNAVAILABLE not in written

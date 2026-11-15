@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from time import monotonic
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
 
 # Loaded with the package: the coordinator imports it inside a function (a cycle).
@@ -84,7 +87,7 @@ from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_apply_update_policy, async_get_sessions
 from .ui_relay import async_setup_ui_relay
-from .update_coordinator import PanelUpdateCoordinator
+from .update_coordinator import PanelUpdateCoordinator, PanelUpdateSnapshot
 from .voice import (
     async_follow_voice,
     async_load_voice,
@@ -113,9 +116,64 @@ CONFIG_SCHEMA = vol.Schema(
 )
 _LOGGER = logging.getLogger(__name__)
 
+# How long a panel's entry setup waits for its first answer before carrying on
+# without it, so Home Assistant's start is not held by a panel that is off or
+# hung. From the Home Assistant host, the slowest full first read of a fleet
+# panel (health, then status) took 1.15 s; this is about twice that, so a busy
+# start still gets its answer before the entities are first written. Without
+# the bound, a panel that accepts the connection and never answers held its
+# entry, and with it Home Assistant's start, for 11.6 s (two 5 s request
+# timeouts plus address recovery). The read itself carries on in the
+# background and its answer updates the entities when it arrives.
+FIRST_ANSWER_WAIT_SECONDS = 2.5
+DATA_SETUP_TIMES = "setup_times"
+
+
+@dataclass(slots=True)
+class _SetupTimes:
+    """Panel Assistant's own setup time at this start, for its one log line."""
+
+    shared: float | None = None
+    # Entry ID -> seconds its setup took; entries set up side by side.
+    entries: dict[str, float] = field(default_factory=dict)
+    # Entries whose panel had not answered within FIRST_ANSWER_WAIT_SECONDS.
+    unanswered: set[str] = field(default_factory=set)
+
+
+def _setup_times(hass: HomeAssistant) -> _SetupTimes | None:
+    times: _SetupTimes | None = hass.data.get(DOMAIN, {}).get(DATA_SETUP_TIMES)
+    return times
+
+
+@callback
+def _log_setup_time(hass: HomeAssistant) -> None:
+    """Say once, when Home Assistant has started, what Panel Assistant cost it."""
+    times = _setup_times(hass)
+    if times is None or times.shared is None:
+        return
+    slowest = max(times.entries.values(), default=0.0)
+    _LOGGER.info(
+        "Panel Assistant set up in %.2f s: %.2f s shared, then %d panels side by"
+        " side, the slowest in %.2f s; %d had not answered within %.1f s and are"
+        " read in the background",
+        times.shared + slowest,
+        times.shared,
+        len(times.entries),
+        slowest,
+        len(times.unanswered),
+        FIRST_ANSWER_WAIT_SECONDS,
+    )
+
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register browser delivery independently of panel config entries."""
+    began = monotonic()
+    times = _SetupTimes()
+    if not hass.is_running:
+        # Only a Home Assistant start gets the line; adding the integration
+        # to a running instance is not a start.
+        hass.data.setdefault(DOMAIN, {})[DATA_SETUP_TIMES] = times
+        async_at_started(hass, _log_setup_time)
     if CONF_NATIVE_ENTITIES in config.get(DOMAIN, {}):
         _LOGGER.warning(
             "%s: %s is no longer used and can be removed: every panel talks to"
@@ -171,6 +229,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # or without a configured panel: a first install a restart interrupted is
     # otherwise looked at by nothing until someone adds a panel.
     await _async_resume_install_jobs(hass)
+    times.shared = monotonic() - began
     return True
 
 
@@ -188,6 +247,45 @@ class HaPaneldRuntimeData:
 type HaPaneldConfigEntry = ConfigEntry[HaPaneldRuntimeData]
 
 
+async def _async_first_read(
+    coordinator: HaPaneldDataUpdateCoordinator,
+    update_coordinator: PanelUpdateCoordinator,
+) -> None:
+    """Read the panel's health and its local operation state side by side."""
+    await asyncio.gather(
+        coordinator.async_refresh(), update_coordinator.async_refresh()
+    )
+
+
+async def _async_wait_first_read(first_read: asyncio.Task[None]) -> bool:
+    """Return whether the panel's first read finished within the bounded wait."""
+    done, _ = await asyncio.wait({first_read}, timeout=FIRST_ANSWER_WAIT_SECONDS)
+    return bool(done)
+
+
+async def _async_after_late_first_read(
+    hass: HomeAssistant,
+    entry: HaPaneldConfigEntry,
+    coordinator: HaPaneldDataUpdateCoordinator,
+    first_read: asyncio.Task[None],
+    stored_address: str,
+) -> None:
+    """Do what setup does with a first answer that arrived after setup returned."""
+    await first_read
+    if coordinator.data is None:
+        return
+    health = coordinator.data.health
+    if needs_090(hass, entry, health):
+        # The refusal setup gives when it has the answer in time: reload, so
+        # the next setup refuses the entry before its entities write again.
+        async_raise_needs_090(hass, entry)
+        hass.config_entries.async_schedule_reload(entry.entry_id)
+        return
+    if await _async_reconcile_install_receipt(hass, entry, stored_address, health):
+        # Setup already looked for an owed pass and found none: raise it now.
+        async_reconcile_device_setup(hass, entry)
+
+
 async def _async_resume_install_jobs(hass: HomeAssistant) -> None:
     """Best-effort resume of the installs a restart left, once per domain start."""
     try:
@@ -201,19 +299,24 @@ async def _async_reconcile_install_receipt(
     entry: HaPaneldConfigEntry,
     address: str,
     health: PanelHealth,
-) -> None:
-    """Best-effort handoff for a healthy receipt left by a completed install."""
+) -> bool:
+    """Best-effort handoff for a healthy receipt left by a completed install.
+
+    Return whether the panel is now owed its device setup pass.
+    """
     try:
         executor = await async_get_install_executor(hass)
     except Exception:
         _LOGGER.warning("Unable to reconcile a durable ha-paneld install receipt")
-        return
+        return False
     if await executor.async_reconcile_entry(entry.entry_id, address, health) is True:
         # The install was finished by this restart, not by its add flow, so
         # its device setup pass never started: the Repair asks for it.
         from .device_setup import OWED_INSTALL, async_mark_owed
 
         async_mark_owed(hass, entry, OWED_INSTALL)
+        return True
+    return False
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -249,17 +352,34 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> bool:
     """Set up ha-paneld from a config entry."""
+    began = monotonic()
+    try:
+        return await _async_setup_entry(hass, entry)
+    finally:
+        if (times := _setup_times(hass)) is not None and not hass.is_running:
+            times.entries[entry.entry_id] = monotonic() - began
+
+
+async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> bool:
     from .identity import reconcile_identity
 
     address = normalize_address(entry.data[CONF_ADDRESS])
     client = HaPaneldClient(async_get_clientsession(hass), address)
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
+    update_coordinator = PanelUpdateCoordinator(hass, client, entry.entry_id)
     # A stored address that does not answer is no reason to refuse the entry.
     # The panel may be connected, or about to connect, from somewhere else,
     # and only a loaded entry can accept its session, which is then what
     # repairs the address. The entities load unavailable and become available
-    # on the first answer from either side.
-    await coordinator.async_refresh()
+    # on the first answer from either side. Setup waits a bounded time for
+    # the poll's answer; a later one is handled where it lands, and a session
+    # the panel opens meanwhile makes it available at once.
+    first_read = entry.async_create_background_task(
+        hass,
+        _async_first_read(coordinator, update_coordinator),
+        f"{DOMAIN} {entry.title} first read",
+    )
+    answered = await _async_wait_first_read(first_read)
     if not reconcile_identity(hass, entry):
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_identity_conflict"
@@ -275,15 +395,27 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
             translation_placeholders={"panel": panel_display_name(hass, entry)},
         )
     ir.async_delete_issue(hass, DOMAIN, needs_090_issue_id(entry.entry_id))
-    update_coordinator = PanelUpdateCoordinator(hass, client, entry.entry_id)
-    await update_coordinator.async_config_entry_first_refresh()
 
-    if coordinator.data is not None:
+    if answered and coordinator.data is not None:
         await _async_reconcile_install_receipt(
+            hass, entry, address.stored_value, coordinator.data.health
+        )
+    if update_coordinator.data is None:
+        # Not read yet: no operation is known, as when the panel cannot be read.
+        update_coordinator.data = PanelUpdateSnapshot(
+            operation=None, error="unavailable"
+        )
+    if not answered:
+        # The poll still in flight already reads the panel as unreachable, so
+        # it is unavailable unless its session is open, never "online".
+        if (times := _setup_times(hass)) is not None:
+            times.unanswered.add(entry.entry_id)
+        entry.async_create_background_task(
             hass,
-            entry,
-            address.stored_value,
-            coordinator.data.health,
+            _async_after_late_first_read(
+                hass, entry, coordinator, first_read, address.stored_value
+            ),
+            f"{DOMAIN} {entry.title} late first read",
         )
 
     platforms = list(PLATFORMS)
