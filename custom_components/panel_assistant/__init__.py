@@ -139,8 +139,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_embed(hass)
     async_setup_ui_relay(hass)
     from .device_profiles import async_setup_device_profiles
+    from .profile_runtime import async_setup_profile_runtime
 
     await async_setup_device_profiles(hass)
+    await async_setup_profile_runtime(hass)
     async_register_browser_delivery(hass)
     async_get_blobs(hass)
     await async_register_browser_panel(hass)
@@ -381,6 +383,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
     entry.async_on_unload(
         coordinator.async_add_listener(lambda: async_evaluate_app_too_old(hass, entry))
     )
+    from .profile_convergence import async_get_profile_convergence
+
+    if (profiles := async_get_profile_convergence(hass)) is not None:
+        profiles.changed(entry.entry_id)
     return True
 
 
