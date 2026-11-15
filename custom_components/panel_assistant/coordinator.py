@@ -127,6 +127,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         super().__init__(
             hass,
             logger=_LOGGER,
+            config_entry=entry,
             name=f"{DOMAIN} {entry.title}" if entry is not None else DOMAIN,
             update_interval=DEFAULT_SCAN_INTERVAL,
         )

@@ -8,7 +8,6 @@ bytes, and every APK must match the size and SHA-256 the signed feed names.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import re
@@ -16,6 +15,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from aiohttp import ClientSession
+from homeassistant.core import HomeAssistant
 from yarl import URL
 
 from .app_identity import (
@@ -444,7 +444,7 @@ async def async_fetch_build_feed(session: ClientSession, feed_url: URL) -> Build
 
 
 async def async_download_build(
-    session: ClientSession, artifact: ReleaseArtifact
+    hass: HomeAssistant, session: ClientSession, artifact: ReleaseArtifact
 ) -> bytes:
     """Download one signed APK and prove it is exactly the signed size and hash.
 
@@ -472,7 +472,7 @@ async def async_download_build(
     # The fetch already refused anything longer than the signed size, and a
     # shorter body cannot carry the signed hash.
     # Hashed in the executor: a whole APK would hold the event loop.
-    digest = await asyncio.get_running_loop().run_in_executor(None, _sha256_hex, body)
+    digest = await hass.async_add_executor_job(_sha256_hex, body)
     if digest != artifact.sha256:
         raise BuildFeedError
     return body

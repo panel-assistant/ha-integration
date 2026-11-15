@@ -112,7 +112,9 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             return apk
         try:
             apk = await async_download_build(
-                async_get_clientsession(self.hass), feed_release_artifact(build)
+                self.hass,
+                async_get_clientsession(self.hass),
+                feed_release_artifact(build),
             )
         except BuildFeedError:
             _LOGGER.warning(
@@ -157,7 +159,7 @@ class BuildFeedCoordinator(DataUpdateCoordinator[BuildFeed]):
             if apk is None or len(apk) != build.apk_size:
                 try:
                     apk = await async_download_build(
-                        session, feed_release_artifact(build)
+                        self.hass, session, feed_release_artifact(build)
                     )
                 except BuildFeedError:
                     _LOGGER.warning(

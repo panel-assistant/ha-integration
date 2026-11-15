@@ -699,7 +699,7 @@ async def test_install_a_specific_older_build(
 
     await entity.async_install("770", False)
 
-    assert delivery.download.await_args.args[1].descriptor.version_code == 770
+    assert delivery.download.await_args.args[2].descriptor.version_code == 770
     client.async_commit_apk.assert_awaited_once_with("tok-1")
     assert entity.installed_version == "0.9.7-rc4 build 770"
     assert entity.in_progress is False
@@ -722,7 +722,7 @@ async def test_install_refreshes_the_feed_to_find_a_newly_published_build(
     await entity.async_install("0.9.7-rc4 build 773", False)
 
     feed.async_refresh.assert_awaited_once()
-    assert delivery.download.await_args.args[1].descriptor.version_code == 773
+    assert delivery.download.await_args.args[2].descriptor.version_code == 773
     assert entity.installed_version == "0.9.7-rc4 build 773"
 
 
@@ -1584,7 +1584,7 @@ async def test_feed_skips_unknown_and_incompatible_heads_before_download(
 
     assert entity.latest_version == _build(772).label
     assert [
-        call.args[1].descriptor.version_code for call in download.await_args_list
+        call.args[2].descriptor.version_code for call in download.await_args_list
     ] == [772]
 
 
@@ -1685,7 +1685,7 @@ async def test_feed_coordinator_verifies_the_highest_code_of_a_renumbered_line(
         await coordinator.async_refresh()
     assert coordinator.verified_newest(PACKAGE_ID, allow_prerelease=True) == renamed
     assert [
-        call.args[1].descriptor.version_code for call in download.await_args_list
+        call.args[2].descriptor.version_code for call in download.await_args_list
     ] == [1199]
 
 

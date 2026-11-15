@@ -64,6 +64,9 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
         super().__init__(
             hass,
             logger=_LOGGER,
+            config_entry=(
+                hass.config_entries.async_get_entry(entry_id) if entry_id else None
+            ),
             name=f"{DOMAIN}_update",
             update_interval=DEFAULT_SCAN_INTERVAL,
         )
