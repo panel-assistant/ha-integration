@@ -786,6 +786,11 @@ class EntityFilterDocuments:
                     pending.owner.async_stop()
                 del state[_DATA_UNCONFIRMED_WRITE]
             for key, document in self.documents.items():
+                # Older stored documents cannot prove that the binding and
+                # static set came from one analysis. Keep them as last-good
+                # until the normal owner refresh analyzes the source again.
+                if document.get("source_binding") is not None:
+                    document["analysis_available"] = False
                 if "manual_conflict" in document:
                     self.unavailable[key] = "manual_conflict"
 
@@ -2498,6 +2503,11 @@ class EntityFilterDocuments:
                                     "hash": identity.hash,
                                     "revision": previous_binding.get("revision", 0) + 1,
                                 }
+                        else:
+                            # Internal analysis can succeed without a supported
+                            # protocol identity; an older identity cannot name it.
+                            binding_changed |= "source_binding" in doc
+                            doc.pop("source_binding", None)
                         doc["audit_generation"] += int(
                             binding_changed
                             or audit_invalidated
