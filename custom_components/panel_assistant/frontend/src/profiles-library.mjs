@@ -26,7 +26,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     </div>
   </div>
   <p id="pr-source" class="note"></p>
-  <details id="pr-about" class="disclosure"><summary id="pr-about-label"></summary><p id="pr-note" class="note note-measure"></p></details>
+  <details id="pr-about" class="disclosure disclosure-spaced"><summary id="pr-about-label"></summary><p id="pr-note" class="note note-measure"></p></details>
   <div class="profile-workspace">
   <div class="profile-editor-pane">
     <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
@@ -36,7 +36,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div class="profile-side">
   <p id="pr-validate-note" class="note note-measure"></p>
   <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
-  <div class="profile-review">
+  <div class="profile-review profile-review-panes">
     <section><h3 id="pr-validation-title"></h3><div id="pr-issues" class="profile-issues" aria-live="polite"></div></section>
     <section><h3 id="pr-compared-title"></h3><div id="pr-diff" class="profile-diff" aria-live="polite"></div></section>
   </div>
@@ -47,13 +47,13 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <details id="pr-delivery-section" class="card">
   <summary id="pr-deliver-title"></summary>
   <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
-  <div class="frow frow-action"><div class="fctl">
+  <div class="frow frow-action frow-buttons"><div class="fctl">
     <button id="pr-inspect" class="pbtn" type="button"></button>
     <button id="pr-preview" class="pbtn" type="button"></button>
     <button id="pr-deliver" class="pbtn" type="button"></button>
   </div></div>
   <div class="frow frow-field"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
-  <div class="frow frow-action"><div class="fctl">
+  <div class="frow frow-action frow-buttons"><div class="fctl">
     <button id="pr-capture" class="pbtn" type="button"></button>
     <button id="pr-activate" class="pbtn" type="button"></button>
   </div></div>
@@ -63,7 +63,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <summary id="pr-assign-title"></summary>
   <p id="pr-assign-help" class="note"></p>
   <div class="frow frow-field"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
-  <div class="frow frow-action"><div class="fctl">
+  <div class="frow frow-action frow-buttons"><div class="fctl">
     <button id="pr-assign-type" class="pbtn primary" type="button"></button>
     <button id="pr-clear-type" class="pbtn" type="button"></button>
   </div></div>
@@ -73,7 +73,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <details id="pr-panel-override-section" class="disclosure">
     <summary id="pr-panel-override-title"></summary>
     <p id="pr-panel-override-help" class="note"></p>
-    <div class="frow frow-action"><div class="fctl">
+    <div class="frow frow-action frow-buttons"><div class="fctl">
       <button id="pr-assign-panel" class="pbtn" type="button"></button>
       <button id="pr-clear-panel" class="pbtn" type="button"></button>
     </div></div>
@@ -81,7 +81,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 </details>
 <details id="pr-recovery-section" class="card">
   <summary id="pr-recovery-title"></summary>
-  <div class="frow frow-action"><div class="fctl">
+  <div class="frow frow-action frow-buttons"><div class="fctl">
     <button id="pr-reconcile" class="pbtn" type="button"></button>
     <button id="pr-migrate" class="pbtn" type="button"></button>
     <button id="pr-migration" class="pbtn" type="button"></button>
@@ -90,7 +90,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div class="frow frow-field"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
   <p id="pr-recovery-note" class="note"></p>
   <p id="pr-storage" class="note" role="status"></p>
-  <div class="frow frow-action"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
+  <div class="frow frow-action frow-buttons"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
 </details>
 </div>
 </div>`;

@@ -8,14 +8,16 @@ const AT = '2026-11-14T12:00:00Z';
 const settle = async () => { for (let n = 0; n < 7; n++) await tick(); };
 const deferred = () => { let resolve; const promise = new Promise(yes => { resolve = yes; }); return { promise, resolve }; };
 const descendants = element => [element, ...element.children.flatMap(descendants)];
-const text = element => descendants(element).map(child => child.textContent).join(' ');
+// Fact lines keep each fact whole with no-break spaces and word joiners; compare their plain text.
+const plain = value => String(value ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
+const text = element => descendants(element).map(child => plain(child.textContent)).join(' ');
 const click = element => element.fire('click', { button: 0, preventDefault() {} });
 const choose = ($, dashboard) => { $('#ef-dashboard').value = dashboard; $('#ef-dashboard').fire('change', { target: $('#ef-dashboard') }); };
 const row = ($, id) => $('#ef-entities').children.find(item => item.getAttribute('data-entity-row') === id);
 const reportDay = ($, id) => {
   const found = row($, id); assert.ok(found, 'expected current entity row');
   const status = descendants(found).find(item => item.getAttribute('data-report-day') !== null);
-  assert.ok(status, 'expected per-entity promoted report-day status'); return status.textContent;
+  assert.ok(status, 'expected per-entity promoted report-day status'); return plain(status.textContent);
 };
 const unavailable = value => assert.match(value, /unavailable/i);
 const statusDocument = (values = {}) => document({ title: 'Registered Kitchen', registration_status: 'registered', report_day: 0,

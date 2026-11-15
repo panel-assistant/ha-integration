@@ -10,7 +10,9 @@ const intent = (values = {}) => ({ reason: 'panel_conflict', at: AT, snapshot: T
 const settle = async () => { for (let n = 0; n < 6; n++) await tick(); };
 const deferred = () => { let resolve; const promise = new Promise(yes => { resolve = yes; }); return { promise, resolve }; };
 const descendants = element => [element, ...element.children.flatMap(descendants)];
-const text = element => descendants(element).map(child => child.textContent).join(' ');
+// Fact lines keep each fact whole with no-break spaces and word joiners; compare their plain text.
+const plain = value => String(value ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
+const text = element => descendants(element).map(child => plain(child.textContent)).join(' ');
 const calls = (current, command) => current.hass.ws.filter(message => message.type === DOCUMENT + command);
 const row = ($, id = 'sensor.future') => $('#ef-entities').children.find(child => child.getAttribute('data-entity-row') === id);
 const mode = ($, id = 'sensor.future') => descendants($('#ef-entities')).find(child => child.getAttribute('data-entity') === id);

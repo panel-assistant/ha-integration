@@ -11,7 +11,9 @@ const AT = '2026-11-14T12:00:00Z';
 const settle = async () => { for (let n = 0; n < 8; n++) await tick(); };
 const deferred = () => { let resolve; const promise = new Promise(yes => { resolve = yes; }); return { promise, resolve }; };
 const descendants = element => element ? [element, ...element.children.flatMap(descendants)] : [];
-const text = element => descendants(element).map(child => child.textContent).join(' ');
+// Fact lines keep each fact whole with no-break spaces and word joiners; compare their plain text.
+const plain = value => String(value ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
+const text = element => descendants(element).map(child => plain(child.textContent)).join(' ');
 const click = element => { assert.ok(element, 'expected visible retired removal action'); element.fire('click', { button: 0, preventDefault() {} }); };
 const usable = element => !!element && !element.hidden && !element.disabled;
 const calls = (current, name) => current.hass.ws.filter(message => message.type === RETIRED + name);
