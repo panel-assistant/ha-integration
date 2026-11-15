@@ -139,8 +139,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_embed(hass)
     async_setup_ui_relay(hass)
     from .device_profiles import async_setup_device_profiles
+    from .profile_runtime import async_setup_profile_runtime
 
     await async_setup_device_profiles(hass)
+    await async_setup_profile_runtime(hass)
     async_register_browser_delivery(hass)
     async_get_blobs(hass)
     await async_register_browser_panel(hass)
@@ -389,6 +391,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> 
     # Again after a reload, whose unload stopped a search still waiting.
     if (search := async_get_known_panel_search(hass)) is not None:
         search.arm()
+    from .profile_convergence import async_get_profile_convergence
+
+    if (profiles := async_get_profile_convergence(hass)) is not None:
+        profiles.changed(entry.entry_id)
     return True
 
 
