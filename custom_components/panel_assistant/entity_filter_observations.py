@@ -323,6 +323,9 @@ class EntityFilterObservations:
                 source["revision"] = (prior or {}).get("revision", 0) + 1
                 doc["source_binding"] = source
                 doc["audit_generation"] += 1
+                # The retained static set belongs to the previous analysis.
+                # Only the normal analyzer may make this new source current.
+                doc["analysis_available"] = False
             doc["diagnostic_activity"] = dt_util.utcnow().isoformat()
             self.documents._raw_dirty.add(dashboard)
             self.documents.schedule("source_context")
