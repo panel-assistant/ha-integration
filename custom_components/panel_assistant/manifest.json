@@ -16,7 +16,8 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/panel-assistant/ha-integration/issues",
-  "requirements": ["adb-shell[async]>=0.4.4", "aiosendspin[server]==10.3.0"],
+  "loggers": ["adb_shell", "aiosendspin"],
+  "requirements": ["adb-shell[async]>=0.4.4", "aiosendspin[server]==10.3.0", "av"],
   "version": "1.1.0-rc1",
   "zeroconf": [
     "_adb._tcp.local.",

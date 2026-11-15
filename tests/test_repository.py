@@ -195,8 +195,13 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "integration_type": "device",
         "iot_class": "local_polling",
         "issue_tracker": "https://github.com/panel-assistant/ha-integration/issues",
+        "loggers": ["adb_shell", "aiosendspin"],
         "name": "Panel Assistant",
-        "requirements": ["adb-shell[async]>=0.4.4", "aiosendspin[server]==10.3.0"],
+        "requirements": [
+            "adb-shell[async]>=0.4.4",
+            "aiosendspin[server]==10.3.0",
+            "av",
+        ],
         "version": "1.1.0-rc1",
         "zeroconf": [
             "_adb._tcp.local.",
@@ -992,3 +997,42 @@ def test_both_installers_send_the_same_display_sizing_program() -> None:
         )
         for density, scale in cases
     ]
+
+
+def test_every_imported_package_is_a_declared_requirement() -> None:
+    """A third-party import is in requirements unless Home Assistant itself needs it.
+
+    Packages another integration happens to install (``av`` through ``stream``)
+    do not count: Home Assistant installs a manifest's requirements, not imports.
+    """
+    import ast
+    import importlib.metadata as metadata
+    import sys
+
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    manifest = json.loads((INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
+    declared = {
+        canonicalize_name(Requirement(req).name) for req in manifest["requirements"]
+    }
+    core = {
+        canonicalize_name(Requirement(req).name)
+        for req in metadata.requires("homeassistant") or ()
+        if "extra ==" not in req
+    }
+    modules: set[str] = set()
+    for path in INTEGRATION.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                modules.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                modules.add(node.module.split(".")[0])
+    distributions = metadata.packages_distributions()
+    undeclared = {
+        module: distributions[module]
+        for module in modules - set(sys.stdlib_module_names) - {"homeassistant"}
+        if not {canonicalize_name(name) for name in distributions[module]}
+        & (declared | core)
+    }
+    assert undeclared == {}
