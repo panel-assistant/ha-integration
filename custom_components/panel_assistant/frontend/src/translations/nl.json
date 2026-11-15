@@ -473,6 +473,20 @@
     "sourceRevisions": "Oorspronkelijke revisies",
     "savedFollowing": "Profiel opgeslagen. Gekoppelde panelen worden automatisch bijgewerkt.",
     "historical": "Eerdere revisie",
-    "editingShared": "Gedeeld profiel bewerken"
+    "editingShared": "Gedeeld profiel bewerken",
+    "viewLabel": "Tonen",
+    "viewFleet": "Profielen die je panelen gebruiken",
+    "viewAll": "Alle profielen",
+    "fleetHelp": "Begin met de profielen die je panelen melden en hun opgeslagen toewijzingen. Kies Alle profielen om de rest van de bibliotheek te bekijken.",
+    "fleetReading": "Profielen van je panelen lezen…",
+    "fleetUnknown": "Sommige panelen konden niet worden uitgelezen. Hun huidige profielgebruik is onbekend.",
+    "fleetEmpty": "Er zijn geen overeenkomende bibliotheekprofielen gemeld of toegewezen. Bekijk Alle profielen of kopieer een paneelrevisie naar de bibliotheek met de paneeltools.",
+    "fleetOnlyOnPanel": "Deze exacte revisie staat alleen op het paneel. Gebruik de paneeltools om deze naar de bibliotheek te kopiëren.",
+    "fleetCount": "Meldende panelen: {count}",
+    "usageSection": "Waar dit profiel wordt gebruikt",
+    "usageHelp": "Profielen die panelen melden en opgeslagen toewijzingen worden apart weergegeven. Alleen overeenkomende hardware betekent niet dat een profiel wordt gebruikt.",
+    "usageNone": "Geen panelen hebben dit profiel gemeld.",
+    "usageFollowing": "Volgen dit profiel",
+    "usageLastObserved": "Laatst waargenomen profiel; huidig gebruik is niet bevestigd"
   }
 }

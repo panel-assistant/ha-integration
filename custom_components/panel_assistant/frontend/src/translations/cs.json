@@ -473,6 +473,20 @@
     "sourceRevisions": "Původní revize",
     "savedFollowing": "Profil uložen. Panely, které jej používají, se aktualizují automaticky.",
     "historical": "Starší revize",
-    "editingShared": "Úprava sdíleného profilu"
+    "editingShared": "Úprava sdíleného profilu",
+    "viewLabel": "Zobrazit",
+    "viewFleet": "Profily používané vašimi panely",
+    "viewAll": "Všechny profily",
+    "fleetHelp": "Začněte profily hlášenými vašimi panely a jejich uloženými přiřazeními. Výběrem Všechny profily můžete procházet zbytek knihovny.",
+    "fleetReading": "Načítání profilů z vašich panelů…",
+    "fleetUnknown": "Některé panely se nepodařilo načíst. Jejich aktuální používání profilů není známo.",
+    "fleetEmpty": "Nejsou hlášeny ani přiřazeny žádné odpovídající profily z knihovny. Projděte Všechny profily nebo pomocí nástrojů panelu zkopírujte revizi panelu do knihovny.",
+    "fleetOnlyOnPanel": "Tato přesná revize je pouze na panelu. Pomocí nástrojů panelu ji zkopírujte do knihovny.",
+    "fleetCount": "Hlásící panely: {count}",
+    "usageSection": "Kde se tento profil používá",
+    "usageHelp": "Profily hlášené panely a uložená přiřazení se zobrazují odděleně. Samotná shoda hardwaru neznamená, že se profil používá.",
+    "usageNone": "Žádný panel nehlásil tento profil.",
+    "usageFollowing": "Sledují tento profil",
+    "usageLastObserved": "Naposledy zjištěný profil; aktuální používání není potvrzeno"
   }
 }

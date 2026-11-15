@@ -29,6 +29,10 @@ function fixture(overrides={}) {
   return {hass,state,results};
 }
 async function open(f) {const mounted=await mount(f.hass,false,'/all/profiles');await settle();return mounted;}
+async function chooseLibrary($,key=profile.key) {
+  $('#pr-view').value='all';$('#pr-view').fire('change');
+  $('#pr-library').value=key;$('#pr-library').fire('change');await settle();
+}
 
 test('a sole matching type offers a shared default without assigning until requested, and keeps a manual type choice',async()=>{
   const other={...profile,key:'other-key',ref:{id:'other',revision:'c'.repeat(64)},display_name:'Other hardware'};
@@ -37,6 +41,7 @@ test('a sole matching type offers a shared default without assigning until reque
   f.results.desired=()=>({generation:11,state:'unassigned',candidates:[],catalog});
   const {$}=await open(f);
   assert.equal($('#pr-type').value,'panel','offer the only matching type without making an assignment');
+  await chooseLibrary($);
   assert.equal($('#pr-assign-type').disabled,false);
   assert.match($('#pr-effective').textContent,/Kitchen/);
   assert.match($('#pr-effective').textContent,/no assignment/i);
@@ -79,7 +84,7 @@ test('the effective source follows explicit override creation and removal back t
   };
   const {$}=await open(f);
   assert.match($('#pr-effective').textContent,/shared type default/i);
-  $('#pr-library').value=custom.key;$('#pr-library').fire('change');await settle();
+  await chooseLibrary($,custom.key);
   assert.equal(calls(f.hass).some(m=>m.action==='assign'),false,'choosing a different revision does not create an exception');
   click($,'assign-panel');await settle();
   assert.match($('#pr-effective').textContent,/panel override/i);
@@ -112,6 +117,7 @@ test('ambiguous hardware never suggests a type, while an offline override remain
 test('unreadable central storage is visible and refuses mutations while supplied YAML remains readable',async()=>{
   const f=fixture({writable:false,storage_status:'unreadable'});const {$}=await open(f);
   assert.match($('#pr-storage').textContent,/unreadable|read.only|unavailable|could not be read/i);
+  await chooseLibrary($);
   assert.equal($('#pr-yaml').value,profile.yaml);
   $('#pr-yaml').value='local unsaved draft';$('#pr-yaml').fire('input');
   for(const id of ['save','capture','assign-panel','clear-panel','assign-type','clear-type','migrate','reconcile']) {
@@ -125,6 +131,7 @@ test('unreadable central storage is visible and refuses mutations while supplied
 
 test('panel and type assignment save and clear exact keys with the returned generation, without delivery',async()=>{
   const f=fixture();const {$}=await open(f);
+  await chooseLibrary($);
   // A stored override can be edited for an offline panel; it is not a panel command.
   $('#pr-target').value='two';$('#pr-target').fire('change');await settle();
   click($,'assign-panel');await settle();click($,'clear-panel');await settle();

@@ -1,0 +1,189 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mount as mountSidebar, fakeHass, tick } from './fixtures/sidebar-harness.mjs';
+
+const mounted=[];
+const mount=async(...args)=>{const view=await mountSidebar(...args);mounted.push(view.panel);return view;};
+test.afterEach(()=>{for(const sidebar of mounted.splice(0)){sidebar.isConnected=false;sidebar.disconnectedCallback();}});
+
+const profile=(id,letter)=>({key:`stock:${id}:${letter}`,ref:{id,revision:letter.repeat(64)},display_name:id,content_version:'1.0',source:'stock',yaml:`schema: 2\nid: ${id}\n`});
+const unused=profile('Unused hardware','a'),used=profile('Fleet hardware','b'),other=profile('Other hardware','c');
+const summary=(p,origin='bundled')=>({ref:p.ref,display_name:p.display_name,origin,compatible:true,matches_this_device:true});
+const catalog=active=>({catalog_revision:1,active,profiles:active?[active]:[],activation:{state:'active'}});
+const panel=(entry_id,title,online=true)=>({entry_id,title,online});
+const text=node=>[node.textContent,...node.children.map(text)].join(' ');
+const options=$=>$('#pr-library').children.map(option=>option.value);
+const settle=async()=>{for(let n=0;n<5;n++)await tick();};
+const change=($,id,value)=>{$(`#pr-${id}`).value=value;$(`#pr-${id}`).fire('change');};
+const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
+
+function fixture({panels=[panel('kitchen','Kitchen'),panel('hall','Hall'),panel('office','Office')],assignments=[]}={}) {
+  const hass=fakeHass();
+  const state={profiles:[unused,other,used],panels,assignments,read:async id=>catalog(summary(id==='office'?other:used))};
+  hass.handlers['panel_assistant/profiles']=async message=>{
+    if(message.action==='list')return {profiles:state.profiles,panels:state.panels,assignments:state.assignments,generation:1};
+    if(message.action==='get')return {profile:state.profiles.find(p=>p.key===message.key),generation:1};
+    if(message.action==='panel')return {catalog:await state.read(message.entry_id)};
+    if(message.action==='desired')return {state:'unassigned',generation:1};
+    if(message.action==='schema')return {fields:[]};
+    throw Error(`Unexpected mutation: ${message.action}`);
+  };
+  return {hass,state};
+}
+
+test('fleet view opens the most used exact revision and All profiles deliberately reveals unused hardware',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.equal($('#pr-yaml').value,used.yaml);
+  assert.equal($('#pr-view').value,'fleet');
+  assert.deepEqual(options($),['',used.key,other.key]);
+  change($,'view','all');
+  assert.ok(options($).includes(unused.key));
+  change($,'library',unused.key);await settle();
+  assert.equal($('#pr-yaml').value,unused.yaml);
+  assert.doesNotMatch(text($('#pr-usage')),/Kitchen|Hall|Office/);
+});
+
+test('selected usage lists observed panels separately from a central follower and stored assignment',async()=>{
+  const follower={...panel('bedroom','Bedroom'),convergence:{state:'applied',desired_ref:used.ref,applied_ref:other.ref}};
+  const {hass,state}=fixture({panels:[panel('kitchen','Kitchen'),panel('hall','Hall'),follower],assignments:[{scope:'type',target:'generic',key:used.key}]});
+  state.read=async id=>catalog(summary(id==='bedroom'?other:used));
+  const {$}=await mount(hass,false,'/all/profiles');await settle();
+  const rows=$('#pr-usage').children.map(text);
+  assert.ok(rows.some(row=>row.includes('Kitchen')&&row.includes(used.ref.revision.slice(0,8))));
+  assert.ok(rows.some(row=>row.includes('Hall')&&row.includes(used.ref.revision.slice(0,8))));
+  const bedroom=rows.filter(row=>row.includes('Bedroom'));
+  assert.equal(bedroom.length,1);
+  assert.match(bedroom[0],/following|assigned/i);
+  assert.match(bedroom[0],/Waiting for automatic profile update/,'a stale applied receipt does not prove the desired revision is applied');
+  assert.ok(rows.some(row=>row.includes('generic')),'the stored type assignment remains visible');
+
+  const ambiguous=fixture({panels:[panel('kitchen','Kitchen'),follower]});
+  const copy={...used,key:'custom:identical',source:'custom',profile_id:'custom-copy'};
+  ambiguous.state.profiles.push(copy);
+  ambiguous.state.read=async()=>catalog(summary(other));
+  const mounted=await mount(ambiguous.hass,false,'/all/profiles');await settle();
+  change(mounted.$,'view','all');change(mounted.$,'library',copy.key);await settle();
+  assert.doesNotMatch(text(mounted.$('#pr-usage')),/Bedroom/,'an ambiguous desired ref cannot attribute a supplied profile follower to its identical custom copy');
+});
+
+test('same id with different bytes is unmatched and imported panel-only profiles are disclosed',async()=>{
+  const {hass,state}=fixture();
+  state.read=async id=>catalog(id==='kitchen'?summary(used):id==='hall'?{...summary(used),ref:{...used.ref,revision:'d'.repeat(64)}}:{...summary(other,'imported'),ref:{id:'local-custom',revision:'e'.repeat(64)},display_name:'Local custom'});
+  const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.equal($('#pr-yaml').value,used.yaml);
+  const usage=text($('#pr-usage'));
+  assert.match(usage,/Kitchen/);assert.doesNotMatch(usage,/Hall|Office/);
+  assert.deepEqual(options($),['',used.key]);
+  const unmatched=text($('#pr-fleet-unmatched'));
+  assert.match(unmatched,/Hall/);assert.match(unmatched,/Office/);assert.match(unmatched,/Local custom/);
+  assert.match(unmatched,/dddddddd/);assert.match(unmatched,/local-custom/);
+  assert.equal($('#pr-fleet-unmatched').hidden,false);
+
+  const retained=fixture({panels:[panel('kitchen','Kitchen'),panel('hall','Hall')]});
+  const old={...used,key:'stock:old',ref:{...used.ref,revision:'f'.repeat(64)},profile_id:'stock:shared',is_head:true};
+  retained.state.profiles=[{...used,profile_id:'stock:shared',is_head:true},old];
+  retained.state.read=async id=>catalog(summary(id==='hall'?old:used));
+  const second=await mount(retained.hass,false,'/all/profiles');await settle();
+  change(second.$,'library',used.key);await settle();
+  assert.match(text(second.$('#pr-usage')),/Kitchen/);
+  assert.doesNotMatch(text(second.$('#pr-usage')),/Hall/,'supplied revisions sharing a profile id are still distinct byte revisions');
+  change(second.$,'library',old.key);await settle();
+  assert.match(text(second.$('#pr-usage')),/Hall/);
+  assert.doesNotMatch(text(second.$('#pr-usage')),/Kitchen/);
+});
+
+test('offline and failed reads leave current usage unknown while successful panels still select the profile',async()=>{
+  const {hass,state}=fixture({panels:[panel('kitchen','Kitchen'),panel('hall','Hall',false),panel('office','Office')]});
+  state.read=async id=>{if(id==='office')throw Error('disconnected');return catalog(summary(used));};
+  const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.equal($('#pr-yaml').value,used.yaml);
+  assert.match(text($('#pr-fleet-note')),/unknown|unavailable/i);
+  assert.match(text($('#pr-usage')),/unknown|unavailable/i);
+  assert.doesNotMatch(text($('#pr-usage')),/Hall|Office/);
+  assert.equal(hass.ws.some(m=>m.action==='panel'&&m.entry_id==='hall'),false);
+
+  state.read=async()=>catalog({...summary(other,'imported'),ref:{id:'local-only',revision:'e'.repeat(64)},display_name:'Panel-only custom'});
+  $('#pr-inspect').fire('click');await settle();
+  assert.doesNotMatch(text($('#pr-usage')),/Kitchen/,'Inspect refreshes the selected panel observation');
+  assert.match(text($('#pr-fleet-unmatched')),/Panel-only custom/);
+  state.read=async()=>{throw Error('unavailable');};
+  $('#pr-reload').fire('click');await settle();
+  assert.match(text($('#pr-fleet-unmatched')),/Last observed/i,'failed reload keeps panel-only evidence explicitly stale');
+});
+
+test('late reads after hide and a newer reload cannot replace a draft or the latest fleet observation',async()=>{
+  const {hass,state}=fixture({panels:[panel('kitchen','Kitchen')]});
+  const {$,panel:sidebar}=await mount(hass,false,'/all/profiles');await settle();
+  const late=deferred();state.read=()=>late.promise;
+  $('#pr-reload').fire('click');await settle();
+  sidebar.route={path:'/all/settings'};await settle();
+  state.read=async()=>catalog(summary(other));
+  sidebar.route={path:'/all/profiles'};await settle();
+  $('#pr-fork').fire('click');$('#pr-yaml').value='unsaved local draft';$('#pr-yaml').fire('input');
+  late.resolve(catalog(summary(used)));await settle();
+  assert.equal($('#pr-yaml').value,'unsaved local draft');
+  assert.deepEqual(options($),['',other.key,used.key],'the chosen draft remains available beside fresh fleet results');
+  const oldOption=$('#pr-library').children.find(option=>option.value===used.key);
+  assert.doesNotMatch(oldOption.textContent,/\d+ panel/,'the old selection must not retain a current usage count');
+  assert.doesNotMatch(text($('#pr-usage')),/Kitchen/,'the hidden request cannot restore the older observation');
+});
+
+test('saving New and Edit a copy keeps the saved profile selected and available in the fleet menu',async()=>{
+  for(const action of ['new','fork']) {
+    const {hass,state}=fixture();const original=hass.handlers['panel_assistant/profiles'];let saved;
+    hass.handlers['panel_assistant/profiles']=async message=>{
+      if(message.action==='save'){
+        saved={...profile('Saved custom','f'),key:`custom:saved:${action}`,source:'custom',yaml:message.yaml};
+        state.profiles.push(saved);return {profile:saved,generation:2};
+      }
+      const result=await original(message);
+      return saved?{...result,generation:2}:result;
+    };
+    const {$}=await mount(hass,false,'/all/profiles');await settle();
+    $(`#pr-${action}`).fire('click');
+    $('#pr-yaml').value=`schema: 2\nid: saved-${action}\n`;$('#pr-yaml').fire('input');
+    $('#pr-save').fire('click');await settle();
+    assert.ok(saved,`${action} sends the draft to Save`);
+    assert.equal($('#pr-library').value,saved.key,`${action} keeps the saved selection`);
+    assert.ok(options($).includes(saved.key),`${action} keeps a selectable saved option`);
+    assert.equal($('#pr-yaml').value,saved.yaml);
+  }
+});
+
+test('fleet catalogue fanout stays bounded and reads every connected panel without mutation',async()=>{
+  const {hass,state}=fixture({panels:Array.from({length:8},(_,i)=>panel(`panel-${i}`,`Panel ${i}`))});
+  const waiting=[];let running=0,maxRunning=0;
+  state.read=async()=>{running++;maxRunning=Math.max(maxRunning,running);const wait=deferred();waiting.push(wait);await wait.promise;running--;return catalog(summary(used));};
+  const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.equal(waiting.length,3);
+  for(let index=0;index<8;index++){assert.ok(waiting[index]);waiting[index].resolve();await settle();}
+  assert.equal(maxRunning,3);
+  assert.equal(waiting.length,8);
+  assert.equal($('#pr-yaml').value,used.yaml);
+  assert.equal($('#pr-usage').children.filter(row=>/Panel \d/.test(text(row))).length,8);
+});
+
+test('an explicit panel or desired observation survives an older fleet sweep completing later',async()=>{
+  for(const fromDesired of [false,true]) {
+    const {hass,state}=fixture({panels:[panel('kitchen','Kitchen'),panel('office','Office')]});
+    state.read=async id=>catalog(summary(id==='kitchen'?used:other));
+    const {$}=await mount(hass,false,'/all/profiles');await settle();
+    change($,'library',used.key);await settle();
+    assert.match(text($('#pr-usage')),/Kitchen/);
+    const office=deferred();let kitchenReads=0;
+    state.read=async id=>id==='office'?office.promise:catalog(summary(++kitchenReads===1||fromDesired?used:other));
+    const original=hass.handlers['panel_assistant/profiles'];let explicit=false;
+    hass.handlers['panel_assistant/profiles']=message=>message.action==='desired'&&explicit&&fromDesired
+      ?{state:'unassigned',generation:1,catalog:catalog(summary(other))}:original(message);
+    $('#pr-reload').fire('click');await settle();
+    assert.equal(kitchenReads,1,'Kitchen completed its older sweep read while Office is still pending');
+    explicit=true;$('#pr-inspect').fire('click');await settle();
+    assert.doesNotMatch(text($('#pr-usage')),/Kitchen/,'the explicit observation reports the newer profile');
+    office.resolve(catalog(summary(other)));await settle();
+    assert.equal($('#pr-yaml').value,used.yaml);
+    assert.doesNotMatch(text($('#pr-usage')),/Kitchen/,'finishing the older sweep must preserve the newer explicit observation');
+    change($,'library',other.key);await settle();
+    assert.match(text($('#pr-usage')),/Kitchen/,'the newer profile owns Kitchen after the sweep completes');
+    assert.match(text($('#pr-usage')),/Office/);
+  }
+});

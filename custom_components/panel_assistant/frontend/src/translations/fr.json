@@ -473,6 +473,20 @@
     "sourceRevisions": "Révisions d’origine",
     "savedFollowing": "Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.",
     "historical": "Révision précédente",
-    "editingShared": "Modification du profil partagé"
+    "editingShared": "Modification du profil partagé",
+    "viewLabel": "Afficher",
+    "viewFleet": "Profils utilisés par vos panneaux",
+    "viewAll": "Tous les profils",
+    "fleetHelp": "Commencez par les profils signalés par vos panneaux et leurs affectations enregistrées. Choisissez Tous les profils pour parcourir le reste de la bibliothèque.",
+    "fleetReading": "Lecture des profils de vos panneaux…",
+    "fleetUnknown": "Certains panneaux n’ont pas pu être lus. Leur utilisation actuelle des profils est inconnue.",
+    "fleetEmpty": "Aucun profil correspondant de la bibliothèque n’est signalé ou affecté. Parcourez Tous les profils ou copiez une révision du panneau dans la bibliothèque avec les outils du panneau.",
+    "fleetOnlyOnPanel": "Cette révision exacte se trouve uniquement sur le panneau. Utilisez les outils du panneau pour la copier dans la bibliothèque.",
+    "fleetCount": "Panneaux signalant ce profil : {count}",
+    "usageSection": "Où ce profil est utilisé",
+    "usageHelp": "Les profils signalés par les panneaux et les affectations enregistrées sont affichés séparément. La seule correspondance du matériel ne signifie pas qu’un profil est utilisé.",
+    "usageNone": "Aucun panneau n’a signalé ce profil.",
+    "usageFollowing": "Suivent ce profil",
+    "usageLastObserved": "Dernier profil observé ; utilisation actuelle non confirmée"
   }
 }

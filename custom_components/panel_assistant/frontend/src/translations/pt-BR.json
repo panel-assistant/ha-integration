@@ -473,6 +473,20 @@
     "sourceRevisions": "Revisões originais",
     "savedFollowing": "Perfil salvo. Os painéis que o seguem são atualizados automaticamente.",
     "historical": "Revisão anterior",
-    "editingShared": "Editando perfil compartilhado"
+    "editingShared": "Editando perfil compartilhado",
+    "viewLabel": "Mostrar",
+    "viewFleet": "Perfis usados pelos seus painéis",
+    "viewAll": "Todos os perfis",
+    "fleetHelp": "Comece pelos perfis informados pelos seus painéis e suas atribuições salvas. Escolha Todos os perfis para explorar o restante da biblioteca.",
+    "fleetReading": "Lendo perfis dos seus painéis…",
+    "fleetUnknown": "Não foi possível ler alguns painéis. O uso atual de perfis nesses painéis é desconhecido.",
+    "fleetEmpty": "Nenhum perfil correspondente da biblioteca foi informado ou atribuído. Explore Todos os perfis ou copie uma revisão do painel para a biblioteca usando as ferramentas do painel.",
+    "fleetOnlyOnPanel": "Esta revisão exata está apenas no painel. Use as ferramentas do painel para copiá-la para a biblioteca.",
+    "fleetCount": "Painéis que informam este perfil: {count}",
+    "usageSection": "Onde este perfil é usado",
+    "usageHelp": "Os perfis informados pelos painéis e as atribuições salvas são exibidos separadamente. Apenas a correspondência do hardware não significa que um perfil esteja em uso.",
+    "usageNone": "Nenhum painel informou este perfil.",
+    "usageFollowing": "Seguindo este perfil",
+    "usageLastObserved": "Último perfil observado; uso atual não confirmado"
   }
 }

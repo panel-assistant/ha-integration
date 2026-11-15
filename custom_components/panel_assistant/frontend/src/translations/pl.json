@@ -473,6 +473,20 @@
     "sourceRevisions": "Oryginalne wersje",
     "savedFollowing": "Profil zapisany. Korzystające z niego panele aktualizują się automatycznie.",
     "historical": "Poprzednia wersja",
-    "editingShared": "Edycja współdzielonego profilu"
+    "editingShared": "Edycja współdzielonego profilu",
+    "viewLabel": "Pokaż",
+    "viewFleet": "Profile używane przez Twoje panele",
+    "viewAll": "Wszystkie profile",
+    "fleetHelp": "Zacznij od profili zgłaszanych przez Twoje panele i ich zapisanych przypisań. Wybierz Wszystkie profile, aby przeglądać resztę biblioteki.",
+    "fleetReading": "Odczytywanie profili z Twoich paneli…",
+    "fleetUnknown": "Nie udało się odczytać niektórych paneli. Nie wiadomo, jakich profili obecnie używają.",
+    "fleetEmpty": "Nie zgłoszono ani nie przypisano pasujących profili z biblioteki. Przejrzyj Wszystkie profile lub skopiuj rewizję panelu do biblioteki za pomocą narzędzi panelu.",
+    "fleetOnlyOnPanel": "Ta konkretna rewizja znajduje się tylko na panelu. Użyj narzędzi panelu, aby skopiować ją do biblioteki.",
+    "fleetCount": "Liczba paneli zgłaszających ten profil: {count}",
+    "usageSection": "Gdzie ten profil jest używany",
+    "usageHelp": "Profile zgłaszane przez panele i zapisane przypisania są wyświetlane oddzielnie. Sama zgodność sprzętu nie oznacza, że profil jest używany.",
+    "usageNone": "Żaden panel nie zgłosił tego profilu.",
+    "usageFollowing": "Podążają za tym profilem",
+    "usageLastObserved": "Ostatnio zaobserwowany profil; bieżące użycie nie jest potwierdzone"
   }
 }

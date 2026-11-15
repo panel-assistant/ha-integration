@@ -473,6 +473,20 @@
     "sourceRevisions": "原始修订版本",
     "savedFollowing": "配置已保存。使用该配置的面板会自动更新。",
     "historical": "旧修订版本",
-    "editingShared": "正在编辑共享配置"
+    "editingShared": "正在编辑共享配置",
+    "viewLabel": "显示",
+    "viewFleet": "面板使用的配置文件",
+    "viewAll": "所有配置文件",
+    "fleetHelp": "先查看面板报告的配置文件及其已保存的分配。选择“所有配置文件”可浏览库中的其余配置文件。",
+    "fleetReading": "正在读取面板的配置文件…",
+    "fleetUnknown": "无法读取部分面板。它们当前使用的配置文件未知。",
+    "fleetEmpty": "没有面板报告或分配了库中匹配的配置文件。请浏览“所有配置文件”，或使用面板工具将面板上的修订版复制到库中。",
+    "fleetOnlyOnPanel": "此确切修订版仅存在于面板上。请使用面板工具将其复制到库中。",
+    "fleetCount": "报告此配置文件的面板数：{count}",
+    "usageSection": "此配置文件的使用情况",
+    "usageHelp": "面板报告的配置文件和已保存的分配分别显示。仅硬件匹配并不表示正在使用该配置文件。",
+    "usageNone": "没有面板报告使用此配置文件。",
+    "usageFollowing": "跟随此配置文件",
+    "usageLastObserved": "上次观察到的配置文件；当前使用情况尚未确认"
   }
 }
