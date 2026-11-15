@@ -101,7 +101,9 @@ class ProfileRuntime:
             self._unsubscribe()
             self._unsubscribe = None
         if self._unsubscribe_stop is not None:
-            self._unsubscribe_stop()
+            # The one-shot event wrapper removes itself before invoking us.
+            if event is None:
+                self._unsubscribe_stop()
             self._unsubscribe_stop = None
         if self._task is not None:
             self._task.cancel()

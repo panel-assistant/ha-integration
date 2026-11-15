@@ -40,7 +40,7 @@ async def drain(hass: HomeAssistant) -> None:
 
 
 async def test_saved_current_heads_drive_discovery_once_and_stop_with_ha(
-    hass: HomeAssistant, network: Network
+    hass: HomeAssistant, network: Network, caplog: pytest.LogCaptureFixture
 ) -> None:
     assert await async_setup_component(hass, "http", {})
     await async_setup_device_profiles(hass)
@@ -75,6 +75,7 @@ async def test_saved_current_heads_drive_discovery_once_and_stop_with_ha(
     await asyncio.wait_for(hass.async_stop(force=True), 2)
     assert all(browser.cancelled for browser in network.browsers)
     network.shared.async_close.assert_not_awaited()
+    assert "Unable to remove unknown job listener" not in caplog.text
 
 
 async def test_domain_start_save_and_authenticated_reconnect_follow_real_store(
