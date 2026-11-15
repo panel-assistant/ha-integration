@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { markup, tick, mount as mountSidebar } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, mount as mountSidebar, intervals } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, EVIL, fail, document, entity, server } from './fixtures/entity-filter-document.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
@@ -342,4 +342,16 @@ test('retired metadata remains escaped text and its controls use the selected ca
     assert.ok(button.textContent.length > 0);
     assert.ok(Object.values(messages).includes(button.textContent), 'retired label comes from configured catalogue');
   }
+});
+
+test('a refresh with unchanged data keeps the retired catalogue and pin row nodes', async () => {
+  const current = host(); const view = await mount(current);
+  await preview(current, view);
+  const items = [...view.$('#ef-retired-items').children], pins = [...view.$('#ef-retired-pins').children];
+  assert.equal(items.length, 1); assert.equal(pins.length, 2);
+  intervals.at(-1).fn(); await settle();
+  items.forEach((row, index) => assert.equal(view.$('#ef-retired-items').children[index], row));
+  pins.forEach((row, index) => assert.equal(view.$('#ef-retired-pins').children[index], row));
+  assert.equal(view.$('#ef-retired-items').children.length, 1);
+  assert.equal(view.$('#ef-retired-pins').children.length, 2);
 });

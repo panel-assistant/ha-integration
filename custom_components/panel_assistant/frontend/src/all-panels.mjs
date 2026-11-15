@@ -1,6 +1,7 @@
 import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
+import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
 // panel, with the same tab bar as a panel's pages. The tabs cover shared settings,
 // entity-filter proposals and logs received over report_log.
@@ -21,7 +22,7 @@ const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSav
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
 export const ALL_PANELS_CSS = `
-  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:clamp(8px,50vw - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:max(clamp(8px,50vw - 409px,20px),calc(50% - 930px));background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
   .all a{min-height:0;border-radius:0}
   .all .notice a{padding:0;font-size:inherit}
   .all button{min-width:0;min-height:0}
@@ -58,7 +59,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
       </div>
       <div id="log-list" class="logview" role="log"></div>
       <p id="logs-empty" class="muted" hidden></p>
-      <p id="logs-hint" class="note"></p>
+      <p id="logs-hint" class="note note-measure"></p>
     </section>
   </div>
   ${ENTITY_FILTER_MARKUP}
@@ -372,21 +373,22 @@ export class AllPanels {
     return null;
   }
 
+  // Writes only what differs: the sidebar refreshes every few seconds, mostly with unchanged data.
   render() {
     const root = this.#root;
     const messages = this.#messages;
-    root.querySelector('#all').hidden = !this.#active;
-    for (const [id, key] of Object.entries(TEXT)) this.#$(id).textContent = messages[key];
-    this.#$('log-help-button').setAttribute('aria-label', messages.logsHelp);
-    this.#$('log-help-close').setAttribute('aria-label', messages.close);
-    this.#$('log-help-close').textContent = '×';
+    setHidden(root.querySelector('#all'), !this.#active);
+    for (const [id, key] of Object.entries(TEXT)) setText(this.#$(id), messages[key]);
+    setAttr(this.#$('log-help-button'), 'aria-label', messages.logsHelp);
+    setAttr(this.#$('log-help-close'), 'aria-label', messages.close);
+    setText(this.#$('log-help-close'), '×');
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
-      if (tab === this.#tab) { link.setAttribute('class', 'active'); link.setAttribute('aria-current', 'page'); }
-      else { link.removeAttribute('class'); link.removeAttribute('aria-current'); }
+      setAttr(link, 'class', tab === this.#tab ? 'active' : null);
+      setAttr(link, 'aria-current', tab === this.#tab ? 'page' : null);
     }
-    this.#$('all-settings').hidden = this.#tab !== 'settings';
-    this.#$('all-logs').hidden = this.#tab !== 'logs';
+    setHidden(this.#$('all-settings'), this.#tab !== 'settings');
+    setHidden(this.#$('all-logs'), this.#tab !== 'logs');
     if (this.#active && this.#tab === 'entities') this.#entityFilter.show();
     else this.#entityFilter.hide();
     if (this.#active && this.#tab === 'profiles') this.#profiles.show(); else this.#profiles.hide();
@@ -394,28 +396,28 @@ export class AllPanels {
     // Rebuilding options keeps each select's value (fill), and follows the user's language.
     this.#fillOptions();
     const destination = this.#$('log-destination').value;
-    this.#$('row-host').hidden = !ENDPOINTS.has(destination);
-    this.#$('row-port').hidden = !ENDPOINTS.has(destination);
-    this.#$('row-also').hidden = !ENDPOINTS.has(destination) && !destination.startsWith('saved:');
+    setHidden(this.#$('row-host'), !ENDPOINTS.has(destination));
+    setHidden(this.#$('row-port'), !ENDPOINTS.has(destination));
+    setHidden(this.#$('row-also'), !ENDPOINTS.has(destination) && !destination.startsWith('saved:'));
     const result = this.#$('log-result');
-    result.textContent = this.#result ? messages[this.#result.key] : '';
+    setText(result, this.#result ? messages[this.#result.key] : '');
     // The status row shows only while it has something to say, so an idle card ends on its last setting.
-    this.#$('row-result').hidden = !this.#result;
-    if (this.#result) result.setAttribute('data-kind', this.#result.kind); else result.removeAttribute('data-kind');
+    setHidden(this.#$('row-result'), !this.#result);
+    setAttr(result, 'data-kind', this.#result ? this.#result.kind : null);
     const note = this.#note();
-    this.#$('logs-note').hidden = !note;
-    this.#$('logs-note-text').textContent = note ? formatFrontendMessage(messages[note.key], { panel: note.panel ?? '' }) : '';
-    this.#$('logs-note-link').hidden = !note?.settings;
+    setHidden(this.#$('logs-note'), !note);
+    setText(this.#$('logs-note-text'), note ? formatFrontendMessage(messages[note.key], { panel: note.panel ?? '' }) : '');
+    setHidden(this.#$('logs-note-link'), !note?.settings);
     const pause = this.#$('log-pause');
-    pause.textContent = this.#frozen ? messages.resume : messages.pause;
-    if (this.#frozen) pause.setAttribute('class', 'pbtn on'); else pause.setAttribute('class', 'pbtn');
-    pause.setAttribute('aria-pressed', String(Boolean(this.#frozen)));
-    this.#$('log-filter').setAttribute('placeholder', messages.filterText);
-    this.#$('log-filter').setAttribute('aria-label', messages.filterText);
+    setText(pause, this.#frozen ? messages.resume : messages.pause);
+    setAttr(pause, 'class', this.#frozen ? 'pbtn on' : 'pbtn');
+    setAttr(pause, 'aria-pressed', String(Boolean(this.#frozen)));
+    setAttr(this.#$('log-filter'), 'placeholder', messages.filterText);
+    setAttr(this.#$('log-filter'), 'aria-label', messages.filterText);
     const shown = filterRecords(this.#frozen ?? this.#records, this.#filters).slice(0, ROW_LIMIT);
     const list = this.#$('log-list');
-    list.replaceChildren();
-    for (const record of shown) {
+    // A held record keeps its line; only new records add lines.
+    keyedRows(list, shown, record => record, () => '', record => {
       const line = document.createElement('div');
       line.setAttribute('class', `lg-line lg-${LETTERS[record.priority]}`);
       const parts = [
@@ -428,9 +430,9 @@ export class AllPanels {
         part.textContent = text;
         line.append(part);
       }
-      list.append(line);
-    }
-    list.hidden = shown.length === 0;
-    this.#$('logs-empty').hidden = shown.length !== 0;
+      return line;
+    });
+    setHidden(list, shown.length === 0);
+    setHidden(this.#$('logs-empty'), shown.length !== 0);
   }
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mount, fakeHass, tick, markup } from './fixtures/sidebar-harness.mjs';
+import { mount, fakeHass, tick, markup, intervals } from './fixtures/sidebar-harness.mjs';
 
 const ref={id:'panel',revision:'a'.repeat(64)};
 const profile={key:'stock:panel:a',ref,display_name:'<b>Panel</b>',content_version:'1.0',source:'stock',yaml:'schema: 2\nid: panel\n'};
@@ -281,4 +281,14 @@ test('editing after a validation clears the comparison',async()=>{
   $('#pr-yaml').value='schema: 2\nid: other\n';$('#pr-yaml').fire('input');
   assert.deepEqual(diffRows($),[]);
   assert.match(diffEmpty($),/Validate the current YAML/);
+});
+
+test('a refresh with unchanged data keeps the profile and panel menu option nodes',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');for(let n=0;n<4;n++)await tick();
+  const menus=['#pr-library','#pr-target','#pr-type'].map(id=>[id,[...$(id).children]]);
+  assert.ok(menus.every(([,options])=>options.length>0));
+  const lists=calls(hass).filter(m=>m.action==='list').length;
+  intervals.at(-1).fn();for(let n=0;n<4;n++)await tick();
+  assert.ok(calls(hass).filter(m=>m.action==='list').length>lists,'the refresh read the library again');
+  for(const [id,options] of menus)options.forEach((option,index)=>assert.equal($(id).children[index],option,`${id} option ${index}`));
 });

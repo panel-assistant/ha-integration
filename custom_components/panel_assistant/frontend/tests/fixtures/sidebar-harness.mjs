@@ -12,7 +12,7 @@ class Element {
   getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
   removeAttribute(name) { this.attributes.delete(name); }
   append(...children) { this.children.push(...children); }
-  replaceChildren() { this.children = []; }
+  replaceChildren(...children) { this.children = [...children]; }
   cloneNode() {
     const copy = new Element(this.tagName);
     copy.attributes = new Map(this.attributes);

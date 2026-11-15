@@ -1,5 +1,6 @@
 import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
+import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 
 // Page order follows the app's profile page: the library menu and its toolbar, the editor, the
 // status line, then the issue list beside the comparison with the panel's active profile. Shared
@@ -25,28 +26,29 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     </div>
   </div>
   <p id="pr-source" class="note"></p>
-  <details id="pr-about" class="disclosure"><summary id="pr-about-label"></summary><p id="pr-note" class="note"></p></details>
+  <details id="pr-about" class="disclosure"><summary id="pr-about-label"></summary><p id="pr-note" class="note note-measure"></p></details>
   <div class="profile-editor-pane">
     <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
     <div id="pr-editor" class="profile-editor" hidden></div>
     <textarea id="pr-yaml" class="profile-source-fallback" spellcheck="false" autocomplete="off"></textarea>
   </div>
-  <p id="pr-validate-note" class="note"></p>
+  <p id="pr-validate-note" class="note note-measure"></p>
   <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
   <div class="profile-review">
     <section><h3 id="pr-validation-title"></h3><div id="pr-issues" class="profile-issues" aria-live="polite"></div></section>
     <section><h3 id="pr-compared-title"></h3><div id="pr-diff" class="profile-diff" aria-live="polite"></div></section>
   </div>
 </section>
+<div class="cards">
 <details id="pr-delivery-section" class="card">
   <summary id="pr-deliver-title"></summary>
-  <div class="frow"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
+  <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
   <div class="frow frow-action"><div class="fctl">
     <button id="pr-inspect" class="pbtn" type="button"></button>
     <button id="pr-preview" class="pbtn" type="button"></button>
     <button id="pr-deliver" class="pbtn" type="button"></button>
   </div></div>
-  <div class="frow"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
+  <div class="frow frow-field"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
   <div class="frow frow-action"><div class="fctl">
     <button id="pr-capture" class="pbtn" type="button"></button>
     <button id="pr-activate" class="pbtn" type="button"></button>
@@ -56,7 +58,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <details id="pr-assign-section" class="card" open>
   <summary id="pr-assign-title"></summary>
   <p id="pr-assign-help" class="note"></p>
-  <div class="frow"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
+  <div class="frow frow-field"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
   <div class="frow frow-action"><div class="fctl">
     <button id="pr-assign-type" class="pbtn primary" type="button"></button>
     <button id="pr-clear-type" class="pbtn" type="button"></button>
@@ -81,11 +83,12 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     <button id="pr-migration" class="pbtn" type="button"></button>
   </div></div>
   <pre id="pr-receipt" class="wiz-preview"></pre>
-  <div class="frow"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
+  <div class="frow frow-field"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
   <p id="pr-recovery-note" class="note"></p>
   <p id="pr-storage" class="note" role="status"></p>
   <div class="frow frow-action"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
 </details>
+</div>
 </div>`;
 const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
@@ -484,9 +487,12 @@ export class ProfilesLibrary {
     const installed=this.#catalog?.profiles?.find(p=>sameRef(p.ref,selected?.ref));
     return !this.#dirty&&!!installed?.compatible&&installed.matches_this_device===true&&Number.isInteger(this.#catalog?.catalog_revision);
   }
+  // Options are rebuilt only when they change, so an open menu survives a refresh.
   #options(id,rows,value) {
-    const el=this.#$(id);el.replaceChildren();
-    for(const [key,label] of rows){const o=document.createElement('option');o.value=key;o.textContent=label;el.append(o);}el.value=value;
+    const el=this.#$(id);const signature=JSON.stringify(rows);
+    if(el.dataset.options!==signature){el.dataset.options=signature;el.replaceChildren();
+      for(const [key,label] of rows){const o=document.createElement('option');o.value=key;o.textContent=label;el.append(o);}}
+    if(el.value!==value)el.value=value;
   }
   #panelName(entryId) { return this.#panels.find(p=>p.entry_id===entryId)?.title??entryId; }
   #profileName(profile) { return profile?`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision}`:''; }
@@ -510,8 +516,8 @@ export class ProfilesLibrary {
   render() {
     const theme=this.#pageTheme??'';
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
-    const m=this.#m;this.#root.querySelector('#all-profiles').hidden=!this.#shown;
-    for(const [id,key] of Object.entries(TEXT))this.#$(id).textContent=m[key];
+    const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
+    for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
     this.#options('library',[['',m.chooseProfile],...this.#profiles.map(p=>[p.key,`${p.source==='stock'?m.stock:m.custom} · ${p.display_name} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`])],this.#loadingKey??this.#key);
     this.#options('target',[['',m.choosePanel],...this.#panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])],this.#target);
     const types=[...new Map(this.#profiles.filter(p=>p.source==='stock').map(p=>[p.ref.id,p.display_name])).entries()];
@@ -520,49 +526,49 @@ export class ProfilesLibrary {
     this.#options('type',[[ '',m.chooseType],...types],typeValue);
     const recoveryValue=this.#$('recovery').value;
     this.#options('recovery',[[ '',m.chooseRecovery],...this.#recovery.map(p=>[refKey(p.ref),`${p.ref.id} · ${p.ref.revision} · ${p.reason}`])],recoveryValue);
-    this.#$('storage').textContent=!this.#loaded?m.storageLoading:this.#storage==='unreadable'?m.storageUnreadable:this.#writable?m.storageReady:m.storageReadOnly;
+    setText(this.#$('storage'),!this.#loaded?m.storageLoading:this.#storage==='unreadable'?m.storageUnreadable:this.#writable?m.storageReady:m.storageReadOnly);
     const type=this.#$('type').value;
     const assignments=this.#assignments.filter(a=>a.scope==='panel'?a.target===this.#target:a.target===type);
-    this.#$('assignments').textContent=`${m.storedAssignments}\n${assignments.map(a=>this.#assignmentSummary(a)).join('\n')||m.stateUnassigned}`;
+    setText(this.#$('assignments'),`${m.storedAssignments}\n${assignments.map(a=>this.#assignmentSummary(a)).join('\n')||m.stateUnassigned}`);
     const storedOverride=this.#assignments.filter(a=>a.scope==='panel'&&a.target===this.#target);
     const desired=this.#desired;
     const effective=desired?.state==='assigned'?({type:m.effectiveTypeDefault,panel:m.effectivePanelOverride})[desired.assignment?.scope]:desired?.state==='ambiguous'?m.effectiveAmbiguous:desired?.state==='unassigned'?m.effectiveUnassigned:null;
-    this.#$('effective').textContent=`${m.target}: ${this.#panelName(this.#target)||'—'} · ${effective??m.effectiveUnavailable}`;
+    setText(this.#$('effective'),`${m.target}: ${this.#panelName(this.#target)||'—'} · ${effective??m.effectiveUnavailable}`);
     const desiredSummary=desired?[this.#stateName(desired.state),this.#profileName(desired.profile),...(desired.candidates??[]).map(a=>this.#assignmentSummary(a)),...(desired.types??[]).map(id=>this.#profiles.find(p=>p.source==='stock'&&p.ref.id===id)?.display_name??id)].filter(Boolean).join('\n'):'—';
-    this.#$('desired').textContent=`${m.desired}\n${this.#desiredError?`${this.#desiredError}\n${m.storedAssignments}\n${storedOverride.map(a=>this.#assignmentSummary(a)).join('\n')}`:desiredSummary}`;
+    setText(this.#$('desired'),`${m.desired}\n${this.#desiredError?`${this.#desiredError}\n${m.storedAssignments}\n${storedOverride.map(a=>this.#assignmentSummary(a)).join('\n')}`:desiredSummary}`);
     const receipt=this.#migrations[this.#target];
-    this.#$('receipt').textContent=receipt?`${receipt.complete===true?m.migrationComplete:m.migrationIncomplete}\n${m.migrationBound}\n${JSON.stringify(receipt,null,2)}`:m.noMigration;
+    setText(this.#$('receipt'),receipt?`${receipt.complete===true?m.migrationComplete:m.migrationIncomplete}\n${m.migrationBound}\n${JSON.stringify(receipt,null,2)}`:m.noMigration);
     const panelValue=this.#$('panel-profile').value;
     const profiles=this.#catalog?.profiles??[];
     this.#options('panel-profile',profiles.map(p=>[refKey(p.ref),`${p.display_name} · ${p.origin} · ${p.ref.revision.slice(0,8)}`]),profiles.some(p=>refKey(p.ref)===panelValue)?panelValue:profiles[0]?refKey(profiles[0].ref):'');
     // The menu clips a long name at phone width, so the note repeats the chosen entry in full.
     const chosen=this.#$('library').selectedOptions?.[0]?.textContent??'';
     const help=this.#dirty?m.unsaved:this.#profiles.find(p=>p.key===this.#key)?.source==='stock'?m.stockHelp:m.customHelp;
-    this.#$('source').textContent=this.#key&&chosen?`${chosen}. ${help}`:help;
-    this.#$('library').title=chosen;
+    setText(this.#$('source'),this.#key&&chosen?`${chosen}. ${help}`:help);
+    setAttr(this.#$('library'),'title',chosen||null);
     const blocked=this.#busy||this.#loadingKey!==null;
-    for(const id of ['library','target','discard','fork','new','reload','type','recovery'])this.#$(id).disabled=blocked;
-    this.#$('new').disabled=blocked||this.#dirty;
-    this.#$('fork').disabled=blocked||!this.#key;
-    this.#$('discard').disabled=blocked||!this.#dirty;
+    for(const id of ['library','target','reload','type','recovery'])setDisabled(this.#$(id),blocked);
+    setDisabled(this.#$('new'),blocked||this.#dirty);
+    setDisabled(this.#$('fork'),blocked||!this.#key);
+    setDisabled(this.#$('discard'),blocked||!this.#dirty);
     const online=this.#targetOnline();
-    this.#$('validate').disabled=blocked||!online||!this.#editor.getValue().trim();
-    this.#$('validate-note').textContent=online?'':m.validationNeedsPanel;
-    this.#$('validate-note').hidden=online;
-    this.#$('save').disabled=blocked||!this.#dirty||!this.#loaded||!this.#writable;
-    this.#$('inspect').disabled=blocked||!online;
-    this.#$('capture').disabled=blocked||!online||!profiles.length||this.#dirty||!this.#writable;
+    setDisabled(this.#$('validate'),blocked||!online||!this.#editor.getValue().trim());
+    setText(this.#$('validate-note'),online?'':m.validationNeedsPanel);
+    setHidden(this.#$('validate-note'),online);
+    setDisabled(this.#$('save'),blocked||!this.#dirty||!this.#loaded||!this.#writable);
+    setDisabled(this.#$('inspect'),blocked||!online);
+    setDisabled(this.#$('capture'),blocked||!online||!profiles.length||this.#dirty||!this.#writable);
     for(const scope of ['type','panel']) {
       const target=scope==='type'?type:this.#target;
-      this.#$(`assign-${scope}`).disabled=blocked||!this.#writable||!target||!this.#key||this.#dirty;
-      this.#$(`clear-${scope}`).disabled=blocked||!this.#writable||!target||!this.#assignments.some(a=>a.scope===scope&&a.target===target);
+      setDisabled(this.#$(`assign-${scope}`),blocked||!this.#writable||!target||!this.#key||this.#dirty);
+      setDisabled(this.#$(`clear-${scope}`),blocked||!this.#writable||!target||!this.#assignments.some(a=>a.scope===scope&&a.target===target));
     }
-    this.#$('reconcile').disabled=blocked||!this.#target||!this.#loaded||!this.#writable;
-    this.#$('migrate').disabled=blocked||!online||!this.#writable;
-    this.#$('migration').disabled=blocked||!this.#target||!this.#loaded;
-    this.#$('export').disabled=blocked||!this.#$('recovery').value;
-    for(const id of ['preview','deliver'])this.#$(id).disabled=blocked||!online||!this.#key||this.#dirty;
-    this.#$('activate').disabled=blocked||!online||!this.#canActivate();
-    this.#$('status').textContent=this.#status;this.#$('status').hidden=!this.#status;this.#$('status').setAttribute('data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');this.#$('detail').textContent=this.#detail;
+    setDisabled(this.#$('reconcile'),blocked||!this.#target||!this.#loaded||!this.#writable);
+    setDisabled(this.#$('migrate'),blocked||!online||!this.#writable);
+    setDisabled(this.#$('migration'),blocked||!this.#target||!this.#loaded);
+    setDisabled(this.#$('export'),blocked||!this.#$('recovery').value);
+    for(const id of ['preview','deliver'])setDisabled(this.#$(id),blocked||!online||!this.#key||this.#dirty);
+    setDisabled(this.#$('activate'),blocked||!online||!this.#canActivate());
+    setText(this.#$('status'),this.#status);setHidden(this.#$('status'),!this.#status);setAttr(this.#$('status'),'data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');setText(this.#$('detail'),this.#detail);
   }
 }

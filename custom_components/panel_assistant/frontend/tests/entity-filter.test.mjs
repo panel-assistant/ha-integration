@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount as mountSidebar, store } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, fakeHass, mount as mountSidebar, store, intervals } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, PREFIX, EVIL, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
@@ -332,4 +332,20 @@ test('default sections and editing remain usable when preference storage throws'
     assert.equal(writes(hass).length, 1);
     assert.equal(mode($, 'sensor.future').value, 'pinned');
   } finally { globalThis.localStorage = saved; }
+});
+
+test('a refresh or live invalidation with unchanged data keeps every entity and finding row node', async () => {
+  const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  const entities = [...$('#ef-entities').children], findings = [...$('#ef-findings').children];
+  assert.equal(entities.length, 3); assert.equal(findings.length, 1);
+  intervals.at(-1).fn(); await settle();
+  hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' }); await settle();
+  assert.ok(reads(hass).length >= 2, 'the live invalidation read the document again');
+  assert.deepEqual($('#ef-entities').children, entities, 'same entity row nodes');
+  assert.deepEqual($('#ef-findings').children, findings, 'same finding row nodes');
+  entities.forEach((row, index) => assert.equal($('#ef-entities').children[index], row));
+  findings.forEach((row, index) => assert.equal($('#ef-findings').children[index], row));
+  // A kept row still edits the entity it shows, from the newly read document.
+  changeMode($, 'sensor.future', 'pinned'); await settle();
+  assert.deepEqual(writes(hass).map(({ entity_id, mode }) => ({ entity_id, mode })), [{ entity_id: 'sensor.future', mode: 'pinned' }]);
 });

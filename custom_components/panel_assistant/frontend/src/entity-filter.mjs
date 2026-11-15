@@ -1,4 +1,5 @@
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 
 const PREFIX = 'panel_assistant/entity_filter/document/';
 const PAGE_SIZE = 100;
@@ -23,35 +24,39 @@ const ERRORS = {
   analysis_unavailable: 'unavailable', storage_error: 'storageError', unauthorized: 'unauthorized',
 };
 
-// Keep the entity list first and the longer explanation and diagnostic sections folded away.
+// The dashboard every section depends on comes first, then the entity list; the longer explanation and
+// diagnostic sections are folded away in a card wall below it.
 export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
-  <section class="card"><h2 id="ef-title"></h2>
-    <div class="notice"><span class="pill" id="ef-preview-label"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p class="note" id="ef-notice"></p></details></div>
-    <div class="frow frow-action"><div class="flabel"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><small class="muted" id="ef-status" role="status" aria-live="polite"></small><small class="muted" id="ef-live-status" role="status" aria-live="polite"></small></div><div class="fctl"><select id="ef-dashboard"></select><button class="pbtn" id="ef-reload" type="button"></button></div></div>
-  </section>
+  <div class="profile-toolbar profile-toolbar-start">
+    <div class="profile-pickers"><label for="ef-dashboard"><span id="ef-dashboard-label"></span></label><select id="ef-dashboard"></select></div>
+    <div class="profile-actions"><div class="profile-action-group"><button class="pbtn" id="ef-reload" type="button"></button></div></div>
+  </div>
+  <p class="profile-status"><span id="ef-status" role="status" aria-live="polite"></span> <span class="muted" id="ef-live-status" role="status" aria-live="polite"></span></p>
+  <div class="notice notice-inline"><span class="pill" id="ef-preview-label"></span><span class="muted" id="ef-title"></span><details class="disclosure" id="ef-about"><summary id="ef-about-label"></summary><p id="ef-notice" class="note note-measure"></p></details></div>
   <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
-    <div class="frow"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
-    <div class="frow"><label class="flabel" for="ef-add-id"><span id="ef-add-label"></span></label><div class="fctl"><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div></div>
-    <p class="note" id="ef-entities-help"></p>
-    <div id="ef-entities"></div>
+    <div class="frow frow-field"><label class="flabel" for="ef-search"><span id="ef-search-label"></span></label><div class="fctl"><input id="ef-search" type="search" autocomplete="off" spellcheck="false"></div></div>
+    <div class="frow frow-field"><label class="flabel" for="ef-add-id"><span id="ef-add-label"></span></label><div class="fctl"><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div></div>
+    <p id="ef-entities-help" class="note note-measure"></p>
+    <div id="ef-entities" class="cards"></div>
     <p class="muted" id="ef-no-entities"></p>
     <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
+  <div class="cards">
   <details class="card" id="ef-findings-card"><summary><span id="ef-findings-title"></span><span class="pill" id="ef-findings-count"></span></summary>
-    <p id="ef-findings-help" class="note"></p>
-    <div id="ef-findings"></div>
+    <p id="ef-findings-help" class="note note-measure"></p>
+    <div id="ef-findings" class="cards"></div>
     <p id="ef-no-findings" class="muted"></p>
     <div class="frow frow-action"><p id="ef-findings-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-findings-previous" type="button"></button><button class="pbtn" id="ef-findings-next" type="button"></button></div></div>
   </details>
   <details class="card" id="ef-retired-card"><summary id="ef-retired-title"></summary>
     <div class="frow frow-action"><p class="flabel note" id="ef-retired-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-load" type="button"></button></div></div>
     <p class="muted" id="ef-retired-status" role="status" aria-live="polite"></p>
-    <div id="ef-retired-items"></div>
+    <div id="ef-retired-items" class="cards"></div>
     <p class="muted" id="ef-retired-empty"></p>
     <div class="frow frow-action"><p class="flabel muted" id="ef-retired-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-previous" type="button"></button><button class="pbtn" id="ef-retired-next" type="button"></button></div></div>
     <div id="ef-retired-preview" hidden>
       <p class="note" id="ef-retired-identity"></p><p class="muted" id="ef-retired-counts"></p>
-      <div id="ef-retired-pins"></div><p class="muted" id="ef-retired-no-pins"></p>
+      <div id="ef-retired-pins" class="cards"></div><p class="muted" id="ef-retired-no-pins"></p>
       <div class="frow frow-action"><p class="flabel muted" id="ef-retired-pins-page"></p><div class="fctl"><button class="pbtn" id="ef-retired-pins-previous" type="button"></button><button class="pbtn" id="ef-retired-pins-next" type="button"></button></div></div>
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-target"></p><div class="fctl"><button class="pbtn" id="ef-retired-adopt" type="button"></button></div></div>
       <div class="frow frow-action"><p class="flabel note" id="ef-retired-remove-help"></p><div class="fctl"><button class="pbtn" id="ef-retired-remove" type="button"></button></div></div>
@@ -66,6 +71,7 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
     <p class="note" id="ef-coverage"></p><p class="note" id="ef-panel-convergence"></p>
     <p class="note" id="ef-analyzed"></p>
   </details>
+  </div>
 </div>`;
 
 // Storage is a convenience: when it throws, the defaults apply to this view.
@@ -290,11 +296,14 @@ export class EntityFilter {
     const findingsOffset = live ? this.#findingsOffset : 0;
     if (!live) this.#clearRetired();
     this.#dirty = false;
-    this.#doc = null;
     this.#needsReload = false;
     this.#busy = true;
-    this.#result = { kind: 'busy', key: 'loading' };
-    this.render();
+    // A live refresh keeps the shown document until the new one is read, so an unchanged page stays still.
+    if (!live) {
+      this.#doc = null;
+      this.#result = { kind: 'busy', key: 'loading' };
+      this.render();
+    }
     try {
       // A hidden view may still have a write in flight. Read its settled state before enabling another edit.
       if (this.#writeRequest) { try { await this.#writeRequest; } catch { /* reread authoritative facts */ } }
@@ -679,135 +688,152 @@ export class EntityFilter {
     const messages = this.#messages;
     const busy = this.#busy || Boolean(this.#writeRequest);
     const result = this.#retiredResult;
-    this.#$('ef-retired-status').textContent = result ? this.#text(result.key, result.values) : '';
-    this.#$('ef-retired-status').setAttribute('data-kind', result?.kind ?? '');
-    this.#$('ef-retired-load').disabled = busy;
-    const items = this.#$('ef-retired-items'); items.replaceChildren();
-    this.#$('ef-retired-empty').hidden = !this.#retired || this.#retired.retired.total !== 0;
-    for (const locator of this.#retired?.retired.items ?? []) {
-      const row = node('div', undefined, 'frow frow-action');
-      row.setAttribute('data-retired', locator.incarnation);
-      const label = node('div', undefined, 'flabel');
-      label.append(node('span', locator.dashboard), node('small', this.#text('retiredAt', {
-        time: new Date(locator.retired_at).toLocaleString(), incarnation: locator.incarnation,
-      })));
-      const controls = node('div', undefined, 'fctl');
-      const inspect = node('button', messages.retiredInspect, 'pbtn');
-      inspect.setAttribute('type', 'button'); inspect.setAttribute('data-action', 'inspect');
-      inspect.disabled = busy || locator.removal !== undefined;
-      inspect.addEventListener('click', () => this.#readRetired(locator, 0, true, row));
-      controls.append(inspect);
-      if (locator.removal) {
-        label.append(node('small', this.#text('retiredRemovalMarker', {
-          actor: locator.removal.actor, time: new Date(locator.removal.at).toLocaleString(),
+    setText(this.#$('ef-retired-status'), result ? this.#text(result.key, result.values) : '');
+    setAttr(this.#$('ef-retired-status'), 'data-kind', result?.kind ?? '');
+    setDisabled(this.#$('ef-retired-load'), busy);
+    setHidden(this.#$('ef-retired-empty'), !this.#retired || this.#retired.retired.total !== 0);
+    const language = this.#host.hass()?.language;
+    const rows = keyedRows(this.#$('ef-retired-items'), this.#retired?.retired.items ?? [], locator => locator.incarnation,
+      locator => JSON.stringify([locator, language]), (locator, current) => {
+        const row = node('div', undefined, 'frow frow-action');
+        row.setAttribute('data-retired', locator.incarnation);
+        const label = node('div', undefined, 'flabel');
+        label.append(node('span', locator.dashboard), node('small', this.#text('retiredAt', {
+          time: new Date(locator.retired_at).toLocaleString(), incarnation: locator.incarnation,
         })));
-        const retry = node('button', messages.retiredRemoveRetry, 'pbtn');
-        retry.setAttribute('type', 'button'); retry.setAttribute('data-action', 'retry-remove');
-        retry.disabled = busy || this.#needsReload;
-        retry.addEventListener('click', () => this.#removeRetired(retry, locator, row));
-        controls.append(retry);
-      }
-      row.append(label, controls); items.append(row);
+        const controls = node('div', undefined, 'fctl');
+        const inspect = node('button', messages.retiredInspect, 'pbtn');
+        inspect.setAttribute('type', 'button'); inspect.setAttribute('data-action', 'inspect');
+        inspect.addEventListener('click', () => this.#readRetired(current(), 0, true, row));
+        controls.append(inspect);
+        row.controls = { inspect };
+        if (locator.removal) {
+          label.append(node('small', this.#text('retiredRemovalMarker', {
+            actor: locator.removal.actor, time: new Date(locator.removal.at).toLocaleString(),
+          })));
+          const retry = node('button', messages.retiredRemoveRetry, 'pbtn');
+          retry.setAttribute('type', 'button'); retry.setAttribute('data-action', 'retry-remove');
+          retry.addEventListener('click', () => this.#removeRetired(retry, current(), row));
+          controls.append(retry);
+          row.controls.retry = retry;
+        }
+        row.append(label, controls);
+        return row;
+      });
+    for (const row of rows) {
+      setDisabled(row.controls.inspect, busy || row.item.removal !== undefined);
+      if (row.controls.retry) setDisabled(row.controls.retry, busy || this.#needsReload);
     }
     for (const [prefix, page, offset] of [
       ['ef-retired', this.#retired?.retired, this.#retiredOffset],
       ['ef-retired-pins', this.#archive?.pins, this.#pinsOffset],
     ]) {
-      this.#$(prefix + '-page').textContent = page ? this.#text('page', {
+      setText(this.#$(prefix + '-page'), page ? this.#text('page', {
         first: page.items.length ? offset + 1 : 0, last: offset + page.items.length, total: page.total,
-      }) : '';
-      this.#$(prefix + '-previous').disabled = busy || !page || offset === 0;
-      this.#$(prefix + '-next').disabled = busy || !page || page.next_offset === null;
+      }) : '');
+      setDisabled(this.#$(prefix + '-previous'), busy || !page || offset === 0);
+      setDisabled(this.#$(prefix + '-next'), busy || !page || page.next_offset === null);
     }
-    this.#$('ef-retired-preview').hidden = !this.#archive;
-    this.#$('ef-retired-remove').disabled = busy || this.#needsReload || !this.#archive;
-    const pins = this.#$('ef-retired-pins'); pins.replaceChildren();
+    setHidden(this.#$('ef-retired-preview'), !this.#archive);
+    setDisabled(this.#$('ef-retired-remove'), busy || this.#needsReload || !this.#archive);
     const canAdopt = this.#canAdopt();
-    this.#$('ef-retired-adopt').hidden = !canAdopt;
-    this.#$('ef-retired-adopt').disabled = busy || !canAdopt;
-    this.#$('ef-retired-target').textContent = canAdopt ? '' : messages.retiredTargetRequired;
-    if (!this.#archive) return;
-    const doc = this.#archive.document;
-    this.#$('ef-retired-identity').textContent = `${doc.dashboard} · ${this.#text('retiredAt', {
-      time: new Date(doc.retired_at).toLocaleString(), incarnation: doc.incarnation,
-    })}`;
-    this.#$('ef-retired-counts').textContent = this.#text('retiredCounts', doc.counts);
-    this.#$('ef-retired-no-pins').hidden = this.#archive.pins.total !== 0;
-    for (const pin of this.#archive.pins.items) {
+    setHidden(this.#$('ef-retired-adopt'), !canAdopt);
+    setDisabled(this.#$('ef-retired-adopt'), busy || !canAdopt);
+    setText(this.#$('ef-retired-target'), canAdopt ? '' : messages.retiredTargetRequired);
+    keyedRows(this.#$('ef-retired-pins'), this.#archive?.pins.items ?? [], pin => pin.entity_id, pin => JSON.stringify([pin, language]), pin => {
       const row = node('div', undefined, 'frow');
       const label = node('div', undefined, 'flabel'); label.append(node('span', pin.entity_id));
       if (pin.manual) label.append(node('small', this.#text('retiredAttribution', {
         mode: messages[pin.manual.mode], actor: pin.manual.actor, time: new Date(pin.manual.at).toLocaleString(),
       })));
-      row.append(label); pins.append(row);
-    }
+      row.append(label);
+      return row;
+    });
+    if (!this.#archive) return;
+    const doc = this.#archive.document;
+    setText(this.#$('ef-retired-identity'), `${doc.dashboard} · ${this.#text('retiredAt', {
+      time: new Date(doc.retired_at).toLocaleString(), incarnation: doc.incarnation,
+    })}`);
+    setText(this.#$('ef-retired-counts'), this.#text('retiredCounts', doc.counts));
+    setHidden(this.#$('ef-retired-no-pins'), this.#archive.pins.total !== 0);
   }
 
   #renderEntities() {
-    const list = this.#$('ef-entities'); list.replaceChildren();
+    const list = this.#$('ef-entities');
     if (!this.#doc) {
-      this.#$('ef-page').textContent = '';
-      this.#$('ef-previous').disabled = true;
-      this.#$('ef-next').disabled = true;
-      this.#$('ef-no-entities').hidden = true;
+      keyedRows(list, [], () => '', () => '', () => null);
+      setText(this.#$('ef-page'), '');
+      setDisabled(this.#$('ef-previous'), true);
+      setDisabled(this.#$('ef-next'), true);
+      setHidden(this.#$('ef-no-entities'), true);
       return;
     }
     const messages = this.#messages;
+    const states = this.#host.hass()?.states;
+    const language = this.#host.hass()?.language;
     const query = this.#query.trim().toLowerCase();
     const items = this.#doc.entities.items.filter(row => !query
-      || `${row.entity_id} ${this.#host.hass()?.states?.[row.entity_id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
-    for (const item of items) {
-      const id = item.entity_id;
-      const inactive = item.inactive_exclusion !== undefined;
-      const row = node('div', undefined, inactive ? 'frow frow-action' : 'frow');
-      row.setAttribute('data-entity-row', id);
-      const identity = node('div', undefined, 'flabel');
-      const name = this.#host.hass()?.states?.[id]?.attributes?.friendly_name;
-      identity.append(node('span', name || id));
-      const reasons = [item.static ? messages.configReference : null, item.candidate ? messages.candidate : null,
-        item.observed ? messages.observed : null].filter(Boolean);
-      if (!reasons.length) reasons.push(messages.manual);
-      identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
-      const reportDay = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
-        ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }));
-      reportDay.setAttribute('data-report-day', '');
-      identity.append(reportDay);
-      if (inactive) identity.append(node('small', inactiveDetails(item) ? this.#text('inactiveLabel', {
-        reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
-      }) : messages.inactiveUnknown));
-      const select = node('select');
-      select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
-      select.setAttribute('data-entity', id);
-      for (const mode of MODES) {
-        if (inactive && mode === 'excluded') continue;
-        const option = node('option', messages[mode]); option.value = mode; select.append(option);
-      }
-      select.value = modeOf(item);
-      select.disabled = this.#busy || this.#needsReload;
-      select.addEventListener('change', event => this.#setMode(id, event.target.value, item));
-      const control = node('div', undefined, 'fctl'); control.append(select);
-      if (canActivate(item)) {
-        const activate = node('button', messages.activateExclusion, 'pbtn');
-        activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
-        activate.disabled = this.#busy || this.#needsReload;
-        activate.addEventListener('click', () => this.#activateInactive(item, row));
-        control.append(activate);
-      }
-      row.append(identity, control); list.append(row);
+      || `${row.entity_id} ${states?.[row.entity_id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
+    // A row is rebuilt only when its entity's facts, name or language change.
+    const rows = keyedRows(list, items, item => item.entity_id,
+      item => JSON.stringify([item, states?.[item.entity_id]?.attributes?.friendly_name ?? null, language]), (item, current) => {
+        const id = item.entity_id;
+        const inactive = item.inactive_exclusion !== undefined;
+        const row = node('div', undefined, inactive ? 'frow frow-action' : 'frow');
+        row.setAttribute('data-entity-row', id);
+        const identity = node('div', undefined, 'flabel');
+        const name = states?.[id]?.attributes?.friendly_name;
+        identity.append(node('span', name || id));
+        const reasons = [item.static ? messages.configReference : null, item.candidate ? messages.candidate : null,
+          item.observed ? messages.observed : null].filter(Boolean);
+        if (!reasons.length) reasons.push(messages.manual);
+        identity.append(node('small', [...(name ? [id] : []), ...reasons].join(' · ')));
+        const reportDay = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
+          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }));
+        reportDay.setAttribute('data-report-day', '');
+        identity.append(reportDay);
+        if (inactive) identity.append(node('small', inactiveDetails(item) ? this.#text('inactiveLabel', {
+          reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
+        }) : messages.inactiveUnknown));
+        const select = node('select');
+        select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
+        select.setAttribute('data-entity', id);
+        for (const mode of MODES) {
+          if (inactive && mode === 'excluded') continue;
+          const option = node('option', messages[mode]); option.value = mode; select.append(option);
+        }
+        select.value = modeOf(item);
+        select.addEventListener('change', event => this.#setMode(id, event.target.value, current()));
+        const control = node('div', undefined, 'fctl'); control.append(select);
+        row.controls = [select];
+        if (canActivate(item)) {
+          const activate = node('button', messages.activateExclusion, 'pbtn');
+          activate.setAttribute('type', 'button'); activate.setAttribute('data-action', 'activate-exclusion');
+          activate.addEventListener('click', () => this.#activateInactive(current(), row));
+          control.append(activate);
+          row.controls.push(activate);
+        }
+        row.append(identity, control);
+        return row;
+      });
+    for (const row of rows) {
+      // A refused edit leaves a kept row's menu on the stored mode.
+      if (row.controls[0].value !== modeOf(row.item)) row.controls[0].value = modeOf(row.item);
+      for (const control of row.controls) setDisabled(control, this.#busy || this.#needsReload);
     }
-    this.#$('ef-no-entities').hidden = items.length !== 0;
-    this.#$('ef-page').textContent = this.#text('page', { first: this.#doc.entities.items.length ? this.#offset + 1 : 0,
-      last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total });
-    this.#$('ef-previous').disabled = this.#busy || this.#offset === 0;
-    this.#$('ef-next').disabled = this.#busy || this.#doc.entities.next_offset === null;
+    setHidden(this.#$('ef-no-entities'), items.length !== 0);
+    setText(this.#$('ef-page'), this.#text('page', { first: this.#doc.entities.items.length ? this.#offset + 1 : 0,
+      last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total }));
+    setDisabled(this.#$('ef-previous'), this.#busy || this.#offset === 0);
+    setDisabled(this.#$('ef-next'), this.#busy || this.#doc.entities.next_offset === null);
   }
 
   render() {
     if (this.#host.hass()?.user?.is_admin === false) { this.hide(); return; }
-    this.#$('all-entities').hidden = !this.#active;
+    setHidden(this.#$('all-entities'), !this.#active);
     if (!this.#active) return;
     const messages = this.#messages;
-    for (const [id, key] of Object.entries(TEXT)) this.#$(id).textContent = messages[key];
+    for (const [id, key] of Object.entries(TEXT)) setText(this.#$(id), messages[key]);
     const picker = this.#$('ef-dashboard');
     const signature = JSON.stringify(this.#dashboards.map(row => row.dashboard));
     if (picker.dataset.options !== signature) {
@@ -816,96 +842,96 @@ export class EntityFilter {
         const option = node('option', dashboard.dashboard); option.value = dashboard.dashboard; picker.append(option);
       }
     }
-    picker.value = this.#dashboard;
-    picker.disabled = this.#busy || this.#needsReload || !this.#dashboards.length;
-    this.#$('ef-reload').disabled = this.#busy;
-    for (const id of ['ef-add', 'ef-add-id', 'ef-search']) this.#$(id).disabled = this.#busy || this.#needsReload || !this.#doc;
-    this.#$('ef-clear-observed').disabled = this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc);
-    for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) this.#$(id).hidden = !this.#doc;
+    if (picker.value !== this.#dashboard) picker.value = this.#dashboard;
+    setDisabled(picker, this.#busy || this.#needsReload || !this.#dashboards.length);
+    setDisabled(this.#$('ef-reload'), this.#busy);
+    for (const id of ['ef-add', 'ef-add-id', 'ef-search']) setDisabled(this.#$(id), this.#busy || this.#needsReload || !this.#doc);
+    setDisabled(this.#$('ef-clear-observed'), this.#busy || Boolean(this.#writeRequest) || this.#needsReload || !canClearObserved(this.#doc));
+    for (const id of ['ef-entities-card', 'ef-findings-card', 'ef-detail']) setHidden(this.#$(id), !this.#doc);
     const result = this.#result?.kind === 'ok' && !['findingSaved', 'retiredSaved', 'inactiveSaved', 'observedCleared'].includes(this.#result.key) && this.#doc && !this.#doc.document.analysis_available
       ? { kind: 'error', key: 'unavailable' } : this.#result ?? (this.#doc && !this.#doc.document.analysis_available ? { kind: 'error', key: 'unavailable' } : null);
-    this.#$('ef-status').textContent = result ? this.#text(result.key, result.values) : '';
-    this.#$('ef-status').setAttribute('data-kind', result?.kind ?? '');
-    this.#$('ef-live-status').textContent = this.#subscription?.unavailable ? messages.liveUnavailable : '';
+    setText(this.#$('ef-status'), result ? this.#text(result.key, result.values) : '');
+    setAttr(this.#$('ef-status'), 'data-kind', result?.kind ?? '');
+    setText(this.#$('ef-live-status'), this.#subscription?.unavailable ? messages.liveUnavailable : '');
     this.#renderRetired();
     this.#renderEntities();
-    const findings = this.#$('ef-findings'); findings.replaceChildren();
-    for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count',
-      'ef-report-day', 'ef-last-change', 'ef-coverage', 'ef-panel-convergence']) this.#$(id).textContent = '';
-    this.#$('ef-summary').textContent = '';
-    this.#$('ef-analyzed').textContent = '';
-    this.#$('ef-findings-count').textContent = '';
-    this.#$('ef-findings-page').textContent = '';
-    this.#$('ef-findings-previous').disabled = true;
-    this.#$('ef-findings-next').disabled = true;
-    this.#$('ef-no-findings').hidden = true;
-    if (!this.#doc) return;
-    const doc = this.#doc.document;
-    this.#$('ef-dashboard-title').textContent = this.#text('documentTitle', {
-      title: doc.registration_status === 'registered' && typeof doc.title === 'string' && doc.title.trim()
-        ? doc.title : messages.statusUnavailable,
-    });
-    this.#$('ef-document-key').textContent = this.#text('documentKey', { key: doc.dashboard });
-    this.#$('ef-registration').textContent = this.#text('registrationStatus', {
-      status: messages[typeof doc.registration_status === 'string' && Object.hasOwn(REGISTRATION, doc.registration_status)
-        ? REGISTRATION[doc.registration_status] : 'statusUnavailable'],
-    });
-    this.#$('ef-observed-count').textContent = this.#text('observedCount', {
-      count: integer(doc.counts?.observed) ? doc.counts.observed : messages.statusUnavailable,
-    });
-    this.#$('ef-report-day').textContent = this.#text('reportDay', {
-      day: integer(doc.report_day) ? doc.report_day : messages.statusUnavailable,
-    });
-    const change = doc.last_change;
-    this.#$('ef-last-change').textContent = change && validDate(change.at) && integer(change.added) && integer(change.removed)
-      && Array.isArray(change.reasons) && change.reasons.every(reason => typeof reason === 'string' && reason.trim())
-      ? this.#text('lastChange', { time: new Date(change.at).toLocaleString(), added: change.added, removed: change.removed,
-        reasons: change.reasons.map(reason => reason.replaceAll('_', ' ')).join(', ') })
-      : this.#text('lastChangeUnavailable', { status: messages.statusUnavailable });
-    this.#$('ef-coverage').textContent = this.#text('coverageStatus', {
-      status: doc.coverage?.status === 'unqualified' ? messages.coverageUnqualified : messages.statusUnavailable,
-    });
-    this.#$('ef-panel-convergence').textContent = this.#text('panelConvergence', { status: messages.statusUnavailable });
-    this.#$('ef-summary').textContent = this.#text('summary', { static: doc.counts?.static ?? 0,
-      candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 });
-    if (integer(doc.counts?.inactive_exclusions)) this.#$('ef-summary').textContent += ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}`;
-    this.#$('ef-analyzed').textContent = doc.analyzed_at
-      ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed;
-    this.#$('ef-findings-count').textContent = String(this.#doc.findings.total);
-    this.#$('ef-no-findings').hidden = this.#doc.findings.items.length !== 0;
-    this.#$('ef-findings-page').textContent = this.#text('page', { first: this.#doc.findings.items.length ? this.#findingsOffset + 1 : 0,
-      last: this.#findingsOffset + this.#doc.findings.items.length, total: this.#doc.findings.total });
-    this.#$('ef-findings-previous').disabled = this.#busy || this.#findingsOffset === 0;
-    this.#$('ef-findings-next').disabled = this.#busy || this.#doc.findings.next_offset === null;
-    for (const finding of this.#doc.findings.items) {
-      const row = node('div', undefined, 'frow frow-compact');
-      const about = node('div', undefined, 'flabel');
-      about.append(node('span', String(finding.type ?? '').replaceAll('_', ' ')), node('small', finding.reason));
-      about.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
-      if (finding.size !== null && finding.size !== undefined) about.append(node('small', finding.limit == null
-        ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit })));
-      row.append(about);
-      if (findingIdentity(finding)) {
-        row.setAttribute('data-finding', finding.id);
-        row.setAttribute('class', 'frow frow-action');
-        const states = [finding.acknowledged ? messages.findingAcknowledged : null,
-          finding.accepted ? messages.findingAccepted : null, finding.acceptance_stale ? messages.findingStale : null,
-          !finding.present ? messages.findingAbsent : null].filter(Boolean);
-        about.append(node('small', states.length ? states.join(' · ') : messages.findingPending));
-        const controls = node('div', undefined, 'fctl');
-        const actions = [finding.present && !finding.acknowledged ? 'acknowledge' : null,
-          canAccept(finding, doc) ? 'accept' : null,
-          finding.acknowledged || finding.accepted || finding.acceptance_stale || !finding.present ? 'restore' : null].filter(Boolean);
-        for (const action of actions) {
-          const button = node('button', messages[{ acknowledge: 'findingAcknowledge', accept: 'findingAccept', restore: 'findingRestore' }[action]], 'pbtn');
-          button.setAttribute('type', 'button'); button.setAttribute('data-action', action);
-          button.disabled = this.#busy || this.#needsReload;
-          button.addEventListener('click', () => this.#setFinding(finding, action, row));
-          controls.append(button);
-        }
-        row.append(controls);
-      }
-      findings.append(row);
+    const doc = this.#doc?.document;
+    const facts = {};
+    if (doc) {
+      const change = doc.last_change;
+      Object.assign(facts, {
+        'ef-dashboard-title': this.#text('documentTitle', {
+          title: doc.registration_status === 'registered' && typeof doc.title === 'string' && doc.title.trim()
+            ? doc.title : messages.statusUnavailable,
+        }),
+        'ef-document-key': this.#text('documentKey', { key: doc.dashboard }),
+        'ef-registration': this.#text('registrationStatus', {
+          status: messages[typeof doc.registration_status === 'string' && Object.hasOwn(REGISTRATION, doc.registration_status)
+            ? REGISTRATION[doc.registration_status] : 'statusUnavailable'],
+        }),
+        'ef-observed-count': this.#text('observedCount', {
+          count: integer(doc.counts?.observed) ? doc.counts.observed : messages.statusUnavailable,
+        }),
+        'ef-report-day': this.#text('reportDay', { day: integer(doc.report_day) ? doc.report_day : messages.statusUnavailable }),
+        'ef-last-change': change && validDate(change.at) && integer(change.added) && integer(change.removed)
+          && Array.isArray(change.reasons) && change.reasons.every(reason => typeof reason === 'string' && reason.trim())
+          ? this.#text('lastChange', { time: new Date(change.at).toLocaleString(), added: change.added, removed: change.removed,
+            reasons: change.reasons.map(reason => reason.replaceAll('_', ' ')).join(', ') })
+          : this.#text('lastChangeUnavailable', { status: messages.statusUnavailable }),
+        'ef-coverage': this.#text('coverageStatus', {
+          status: doc.coverage?.status === 'unqualified' ? messages.coverageUnqualified : messages.statusUnavailable,
+        }),
+        'ef-panel-convergence': this.#text('panelConvergence', { status: messages.statusUnavailable }),
+        'ef-summary': this.#text('summary', { static: doc.counts?.static ?? 0,
+          candidates: doc.counts?.candidates ?? 0, pins: doc.counts?.pins ?? 0, exclusions: doc.counts?.exclusions ?? 0 })
+          + (integer(doc.counts?.inactive_exclusions) ? ` · ${this.#text('inactiveCount', { count: doc.counts.inactive_exclusions })}` : ''),
+        'ef-analyzed': doc.analyzed_at
+          ? this.#text('analyzedAt', { time: new Date(doc.analyzed_at).toLocaleString(), revision: doc.revision }) : messages.notAnalyzed,
+        'ef-findings-count': String(this.#doc.findings.total),
+        'ef-findings-page': this.#text('page', { first: this.#doc.findings.items.length ? this.#findingsOffset + 1 : 0,
+          last: this.#findingsOffset + this.#doc.findings.items.length, total: this.#doc.findings.total }),
+      });
     }
+    for (const id of ['ef-dashboard-title', 'ef-document-key', 'ef-registration', 'ef-observed-count', 'ef-report-day',
+      'ef-last-change', 'ef-coverage', 'ef-panel-convergence', 'ef-summary', 'ef-analyzed', 'ef-findings-count',
+      'ef-findings-page']) setText(this.#$(id), facts[id] ?? '');
+    setHidden(this.#$('ef-no-findings'), !doc || this.#doc.findings.items.length !== 0);
+    setDisabled(this.#$('ef-findings-previous'), !doc || this.#busy || this.#findingsOffset === 0);
+    setDisabled(this.#$('ef-findings-next'), !doc || this.#busy || this.#doc.findings.next_offset === null);
+    const language = this.#host.hass()?.language;
+    const rows = keyedRows(this.#$('ef-findings'), this.#doc?.findings.items ?? [],
+      finding => typeof finding.id === 'string' ? finding.id : JSON.stringify(finding),
+      finding => JSON.stringify([finding, canAccept(finding, doc), language]), (finding, current) => {
+        const row = node('div', undefined, 'frow frow-compact');
+        row.controls = [];
+        const about = node('div', undefined, 'flabel');
+        about.append(node('span', String(finding.type ?? '').replaceAll('_', ' ')), node('small', finding.reason));
+        about.append(node('small', this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source })));
+        if (finding.size !== null && finding.size !== undefined) about.append(node('small', finding.limit == null
+          ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit })));
+        row.append(about);
+        if (findingIdentity(finding)) {
+          row.setAttribute('data-finding', finding.id);
+          row.setAttribute('class', 'frow frow-action');
+          const states = [finding.acknowledged ? messages.findingAcknowledged : null,
+            finding.accepted ? messages.findingAccepted : null, finding.acceptance_stale ? messages.findingStale : null,
+            !finding.present ? messages.findingAbsent : null].filter(Boolean);
+          about.append(node('small', states.length ? states.join(' · ') : messages.findingPending));
+          const controls = node('div', undefined, 'fctl');
+          const actions = [finding.present && !finding.acknowledged ? 'acknowledge' : null,
+            canAccept(finding, doc) ? 'accept' : null,
+            finding.acknowledged || finding.accepted || finding.acceptance_stale || !finding.present ? 'restore' : null].filter(Boolean);
+          for (const action of actions) {
+            const button = node('button', messages[{ acknowledge: 'findingAcknowledge', accept: 'findingAccept', restore: 'findingRestore' }[action]], 'pbtn');
+            button.setAttribute('type', 'button'); button.setAttribute('data-action', action);
+            button.addEventListener('click', () => this.#setFinding(current(), action, row));
+            controls.append(button);
+            row.controls.push(button);
+          }
+          row.append(controls);
+        }
+        return row;
+      });
+    for (const row of rows) for (const button of row.controls) setDisabled(button, this.#busy || this.#needsReload);
   }
 }

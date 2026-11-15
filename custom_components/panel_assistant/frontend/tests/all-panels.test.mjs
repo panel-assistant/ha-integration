@@ -345,3 +345,20 @@ test('a saved destination asks only whether to also write to Home Assistant, whi
   $('#log-destination').fire('change', { target: $('#log-destination') });
   assert.deepEqual(shown(), ['row-also']);
 });
+
+test('a refresh with unchanged data keeps every log line node and filter option', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one'), row('two', 'reachable', 'Office')] }));
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  logSubs(subs)[0].callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', 'One', 1), record('two', 'Office', 3)] });
+  const shown = [...$('#log-list').children], options = [...$('#log-panel').children];
+  assert.equal(shown.length, 2);
+  intervals.at(-1).fn(); await tick(); await tick();
+  shown.forEach((line, index) => assert.equal($('#log-list').children[index], line));
+  options.forEach((option, index) => assert.equal($('#log-panel').children[index], option));
+  // A new record adds its line and keeps the others.
+  logSubs(subs)[0].callback({ kind: 'records', epoch: 'router-one', records: [record('one', 'One', 4)] });
+  assert.equal($('#log-list').children.length, 3);
+  assert.equal($('#log-list').children[1], shown[0]);
+  assert.equal($('#log-list').children[2], shown[1]);
+});
