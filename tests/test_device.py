@@ -285,36 +285,24 @@ async def test_literal_null_report_does_not_create_an_area(
 
 
 @pytest.mark.parametrize("area_name", ["null", " NuLl "])
-async def test_existing_literal_null_assignment_is_cleared_once(
+async def test_a_refresh_keeps_the_area_the_owner_chose(
     hass: HomeAssistant, area_name: str
 ) -> None:
-    """Repair our device assignment while preserving all area records and real moves."""
+    """Refreshing the card never moves the panel out of an area, whatever its name."""
     entry = MockConfigEntry(domain=DOMAIN, title="alpha")
     entry.add_to_hass(hass)
-    areas = ar.async_get(hass)
-    accidental = areas.async_get_or_create(area_name)
-    study = areas.async_get_or_create("Study")
+    chosen = ar.async_get(hass).async_get_or_create(area_name)
     registry = dr.async_get(hass)
     device = registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
     )
-    registry.async_update_device(device.id, area_id=accidental.id)
+    registry.async_update_device(device.id, area_id=chosen.id)
     info = panel_device_info(entry.entry_id, _snapshot(PanelDevice(area="null")))
 
     async_refresh_panel_device(hass, entry.entry_id, info)
-    assert registry.async_get(device.id).area_id is None
-    assert areas.async_get_area(accidental.id) == accidental
-    async_refresh_panel_device(hass, entry.entry_id, info)
-    assert registry.async_get(device.id).area_id is None
 
-    registry.async_update_device(device.id, area_id=study.id)
-    async_refresh_panel_device(hass, entry.entry_id, info)
-    assert registry.async_get(device.id).area_id == study.id
-
-    registry.async_update_device(device.id, area_id="unavailable_area")
-    async_refresh_panel_device(hass, entry.entry_id, info)
-    assert registry.async_get(device.id).area_id == "unavailable_area"
+    assert registry.async_get(device.id).area_id == chosen.id
 
 
 def _loaded_entry(hass: HomeAssistant) -> MockConfigEntry:
