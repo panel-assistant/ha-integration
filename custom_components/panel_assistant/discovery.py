@@ -910,7 +910,7 @@ async def _async_discovered_app(
     # address which answered, a later one of the same panel's included.
     hosts = flow._discovery_addresses[address]
     close_offers(flow.hass, address.stored_value, flow.flow_id, hosts=hosts)
-    await _async_close_cards_answering_as(flow, discovery_id)
+    await _async_close_cards_answering_as(flow, discovery_id, discovery_allowed)
     if discovery_allowed is not None and not discovery_allowed():
         return flow.async_abort(reason="invalid_discovery")
     # A waiting ADB card announcing the serial this app reports is this panel.
@@ -973,7 +973,9 @@ async def _async_discovered_app(
 
 
 async def _async_close_cards_answering_as(
-    flow: HaPaneldConfigFlow, discovery_id: str
+    flow: HaPaneldConfigFlow,
+    discovery_id: str,
+    discovery_allowed: Callable[[], bool] | None = None,
 ) -> None:
     """Close each waiting card whose own address answers as this panel.
 
@@ -1012,9 +1014,12 @@ async def _async_close_cards_answering_as(
         return health.discovery_id == discovery_id
 
     asked = waiting[:_SAME_PANEL_PROBE_CARDS]
+    answers = await asyncio.gather(*(answers_as_panel(address) for address in asked))
+    if discovery_allowed is not None and not discovery_allowed():
+        return
     for address, same in zip(
         asked,
-        await asyncio.gather(*(answers_as_panel(address) for address in asked)),
+        answers,
         strict=True,
     ):
         if same:

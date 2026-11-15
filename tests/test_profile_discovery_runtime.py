@@ -24,7 +24,7 @@ from custom_components.panel_assistant import profile_discovery_runtime as runti
 from custom_components.panel_assistant.client import CannotConnectError
 from custom_components.panel_assistant.const import DOMAIN
 
-from .test_migration_targets import APP_HEALTH, HEALTH_CHECK, _offers
+from .test_migration_targets import APP_HEALTH, HEALTH_CHECK, _adb_advertised, _offers
 from .test_migration_targets import adb_open as adb_open
 
 
@@ -293,40 +293,35 @@ async def test_rule_removed_during_vendor_probe_creates_no_new_offer(
 async def test_rule_removed_during_app_handoff_creates_no_new_offer(
     hass: HomeAssistant,
     network: Network,
+    adb_open: Any,
     probe: str,
 ) -> None:
     """A vendor health success cannot outlive its rule during later verification."""
     probing = asyncio.Event()
     release = asyncio.Event()
+    adb_open.open.add("192.168.1.71")
+    await _adb_advertised(hass, "192.168.1.71")
+    [existing] = _offers(hass)
+    blocked_call = 2 if probe == "app_health" else 3
 
     async def health() -> Any:
-        if probe == "app_health" and network.health.await_count == 2:
+        if network.health.await_count == blocked_call:
             probing.set()
             await release.wait()
         return APP_HEALTH
-
-    real_close = discovery._async_close_cards_answering_as
-
-    async def close(flow: Any, discovery_id: str) -> None:
-        if probe == "other_cards":
-            probing.set()
-            await release.wait()
-        await real_close(flow, discovery_id)
 
     network.health.side_effect = health
     manager = runtime.ProfileDiscoveryRuntime(hass)
     await manager.async_start([document("Vendor-*._custom._tcp")])
     try:
-        with patch.object(
-            discovery, "_async_close_cards_answering_as", side_effect=close
-        ):
-            network.announce("Vendor-123")
-            await probing.wait()
-            await manager.async_reconcile([])
-            release.set()
-            await drain(hass)
-        assert network.health.await_count == 2
-        assert not _offers(hass)
+        network.announce("Vendor-123")
+        await probing.wait()
+        await manager.async_reconcile([])
+        release.set()
+        await drain(hass)
+        assert network.health.await_count == blocked_call
+        [remaining] = _offers(hass)
+        assert remaining["flow_id"] == existing["flow_id"]
     finally:
         release.set()
         await manager.async_stop()
