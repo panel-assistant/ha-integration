@@ -70,6 +70,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
     from .config_flow import HaPaneldConfigFlow
+    from .profile_discovery_runtime import ProfileDiscoveryRuntime
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -747,7 +748,9 @@ async def async_zeroconf(
         )
     )
     if vendor_label is not None:
-        return await _async_discovered_vendor(flow, discovery_info, vendor_label)
+        return await _async_discovered_vendor(
+            flow, discovery_info, vendor_label, runtime
+        )
     if discovery_info.type != "_ha-paneld._tcp.local.":
         return flow.async_abort(reason="invalid_discovery")
     discovery_id = discovery_info.properties.get("did")
@@ -764,7 +767,9 @@ async def async_zeroconf(
 
 
 async def async_integration_discovery(
-    flow: HaPaneldConfigFlow, discovery_info: dict[str, Any]
+    flow: HaPaneldConfigFlow,
+    discovery_info: dict[str, Any],
+    discovery_allowed: Callable[[], bool] | None = None,
 ) -> ConfigFlowResult:
     """Offer a panel another integration knows, unless ignored or added."""
     await flow.async_set_unique_id(discovery_info["key"])
@@ -776,6 +781,8 @@ async def async_integration_discovery(
     target = await async_check_migration_target(flow.hass, discovery_info)
     if target is None:
         return flow.async_abort(reason="not_panel")
+    if discovery_allowed is not None and not discovery_allowed():
+        return flow.async_abort(reason="invalid_discovery")
     # Again after the probe: the other route may have shown its card while
     # this one waited. Nothing awaits between here and publishing ours.
     if offer_blocked(flow.hass, discovery_info["address"], flow.flow_id, hosts):
@@ -861,6 +868,7 @@ async def _async_discovered_app(
     discovery_info: ZeroconfServiceInfo,
     discovery_id: str,
     advertised_name: object,
+    discovery_allowed: Callable[[], bool] | None = None,
 ) -> ConfigFlowResult:
     """Offer, or move to its new address, the panel with this discovery id."""
     hosts = announced_hosts(discovery_info)
@@ -892,6 +900,8 @@ async def _async_discovered_app(
     answer = await async_read_announced_health(flow, discovery_id)
     if not isinstance(answer, tuple):
         return answer
+    if discovery_allowed is not None and not discovery_allowed():
+        return flow.async_abort(reason="invalid_discovery")
     address, health = answer
     # The panel has just answered as itself here: whatever happens next, an
     # install card naming any address this announcement carried is the same
@@ -901,6 +911,8 @@ async def _async_discovered_app(
     hosts = flow._discovery_addresses[address]
     close_offers(flow.hass, address.stored_value, flow.flow_id, hosts=hosts)
     await _async_close_cards_answering_as(flow, discovery_id)
+    if discovery_allowed is not None and not discovery_allowed():
+        return flow.async_abort(reason="invalid_discovery")
     # A waiting ADB card announcing the serial this app reports is this panel.
     # Closed here, after the last wait and before any way out of this flow,
     # so one shown while this flow waited closes too.
@@ -1128,7 +1140,10 @@ def _recheck_serials_later(hass: HomeAssistant) -> None:
 
 
 async def _async_discovered_vendor(
-    flow: HaPaneldConfigFlow, discovery_info: ZeroconfServiceInfo, vendor_label: str
+    flow: HaPaneldConfigFlow,
+    discovery_info: ZeroconfServiceInfo,
+    vendor_label: str,
+    runtime: ProfileDiscoveryRuntime | None = None,
 ) -> ConfigFlowResult:
     """A panel found by its vendor's own announcement (profile `vendor_mdns`).
 
@@ -1136,6 +1151,11 @@ async def _async_discovered_vendor(
     panel is then handled as if it had announced itself; a panel whose app
     does not answer is offered for installation like a network ADB device.
     """
+    discovery_allowed = (
+        (lambda: runtime.vendor_label(discovery_info) is not None)
+        if runtime is not None
+        else None
+    )
     host = _discovered_host(discovery_info)
     try:
         health = await HaPaneldClient(
@@ -1144,15 +1164,26 @@ async def _async_discovered_vendor(
     except InvalidAddressError:
         return flow.async_abort(reason="invalid_discovery")
     except CannotConnectError, InvalidResponseError:
+        health = None
+    # HA owns the flow after dispatch. A removed rule or stopped manager must
+    # still fence its offer when the health probe completes later.
+    if runtime is not None:
+        current_label = runtime.vendor_label(discovery_info)
+        if current_label is None:
+            return flow.async_abort(reason="invalid_discovery")
+        vendor_label = current_label
+    if health is None:
         instance = discovery_info.name.removesuffix(f".{discovery_info.type}")
         candidate = vendor_candidate(flow.hass, host, instance, vendor_label)
         if candidate is None:
             return flow.async_abort(reason="not_panel")
         candidate["hosts"] = sorted(announced_hosts(discovery_info))
-        return await flow.async_step_integration_discovery(candidate)
+        return await async_integration_discovery(flow, candidate, discovery_allowed)
     if health.discovery_id is None:
         return flow.async_abort(reason="invalid_discovery")
-    return await _async_discovered_app(flow, discovery_info, health.discovery_id, None)
+    return await _async_discovered_app(
+        flow, discovery_info, health.discovery_id, None, discovery_allowed
+    )
 
 
 def _discovered_host(discovery_info: ZeroconfServiceInfo) -> str:
