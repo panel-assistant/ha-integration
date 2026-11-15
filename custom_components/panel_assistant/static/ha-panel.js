@@ -6124,7 +6124,9 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	async #M(e = !1) {
 		let t = ++this.#p, n = e ? this.#d : 0, r = e ? this.#f : 0;
-		e || this.#V(), this.#_ = !1, this.#c = !1, this.#o = !0, e || (this.#a = null, this.#l = {
+		e || this.#V(), this.#_ = !1, this.#c = !1, this.#o = !0;
+		let i = !1;
+		e || (this.#a = null, this.#l = {
 			kind: "busy",
 			key: "loading"
 		}, this.render());
@@ -6133,27 +6135,27 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				await this.#s;
 			} catch {}
 			if (!this.#E(t)) return;
-			let e = [], i = 0, a = !1;
+			let e = [], a = 0, o = !1;
 			do {
 				let n = await this.#A("list", {
-					offset: i,
+					offset: a,
 					limit: A
 				});
 				if (!this.#E(t)) return;
-				if (n?.read_only !== !0 || n.serving !== !1 || !I(n.documents, i, A) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
-				e.push(...n.documents.items), a ||= !!n.unavailable, i = n.documents.next_offset;
-			} while (i !== null);
-			this.#r = e, this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i ? (await this.#P(t, this.#i, n, r, {}, !0), this.#E(t) && (this.#l = {
+				if (n?.read_only !== !0 || n.serving !== !1 || !I(n.documents, a, A) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				e.push(...n.documents.items), o ||= !!n.unavailable, a = n.documents.next_offset;
+			} while (a !== null);
+			this.#r = e, this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i ? (await this.#P(t, this.#i, n, r, {}, !0), this.#E(t) && (i = !0, this.#l = {
 				kind: "ok",
 				key: "refreshed"
 			})) : this.#l = {
 				kind: "error",
-				key: a ? "unavailable" : "noDashboards"
+				key: o ? "unavailable" : "noDashboards"
 			};
 		} catch (e) {
 			this.#E(t) && this.#j(e);
 		} finally {
-			this.#E(t) && (this.#o = !1, this.render(), this.#k());
+			this.#E(t) && (i || (this.#a = null), this.#o = !1, this.render(), this.#k());
 		}
 	}
 	async #N(e) {

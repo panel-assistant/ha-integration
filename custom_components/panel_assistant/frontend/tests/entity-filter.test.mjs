@@ -351,3 +351,34 @@ test('a refresh or live invalidation with unchanged data keeps every entity and 
   changeMode($, 'sensor.future', 'pinned'); await settle();
   assert.deepEqual(writes(hass).map(({ entity_id, mode }) => ({ entity_id, mode })), [{ entity_id: 'sensor.future', mode: 'pinned' }]);
 });
+
+const invalidate = hass => hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' });
+for (const [name, list, status] of [
+  ['an empty dashboard list', () => ({ read_only: true, serving: false, documents: { items: [], total: 0, next_offset: null } }), M.noDashboards],
+  ['an unavailable dashboard list', () => ({ read_only: true, serving: false, unavailable: true, documents: { items: [], total: 0, next_offset: null } }), M.unavailable],
+]) {
+  test(`a live refresh that returns ${name} removes the document shown before and its edit controls`, async () => {
+    const { hass } = server();
+    const { $ } = await mount(hass, false, '/all/entities'); await settle();
+    assert.ok($('#ef-entities').children.length > 0);
+    assert.equal($('#ef-add').disabled, false);
+    hass.handlers[DOCUMENT + 'list'] = list;
+    invalidate(hass); await settle();
+    assert.equal($('#ef-entities').children.length, 0);
+    assert.equal($('#ef-entities-card').hidden, true);
+    assert.equal($('#ef-add').disabled, true);
+    assert.equal($('#ef-dashboard').value, '');
+    assert.equal(plain($('#ef-status').textContent), status);
+  });
+}
+
+test('a live refresh whose document read fails removes the document shown before until an explicit reload', async () => {
+  const { hass } = server();
+  const { $ } = await mount(hass, false, '/all/entities'); await settle();
+  assert.ok($('#ef-entities').children.length > 0);
+  hass.handlers[DOCUMENT + 'get'] = () => { throw fail('unknown_error'); };
+  invalidate(hass); await settle();
+  assert.equal($('#ef-entities').children.length, 0);
+  assert.equal($('#ef-entities-card').hidden, true);
+  assert.equal($('#ef-add').disabled, true);
+});

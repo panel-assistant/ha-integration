@@ -310,7 +310,9 @@ export class EntityFilter {
     this.#dirty = false;
     this.#needsReload = false;
     this.#busy = true;
-    // A live refresh keeps the shown document until the new one is read, so an unchanged page stays still.
+    // A live refresh keeps the shown document only until this load's outcome is known, so an unchanged
+    // page stays still. Any outcome but a fresh read of the chosen dashboard clears it below.
+    let fresh = false;
     if (!live) {
       this.#doc = null;
       this.#result = { kind: 'busy', key: 'loading' };
@@ -336,10 +338,16 @@ export class EntityFilter {
       this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
       if (this.#dashboard) {
         await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
-        if (this.#current(generation)) this.#result = { kind: 'ok', key: 'refreshed' };
+        if (this.#current(generation)) { fresh = true; this.#result = { kind: 'ok', key: 'refreshed' }; }
       } else this.#result = { kind: 'error', key: unavailable ? 'unavailable' : 'noDashboards' };
     } catch (error) { if (this.#current(generation)) this.#failure(error); }
-    finally { if (this.#current(generation)) { this.#busy = false; this.render(); this.#drain(); } }
+    finally {
+      if (this.#current(generation)) {
+        // No dashboards, an unavailable list or a failed read: the document shown before is no longer vouched for.
+        if (!fresh) this.#doc = null;
+        this.#busy = false; this.render(); this.#drain();
+      }
+    }
   }
 
   async #open(dashboard) {
