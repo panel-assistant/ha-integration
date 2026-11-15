@@ -5,16 +5,19 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from pathlib import Path
 from typing import Any
 
 from aiohttp import ClientSession
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.json import save_json
 from yarl import URL
 
 from .build_feed import BuildFeed, FeedBuild, FeedInstallBundle, feed_release_artifact
 from .client import _version_key
-from .const import ANDROID_RELEASES_API
+from .const import ANDROID_RELEASES_API, DOMAIN
 from .feed_coordinator import async_get_feed_coordinator
 from .release import (
     _API_HEADERS,
@@ -263,6 +266,76 @@ def _allowed(artifact: ReleaseArtifact, *, allow_prerelease: bool) -> bool:
     )
 
 
+def _stable_release_key(tag: str) -> tuple[int, ...]:
+    """Rank canonical authenticated stable tags without prerelease policy."""
+    return tuple(int(part) for part in tag[1:].split("."))
+
+
+def _retain_stable_floor(path: Path, tag: str) -> str:
+    """Strict durable admission: unreadable state and failed writes refuse installs."""
+    try:
+        saved = json.loads(
+            path.read_bytes(), **strict_json_hooks(ReleaseResolutionError)
+        )
+        if saved is None:
+            raise ReleaseResolutionError("Invalid stored stable release floor")
+    except FileNotFoundError:
+        saved = None
+    except (OSError, ValueError) as err:
+        raise ReleaseResolutionError("Cannot read stable release floor") from err
+    floor = saved.get("tag") if isinstance(saved, dict) else None
+    if saved is not None and (
+        not isinstance(saved, dict)
+        or type(saved.get("schema")) is not int
+        or saved.get("schema") != 1
+        or not isinstance(floor, str)
+        or not is_install_release_tag(floor)
+        or is_rc_release_tag(floor)
+    ):
+        raise ReleaseResolutionError("Invalid stored stable release floor")
+    if floor is None or _stable_release_key(tag) > _stable_release_key(floor):
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            save_json(str(path), {"schema": 1, "tag": tag}, atomic_writes=True)
+        except (OSError, HomeAssistantError) as err:
+            raise ReleaseResolutionError("Cannot retain stable release floor") from err
+        floor = tag
+    return str(floor)
+
+
+async def _async_apply_release_floor(
+    hass: HomeAssistant, bundles: list[InstallReleaseBundle]
+) -> list[InstallReleaseBundle]:
+    """Admit authenticated compatible stable releases monotonically per HA store.
+
+    The first observation bootstraps the floor; it cannot prove global freshness.
+    Prereleases and separately authenticated maintainer feeds retain their policy.
+    """
+    stable = [b for b in bundles if not is_rc_release_tag(b.artifact.tag)]
+    if not stable:
+        return bundles
+    lock = hass.data.setdefault(f"{DOMAIN}_release_floor", asyncio.Lock())
+    async with lock:
+        newest = max(stable, key=lambda b: _stable_release_key(b.artifact.tag))
+        write = hass.async_add_executor_job(
+            _retain_stable_floor,
+            Path(hass.config.path(".storage", f"{DOMAIN}.release_floor")),
+            newest.artifact.tag,
+        )
+        try:
+            floor = await asyncio.shield(write)
+        except asyncio.CancelledError:
+            # Keep the admission lock until the disk operation really finishes.
+            await write
+            raise
+        return [
+            b
+            for b in bundles
+            if is_rc_release_tag(b.artifact.tag)
+            or _stable_release_key(b.artifact.tag) >= _stable_release_key(floor)
+        ]
+
+
 async def _async_current_feed(hass: HomeAssistant) -> BuildFeed | None:
     """Read the configured build feed afresh, or None when there is none."""
     coordinator = async_get_feed_coordinator(hass)
@@ -315,6 +388,14 @@ async def async_list_install_choices(
     try:
         candidates = await async_resolve_update_candidates(
             async_get_clientsession(hass)
+        )
+        candidates = await _async_apply_release_floor(
+            hass,
+            [
+                b
+                for b in candidates
+                if _allowed(b.artifact, allow_prerelease=allowed_pre)
+            ],
         )
         releases: list[dict[str, str | bool]] = [
             {
@@ -441,6 +522,8 @@ async def async_resolve_install_bundle_choice(
             ) from err
         if not _allowed(bundle.artifact, allow_prerelease=True):
             raise ReleaseResolutionError
+        if not await _async_apply_release_floor(hass, [bundle]):
+            raise ReleaseResolutionError("Release is below the retained stable floor")
         return bundle
     current_feed = await _async_current_feed(hass)
     eligible_feed = _install_feed_builds(
@@ -452,11 +535,16 @@ async def async_resolve_install_bundle_choice(
         if not eligible_feed:
             raise ReleaseResolutionError from None
         candidates = []
-    eligible: list[InstallReleaseBundle | FeedInstallBundle] = [
-        bundle
-        for bundle in candidates
-        if _allowed(bundle.artifact, allow_prerelease=prereleases_allowed())
-    ]
+    eligible: list[InstallReleaseBundle | FeedInstallBundle] = list(
+        await _async_apply_release_floor(
+            hass,
+            [
+                b
+                for b in candidates
+                if _allowed(b.artifact, allow_prerelease=prereleases_allowed())
+            ],
+        )
+    )
     if current_feed is not None:
         eligible.extend(
             FeedInstallBundle(
