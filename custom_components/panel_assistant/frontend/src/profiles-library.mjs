@@ -3,7 +3,7 @@ import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.
 
 // Page order follows the app's profile page: the library menu and its toolbar, the editor, the
 // status line, then the issue list beside the comparison with the panel's active profile. Shared
-// assignments stay visible; delivery, individual exceptions and recovery are explicit disclosures.
+// assignments and automatic application stay visible; individual exceptions and recovery are disclosures.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
@@ -25,6 +25,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     </div>
   </div>
   <p id="pr-source" class="note"></p>
+  <p id="pr-save-impact" class="note" aria-live="polite"></p>
   <details id="pr-about" class="disclosure"><summary id="pr-about-label"></summary><p id="pr-note" class="note"></p></details>
   <div class="profile-editor-pane">
     <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
@@ -37,6 +38,12 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     <section><h3 id="pr-validation-title"></h3><div id="pr-issues" class="profile-issues" aria-live="polite"></div></section>
     <section><h3 id="pr-compared-title"></h3><div id="pr-diff" class="profile-diff" aria-live="polite"></div></section>
   </div>
+</section>
+<section class="card">
+  <h2 id="pr-following-title"></h2>
+  <p id="pr-following-help" class="note"></p>
+  <pre id="pr-following" class="wiz-preview" role="status" aria-live="polite"></pre>
+  <p id="pr-discovery" class="note" role="status" aria-live="polite"></p>
 </section>
 <details id="pr-delivery-section" class="card">
   <summary id="pr-deliver-title"></summary>
@@ -81,6 +88,8 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
     <button id="pr-migration" class="pbtn" type="button"></button>
   </div></div>
   <pre id="pr-receipt" class="wiz-preview"></pre>
+  <p id="pr-migration-groups" class="note"></p>
+  <div class="frow"><label id="pr-history-label" class="flabel" for="pr-history"></label><div class="fctl"><select id="pr-history"></select></div></div>
   <div class="frow"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
   <p id="pr-recovery-note" class="note"></p>
   <p id="pr-storage" class="note" role="status"></p>
@@ -130,6 +139,7 @@ export class ProfilesLibrary {
   #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #typeChosen=false;
+  #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -152,9 +162,10 @@ export class ProfilesLibrary {
     this.#$('target').addEventListener('change',()=>{this.#target=this.#$('target').value;this.#catalog=null;this.#detail='';this.#desired=null;this.#desiredError='';this.render();this.#readDesired(this.#target);this.#readSchema(this.#target);});
     this.#$('type').addEventListener('change',()=>{this.#typeChosen=true;this.render();});
     this.#$('recovery').addEventListener('change',()=>this.render());
+    this.#$('history').addEventListener('change',()=>{if(this.#dirty){this.#status=this.#m.keepDraft;this.render();return;}this.#get(this.#$('history').value);});
     this.#$('reload').addEventListener('click',()=>{if(!this.#busy)this.load();});
-    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
-    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
+    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
+    this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
     this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#key)this.#get(this.#key);else{this.#setText('',false);this.render();}});
     this.#$('validate').addEventListener('click',()=>this.#validate());
     for(const action of ['save','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export'])this.#$(action).addEventListener('click',()=>this.#run(action));
@@ -369,35 +380,41 @@ export class ProfilesLibrary {
     }
   }
 
-  hide() { this.#shown=false;this.render(); }
+  hide() { this.#shown=false;this.#listRequest++;this.#desiredRequest++;this.render(); }
   async #ws(action,fields={}) { return this.#host.hass().callWS({type:'panel_assistant/profiles',action,...fields}); }
   async load() {
     if(!this.#shown)return;
+    const request=++this.#listRequest;
     try {
       const view=await this.#ws('list');
+      if(request!==this.#listRequest||!this.#shown)return;
       this.#apply(view);
       if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
-      if(!this.#dirty&&!this.#busy&&!this.#key&&this.#profiles.length)await this.#get(this.#profiles[0].key);
+      const first=this.#profiles.find(profile=>profile.is_head!==false);
+      if(!this.#dirty&&!this.#busy&&!this.#key&&first)await this.#get(first.key);
       await this.#readDesired(this.#target);
       await this.#readSchema(this.#target);
-    }catch(e){this.#status=e.message||this.#m.failed;this.#error=true;}
+    }catch(e){if(request!==this.#listRequest)return;this.#status=e.message||this.#m.failed;this.#error=true;}
     this.render();
   }
   #apply(view) {
     // Only a complete library snapshot advances the token used by central mutations.
+    if(Number.isInteger(view.generation)&&view.generation<this.#generation)return;
     this.#profiles=view.profiles??[];this.#panels=view.panels??[];this.#generation=view.generation;this.#loaded=true;
     this.#writable=view.writable!==false;this.#storage=view.storage_status??'';
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
+    this.#discovery=view.discovery??null;
   }
   async #readDesired(target) {
+    const request=++this.#desiredRequest;
     if(!target)return;
     if(!this.#panels.find(p=>p.entry_id===target)?.online){this.#desired=null;this.#desiredError=this.#m.offlineDesired;this.render();return;}
     try {
       const view=await this.#ws('desired',{entry_id:target});
-      if(target!==this.#target)return;
+      if(target!==this.#target||request!==this.#desiredRequest||view.generation<this.#generation)return;
       this.#desired=view;this.#desiredError='';
       if(view.catalog)this.#catalog=view.catalog;
-    }catch(e){if(target===this.#target){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
+    }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
   }
   async #get(key) {
@@ -405,7 +422,7 @@ export class ProfilesLibrary {
     const request=++this.#request, edits=this.#edits;
     this.#loadingKey=key;this.render();
     try {const view=await this.#ws('get',{key});if(request!==this.#request||edits!==this.#edits)return;
-      this.#key=key;this.#setText(view.profile.yaml,view.profile.source!=='stock');this.#dirty=false;this.#status='';this.#error=false;
+      this.#key=key;this.#copy=false;this.#editKey=view.profile.source==='custom'&&view.profile.is_head!==false?key:'';this.#setText(view.profile.yaml,view.profile.source!=='stock'&&view.profile.is_head!==false);this.#dirty=false;this.#status='';this.#error=false;
     }catch(e){if(request===this.#request){this.#status=e.message||this.#m.failed;this.#error=true;}}
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
@@ -422,6 +439,7 @@ export class ProfilesLibrary {
     const key=this.#key,target=this.#target,edits=this.#edits;
     const selected=this.#profiles.find(p=>p.key===key);
     if(['preview','deliver','activate','assign-type','assign-panel'].includes(action)&&(!selected||this.#dirty))return;
+    if(['assign-type','assign-panel'].includes(action)&&selected?.is_head===false)return;
     if(['save','capture','assign-type','clear-type','assign-panel','clear-panel','migrate','reconcile'].includes(action)&&!this.#writable)return;
     if(['assign-type','clear-type'].includes(action)&&!this.#$('type').value)return;
     if(['inspect','preview','deliver','capture','activate','assign-panel','clear-panel','reconcile','migrate','migration'].includes(action)&&!target)return;
@@ -455,11 +473,19 @@ export class ProfilesLibrary {
         link.click();setTimeout(()=>URL.revokeObjectURL(url),0);this.#status=this.#m.exported;
       }
       else if(action==='save'||action==='capture') {
-        const fields=action==='save'?{yaml:this.#editor.getValue()}:{entry_id:target,ref:JSON.parse(this.#$('panel-profile').value)};
-        view=await this.#ws(action,{...fields,expected_generation:this.#generation});
+        // Preserve the edit's original identity across refreshes. A remotely advanced head must
+        // conflict rather than silently turning this shared edit into an independent copy.
+        const editsShared=action==='save'&&!!this.#editKey;
+        const copying=action==='save'&&this.#copy;
+        const submittedGeneration=this.#generation;
+        const fields=action==='save'?{yaml:this.#editor.getValue(),...(editsShared?{edit_key:this.#editKey}:{})}:{entry_id:target,ref:JSON.parse(this.#$('panel-profile').value)};
+        view=await this.#ws(action,{...fields,expected_generation:submittedGeneration});
+        // An exact custom revision may already exist, including in another profile's history.
+        // That no-op save keeps the generation unchanged; it did not create an independent copy.
+        if(copying&&view.generation===submittedGeneration){this.#status=this.#m.copyNeedsChange;this.#error=true;return;}
         this.#request++;this.#loadingKey=null;this.#generation=view.generation;
-        if(edits===this.#edits) {this.#key=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
-        this.#status=edits===this.#edits?this.#m.saved:this.#m.unsaved;
+        if(edits===this.#edits) {this.#key=view.profile.key;this.#copy=false;this.#editKey=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
+        this.#status=edits===this.#edits?(editsShared?this.#m.savedFollowing:this.#m.saved):this.#m.unsaved;
         await this.load();
       } else {
         const fields={entry_id:target,key};
@@ -491,7 +517,16 @@ export class ProfilesLibrary {
   #panelName(entryId) { return this.#panels.find(p=>p.entry_id===entryId)?.title??entryId; }
   #profileName(profile) { return profile?`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision}`:''; }
   #stateName(state) {
-    return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused'})[state]]??state??'—';
+    return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused',offline:'stateOffline',applying:'stateApplying',applied:'stateApplied',rejected:'stateRejected',rolled_back:'stateRolledBack',unsupported:'stateUnsupported',error:'stateError',unknown:'stateUnknown'})[state]]??state??'—';
+  }
+  #convergence(panel) {
+    const observed=this.#desired?.convergence;
+    const status=panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence;
+    if(!status)return null;
+    // A stale or incomplete receipt cannot mark a newer desired revision applied.
+    const state=status.state==='applied'&&(!sameRef(status.desired_ref,status.applied_ref))?'pending':status.state;
+    const ref=value=>value?`${value.id} @ ${value.revision}`:'—';
+    return `${panel.title}: ${this.#stateName(state)}\n${this.#m.desiredRevision}: ${ref(status.desired_ref)}\n${this.#m.appliedRevision}: ${ref(status.applied_ref)}${status.error?`\n${status.error}`:''}`;
   }
   #assignmentSummary(assignment) {
     const profile=this.#profiles.find(p=>p.key===assignment.key);
@@ -512,7 +547,9 @@ export class ProfilesLibrary {
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;this.#root.querySelector('#all-profiles').hidden=!this.#shown;
     for(const [id,key] of Object.entries(TEXT))this.#$(id).textContent=m[key];
-    this.#options('library',[['',m.chooseProfile],...this.#profiles.map(p=>[p.key,`${p.source==='stock'?m.stock:m.custom} · ${p.display_name} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`])],this.#loadingKey??this.#key);
+    this.#options('library',[['',m.chooseProfile],...this.#profiles.filter(p=>p.is_head!==false).map(p=>[p.key,`${p.source==='stock'?m.stock:m.custom} · ${p.display_name} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`])],this.#loadingKey??this.#key);
+    this.#$('history-label').textContent=m.sourceRevisions;
+    this.#options('history',[['',m.chooseProfile],...this.#profiles.filter(p=>p.is_head===false).map(p=>[p.key,`${p.display_name} · ${p.ref.id} @ ${p.ref.revision}`])],this.#profiles.find(p=>p.key===this.#key)?.is_head===false?this.#key:'');
     this.#options('target',[['',m.choosePanel],...this.#panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])],this.#target);
     const types=[...new Map(this.#profiles.filter(p=>p.source==='stock').map(p=>[p.ref.id,p.display_name])).entries()];
     const suggested=this.#suggestedType();
@@ -521,6 +558,12 @@ export class ProfilesLibrary {
     const recoveryValue=this.#$('recovery').value;
     this.#options('recovery',[[ '',m.chooseRecovery],...this.#recovery.map(p=>[refKey(p.ref),`${p.ref.id} · ${p.ref.revision} · ${p.reason}`])],recoveryValue);
     this.#$('storage').textContent=!this.#loaded?m.storageLoading:this.#storage==='unreadable'?m.storageUnreadable:this.#writable?m.storageReady:m.storageReadOnly;
+    this.#$('following-title').textContent=m.followingSection;
+    this.#$('following-help').textContent=m.followingHelp;
+    this.#$('following').textContent=this.#panels.map(p=>this.#convergence(p)).filter(Boolean).join('\n\n')||m.noFollowers;
+    this.#$('discovery').textContent=this.#discovery?`${m.discoverySection}: ${this.#discovery.state==='error'||this.#discovery.errors?.length?m.discoveryFailed:this.#discovery.state==='active'?m.discoveryActive:m.discoveryPending}${this.#discovery.errors?.length?`\n${this.#discovery.errors.map(error=>typeof error==='string'?error:JSON.stringify(error)).join('\n')}`:''}`:'';
+    this.#$('discovery').hidden=!this.#discovery;
+    this.#$('migration-groups').textContent=m.migrationGroups;
     const type=this.#$('type').value;
     const assignments=this.#assignments.filter(a=>a.scope==='panel'?a.target===this.#target:a.target===type);
     this.#$('assignments').textContent=`${m.storedAssignments}\n${assignments.map(a=>this.#assignmentSummary(a)).join('\n')||m.stateUnassigned}`;
@@ -536,12 +579,16 @@ export class ProfilesLibrary {
     const profiles=this.#catalog?.profiles??[];
     this.#options('panel-profile',profiles.map(p=>[refKey(p.ref),`${p.display_name} · ${p.origin} · ${p.ref.revision.slice(0,8)}`]),profiles.some(p=>refKey(p.ref)===panelValue)?panelValue:profiles[0]?refKey(profiles[0].ref):'');
     // The menu clips a long name at phone width, so the note repeats the chosen entry in full.
-    const chosen=this.#$('library').selectedOptions?.[0]?.textContent??'';
-    const help=this.#dirty?m.unsaved:this.#profiles.find(p=>p.key===this.#key)?.source==='stock'?m.stockHelp:m.customHelp;
+    const selected=this.#profiles.find(p=>p.key===this.#key);
+    const chosen=selected?.is_head===false?this.#profileName(selected):this.#$('library').selectedOptions?.[0]?.textContent??this.#profileName(selected);
+    const editingShared=!!this.#editKey;
+    const help=this.#copy?m.copyHelp:selected?.is_head===false&&!editingShared?m.revisionHistory:this.#dirty?m.unsaved:selected?.source==='stock'?m.stockHelp:m.customHelp;
     this.#$('source').textContent=this.#key&&chosen?`${chosen}. ${help}`:help;
+    this.#$('save-impact').textContent=editingShared?(selected?.follower_count>0?formatFrontendMessage(m.saveFollowers,{count:selected.follower_count}):m.saveProfile):this.#copy?m.copyHelp:'';
+    this.#$('save-impact').hidden=!this.#$('save-impact').textContent;
     this.#$('library').title=chosen;
     const blocked=this.#busy||this.#loadingKey!==null;
-    for(const id of ['library','target','discard','fork','new','reload','type','recovery'])this.#$(id).disabled=blocked;
+    for(const id of ['library','target','discard','fork','new','reload','type','recovery','history'])this.#$(id).disabled=blocked;
     this.#$('new').disabled=blocked||this.#dirty;
     this.#$('fork').disabled=blocked||!this.#key;
     this.#$('discard').disabled=blocked||!this.#dirty;
@@ -554,7 +601,7 @@ export class ProfilesLibrary {
     this.#$('capture').disabled=blocked||!online||!profiles.length||this.#dirty||!this.#writable;
     for(const scope of ['type','panel']) {
       const target=scope==='type'?type:this.#target;
-      this.#$(`assign-${scope}`).disabled=blocked||!this.#writable||!target||!this.#key||this.#dirty;
+      this.#$(`assign-${scope}`).disabled=blocked||!this.#writable||!target||!this.#key||this.#dirty||selected?.is_head===false;
       this.#$(`clear-${scope}`).disabled=blocked||!this.#writable||!target||!this.#assignments.some(a=>a.scope===scope&&a.target===target);
     }
     this.#$('reconcile').disabled=blocked||!this.#target||!this.#loaded||!this.#writable;

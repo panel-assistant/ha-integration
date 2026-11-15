@@ -27,6 +27,7 @@ export const ALL_PANELS_CSS = `
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
   .all .profile-toolbar select{flex:1 1 auto}
+  .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
   .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
 `;
 
