@@ -159,7 +159,12 @@ async def test_cancelled_committed_edit_survives_failed_confirmation_and_stale_e
     assert durable["manual_entries"]["light.second"]["actor"] == "independent-admin"
     assert isinstance(outcomes[1], documents.ManualEditError)
     assert outcomes[1].code in {"conflict", "storage_error"}
-    assert live == durable == restored
+    assert live == durable
+    # Loading a new owner retains the durable facts as last-good until refresh.
+    assert durable["analysis_available"] is True
+    assert restored is not None
+    assert restored["analysis_available"] is False
+    assert restored == {**durable, "analysis_available": False}
 
 
 async def test_persistent_confirmation_failure_fences_writers_until_validated_reload(
@@ -319,7 +324,10 @@ async def test_persistent_confirmation_failure_fences_writers_until_validated_re
         == after_old_retry
         == committed_bytes
     )
-    assert recovered_document == committed
+    assert committed["analysis_available"] is True
+    assert recovered_document is not None
+    assert recovered_document["analysis_available"] is False
+    assert recovered_document == {**committed, "analysis_available": False}
     assert isinstance(missing_index_result, OSError)
     assert isinstance(old_after_missing_index, documents.ManualEditError)
     assert old_after_missing_index.code == "storage_error"
@@ -523,9 +531,13 @@ async def test_newly_committed_unindexed_document_is_recovered_and_discoverable(
                 sort_keys=True,
             )
         )
-        # This assertion precedes all retry-count/API checks so the baseline
-        # failure demonstrates lost discovery, rather than a retry difference.
-        assert adopted == committed
+        # These assertions precede retry-count/API checks so the baseline
+        # failure still demonstrates lost discovery, not a retry difference.
+        # A replacement retains every durable fact but requires fresh analysis.
+        assert adopted is not None
+        assert committed["analysis_available"] is True
+        assert adopted["analysis_available"] is False
+        assert adopted == {**committed, "analysis_available": False}
         hass.data[documents.DOMAIN][documents.DATA_DOCUMENTS] = recovered
         # The scope was also newer than the old durable index. Reattach through
         # its public operation before the normal refresh publishes both rows.
@@ -556,6 +568,10 @@ async def test_newly_committed_unindexed_document_is_recovered_and_discoverable(
     assert isinstance(refresh_result, (OSError, HomeAssistantError))
     assert durable_index["dashboards"].count(dashboard) == 1
     assert durable_index["panels"][dashboard]["home"] == dashboard
-    assert durable == final_live == rediscovered
+    assert durable == final_live
+    assert durable["analysis_available"] is True
+    assert rediscovered is not None
+    assert rediscovered["analysis_available"] is False
+    assert rediscovered == {**durable, "analysis_available": False}
     assert durable["incarnation"] == committed["incarnation"]
     assert durable["static"] == committed["static"]
