@@ -3,7 +3,7 @@
 from collections.abc import Generator
 from pathlib import Path
 from shutil import copytree, ignore_patterns
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import get_test_config_dir
@@ -25,6 +25,22 @@ from custom_components.panel_assistant.client import (
     PanelInstallStatus,
     PanelSetupState,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
+    """Keep HA's zeroconf dependency at the declared test network boundary.
+
+    Discovery tests supply service announcements explicitly. Loading a panel
+    config flow must not bind a real multicast socket on the test runner.
+    """
+    browser = MagicMock()
+    browser.async_cancel = AsyncMock()
+    with patch(
+        "custom_components.panel_assistant.profile_discovery_runtime.AsyncServiceBrowser",
+        return_value=browser,
+    ):
+        yield
 
 
 @pytest.fixture
