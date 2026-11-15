@@ -7,7 +7,9 @@ import hashlib
 import json
 import logging
 import re
+import uuid
 from collections import Counter
+from collections.abc import Callable
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -126,6 +128,13 @@ class ProfileLibrary:
         self._migrations: dict[str, Any] = {}
         self._lock = asyncio.Lock()
         self._load_error = False
+        self._installation = uuid.uuid4().hex
+        self._heads: dict[str, str] = {}
+        self._members: dict[str, str] = {}
+        self._effective: dict[str, dict[str, Any]] = {}
+        self._intents: dict[str, dict[str, Any]] = {}
+        self._catalogs: dict[str, dict[str, Any]] = {}
+        self._listeners: list[Callable[[], None]] = []
 
     async def async_load(self) -> None:
         """Load supplied profiles and validate saved revisions without rewriting."""
@@ -157,11 +166,43 @@ class ProfileLibrary:
             assignments = saved.get("assignments", [])
             migrations = saved.get("migrations", {})
             self._validate_state(profiles, retained, recovery, assignments, migrations)
-            self._custom = profiles
-            self._retained = retained
-            self._recovery = recovery
-            self._assignments = assignments
-            self._migrations = migrations
+            managed = saved.get("managed", {})
+            if not isinstance(managed, dict):
+                raise ValueError("Invalid managed profile state.")
+            installation = managed.get("installation", self._installation)
+            heads = deepcopy(managed.get("heads", {}))
+            members = deepcopy(managed.get("members", {}))
+            effective = deepcopy(managed.get("effective", {}))
+            intents = deepcopy(managed.get("intents", {}))
+            catalogs = deepcopy(managed.get("catalogs", {}))
+            assignments = deepcopy(assignments)
+            if "managed" not in saved:
+                for profile in profiles:
+                    key = profile["key"]
+                    logical = hashlib.sha256(key.encode()).hexdigest()
+                    members[key] = logical
+                    heads[logical] = key
+                for assignment in assignments:
+                    assignment["profile_id"] = members.get(
+                        assignment["key"],
+                        f"stock:{assignment['key'].split(':')[1]}",
+                    )
+            self._validate_managed(
+                heads,
+                members,
+                intents,
+                catalogs,
+                profiles,
+                retained,
+                installation=installation,
+                effective=effective,
+                assignments=assignments,
+            )
+            self._custom, self._retained, self._recovery = profiles, retained, recovery
+            self._assignments, self._migrations = assignments, migrations
+            self._installation = installation
+            self._heads, self._members, self._effective = heads, members, effective
+            self._intents, self._catalogs = intents, catalogs
             self.generation = generation
         except ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError:
             self._load_error = True
@@ -288,9 +329,76 @@ class ProfileLibrary:
         recovery: list[dict[str, Any]],
         assignments: list[dict[str, str]],
         migrations: dict[str, Any],
+        *,
+        heads: dict[str, str] | None = None,
+        members: dict[str, str] | None = None,
+        effective: dict[str, dict[str, Any]] | None = None,
+        intents: dict[str, dict[str, Any]] | None = None,
+        catalogs: dict[str, dict[str, Any]] | None = None,
+        advance: bool = True,
+        notify: bool = True,
     ) -> None:
         self._validate_state(custom, retained, recovery, assignments, migrations)
-        generation = self.generation + 1
+        heads = deepcopy(self._heads if heads is None else heads)
+        members = deepcopy(self._members if members is None else members)
+        effective = deepcopy(self._effective if effective is None else effective)
+        intents = deepcopy(self._intents if intents is None else intents)
+        catalogs = deepcopy(self._catalogs if catalogs is None else catalogs)
+        # The desired revision and every known follower change in the same write.
+        for entry_id in set(catalogs) | {
+            a["target"] for a in assignments if a["scope"] == "panel"
+        }:
+            desired = self._resolve(
+                entry_id,
+                catalogs.get(entry_id, {}),
+                assignments,
+                heads,
+                members,
+                custom,
+                retained,
+            )
+            if desired["state"] != "assigned":
+                intents.pop(entry_id, None)
+                continue
+            profile = desired["profile"]
+            previous = intents.get(entry_id, {})
+            identity = ":".join(
+                (
+                    desired["assignment"]["scope"],
+                    desired["assignment"]["target"],
+                    profile["profile_id"],
+                    profile["key"],
+                )
+            )
+            if previous.get("identity") != identity:
+                sequence = previous.get("sequence", 0) + 1
+                token = hashlib.sha256(
+                    f"{self._installation}:{entry_id}:{sequence}:{identity}".encode()
+                ).hexdigest()
+                intents[entry_id] = {
+                    "assignment_id": f"{self._installation}:{entry_id}",
+                    "intent_id": token,
+                    "sequence": sequence,
+                    "identity": identity,
+                    "key": profile["key"],
+                    "profile_id": profile["profile_id"],
+                    "ref": profile["ref"],
+                    "state": "pending",
+                    "desired_ref": profile["ref"],
+                    "applied_ref": previous.get("applied_ref"),
+                }
+        self._validate_managed(
+            heads,
+            members,
+            intents,
+            catalogs,
+            custom,
+            retained,
+            installation=self._installation,
+            effective=effective,
+            assignments=assignments,
+        )
+        generation = self.generation + int(advance)
         saved = {
             "generation": generation,
             "profiles": [p["yaml"] for p in custom],
@@ -298,13 +406,200 @@ class ProfileLibrary:
             "recovery": recovery,
             "assignments": assignments,
             "migrations": migrations,
+            "managed": {
+                "installation": self._installation,
+                "heads": heads,
+                "members": members,
+                "effective": effective,
+                "intents": intents,
+                "catalogs": catalogs,
+            },
         }
         await self.store.async_save(saved)
         if await self.store.async_load() != saved:
             raise HomeAssistantError("The profile library could not be saved.")
         self._custom, self._retained, self._recovery = custom, retained, recovery
         self._assignments, self._migrations = assignments, migrations
+        self._heads, self._members, self._effective = heads, members, effective
+        self._intents, self._catalogs = intents, catalogs
         self.generation = generation
+        if notify:
+            for listener in tuple(self._listeners):
+                try:
+                    listener()
+                except Exception:  # a committed edit cannot be undone by a listener
+                    _LOGGER.exception("Profile library change listener failed")
+
+    def async_listen(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Observe committed changes; callbacks schedule work without awaiting it."""
+        self._listeners.append(listener)
+        return lambda: self._listeners.remove(listener)
+
+    def _validate_managed(
+        self,
+        heads: dict[str, str],
+        members: dict[str, str],
+        intents: dict[str, dict[str, Any]],
+        catalogs: dict[str, dict[str, Any]],
+        custom: list[dict[str, Any]],
+        retained: list[dict[str, Any]],
+        *,
+        installation: str,
+        effective: dict[str, dict[str, Any]],
+        assignments: list[dict[str, str]],
+    ) -> None:
+        profiles = {p["key"]: p for p in (*custom, *retained, *self._stock)}
+        keys = set(profiles)
+        custom_keys = {p["key"] for p in custom}
+        mappings = (heads, members, effective, intents, catalogs)
+        if any(not isinstance(value, dict) for value in mappings):
+            raise ValueError("Invalid managed profile state.")
+        if (
+            not isinstance(installation, str)
+            or re.fullmatch(r"[a-f0-9]{32}", installation) is None
+            or any(
+                not isinstance(logical, str)
+                or not logical
+                or len(logical) > 128
+                or not isinstance(key, str)
+                or key not in custom_keys
+                for logical, key in heads.items()
+            )
+            or any(
+                not isinstance(key, str)
+                or key not in custom_keys
+                or not isinstance(logical, str)
+                or logical not in heads
+                for key, logical in members.items()
+            )
+            or set(members) != custom_keys
+            or any(members[head] != logical for logical, head in heads.items())
+            or any(key not in custom_keys for key in effective)
+            or len(catalogs) > 64
+            or len(intents) > 64
+            or len(
+                json.dumps(
+                    {
+                        "heads": heads,
+                        "members": members,
+                        "effective": effective,
+                        "intents": intents,
+                        "catalogs": catalogs,
+                    }
+                ).encode()
+            )
+            > 4 * 1024 * 1024
+        ):
+            raise ValueError("Invalid managed profile state or metadata limit.")
+        for value in effective.values():
+            if (
+                not isinstance(value, dict)
+                or set(value) != {"version", "sha256"}
+                or type(value["version"]) is not int
+                or value["version"] != 1
+                or not isinstance(value["sha256"], str)
+                or re.fullmatch(r"[a-f0-9]{64}", value["sha256"]) is None
+            ):
+                raise ValueError("Invalid effective profile comparison.")
+        for assignment in assignments:
+            logical = assignment.get("profile_id")
+            if logical is not None and (
+                not isinstance(logical, str)
+                or (
+                    logical not in heads
+                    and logical != f"stock:{profiles[assignment['key']]['ref']['id']}"
+                )
+            ):
+                raise ValueError("Invalid assigned logical profile.")
+        for entry_id, catalog in catalogs.items():
+            if (
+                not isinstance(entry_id, str)
+                or not entry_id
+                or len(entry_id) > 128
+                or not isinstance(catalog, dict)
+                or not isinstance(catalog.get("profiles"), list)
+                or len(catalog["profiles"]) > 256
+                or len(json.dumps(catalog).encode()) > 512 * 1024
+            ):
+                raise ValueError("Invalid cached profile catalogue.")
+            for summary in catalog["profiles"]:
+                if (
+                    not isinstance(summary, dict)
+                    or summary.get("origin") not in {"bundled", "imported"}
+                    or type(summary.get("compatible")) is not bool
+                    or (
+                        "matches_this_device" in summary
+                        and type(summary["matches_this_device"]) is not bool
+                    )
+                ):
+                    raise ValueError("Invalid cached profile summary.")
+                _migration_ref(summary.get("ref"))
+        states = {
+            "pending",
+            "offline",
+            "unsupported",
+            "applying",
+            "applied",
+            "rejected",
+            "rolled_back",
+            "error",
+        }
+        for entry_id, intent in intents.items():
+            if (
+                not isinstance(entry_id, str)
+                or not entry_id
+                or len(entry_id) > 128
+                or not isinstance(intent, dict)
+                or intent.get("key") not in keys
+                or type(intent.get("sequence")) is not int
+                or not 1 <= intent["sequence"] <= 2**53 - 1
+                or not isinstance(intent.get("intent_id"), str)
+                or re.fullmatch(r"[a-f0-9]{64}", intent.get("intent_id", "")) is None
+                or intent.get("assignment_id") != f"{installation}:{entry_id}"
+                or not isinstance(intent.get("identity"), str)
+                or not intent["identity"]
+                or len(intent["identity"]) > 1024
+                or not isinstance(intent.get("profile_id"), str)
+                or (
+                    intent["profile_id"] not in heads
+                    and intent["profile_id"]
+                    != f"stock:{profiles[intent['key']]['ref']['id']}"
+                )
+                or intent.get("ref") != profiles[intent["key"]]["ref"]
+                or intent.get("desired_ref") != intent["ref"]
+                or intent.get("state") not in states
+            ):
+                raise ValueError("Invalid managed profile intent.")
+            if intent.get("applied_ref") is not None:
+                _migration_ref(intent["applied_ref"])
+            result = intent.get("result")
+            if result is None and intent["state"] != "pending":
+                raise ValueError("Missing managed profile result.")
+            if result is not None and (
+                not isinstance(result, dict)
+                or result.get("state") != intent["state"]
+                or result.get("desired_ref") != intent["ref"]
+                or result.get("applied_ref") != intent.get("applied_ref")
+                or ("sequence" in result and result["sequence"] != intent["sequence"])
+            ):
+                raise ValueError("Invalid managed profile result.")
+            if intent["state"] == "applied":
+                receipt = result.get("receipt") if result is not None else None
+                if (
+                    not isinstance(receipt, dict)
+                    or receipt.get("assignment_id") != intent["assignment_id"]
+                    or receipt.get("intent_id") != intent["intent_id"]
+                    or receipt.get("sequence") != intent["sequence"]
+                    or receipt.get("ref") != intent["ref"]
+                    or receipt.get("state") != "applied"
+                    or intent.get("applied_ref") != intent["ref"]
+                ):
+                    raise ValueError("Invalid healthy profile receipt.")
+
+    def discovery_documents(self) -> list[dict[str, Any]]:
+        """Current supplied and custom heads, excluding history and recovery."""
+        keys = set(self._heads.values())
+        return deepcopy([*self._stock, *(p for p in self._custom if p["key"] in keys)])
 
     @staticmethod
     def _bounds(profiles: list[dict[str, Any]]) -> None:
@@ -323,8 +618,24 @@ class ProfileLibrary:
         """Read one exact revision, including its unmodified YAML."""
         for profile in (*self._stock, *self._custom, *self._retained):
             if profile["key"] == key:
-                return deepcopy(profile)
+                return self._describe(profile)
         raise ValueError("No such profile revision.")
+
+    def _describe(self, profile: dict[str, Any]) -> dict[str, Any]:
+        logical = self._members.get(profile["key"], f"stock:{profile['ref']['id']}")
+        return {
+            **deepcopy(profile),
+            "profile_id": logical,
+            "is_head": self._heads.get(logical, profile["key"]) == profile["key"],
+            "follower_count": sum(
+                i.get("profile_id") == logical for i in self._intents.values()
+            ),
+            **(
+                {"effective_configuration": deepcopy(self._effective[profile["key"]])}
+                if profile["key"] in self._effective
+                else {}
+            ),
+        }
 
     def recovery(self, ref: dict[str, str]) -> dict[str, Any]:
         """Export retained opaque recovery bytes without making them assignable."""
@@ -342,7 +653,7 @@ class ProfileLibrary:
             "profiles": [
                 {
                     key: deepcopy(value)
-                    for key, value in profile.items()
+                    for key, value in self._describe(profile).items()
                     if key != "yaml"
                 }
                 for profile in {
@@ -364,29 +675,75 @@ class ProfileLibrary:
                     "entry_id": entry.entry_id,
                     "title": panel_display_name(self.hass, entry),
                     "online": live_ui_session(self.hass, entry.entry_id) is not None,
+                    "convergence": self.convergence(entry.entry_id),
                 }
                 for entry in self.hass.config_entries.async_entries(DOMAIN)
             ],
         }
 
     async def async_save(
-        self, document: str, expected_generation: int
+        self, document: str, expected_generation: int, edit_key: str | None = None
     ) -> dict[str, Any]:
         """Create an immutable revision under a library-generation compare and swap."""
         profile = _profile(document, "custom")
         async with self._lock:
             self._expected(expected_generation)
-            if any(old["key"] == profile["key"] for old in self._custom):
-                return {"profile": profile, "generation": self.generation}
-            updated = [*self._custom, profile]
+            heads, members = deepcopy(self._heads), deepcopy(self._members)
+            assignments = deepcopy(self._assignments)
+            if edit_key is not None:
+                original = self.get(edit_key)
+                if original["source"] != "custom":
+                    raise ValueError(
+                        "Supplied profiles are read-only; save a custom copy."
+                    )
+                logical = original["profile_id"]
+                if heads.get(logical) != edit_key:
+                    raise ProfileConflict(
+                        "This profile was edited. Refresh before saving."
+                    )
+                if profile["key"] in members and members[profile["key"]] != logical:
+                    raise ValueError(
+                        "This revision already belongs to another custom profile."
+                    )
+                for assignment in assignments:
+                    if (
+                        assignment.get(
+                            "profile_id", self._members.get(assignment["key"])
+                        )
+                        == logical
+                    ):
+                        assignment.update(key=profile["key"], profile_id=logical)
+            else:
+                # Importing/copying exact historical bytes cannot roll a shared
+                # logical profile back. Only an explicit edit advances its head.
+                if profile["key"] in members:
+                    return {
+                        "profile": self.get(profile["key"]),
+                        "generation": self.generation,
+                    }
+                logical = members.get(profile["key"], uuid.uuid4().hex)
+            if heads.get(logical) == profile["key"] and any(
+                old["key"] == profile["key"] for old in self._custom
+            ):
+                return {
+                    "profile": self.get(profile["key"]),
+                    "generation": self.generation,
+                }
+            heads[logical] = profile["key"]
+            members[profile["key"]] = logical
+            updated = [*self._custom]
+            if not any(old["key"] == profile["key"] for old in updated):
+                updated.append(profile)
             await self._commit(
                 updated,
                 self._retained,
                 self._recovery,
-                self._assignments,
+                assignments,
                 self._migrations,
+                heads=heads,
+                members=members,
             )
-            return {"profile": deepcopy(profile), "generation": self.generation}
+            return {"profile": self.get(profile["key"]), "generation": self.generation}
 
     async def async_assign(
         self, scope: str, target: str, key: str | None, expected_generation: int
@@ -413,11 +770,21 @@ class ProfileLibrary:
                 raise ValueError("No such supplied profile type.")
             if key is not None:
                 profile = self.get(key)
+                logical = profile["profile_id"]
+                key = self._heads.get(logical, key)
+                profile = self.get(key)
                 if profile["source"] == "stock" and not any(
                     p["key"] == key for p in retained
                 ):
                     retained.append(profile)
-                assignments.append({"scope": scope, "target": target, "key": key})
+                assignments.append(
+                    {
+                        "scope": scope,
+                        "target": target,
+                        "key": key,
+                        "profile_id": logical,
+                    }
+                )
             if assignments != self._assignments:
                 await self._commit(
                     self._custom,
@@ -430,10 +797,30 @@ class ProfileLibrary:
 
     def desired(self, entry_id: str, catalog: dict[str, Any]) -> dict[str, Any]:
         """Resolve panel overrides; ambiguous type matches remain unresolved."""
+        result = self._resolve(
+            entry_id,
+            catalog,
+            self._assignments,
+            self._heads,
+            self._members,
+            self._custom,
+            self._retained,
+        )
+        result["convergence"] = self.convergence(entry_id)
+        return result
+
+    def _resolve(
+        self,
+        entry_id: str,
+        catalog: dict[str, Any],
+        assignments: list[dict[str, str]],
+        heads: dict[str, str],
+        members: dict[str, str],
+        custom: list[dict[str, Any]],
+        retained: list[dict[str, Any]],
+    ) -> dict[str, Any]:
         overrides = [
-            a
-            for a in self._assignments
-            if a["scope"] == "panel" and a["target"] == entry_id
+            a for a in assignments if a["scope"] == "panel" and a["target"] == entry_id
         ]
         types = {
             p["ref"]["id"]
@@ -452,9 +839,7 @@ class ProfileLibrary:
         ):
             types = {"generic"}
         candidates = overrides or [
-            a
-            for a in self._assignments
-            if a["scope"] == "type" and a["target"] in types
+            a for a in assignments if a["scope"] == "type" and a["target"] in types
         ]
         if len(candidates) != 1:
             return {
@@ -462,11 +847,140 @@ class ProfileLibrary:
                 "candidates": deepcopy(candidates),
             }
         assignment = candidates[0]
+        logical = assignment.get("profile_id", members.get(assignment["key"]))
+        key = heads.get(logical, assignment["key"]) if logical else assignment["key"]
+        profile = next(p for p in (*custom, *retained, *self._stock) if p["key"] == key)
         return {
             "state": "assigned",
             "assignment": deepcopy(assignment),
-            "profile": self.get(assignment["key"]),
+            "profile": {
+                **deepcopy(profile),
+                "profile_id": logical or f"stock:{profile['ref']['id']}",
+            },
         }
+
+    def convergence(self, entry_id: str) -> dict[str, Any]:
+        """Expose desired versus last independently confirmed healthy state."""
+        intent = self._intents.get(entry_id)
+        if intent is None:
+            return {"state": "unassigned", "desired_ref": None, "applied_ref": None}
+        result = deepcopy(intent.get("result", {}))
+        return {
+            "state": intent["state"],
+            "desired_ref": deepcopy(intent["ref"]),
+            "applied_ref": deepcopy(intent.get("applied_ref")),
+            **result,
+        }
+
+    async def async_follow_intent(
+        self, entry_id: str, catalog: dict[str, Any] | None
+    ) -> dict[str, Any] | None:
+        """Durably resolve a follower, including offline cached type matching."""
+        async with self._lock:
+            if self._load_error:
+                return None
+            catalogs = deepcopy(self._catalogs)
+            if catalog is not None:
+                catalogs[entry_id] = deepcopy(catalog)
+            desired = self._resolve(
+                entry_id,
+                catalogs.get(entry_id, {}),
+                self._assignments,
+                self._heads,
+                self._members,
+                self._custom,
+                self._retained,
+            )
+            if catalog is not None or (
+                desired["state"] == "assigned" and entry_id not in self._intents
+            ):
+                await self._commit(
+                    self._custom,
+                    self._retained,
+                    self._recovery,
+                    self._assignments,
+                    self._migrations,
+                    catalogs=catalogs,
+                    advance=False,
+                    notify=False,
+                )
+            intent = self._intents.get(entry_id)
+            return (
+                {**deepcopy(intent), "yaml": self.get(intent["key"])["yaml"]}
+                if intent is not None
+                else None
+            )
+
+    async def async_follow_sequence(
+        self, entry_id: str, intent_id: str, minimum: int
+    ) -> dict[str, Any] | None:
+        """Advance a restored desired intent beyond the native durable fence."""
+        async with self._lock:
+            current = self._intents.get(entry_id)
+            if current is None or current["intent_id"] != intent_id:
+                return None
+            if type(minimum) is not int or minimum < 1:
+                raise ValueError("Invalid managed sequence.")
+            if current["sequence"] < minimum:
+                intents = deepcopy(self._intents)
+                intents[entry_id]["sequence"] = minimum
+                intents[entry_id].pop("result", None)
+                intents[entry_id]["state"] = "pending"
+                await self._commit(
+                    self._custom,
+                    self._retained,
+                    self._recovery,
+                    self._assignments,
+                    self._migrations,
+                    intents=intents,
+                    advance=False,
+                    notify=False,
+                )
+            return {
+                **deepcopy(self._intents[entry_id]),
+                "yaml": self.get(current["key"])["yaml"],
+            }
+
+    async def async_follow_result(
+        self, entry_id: str, intent_id: str, result: dict[str, Any]
+    ) -> bool:
+        """Publish only a result for the still-current desired content."""
+        async with self._lock:
+            current = self._intents.get(entry_id)
+            if current is None or current["intent_id"] != intent_id:
+                return False
+            if "sequence" in result and result["sequence"] != current["sequence"]:
+                return False
+            if result.get("state") not in {
+                "offline",
+                "unsupported",
+                "pending",
+                "applying",
+                "applied",
+                "rejected",
+                "rolled_back",
+                "error",
+            }:
+                raise ValueError("Invalid profile application result.")
+            if current.get("result") == result:
+                return True
+            intents = deepcopy(self._intents)
+            intents[entry_id].update(
+                result=deepcopy(result),
+                state=result["state"],
+                applied_ref=deepcopy(result.get("applied_ref")),
+            )
+            await self._commit(
+                self._custom,
+                self._retained,
+                self._recovery,
+                self._assignments,
+                self._migrations,
+                intents=intents,
+                advance=False,
+                notify=False,
+            )
+            return True
 
     async def async_delete(self, key: str, expected_generation: int) -> dict[str, Any]:
         """Remove an unassigned custom revision without changing panel bytes."""
@@ -481,13 +995,29 @@ class ProfileLibrary:
                 raise ValueError(
                     "This revision is retained by an assignment or migration."
                 )
+            logical = self._members.get(key)
+            if (
+                logical is not None
+                and self._heads.get(logical) == key
+                and any(
+                    member != key and group == logical
+                    for member, group in self._members.items()
+                )
+            ):
+                raise ValueError("This profile has retained revision history.")
             custom = [p for p in self._custom if p["key"] != key]
+            members = {k: group for k, group in self._members.items() if k != key}
+            heads = {group: head for group, head in self._heads.items() if head != key}
+            effective = {k: value for k, value in self._effective.items() if k != key}
             await self._commit(
                 custom,
                 self._retained,
                 self._recovery,
                 self._assignments,
                 self._migrations,
+                heads=heads,
+                members=members,
+                effective=effective,
             )
             return self.view()
 
@@ -504,6 +1034,11 @@ class ProfileLibrary:
             }
             keys = []
             recovery_refs = []
+            heads, members = deepcopy(self._heads), deepcopy(self._members)
+            effective = deepcopy(self._effective)
+            assignments = deepcopy(self._assignments)
+            active_ref = inventory["snapshot"].get("active", {})
+            active_ref = active_ref.get("ref") if isinstance(active_ref, dict) else None
             for document in inventory["documents"]:
                 try:
                     profile = _profile(
@@ -525,9 +1060,120 @@ class ProfileLibrary:
                     profile["key"]
                 ] = profile
                 keys.append(profile["key"])
+                fingerprint = document.get("effective_configuration")
+                key = profile["key"]
+                if profile["source"] == "custom":
+                    if fingerprint is not None:
+                        if (
+                            fingerprint.get("version") != 1
+                            or re.fullmatch(
+                                r"[a-f0-9]{64}", fingerprint.get("sha256", "")
+                            )
+                            is None
+                        ):
+                            raise ValueError("Invalid effective profile comparison.")
+                        effective[key] = deepcopy(fingerprint)
+                    logical = members.get(key)
+                    # A panel can still be running a historical revision after
+                    # its former shared head was edited. Preserve its working
+                    # settings in a separate group, leaving existing followers
+                    # attached to their explicit logical identity.
+                    if logical is None or (
+                        heads[logical] != key and profile["ref"] == active_ref
+                    ):
+                        logical = uuid.uuid4().hex
+                        members[key] = logical
+                        heads[logical] = key
+                    if heads[logical] == key and fingerprint is not None:
+                        equivalent = next(
+                            (
+                                group
+                                for group, head in heads.items()
+                                if group != logical
+                                and effective.get(head) == fingerprint
+                            ),
+                            None,
+                        )
+                        if equivalent is not None:
+                            # Only a proved current head can authorize merging;
+                            # historical fingerprints say nothing about edits.
+                            for member, group in tuple(members.items()):
+                                if group == logical:
+                                    members[member] = equivalent
+                            for assignment in assignments:
+                                if (
+                                    assignment.get(
+                                        "profile_id",
+                                        self._members.get(assignment["key"]),
+                                    )
+                                    == logical
+                                ):
+                                    assignment.update(
+                                        profile_id=equivalent, key=heads[equivalent]
+                                    )
+                            del heads[logical]
             migrations = deepcopy(self._migrations)
             snapshot = inventory["snapshot"]
             entry_id = snapshot["entry_id"]
+            # Adopt only a settled, fully captured working custom profile. Exact
+            # originals stay in the migration receipt even when grouped together.
+            active = snapshot.get("active")
+            if (
+                inventory["complete"]
+                and not recovery_refs
+                and active is not None
+                and snapshot.get("activation", {}).get("state") == "active"
+                and active.get("origin") == "imported"
+                and active.get("compatible") is True
+            ):
+                active_profile = next(
+                    (p for p in custom.values() if p["ref"] == active["ref"]), None
+                )
+                if active_profile is not None:
+                    logical = members[active_profile["key"]]
+                    panel_assignment = next(
+                        (
+                            a
+                            for a in assignments
+                            if a["scope"] == "panel" and a["target"] == entry_id
+                        ),
+                        None,
+                    )
+                    types = {
+                        p["ref"]["id"]
+                        for p in snapshot.get("profiles", [])
+                        if p.get("origin") == "bundled"
+                        and p.get("compatible") is True
+                        and p.get("matches_this_device") is True
+                    }
+                    scope, target = "panel", entry_id
+                    if len(types) == 1:
+                        panel_type = next(iter(types))
+                        type_assignment = next(
+                            (
+                                a
+                                for a in assignments
+                                if a["scope"] == "type" and a["target"] == panel_type
+                            ),
+                            None,
+                        )
+                        if (
+                            type_assignment is None
+                            or members.get(type_assignment["key"]) == logical
+                        ):
+                            scope, target = "type", panel_type
+                    if panel_assignment is None and not any(
+                        a["scope"] == scope and a["target"] == target
+                        for a in assignments
+                    ):
+                        assignments.append(
+                            {
+                                "scope": scope,
+                                "target": target,
+                                "key": heads[logical],
+                                "profile_id": logical,
+                            }
+                        )
             receipt = {
                 "snapshot": snapshot,
                 "keys": keys,
@@ -541,12 +1187,19 @@ class ProfileLibrary:
                 or len(custom) != len(self._custom)
                 or len(retained) != len(self._retained)
                 or len(recovery) != len(self._recovery)
+                or assignments != self._assignments
+                or heads != self._heads
+                or effective != self._effective
             ):
                 await self._commit(
                     list(custom.values()),
                     list(retained.values()),
                     list(recovery.values()),
-                    self._assignments,
+                    assignments,
                     migrations,
+                    heads=heads,
+                    members=members,
+                    effective=effective,
+                    catalogs={**self._catalogs, entry_id: snapshot},
                 )
             return {"generation": self.generation, "migration": deepcopy(receipt)}

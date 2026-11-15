@@ -58,6 +58,25 @@ def _selection(value: Any) -> tuple[str, str] | None:
     raise ValueError("The panel returned an unknown profile selection mode.")
 
 
+def _effective_configuration(summary: dict[str, Any]) -> dict[str, Any] | None:
+    """Accept the native comparison contract without inferring YAML equality."""
+    value = summary.get("effective_configuration")
+    if value is None:
+        return None
+    if (
+        summary.get("schema") != 2
+        or summary.get("compatible") is not True
+        or not isinstance(value, dict)
+        or set(value) != {"version", "sha256"}
+        or type(value.get("version")) is not int
+        or value["version"] != 1
+        or not isinstance(value.get("sha256"), str)
+        or _SHA.fullmatch(value["sha256"]) is None
+    ):
+        raise ValueError("The panel returned invalid effective profile metadata.")
+    return deepcopy(value)
+
+
 def _catalog(value: Any) -> tuple[dict[str, Any], dict[tuple[str, str], Any]]:
     """Validate the declared native shape before following any export refs."""
     try:
@@ -86,6 +105,7 @@ def _catalog(value: Any) -> tuple[dict[str, Any], dict[tuple[str, str], Any]]:
             or type(summary.get("compatible")) is not bool
         ):
             raise ValueError("The panel returned an invalid profile summary.")
+        _effective_configuration(summary)
         ref = _ref(summary.get("ref"))
         if ref in indexed:
             raise ValueError("The panel returned duplicate immutable revisions.")
@@ -104,6 +124,7 @@ def _catalog(value: Any) -> tuple[dict[str, Any], dict[tuple[str, str], Any]]:
             or type(active.get("compatible")) is not bool
         ):
             raise ValueError("The panel returned invalid active profile metadata.")
+        _effective_configuration(active)
     if value.get("rollback_ref") is not None:
         _ref(value["rollback_ref"])
     if type(value.get("rollback_auto")) is not bool:
@@ -220,15 +241,16 @@ async def async_inventory(
             or retained_bytes > _MAX_RETAINED * _MAX_DOCUMENT_BYTES
         ):
             raise ValueError("The panel profile inventory exceeds its byte limit.")
-        documents.append(
-            {
-                "ref": reference,
-                "yaml": document,
-                "origin": summary.get("origin"),
-                "schema": summary.get("schema"),
-                "compatible": summary.get("compatible", False),
-            }
-        )
+        captured = {
+            "ref": reference,
+            "yaml": document,
+            "origin": summary.get("origin"),
+            "schema": summary.get("schema"),
+            "compatible": summary.get("compatible", False),
+        }
+        if (effective := _effective_configuration(summary)) is not None:
+            captured["effective_configuration"] = effective
+        documents.append(captured)
     after, _ = await read_catalog()
     # Activation/health may advance without changing a catalogue revision.
     # Comparing all bounded metadata also prevents mixed recovery identities.
