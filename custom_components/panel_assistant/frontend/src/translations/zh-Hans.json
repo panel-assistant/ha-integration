@@ -163,6 +163,7 @@
     "webview": "WebView"
   },
   "allPanels": {
+    "menu": "菜单",
     "allPanels": "所有面板",
     "panelsGroup": "面板",
     "tabSettings": "设置",
