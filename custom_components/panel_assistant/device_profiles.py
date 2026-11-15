@@ -1,4 +1,4 @@
-"""An immutable HA profile library with explicit, administrator-owned delivery."""
+"""Administrator-owned profile heads with durable automatic following."""
 
 from __future__ import annotations
 
@@ -222,6 +222,7 @@ async def _reconcile(
             }
         ),
         vol.Optional("key"): vol.Any(str, None),
+        vol.Optional("edit_key"): str,
         vol.Optional("yaml"): str,
         vol.Optional("entry_id"): str,
         vol.Optional("entry_ids"): vol.All([str], vol.Length(max=64)),
@@ -237,19 +238,23 @@ async def _reconcile(
 async def ws_profiles(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Perform one library or panel operation; never queue or select after import."""
+    """Perform library edits or explicit native recovery operations."""
     library = await async_get_profile_library(hass)
     action = msg["action"]
     try:
         if action == "list":
             result = library.view()
+            if runtime := hass.data[DOMAIN].get("profile_discovery_runtime"):
+                result["discovery"] = runtime.view()
         elif action == "get":
             result = {
                 "profile": library.get(msg["key"]),
                 "generation": library.generation,
             }
         elif action == "save":
-            result = await library.async_save(msg["yaml"], msg["expected_generation"])
+            result = await library.async_save(
+                msg["yaml"], msg["expected_generation"], msg.get("edit_key")
+            )
         elif action == "assign":
             result = await library.async_assign(
                 msg["scope"], msg["target"], msg.get("key"), msg["expected_generation"]
