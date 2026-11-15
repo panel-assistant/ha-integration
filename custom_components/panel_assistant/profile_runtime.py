@@ -49,7 +49,8 @@ class ProfileRuntime:
             try:
                 await self._discovery.async_start(self._library.discovery_documents())
                 if self._stopped:
-                    return
+                    # A shutdown callback can run while startup awaits IO.
+                    return  # type: ignore[unreachable]
                 await self._worker.async_start()
                 self._started = True
                 if self._dirty:
