@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.components.update import DATA_COMPONENT
-from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_ADDRESS, EVENT_CALL_SERVICE
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity_platform import EntityPlatform
@@ -217,9 +217,18 @@ async def test_install_refused_as_already_running_explains(
         stale.state,
         {**stale.attributes, "in_progress": False, "latest_version": "0.9.11"},
     )
+
+    @callback
+    def _catch_up(event: Event) -> None:
+        # The entity's own state write lands once the install is called.
+        if event.data.get("domain") == "update":
+            hass.states.async_set(entity.entity_id, stale.state, stale.attributes)
+
+    unsub = hass.bus.async_listen(EVENT_CALL_SERVICE, _catch_up)
     before = await async_failure_events(hass, ISSUE_ID)
 
     _explains_busy_panel(await _try_again(hass_client, hass))
+    unsub()
 
     assert client.async_stage_apk.await_count == 1
     assert await async_failure_events(hass, ISSUE_ID) == before
