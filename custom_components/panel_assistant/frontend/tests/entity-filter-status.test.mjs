@@ -8,9 +8,9 @@ const AT = '2026-11-14T12:00:00Z';
 const settle = async () => { for (let n = 0; n < 7; n++) await tick(); };
 const deferred = () => { let resolve; const promise = new Promise(yes => { resolve = yes; }); return { promise, resolve }; };
 const descendants = element => [element, ...element.children.flatMap(descendants)];
-// Fact lines keep each fact whole with no-break spaces and word joiners; compare their plain text.
-const plain = value => String(value ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
-const text = element => descendants(element).map(child => plain(child.textContent)).join(' ');
+// Fact lines hold each fact and its separator in their own spans; compare the text with spacing collapsed.
+const plain = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+const text = element => plain(descendants(element).map(child => child.textContent).join(' '));
 const click = element => element.fire('click', { button: 0, preventDefault() {} });
 const choose = ($, dashboard) => { $('#ef-dashboard').value = dashboard; $('#ef-dashboard').fire('change', { target: $('#ef-dashboard') }); };
 const row = ($, id) => $('#ef-entities').children.find(item => item.getAttribute('data-entity-row') === id);

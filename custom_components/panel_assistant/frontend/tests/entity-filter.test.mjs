@@ -12,9 +12,9 @@ test.afterEach(() => { for (const panel of mounted.splice(0)) { panel.isConnecte
 const click = element => element.fire('click', { button: 0, preventDefault() {} });
 const settle = async () => { await tick(); await tick(); await tick(); };
 const descendants = element => [element, ...element.children.flatMap(descendants)];
-// Fact lines keep each fact whole with no-break spaces and word joiners; compare their plain text.
-const plain = value => String(value ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
-const textOf = element => descendants(element).map(child => plain(child.textContent)).join(' ');
+// Fact lines hold each fact and its separator in their own spans; compare the text with spacing collapsed.
+const plain = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+const textOf = element => plain(descendants(element).map(child => child.textContent).join(' '));
 const mode = ($, id) => descendants($('#ef-entities')).find(element => element.getAttribute('data-entity') === id);
 const changeMode = ($, id, value) => { const select = mode($, id); assert.ok(select, `missing entity ${id}`); select.value = value; select.fire('change', { target: select }); };
 const selectDashboard = ($, value) => { $('#ef-dashboard').value = value; $('#ef-dashboard').fire('change', { target: $('#ef-dashboard') }); };

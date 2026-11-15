@@ -89,14 +89,24 @@ const TEXT = {
   'ef-retired-adopt': 'retiredAdopt', 'ef-retired-remove': 'retiredRemove', 'ef-retired-remove-help': 'retiredRemoveHelp',
   'ef-clear-observed': 'clearObserved',
 };
-// A line of facts breaks only between its "·"-separated facts: spaces inside a fact do not break and a
-// hyphen does not break after itself. A single fact longer than the cell still wraps anywhere.
-const factLine = text => String(text ?? '').split(' · ').map(fact => fact.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060')).join(' · ');
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
   if (className) element.setAttribute('class', className);
   return element;
+};
+// A line of facts: each "·"-separated fact stays whole and carries its separator in front, so a wrapped
+// line neither starts nor ends with a separator (the shared .fact-line rules clip a line's first one).
+const factLine = text => {
+  const line = node('small', undefined, 'fact-line');
+  const run = node('span', undefined, 'fact-run');
+  for (const part of String(text ?? '').split(' · ')) {
+    const fact = node('span', undefined, 'fact');
+    fact.append(node('span', '·', 'fact-sep'), node('span', part));
+    run.append(fact);
+  }
+  line.append(run);
+  return line;
 };
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const validPage = (page, offset, limit) => page && Array.isArray(page.items) && integer(page.total)
@@ -707,7 +717,7 @@ export class EntityFilter {
         const row = node('div', undefined, 'frow frow-action');
         row.setAttribute('data-retired', locator.incarnation);
         const label = node('div', undefined, 'flabel');
-        label.append(node('span', locator.dashboard), node('small', factLine(this.#text('retiredAt', {
+        label.append(node('span', locator.dashboard), (factLine(this.#text('retiredAt', {
           time: new Date(locator.retired_at).toLocaleString(), incarnation: locator.incarnation,
         }))));
         const controls = node('div', undefined, 'fctl');
@@ -717,7 +727,7 @@ export class EntityFilter {
         controls.append(inspect);
         row.controls = { inspect };
         if (locator.removal) {
-          label.append(node('small', factLine(this.#text('retiredRemovalMarker', {
+          label.append((factLine(this.#text('retiredRemovalMarker', {
             actor: locator.removal.actor, time: new Date(locator.removal.at).toLocaleString(),
           }))));
           const retry = node('button', messages.retiredRemoveRetry, 'pbtn');
@@ -753,7 +763,7 @@ export class EntityFilter {
     keyedRows(this.#$('ef-retired-pins'), this.#archive?.pins.items ?? [], pin => pin.entity_id, pin => JSON.stringify([pin, language]), pin => {
       const row = node('div', undefined, 'frow');
       const label = node('div', undefined, 'flabel'); label.append(node('span', pin.entity_id));
-      if (pin.manual) label.append(node('small', factLine(this.#text('retiredAttribution', {
+      if (pin.manual) label.append((factLine(this.#text('retiredAttribution', {
         mode: messages[pin.manual.mode], actor: pin.manual.actor, time: new Date(pin.manual.at).toLocaleString(),
       }))));
       row.append(label);
@@ -800,13 +810,13 @@ export class EntityFilter {
         if (!reasons.length) reasons.push(messages.manual);
         if (name) identity.append(node('small', id));
         // One line of facts: why the entity is listed, then when a panel last read it.
-        const line = node('small', `${factLine(reasons.join(' · '))} · `);
-        const reportDay = node('span', factLine(this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
-          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable })));
+        // The tags, then when a panel last read the entity on a line of its own.
+        identity.append(factLine(reasons.join(' · ')));
+        const reportDay = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
+          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }));
         reportDay.setAttribute('data-report-day', '');
-        line.append(reportDay);
-        identity.append(line);
-        if (inactive) identity.append(node('small', factLine(inactiveDetails(item) ? this.#text('inactiveLabel', {
+        identity.append(reportDay);
+        if (inactive) identity.append((factLine(inactiveDetails(item) ? this.#text('inactiveLabel', {
           reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
         }) : messages.inactiveUnknown)));
         const select = node('select');
@@ -922,8 +932,8 @@ export class EntityFilter {
         row.controls = [];
         const about = node('div', undefined, 'flabel');
         about.append(node('span', String(finding.type ?? '').replaceAll('_', ' ')), node('small', finding.reason));
-        about.append(node('small', factLine(this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source }))));
-        if (finding.size !== null && finding.size !== undefined) about.append(node('small', factLine(finding.limit == null
+        about.append((factLine(this.#text('findingSource', { view: finding.view ?? messages.dashboard, source: finding.source }))));
+        if (finding.size !== null && finding.size !== undefined) about.append((factLine(finding.limit == null
           ? this.#text('findingSize', { size: finding.size }) : this.#text('findingLimit', { size: finding.size, limit: finding.limit }))));
         row.append(about);
         if (findingIdentity(finding)) {
@@ -932,7 +942,7 @@ export class EntityFilter {
           const states = [finding.acknowledged ? messages.findingAcknowledged : null,
             finding.accepted ? messages.findingAccepted : null, finding.acceptance_stale ? messages.findingStale : null,
             !finding.present ? messages.findingAbsent : null].filter(Boolean);
-          about.append(node('small', factLine(states.length ? states.join(' · ') : messages.findingPending)));
+          about.append((factLine(states.length ? states.join(' · ') : messages.findingPending)));
           const controls = node('div', undefined, 'fctl');
           const actions = [finding.present && !finding.acknowledged ? 'acknowledge' : null,
             canAccept(finding, doc) ? 'accept' : null,

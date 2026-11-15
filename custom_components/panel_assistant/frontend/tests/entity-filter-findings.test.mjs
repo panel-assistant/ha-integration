@@ -9,9 +9,9 @@ const TOKEN = 'e'.repeat(64);
 const settle = async () => { for (let n = 0; n < 5; n++) await tick(); };
 const click = element => { assert.ok(element, 'expected visible action'); element.fire('click', { button: 0, preventDefault() {} }); };
 const descendants = element => [element, ...element.children.flatMap(descendants)];
-// Fact lines keep each fact whole with no-break spaces and word joiners; compare their plain text.
-const plain = value => String(value ?? '').replaceAll('\u00a0', ' ').replaceAll('\u2060', '');
-const text = element => descendants(element).map(child => plain(child.textContent)).join(' ');
+// Fact lines hold each fact and its separator in their own spans; compare the text with spacing collapsed.
+const plain = value => String(value ?? '').replace(/\s+/g, ' ').trim();
+const text = element => plain(descendants(element).map(child => child.textContent).join(' '));
 const row = ($, id = ID) => $('#ef-findings').children.find(element => element.getAttribute('data-finding') === id);
 const action = ($, name, id = ID) => { const parent = row($, id); return parent && descendants(parent).find(element => element.getAttribute('data-action') === name); };
 const mode = ($, id) => descendants($('#ef-entities')).find(element => element.getAttribute('data-entity') === id);
