@@ -2059,7 +2059,8 @@
           "authorize_adb": "Autoriser les mises à jour",
           "updates": "Mises à jour du panneau",
           "remove_app": "Retirer de ce panneau",
-          "owner_report": "Rapport matériel du propriétaire"
+          "owner_report": "Rapport matériel du propriétaire",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Rend l'écran d'accueil au lanceur propre du panneau, puis désinstalle l'application."
@@ -2092,6 +2093,16 @@
         "title": "Rapport matériel du propriétaire",
         "description": "Ouvrez un [rapport GitHub prérempli]({issue_url}), vérifiez les informations de l’appareil et indiquez les tests réellement effectués avant de l’envoyer. Le profil est initialement inconnu et tous les tests sont non effectués. Seules des informations en cache non identifiantes sont incluses. Rien n’est publié avant votre envoi sur GitHub. Créer ce brouillon ne contacte ni ne modifie le panneau.",
         "submit": "Terminé"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {

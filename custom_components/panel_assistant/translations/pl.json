@@ -2059,7 +2059,8 @@
           "authorize_adb": "Zezwól na aktualizacje",
           "updates": "Aktualizacje panelu",
           "remove_app": "Usuń z tego panelu",
-          "owner_report": "Raport właściciela o sprzęcie"
+          "owner_report": "Raport właściciela o sprzęcie",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Oddaje ekran główny własnemu launcherowi panelu, a potem odinstalowuje aplikację."
@@ -2092,6 +2093,16 @@
         "title": "Raport właściciela o sprzęcie",
         "description": "Otwórz [wstępnie wypełniony raport na GitHubie]({issue_url}), sprawdź dane urządzenia i przed wysłaniem wpisz wyniki faktycznie wykonanych testów. Dane profilu są początkowo nieznane, a wszystkie testy nieprzeprowadzone. Raport zawiera tylko nieidentyfikujące dane z pamięci podręcznej. Nic nie zostanie opublikowane, dopóki nie wyślesz raportu na GitHubie. Utworzenie szkicu nie łączy się z panelem ani go nie zmienia.",
         "submit": "Gotowe"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {

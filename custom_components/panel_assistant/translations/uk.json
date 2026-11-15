@@ -2059,7 +2059,8 @@
           "authorize_adb": "Дозволити оновлення",
           "updates": "Оновлення панелі",
           "remove_app": "Видалити з цієї панелі",
-          "owner_report": "Звіт власника про обладнання"
+          "owner_report": "Звіт власника про обладнання",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Повертає головний екран власному лаунчеру панелі, а потім видаляє застосунок."
@@ -2092,6 +2093,16 @@
         "title": "Звіт власника про обладнання",
         "description": "Відкрийте [попередньо заповнений звіт GitHub]({issue_url}), перевірте дані пристрою та перед надсиланням укажіть фактично виконані тести. Дані профілю спочатку невідомі, а всі тести не виконані. Додаються лише неідентифікаційні дані з кешу. Нічого не публікується, доки ви не надішлете звіт на GitHub. Створення чернетки не з’єднується з панеллю та не змінює її.",
         "submit": "Готово"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {

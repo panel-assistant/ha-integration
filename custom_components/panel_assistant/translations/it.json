@@ -2059,7 +2059,8 @@
           "authorize_adb": "Consenti aggiornamenti",
           "updates": "Aggiornamenti del pannello",
           "remove_app": "Rimuovi da questo pannello",
-          "owner_report": "Rapporto hardware del proprietario"
+          "owner_report": "Rapporto hardware del proprietario",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Restituisce la schermata iniziale al launcher del pannello, poi disinstalla l'app."
@@ -2092,6 +2093,16 @@
         "title": "Rapporto hardware del proprietario",
         "description": "Apri un [rapporto GitHub precompilato]({issue_url}), controlla i dati del dispositivo e indica i test effettivamente eseguiti prima di inviarlo. Il profilo inizialmente è sconosciuto e tutti i test sono non eseguiti. Sono inclusi solo dati memorizzati che non identificano il dispositivo. Nulla viene pubblicato finché non invii il rapporto su GitHub. Creare la bozza non contatta né modifica il pannello.",
         "submit": "Fine"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {

@@ -2059,7 +2059,8 @@
           "authorize_adb": "Povolit aktualizace",
           "updates": "Aktualizace panelu",
           "remove_app": "Odebrat z tohoto panelu",
-          "owner_report": "Hlášení vlastníka o hardwaru"
+          "owner_report": "Hlášení vlastníka o hardwaru",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Vrátí domovskou obrazovku vlastnímu spouštěči panelu a poté aplikaci odinstaluje."
@@ -2092,6 +2093,16 @@
         "title": "Hlášení vlastníka o hardwaru",
         "description": "Otevřete [předvyplněné hlášení na GitHubu]({issue_url}), zkontrolujte údaje o zařízení a před odesláním upravte výsledky skutečně provedených testů. Údaje o profilu začínají jako neznámé a všechny testy jako neprovedené. Návrh obsahuje pouze neidentifikující údaje z mezipaměti. Nic se nezveřejní, dokud hlášení neodešlete na GitHubu. Vytvoření návrhu panel nekontaktuje ani nemění.",
         "submit": "Hotovo"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {

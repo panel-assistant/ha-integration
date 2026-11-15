@@ -41,7 +41,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN
+from .const import CONF_DUCK_PLAYERS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -102,6 +102,9 @@ class RoomDuck:
     @callback
     def duck(self, satellite_id: str) -> None:
         """Lower the area's sounding players, or keep holding them for this turn."""
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        if entry is not None and entry.options.get(CONF_DUCK_PLAYERS, True) is False:
+            return
         if not self._held:
             self._satellite_id = satellite_id
             ducked = self._hass.data.setdefault(_DATA_DUCKED, {})

@@ -98,6 +98,8 @@ CONF_TRANSPORT_USER_ID = "transport_user_id"
 CONF_AUTHORITY = "authority"
 # A stable integration may admit prerelease panel builds for this panel only.
 CONF_PRERELEASE_PANEL_BUILDS = "prerelease_panel_builds"
+# Off: a voice turn leaves the other media players in the panel's area alone.
+CONF_DUCK_PLAYERS = "duck_players"
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote
 # when they moved a panel's entities off MQTT: which entities moved, and whether
 # the move completed. Only read now.

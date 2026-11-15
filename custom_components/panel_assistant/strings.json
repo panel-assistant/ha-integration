@@ -2059,7 +2059,8 @@
           "authorize_adb": "Allow updates",
           "updates": "Panel updates",
           "remove_app": "Remove from this panel",
-          "owner_report": "Owner hardware report"
+          "owner_report": "Owner hardware report",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Gives the home screen back to the panel's own launcher, then uninstalls the app."
@@ -2092,6 +2093,16 @@
         "title": "Owner hardware report",
         "description": "Open a [prefilled GitHub report]({issue_url}), review the device facts and edit the tests you actually performed before submitting. Profile details start as unknown and all tests start as untested. Only non-identifying cached facts are included. Nothing is posted until you submit on GitHub, and creating this draft does not contact or change the panel.",
         "submit": "Done"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {

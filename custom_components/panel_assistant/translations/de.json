@@ -2059,7 +2059,8 @@
           "authorize_adb": "Updates erlauben",
           "updates": "Panel-Updates",
           "remove_app": "Von diesem Panel entfernen",
-          "owner_report": "Hardwarebericht des Besitzers"
+          "owner_report": "Hardwarebericht des Besitzers",
+          "voice": "Voice"
         },
         "menu_option_descriptions": {
           "remove_app": "Gibt den Startbildschirm an den eigenen Launcher des Panels zurück und deinstalliert dann die App."
@@ -2092,6 +2093,16 @@
         "title": "Hardwarebericht des Besitzers",
         "description": "Öffne einen [vorausgefüllten GitHub-Bericht]({issue_url}), prüfe die Geräteangaben und trage vor dem Absenden die tatsächlich durchgeführten Tests ein. Profildetails sind zunächst unbekannt und alle Tests ungetestet. Enthalten sind nur nicht identifizierende, zwischengespeicherte Angaben. Erst dein Absenden auf GitHub veröffentlicht den Bericht. Dieser Entwurf kontaktiert oder verändert das Panel nicht.",
         "submit": "Fertig"
+      },
+      "voice": {
+        "title": "Voice",
+        "description": "Choose how this panel behaves while it listens and answers.",
+        "data": {
+          "duck_players": "Lower other players in this area while the panel listens"
+        },
+        "data_description": {
+          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+        }
       }
     },
     "error": {
