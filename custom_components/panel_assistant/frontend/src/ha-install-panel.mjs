@@ -1,6 +1,7 @@
 import { frontendMessages, frontendLocale, formatFrontendMessage } from './frontend-localization.mjs';
 import { startReleaseHandoff } from './ha-release-handoff.mjs';
 import { fetchReleaseCatalog } from './release-catalog.mjs';
+import { appRem, APP_TEXT_BASE } from './page-base.mjs';
 import { BRAND_HTML, WIZARD_CSS, journeyHtml, renderJourney, versionText } from './wizard-look.mjs';
 
 // Stable keys keep presentation separate from the release-transfer protocol.
@@ -28,11 +29,11 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     // Only fixed markup is HTML. Configuration and translations use textContent.
-    this.shadowRoot.innerHTML = `<style>${WIZARD_CSS}
-      :host{display:block;min-height:100%;background:var(--bg);padding:24px 16px}
+    this.shadowRoot.innerHTML = `<style>${appRem(`${WIZARD_CSS}
+      :host{display:block;min-height:100%;background:var(--bg);padding:24px 16px;${APP_TEXT_BASE}}
       #release{border:0;padding:0;margin:14px 0;min-width:0}
       #release legend{font-size:.92rem;font-weight:600;margin-bottom:5px}
-    </style><main class="wiz">
+    `)}</style><main class="wiz">
       ${BRAND_HTML}
       <ol id="journey" class="wiz-dots">${journeyHtml(0)}</ol>
       <section class="wiz-step"><div class="card">

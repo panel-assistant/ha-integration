@@ -5169,26 +5169,30 @@ Object.freeze({
 		NAME_SVG: "62d6cba58c86fd2fe160822da9e8eeb09e1a2157738e63ffb2305c5a87208568"
 	}
 });
-var c = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --profile-danger-fg:#ffb3a6;--crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;\n  --info-link:#bcd9f5;--api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;\n  --autobright-band:rgba(74,158,255,.15);--autobright-grid:#343a44;--autobright-label:#888;\n  --backup-plain-warn:#c88;--cap-degraded:#d9a528;--cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;\n  --chart-bg:#0d0d0d;--chart-blocked:#f5a623;--chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;\n  --chart-grid:#383838;--chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;\n  --chart-proposed:#b77cff;--chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;\n  --edge-info:#3d7fd0;--fact-warn:#f5c451;--fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;\n  --fg-warn:#d9a528;--highlight:#4a9eff;--install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);\n  --log-error:#f07868;--log-info:#cfcfcf;--log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;\n  --pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;--pkg-dialog-border:#333;--pkg-dialog-fg:#eee;\n  --pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;--primary:#2557a7;--profile-danger-border:#8b342f;\n  --profile-editor-active-line:rgba(127,153,204,.09);--profile-editor-selection:rgba(77,121,195,.35);\n  --profile-issue-error:#d05248;--profile-issue-info:#4284bb;--profile-issue-warning:#c6952d;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;\n  --pswitch-border:#2a3550;--pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);\n  --screenshot-error:#e07868;--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;\n  --sleep-allow:#9aafc2;--sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;\n  --sleep-detected:#c89a18;--sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;\n  --sleep-off-fg:#f4f6f8;--sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;\n  --status-warn:#c58a16;--uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;\n  --uninstall-select-fg:#eee;--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", l = ".topbar{position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 6px 14px -10px var(--shadow);margin-bottom:16px}\n.topbar .nav{margin-bottom:0;padding-bottom:2px}\n/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.cards{columns:400px;column-gap:18px;container:panelcards/inline-size}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* A list of setting rows laid out as a card wall: each row stays whole in its column. */\n.cards>.frow{break-inside:avoid;-webkit-column-break-inside:avoid}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em}\n@container panelcards (width < 818px){.card{content-visibility:auto;contain-intrinsic-size:auto 300px;--single-column:1}}\n.note{color:var(--ok-dim);margin-top:8px;font-size:.82rem}\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--primary)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n.navburger{display:none;flex:none;align-self:center;font-size:1rem;line-height:1}\n.nav-collapsed .navburger{display:inline-flex;align-items:center}\n.nav-collapsed .nav{display:none}                  /* collapsed + closed: just the hamburger */\n/* Open menu: an OVERLAY dropdown (absolute, anchored below the header inside the sticky .topbar) so it\n   floats over the page instead of pushing content down. */\n.nav-collapsed.nav-open .nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;\n  position:absolute;top:100%;left:0;z-index:30;min-width:180px;\n  background:var(--input-bg);border:1px solid var(--divider);border-radius:0 0 10px 10px;box-shadow:0 10px 22px -6px var(--shadow);overflow:hidden}\n.nav-collapsed.nav-open .nav a{width:100%;box-sizing:border-box;border-bottom:1px solid var(--card-border);border-left:3px solid transparent}\n.nav-collapsed.nav-open .nav a:last-child{border-bottom:0}\n.nav-collapsed.nav-open .nav a.active{border-left-color:var(--primary);background:var(--card)}\n.nav.nav-measure{flex-wrap:nowrap;overflow:hidden}     /* measurement only — force one line so overflow is detectable */\n/* A label's last word, the advanced diamond and the help button never wrap apart. */\n.flabel-tail{white-space:nowrap}\n.adv-mark{display:inline-block;margin-left:.3rem;font-size:.55em;line-height:1;color:var(--dim);vertical-align:middle}\n.info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:.4rem;padding:0;vertical-align:middle;position:relative;top:-.1em;border-radius:50%;border:1px solid var(--border-strong);background:transparent;color:var(--accent2);font:italic 700 .72rem/1 Georgia,serif;cursor:pointer}\n.info-btn::before{content:\"i\"}\n.info-btn:hover,.info-btn[aria-expanded=true]{background:var(--info-bg);border-color:var(--info-bd)}\n/* One help popover per page, in the top layer where supported, fixed otherwise. It scrolls within\n   itself and never hands a scroll on to the page. */\n.cfg-help{display:none;position:fixed;inset:auto;margin:0;z-index:40;box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 18px 55px var(--shadow);padding:12px 14px}\n.cfg-help.open{display:block}\n.cfg-help::backdrop{background:transparent}\n.cfg-help-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}\n.cfg-help-head b{flex:1;min-width:0;font-size:.9rem;color:var(--accent)}\n.cfg-help-close{flex:0 0 auto;width:26px;height:26px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border);border-radius:6px;color:var(--dim);cursor:pointer;font-size:1rem}\n.cfg-help-body{font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}\n.cfg-help-body p{margin:0 0 8px}.cfg-help-body p:last-child{margin-bottom:0}\n.cfg-help-body ul{margin:0 0 8px;padding-left:18px}.cfg-help-body li{margin:2px 0}\n.cfg-help-body a,.cfg-help-foot a{color:var(--accent2)}\n.cfg-help-body code{font-size:.92em}\n.cfg-help-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--divider);font-size:.76rem}\n@media (max-width:600px){.cfg-help{left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-height:55vh}}\n.frow{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small,.frow>small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow>small{flex:1 1 100%;order:1;margin-top:-8px}\n.frow p.flabel,.frow .flabel p{margin:0}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 10em}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto;flex-wrap:wrap}\n/* A button in any row keeps its text on one line; the control beside it yields the width instead. */\n.frow .fctl>.pbtn{white-space:nowrap;flex-shrink:0}\n.frow.dependency-disabled{opacity:.48}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow input[type=search],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n/* A field row on a wide page: the menu or field follows its label directly and takes the spare width, up to\n   a reading width; a button stays after it. It wraps under the label when the row is too narrow. */\n.frow.frow-field .flabel{flex:0 0 auto}\n.frow.frow-field .fctl{flex:1 1 0;min-width:min(12em,100%);max-width:40rem;margin-left:0}\n.frow.frow-field .fctl{flex-wrap:wrap}\n.frow.frow-field .fctl>input,.frow.frow-field .fctl>select{flex:1 1 8rem;min-width:0}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--border);border:1px solid var(--border-strong);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n@media(max-width:600px){\n  .frow{flex-direction:column;align-items:stretch;gap:8px}\n  .frow .fctl{width:100%;max-width:none;justify-content:flex-end}\n  .frow.frow-compact{flex-direction:row;align-items:flex-start}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n  .frow.frow-compact .fctl{width:auto}\n  .frow.frow-action .flabel{flex:0 0 auto}\n  .frow .fctl input[type=text],.frow .fctl input[type=password],.frow .fctl input[type=number],.frow .fctl input[type=search],.frow .fctl select{\n    flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box\n  }\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-source{font-size:.8rem}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0;box-sizing:border-box;font-size:.95rem;padding:8px 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n/* Status text: muted, and the error colour when the controller marks it. */\n.muted[data-kind=error]{color:var(--status-bad)}\n/* The checkbox behind a .toggle switch is kept for state and focus but not drawn. */\n:where(input):has(+.toggle){position:absolute;opacity:0;width:1px;height:1px;margin:0}\n/* A multi-line text field in a row: full row width under its label, field colours, monospace. */\n.frow textarea{box-sizing:border-box;flex:1 1 100%;width:100%;min-height:18em;resize:vertical;padding:6px 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}\n/* A preview block written into a pre keeps its line breaks and wraps; an empty one takes no space. */\npre.wiz-preview{white-space:pre-wrap}\npre.wiz-preview:empty{display:none}\n/* A log line built from parts reads as one text run. */\n.lg-line>span+span::before{content:\" \"}\n/* A row whose menu sits directly in the row (no .fctl) lets a long unbroken label, such as an entity id, wrap. */\n.frow:has(>select) .flabel{min-width:0;overflow-wrap:anywhere}\n/* Phone width (Panel Assistant sidebar on a phone): a card title keeps one line in every locale, so the uppercase\n   tracking goes and the type steps down; its lowercase status suffix drops onto its own line beneath.\n   Long translated action labels keep one line: tighter side padding, never wider than the card. */\n@media (max-width:479px){.card h2{font-size:.8rem;letter-spacing:0}.card h2 small{display:block}\n  .pbtn{font-size:.75rem;padding-left:8px;padding-right:8px;max-width:100%;box-sizing:border-box}}\n/* Inline advisories keep their host's footprint and type size; severity uses the shared pill. */\n.notice.notice-inline{background:transparent;border:0;border-radius:0;padding:0;margin:0!important;\n  gap:6px 9px;font-size:inherit;color:inherit}\n.notice-inline .notice-text{flex:1 1 12rem}\n/* A note kept to a reading measure on a wide page instead of one line across it. */\n.note-measure{max-width:80ch}\n/* Collapsible card: <details class=\"card\"><summary>Title</summary>…</details>. The summary is the card's\n   title bar, drawn as .card h2 is, with a disclosure triangle before the title. Closed, the card is its\n   title bar alone; the bar keeps its height and border width in both states, so opening never moves it. */\ndetails.card>summary{display:block;list-style:none;position:relative;margin:-14px -16px 12px;padding:9px 16px 9px 32px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;-webkit-user-select:none;user-select:none}\ndetails.card>summary::-webkit-details-marker{display:none}\ndetails.card>summary::before{content:\"\";position:absolute;left:14px;top:50%;margin-top:-5px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\ndetails.card[open]>summary::before{transform:rotate(90deg)}\ndetails.card:not([open])>summary{margin-bottom:-14px;border-bottom-color:transparent;border-radius:12px}\ndetails.card>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\ndetails.card>summary small{text-transform:none;letter-spacing:0;color:var(--ok-dim);font-weight:400}\ndetails.card>summary .pill{float:right;color:var(--text)}\ndetails.card>summary+.frow{border-top:0}\n/* An off-screen closed card is only its title bar, so its single-column placeholder is that size. */\ndetails.card:not([open]){contain-intrinsic-size:auto 40px}\n@media (max-width:479px){details.card>summary{font-size:.8rem;letter-spacing:0}details.card>summary small{display:block}}\n/* Light in-card disclosure for secondary text, the guided setup's look: <details class=\"disclosure\"><summary>…</summary><p>…</p></details>. */\ndetails.disclosure{margin:10px 0 0}\ndetails.disclosure>summary{cursor:pointer;color:var(--accent)}\ndetails.disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}\ndetails.disclosure p{color:var(--dim);font-size:.9rem;line-height:1.55}\n/* Profile editor surface: a toolbar of pickers and action groups, the editor pane (CodeMirror host or its\n   textarea fallback), a status line, issue rows by severity and an empty state. The CodeMirror theme itself\n   lives in the editor bundle and reads the --profile-editor-* tokens. */\n.profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n.profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n.profile-pickers>label{flex:none;white-space:nowrap}\n.profile-toolbar select{min-width:0;max-width:100%;flex:1 1 auto;contain:paint}\n.profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n/* A toolbar whose actions follow the picker directly instead of standing at the far edge. */\n.profile-toolbar.profile-toolbar-start .profile-actions{margin-left:0}\n.profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n.profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n.profile-actions [hidden]{display:none}\n.profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n.profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n.profile-status.ok,.profile-status[data-kind=ok]{color:var(--profile-ok-fg)}\n.profile-editor-pane{display:flex;flex-direction:column;min-width:0;margin:0 0 14px;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider)}\n.profile-editor-head h2{margin:0}\n.profile-editor-meta{font-size:.78rem;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n.profile-editor{background:var(--input-bg2)}\n.profile-editor .cm-editor{height:100%;font-size:13px}\n.profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n.profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n.profile-editor .cm-content{caret-color:var(--text)}\n.profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:var(--profile-editor-active-line)}\n.profile-editor .cm-selectionBackground{background:var(--profile-editor-selection)!important}\n.profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n.profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n.profile-issues{display:flex;flex-direction:column;gap:7px}\n.profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n.profile-issue.error{border-left-color:var(--profile-issue-error)}\n.profile-issue.warning{border-left-color:var(--profile-issue-warning)}\n.profile-issue.info{border-left-color:var(--profile-issue-info)}\n.profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n.profile-empty{font-size:.84rem;color:var(--dim)}\n/* Review under the editor: validation issues and the changes against the panel's active profile, side by side\n   on a wide page and stacked on a narrow one. A comparison row is the path, then before → after. */\n.profile-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}\n.profile-review>section{min-width:0}\n.profile-review h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent2);margin:0 0 7px}\n.profile-diff{display:flex;flex-direction:column;gap:7px}\n.profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n.profile-diff-row:last-child{border-bottom:0}\n.profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n.profile-diff-value{min-width:0;overflow-wrap:anywhere}\n@media (max-width:857px){.profile-review{grid-template-columns:1fr}.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}.profile-editor-meta{display:none}}\n@media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}.profile-editor-head{padding:8px 10px}}\n/* Wide-page layouts used by Panel Assistant's All panels page; no Android page uses these classes. */\n/* A start-aligned toolbar: one control height, centred on its line, its picker in medium weight. */\n.profile-toolbar.profile-toolbar-start{align-items:center}\n.profile-toolbar-start select,.profile-toolbar-start .pbtn{box-sizing:border-box;height:32px}\n.profile-toolbar-start select{padding:0 8px;border-radius:6px;border:1px solid var(--border2);background:var(--input-bg2);color:var(--text);font:inherit;font-weight:600}\n.profile-toolbar-start .profile-pickers{flex:1 1 22rem;min-width:min(14rem,100%)}\n.profile-toolbar-status{flex:1 1 14rem;min-width:0;color:var(--dim);font-size:.82rem;overflow-wrap:anywhere}\n.profile-toolbar-status [data-kind=error]{color:var(--profile-danger-fg)}\n/* A compact toolbar keeps its few actions beside the picker on a phone; the picker yields the width. */\n@media (max-width:600px){.profile-toolbar-status{flex-basis:100%}}\n@media (max-width:520px){.profile-toolbar-compact .profile-pickers{flex:1 1 0;min-width:0}\n  .profile-toolbar-compact .profile-actions{width:auto;display:flex}}\n/* A disclosure whose summary is a line of facts: pill, text and summary share a baseline; open, the text\n   follows below at reading width. */\ndetails.disclosure.disclosure-line{margin:18px 0}\n.disclosure-line>summary{list-style:none}\n.disclosure-line>summary::-webkit-details-marker{display:none}\n.disclosure-line>summary .pill{vertical-align:baseline;color:var(--text);margin-right:10px}\n.disclosure-line>summary .muted{margin-right:10px}\n/* The disclosure triangle belongs to the link text and wraps with it as one unit. */\n.disclosure-line>summary>:last-child{display:inline-block;white-space:nowrap}\n.disclosure-line>summary>:last-child::before{content:\"\";display:inline-block;margin-right:6px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\n.disclosure-line[open]>summary>:last-child::before{transform:rotate(90deg)}\n/* A disclosure with the standard gap above and below. */\ndetails.disclosure.disclosure-spaced{margin:18px 0}\n.disclosure-line>p{max-width:80ch}\n/* A filter bar: label then field, two fields of equal width on one line, wrapping when it must; on a phone\n   each label sits above its field and a button stays beside the last field. */\n.field-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:10px 8px;padding:10px 0}\n.field-bar>input+label{padding-left:16px}\n.field-bar>input{box-sizing:border-box;width:100%;min-width:0;height:32px;padding:0 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:inherit}\n.field-bar>.pbtn{box-sizing:border-box;height:32px;white-space:nowrap}\n@media (max-width:900px){.field-bar{grid-template-columns:auto minmax(0,1fr) auto}.field-bar>input:first-of-type{grid-column:span 2}.field-bar>input+label{padding-left:0}}\n@media (max-width:600px){.field-bar{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}.field-bar>label{grid-column:1/-1}.field-bar>input:first-of-type{grid-column:1/-1;margin-bottom:6px}}\n/* A grid of setting rows: rows align across columns and read left to right; each cell is the name with\n   its control top-aligned at the right and the facts under the name. */\n.row-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));column-gap:28px}\n.row-grid>.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto 1fr;gap:0 12px}\n.row-grid>.frow>.flabel{display:contents}\n.row-grid>.frow>.flabel>*{grid-column:1;min-width:0;overflow-wrap:anywhere}\n.row-grid>.frow>.fctl{grid-column:2;grid-row:1/-1;align-self:start;display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0;width:auto;max-width:none}\n.row-grid>.frow>.fctl>select{box-sizing:border-box;width:9.5rem;height:32px;min-width:0;flex:none}\n.row-grid>.frow>.fctl>.pbtn{box-sizing:border-box;min-height:32px}\n@media (max-width:600px){.row-grid>.frow{padding:3px 0;grid-template-rows:none}\n  .row-grid>.frow>.flabel>span:first-child{min-height:0;line-height:1.15}\n  .row-grid>.frow>.flabel>small{margin-top:0;font-size:.74rem;line-height:1.15}\n  .row-grid>.frow>.flabel>:nth-child(n+3){grid-column:1/-1}\n  .row-grid>.frow>.fctl{grid-row:1/span 2}.row-grid>.frow>.fctl>select{width:auto;height:28px}\n  .row-grid>.frow>.fctl:has(>select){display:contents}\n  .row-grid>.frow>.fctl:has(>select)>select{grid-column:2;grid-row:1/span 2;justify-self:end}\n  .row-grid>.frow>.fctl:has(>select)>:not(select){grid-column:1/-1;justify-self:end;margin-top:4px}}\n/* A grid of cards: both engines lay out the same columns, cards top-aligned. */\n.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:18px;align-items:start;margin:0 0 18px}\n.card-grid>.card{margin:0}\n@media (max-width:857px){.card-grid{gap:10px}}\n/* Label and value rows in a card: the value is quiet and may carry the full identifier in its title. */\n.fact-rows>.frow{padding:6px 0}\n.fact-rows>.note{margin:8px 0 2px}\n/* A group of related buttons: equal columns, so a wrapped group stays regular; one per line on a phone. */\n.frow.frow-buttons .fctl{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(min(12rem,100%),1fr));gap:8px;width:100%;max-width:none;margin-left:0}\n.frow.frow-buttons .fctl>.pbtn{white-space:normal;text-align:center}\n/* A line of facts: each fact stays whole and carries its separator in front; the separator of the first fact\n   on any line falls in the clipped margin, so no line starts or ends with one. */\n.fact-line{display:block;overflow:hidden}\n.fact-run{display:block;margin-left:-1.1em}\n.fact{display:inline-block;max-width:100%;overflow-wrap:anywhere}\n.fact-sep{display:inline-block;width:1.1em;text-align:center}\n/* A field row's button matches its field's height. */\n.frow.frow-field .fctl>.pbtn{box-sizing:border-box;height:34px}\n/* A toolbar whose controls share one height. */\n.log-toolbar.log-toolbar-even select,.log-toolbar.log-toolbar-even .log-filter,.log-toolbar.log-toolbar-even .pbtn{box-sizing:border-box;height:32px;padding-top:0;padding-bottom:0}\n/* The profile editor beside its review on a wide page: the editor about 60%, the review column as tall as\n   the editor with each list scrolling inside it. */\n/* Review panes drawn as the editor pane is: bordered, with a header bar carrying the title and a body that\n   scrolls its list. Side by side under the editor, stacked on a phone. */\n.profile-review.profile-review-panes{gap:14px;margin:0 0 14px;align-items:stretch}\n.profile-review-panes>section{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-review-panes>section>h3{margin:0;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider);font-size:1rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)}\n.profile-review-panes>section>div{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px}\n/* Under the editor, a long list scrolls inside its pane instead of lengthening the page. */\n@media (max-width:1439px){.profile-review-panes>section>div{max-height:max(240px,40vh)}}\n@media (min-width:1440px){\n  .profile-workspace{display:grid;grid-template-columns:minmax(720px,60%) minmax(0,1fr);column-gap:18px;margin:0 0 14px}\n  .profile-workspace>.profile-side{display:contents}\n  .profile-side>.note{grid-column:1/-1;grid-row:1;margin:0 0 8px}\n  .profile-side>.profile-status{grid-column:1/-1;grid-row:2}\n  .profile-workspace>.profile-editor-pane{grid-column:1;grid-row:3;margin:0}\n  .profile-side>.profile-review{grid-column:2;grid-row:3;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);margin:0;contain:size}}\n", u = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", d = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n", f = `data:image/svg+xml,${encodeURIComponent(u)}`;
-function p(e, t = "en") {
+var c = "/* Generated from tools/tokens/tokens.json by tools/tokens/tokens.py; do not edit.\n   Dark is the default. The light values apply when the viewing browser prefers light, unless\n   ?theme=dark pinned dark (`data-theme` on the document, `theme` on a Panel Assistant host), and\n   whenever ?theme=light pinned light. `:host` serves a shadow root, `:root` a page. */\n:root,:host{color-scheme:dark;\n  --bg:#111;--card:#181818;--card-head:#222;--input-bg:#1c1c1c;--input-bg2:#161616;--card-border:#242424;\n  --divider:#2a2a2a;--config-divider:#3a3a3a;--border:#333;--border2:#383838;--border-strong:#444;--text:#eee;\n  --text-bright:#fff;--text-soft:#ccc;--tab:#bbb;--dim:#888;--accent:#9af;--accent2:#9cf;--ok-dim:#8a8;\n  --icon:#7c8a99;--icon-dim:#6a7a8a;--hover:#1a1a1a;--knob:#eee;--disabled-bg:#222;--disabled-fg:#666;\n  --shadow:#000;--shimA:#141414;--shimB:#1f1f1f;--plot:#0d0d0d;--vtagrec-bg:#1f4d2e;--vtagrec-fg:#8fe0a8;\n  --setup-bg:#3a2f10;--setup-fg:#f5c451;--setup-link:#ffd97a;--crit-bg:#3a1512;--crit-fg:#ffb3a6;\n  --profile-danger-fg:#ffb3a6;--crit-link:#ffc9bf;--info-bg:#12233a;--info-bd:#2a557a;--info-fg:#9cc4ee;\n  --info-link:#bcd9f5;--api-desc:#667;--api-error:#d9534f;--api-ok:#5ad18a;\n  --autobright-band:rgba(74,158,255,.15);--autobright-grid:#343a44;--autobright-label:#888;\n  --backup-plain-warn:#c88;--cap-degraded:#d9a528;--cap-none:#d04a3b;--cap-ok:#48c774;--cfglink:#4a6a8a;\n  --chart-bg:#0d0d0d;--chart-blocked:#f5a623;--chart-cpu:#4a9eff;--chart-expected:#f1bd52;--chart-gpu:#f5a623;\n  --chart-grid:#383838;--chart-interaction:#d04a3b;--chart-label:#888;--chart-observed:#4a9eff;\n  --chart-proposed:#b77cff;--chart-ram:#48c774;--chart-updates:#4a9eff;--edge-crit:#e05a48;\n  --edge-info:#3d7fd0;--fact-warn:#f5c451;--fg-bad:#d04a3b;--fg-faint:#666;--fg-muted:#888;--fg-ok:#48c774;\n  --fg-warn:#d9a528;--highlight:#4a9eff;--install-rule:#2a2a2a;--link:#9cf;--listbox-shadow:rgba(0,0,0,.28);\n  --log-error:#f07868;--log-info:#cfcfcf;--log-verbose:#777;--log-warn:#f5c451;--primary-text:#fff;\n  --pkg-active:#3fb950;--pkg-dialog-bg:#1a1a1a;--pkg-dialog-border:#333;--pkg-dialog-fg:#eee;\n  --pkg-divider:#222;--pkg-note:#9aa;--pkg-protected:#777;--primary:#2557a7;--profile-danger-border:#8b342f;\n  --profile-editor-active-line:rgba(127,153,204,.09);--profile-editor-selection:rgba(77,121,195,.35);\n  --profile-issue-error:#d05248;--profile-issue-info:#4284bb;--profile-issue-warning:#c6952d;\n  --profile-modal-backdrop:rgba(0,0,0,.66);--profile-modal-shadow:rgba(0,0,0,.5);--profile-ok-fg:#9ee5ad;\n  --pswitch-border:#2a3550;--pswitch-border-hover:#4a6ba0;--screenshot-backdrop:rgba(0,0,0,.72);\n  --screenshot-error:#e07868;--screenshot-frame-bg:#000;--self-row-border:#2a2a2a;--shot-failed-fg:#a88;\n  --sleep-allow:#9aafc2;--sleep-allow-fg:#172533;--sleep-blocked-a:#a33b3b;--sleep-blocked-b:#5b2626;\n  --sleep-detected:#c89a18;--sleep-detected-fg:#17130a;--sleep-hold:#287dcc;--sleep-inhibited-stripe:#f1bd52;\n  --sleep-interval-fg:#fff;--sleep-loading-overlay:rgba(18,22,28,.76);--sleep-off:#68727f;\n  --sleep-off-fg:#f4f6f8;--sleep-policy-lane:rgba(74,158,255,.11);--status-bad:#d34b42;--status-ok:#45a65a;\n  --status-warn:#c58a16;--uninstall-select-bg:#1c1c1c;--uninstall-select-border:#444;\n  --uninstall-select-fg:#eee;--api-response-fg:#cdd;}\n@media (prefers-color-scheme: light){:root:not([data-theme=dark]),:host(:not([theme=dark])){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}}\n:root[data-theme=light],:host([theme=light]){color-scheme:light;\n  --bg:#f2f3f5;--card:#fff;--card-head:#e7ebef;--input-bg:#f6f7f9;--input-bg2:#fafbfc;--card-border:#d9dde3;\n  --divider:#e4e7ec;--config-divider:#e4e7ec;--border:#c9cfd7;--border2:#c4cad2;--border-strong:#b6bec8;\n  --text:#1b2430;--text-bright:#000;--text-soft:#2c3644;--tab:#4a5462;--dim:#6a7480;--accent:#1e56a8;\n  --accent2:#0b6a8e;--ok-dim:#3f7d49;--icon:#5b6b7a;--icon-dim:#74818f;--hover:#e9ecef;--knob:#fff;\n  --disabled-bg:#e2e5e9;--disabled-fg:#9aa3ad;--shadow:rgba(0,0,0,.18);--shimA:#e8eaee;--shimB:#f6f7f9;\n  --plot:#e8ecf0;--vtagrec-bg:#d9efe0;--vtagrec-fg:#1f6b3a;--setup-bg:#fcf4dc;--setup-fg:#7a5a10;\n  --setup-link:#8a6400;--crit-bg:#fceceb;--crit-fg:#a02c20;--profile-danger-fg:#a02c20;--crit-link:#7c1f16;\n  --info-bg:#e9f1fb;--info-bd:#b9d2ec;--info-fg:#26567e;--info-link:#1a4468;}\n", l = ".topbar{position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 6px 14px -10px var(--shadow);margin-bottom:16px}\n.topbar .nav{margin-bottom:0;padding-bottom:2px}\n/* Page header lock-up from the brand asset set (website src/brand): beside a mark H high the name is drawn\n   0.536 H tall (Sora 40 beside a 56 mark; name.svg is its 30-unit ink box), 0.18 H away, with its baseline\n   on the bottom edge of the house, 0.233 H above the mark's foot. The version caption fills that 0.233 H\n   under the name, so the header keeps the old logo's height (H = 2.1 x 1.3rem) and its first-paint size. */\n.logo{height:2.73rem;width:3.64rem;margin-right:.49rem;flex:none}\n.brand{display:flex;flex-direction:column;align-self:flex-end;flex:none;white-space:nowrap;color:var(--text)}\n.brand-name{display:block;height:1.4625rem;width:14.084rem;fill:currentColor}\n.brand-version{display:block;height:.636rem;font-size:11px;line-height:.636rem;color:var(--dim);font-weight:400}\n.cards{columns:400px;column-gap:18px;container:panelcards/inline-size}\n.card{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px;margin:0 0 18px;break-inside:avoid;-webkit-column-break-inside:avoid;box-sizing:border-box;--single-column:0}\n/* A list of setting rows laid out as a card wall: each row stays whole in its column. */\n.cards>.frow{break-inside:avoid;-webkit-column-break-inside:avoid}\n/* Card title-bar: a subtly demarcated full-width header (slight tint + divider) separating the title\n   from content. Also the intended drag handle for card reordering + home for a collapse triangle. */\n.card h2{margin:-14px -16px 12px;padding:9px 16px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em}\n@container panelcards (width < 818px){.card{content-visibility:auto;contain-intrinsic-size:auto 300px;--single-column:1}}\n.note{color:var(--ok-dim);margin-top:8px;font-size:.82rem}\n/* Self-contained so it looks identical on <button> AND <a> (the \"Open in HA\" link) — anchors don't\n   inherit the button{} border/radius/colour, so spell them out + kill the link underline. */\n.pbtn{font-size:.8rem;padding:6px 12px;background:var(--input-bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--text);cursor:pointer;text-decoration:none;display:inline-block;line-height:1.3;font-family:inherit}\n/* Button: bare <button> and .pbtn.primary are the primary action, .pbtn the quiet one; .on is a pressed quiet button. */\n.pbtn.primary,.pbtn.on{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}\n.pbtn.danger{border-color:var(--profile-danger-border);color:var(--profile-danger-fg)}   /* a quiet button whose action cannot be taken back */\n.pbtn:disabled{opacity:.4;cursor:not-allowed}   /* capability missing (no a11y / no root) — shown but inert */\n/* Notice row: every advisory on these pages, one line the height of the old strip. Severity is the pill\n   word (Notice.kt / HaNotice in i18n.js), never a fill: the five that ask for attention carry one accent\n   dot, Unavailable and Resolved an outlined pill with none. Narrow widths wrap the action under the text. */\n.notice{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin:10px 0!important;color:var(--text);font-size:.92rem;overflow-wrap:anywhere}\n/* Pill: one word in an outlined capsule, the one badge on every page. A pill that asks for attention\n   carries the accent dot (.pill.dot; a notice row's pill unless it is Unavailable or Resolved); state is\n   the word, never a fill colour. */\n.pill,.notice-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding:0 10px;line-height:1.3;border-radius:999px;border:1px solid var(--border-strong);font-size:.82rem;font-weight:600;vertical-align:middle}\n.pill.dot::before,.notice-pill::before{content:\"\";width:7px;height:7px;border-radius:50%;background:var(--accent)}\n.card h2 .pill{float:right;color:var(--text)}   /* the title bar is accent-coloured; elsewhere a pill takes its context's colour */\n.notice[data-severity=unavailable] .notice-pill::before,.notice[data-severity=resolved] .notice-pill::before{display:none}\n.notice[data-severity=unavailable],.notice[data-severity=resolved]{color:var(--dim)}\n.notice-text{flex:1 1 18rem;min-width:0}\n.notice-title{font-weight:600}\n.notice-detail{color:var(--dim)}\n.notice a{color:var(--accent);font-weight:600}\n.notice-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}\n.nav{display:flex;gap:2px;flex-wrap:wrap;margin:0 0 16px;border-bottom:1px solid var(--card-border)}\n.nav a{padding:9px 16px;color:var(--tab);text-decoration:none;border-bottom:2px solid transparent;font-size:.95rem}\n.nav a:hover{color:var(--text);background:var(--hover)}\n.nav a.active{color:var(--text-bright);border-bottom-color:var(--primary)}\n.nav .disabled-tab{padding:9px 16px;color:var(--dim);opacity:.45;border-bottom:2px solid transparent;cursor:not-allowed}\n.navburger{display:none;flex:none;align-self:center;font-size:1rem;line-height:1}\n.nav-collapsed .navburger{display:inline-flex;align-items:center}\n.nav-collapsed .nav{display:none}                  /* collapsed + closed: just the hamburger */\n/* Open menu: an OVERLAY dropdown (absolute, anchored below the header inside the sticky .topbar) so it\n   floats over the page instead of pushing content down. */\n.nav-collapsed.nav-open .nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:0;\n  position:absolute;top:100%;left:0;z-index:30;min-width:180px;\n  background:var(--input-bg);border:1px solid var(--divider);border-radius:0 0 10px 10px;box-shadow:0 10px 22px -6px var(--shadow);overflow:hidden}\n.nav-collapsed.nav-open .nav a{width:100%;box-sizing:border-box;border-bottom:1px solid var(--card-border);border-left:3px solid transparent}\n.nav-collapsed.nav-open .nav a:last-child{border-bottom:0}\n.nav-collapsed.nav-open .nav a.active{border-left-color:var(--primary);background:var(--card)}\n.nav.nav-measure{flex-wrap:nowrap;overflow:hidden}     /* measurement only — force one line so overflow is detectable */\n/* A label's last word, the advanced diamond and the help button never wrap apart. */\n.flabel-tail{white-space:nowrap}\n.adv-mark{display:inline-block;margin-left:.3rem;font-size:.55em;line-height:1;color:var(--dim);vertical-align:middle}\n.info-btn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:.4rem;padding:0;vertical-align:middle;position:relative;top:-.1em;border-radius:50%;border:1px solid var(--border-strong);background:transparent;color:var(--accent2);font:italic 700 .72rem/1 Georgia,serif;cursor:pointer}\n.info-btn::before{content:\"i\"}\n.info-btn:hover,.info-btn[aria-expanded=true]{background:var(--info-bg);border-color:var(--info-bd)}\n/* One help popover per page, in the top layer where supported, fixed otherwise. It scrolls within\n   itself and never hands a scroll on to the page. */\n.cfg-help{display:none;position:fixed;inset:auto;margin:0;z-index:40;box-sizing:border-box;width:min(360px,calc(100vw - 32px));max-height:min(60vh,420px);overflow:auto;overscroll-behavior:contain;background:var(--card);color:var(--text);border:1px solid var(--border-strong);border-radius:10px;box-shadow:0 18px 55px var(--shadow);padding:12px 14px}\n.cfg-help.open{display:block}\n.cfg-help::backdrop{background:transparent}\n.cfg-help-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px}\n.cfg-help-head b{flex:1;min-width:0;font-size:.9rem;color:var(--accent)}\n.cfg-help-close{flex:0 0 auto;width:26px;height:26px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid var(--border);border-radius:6px;color:var(--dim);cursor:pointer;font-size:1rem}\n.cfg-help-body{font-size:.84rem;line-height:1.45;overflow-wrap:anywhere}\n.cfg-help-body p{margin:0 0 8px}.cfg-help-body p:last-child{margin-bottom:0}\n.cfg-help-body ul{margin:0 0 8px;padding-left:18px}.cfg-help-body li{margin:2px 0}\n.cfg-help-body a,.cfg-help-foot a{color:var(--accent2)}\n.cfg-help-body code{font-size:.92em}\n.cfg-help-foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--divider);font-size:.76rem}\n@media (max-width:600px){.cfg-help{left:16px;right:16px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:auto;max-height:55vh}}\n.frow{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--config-divider)}\n/* Labels start level with the top of their control rather than centring on a tall one. */\n.frow .flabel>span:first-child{display:block;min-height:24px;line-height:24px}\n.card>h2+.frow{border-top:0}\n/* The label keeps room for its last word and help button; a control that no longer fits beside it\n   wraps below instead of covering the button. */\n.frow{flex-wrap:wrap}\n.frow .flabel{flex:1;min-width:min-content;max-width:100%}\n.frow .fctl{margin-left:auto}\n.frow .flabel small,.frow>small{display:block;color:var(--dim);font-weight:400;font-size:.8em;margin-top:2px;overflow-wrap:anywhere}\n.frow>small{flex:1 1 100%;order:1;margin-top:-8px}\n.frow p.flabel,.frow .flabel p{margin:0}\n.frow .fctl{flex:0 0 auto;display:flex;align-items:center;gap:12px;max-width:50%}\n/* An action row keeps its button on one line: when a translation no longer fits beside the label, the\n   button moves below it intact instead of wrapping inside itself. */\n.frow.frow-action{flex-wrap:wrap}\n.frow.frow-action .flabel{flex:1 1 10em}\n.frow.frow-action .fctl{max-width:100%;margin-left:auto;flex-wrap:wrap}\n/* A button in any row keeps its text on one line; the control beside it yields the width instead. */\n.frow .fctl>.pbtn{white-space:nowrap;flex-shrink:0}\n.frow.dependency-disabled{opacity:.48}\n/* Keep native dropdowns aligned with the text fields beside them.  WebView's native select\n   metrics are otherwise shorter than equivalent inputs even when padding and font match. */\n.frow input[type=text],.frow input[type=password],.frow input[type=number],.frow input[type=search],.frow select{box-sizing:border-box;height:34px;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px;padding:6px 8px;min-width:170px;font:inherit}\n/* A linked setting adds its HA-exposure button beside the control. Let a direct native select yield\n   its 170px preferred width inside the 50% control column instead of spilling the exact button+gap\n   excess beyond a 400px masonry card. Wrapped pickers retain their narrower dedicated rules below. */\n.frow .fctl>select{min-width:0;max-width:100%}\n/* WebKit keeps a select's vertical padding inside the fixed 34px box and clips the value text; the\n   browser centres select text itself, so only the horizontal padding is needed. */\n.frow select{padding-top:0;padding-bottom:0}\n/* A field row on a wide page: the menu or field follows its label directly and takes the spare width, up to\n   a reading width; a button stays after it. It wraps under the label when the row is too narrow. */\n.frow.frow-field .flabel{flex:0 0 auto}\n.frow.frow-field .fctl{flex:1 1 0;min-width:min(12em,100%);max-width:40rem;margin-left:0}\n.frow.frow-field .fctl{flex-wrap:wrap}\n.frow.frow-field .fctl>input,.frow.frow-field .fctl>select{flex:1 1 8rem;min-width:0}\n.toggle{position:relative;box-sizing:content-box;width:40px;height:22px;border-radius:12px;background:var(--border);border:1px solid var(--border-strong);cursor:pointer;transition:.15s;flex:0 0 auto}\n.toggle.on,input:checked+.toggle{background:var(--primary);border-color:var(--primary)}\n.toggle.blocked{opacity:.4;cursor:not-allowed}\n.toggle::after{content:\"\";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--knob);transition:.15s}\n.toggle.on::after,input:checked+.toggle::after{left:20px}\n.toggle:focus-visible,input:focus-visible+.toggle,.pip:focus-visible{outline:2px solid var(--accent);outline-offset:3px}\n.muted{color:var(--dim)}\n\n@media(max-width:600px){\n  .frow{flex-direction:column;align-items:stretch;gap:8px}\n  .frow .fctl{width:100%;max-width:none;justify-content:flex-end}\n  .frow.frow-compact{flex-direction:row;align-items:flex-start}\n  .frow.frow-compact .flabel{flex:1 1 0;min-width:0}\n  .frow.frow-compact .fctl{width:auto}\n  .frow.frow-action .flabel{flex:0 0 auto}\n  .frow .fctl input[type=text],.frow .fctl input[type=password],.frow .fctl input[type=number],.frow .fctl input[type=search],.frow .fctl select{\n    flex:1 1 auto;width:100%;min-width:0;box-sizing:border-box\n  }\n}\n.log-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 10px}\n.log-source,.log-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}\n.log-source{font-size:.8rem}\n.log-toolbar select{font:inherit;font-size:.8rem;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-toolbar .log-filter{width:auto;min-width:140px;flex:1 1 220px;margin:0;box-sizing:border-box;font-size:.95rem;padding:8px 11px;border-radius:8px;border:1px solid var(--border-strong);background:var(--input-bg);color:var(--text)}\n.log-actions{margin-left:auto}\n.log-toolbar .log-follow{display:flex;flex-direction:row;align-items:center;gap:4px;margin:0;white-space:nowrap}\n.logview{height:60vh;overflow-y:auto;background:var(--chart-bg);border:1px solid var(--divider);border-radius:8px;padding:8px 10px;font:.78rem/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all}\n/* On a phone, wrap log lines at spaces before splitting a word. */\n@media(max-width:600px){.logview{word-break:normal;overflow-wrap:anywhere}}\n.lg-line{min-height:1em}\n.lg-V,.lg-D{color:var(--log-verbose)}\n.lg-I{color:var(--log-info)}\n.lg-W{color:var(--log-warn)}\n.lg-E,.lg-F{color:var(--log-error)}\n/* Guided setup (/setup) — one linear column, deliberately NOT the .cards masonry: a journey has an\n   order, and multi-column layout destroys it. Reuses the theme tokens and the .notice row so\n   the wizard inherits dark/light for free. */\n.wiz{max-width:520px;margin:0 auto;padding:4px 0 24px}\n.wiz-step .card{margin:0 0 14px}\n.wiz-step h2{text-transform:none;letter-spacing:0;font-size:1.15rem;color:var(--text)}\n/* The step heading is focused programmatically (tabindex=-1) so screen readers announce each new\n   step, but it is not keyboard-reachable, so its default focus ring is pure visual noise — it made the\n   title bar look like a selected text field on load. Suppress the ring; the announcement remains. */\n.wiz-step h2:focus{outline:none}\n.wiz-lead{color:var(--dim);margin:2px 0 14px}\n/* Wizard selects match the form's field metrics — browser-default select text read as tiny against the\n   1rem inputs on hardware review; proportionate, not dominant, not minuscule. */\n.wiz select{width:100%;font:inherit;font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0;background:var(--input-bg2);border:1px solid var(--border2);color:var(--text);border-radius:6px}\n/* The Custom dashboard-path input sits directly beneath the wizard's select and has to read as the\n   same control family; the generic input metrics are visibly smaller than .wiz select on hardware. */\n.wiz .hd-custom-input{font-size:1rem;min-height:42px;padding:8px 10px;margin:6px 0}\n.wiz .hd-custom-note{display:block;color:var(--dim);line-height:1.45}\n.wiz-fld{display:block;margin:14px 0}\n.wiz-fld>b{display:block;margin-bottom:5px;font-size:.92rem}\n.wiz-fld>small{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n.wiz-consequence{color:var(--dim);font-size:.88rem;line-height:1.5;margin:10px 0 0;border-left:3px solid var(--divider);padding-left:10px}\n/* Live entity-id preview and wizard banners can contain maximum-length entity IDs or opaque backend\n   values with no break opportunities. Keep those values inside the Setup card without changing the\n   wrapping policy of banners on the other management pages. */\n.wiz-preview,.wiz .notice{overflow-wrap:anywhere;word-break:break-word}\n/* Live entity-id preview: the consequence of the panel-id choice, shown rather than explained. */\n.wiz-preview{margin:8px 0 0;padding:8px 10px;background:var(--input-bg);border:1px solid var(--divider);border-radius:8px;font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}\n.wiz-preview b{color:var(--text);font-weight:600}\n/* The one forward affordance on every step: full width, labelled with its consequence. */\n.wiz button.wiz-primary{display:block;width:100%;min-height:46px;font-size:1rem;margin-top:16px}\n/* A pressed save must LOOK pressed: an unstyled disabled state read as \"nothing happened\" on hardware\n   review, and users re-clicked. */\n.wiz .wiz-secondary{display:block;box-sizing:border-box;width:100%;min-height:42px;margin-top:8px;font-size:.95rem}\n.wiz-dots{display:flex;gap:14px;justify-content:center;list-style:none;margin:4px 0 14px;padding:0;flex-wrap:wrap}\n.wiz-dots li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--dim)}\n.wiz-dots li::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--dim);opacity:.35}\n.wiz-dots li.done::before{background:var(--ok-dim);opacity:1}\n.wiz-dots li.current{color:var(--text);font-weight:600}\n.wiz-dots li.current::before{background:var(--primary);opacity:1}\n/* Verification is a STATE of a dot, not its own step — users don't experience waiting as a stage. */\n.wiz-dots li.busy::before{background:var(--primary);opacity:1;animation:wiz-breathe 1.6s ease-in-out infinite}\n/* Async status line. The breathing dot is never the only signal — the TEXT changes as time passes, so\n   reduced-motion and screen-reader users get strictly more information than the dot conveys. */\n.wiz-status{display:flex;align-items:baseline;gap:8px;margin:14px 0 0;min-height:1.4em}\n.wiz-status::before{content:\"\";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--primary);animation:wiz-breathe 1.6s ease-in-out infinite;align-self:center}\n.wiz-status.ok::before{background:var(--ok-dim);animation:none}\n@keyframes wiz-breathe{0%,100%{opacity:.35}50%{opacity:1}}\n@media (prefers-reduced-motion:reduce){.wiz-dots li.busy::before,.wiz-status::before{animation:none;opacity:.85}}\n/* The area confirmation that shares the wizard's dashboard page. */\n/* Deterministic bring-up milestones (proof card): real signals, no spinner. */\n.wiz-milestones{margin:12px 0 0;border-left:3px solid var(--divider);padding-left:12px}\n.wiz-milestone{margin:4px 0;color:var(--dim);font-size:.88rem;line-height:1.5;overflow-wrap:anywhere}\n.wiz-milestones progress{display:block;width:100%;max-width:100%;accent-color:var(--primary)}\n.hd-area-label{display:block;margin:16px 0 5px;font-size:.92rem}\n.hd-area-note{display:block;color:var(--dim);margin-top:5px;line-height:1.45}\n/* Sign-in routes: the recommended one first and visually primary, both honest about the account. */\n.wiz-route{border:1px solid var(--divider);border-radius:10px;padding:12px 14px;margin:10px 0}\n.wiz-route.recommended{border-color:var(--primary)}\n.wiz-route .pill{margin-left:6px}\n.wiz-route p{margin:6px 0;color:var(--dim);font-size:.9rem;line-height:1.5}\n.wiz-escape{text-align:center;margin:6px 0 0}\n.wiz-escape a{color:var(--dim)}\n.wiz details{margin:10px 0 0}\n.wiz details summary{cursor:pointer;color:var(--accent)}\n.wiz details p{color:var(--dim);font-size:.9rem;line-height:1.55}\n@media (max-width:600px){.wiz{padding-left:2px;padding-right:2px}.wiz-dots{gap:10px}}\n/* Status text: muted, and the error colour when the controller marks it. */\n.muted[data-kind=error]{color:var(--status-bad)}\n/* The checkbox behind a .toggle switch is kept for state and focus but not drawn. */\n:where(input):has(+.toggle){position:absolute;opacity:0;width:1px;height:1px;margin:0}\n/* A multi-line text field in a row: full row width under its label, field colours, monospace. */\n.frow textarea{box-sizing:border-box;flex:1 1 100%;width:100%;min-height:18em;resize:vertical;padding:6px 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:.8rem/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}\n/* A preview block written into a pre keeps its line breaks and wraps; an empty one takes no space. */\npre.wiz-preview{white-space:pre-wrap}\npre.wiz-preview:empty{display:none}\n/* A log line built from parts reads as one text run. */\n.lg-line>span+span::before{content:\" \"}\n/* A row whose menu sits directly in the row (no .fctl) lets a long unbroken label, such as an entity id, wrap. */\n.frow:has(>select) .flabel{min-width:0;overflow-wrap:anywhere}\n/* Phone width (Panel Assistant sidebar on a phone): a card title keeps one line in every locale, so the uppercase\n   tracking goes and the type steps down; its lowercase status suffix drops onto its own line beneath.\n   Long translated action labels keep one line: tighter side padding, never wider than the card. */\n@media (max-width:479px){.card h2{font-size:.8rem;letter-spacing:0}.card h2 small{display:block}\n  .pbtn{font-size:.75rem;padding-left:8px;padding-right:8px;max-width:100%;box-sizing:border-box}}\n/* Inline advisories keep their host's footprint and type size; severity uses the shared pill. */\n.notice.notice-inline{background:transparent;border:0;border-radius:0;padding:0;margin:0!important;\n  gap:6px 9px;font-size:inherit;color:inherit}\n.notice-inline .notice-text{flex:1 1 12rem}\n/* A note kept to a reading measure on a wide page instead of one line across it. */\n.note-measure{max-width:80ch}\n/* Collapsible card: <details class=\"card\"><summary>Title</summary>…</details>. The summary is the card's\n   title bar, drawn as .card h2 is, with a disclosure triangle before the title. Closed, the card is its\n   title bar alone; the bar keeps its height and border width in both states, so opening never moves it. */\ndetails.card>summary{display:block;list-style:none;position:relative;margin:-14px -16px 12px;padding:9px 16px 9px 32px;background:var(--card-head);border-bottom:1px solid var(--divider);border-radius:12px 12px 0 0;font-size:.95rem;font-weight:700;color:var(--accent2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;-webkit-user-select:none;user-select:none}\ndetails.card>summary::-webkit-details-marker{display:none}\ndetails.card>summary::before{content:\"\";position:absolute;left:14px;top:50%;margin-top:-5px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\ndetails.card[open]>summary::before{transform:rotate(90deg)}\ndetails.card:not([open])>summary{margin-bottom:-14px;border-bottom-color:transparent;border-radius:12px}\ndetails.card>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}\ndetails.card>summary small{text-transform:none;letter-spacing:0;color:var(--ok-dim);font-weight:400}\ndetails.card>summary .pill{float:right;color:var(--text)}\ndetails.card>summary+.frow{border-top:0}\n/* An off-screen closed card is only its title bar, so its single-column placeholder is that size. */\ndetails.card:not([open]){contain-intrinsic-size:auto 40px}\n@media (max-width:479px){details.card>summary{font-size:.8rem;letter-spacing:0}details.card>summary small{display:block}}\n/* Light in-card disclosure for secondary text, the guided setup's look: <details class=\"disclosure\"><summary>…</summary><p>…</p></details>. */\ndetails.disclosure{margin:10px 0 0}\ndetails.disclosure>summary{cursor:pointer;color:var(--accent)}\ndetails.disclosure>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}\ndetails.disclosure p{color:var(--dim);font-size:.9rem;line-height:1.55}\n/* Profile editor surface: a toolbar of pickers and action groups, the editor pane (CodeMirror host or its\n   textarea fallback), a status line, issue rows by severity and an empty state. The CodeMirror theme itself\n   lives in the editor bundle and reads the --profile-editor-* tokens. */\n.profile-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 10px;background:var(--card);border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 14px -12px var(--shadow)}\n.profile-pickers{display:flex;align-items:center;gap:8px;min-width:min(280px,100%);max-width:640px;flex:1 1 280px}\n.profile-pickers>label{flex:none;white-space:nowrap}\n.profile-toolbar select{min-width:0;max-width:100%;flex:1 1 auto;contain:paint}\n.profile-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex:0 1 auto;margin-left:auto;flex-wrap:wrap}\n/* A toolbar whose actions follow the picker directly instead of standing at the far edge. */\n.profile-toolbar.profile-toolbar-start .profile-actions{margin-left:0}\n.profile-action-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}\n.profile-action-group+.profile-action-group{padding-left:12px;border-left:1px solid var(--divider)}\n.profile-actions [hidden]{display:none}\n.profile-status{min-height:1.4em;margin:0 2px 10px;color:var(--text-soft)}\n.profile-status.error,.profile-status[data-kind=error]{color:var(--profile-danger-fg)}\n.profile-status.ok,.profile-status[data-kind=ok]{color:var(--profile-ok-fg)}\n.profile-editor-pane{display:flex;flex-direction:column;min-width:0;margin:0 0 14px;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider)}\n.profile-editor-head h2{margin:0}\n.profile-editor-meta{font-size:.78rem;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.profile-editor,.profile-source-fallback{height:min(60vh,640px);min-height:272px}\n.profile-editor{background:var(--input-bg2)}\n.profile-editor .cm-editor{height:100%;font-size:13px}\n.profile-editor .cm-scroller{overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;line-height:1.45}\n.profile-editor .cm-gutters{background:var(--input-bg);color:var(--dim);border-right:1px solid var(--divider)}\n.profile-editor .cm-content{caret-color:var(--text)}\n.profile-editor .cm-activeLine,.profile-editor .cm-activeLineGutter{background:var(--profile-editor-active-line)}\n.profile-editor .cm-selectionBackground{background:var(--profile-editor-selection)!important}\n.profile-editor .cm-tooltip{background:var(--card);color:var(--text);border-color:var(--border-strong)}\n.profile-source-fallback{display:block;box-sizing:border-box;width:100%;margin:0;padding:12px 16px;resize:vertical;border:0;border-radius:0;background:var(--input-bg2);color:var(--text);font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;tab-size:2}\n.profile-issues{display:flex;flex-direction:column;gap:7px}\n.profile-issue{border-left:3px solid var(--border-strong);padding:6px 8px;background:var(--input-bg2);border-radius:0 6px 6px 0;font-size:.84rem;overflow-wrap:anywhere}\n.profile-issue.error{border-left-color:var(--profile-issue-error)}\n.profile-issue.warning{border-left-color:var(--profile-issue-warning)}\n.profile-issue.info{border-left-color:var(--profile-issue-info)}\n.profile-issue-loc{display:block;color:var(--dim);font-size:.74rem;margin-bottom:2px}\n.profile-empty{font-size:.84rem;color:var(--dim)}\n/* Review under the editor: validation issues and the changes against the panel's active profile, side by side\n   on a wide page and stacked on a narrow one. A comparison row is the path, then before → after. */\n.profile-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;align-items:start}\n.profile-review>section{min-width:0}\n.profile-review h3{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--accent2);margin:0 0 7px}\n.profile-diff{display:flex;flex-direction:column;gap:7px}\n.profile-diff-row{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--divider);font-size:.82rem}\n.profile-diff-row:last-child{border-bottom:0}\n.profile-diff-path{color:var(--accent);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;min-width:0;overflow-wrap:anywhere}\n.profile-diff-value{min-width:0;overflow-wrap:anywhere}\n@media (max-width:857px){.profile-review{grid-template-columns:1fr}.profile-toolbar{padding:8px}.profile-actions .pbtn{text-align:center;padding-left:5px;padding-right:5px}.profile-editor,.profile-source-fallback{height:52vh;min-height:226px}.profile-editor-meta{display:none}}\n@media (max-width:520px){.profile-pickers{min-width:100%;max-width:none}.profile-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-left:0}.profile-action-group{display:contents}.profile-action-group+.profile-action-group{padding-left:0;border-left:0}.profile-toolbar select{font-size:.82rem}.profile-editor-head{padding:8px 10px}}\n/* Wide-page layouts used by Panel Assistant's All panels page; no Android page uses these classes. */\n/* A start-aligned toolbar: one control height, centred on its line, its picker in medium weight. */\n.profile-toolbar.profile-toolbar-start{align-items:center}\n.profile-toolbar-start select,.profile-toolbar-start .pbtn{box-sizing:border-box;height:32px}\n.profile-toolbar-start select{padding:0 8px;border-radius:6px;border:1px solid var(--border2);background:var(--input-bg2);color:var(--text);font:inherit;font-weight:600}\n.profile-toolbar-start .profile-pickers{flex:1 1 22rem;min-width:min(14rem,100%)}\n.profile-toolbar-status{flex:1 1 14rem;min-width:0;color:var(--dim);font-size:.82rem;overflow-wrap:anywhere}\n.profile-toolbar-status [data-kind=error]{color:var(--profile-danger-fg)}\n/* A compact toolbar keeps its few actions beside the picker on a phone; the picker yields the width. */\n@media (max-width:600px){.profile-toolbar-status{flex-basis:100%}}\n@media (max-width:520px){.profile-toolbar-compact .profile-pickers{flex:1 1 0;min-width:0}\n  .profile-toolbar-compact .profile-actions{width:auto;display:flex}}\n/* A disclosure whose summary is a line of facts: pill, text and summary share a baseline; open, the text\n   follows below at reading width. */\ndetails.disclosure.disclosure-line{margin:18px 0}\n.disclosure-line>summary{list-style:none}\n.disclosure-line>summary::-webkit-details-marker{display:none}\n.disclosure-line>summary .pill{vertical-align:baseline;color:var(--text);margin-right:10px}\n.disclosure-line>summary .muted{margin-right:10px}\n/* The disclosure triangle belongs to the link text and wraps with it as one unit. */\n.disclosure-line>summary>:last-child{display:inline-block;white-space:nowrap}\n.disclosure-line>summary>:last-child::before{content:\"\";display:inline-block;margin-right:6px;border-style:solid;border-width:5px 0 5px 7px;border-color:transparent transparent transparent currentColor;transition:transform .15s}\n.disclosure-line[open]>summary>:last-child::before{transform:rotate(90deg)}\n/* A disclosure with the standard gap above and below. */\ndetails.disclosure.disclosure-spaced{margin:18px 0}\n.disclosure-line>p{max-width:80ch}\n/* A filter bar: label then field, two fields of equal width on one line, wrapping when it must; on a phone\n   each label sits above its field and a button stays beside the last field. */\n.field-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:10px 8px;padding:10px 0}\n.field-bar>input+label{padding-left:16px}\n.field-bar>input{box-sizing:border-box;width:100%;min-width:0;height:32px;padding:0 8px;background:var(--input-bg2);border:1px solid var(--border2);border-radius:6px;color:var(--text);font:inherit}\n.field-bar>.pbtn{box-sizing:border-box;height:32px;white-space:nowrap}\n@media (max-width:900px){.field-bar{grid-template-columns:auto minmax(0,1fr) auto}.field-bar>input:first-of-type{grid-column:span 2}.field-bar>input+label{padding-left:0}}\n@media (max-width:600px){.field-bar{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px}.field-bar>label{grid-column:1/-1}.field-bar>input:first-of-type{grid-column:1/-1;margin-bottom:6px}}\n/* A grid of setting rows: rows align across columns and read left to right; each cell is the name with\n   its control top-aligned at the right and the facts under the name. */\n.row-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));column-gap:28px}\n.row-grid>.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto auto 1fr;gap:0 12px}\n.row-grid>.frow>.flabel{display:contents}\n.row-grid>.frow>.flabel>*{grid-column:1;min-width:0;overflow-wrap:anywhere}\n.row-grid>.frow>.fctl{grid-column:2;grid-row:1/-1;align-self:start;display:flex;flex-direction:column;align-items:flex-end;gap:6px;margin:0;width:auto;max-width:none}\n.row-grid>.frow>.fctl>select{box-sizing:border-box;width:9.5rem;height:32px;min-width:0;flex:none}\n.row-grid>.frow>.fctl>.pbtn{box-sizing:border-box;min-height:32px}\n@media (max-width:600px){.row-grid>.frow{padding:3px 0;grid-template-rows:none}\n  .row-grid>.frow>.flabel>span:first-child{min-height:0;line-height:1.15}\n  .row-grid>.frow>.flabel>small{margin-top:0;font-size:.74rem;line-height:1.15}\n  .row-grid>.frow>.flabel>:nth-child(n+3){grid-column:1/-1}\n  .row-grid>.frow>.fctl{grid-row:1/span 2}.row-grid>.frow>.fctl>select{width:auto;height:28px}\n  .row-grid>.frow>.fctl:has(>select){display:contents}\n  .row-grid>.frow>.fctl:has(>select)>select{grid-column:2;grid-row:1/span 2;justify-self:end}\n  .row-grid>.frow>.fctl:has(>select)>:not(select){grid-column:1/-1;justify-self:end;margin-top:4px}}\n/* A grid of cards: both engines lay out the same columns, cards top-aligned. */\n.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(400px,100%),1fr));gap:18px;align-items:start;margin:0 0 18px}\n.card-grid>.card{margin:0}\n@media (max-width:857px){.card-grid{gap:10px}}\n/* Label and value rows in a card: the value is quiet and may carry the full identifier in its title. */\n.fact-rows>.frow{padding:6px 0}\n.fact-rows>.note{margin:8px 0 2px}\n/* A group of related buttons: equal columns, so a wrapped group stays regular; one per line on a phone. */\n.frow.frow-buttons .fctl{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(min(12rem,100%),1fr));gap:8px;width:100%;max-width:none;margin-left:0}\n.frow.frow-buttons .fctl>.pbtn{white-space:normal;text-align:center}\n/* A line of facts: each fact stays whole and carries its separator in front; the separator of the first fact\n   on any line falls in the clipped margin, so no line starts or ends with one. */\n.fact-line{display:block;overflow:hidden}\n.fact-run{display:block;margin-left:-1.1em}\n.fact{display:inline-block;max-width:100%;overflow-wrap:anywhere}\n.fact-sep{display:inline-block;width:1.1em;text-align:center}\n/* A field row's button matches its field's height. */\n.frow.frow-field .fctl>.pbtn{box-sizing:border-box;height:34px}\n/* A toolbar whose controls share one height. */\n.log-toolbar.log-toolbar-even select,.log-toolbar.log-toolbar-even .log-filter,.log-toolbar.log-toolbar-even .pbtn{box-sizing:border-box;height:32px;padding-top:0;padding-bottom:0}\n/* The profile editor beside its review on a wide page: the editor about 60%, the review column as tall as\n   the editor with each list scrolling inside it. */\n/* Review panes drawn as the editor pane is: bordered, with a header bar carrying the title and a body that\n   scrolls its list. Side by side under the editor, stacked on a phone. */\n.profile-review.profile-review-panes{gap:14px;margin:0 0 14px;align-items:stretch}\n.profile-review-panes>section{display:flex;flex-direction:column;min-height:0;background:var(--card);border:1px solid var(--card-border);border-radius:12px;overflow:hidden}\n.profile-review-panes>section>h3{margin:0;padding:9px 12px;background:var(--card-head);border-bottom:1px solid var(--divider);font-size:1rem;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text)}\n.profile-review-panes>section>div{flex:1 1 auto;min-height:0;overflow:auto;padding:10px 12px}\n/* Under the editor, a long list scrolls inside its pane instead of lengthening the page. */\n@media (max-width:1439px){.profile-review-panes>section>div{max-height:max(240px,40vh)}}\n@media (min-width:1440px){\n  .profile-workspace{display:grid;grid-template-columns:minmax(720px,60%) minmax(0,1fr);column-gap:18px;margin:0 0 14px}\n  .profile-workspace>.profile-side{display:contents}\n  .profile-side>.note{grid-column:1/-1;grid-row:1;margin:0 0 8px}\n  .profile-side>.profile-status{grid-column:1/-1;grid-row:2}\n  .profile-workspace>.profile-editor-pane{grid-column:1;grid-row:3;margin:0}\n  .profile-side>.profile-review{grid-column:2;grid-row:3;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);margin:0;contain:size}}\n", u = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"24 32 60 45\">\n<path d=\"M28,32 h52 a4,4 0 0 1 4,4 v37 a4,4 0 0 1 -4,4 h-52 a4,4 0 0 1 -4,-4 v-37 a4,4 0 0 1 4,-4 z\" fill=\"#607D8B\"/>\n<path d=\"M29,35 h50 a2,2 0 0 1 2,2 v35 a2,2 0 0 1 -2,2 h-50 a2,2 0 0 1 -2,-2 v-35 a2,2 0 0 1 2,-2 z\" fill=\"#10284A\" stroke=\"#CFD8DC\" stroke-width=\"1\"/>\n<g transform=\"translate(42.00,42.50) scale(0.1000)\">\n<path fill=\"#F2F4F9\" d=\"M240 224.813C240 233.063 233.25 239.813 225 239.813H15C6.75 239.813 0 233.063 0 224.813V134.813C0 126.563 4.77 115.043 10.61 109.203L109.39 10.423C115.22 4.59304 124.77 4.59304 130.6 10.423L229.39 109.213C235.22 115.043 240 126.573 240 134.823V224.823V224.813Z\"/>\n<path fill=\"#18BCF2\" d=\"M229.39 109.203L130.61 10.423C124.78 4.59304 115.23 4.59304 109.4 10.423L10.61 109.203C4.78 115.033 0 126.563 0 134.813V224.813C0 233.063 6.75 239.813 15 239.813H107.27L66.64 199.183C64.55 199.903 62.32 200.313 60 200.313C48.7 200.313 39.5 191.113 39.5 179.813C39.5 168.513 48.7 159.313 60 159.313C71.3 159.313 80.5 168.513 80.5 179.813C80.5 182.143 80.09 184.373 79.37 186.463L111 218.093V102.213C104.2 98.873 99.5 91.893 99.5 83.823C99.5 72.523 108.7 63.323 120 63.323C131.3 63.323 140.5 72.523 140.5 83.823C140.5 91.893 135.8 98.873 129 102.213V183.483L160.46 152.023C159.84 150.063 159.5 147.983 159.5 145.823C159.5 134.523 168.7 125.323 180 125.323C191.3 125.323 200.5 134.523 200.5 145.823C200.5 157.123 191.3 166.323 180 166.323C177.5 166.323 175.12 165.853 172.91 165.033L129 208.943V239.823H225C233.25 239.823 240 233.073 240 224.823V134.823C240 126.573 235.23 115.053 229.39 109.213V109.203Z\"/>\n</g>\n</svg>\n", d = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"288.90\" height=\"30\" viewBox=\"0 -30 288.90 30\">\n<path fill=\"currentColor\" d=\"M7.92 -9.56L7.92 -13.76L14 -13.76Q15.92 -13.76 17.18 -14.5Q18.44 -15.24 19.1 -16.54Q19.76 -17.84 19.76 -19.48Q19.76 -21.12 19.1 -22.42Q18.44 -23.72 17.18 -24.46Q15.92 -25.2 14 -25.2L7.92 -25.2L7.92 -29.4L13.44 -29.4Q17.08 -29.4 19.58 -28.22Q22.08 -27.04 23.38 -24.88Q24.68 -22.72 24.68 -19.8L24.68 -19.16Q24.68 -16.24 23.38 -14.08Q22.08 -11.92 19.58 -10.74Q17.08 -9.56 13.44 -9.56ZM3.92 0L3.92 -29.4L8.72 -29.4L8.72 0ZM40.64 0L40.64 -6.44L39.88 -6.44L39.88 -13.68Q39.88 -15.72 38.84 -16.74Q37.8 -17.76 35.76 -17.76Q34.64 -17.76 33.28 -17.72Q31.92 -17.68 30.6 -17.64Q29.28 -17.6 28.28 -17.52L28.28 -21.56Q29.2 -21.64 30.26 -21.7Q31.32 -21.76 32.46 -21.8Q33.6 -21.84 34.64 -21.84Q37.92 -21.84 40.08 -21Q42.24 -20.16 43.3 -18.34Q44.36 -16.52 44.36 -13.48L44.36 0ZM33.64 0.56Q31.28 0.56 29.52 -0.26Q27.76 -1.08 26.8 -2.66Q25.84 -4.24 25.84 -6.44Q25.84 -8.76 26.94 -10.28Q28.04 -11.8 30.08 -12.56Q32.12 -13.32 34.96 -13.32L40.36 -13.32L40.36 -10.24L34.84 -10.24Q32.72 -10.24 31.6 -9.22Q30.48 -8.2 30.48 -6.56Q30.48 -4.92 31.6 -3.94Q32.72 -2.96 34.84 -2.96Q36.08 -2.96 37.2 -3.42Q38.32 -3.88 39.06 -4.96Q39.8 -6.04 39.88 -8L41.08 -6.44Q40.88 -4.16 39.98 -2.62Q39.08 -1.08 37.5 -0.26Q35.92 0.56 33.64 0.56ZM49.35 0L49.35 -21.56L53.11 -21.56L53.11 -12.32L52.67 -12.32Q52.67 -15.52 53.53 -17.72Q54.39 -19.92 56.15 -21.06Q57.91 -22.2 60.51 -22.2L60.71 -22.2Q64.71 -22.2 66.67 -19.68Q68.63 -17.16 68.63 -12.32L68.63 0L63.91 0L63.91 -12.96Q63.91 -15.2 62.65 -16.56Q61.39 -17.92 59.15 -17.92Q56.87 -17.92 55.47 -16.52Q54.07 -15.12 54.07 -12.76L54.07 0ZM83.05 0.76Q80.25 0.76 78.17 -0.2Q76.09 -1.16 74.75 -2.76Q73.41 -4.36 72.75 -6.34Q72.09 -8.32 72.09 -10.4L72.09 -11.16Q72.09 -13.28 72.75 -15.26Q73.41 -17.24 74.75 -18.82Q76.09 -20.4 78.11 -21.34Q80.13 -22.28 82.81 -22.28Q86.29 -22.28 88.61 -20.76Q90.93 -19.24 92.09 -16.82Q93.25 -14.4 93.25 -11.6L93.25 -9.72L74.13 -9.72L74.13 -12.88L90.09 -12.88L88.77 -11.24Q88.77 -13.44 88.11 -15Q87.45 -16.56 86.13 -17.42Q84.81 -18.28 82.81 -18.28Q80.73 -18.28 79.33 -17.34Q77.93 -16.4 77.25 -14.72Q76.57 -13.04 76.57 -10.76Q76.57 -8.6 77.25 -6.9Q77.93 -5.2 79.37 -4.22Q80.81 -3.24 83.05 -3.24Q85.29 -3.24 86.73 -4.22Q88.17 -5.2 88.49 -6.52L92.85 -6.52Q92.41 -4.32 91.07 -2.68Q89.73 -1.04 87.69 -0.14Q85.65 0.76 83.05 0.76ZM97.03 0L97.03 -29.2L101.75 -29.2L101.75 0ZM94.19 -25.6L94.19 -29.2L101.75 -29.2L101.75 -25.6ZM111.97 0L122.21 -29.2L130.17 -29.2L140.73 0L135.77 0L126.53 -25.96L128.49 -25.04L123.65 -25.04L125.73 -25.96L116.77 0ZM118.61 -8.24L120.13 -12.4L132.37 -12.4L133.93 -8.24ZM150.93 0.68Q146.57 0.68 144.15 -1.18Q141.73 -3.04 141.61 -6.28L145.93 -6.28Q146.01 -5.08 147.17 -4.08Q148.33 -3.08 150.97 -3.08Q153.21 -3.08 154.49 -3.96Q155.77 -4.84 155.77 -6.16Q155.77 -7.36 154.81 -8.06Q153.85 -8.76 151.65 -8.96L149.53 -9.2Q146.21 -9.56 144.27 -11.14Q142.33 -12.72 142.33 -15.48Q142.33 -17.64 143.41 -19.12Q144.49 -20.6 146.39 -21.4Q148.29 -22.2 150.77 -22.2Q154.61 -22.2 156.97 -20.5Q159.33 -18.8 159.41 -15.52L155.09 -15.52Q155.05 -16.72 153.95 -17.58Q152.85 -18.44 150.77 -18.44Q148.77 -18.44 147.71 -17.64Q146.65 -16.84 146.65 -15.6Q146.65 -14.48 147.45 -13.84Q148.25 -13.2 150.05 -13L152.17 -12.8Q155.81 -12.4 157.95 -10.78Q160.09 -9.16 160.09 -6.28Q160.09 -4.2 158.93 -2.64Q157.77 -1.08 155.71 -0.2Q153.65 0.68 150.93 0.68ZM171.13 0.68Q166.77 0.68 164.35 -1.18Q161.93 -3.04 161.81 -6.28L166.13 -6.28Q166.21 -5.08 167.37 -4.08Q168.53 -3.08 171.17 -3.08Q173.41 -3.08 174.69 -3.96Q175.97 -4.84 175.97 -6.16Q175.97 -7.36 175.01 -8.06Q174.05 -8.76 171.85 -8.96L169.73 -9.2Q166.41 -9.56 164.47 -11.14Q162.53 -12.72 162.53 -15.48Q162.53 -17.64 163.61 -19.12Q164.69 -20.6 166.59 -21.4Q168.49 -22.2 170.97 -22.2Q174.81 -22.2 177.17 -20.5Q179.53 -18.8 179.61 -15.52L175.29 -15.52Q175.25 -16.72 174.15 -17.58Q173.05 -18.44 170.97 -18.44Q168.97 -18.44 167.91 -17.64Q166.85 -16.84 166.85 -15.6Q166.85 -14.48 167.65 -13.84Q168.45 -13.2 170.25 -13L172.37 -12.8Q176.01 -12.4 178.15 -10.78Q180.29 -9.16 180.29 -6.28Q180.29 -4.2 179.13 -2.64Q177.97 -1.08 175.91 -0.2Q173.85 0.68 171.13 0.68ZM184.93 0L184.93 -21.56L189.61 -21.56L189.61 0ZM181.77 -17.96L181.77 -21.56L189.61 -21.56L189.61 -17.96ZM186.45 -24.56Q185.01 -24.56 184.31 -25.32Q183.61 -26.08 183.61 -27.28Q183.61 -28.44 184.31 -29.22Q185.01 -30 186.45 -30Q187.93 -30 188.63 -29.22Q189.33 -28.44 189.33 -27.28Q189.33 -26.08 188.63 -25.32Q187.93 -24.56 186.45 -24.56ZM202.49 0.68Q198.13 0.68 195.71 -1.18Q193.29 -3.04 193.17 -6.28L197.49 -6.28Q197.57 -5.08 198.73 -4.08Q199.89 -3.08 202.53 -3.08Q204.77 -3.08 206.05 -3.96Q207.33 -4.84 207.33 -6.16Q207.33 -7.36 206.37 -8.06Q205.41 -8.76 203.21 -8.96L201.09 -9.2Q197.77 -9.56 195.83 -11.14Q193.89 -12.72 193.89 -15.48Q193.89 -17.64 194.97 -19.12Q196.05 -20.6 197.95 -21.4Q199.85 -22.2 202.33 -22.2Q206.17 -22.2 208.53 -20.5Q210.89 -18.8 210.97 -15.52L206.65 -15.52Q206.61 -16.72 205.51 -17.58Q204.41 -18.44 202.33 -18.44Q200.33 -18.44 199.27 -17.64Q198.21 -16.84 198.21 -15.6Q198.21 -14.48 199.01 -13.84Q199.81 -13.2 201.61 -13L203.73 -12.8Q207.37 -12.4 209.51 -10.78Q211.65 -9.16 211.65 -6.28Q211.65 -4.2 210.49 -2.64Q209.33 -1.08 207.27 -0.2Q205.21 0.68 202.49 0.68ZM224.09 0.28Q221.41 0.28 219.57 -0.46Q217.73 -1.2 216.77 -2.96Q215.81 -4.72 215.81 -7.72L215.85 -27.84L220.29 -27.84L220.29 -7.32Q220.29 -5.64 221.19 -4.74Q222.09 -3.84 223.73 -3.84L227.33 -3.84L227.33 0.28ZM212.25 -18.04L212.25 -21.56L227.33 -21.56L227.33 -18.04ZM243.81 0L243.81 -6.44L243.05 -6.44L243.05 -13.68Q243.05 -15.72 242.01 -16.74Q240.97 -17.76 238.93 -17.76Q237.81 -17.76 236.45 -17.72Q235.09 -17.68 233.77 -17.64Q232.45 -17.6 231.45 -17.52L231.45 -21.56Q232.37 -21.64 233.43 -21.7Q234.49 -21.76 235.63 -21.8Q236.77 -21.84 237.81 -21.84Q241.09 -21.84 243.25 -21Q245.41 -20.16 246.47 -18.34Q247.53 -16.52 247.53 -13.48L247.53 0ZM236.81 0.56Q234.45 0.56 232.69 -0.26Q230.93 -1.08 229.97 -2.66Q229.01 -4.24 229.01 -6.44Q229.01 -8.76 230.11 -10.28Q231.21 -11.8 233.25 -12.56Q235.29 -13.32 238.13 -13.32L243.53 -13.32L243.53 -10.24L238.01 -10.24Q235.89 -10.24 234.77 -9.22Q233.65 -8.2 233.65 -6.56Q233.65 -4.92 234.77 -3.94Q235.89 -2.96 238.01 -2.96Q239.25 -2.96 240.37 -3.42Q241.49 -3.88 242.23 -4.96Q242.97 -6.04 243.05 -8L244.25 -6.44Q244.05 -4.16 243.15 -2.62Q242.25 -1.08 240.67 -0.26Q239.09 0.56 236.81 0.56ZM252.52 0L252.52 -21.56L256.28 -21.56L256.28 -12.32L255.84 -12.32Q255.84 -15.52 256.7 -17.72Q257.56 -19.92 259.32 -21.06Q261.08 -22.2 263.68 -22.2L263.88 -22.2Q267.88 -22.2 269.84 -19.68Q271.8 -17.16 271.8 -12.32L271.8 0L267.08 0L267.08 -12.96Q267.08 -15.2 265.82 -16.56Q264.56 -17.92 262.32 -17.92Q260.04 -17.92 258.64 -16.52Q257.24 -15.12 257.24 -12.76L257.24 0ZM285.66 0.28Q282.98 0.28 281.14 -0.46Q279.3 -1.2 278.34 -2.96Q277.38 -4.72 277.38 -7.72L277.42 -27.84L281.86 -27.84L281.86 -7.32Q281.86 -5.64 282.76 -4.74Q283.66 -3.84 285.3 -3.84L288.9 -3.84L288.9 0.28ZM273.82 -18.04L273.82 -21.56L288.9 -21.56L288.9 -18.04Z\"/>\n</svg>\n";
+function f(e) {
+	return e.replace(/(?<![\w.#])(\d*\.?\d+)rem\b/g, (e, t) => `${+(Number(t) * 16).toFixed(4)}px`);
+}
+var p = "font-size:16px;font-weight:400;font-style:normal;line-height:normal;letter-spacing:normal;word-spacing:normal;text-transform:none;text-align:start;-webkit-font-smoothing:auto;-moz-osx-font-smoothing:auto;text-rendering:auto;-webkit-text-size-adjust:auto;text-size-adjust:auto;font-kerning:auto;font-feature-settings:normal;font-variation-settings:normal", m = `data:image/svg+xml,${encodeURIComponent(u)}`;
+function h(e, t = "en") {
 	let n = e?.version, r = e?.build;
 	return typeof n != "string" || !/^[0-9A-Za-z.+-]{1,32}$/.test(n) || !Number.isSafeInteger(r) || r < 0 ? "" : s(o("sidebar", t).versionLabel, {
 		version: n,
 		build: r
 	});
 }
-var m = `<div class="wiz-brand"><img class="logo" src="${f}" alt=""><span class="brand">${d.replace(/<!--[^]*?-->\s*/g, "").trim().replace("<svg ", "<svg class=\"brand-name\" role=\"img\" aria-label=\"Panel Assistant\" ")}<small class="brand-version" id="brand-version"></small></span></div>`, h = Object.freeze(Object.values(o("journey", "en")));
-function g(e) {
-	return h.map((t, n) => n < e ? `<li class="done">${t}</li>` : n === e ? `<li class="current" aria-current="step">${t}</li>` : `<li>${t}</li>`).join("");
+var g = `<div class="wiz-brand"><img class="logo" src="${m}" alt=""><span class="brand">${d.replace(/<!--[^]*?-->\s*/g, "").trim().replace("<svg ", "<svg class=\"brand-name\" role=\"img\" aria-label=\"Panel Assistant\" ")}<small class="brand-version" id="brand-version"></small></span></div>`, _ = Object.freeze(Object.values(o("journey", "en")));
+function v(e) {
+	return _.map((t, n) => n < e ? `<li class="done">${t}</li>` : n === e ? `<li class="current" aria-current="step">${t}</li>` : `<li>${t}</li>`).join("");
 }
-function _(e, t, n = document, r = "en") {
+function y(e, t, n = document, r = "en") {
 	let i = Object.values(o("journey", r)).map((e, r) => {
 		let i = n.createElement("li");
 		return i.textContent = e, r < t && (i.className = "done"), r === t && (i.className = "current", i.setAttribute("aria-current", "step")), i;
 	});
 	e.replaceChildren(...i);
 }
-var v = `${c}${l}
+var b = `${c}${l}
 :root,:host{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
 *,*::before,*::after{box-sizing:border-box}
 .wiz-brand{display:flex;margin:0 0 14px}
@@ -5202,7 +5206,7 @@ var v = `${c}${l}
 .bar>div{height:100%;width:0;background:var(--primary);transition:width .4s ease}
 @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
 [hidden]{display:none!important}
-`, y = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
+`, x = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
 	repository: "panel-assistant/android",
 	commit: "07e9568089f07568feded2960c6f68878c44d2f3",
 	sha256: {
@@ -5210,18 +5214,18 @@ var v = `${c}${l}
 		"LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
 		"NOTICE.txt": "782ea9c58bb3e884bd3886b9141d4c681df01eeed0f9e9c0ac4081a05fc4dd2b"
 	}
-}).sha256["codemirror.js"].slice(0, 16)}`, b = null;
-function x(e = y) {
-	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (b ??= new Promise((t) => {
+}).sha256["codemirror.js"].slice(0, 16)}`, S = null;
+function C(e = x) {
+	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (S ??= new Promise((t) => {
 		try {
 			let n = document.createElement("script");
 			n.src = e, n.async = !0, n.addEventListener("load", () => t(globalThis.ProfileCodeEditor?.create ? globalThis.ProfileCodeEditor : null)), n.addEventListener("error", () => t(null)), document.head.append(n);
 		} catch {
 			t(null);
 		}
-	}).then((e) => (e || (b = null), e)), b);
+	}).then((e) => (e || (S = null), e)), S);
 }
-function S(e, t = {}) {
+function w(e, t = {}) {
 	let { codeEditor: n, textarea: r, label: i, ...a } = t;
 	if (n?.create) try {
 		return n.create(e, a);
@@ -5242,20 +5246,20 @@ function S(e, t = {}) {
 	};
 }
 // src/dom-update.mjs
-function C(e, t) {
+function T(e, t) {
 	let n = String(t ?? "");
 	e.textContent !== n && (e.textContent = n);
 }
-function w(e, t, n) {
+function E(e, t, n) {
 	n == null || n === !1 ? e.getAttribute(t) !== null && e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, String(n));
 }
-function T(e, t) {
+function D(e, t) {
 	e.hidden !== !!t && (e.hidden = !!t);
 }
-function E(e, t) {
+function O(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function D(e, t, n, r, i) {
+function k(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
@@ -5303,7 +5307,7 @@ var ee = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\
 	"recovery-note": "recoveryHelp",
 	"validation-title": "validationTitle",
 	"compared-title": "comparedActive"
-}, O = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, k = (e) => JSON.stringify(e), ne = (e) => {
+}, ne = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, A = (e) => JSON.stringify(e), re = (e) => {
 	let t = e.result ?? {}, n = t.summary, r = [
 		e.code,
 		t.message,
@@ -5313,7 +5317,7 @@ var ee = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\
 	for (let e of [...t.issues ?? [], ...n?.issues ?? []]) r.push(`${e.severity ?? ""} ${e.path ?? ""}: ${e.message ?? ""}`);
 	return t.diff_from_active && r.push(JSON.stringify(t.diff_from_active, null, 2)), r.filter(Boolean).join("\n");
 };
-function re(e, t) {
+function ie(e, t) {
 	if (t.offset != null) {
 		let e = Number(t.offset) || 0;
 		return {
@@ -5336,7 +5340,7 @@ function re(e, t) {
 		to: o + r[a].length
 	};
 }
-var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", ae = class {
+var ae = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", oe = class {
 	#e;
 	#t;
 	#n = !1;
@@ -5387,7 +5391,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#b = S(this.#V("editor"), {
+		this.#e = e, this.#t = t, this.#b = w(this.#V("editor"), {
 			textarea: this.#V("yaml"),
 			codeEditor: null,
 			readOnly: !0,
@@ -5404,7 +5408,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}), this.#V("reload").addEventListener("click", () => {
 			this.#d || this.load();
 		}), this.#V("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#L = "", this.#I = !0, this.#G(ie, !0), this.#u = !0, this.#p++, this.#q(), this.render());
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#L = "", this.#I = !0, this.#G(ae, !0), this.#u = !0, this.#p++, this.#q(), this.render());
 		}), this.#V("fork").addEventListener("click", () => {
 			this.#d || this.#f !== null || (this.#I = !0, this.#L = "", this.#x = !0, this.#b.setReadOnly(!1), this.#q(), this.#u = !0, this.#p++, this.#m = this.#H.forkHelp, this.render());
 		}), this.#V("discard").addEventListener("click", () => {
@@ -5433,7 +5437,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	async #W() {
 		if (this.#C) return;
 		this.#C = !0;
-		let e = await x();
+		let e = await C();
 		if (!e) {
 			this.#C = !1;
 			return;
@@ -5552,7 +5556,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			u.className = "profile-issue-loc", u.textContent = l.join(" · ") || o;
 			let d = document.createElement("span");
 			d.textContent = String(i.message || i.code || e.invalidProfile), c.append(u, d), t.append(c);
-			let f = i.path || i.offset != null ? re(n, i) : null;
+			let f = i.path || i.offset != null ? ie(n, i) : null;
 			f && r.push({
 				...f,
 				severity: o,
@@ -5739,7 +5743,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 						confirm: !0
 					}), i = await this.#$(e, r);
 					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#H[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#H.refused, this.#g = ne(i), a && e !== "preview" && await this.#re(n);
+					this.#h = !a, this.#m = a ? this.#H[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#H.refused, this.#g = re(i), a && e !== "preview" && await this.#re(n);
 				}
 			} catch (e) {
 				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#H.conflict) : this.#m = e.message || this.#H.failed, this.#h = !0;
@@ -5749,7 +5753,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 	}
 	#ae() {
-		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => O(t.ref, e?.ref));
+		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => ne(t.ref, e?.ref));
 		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
 	}
 	#oe(e, t, n) {
@@ -5785,9 +5789,9 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}[e]] ?? e ?? "—";
 	}
 	#le(e) {
-		let t = this.#N?.convergence, n = e.entry_id === this.#c && t && (!e.convergence || O(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence;
+		let t = this.#N?.convergence, n = e.entry_id === this.#c && t && (!e.convergence || ne(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence;
 		if (!n) return null;
-		let r = n.state === "applied" && !O(n.desired_ref, n.applied_ref) ? "pending" : n.state, i = (e) => e ? `${e.id} @ ${String(e.revision).slice(0, 8)}` : "—";
+		let r = n.state === "applied" && !ne(n.desired_ref, n.applied_ref) ? "pending" : n.state, i = (e) => e ? `${e.id} @ ${String(e.revision).slice(0, 8)}` : "—";
 		return {
 			label: `${e.title}: ${this.#ce(r)}`,
 			lines: [
@@ -5821,7 +5825,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	#pe(e, t, n) {
 		let r = t === null ? n : [{ head: t }, ...n];
-		D(this.#V(e), r, (e) => r.indexOf(e), (e) => JSON.stringify(e), (e) => {
+		k(this.#V(e), r, (e) => r.indexOf(e), (e) => JSON.stringify(e), (e) => {
 			if (e.head !== void 0) {
 				let t = document.createElement("p");
 				return t.className = "note", t.textContent = e.head, t;
@@ -5850,22 +5854,22 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let e = this.#U ?? "";
 		e !== this.#w && (this.#w = e, this.#b.setTheme?.(e || null));
 		let t = this.#H;
-		T(this.#e.querySelector("#all-profiles"), !this.#n);
-		for (let [e, n] of Object.entries(te)) C(this.#V(e), t[n]);
-		this.#oe("library", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head !== !1).map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), C(this.#V("history-label"), t.sourceRevisions), this.#oe("history", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head === !1).map((e) => [e.key, `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}`])], this.#i.find((e) => e.key === this.#s)?.is_head === !1 ? this.#s : ""), this.#oe("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
+		D(this.#e.querySelector("#all-profiles"), !this.#n);
+		for (let [e, n] of Object.entries(te)) T(this.#V(e), t[n]);
+		this.#oe("library", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head !== !1).map((e) => [e.key, `${e.source === "stock" ? t.stock : t.custom} · ${e.display_name} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`])], this.#f ?? this.#s), T(this.#V("history-label"), t.sourceRevisions), this.#oe("history", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head === !1).map((e) => [e.key, `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}`])], this.#i.find((e) => e.key === this.#s)?.is_head === !1 ? this.#s : ""), this.#oe("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
 		let n = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], r = this.#me(), i = this.#F ? this.#V("type").value : n.some(([e]) => e === r) ? r : "";
 		this.#oe("type", [["", t.chooseType], ...n], i);
 		let a = this.#V("recovery").value;
-		this.#oe("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [k(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], a), C(this.#V("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading), C(this.#V("following-title"), t.followingSection), C(this.#V("following-help"), t.followingHelp);
+		this.#oe("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [A(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], a), T(this.#V("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading), T(this.#V("following-title"), t.followingSection), T(this.#V("following-help"), t.followingHelp);
 		let o = this.#a.map((e) => this.#le(e)).filter(Boolean);
-		this.#pe("following", null, o.length ? o : [{ label: t.noFollowers }]), C(this.#V("discovery"), this.#R ? `${t.discoverySection}: ${this.#R.state === "error" || this.#R.errors?.length ? t.discoveryFailed : this.#R.state === "active" ? t.discoveryActive : t.discoveryPending}${this.#R.errors?.length ? `\n${this.#R.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), T(this.#V("discovery"), !this.#R), C(this.#V("migration-groups"), t.migrationGroups);
+		this.#pe("following", null, o.length ? o : [{ label: t.noFollowers }]), T(this.#V("discovery"), this.#R ? `${t.discoverySection}: ${this.#R.state === "error" || this.#R.errors?.length ? t.discoveryFailed : this.#R.state === "active" ? t.discoveryActive : t.discoveryPending}${this.#R.errors?.length ? `\n${this.#R.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), D(this.#V("discovery"), !this.#R), T(this.#V("migration-groups"), t.migrationGroups);
 		let c = this.#V("type").value, l = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === c);
 		this.#pe("assignments", t.storedAssignments, l.length ? l.map((e) => this.#de(e)) : [{ label: t.stateUnassigned }]);
 		let u = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), d = this.#N, f = d?.state === "assigned" ? {
 			type: t.effectiveTypeDefault,
 			panel: t.effectivePanelOverride
 		}[d.assignment?.scope] : d?.state === "ambiguous" ? t.effectiveAmbiguous : d?.state === "unassigned" ? t.effectiveUnassigned : null;
-		C(this.#V("effective"), `${t.target}: ${this.#se(this.#c) || "—"} · ${f ?? t.effectiveUnavailable}`);
+		T(this.#V("effective"), `${t.target}: ${this.#se(this.#c) || "—"} · ${f ?? t.effectiveUnavailable}`);
 		let p = this.#P ? [
 			{ label: this.#P },
 			{ label: t.storedAssignments },
@@ -5880,13 +5884,13 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		] : [{ label: "—" }];
 		this.#pe("desired", t.desired, p);
 		let m = this.#j[this.#c];
-		C(this.#V("receipt"), m ? `${m.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(m, null, 2)}` : t.noMigration);
+		T(this.#V("receipt"), m ? `${m.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(m, null, 2)}` : t.noMigration);
 		let h = this.#V("panel-profile").value, g = this.#l?.profiles ?? [];
-		this.#oe("panel-profile", g.map((e) => [k(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), g.some((e) => k(e.ref) === h) ? h : g[0] ? k(g[0].ref) : "");
+		this.#oe("panel-profile", g.map((e) => [A(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), g.some((e) => A(e.ref) === h) ? h : g[0] ? A(g[0].ref) : "");
 		let _ = this.#i.find((e) => e.key === this.#s), v = _?.is_head === !1 ? this.#ue(_) : this.#V("library").selectedOptions?.[0]?.textContent ?? this.#ue(_), y = !!this.#L, b = this.#I ? t.copyHelp : _?.is_head === !1 && !y ? t.revisionHistory : this.#u ? t.unsaved : _?.source === "stock" ? t.stockHelp : t.customHelp;
-		C(this.#V("source"), this.#s && v ? `${v}. ${b}` : b);
+		T(this.#V("source"), this.#s && v ? `${v}. ${b}` : b);
 		let x = y ? _?.follower_count > 0 ? s(t.saveFollowers, { count: _.follower_count }) : t.saveProfile : this.#I ? t.copyHelp : "";
-		C(this.#V("save-impact"), x), T(this.#V("save-impact"), !x), w(this.#V("library"), "title", v || null);
+		T(this.#V("save-impact"), x), D(this.#V("save-impact"), !x), E(this.#V("library"), "title", v || null);
 		let S = this.#d || this.#f !== null;
 		for (let e of [
 			"library",
@@ -5895,31 +5899,31 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"type",
 			"recovery",
 			"history"
-		]) E(this.#V(e), S);
-		E(this.#V("new"), S || this.#u), E(this.#V("fork"), S || !this.#s), E(this.#V("discard"), S || !this.#u);
-		let D = this.#J();
-		E(this.#V("validate"), S || !D || !this.#b.getValue().trim()), C(this.#V("validate-note"), D ? "" : t.validationNeedsPanel), T(this.#V("validate-note"), D), E(this.#V("save"), S || !this.#u || !this.#r || !this.#v), E(this.#V("inspect"), S || !D), E(this.#V("capture"), S || !D || !g.length || this.#u || !this.#v);
+		]) O(this.#V(e), S);
+		O(this.#V("new"), S || this.#u), O(this.#V("fork"), S || !this.#s), O(this.#V("discard"), S || !this.#u);
+		let C = this.#J();
+		O(this.#V("validate"), S || !C || !this.#b.getValue().trim()), T(this.#V("validate-note"), C ? "" : t.validationNeedsPanel), D(this.#V("validate-note"), C), O(this.#V("save"), S || !this.#u || !this.#r || !this.#v), O(this.#V("inspect"), S || !C), O(this.#V("capture"), S || !C || !g.length || this.#u || !this.#v);
 		for (let e of ["type", "panel"]) {
 			let t = e === "type" ? c : this.#c;
-			E(this.#V(`assign-${e}`), S || !this.#v || !t || !this.#s || this.#u || _?.is_head === !1), E(this.#V(`clear-${e}`), S || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t));
+			O(this.#V(`assign-${e}`), S || !this.#v || !t || !this.#s || this.#u || _?.is_head === !1), O(this.#V(`clear-${e}`), S || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t));
 		}
-		E(this.#V("reconcile"), S || !this.#c || !this.#r || !this.#v), E(this.#V("migrate"), S || !D || !this.#v), E(this.#V("migration"), S || !this.#c || !this.#r), E(this.#V("export"), S || !this.#V("recovery").value);
-		for (let e of ["preview", "deliver"]) E(this.#V(e), S || !D || !this.#s || this.#u);
-		E(this.#V("activate"), S || !D || !this.#ae()), C(this.#V("status"), this.#m), T(this.#V("status"), !this.#m), w(this.#V("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), C(this.#V("detail"), this.#g);
+		O(this.#V("reconcile"), S || !this.#c || !this.#r || !this.#v), O(this.#V("migrate"), S || !C || !this.#v), O(this.#V("migration"), S || !this.#c || !this.#r), O(this.#V("export"), S || !this.#V("recovery").value);
+		for (let e of ["preview", "deliver"]) O(this.#V(e), S || !C || !this.#s || this.#u);
+		O(this.#V("activate"), S || !C || !this.#ae()), T(this.#V("status"), this.#m), D(this.#V("status"), !this.#m), E(this.#V("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), T(this.#V("detail"), this.#g);
 	}
-}, oe = "panel_assistant/entity_filter/document/", A = 100, j = 50, M = 50, se = [
+}, se = "panel_assistant/entity_filter/document/", j = 100, ce = 50, M = 50, le = [
 	"automatic",
 	"pinned",
 	"excluded"
-], ce = {
+], ue = {
 	registered: "registrationRegistered",
 	missing: "registrationMissing",
 	replaced: "registrationReplaced",
 	unavailable: "statusUnavailable"
-}, le = {
+}, de = {
 	panel_conflict: "inactivePanelConflict",
 	previously_served: "inactivePreviouslyServed"
-}, ue = /^[a-z0-9_]+\.[a-z0-9_]+$/, N = /^[a-f0-9]{64}$/, de = /^[a-f0-9]{32}$/, fe = {
+}, fe = /^[a-z0-9_]+\.[a-z0-9_]+$/, N = /^[a-f0-9]{64}$/, pe = /^[a-f0-9]{32}$/, me = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -5943,13 +5947,13 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, pe = "<div id=\"all-entities\" hidden>\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-entities\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"row-grid\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", me = "panel_assistant.entity_filter.open", he = {
+}, he = "<div id=\"all-entities\" hidden>\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-entities\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"row-grid\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", ge = "panel_assistant.entity_filter.open", _e = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-findings-card": !1,
 	"ef-retired-card": !1,
 	"ef-detail": !1
-}, ge = {
+}, ve = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -5993,15 +5997,15 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		e.append(P("span", "·", "fact-sep"), P("span", t)), n.append(e);
 	}
 	return t.append(n), t;
-}, I = (e) => Number.isSafeInteger(e) && e >= 0, L = (e, t, n) => e && Array.isArray(e.items) && I(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), _e = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", ve = (e) => typeof e.id == "string" && N.test(e.id) && [
+}, I = (e) => Number.isSafeInteger(e) && e >= 0, L = (e, t, n) => e && Array.isArray(e.items) && I(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), ye = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", be = (e) => typeof e.id == "string" && N.test(e.id) && [
 	"present",
 	"acknowledged",
 	"accepted",
 	"acceptance_stale"
-].every((t) => typeof e[t] == "boolean"), ye = (e, t) => e.present && e.type === "broad_selector" && I(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && N.test(e.acceptance_confirmation), R = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), be = (e) => {
+].every((t) => typeof e[t] == "boolean"), xe = (e, t) => e.present && e.type === "broad_selector" && I(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && N.test(e.acceptance_confirmation), R = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), Se = (e) => {
 	let t = e?.document, n = e?.clear_observed_confirmation;
-	return t && typeof t.incarnation == "string" && de.test(t.incarnation) && I(t.edit_revision) && I(t.revision) && I(t.audit_generation) && I(t.counts?.observed) && n && typeof n.snapshot == "string" && N.test(n.snapshot) && I(n.count) && n.count === t.counts.observed;
-}, xe = (e) => be(e) && e.clear_observed_confirmation.count > 0 && I(e.document.edit_revision + 1) && I(e.document.audit_generation + 1), Se = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(le, e.inactive_exclusion.reason) && R(e.inactive_exclusion.at), Ce = (e) => !e.excluded && Se(e) && typeof e.inactive_exclusion.snapshot == "string" && N.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && N.test(e.exclusion_confirmation)), z = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && de.test(e.incarnation) && R(e.retired_at), we = (e) => z(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && N.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && R(e.removal.at)), Te = class {
+	return t && typeof t.incarnation == "string" && pe.test(t.incarnation) && I(t.edit_revision) && I(t.revision) && I(t.audit_generation) && I(t.counts?.observed) && n && typeof n.snapshot == "string" && N.test(n.snapshot) && I(n.count) && n.count === t.counts.observed;
+}, Ce = (e) => Se(e) && e.clear_observed_confirmation.count > 0 && I(e.document.edit_revision + 1) && I(e.document.audit_generation + 1), we = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(de, e.inactive_exclusion.reason) && R(e.inactive_exclusion.at), Te = (e) => !e.excluded && we(e) && typeof e.inactive_exclusion.snapshot == "string" && N.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && N.test(e.exclusion_confirmation)), z = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && pe.test(e.incarnation) && R(e.retired_at), Ee = (e) => z(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && N.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && R(e.removal.at)), De = class {
 	#e;
 	#t;
 	#n = !1;
@@ -6046,9 +6050,9 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let n = this.#C("ef-clear-observed");
 		n.addEventListener("click", () => this.#z(n)), this.#C("ef-add-id").addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.#I());
-		}), this.#C("ef-previous").addEventListener("click", () => this.#F(Math.max(0, this.#d - A), this.#f)), this.#C("ef-next").addEventListener("click", () => {
+		}), this.#C("ef-previous").addEventListener("click", () => this.#F(Math.max(0, this.#d - j), this.#f)), this.#C("ef-next").addEventListener("click", () => {
 			this.#a?.entities.next_offset !== null && this.#F(this.#a?.entities.next_offset, this.#f);
-		}), this.#C("ef-findings-previous").addEventListener("click", () => this.#F(this.#d, Math.max(0, this.#f - j))), this.#C("ef-findings-next").addEventListener("click", () => {
+		}), this.#C("ef-findings-previous").addEventListener("click", () => this.#F(this.#d, Math.max(0, this.#f - ce))), this.#C("ef-findings-next").addEventListener("click", () => {
 			this.#a?.findings.next_offset !== null && this.#F(this.#d, this.#a?.findings.next_offset);
 		}), this.#C("ef-retired-load").addEventListener("click", () => this.#H(null, 0, !0)), this.#C("ef-retired-previous").addEventListener("click", () => this.#H(null, Math.max(0, this.#b - M))), this.#C("ef-retired-next").addEventListener("click", () => this.#H(null, this.#v?.retired.next_offset)), this.#C("ef-retired-pins-previous").addEventListener("click", () => {
 			this.#y && this.#H(this.#y.document, Math.max(0, this.#x - M));
@@ -6061,14 +6065,14 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		i.addEventListener("click", () => this.#G(i));
 		let a = {};
 		try {
-			a = JSON.parse(localStorage.getItem(me)) ?? {};
+			a = JSON.parse(localStorage.getItem(ge)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(he)) {
+		for (let [e, t] of Object.entries(_e)) {
 			let n = this.#C(e);
 			n.open = typeof a[e] == "boolean" ? a[e] : t, n.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(he).map((e) => [e, !!this.#C(e).open]));
+				let e = Object.fromEntries(Object.keys(_e).map((e) => [e, !!this.#C(e).open]));
 				try {
-					localStorage.setItem(me, JSON.stringify(e));
+					localStorage.setItem(ge, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -6102,7 +6106,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (!e?.subscribeMessage) throw Error("subscription unavailable");
 			return e.subscribeMessage((e) => {
 				this.#m === t && this.#E(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#k());
-			}, { type: oe + "subscribe" }, { resubscribe: !1 });
+			}, { type: se + "subscribe" }, { resubscribe: !1 });
 		}), t.unsubscribe.catch(() => {
 			this.#m === t && (t.unavailable = !0, this.render());
 		});
@@ -6118,14 +6122,14 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	async #A(e, t = {}) {
 		return this.#t.hass().callWS({
-			type: oe + e,
+			type: se + e,
 			...t
 		});
 	}
 	#j(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: fe[e?.code] ?? "failed"
+			key: me[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -6150,10 +6154,10 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			do {
 				let n = await this.#A("list", {
 					offset: a,
-					limit: A
+					limit: j
 				});
 				if (!this.#E(t)) return;
-				if (n?.read_only !== !0 || n.serving !== !1 || !L(n.documents, a, A) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				if (n?.read_only !== !0 || n.serving !== !1 || !L(n.documents, a, j) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
 				e.push(...n.documents.items), o ||= !!n.unavailable, a = n.documents.next_offset;
 			} while (a !== null);
 			this.#r = e, this.#i = e.some((e) => e.dashboard === this.#i) ? this.#i : e[0]?.dashboard ?? "", this.#i ? (await this.#P(t, this.#i, n, r, {}, !0), this.#E(t) && (i = !0, this.#l = {
@@ -6188,14 +6192,14 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let o = await this.#A("get", {
 			dashboard: t,
 			offset: n,
-			limit: A,
+			limit: j,
 			findings_offset: r,
-			findings_limit: j,
+			findings_limit: ce,
 			...i
 		});
 		if (!this.#E(e, t)) return;
 		let s = o?.document;
-		if (o?.read_only !== !0 || o.serving !== !1 || !N.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !I(s.edit_revision) || !I(s.revision) || !L(o.entities, n, A) || !L(o.findings, r, j) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && ue.test(e.entity_id) && [
+		if (o?.read_only !== !0 || o.serving !== !1 || !N.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !I(s.edit_revision) || !I(s.revision) || !L(o.entities, n, j) || !L(o.findings, r, ce) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && fe.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
@@ -6203,7 +6207,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"observed"
 		].every((t) => typeof e[t] == "boolean")) || i.incarnation && s.incarnation !== i.incarnation || i.snapshot && o.snapshot !== i.snapshot) throw Error("invalid document page");
 		if (a) {
-			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, A)), c = Math.min(r, i(o.findings.total, j));
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, j)), c = Math.min(r, i(o.findings.total, ce));
 			if (a !== n || c !== r) {
 				await this.#P(e, t, a, c, {
 					incarnation: s.incarnation,
@@ -6235,13 +6239,13 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#I() {
 		if (!this.#n || this.#o || !this.#a) return;
 		let e = this.#C("ef-add-id").value.trim();
-		e.length > 255 || !ue.test(e) ? (this.#l = {
+		e.length > 255 || !fe.test(e) ? (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
 		}, this.render()) : this.#L(e, "pinned");
 	}
 	async #L(e, t, n) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !se.includes(t) || n && !this.#a.entities.items.includes(n)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !le.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		if (t === "excluded" && n?.inactive_exclusion !== void 0) {
 			this.#Y();
 			return;
@@ -6270,33 +6274,33 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}, "saved") && (this.#C("ef-add-id").value = "");
 	}
 	async #R(e, t) {
-		if (!this.#E(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !Ce(e)) return;
+		if (!this.#E(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !Te(e)) return;
 		let n = this.#p, r = this.#i, i = this.#a.document;
 		window.confirm(this.#T("inactiveConfirm", {
 			entity: e.entity_id,
 			dashboard: r,
-			reason: this.#T(le[e.inactive_exclusion.reason]),
+			reason: this.#T(de[e.inactive_exclusion.reason]),
 			time: new Date(e.inactive_exclusion.at).toLocaleString(),
 			impact: e.static ? this.#T("inactiveStaticImpact") : ""
-		})) && (!this.#E(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !Ce(e) || await this.#K("activate_exclusion", {
+		})) && (!this.#E(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#C("ef-entities").children).includes(t) || !Te(e) || await this.#K("activate_exclusion", {
 			entity_id: e.entity_id,
 			inactive_snapshot: e.inactive_exclusion.snapshot,
 			...e.static ? { exclusion_confirmation: e.exclusion_confirmation } : {}
 		}, "inactiveSaved", !0));
 	}
 	async #z(e) {
-		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#E(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#C("ef-clear-observed") === e && xe(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
+		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#E(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#C("ef-clear-observed") === e && Ce(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
 		s() && window.confirm(this.#T("clearObservedConfirm", {
 			count: o,
 			dashboard: n
 		})) && s() && await this.#K("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
 	}
 	async #B(e, t, n) {
-		!this.#E(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#C("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !ve(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
+		!this.#E(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#C("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !be(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
 			"acknowledge",
 			"accept",
 			"restore"
-		].includes(t) && (t !== "accept" || ye(e, this.#a.document) && window.confirm(this.#T("findingAcceptConfirm", {
+		].includes(t) && (t !== "accept" || xe(e, this.#a.document) && window.confirm(this.#T("findingAcceptConfirm", {
 			size: e.size,
 			source: e.source
 		}))) && await this.#K("set_finding", {
@@ -6331,17 +6335,17 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !N.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
 			if (e) {
 				let r = n.document;
-				if (!z(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !I(r.edit_revision) || !I(r.counts?.pins) || !I(r.counts?.exclusions) || !L(n.pins, t, M) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && ue.test(e.entity_id) && (e.manual === void 0 || e.manual && se.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && R(e.manual.at)))) throw Error("invalid retired pin page");
+				if (!z(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !I(r.edit_revision) || !I(r.counts?.pins) || !I(r.counts?.exclusions) || !L(n.pins, t, M) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && fe.test(e.entity_id) && (e.manual === void 0 || e.manual && le.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && R(e.manual.at)))) throw Error("invalid retired pin page");
 				this.#y = n, this.#x = t;
 			} else {
-				if (!L(n.retired, t, M) || !n.retired.items.every(we) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
+				if (!L(n.retired, t, M) || !n.retired.items.every(Ee) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
 				this.#v = n, this.#b = t;
 			}
 			this.#S = null;
 		} catch (e) {
 			this.#E(o, s) && (this.#V(), this.#S = {
 				kind: "error",
-				key: fe[e?.code] ?? "failed"
+				key: me[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#E(o, s) && (this.#o = !1, this.render(), this.#k());
@@ -6363,7 +6367,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}, "retiredSaved", !0));
 	}
 	async #G(e, t, n) {
-		let r = this.#p, i = this.#i, a = this.#y, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#E(r, i) && !this.#o && !this.#s && !this.#c && (t ? we(t) && t.removal && this.#v?.retired.items.includes(t) && Array.from(this.#C("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#y === a && this.#C("ef-retired-remove") === e);
+		let r = this.#p, i = this.#i, a = this.#y, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#E(r, i) && !this.#o && !this.#s && !this.#c && (t ? Ee(t) && t.removal && this.#v?.retired.items.includes(t) && Array.from(this.#C("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#y === a && this.#C("ef-retired-remove") === e);
 		if (!c() || !z(o) || typeof s != "string" || !N.test(s) || !window.confirm(this.#T("retiredRemoveConfirm", {
 			dashboard: o.dashboard,
 			incarnation: o.incarnation
@@ -6395,7 +6399,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					...a ? { snapshot: a } : {}
 				});
 				if (!this.#E(r, i)) return;
-				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !N.test(t.snapshot) || a && t.snapshot !== a || !L(t.retired, e, M) || !t.retired.items.every(we) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
+				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !N.test(t.snapshot) || a && t.snapshot !== a || !L(t.retired, e, M) || !t.retired.items.every(Ee) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
 				a = t.snapshot, c = t.retired.total, e <= f && (n = {
 					catalogue: t,
 					offset: e
@@ -6409,7 +6413,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		} catch (e) {
 			this.#E(r, i) && (this.#y = null, this.#c = !0, this.#S = {
 				kind: "error",
-				key: fe[e?.code] ?? "failed"
+				key: me[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#E(r, i) && (this.#o = !1, this.render(), this.#k());
@@ -6446,7 +6450,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			].every((e) => I(m[e])) || m.changed !== m.added > 0 || m.added + m.already_pinned + m.skipped_excluded !== this.#y.pins.total)) throw Error("invalid adoption counts");
 			if (this.#a = null, await this.#P(i, a, s, c, { incarnation: o.incarnation }, r), !this.#E(i, a)) return !1;
 			if (this.#a.document.edit_revision < m.edit_revision) throw Error("stale storage readback");
-			if (d && (!be(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== m.edit_revision || this.#a.document.revision !== m.revision || this.#a.document.audit_generation !== m.audit_generation)) throw Error("unconfirmed observed clear readback");
+			if (d && (!Se(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== m.edit_revision || this.#a.document.revision !== m.revision || this.#a.document.audit_generation !== m.audit_generation)) throw Error("unconfirmed observed clear readback");
 			if (u) {
 				let e = this.#a.entities.items.find((e) => e.entity_id === t.entity_id);
 				if (this.#a.document.edit_revision !== m.edit_revision || e?.excluded !== !0 || e.pinned !== !1 || e.inactive_exclusion !== void 0) throw Error("unconfirmed activation readback");
@@ -6468,12 +6472,12 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	#q(e, t, n) {
 		let r = t === 0 && n === null;
-		T(this.#C(e + "-previous"), r), T(this.#C(e + "-next"), r);
+		D(this.#C(e + "-previous"), r), D(this.#C(e + "-next"), r);
 	}
 	#J() {
 		let e = this.#w, t = this.#o || !!this.#s, n = this.#S;
-		C(this.#C("ef-retired-status"), n ? this.#T(n.key, n.values) : ""), w(this.#C("ef-retired-status"), "data-kind", n?.kind ?? ""), E(this.#C("ef-retired-load"), t), T(this.#C("ef-retired-empty"), !this.#v || this.#v.retired.total !== 0);
-		let r = this.#t.hass()?.language, i = D(this.#C("ef-retired-items"), this.#v?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
+		T(this.#C("ef-retired-status"), n ? this.#T(n.key, n.values) : ""), E(this.#C("ef-retired-status"), "data-kind", n?.kind ?? ""), O(this.#C("ef-retired-load"), t), D(this.#C("ef-retired-empty"), !this.#v || this.#v.retired.total !== 0);
+		let r = this.#t.hass()?.language, i = k(this.#C("ef-retired-items"), this.#v?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
 			let r = P("div", void 0, "frow frow-action");
 			r.setAttribute("data-retired", t.incarnation);
 			let i = P("div", void 0, "flabel");
@@ -6492,7 +6496,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			return r.append(i, a), r;
 		});
-		for (let e of i) E(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && E(e.controls.retry, t || this.#c);
+		for (let e of i) O(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && O(e.controls.retry, t || this.#c);
 		for (let [e, n, r] of [[
 			"ef-retired",
 			this.#v?.retired,
@@ -6501,14 +6505,14 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-retired-pins",
 			this.#y?.pins,
 			this.#x
-		]]) C(this.#C(e + "-page"), n ? this.#T("page", {
+		]]) T(this.#C(e + "-page"), n ? this.#T("page", {
 			first: n.items.length ? r + 1 : 0,
 			last: r + n.items.length,
 			total: n.total
-		}) : ""), E(this.#C(e + "-previous"), t || !n || r === 0), E(this.#C(e + "-next"), t || !n || n.next_offset === null), this.#q(e, r, n ? n.next_offset : null);
-		T(this.#C("ef-retired-preview"), !this.#y), E(this.#C("ef-retired-remove"), t || this.#c || !this.#y);
+		}) : ""), O(this.#C(e + "-previous"), t || !n || r === 0), O(this.#C(e + "-next"), t || !n || n.next_offset === null), this.#q(e, r, n ? n.next_offset : null);
+		D(this.#C("ef-retired-preview"), !this.#y), O(this.#C("ef-retired-remove"), t || this.#c || !this.#y);
 		let a = this.#U();
-		if (T(this.#C("ef-retired-adopt"), !a), E(this.#C("ef-retired-adopt"), t || !a), C(this.#C("ef-retired-target"), a ? "" : e.retiredTargetRequired), D(this.#C("ef-retired-pins"), this.#y?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
+		if (D(this.#C("ef-retired-adopt"), !a), O(this.#C("ef-retired-adopt"), t || !a), T(this.#C("ef-retired-target"), a ? "" : e.retiredTargetRequired), k(this.#C("ef-retired-pins"), this.#y?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
 			let n = P("div", void 0, "frow"), r = P("div", void 0, "flabel");
 			return r.append(P("span", t.entity_id)), t.manual && r.append(F(this.#T("retiredAttribution", {
 				mode: e[t.manual.mode],
@@ -6517,18 +6521,18 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}))), n.append(r), n;
 		}), !this.#y) return;
 		let o = this.#y.document;
-		C(this.#C("ef-retired-identity"), `${o.dashboard} · ${this.#T("retiredAt", {
+		T(this.#C("ef-retired-identity"), `${o.dashboard} · ${this.#T("retiredAt", {
 			time: new Date(o.retired_at).toLocaleString(),
 			incarnation: o.incarnation
-		})}`), C(this.#C("ef-retired-counts"), this.#T("retiredCounts", o.counts)), T(this.#C("ef-retired-no-pins"), this.#y.pins.total !== 0);
+		})}`), T(this.#C("ef-retired-counts"), this.#T("retiredCounts", o.counts)), D(this.#C("ef-retired-no-pins"), this.#y.pins.total !== 0);
 	}
 	#Y() {
 		let e = this.#C("ef-entities");
 		if (!this.#a) {
-			D(e, [], () => "", () => "", () => null), C(this.#C("ef-page"), ""), E(this.#C("ef-previous"), !0), E(this.#C("ef-next"), !0), this.#q("ef", 0, null), T(this.#C("ef-no-entities"), !0);
+			k(e, [], () => "", () => "", () => null), T(this.#C("ef-page"), ""), O(this.#C("ef-previous"), !0), O(this.#C("ef-next"), !0), this.#q("ef", 0, null), D(this.#C("ef-no-entities"), !0);
 			return;
 		}
-		let t = this.#w, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#u.trim().toLowerCase(), a = this.#a.entities.items.filter((e) => !i || `${e.entity_id} ${n?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(i)), o = D(e, a, (e) => e.entity_id, (e) => JSON.stringify([
+		let t = this.#w, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#u.trim().toLowerCase(), a = this.#a.entities.items.filter((e) => !i || `${e.entity_id} ${n?.[e.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(i)), o = k(e, a, (e) => e.entity_id, (e) => JSON.stringify([
 			e,
 			n?.[e.entity_id]?.attributes?.friendly_name ?? null,
 			r
@@ -6544,43 +6548,43 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			].filter(Boolean);
 			l.length || l.push(t.manual), c && s.append(P("small", i)), s.append(F(l.join(" · ")));
 			let u = P("small", this.#T("lastReadReportDay", { day: I(e.last_read_report_day) ? this.#T("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }));
-			u.setAttribute("data-report-day", ""), s.append(u), a && s.append(F(Se(e) ? this.#T("inactiveLabel", {
-				reason: t[le[e.inactive_exclusion.reason]],
+			u.setAttribute("data-report-day", ""), s.append(u), a && s.append(F(we(e) ? this.#T("inactiveLabel", {
+				reason: t[de[e.inactive_exclusion.reason]],
 				time: new Date(e.inactive_exclusion.at).toLocaleString()
 			}) : t.inactiveUnknown));
 			let d = P("select");
 			d.setAttribute("aria-label", this.#T("modeFor", { entity: i })), d.setAttribute("data-entity", i);
-			for (let e of se) {
+			for (let e of le) {
 				if (a && e === "excluded") continue;
 				let n = P("option", t[e]);
 				n.value = e, d.append(n);
 			}
-			d.value = _e(e), d.addEventListener("change", (e) => this.#L(i, e.target.value, r()));
+			d.value = ye(e), d.addEventListener("change", (e) => this.#L(i, e.target.value, r()));
 			let f = P("div", void 0, "fctl");
-			if (f.append(d), o.controls = [d], Ce(e)) {
+			if (f.append(d), o.controls = [d], Te(e)) {
 				let e = P("button", t.activateExclusion, "pbtn");
 				e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.addEventListener("click", () => this.#R(r(), o)), f.append(e), o.controls.push(e);
 			}
 			return o.append(s, f), o;
 		});
 		for (let e of o) {
-			e.controls[0].value !== _e(e.item) && (e.controls[0].value = _e(e.item));
-			for (let t of e.controls) E(t, this.#o || this.#c);
+			e.controls[0].value !== ye(e.item) && (e.controls[0].value = ye(e.item));
+			for (let t of e.controls) O(t, this.#o || this.#c);
 		}
-		T(this.#C("ef-no-entities"), a.length !== 0), C(this.#C("ef-page"), this.#T("page", {
+		D(this.#C("ef-no-entities"), a.length !== 0), T(this.#C("ef-page"), this.#T("page", {
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		})), E(this.#C("ef-previous"), this.#o || this.#d === 0), E(this.#C("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#q("ef", this.#d, this.#a.entities.next_offset);
+		})), O(this.#C("ef-previous"), this.#o || this.#d === 0), O(this.#C("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#q("ef", this.#d, this.#a.entities.next_offset);
 	}
 	render() {
 		if (this.#t.hass()?.user?.is_admin === !1) {
 			this.hide();
 			return;
 		}
-		if (T(this.#C("all-entities"), !this.#n), !this.#n) return;
+		if (D(this.#C("all-entities"), !this.#n), !this.#n) return;
 		let e = this.#w;
-		for (let [t, n] of Object.entries(ge)) C(this.#C(t), e[n]);
+		for (let [t, n] of Object.entries(ve)) T(this.#C(t), e[n]);
 		let t = this.#C("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
@@ -6589,18 +6593,18 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				n.value = e.dashboard, t.append(n);
 			}
 		}
-		t.value !== this.#i && (t.value = this.#i), E(t, this.#o || this.#c || !this.#r.length), E(this.#C("ef-reload"), this.#o);
+		t.value !== this.#i && (t.value = this.#i), O(t, this.#o || this.#c || !this.#r.length), O(this.#C("ef-reload"), this.#o);
 		for (let e of [
 			"ef-add",
 			"ef-add-id",
 			"ef-search"
-		]) E(this.#C(e), this.#o || this.#c || !this.#a);
-		E(this.#C("ef-clear-observed"), this.#o || !!this.#s || this.#c || !xe(this.#a));
+		]) O(this.#C(e), this.#o || this.#c || !this.#a);
+		O(this.#C("ef-clear-observed"), this.#o || !!this.#s || this.#c || !Ce(this.#a));
 		for (let e of [
 			"ef-entities-card",
 			"ef-findings-card",
 			"ef-detail"
-		]) T(this.#C(e), !this.#a);
+		]) D(this.#C(e), !this.#a);
 		let r = this.#l?.kind === "ok" && ![
 			"findingSaved",
 			"retiredSaved",
@@ -6613,14 +6617,14 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			kind: "error",
 			key: "unavailable"
 		} : null);
-		C(this.#C("ef-status"), r ? this.#T(r.key, r.values) : ""), w(this.#C("ef-status"), "data-kind", r?.kind ?? ""), C(this.#C("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#J(), this.#Y();
+		T(this.#C("ef-status"), r ? this.#T(r.key, r.values) : ""), E(this.#C("ef-status"), "data-kind", r?.kind ?? ""), T(this.#C("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#J(), this.#Y();
 		let i = this.#a?.document, a = {};
 		if (i) {
 			let t = i.last_change;
 			Object.assign(a, {
 				"ef-dashboard-title": this.#T("documentTitle", { title: i.registration_status === "registered" && typeof i.title == "string" && i.title.trim() ? i.title : e.statusUnavailable }),
 				"ef-document-key": this.#T("documentKey", { key: i.dashboard }),
-				"ef-registration": this.#T("registrationStatus", { status: e[typeof i.registration_status == "string" && Object.hasOwn(ce, i.registration_status) ? ce[i.registration_status] : "statusUnavailable"] }),
+				"ef-registration": this.#T("registrationStatus", { status: e[typeof i.registration_status == "string" && Object.hasOwn(ue, i.registration_status) ? ue[i.registration_status] : "statusUnavailable"] }),
 				"ef-observed-count": this.#T("observedCount", { count: I(i.counts?.observed) ? i.counts.observed : e.statusUnavailable }),
 				"ef-report-day": this.#T("reportDay", { day: I(i.report_day) ? i.report_day : e.statusUnavailable }),
 				"ef-last-change": t && R(t.at) && I(t.added) && I(t.removed) && Array.isArray(t.reasons) && t.reasons.every((e) => typeof e == "string" && e.trim()) ? this.#T("lastChange", {
@@ -6662,11 +6666,11 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-analyzed",
 			"ef-findings-count",
 			"ef-findings-page"
-		]) C(this.#C(e), a[e] ?? "");
-		T(this.#C("ef-no-findings"), !i || this.#a.findings.items.length !== 0), E(this.#C("ef-findings-previous"), !i || this.#o || this.#f === 0), E(this.#C("ef-findings-next"), !i || this.#o || this.#a.findings.next_offset === null), this.#q("ef-findings", this.#f, i ? this.#a.findings.next_offset : null);
-		let o = this.#t.hass()?.language, s = D(this.#C("ef-findings"), this.#a?.findings.items ?? [], (e) => typeof e.id == "string" ? e.id : JSON.stringify(e), (e) => JSON.stringify([
+		]) T(this.#C(e), a[e] ?? "");
+		D(this.#C("ef-no-findings"), !i || this.#a.findings.items.length !== 0), O(this.#C("ef-findings-previous"), !i || this.#o || this.#f === 0), O(this.#C("ef-findings-next"), !i || this.#o || this.#a.findings.next_offset === null), this.#q("ef-findings", this.#f, i ? this.#a.findings.next_offset : null);
+		let o = this.#t.hass()?.language, s = k(this.#C("ef-findings"), this.#a?.findings.items ?? [], (e) => typeof e.id == "string" ? e.id : JSON.stringify(e), (e) => JSON.stringify([
 			e,
-			ye(e, i),
+			xe(e, i),
 			o
 		]), (t, n) => {
 			let r = P("div", void 0, "frow frow-compact");
@@ -6678,7 +6682,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}))), t.size !== null && t.size !== void 0 && a.append(F(t.limit == null ? this.#T("findingSize", { size: t.size }) : this.#T("findingLimit", {
 				size: t.size,
 				limit: t.limit
-			}))), r.append(a), ve(t)) {
+			}))), r.append(a), be(t)) {
 				r.setAttribute("data-finding", t.id), r.setAttribute("class", "frow frow-action");
 				let o = [
 					t.acknowledged ? e.findingAcknowledged : null,
@@ -6689,7 +6693,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				a.append(F(o.length ? o.join(" · ") : e.findingPending));
 				let s = P("div", void 0, "fctl"), c = [
 					t.present && !t.acknowledged ? "acknowledge" : null,
-					ye(t, i) ? "accept" : null,
+					xe(t, i) ? "accept" : null,
 					t.acknowledged || t.accepted || t.acceptance_stale || !t.present ? "restore" : null
 				].filter(Boolean);
 				for (let t of c) {
@@ -6704,11 +6708,11 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			return r;
 		});
-		for (let e of s) for (let t of e.controls) E(t, this.#o || this.#c);
+		for (let e of s) for (let t of e.controls) O(t, this.#o || this.#c);
 	}
 };
 // src/tab-bar.mjs
-function Ee({ bar: e, nav: t, burger: n, doc: r }) {
+function Oe({ bar: e, nav: t, burger: n, doc: r }) {
 	let i = (t) => e.classList.contains(t);
 	function a(t) {
 		e.classList.toggle("nav-open", !!t), n.setAttribute("aria-expanded", t ? "true" : "false");
@@ -6735,21 +6739,21 @@ var B = Object.freeze([
 	"entities",
 	"profiles",
 	"logs"
-]), De = 5e3, Oe = 1e3, ke = [
+]), ke = 5e3, Ae = 1e3, je = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], Ae = {
+], Me = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, je = {
+}, Ne = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
@@ -6760,11 +6764,21 @@ var B = Object.freeze([
 	"udp",
 	"tcp",
 	"http"
-]), Me = {
+]), Pe = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, Ne = (e) => `/panel-assistant/all/${e}`, Pe = "\n  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}\n  /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;\n     here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */\n  .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}\n  .all button{min-width:0;min-height:0}\n  .all select{min-height:0;flex:initial}\n  .all .profile-toolbar select{flex:1 1 auto}\n  .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}\n  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}\n", Fe = `<section id="all" class="all" hidden>
+}, Fe = (e) => `/panel-assistant/all/${e}`, Ie = `
+  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${p}}
+  /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
+     here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
+  .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
+  .all button{min-width:0;min-height:0}
+  .all select{min-height:0;flex:initial}
+  .all .profile-toolbar select{flex:1 1 auto}
+  .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
+  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
+`, Le = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div></div>
   <div id="all-settings" class="cards">
     <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
@@ -6799,8 +6813,8 @@ var B = Object.freeze([
       <p id="logs-hint" class="note note-measure"></p>
     </section>
   </div>
-  ${pe}
-</section>`, Ie = {
+  ${he}
+</section>`, Re = {
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
 	"tab-profiles": "tabProfiles",
@@ -6832,35 +6846,35 @@ var B = Object.freeze([
 	"label-search": "searchLabel",
 	"desc-search": "descSearch"
 };
-function Le(e, t) {
+function ze(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
 function H(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(Le(n, r));
+	for (let [n, r] of t) e.append(ze(n, r));
 	e.value = n;
 }
 function U(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function Re(e) {
+function Be(e) {
 	let t = new Date(e);
 	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${U(t.getMonth() + 1)}-${U(t.getDate())} ${U(t.getHours())}:${U(t.getMinutes())}:${U(t.getSeconds())}.${U(t.getMilliseconds(), 3)}`;
 }
-function ze(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && ke.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function Ve(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && je.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function Be(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(ze).map((e) => ({
+function He(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Ve).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, De);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, ke);
 }
-function Ve(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function Ue(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
 	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r && (!a || [
 		e.panel,
@@ -6868,7 +6882,7 @@ function Ve(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } 
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var He = class {
+var We = class {
 	#e;
 	#t;
 	#n;
@@ -6901,12 +6915,12 @@ var He = class {
 	#w = null;
 	#T = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#y = new Te(e, t), this.#e = new ae(e, t);
+		this.#t = e, this.#n = t, this.#y = new De(e, t), this.#e = new oe(e, t);
 		for (let e of B) {
 			let t = this.#T(`tab-${e}`);
-			t.setAttribute("href", Ne(e)), t.addEventListener("click", (t) => this.#D(t, e));
+			t.setAttribute("href", Fe(e)), t.addEventListener("click", (t) => this.#D(t, e));
 		}
-		this.#b = Ee({
+		this.#b = Oe({
 			bar: this.#T("all-topbar"),
 			nav: this.#T("all-tabs"),
 			burger: this.#T("all-menu"),
@@ -6919,7 +6933,7 @@ var He = class {
 			}, 120);
 		});
 		let r = this.#T("logs-note-link");
-		r.setAttribute("href", Ne("settings")), r.addEventListener("click", (e) => this.#D(e, "settings"));
+		r.setAttribute("href", Fe("settings")), r.addEventListener("click", (e) => this.#D(e, "settings"));
 		let i = this.#T("log-help"), a = this.#T("log-help-button"), o = (e) => {
 			if (i.classList.toggle("open", e), a.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof a.getBoundingClientRect != "function") return;
 			let t = a.getBoundingClientRect();
@@ -7016,9 +7030,9 @@ var He = class {
 			if (this.#d !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#m && (this.#m = n, this.#h = 0, this.#g = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(ze).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
-			if (e.kind === "backlog") this.#u = Be([], r, !0);
-			else if (e.kind === "records") this.#u = Be(this.#u, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(Ve).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
+			if (e.kind === "backlog") this.#u = He([], r, !0);
+			else if (e.kind === "records") this.#u = He(this.#u, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
@@ -7040,7 +7054,7 @@ var He = class {
 		]);
 		if (t === this.#_) return;
 		this.#_ = t;
-		let n = ke.map((t) => [String(t), e[je[t]]]);
+		let n = je.map((t) => [String(t), e[Ne[t]]]);
 		H(this.#T("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
@@ -7098,7 +7112,7 @@ var He = class {
 		} catch (e) {
 			this.#l = {
 				kind: "error",
-				key: Me[e?.code] ?? "errorFailed"
+				key: Pe[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#s = !1;
@@ -7152,34 +7166,34 @@ var He = class {
 	}
 	render() {
 		let e = this.#t, t = this.#E;
-		T(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(Ie)) C(this.#T(e), t[n]);
-		w(this.#T("log-help-button"), "aria-label", t.logsHelp), w(this.#T("log-help-close"), "aria-label", t.close), w(this.#T("all-menu"), "aria-label", t.menu), C(this.#T("all-menu"), "☰"), C(this.#T("log-help-close"), "×");
+		D(e.querySelector("#all"), !this.#i);
+		for (let [e, n] of Object.entries(Re)) T(this.#T(e), t[n]);
+		E(this.#T("log-help-button"), "aria-label", t.logsHelp), E(this.#T("log-help-close"), "aria-label", t.close), E(this.#T("all-menu"), "aria-label", t.menu), T(this.#T("all-menu"), "☰"), T(this.#T("log-help-close"), "×");
 		for (let e of B) {
 			let t = this.#T(`tab-${e}`);
-			w(t, "class", e === this.#r ? "active" : null), w(t, "aria-current", e === this.#r ? "page" : null);
+			E(t, "class", e === this.#r ? "active" : null), E(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = B.map((e) => t[Ie[`tab-${e}`]]).join("\n");
-		if (this.#i && n !== this.#x && this.#b.fit() && (this.#x = n), T(this.#T("all-settings"), this.#r !== "settings"), T(this.#T("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
+		let n = B.map((e) => t[Re[`tab-${e}`]]).join("\n");
+		if (this.#i && n !== this.#x && this.#b.fit() && (this.#x = n), D(this.#T("all-settings"), this.#r !== "settings"), D(this.#T("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), !this.#i) return;
 		this.#j();
 		let r = this.#T("log-destination").value;
-		T(this.#T("row-host"), !V.has(r)), T(this.#T("row-port"), !V.has(r)), T(this.#T("row-also"), !V.has(r) && !r.startsWith("saved:"));
+		D(this.#T("row-host"), !V.has(r)), D(this.#T("row-port"), !V.has(r)), D(this.#T("row-also"), !V.has(r) && !r.startsWith("saved:"));
 		let i = this.#T("log-result");
-		C(i, this.#l ? t[this.#l.key] : ""), T(this.#T("row-result"), !this.#l), w(i, "data-kind", this.#l ? this.#l.kind : null), T(this.#T("search-card"), !this.#S);
+		T(i, this.#l ? t[this.#l.key] : ""), D(this.#T("row-result"), !this.#l), E(i, "data-kind", this.#l ? this.#l.kind : null), D(this.#T("search-card"), !this.#S);
 		let a = this.#T("search-result");
-		C(a, this.#w ? t[this.#w.key] : ""), T(this.#T("row-search-result"), !this.#w), w(a, "data-kind", this.#w ? this.#w.kind : null);
+		T(a, this.#w ? t[this.#w.key] : ""), D(this.#T("row-search-result"), !this.#w), E(a, "data-kind", this.#w ? this.#w.kind : null);
 		let o = this.#P();
-		T(this.#T("logs-note"), !o), C(this.#T("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), T(this.#T("logs-note-link"), !o?.settings);
+		D(this.#T("logs-note"), !o), T(this.#T("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), D(this.#T("logs-note-link"), !o?.settings);
 		let c = this.#T("log-pause");
-		C(c, this.#p ? t.resume : t.pause), w(c, "class", this.#p ? "pbtn on" : "pbtn"), w(c, "aria-pressed", String(!!this.#p)), w(this.#T("log-filter"), "placeholder", t.filterText), w(this.#T("log-filter"), "aria-label", t.filterText);
-		let l = Ve(this.#p ?? this.#u, this.#f).slice(0, Oe), u = this.#T("log-list");
-		D(u, l, (e) => e, () => "", (e) => {
+		T(c, this.#p ? t.resume : t.pause), E(c, "class", this.#p ? "pbtn on" : "pbtn"), E(c, "aria-pressed", String(!!this.#p)), E(this.#T("log-filter"), "placeholder", t.filterText), E(this.#T("log-filter"), "aria-label", t.filterText);
+		let l = Ue(this.#p ?? this.#u, this.#f).slice(0, Ae), u = this.#T("log-list");
+		k(u, l, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${Ae[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${Me[e.priority]}`);
 			let n = [
-				["lg-meta", Re(e.timestamp)],
+				["lg-meta", Be(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${Ae[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${Me[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -7187,10 +7201,10 @@ var He = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), T(u, l.length === 0), T(this.#T("logs-empty"), l.length !== 0);
+		}), D(u, l.length === 0), D(this.#T("logs-empty"), l.length !== 0);
 	}
-}, Ue = "https://github.com/panel-assistant/ha-integration", We = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", W = "panel-assistant-ui", Ge = "panel-assistant-config-view", Ke = "ha-paneld.configure.view.v1";
-function qe(e) {
+}, Ge = "https://github.com/panel-assistant/ha-integration", Ke = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", W = "panel-assistant-ui", qe = "panel-assistant-config-view", Je = "ha-paneld.configure.view.v1";
+function Ye(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -7198,27 +7212,27 @@ function qe(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Je = "panel-assistant-wait", Ye = "panel-assistant-ready", Xe = 2e3, Ze = 15e4, Qe = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", $e = "/config/integrations/dashboard/add?domain=panel_assistant", et = "/config/integrations/integration/panel_assistant", tt = /* @__PURE__ */ new Set([
+var Xe = "panel-assistant-wait", Ze = "panel-assistant-ready", Qe = 2e3, $e = 15e4, et = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", tt = "/config/integrations/dashboard/add?domain=panel_assistant", nt = "/config/integrations/integration/panel_assistant", rt = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), nt = /* @__PURE__ */ new Set([
+]), it = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), rt = 5e3, it = /* @__PURE__ */ new Set([
+]), at = 5e3, ot = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function at(e) {
+function st(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !tt.has(e.state) || e.state === "restarting" && !nt.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !rt.has(e.state) || e.state === "restarting" && !it.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string") throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -7228,10 +7242,10 @@ function at(e) {
 		};
 	});
 }
-function ot(e) {
+function ct(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var st = /* @__PURE__ */ new Set([
+var lt = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"profiles",
@@ -7239,12 +7253,12 @@ var st = /* @__PURE__ */ new Set([
 	"logs",
 	"entities"
 ]);
-function ct(e) {
+function ut(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
 		suffix: B.includes(n) ? n : ""
-	} : st.has(n) ? {
+	} : lt.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -7252,13 +7266,13 @@ function ct(e) {
 		suffix: ""
 	};
 }
-function lt(e, t = "en") {
+function dt(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function ut(e) {
+function ft(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var dt = class extends HTMLElement {
+var pt = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -7285,7 +7299,7 @@ var dt = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#T;
-		this.#W(() => this.#E >= n, Xe);
+		this.#W(() => this.#E >= n, Qe);
 	};
 	#x = /* @__PURE__ */ new Map();
 	#S = 0;
@@ -7295,27 +7309,27 @@ var dt = class extends HTMLElement {
 	#E = 0;
 	#D = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === Ge && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === qe && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#w = qe(JSON.parse(localStorage.getItem(Ke))) ?? this.#w;
+					this.#w = Ye(JSON.parse(localStorage.getItem(Je))) ?? this.#w;
 				} catch {}
 				this.#q({
-					type: Ge,
+					type: qe,
 					value: this.#w
 				});
 			} else {
-				let t = qe(e.data.value);
+				let t = Ye(e.data.value);
 				if (!t) return;
 				this.#w = t;
 				try {
-					localStorage.setItem(Ke, JSON.stringify(t));
+					localStorage.setItem(Je, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === Je || n === Ye) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ye), this.#E++, n === Je ? this.#G() : this.#U(e.data.page)), this.#X()) : this.#Y(e);
+		} else (n === Xe || n === Ze) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ze), this.#E++, n === Xe ? this.#G() : this.#U(e.data.page)), this.#X()) : this.#Y(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${c}${l}${Pe}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + Ie)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -7379,7 +7393,7 @@ var dt = class extends HTMLElement {
       [data-narrow] #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
-      <img id="icon" src="${f}" alt="">
+      <img id="icon" src="${m}" alt="">
       <h1 id="title" data-message="title"></h1><span id="version"></span>
       <label id="picker"><span data-message="choosePanel"></span><select id="panels"></select></label>
       <button id="overflow" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"/></svg></button>
@@ -7387,14 +7401,14 @@ var dt = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${Ue}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${We}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${Ge}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Ke}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Fe}<iframe id="frame" sandbox="${Qe}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Le}<iframe id="frame" sandbox="${et}"></iframe></div>`;
 		let e = this.shadowRoot;
-		this.#v = new He(e, {
+		this.#v = new We(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#L(e)
 		});
@@ -7418,12 +7432,12 @@ var dt = class extends HTMLElement {
 			if (this.#k(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#g;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), ut(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), ft(t);
 		});
-		for (let [t, n] of [["add", $e], ["settings", et]]) {
+		for (let [t, n] of [["add", tt], ["settings", nt]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), ut(n));
+				this.#k(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), ft(n));
 			});
 		}
 		e.querySelector("#panels").addEventListener("change", (e) => {
@@ -7452,7 +7466,7 @@ var dt = class extends HTMLElement {
 		return this.#n;
 	}
 	set panel(e) {
-		this.#n = e, this.shadowRoot.querySelector("#version").textContent = p(e?.config, this.#t?.language);
+		this.#n = e, this.shadowRoot.querySelector("#version").textContent = h(e?.config, this.#t?.language);
 	}
 	get route() {
 		return this.#r;
@@ -7460,7 +7474,7 @@ var dt = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = ct(e?.path);
+		let n = ut(e?.path);
 		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#L(n.suffix || this.#_, !1)) : (this.#d = n.suffix ? n : null, this.#I(n.entryId));
 	}
 	get narrow() {
@@ -7501,7 +7515,7 @@ var dt = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#j(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#j(e, t) {
-		if (this.#h === e && it.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && ot.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -7512,7 +7526,7 @@ var dt = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), rt);
+		window.addEventListener("message", this.#D), clearInterval(this.#m), this.#P(), this.#A(), this.#m = setInterval(() => this.#F(), at);
 	}
 	disconnectedCallback() {
 		window.removeEventListener("message", this.#D), clearInterval(this.#m), this.#m = null, this.#c++, this.#N(), this.#H(), this.#v.hide(), this.#A();
@@ -7541,7 +7555,7 @@ var dt = class extends HTMLElement {
 				if (this.#o) return;
 				throw e;
 			}
-			t = at(e);
+			t = st(e);
 		} catch {
 			if (e !== this.#c) return;
 			this.#o = null, this.#s = "failed", this.#H(), this.#X();
@@ -7549,7 +7563,7 @@ var dt = class extends HTMLElement {
 		}
 		if (e !== this.#c) return;
 		if (this.#o = t, this.#s = t.length ? "ready" : "empty", this.#u !== "all" && !t.some((e) => e.entry_id === this.#u)) {
-			let e = ct(this.#r?.path).entryId;
+			let e = ut(this.#r?.path).entryId;
 			this.#u = t.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#R(), this.#u === "all" && this.#v.load();
@@ -7563,7 +7577,7 @@ var dt = class extends HTMLElement {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#H(), this.#R());
 	}
 	#L(e, t = !0) {
-		this.#_ = B.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", Ne(this.#_)), this.#H(), this.#R();
+		this.#_ = B.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", Fe(this.#_)), this.#H(), this.#R();
 	}
 	#R() {
 		if (this.#u === "all") {
@@ -7599,7 +7613,7 @@ var dt = class extends HTMLElement {
 	#B(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = ot(t.url);
+				let n = ct(t.url);
 				if (!n) {
 					this.#H(), this.#p = {
 						entryId: e.entryId,
@@ -7646,7 +7660,7 @@ var dt = class extends HTMLElement {
 	}
 	#U(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || st.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
+		t?.state === "open" && (e === "" || lt.has(e)) && (this.#g = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
 	}
 	#W(e, t) {
 		let n = this.#p;
@@ -7656,7 +7670,7 @@ var dt = class extends HTMLElement {
 	}
 	#G() {
 		let e = this.#E;
-		this.#W(() => this.#E > e, Ze);
+		this.#W(() => this.#E > e, $e);
 	}
 	#K() {
 		let e = this.shadowRoot.querySelector("#frame");
@@ -7749,7 +7763,7 @@ var dt = class extends HTMLElement {
 			["device", "device"],
 			["add", "addPanel"]
 		]) e.querySelector(`#${t}`).setAttribute("aria-label", n[r]), e.querySelector(`#${t}`).setAttribute("title", n[r]);
-		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = p(this.#n?.config, t);
+		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = h(this.#n?.config, t);
 		let r = e.querySelector("#panels"), i = this.#M() ? this.#o ?? [] : [], c = JSON.stringify([i, a(t)]);
 		if (c !== this.#l) {
 			this.#l = c, r.replaceChildren();
@@ -7765,36 +7779,36 @@ var dt = class extends HTMLElement {
 		r.value = this.#u ?? "", e.querySelector("#picker").hidden = i.length === 0;
 		let l = i.find((e) => e.entry_id === this.#u), u = e.querySelector("#device");
 		u.hidden = !l?.device_id, l?.device_id && u.setAttribute("href", `/config/devices/device/${encodeURIComponent(l.device_id)}`);
-		let d = this.#p, f = e.querySelector("#frame"), m = "", h = !1;
-		this.#M() ? this.#s === "loading" ? h = !0 : this.#s === "ready" ? this.#u === "all" ? m = "all" : d?.state === "closed" && d.entryId === l?.entry_id ? m = "closed" : l?.state === "restarting" ? m = "restarting" : l?.state === "unreachable" ? m = "unreachableBody" : l?.state === "not_loaded" ? m = "notLoadedBody" : d?.state === "failed" ? m = d.code === "not_loaded" ? "notLoadedBody" : "failed" : f.dataset.ready !== "true" && (h = !0) : m = this.#s : m = "admin", m === "all" ? this.#v.show(this.#_) : this.#v.hide(), m === "all" && (m = "");
-		let g = this.#u === "all" && !m && !h && this.#M() && this.#s === "ready", _ = e.querySelector("#status");
-		_.textContent = m === "restarting" ? s(this.#e.restarting, { reason: o("sidebarReason", t)[l.reason] }) : m ? this.#e[m] : "";
+		let d = this.#p, f = e.querySelector("#frame"), p = "", m = !1;
+		this.#M() ? this.#s === "loading" ? m = !0 : this.#s === "ready" ? this.#u === "all" ? p = "all" : d?.state === "closed" && d.entryId === l?.entry_id ? p = "closed" : l?.state === "restarting" ? p = "restarting" : l?.state === "unreachable" ? p = "unreachableBody" : l?.state === "not_loaded" ? p = "notLoadedBody" : d?.state === "failed" ? p = d.code === "not_loaded" ? "notLoadedBody" : "failed" : f.dataset.ready !== "true" && (m = !0) : p = this.#s : p = "admin", p === "all" ? this.#v.show(this.#_) : this.#v.hide(), p === "all" && (p = "");
+		let g = this.#u === "all" && !p && !m && this.#M() && this.#s === "ready", _ = e.querySelector("#status");
+		_.textContent = p === "restarting" ? s(this.#e.restarting, { reason: o("sidebarReason", t)[l.reason] }) : p ? this.#e[p] : "";
 		let v = [
 			"unreachableBody",
 			"notLoadedBody",
 			"failed",
 			"closed"
-		].includes(m);
+		].includes(p);
 		e.querySelector("#failure").hidden = !v, e.querySelector("#failure-status").textContent = v ? _.textContent : "", e.querySelector("#next-step").textContent = v ? this.#e[{
 			unreachableBody: "unreachableNext",
 			notLoadedBody: "notLoadedNext",
 			failed: "failedNext",
 			closed: "closedNext"
-		}[m]] : "", e.querySelector("#failure-pill").textContent = v ? this.#e[{
+		}[p]] : "", e.querySelector("#failure-pill").textContent = v ? this.#e[{
 			unreachableBody: "pillUnreachable",
 			notLoadedBody: "pillNotLoaded",
 			failed: "pillRetrying",
 			closed: "pillClosed"
-		}[m]] : "", _.hidden = !m || v || m === "restarting";
-		let y = e.querySelector("#loading"), b = m === "restarting";
-		y.hidden = !h && !b;
+		}[p]] : "", _.hidden = !p || v || p === "restarting";
+		let y = e.querySelector("#loading"), b = p === "restarting";
+		y.hidden = !m && !b;
 		let x = e.querySelector("#loading-text");
-		x.hidden = !l, (h || b) && (x.textContent = b ? _.textContent : l ? lt(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (h || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!m || h || f.dataset.ready !== "true";
+		x.hidden = !l, (m || b) && (x.textContent = b ? _.textContent : l ? dt(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (m || b) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = b ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = g || !!p || m || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", dt);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", pt);
 // src/display-provisioning.mjs
-function ft(e) {
+function mt(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -7803,31 +7817,31 @@ function ft(e) {
 	});
 }
 // src/app-identity.mjs
-var pt = "io.panelassistant.android";
+var ht = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
 var G = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", K = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [pt]: Object.freeze([G, K]) }), Object.freeze({
+Object.freeze({ [ht]: Object.freeze([G, K]) }), Object.freeze({
 	[G]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
 	[K]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
 	[G]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
 	[K]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var mt = Object.freeze({
+var gt = Object.freeze({
 	[G]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
 	[K]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
 	[G]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
 	[K]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [K]: Object.freeze([mt[G]]) });
-var ht = 262144, gt = 2147483647, _t = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, vt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, yt = /^build-([1-9][0-9]{0,9})(-successor)?$/, bt = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, xt = (e) => bt(_t, e), St = (e) => bt(vt, e), Ct = (e) => xt(e) || St(e);
-function wt(e) {
-	if (!bt(yt, e)) return null;
-	let t = Number(yt.exec(e)[1]);
-	return t <= gt ? t : null;
+}), Object.freeze({ [K]: Object.freeze([gt[G]]) });
+var _t = 262144, vt = 2147483647, yt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, bt = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, xt = /^build-([1-9][0-9]{0,9})(-successor)?$/, St = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, Ct = (e) => St(yt, e), wt = (e) => St(bt, e), Tt = (e) => Ct(e) || wt(e);
+function Et(e) {
+	if (!St(xt, e)) return null;
+	let t = Number(xt.exec(e)[1]);
+	return t <= vt ? t : null;
 }
-var q = (e) => wt(e) !== null, Tt = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Et = (e = crypto) => Tt(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), J = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Y = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Dt = "/api/panel_assistant/usb/release", Ot = "/api/panel_assistant/usb/handover", kt = "/api/panel_assistant/usb/adb_key", At = 35e3, jt = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Mt = /[a-z_]{1,48}/, Nt = 67108864, Pt = 18e5, Ft = [
+var q = (e) => Et(e) !== null, Dt = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Ot = (e = crypto) => Dt(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), J = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Y = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), kt = "/api/panel_assistant/usb/release", At = "/api/panel_assistant/usb/handover", jt = "/api/panel_assistant/usb/adb_key", Mt = 35e3, Nt = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Pt = /[a-z_]{1,48}/, Ft = 67108864, It = 18e5, Lt = [
 	"id",
 	"tag",
 	"checksum",
@@ -7836,14 +7850,14 @@ var q = (e) => wt(e) !== null, Tt = (e) => Array.from(new Uint8Array(e), (e) => 
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], It = [
+], Rt = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], Lt = 8192, Rt = Math.ceil(ht / 3) * 4 + Lt, X = class extends Error {
+], zt = 8192, Bt = Math.ceil(_t / 3) * 4 + zt, X = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
@@ -7856,7 +7870,7 @@ function Q(e, t, n = !1) {
 	let r = atob(e);
 	return Z(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function zt(e, t, n, r = null) {
+async function Vt(e, t, n, r = null) {
 	Z(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -7881,11 +7895,11 @@ async function zt(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Ht(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
-		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", k);
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", te);
 	}, T = (e) => {
 		try {
 			i(e);
@@ -7893,12 +7907,12 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	}, E = (e = null) => {
 		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new X(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, Pt), c()));
+		}, 2e3), S = setTimeout(w, It), c()));
 	};
 	async function D() {
 		try {
 			T("preparing"), Z(!f, "cancelled");
-			let t = await e.fetchWithAuth(Dt, {
+			let t = await e.fetchWithAuth(kt, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -7906,17 +7920,17 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			Z(!f, "cancelled"), Z(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await zt(t, Rt, d.signal), i;
+			let r = await Vt(t, Bt, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
 				throw new X("invalid_response");
 			}
 			let a = q(i?.tag);
-			Z(a || r.size <= Lt), Z(!f, "cancelled"), Z(Y(i, a ? It : Ft) && J(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Ct(i.tag) || q(i.tag) : i.tag === n) && J(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Nt);
+			Z(a || r.size <= zt), Z(!f, "cancelled"), Z(Y(i, a ? Rt : Lt) && J(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? Tt(i.tag) || q(i.tag) : i.tag === n) && J(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= Ft);
 			let o = a ? {
 				tag: i.tag,
-				feed: Q(i.feed, ht),
+				feed: Q(i.feed, _t),
 				feedSignature: Q(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
@@ -7926,13 +7940,13 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				descriptorSignature: Q(i.descriptor_signature, 256, !0)
 			};
 			T("downloading"), Z(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${Dt}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${kt}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			Z(!f, "cancelled");
-			let c = await zt(s, Nt, d.signal, i.apk_size);
+			let c = await Vt(s, Ft, d.signal, i.apk_size);
 			Z(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -7943,7 +7957,7 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			E(e instanceof X ? e.code : "delivery_failed");
 		}
 	}
-	async function ee(t) {
+	async function O(t) {
 		if (!f || !y || p.closed || !Y(t, [
 			"type",
 			"nonce",
@@ -7954,7 +7968,7 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		let r = !1;
 		try {
 			Z(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Dt, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(kt, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -7962,8 +7976,8 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			Z(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await zt(a, q(t.tag) ? Rt : Lt, i)).text());
-			Z(Y(o, q(t.tag) ? It : Ft) && J(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Vt(a, q(t.tag) ? Bt : zt, i)).text());
+			Z(Y(o, q(t.tag) ? Rt : Lt) && J(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -7976,12 +7990,12 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function te(t) {
+	async function k(t) {
 		if (C || !f || !y || p.closed || !Y(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !J(jt, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !J(Nt, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -7995,14 +8009,14 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(Ot, {
+			let n = await e.fetchWithAuth(At, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(At)
+				signal: AbortSignal.timeout(Mt)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = J(Mt, s) ? s : `http_${n.status}`, n.status === 200 && (i = ft(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = J(Pt, s) ? s : `http_${n.status}`, n.status === 200 && (i = mt(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -8017,10 +8031,10 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			...a ? { registration: a } : {}
 		}), T("installed");
 	}
-	async function O() {
+	async function ee() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(kt, {
+			let n = await e.fetchWithAuth(jt, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -8035,21 +8049,21 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function k(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Y(e.data, ["type", "nonce"]) ? f && O() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? te(e.data) : Y(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+	function te(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Y(e.data, ["type", "nonce"]) ? f && ee() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? O(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? k(e.data) : Y(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		Z(e && typeof e.fetchWithAuth == "function" && (n === null || Ct(n) || q(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		Z(e && typeof e.fetchWithAuth == "function" && (n === null || Tt(n) || q(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		Z(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Et(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Ot(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", k), p = o.open(i.href, "_blank"), Z(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
+		}).toString(), o.addEventListener("message", te), p = o.open(i.href, "_blank"), Z(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
 		E(e instanceof X ? e.code : "invalid_request");
 	}
@@ -8061,28 +8075,28 @@ function Bt(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Vt = 30, Ht = 500, Ut = 131072;
+var Ut = 30, Wt = 500, Gt = 131072;
 function $(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Wt = 128, Gt = (e) => q(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Wt;
-function Kt(e) {
+var Kt = 128, qt = (e) => q(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Kt;
+function Jt(e) {
 	$(Y(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Y(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? ($(Gt(e) && !t.has(e.tag) && ++r <= Ht), t.add(e.tag), Object.freeze({
+	]) ? ($(qt(e) && !t.has(e.tag) && ++r <= Wt), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : ($(Y(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? St(e.tag) : xt(e.tag)) && !t.has(e.tag) && ++n <= Vt), t.add(e.tag), Object.freeze({
+	})) : ($(Y(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? wt(e.tag) : Ct(e.tag)) && !t.has(e.tag) && ++n <= Ut), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function qt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Yt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -8097,15 +8111,15 @@ async function qt(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 				signal: r.signal
 			});
 			$(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await zt(t, Ut, r.signal);
-			return Kt(JSON.parse(await n.text()));
+			let n = await Vt(t, Gt, r.signal);
+			return Jt(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Jt = class extends HTMLElement {
+var Xt = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -8120,13 +8134,13 @@ var Jt = class extends HTMLElement {
 	#l = "loading";
 	#u = [];
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${v}
-      :host{display:block;min-height:100%;background:var(--bg);padding:24px 16px}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(`${b}
+      :host{display:block;min-height:100%;background:var(--bg);padding:24px 16px;${p}}
       #release{border:0;padding:0;margin:14px 0;min-width:0}
       #release legend{font-size:.92rem;font-weight:600;margin-bottom:5px}
-    </style><main class="wiz">
-      ${m}
-      <ol id="journey" class="wiz-dots">${g(0)}</ol>
+    `)}</style><main class="wiz">
+      ${g}
+      <ol id="journey" class="wiz-dots">${v(0)}</ol>
       <section class="wiz-step"><div class="card">
         <h2 data-message="title"></h2>
         <p class="wiz-lead" data-message="introduction"></p>
@@ -8172,7 +8186,7 @@ var Jt = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await qt(this.#e, { signal: n.signal });
+			let e = await Yt(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -8191,9 +8205,9 @@ var Jt = class extends HTMLElement {
 		let e = this.shadowRoot, t = this.#e?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		for (let t of e.querySelectorAll("[data-message]")) t.textContent = this.#t[t.dataset.message];
-		e.querySelector("#brand-version").textContent = p(this.#n?.config, t);
+		e.querySelector("#brand-version").textContent = h(this.#n?.config, t);
 		let n = e.querySelector("#journey");
-		n.setAttribute("aria-label", o("installer", t).progress), _(n, 0, document, t);
+		n.setAttribute("aria-label", o("installer", t).progress), y(n, 0, document, t);
 		let r = e.querySelector("#release-choices").children;
 		if (r.length) {
 			r[0].textContent = this.#t.choose;
@@ -8206,8 +8220,8 @@ var Jt = class extends HTMLElement {
 		d.hidden = u || !i || !s || !l, e.querySelector("#selected-release-label").textContent = c === "" ? this.#t.choose : this.#t.release, e.querySelector("#selected-release-version").textContent = l ? l.name ?? l.tag.replace(/^v/, "") : "", this.shadowRoot.querySelector("#start").hidden = u, this.shadowRoot.querySelector("#versions").hidden = u, this.shadowRoot.querySelector("#start").disabled = !i || !s || !!this.#a || !l || !!this.#i, this.shadowRoot.querySelector("#cancel").disabled = !this.#a, this.shadowRoot.querySelector("#release").disabled = !!this.#a || this.#l !== "ready";
 		let f = this.shadowRoot.querySelector("#catalog-status");
 		f.textContent = i && s && this.#l !== "ready" ? this.#t[this.#l] : "", f.hidden = !f.textContent, this.shadowRoot.querySelector("#retry").hidden = !i || !s || !["catalogError", "empty"].includes(this.#l), this.shadowRoot.querySelector("#cancel").hidden = !this.#a;
-		let m = i ? s ? this.#s : "unavailable" : "admin", h = this.shadowRoot.querySelector("#status");
-		h.textContent = Object.hasOwn(this.#t, m) ? this.#t[m] : this.#t.failed, h.hidden = !h.textContent;
+		let p = i ? s ? this.#s : "unavailable" : "admin", m = this.shadowRoot.querySelector("#status");
+		m.textContent = Object.hasOwn(this.#t, p) ? this.#t[p] : this.#t.failed, m.hidden = !m.textContent;
 	}
 	#p() {
 		if (this.#a || this.#e?.user?.is_admin !== !0) return;
@@ -8215,7 +8229,7 @@ var Jt = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Bt(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Ht(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -8228,4 +8242,4 @@ var Jt = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Jt);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Xt);

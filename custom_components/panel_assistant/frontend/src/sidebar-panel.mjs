@@ -1,5 +1,6 @@
 import { frontendMessages, frontendLocale, formatFrontendMessage } from './frontend-localization.mjs';
 import { TOKENS_CSS, COMPONENTS_CSS } from './tokens.mjs';
+import { appRem } from './page-base.mjs';
 import { BRAND_ICON, versionText } from './wizard-look.mjs';
 import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, allTabPath } from './all-panels.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
@@ -142,7 +143,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     // Only fixed markup is HTML. Copy and panel titles are assigned as text.
-    this.shadowRoot.innerHTML = `<style>${TOKENS_CSS}${COMPONENTS_CSS}${ALL_PANELS_CSS}
+    this.shadowRoot.innerHTML = `<style>${appRem(TOKENS_CSS + COMPONENTS_CSS + ALL_PANELS_CSS)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}

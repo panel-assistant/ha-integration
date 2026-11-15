@@ -3,6 +3,7 @@ import { frontendMessages, formatFrontendMessage } from './frontend-localization
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
+import { APP_TEXT_BASE } from './page-base.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
 // panel, with the same tab bar as a panel's pages: the app's .topbar component, sticky in #all, collapsing
 // to the same menu button when the tabs do not fit one line (tab-bar.mjs). The tabs cover shared settings,
@@ -23,8 +24,9 @@ const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSav
 
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
+// The page starts from the app document's text base, not from what Home Assistant's document passes in.
 export const ALL_PANELS_CSS = `
-  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${APP_TEXT_BASE}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
