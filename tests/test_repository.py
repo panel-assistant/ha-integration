@@ -189,6 +189,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "persistent_notification",
             "stream",
             "websocket_api",
+            "zeroconf",
         ],
         "documentation": "https://panel-assistant.io/go/install-integration",
         "domain": "panel_assistant",

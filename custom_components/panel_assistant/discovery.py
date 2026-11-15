@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import fnmatch
 import functools
 import ipaddress
 import json
@@ -111,6 +112,36 @@ def _vendor_service_labels() -> dict[str, str]:
         )
         for service in projection["services"]
     }
+
+
+def _vendor_service_rules() -> tuple[tuple[str, str, str], ...]:
+    """Read supplied full-name matchers without widening a shared service type."""
+    projection = json.loads(
+        Path(__file__).with_name("profile_discovery.json").read_text()
+    )
+    return tuple(
+        (
+            service["matcher"]["type"],
+            service["matcher"]["name"],
+            VENDOR_SERVICE_TYPES.get(
+                service["matcher"]["type"], service["display_name"]
+            ),
+        )
+        for service in projection["services"]
+    )
+
+
+def _vendor_service_label(info: ZeroconfServiceInfo) -> str | None:
+    """Match supplied vendor names for discoveries before domain setup."""
+    return next(
+        (
+            label
+            for service_type, name, label in _vendor_service_rules()
+            if info.type.lower() == service_type
+            and fnmatch.fnmatchcase(info.name.lower(), name)
+        ),
+        None,
+    )
 
 
 # An ignored card keeps its address, because the same device can be raised by
@@ -705,11 +736,20 @@ async def async_zeroconf(
     """Offer a verified local mDNS discovery for explicit confirmation."""
     if discovery_info.type == ADB_SERVICE_TYPE:
         return await _async_discovered_adb(flow, discovery_info)
-    vendor_labels = await flow.hass.async_add_executor_job(_vendor_service_labels)
-    if discovery_info.type in vendor_labels:
-        return await _async_discovered_vendor(
-            flow, discovery_info, vendor_labels[discovery_info.type]
+    from .profile_discovery_runtime import DATA_PROFILE_DISCOVERY
+
+    runtime = flow.hass.data.get(DOMAIN, {}).get(DATA_PROFILE_DISCOVERY)
+    vendor_label = (
+        runtime.vendor_label(discovery_info)
+        if runtime is not None
+        else await flow.hass.async_add_executor_job(
+            _vendor_service_label, discovery_info
         )
+    )
+    if vendor_label is not None:
+        return await _async_discovered_vendor(flow, discovery_info, vendor_label)
+    if discovery_info.type != "_ha-paneld._tcp.local.":
+        return flow.async_abort(reason="invalid_discovery")
     discovery_id = discovery_info.properties.get("did")
     if (
         type(discovery_info.port) is not int
