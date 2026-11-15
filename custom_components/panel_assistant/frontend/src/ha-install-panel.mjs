@@ -13,6 +13,7 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
   #hass;
   get #messages() { return frontendMessages('haInstall', this.#hass?.language); }
   #panel;
+  #installerUrl;
   #transfer;
   // A finished transfer keeps answering a reloaded installer window until this
   // page goes away or a new transfer starts.
@@ -77,6 +78,7 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
   connectedCallback() { this.#loadCatalog(); }
   disconnectedCallback() { this.#transfer?.cancel(); this.#served?.cancel(); this.#served = undefined; this.#catalogRequest?.abort(); this.#catalogRequest = undefined; }
   async #loadCatalog() {
+    this.#installerUrl = undefined;
     this.#catalogRequest?.abort();
     this.#catalogRequest = undefined;
     this.#releases = [];
@@ -84,6 +86,14 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     this.shadowRoot.querySelector('#release-choices').replaceChildren();
     this.#render();
     if (!this.isConnected || this.#hass?.user?.is_admin !== true || !this.#panel?.config?.installer_url) return;
+    // Home Assistant checks which installer copy is published only once the panel is opened.
+    const configured = this.#panel.config.installer_url;
+    this.#installerUrl = configured;
+    Promise.resolve(this.#hass.callWS?.({ type: 'panel_assistant/installer_url' })).then(answer => {
+      if (this.#panel?.config?.installer_url === configured && typeof answer?.url === 'string' && answer.url) {
+        this.#installerUrl = answer.url;
+      }
+    }, () => {});
     const request = new AbortController();
     this.#catalogRequest = request;
     try {
@@ -157,7 +167,7 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
     this.#served = undefined;
     // A replaced transfer's late handover answer must not overwrite the new one.
     let transfer;
-    transfer = startReleaseHandoff(this.#hass, this.#panel?.config?.installer_url, {
+    transfer = startReleaseHandoff(this.#hass, this.#installerUrl ?? this.#panel?.config?.installer_url, {
       rcTag: selection || null,
       language: frontendLocale(this.#hass?.language),
       onState: state => {
