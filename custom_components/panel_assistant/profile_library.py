@@ -134,6 +134,7 @@ class ProfileLibrary:
         self._effective: dict[str, dict[str, Any]] = {}
         self._intents: dict[str, dict[str, Any]] = {}
         self._catalogs: dict[str, dict[str, Any]] = {}
+        self._sequence = 0
         self._listeners: list[Callable[[], None]] = []
 
     async def async_load(self) -> None:
@@ -175,6 +176,17 @@ class ProfileLibrary:
             effective = deepcopy(managed.get("effective", {}))
             intents = deepcopy(managed.get("intents", {}))
             catalogs = deepcopy(managed.get("catalogs", {}))
+            sequence = managed.get("sequence", 0)
+            if "sequence" not in managed and isinstance(intents, dict):
+                # Existing libraries predate the durable high-water mark.
+                sequence = max(
+                    (
+                        intent.get("sequence", 0)
+                        for intent in intents.values()
+                        if isinstance(intent, dict)
+                    ),
+                    default=0,
+                )
             assignments = deepcopy(assignments)
             if "managed" not in saved:
                 for profile in profiles:
@@ -197,12 +209,14 @@ class ProfileLibrary:
                 installation=installation,
                 effective=effective,
                 assignments=assignments,
+                sequence=sequence,
             )
             self._custom, self._retained, self._recovery = profiles, retained, recovery
             self._assignments, self._migrations = assignments, migrations
             self._installation = installation
             self._heads, self._members, self._effective = heads, members, effective
             self._intents, self._catalogs = intents, catalogs
+            self._sequence = sequence
             self.generation = generation
         except ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError:
             self._load_error = True
@@ -344,10 +358,17 @@ class ProfileLibrary:
         effective = deepcopy(self._effective if effective is None else effective)
         intents = deepcopy(self._intents if intents is None else intents)
         catalogs = deepcopy(self._catalogs if catalogs is None else catalogs)
+        # Keep one durable high-water mark even after all assignments/intents
+        # disappear. Native sequences are monotonic per panel and allow gaps.
+        sequence = max(
+            (self._sequence, *(intent["sequence"] for intent in intents.values()))
+        )
         # The desired revision and every known follower change in the same write.
-        for entry_id in set(catalogs) | {
-            a["target"] for a in assignments if a["scope"] == "panel"
-        }:
+        for entry_id in (
+            set(catalogs)
+            | set(intents)
+            | {a["target"] for a in assignments if a["scope"] == "panel"}
+        ):
             desired = self._resolve(
                 entry_id,
                 catalogs.get(entry_id, {}),
@@ -371,9 +392,9 @@ class ProfileLibrary:
                 )
             )
             if previous.get("identity") != identity:
-                sequence = previous.get("sequence", 0) + 1
+                sequence += 1
                 token = hashlib.sha256(
-                    f"{self._installation}:{entry_id}:{sequence}:{identity}".encode()
+                    f"{self._installation}:{entry_id}:{sequence}:{identity}:{uuid.uuid4().hex}".encode()
                 ).hexdigest()
                 intents[entry_id] = {
                     "assignment_id": f"{self._installation}:{entry_id}",
@@ -397,6 +418,7 @@ class ProfileLibrary:
             installation=self._installation,
             effective=effective,
             assignments=assignments,
+            sequence=sequence,
         )
         generation = self.generation + int(advance)
         saved = {
@@ -413,6 +435,7 @@ class ProfileLibrary:
                 "effective": effective,
                 "intents": intents,
                 "catalogs": catalogs,
+                "sequence": sequence,
             },
         }
         await self.store.async_save(saved)
@@ -422,6 +445,7 @@ class ProfileLibrary:
         self._assignments, self._migrations = assignments, migrations
         self._heads, self._members, self._effective = heads, members, effective
         self._intents, self._catalogs = intents, catalogs
+        self._sequence = sequence
         self.generation = generation
         if notify:
             for listener in tuple(self._listeners):
@@ -447,6 +471,7 @@ class ProfileLibrary:
         installation: str,
         effective: dict[str, dict[str, Any]],
         assignments: list[dict[str, str]],
+        sequence: int,
     ) -> None:
         profiles = {p["key"]: p for p in (*custom, *retained, *self._stock)}
         keys = set(profiles)
@@ -457,6 +482,8 @@ class ProfileLibrary:
         if (
             not isinstance(installation, str)
             or re.fullmatch(r"[a-f0-9]{32}", installation) is None
+            or type(sequence) is not int
+            or not 0 <= sequence <= 2**53 - 1
             or any(
                 not isinstance(logical, str)
                 or not logical
@@ -553,6 +580,7 @@ class ProfileLibrary:
                 or intent.get("key") not in keys
                 or type(intent.get("sequence")) is not int
                 or not 1 <= intent["sequence"] <= 2**53 - 1
+                or intent["sequence"] > sequence
                 or not isinstance(intent.get("intent_id"), str)
                 or re.fullmatch(r"[a-f0-9]{64}", intent.get("intent_id", "")) is None
                 or intent.get("assignment_id") != f"{installation}:{entry_id}"

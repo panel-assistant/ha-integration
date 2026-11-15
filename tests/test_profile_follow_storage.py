@@ -13,7 +13,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
-from custom_components.panel_assistant.profile_library import ProfileLibrary
+from custom_components.panel_assistant.profile_library import (
+    DATA_PROFILES,
+    ProfileLibrary,
+)
 
 from .test_device_profiles import YAML, _ok, _request, _save, admin, library
 
@@ -22,6 +25,93 @@ def _panel(hass: HomeAssistant, title: str) -> MockConfigEntry:
     entry = MockConfigEntry(domain=DOMAIN, title=title, data={})
     entry.add_to_hass(hass)
     return entry
+
+
+@pytest.mark.parametrize("reload", [False, True])
+@pytest.mark.parametrize("cached_catalog", [False, True])
+async def test_reassign_keeps_sequence_history_and_refuses_stale_rejection(
+    hass: HomeAssistant,
+    admin: Any,
+    reload: bool,
+    cached_catalog: bool,
+) -> None:
+    entry = _panel(hass, "Following panel")
+    saved = (await _save(admin))["profile"]
+    await _assign(admin, entry, saved["key"])
+    profiles = await async_get_profile_library(hass)
+    previous = await profiles.async_follow_intent(
+        entry.entry_id,
+        {"profiles": []} if cached_catalog else None,
+    )
+    assert previous is not None
+    # Restored/native sequence floors must also survive clearing the assignment.
+    previous = await profiles.async_follow_sequence(
+        entry.entry_id, previous["intent_id"], 73
+    )
+    assert previous is not None
+    await _ok(
+        admin,
+        "assign",
+        scope="panel",
+        target=entry.entry_id,
+        key=None,
+        expected_generation=profiles.generation,
+    )
+    assert await profiles.async_follow_intent(entry.entry_id, None) is None
+    if reload:
+        profiles = ProfileLibrary(hass)
+        await profiles.async_load()
+        hass.data[DOMAIN][DATA_PROFILES] = profiles
+    await _assign(admin, entry, saved["key"])
+    current = await profiles.async_follow_intent(entry.entry_id, None)
+    assert current is not None
+    assert current["sequence"] > previous["sequence"]
+    assert current["intent_id"] != previous["intent_id"]
+    assert not await profiles.async_follow_result(
+        entry.entry_id,
+        previous["intent_id"],
+        {
+            "state": "rejected",
+            "desired_ref": previous["ref"],
+            "applied_ref": None,
+            "sequence": previous["sequence"],
+            "error": "stale rejection",
+        },
+    )
+    assert profiles.convergence(entry.entry_id)["state"] == "pending"
+
+
+async def test_older_backup_cannot_recreate_a_previous_intent_token(
+    hass: HomeAssistant,
+    admin: Any,
+) -> None:
+    entry = _panel(hass, "Following panel")
+    saved = (await _save(admin))["profile"]
+    backup = deepcopy(await Store(hass, 1, f"{DOMAIN}.device_profiles").async_load())
+    assert backup is not None
+    await _assign(admin, entry, saved["key"])
+    profiles = await async_get_profile_library(hass)
+    previous = await profiles.async_follow_intent(entry.entry_id, None)
+    assert previous is not None
+    await Store(hass, 1, f"{DOMAIN}.device_profiles").async_save(backup)
+    restored = ProfileLibrary(hass)
+    await restored.async_load()
+    hass.data[DOMAIN][DATA_PROFILES] = restored
+    await _assign(admin, entry, saved["key"])
+    current = await restored.async_follow_intent(entry.entry_id, None)
+    assert current is not None
+    assert current["intent_id"] != previous["intent_id"]
+    bumped = await restored.async_follow_sequence(
+        entry.entry_id,
+        current["intent_id"],
+        previous["sequence"] + 1,
+    )
+    assert bumped is not None and bumped["sequence"] > previous["sequence"]
+    assert not await restored.async_follow_result(
+        entry.entry_id,
+        previous["intent_id"],
+        {"state": "rejected", "desired_ref": previous["ref"], "applied_ref": None},
+    )
 
 
 async def _assign(admin: Any, entry: MockConfigEntry, key: str) -> None:
