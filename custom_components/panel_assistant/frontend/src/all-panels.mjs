@@ -2,8 +2,10 @@ import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
+import { tabBar } from './tab-bar.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
-// panel, with the same tab bar as a panel's pages. The tabs cover shared settings,
+// panel, with the same tab bar as a panel's pages: the app's .topbar component, sticky in #all, collapsing
+// to the same menu button when the tabs do not fit one line (tab-bar.mjs). The tabs cover shared settings,
 // entity-filter proposals and logs received over report_log.
 // Panel text is only ever assigned as text, never markup.
 
@@ -22,9 +24,10 @@ const ERRORS = { log_host_required: 'errorHost', log_sink_unavailable: 'errorSav
 export const allTabPath = tab => `/panel-assistant/${ALL}/${tab}`;
 
 export const ALL_PANELS_CSS = `
-  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:max(clamp(8px,50vw - 409px,20px),calc(50% - 930px));background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
-  .all a{min-height:0;border-radius:0}
-  .all .notice a{padding:0;font-size:inherit}
+  .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+  /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
+     here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
+  .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
   .all .profile-toolbar select{flex:1 1 auto}
@@ -34,7 +37,7 @@ export const ALL_PANELS_CSS = `
 
 // Fixed markup only; every id is looked up once by the controller below.
 export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
-  <div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div>
+  <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div></div>
   <div id="all-settings" class="cards">
     <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
     <section class="card" id="search-card"><h2 id="search-card-title"></h2>
@@ -136,6 +139,8 @@ export class AllPanels {
   // covers even records outside the display cap, without comparing different panels' clocks.
   #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
   #entityFilter;
+  // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
+  #bar; #fitted = null;
   // The background search for panels other integrations know: its own switch and status row.
   #search = null; #searchSaving = false; #searchResult = null;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -151,6 +156,9 @@ export class AllPanels {
       link.setAttribute('href', allTabPath(tab));
       link.addEventListener('click', event => this.#follow(event, tab));
     }
+    this.#bar = tabBar({ bar: this.#$('all-topbar'), nav: this.#$('all-tabs'), burger: this.#$('all-menu'), doc: document });
+    let resized;
+    window.addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (this.#active) this.#bar.fit(); }, 120); });
     const settingsLink = this.#$('logs-note-link');
     settingsLink.setAttribute('href', allTabPath('settings'));
     settingsLink.addEventListener('click', event => this.#follow(event, 'settings'));
@@ -225,6 +233,7 @@ export class AllPanels {
 
   hide() {
     this.#active = false;
+    this.#fitted = null;
     this.#entityFilter.hide();
     this.#profiles.hide();
     this.#endSubscription(true);
@@ -420,12 +429,16 @@ export class AllPanels {
     for (const [id, key] of Object.entries(TEXT)) setText(this.#$(id), messages[key]);
     setAttr(this.#$('log-help-button'), 'aria-label', messages.logsHelp);
     setAttr(this.#$('log-help-close'), 'aria-label', messages.close);
+    setAttr(this.#$('all-menu'), 'aria-label', messages.menu);
+    setText(this.#$('all-menu'), '☰');
     setText(this.#$('log-help-close'), '×');
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
       setAttr(link, 'class', tab === this.#tab ? 'active' : null);
       setAttr(link, 'aria-current', tab === this.#tab ? 'page' : null);
     }
+    const labels = ALL_TABS.map(tab => messages[TEXT[`tab-${tab}`]]).join('\n');
+    if (this.#active && labels !== this.#fitted && this.#bar.fit()) this.#fitted = labels;
     setHidden(this.#$('all-settings'), this.#tab !== 'settings');
     setHidden(this.#$('all-logs'), this.#tab !== 'logs');
     if (this.#active && this.#tab === 'entities') this.#entityFilter.show();

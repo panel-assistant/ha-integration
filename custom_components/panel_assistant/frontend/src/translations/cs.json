@@ -163,6 +163,7 @@
     "webview": "WebView"
   },
   "allPanels": {
+    "menu": "Nabídka",
     "allPanels": "Všechny panely",
     "panelsGroup": "Panely",
     "tabSettings": "Nastavení",

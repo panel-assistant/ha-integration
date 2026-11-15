@@ -25,6 +25,8 @@ class Element {
     this.ownerElements.splice(index, 1, element);
     element.ownerElements = this.ownerElements;
   }
+  // Unlaid out: the tab bar has no width to fit (tab-bar.test.mjs drives the fit with measured boxes).
+  getClientRects() { return []; }
   fire(name, event = {}) { for (const fn of this.listeners[name] ?? []) fn({ currentTarget: this, ...event }); }
 }
 globalThis.HTMLElement = class {
@@ -51,7 +53,7 @@ globalThis.HTMLElement = class {
     };
   }
 };
-globalThis.document = { createElement: tag => new Element(tag) };
+globalThis.document = { createElement: tag => new Element(tag), addEventListener() {} };
 globalThis.customElements = { get() {}, define() {} };
 export const store = new Map();
 globalThis.localStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };

@@ -163,6 +163,7 @@
     "webview": "WebView"
   },
   "allPanels": {
+    "menu": "Menu",
     "allPanels": "All panels",
     "panelsGroup": "Panels",
     "tabSettings": "Settings",

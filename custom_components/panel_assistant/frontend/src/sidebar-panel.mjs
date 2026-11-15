@@ -150,8 +150,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       h1{font-size:1.25rem;font-weight:400;margin:0}
       #icon{width:48px;height:36px;flex-shrink:0}
       #version{margin:0 8px 0 0;font-size:.875rem;opacity:.8}
-      button,select,a{font:inherit;font-size:1rem;min-height:44px;box-sizing:border-box;border-radius:6px}
-      button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:0;color:inherit;background:transparent;border:0;cursor:pointer}
+      /* The header's own controls. All panels' links and its tab bar's menu button are the app's components and take nothing from these. */
+      button:where(:not(.navburger)),select,header a{font:inherit;font-size:1rem;min-height:44px;box-sizing:border-box;border-radius:6px}
+      button:where(:not(.navburger)){display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:0;color:inherit;background:transparent;border:0;cursor:pointer}
       button svg{width:24px;height:24px;fill:currentColor}
       #menu,#overflow{position:relative;flex-shrink:0;width:48px;height:48px;border-radius:50%}
       /* The alert dot is Home Assistant's own menu-button dot. */
@@ -159,8 +160,8 @@ export class PanelAssistantSidebar extends HTMLElement {
       label{display:flex;align-items:center;gap:8px;flex:0 0 auto;max-width:100%;min-width:0}
       select{flex:1 1 auto;width:auto;min-width:0;max-width:100%;text-overflow:ellipsis;padding:0 8px;color:#212121;background:#fff;border:1px solid rgba(0,0,0,.15)}
       #spacer{flex:1 1 auto}
-      a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
-      a svg{width:20px;height:20px;fill:currentColor}
+      header a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;color:inherit;text-decoration:none}
+      header a svg{width:20px;height:20px;fill:currentColor}
       #github,#add,#settings,#device{min-height:36px}
       #github{min-width:36px;padding:0;justify-content:center}
       #github svg{width:20px;height:20px}
