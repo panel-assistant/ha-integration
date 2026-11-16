@@ -51,7 +51,9 @@ MAX_ACTIONS: Final = 3
 MAX_TIMEOUT_S: Final = 86400
 # Bounded correlation, not an inbox: each record lives only while HA still
 # lists its notification, and the oldest goes first past the bound.
-MAX_CALLBACK_RECORDS: Final = 64
+# Per panel, so one panel's traffic never evicts another's live card; the
+# renderer holds at most 8 cards.
+MAX_CALLBACK_RECORDS_PER_PANEL: Final = 16
 MAX_TAGS: Final = 256
 MAX_TAPS: Final = 16
 EVENT_NOTIFICATION_ACTION: Final = "mobile_app_notification_action"
@@ -121,7 +123,9 @@ def _actions(value: Any) -> list[dict[str, str]]:
                 "invalid",
                 reason="each action needs an action (128 bytes) and a title (96 bytes)",
             )
-        if any(known["action"] == action for known in actions):
+        # Several URI buttons are allowed, as in the Companion app; any other
+        # action id names one button.
+        if action != "URI" and any(known["action"] == action for known in actions):
             raise _error("invalid", reason="action identifiers must be unique")
         admitted: dict[str, str] = {"action": action, "title": title}
         if action == "URI" or "uri" in item:
@@ -239,6 +243,8 @@ class _CallbackRecord:
     actions: frozenset[str]
     sticky: bool
     event_data: dict[str, Any]
+    # Loop time after which the card's timeout has ended it, if it has one.
+    expires_at: float | None = None
     taps: deque[str] = field(default_factory=lambda: deque(maxlen=MAX_TAPS))
 
 
@@ -339,9 +345,15 @@ class PanelNotificationService(BaseNotificationService):
                 frozenset(action["action"] for action in notification["actions"]),
                 request.sticky,
                 event_data,
+                None
+                if "timeout" not in notification
+                else self.hass.loop.time() + notification["timeout"],
             )
-            while len(self.callbacks) > MAX_CALLBACK_RECORDS:
-                self.callbacks.popitem(last=False)
+            mine = [
+                key for key, held in self.callbacks.items() if held.entry_id == entry_id
+            ]
+            for key in mine[: max(0, len(mine) - MAX_CALLBACK_RECORDS_PER_PANEL)]:
+                del self.callbacks[key]
         try:
             result = await async_deliver(
                 self.hass,
@@ -379,6 +391,10 @@ class PanelNotificationService(BaseNotificationService):
         notification_id = msg["notification_id"]
         record = self.callbacks.get(notification_id)
         if record is None or record.entry_id != entry_id:
+            return False
+        if record.expires_at is not None and self.hass.loop.time() >= record.expires_at:
+            # Its card has timed out: the HA record stays, the buttons are gone.
+            del self.callbacks[notification_id]
             return False
         if msg["tap"] in record.taps:
             return True
