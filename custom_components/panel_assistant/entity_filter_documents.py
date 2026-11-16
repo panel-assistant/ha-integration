@@ -1935,7 +1935,8 @@ class EntityFilterDocuments:
             )
             if not_entities and not skip_unknown:
                 raise ManualEditError("unknown_entity")
-            changed_ids = [i for i in changed_ids if i not in set(not_entities)]
+            left_out = set(not_entities)
+            changed_ids = [i for i in changed_ids if i not in left_out]
             fence = self._manual_fence(dashboard)
             if mode == "excluded":
                 record = self._manual_static_fences.get(dashboard)
