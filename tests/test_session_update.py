@@ -25,6 +25,7 @@ from custom_components.panel_assistant import (
     blob,
     feed_coordinator,
     session_carrier,
+    transport_protocol,
     update_staging,
 )
 from custom_components.panel_assistant import update as panel_update
@@ -112,6 +113,11 @@ class FakePanel:
         # False: the new build's health line leaves its build number out, as
         # an older app's did, so only the diagnostics header carries it.
         self.health_names_new_code = True
+        # Requests the panel first asks its owner to approve on its screen; the
+        # owner then approves, and the request runs.
+        self.approve_first: set[str] = set()
+        # How long the owner takes to approve, in seconds.
+        self.approval_delay = 0.0
         # Set: the app refuses the committed install instead of restarting.
         self.refuse_install: str | None = None
         self.install: dict[str, Any] = {
@@ -182,6 +188,9 @@ class FakePanel:
     async def _handle(self, ws: Any, session: str, event: dict[str, Any]) -> bool:
         op, args = event["op"], event.get("args", {})
         self.ops.append(op)
+        if op in self.approve_first:
+            await self._reply(ws, session, event, ("pending_approval", None, None))
+            await _real_sleep(self.approval_delay)
         if op in self.answers:
             for answer in await self.answers[op](args):
                 await self._reply(ws, session, event, answer)
@@ -618,11 +627,31 @@ async def test_a_refused_stage_maps_like_its_http_status(
     assert not async_get_blobs(hass)._transfers
 
 
-async def test_a_commit_waiting_for_approval_asks_for_it(
-    hass: HomeAssistant, offline: Any
+async def test_a_commit_the_owner_approves_installs_in_one_go(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Asked at once, as HTTP's 202 asks: the commit does not wait out its deadline."""
+    """The panel binds its approval to this commit's token; the update waits for it.
+
+    The owner approves after the commit's own deadline, which only the approval
+    window covers.
+    """
     entity, panel = offline
+    monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.5)
+    panel.approve_first = {"install.apk.commit"}
+    panel.approval_delay = 1.0
+
+    await _install(entity)
+
+    assert panel.ops.count("install.apk.commit") == 1
+    assert entity.installed_version == VERSION
+
+
+async def test_a_commit_waiting_for_approval_asks_for_it(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entity, panel = offline
+    monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.2)
+    monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 0.2)
 
     async def pending(_args: dict[str, Any]) -> list[Answer]:
         return [("pending_approval", None, None)]

@@ -75,9 +75,13 @@ OP_INSTALL_STATUS: Final = "install.status"
 OP_DIAG: Final = "diag"
 OP_INFO: Final = "info"
 OP_HAND_BACK_HOME: Final = "hand_back_home"
-# A hand-back the panel asks its owner to approve waits this long for them.
 HAND_BACK_WAIT_SECONDS: Final = 30.0
-HAND_BACK_APPROVAL_SECONDS: Final = 600.0
+# A request the panel asks its owner to approve on its screen waits this long
+# for them: the panel keeps a pending approval ten minutes
+# (LocalApprovalBroker.DEFAULT_TTL_MS). The panel binds the approval to this
+# request's own blob or staged token, so a retry is a new request to approve:
+# only waiting lets an approved backup, commit or hand-back go through.
+APPROVAL_SECONDS: Final = 600.0
 # A refusal that says the panel's build cannot take the call over a session, so
 # nothing ran and HTTP may carry it instead: a name it does not serve, or a
 # command its dispatcher admits only from its own pages, which it refuses with
@@ -186,7 +190,6 @@ class SessionCarrier:
         args: dict[str, Any],
         *,
         approval_seconds: float = 0,
-        wait_for_approval: bool = True,
     ) -> transport_sessions.CommandOutcome:
         session = self._managing_session()
         try:
@@ -197,7 +200,6 @@ class SessionCarrier:
                 wait_seconds,
                 args=args,
                 approval_seconds=approval_seconds,
-                wait_for_approval=wait_for_approval,
             )
         except HomeAssistantError as err:
             if err.translation_key == transport_protocol.ERR_APPROVAL_PENDING:
@@ -257,7 +259,7 @@ class SessionCarrier:
             OP_HAND_BACK_HOME,
             HAND_BACK_WAIT_SECONDS,
             {},
-            approval_seconds=HAND_BACK_APPROVAL_SECONDS,
+            approval_seconds=APPROVAL_SECONDS,
         )
         result = outcome.result if isinstance(outcome.result, dict) else {}
         if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
@@ -302,8 +304,7 @@ class SessionCarrier:
                     "include_companion": "false",
                     "blob_token": token,
                 },
-                # Asked to approve, the owner is told at once, as HTTP's 202 tells them.
-                wait_for_approval=False,
+                approval_seconds=APPROVAL_SECONDS,
             )
             if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
                 if _refusal(outcome.result, "error") == "busy":
@@ -339,7 +340,6 @@ class SessionCarrier:
                 OP_STAGE,
                 APK_STAGE_TIMEOUT_SECONDS,
                 {"blob": reference},
-                wait_for_approval=False,
             )
         finally:
             blobs.discard(token)
@@ -360,7 +360,7 @@ class SessionCarrier:
             OP_COMMIT,
             transport_protocol.COMMAND_TIMEOUT,
             {"token": token},
-            wait_for_approval=False,
+            approval_seconds=APPROVAL_SECONDS,
         )
         if outcome.outcome == transport_protocol.OUTCOME_APPLIED:
             parse_update_start_response(_body(outcome.result))

@@ -257,16 +257,36 @@ async def test_an_older_panel_reports_its_install_route_over_the_session(
     assert entity.installed_version == VERSION
 
 
-async def test_a_backup_waiting_for_approval_asks_for_it(
+async def test_a_backup_the_owner_approves_goes_on_in_one_go(
     hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An approval the panel waits for is its answer, given at once as over HTTP.
+    """The panel binds its approval to this backup's upload token.
 
-    The backup's own two-minute deadline would outlast the install's 20 s bound,
-    so the refusal arriving inside it shows the update did not wait for it.
+    A retry would be a new request to approve, so the update waits on the
+    session for the owner, here past the backup's own deadline, and goes on
+    once approved, without asking HTTP.
     """
     entity, panel = offline
     client = _answering_address(entity, panel)
+    monkeypatch.setattr(session_carrier, "BACKUP_TIMEOUT_SECONDS", 0.5)
+    panel.approve_first = {"backup"}
+    panel.approval_delay = 1.0
+
+    await _install(entity)
+
+    assert panel.ops.count("backup") == 1
+    client.async_backup_panel.assert_not_awaited()
+    assert entity.installed_version == VERSION
+
+
+async def test_a_backup_waiting_for_approval_asks_for_it(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An approval never given is the panel's answer: HTTP is not asked instead."""
+    entity, panel = offline
+    client = _answering_address(entity, panel)
+    monkeypatch.setattr(session_carrier, "BACKUP_TIMEOUT_SECONDS", 0.2)
+    monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 0.2)
 
     async def pending(_args: dict[str, Any]) -> list[Answer]:
         return [("pending_approval", None, None)]
