@@ -21,6 +21,7 @@ from homeassistant.helpers import label_registry as lr
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant import entity_filter_streamline
 from custom_components.panel_assistant.entity_filter_analyzer import (
     async_analyze_dashboard,
 )
@@ -103,9 +104,22 @@ def _populate_registries(hass: HomeAssistant, case: dict[str, Any]) -> dict[str,
 
 @pytest.mark.parametrize("case", _CORPUS["cases"], ids=lambda case: case["id"])
 async def test_kotlin_corpus_through_core(
-    hass: HomeAssistant, case: dict[str, Any]
+    hass: HomeAssistant,
+    case: dict[str, Any],
+    aioclient_mock: Any,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Every Kotlin dependency survives, with additions tied to actual expansion."""
+    # The retained corpus has no external Streamline files. Make that input
+    # explicit at the HTTP boundary while preserving the production loader.
+    origin = "http://homeassistant.local:8123"
+    monkeypatch.setattr(entity_filter_streamline, "get_url", lambda *a, **k: origin)
+    for path in (
+        "/hacsfiles/streamline-card/streamline_templates.yaml",
+        "/local/streamline-card/streamline_templates.yaml",
+        "/local/community/streamline-card/streamline_templates.yaml",
+    ):
+        aioclient_mock.get(origin + path, status=404)
     devices = _populate_registries(hass, case)
     assert await async_setup_component(hass, "lovelace", {})
     dashboard = _remap_devices(copy.deepcopy(case["dashboard"]), devices)
