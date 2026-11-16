@@ -129,7 +129,9 @@ class _CoreLoader(yaml.SafeLoader):  # type: ignore[misc]
             self._depth -= 1
 
 
-def _mapping(loader: _CoreLoader, node: MappingNode) -> dict[str, Any]:
+def _mapping(loader: _CoreLoader, node: Node) -> dict[str, Any]:
+    if not isinstance(node, MappingNode):
+        raise _Unsupported("yaml_invalid")
     result: dict[str, Any] = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=True)

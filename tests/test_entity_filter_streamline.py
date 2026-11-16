@@ -89,8 +89,10 @@ async def test_native_order_fallback_and_failed_preferred_bytes_bind_identity(
     )
 
 
-@pytest.mark.parametrize("body", [b"room: !!bool banana", b"room: !!float ''"])
-async def test_invalid_explicit_scalar_falls_back_to_next_native_candidate(
+@pytest.mark.parametrize(
+    "body", [b"room: !!bool banana", b"room: !!float ''", b"room: !!map [foo]"]
+)
+async def test_invalid_explicit_node_falls_back_to_next_native_candidate(
     hass: HomeAssistant, socket_enabled: None, body: bytes
 ) -> None:
     async with _serve(hass, {ROOT: body, LOCAL: TEMPLATE}) as (seen, _):
