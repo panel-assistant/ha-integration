@@ -289,3 +289,22 @@ for (const order of ['older answers first', 'newer answers first']) {
     assert.deepEqual(asked(hass,'panel'),[],'the revision the newer read saw is the one marked read');
   });
 }
+
+test('a fleet sweep that finishes after a panel went offline leaves it last observed',async()=>{
+  const {hass,state}=fixture();const {$}=await mount(hass,false,'/all/profiles');await settle();
+  const office=deferred(),read=state.read;
+  state.read=async id=>id==='office'?office.promise:read(id);
+  $('#pr-reload').fire('click');await settle();
+  state.panels=state.panels.map(p=>p.entry_id==='hall'?{...p,online:false}:p);
+  await hass.push(hass.panels.map(p=>p.entry_id==='hall'?{...p,state:'unreachable'}:p));await settle();
+  const hall=()=>$('#pr-usage').children.map(text).find(row=>row.includes('Hall'));
+  assert.match(hall(),/last observed/i);
+  office.resolve(catalog(summary(other)));await settle();
+  assert.match(hall(),/last observed/i,'the earlier sweep\'s Hall answer does not make an offline panel current');
+  // Back online, the panel is read again before it counts as current.
+  state.panels=state.panels.map(p=>({...p,online:true}));
+  hass.ws.length=0;
+  await hass.push(revised(hass,{hall:1}).map(p=>({...p,state:'reachable'})));await settle();
+  assert.deepEqual(asked(hass,'panel'),['hall']);
+  assert.doesNotMatch(hall(),/last observed/i);
+});

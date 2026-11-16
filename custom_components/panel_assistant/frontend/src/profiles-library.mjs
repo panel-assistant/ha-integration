@@ -149,17 +149,35 @@ export class ProfilesLibrary {
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
-  #typeChosen=false; #view='fleet'; #fleet=new Map(); #fleetReading=false; #fleetRead=false;
+  #typeChosen=false; #view='fleet'; #fleetReading=false; #fleetRead=false;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
   // Each panel's catalogue revision as Home Assistant last pushed it, and as it was when that panel was
   // last read: a panel is read again only when the two differ.
   #revision=new Map(); #readAt=new Map();
-  // Reads of one panel's catalogue can overlap (two pushed changes, a sweep and the chosen panel's own read).
-  // Each read is numbered when it starts; its answer lands only when it started after the observation shown,
-  // so an older read answering last never replaces a newer one or marks the newer revision read.
-  #readOrder=new Map(); #landed=new Map();
-  #startRead(entry){const n=(this.#readOrder.get(entry)??0)+1;this.#readOrder.set(entry,n);return n;}
-  #lands(entry,n){if(n<=(this.#landed.get(entry)??0))return false;this.#landed.set(entry,n);return true;}
+  // What each panel last reported of its catalogue. Several reads of one panel can be in flight at once (a
+  // fleet sweep, two pushed changes, the chosen panel's desired state, an explicit read), so every answer
+  // goes through #land, and nothing stores whether an observation is current: #observation works that out
+  // when the tab is drawn, from the panel being online now, in the same online period the read began in,
+  // with no newer read having failed.
+  #observed=new Map(); #readOrder=new Map(); #landed=new Map(); #online=new Map(); #epoch=new Map();
+  #beginRead(entry){
+    const order=(this.#readOrder.get(entry)??0)+1;this.#readOrder.set(entry,order);
+    return {entry,order,epoch:this.#epoch.get(entry)??0,revision:this.#revision.get(entry)};
+  }
+  // An answer lands only when its read began after the one shown; a failed read (no catalogue) keeps what was
+  // observed but stops it counting as current. Returns whether it landed.
+  #land(read,catalog){
+    if(read.order<=(this.#landed.get(read.entry)??0))return false;
+    this.#landed.set(read.entry,read.order);
+    if(catalog){this.#observed.set(read.entry,{catalog,epoch:read.epoch,failed:false});this.#readAt.set(read.entry,read.revision);}
+    else this.#observed.set(read.entry,{...this.#observed.get(read.entry),failed:true});
+    return true;
+  }
+  #observation(entry){
+    const observed=this.#observed.get(entry);
+    const fresh=!!observed?.catalog&&!observed.failed&&this.#online.get(entry)===true&&observed.epoch===(this.#epoch.get(entry)??0);
+    return {catalog:observed?.catalog,fresh};
+  }
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -429,11 +447,6 @@ export class ProfilesLibrary {
     this.#apply(view);
     if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
     const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#revision.get(p.entry_id)).map(p=>p.entry_id));
-    // A panel that went offline is shown as last observed, not as what it reports now.
-    for(const panel of this.#panels){
-      const observation=this.#fleet.get(panel.entry_id);
-      if(!panel.online&&observation?.fresh)this.#fleet.set(panel.entry_id,{catalog:observation.catalog,fresh:false});
-    }
     this.render();
     await Promise.all([moved.size?this.#readFleet(request,moved):null,library||moved.has(this.#target)?this.#readDesired(this.#target):null]);
   }
@@ -461,46 +474,35 @@ export class ProfilesLibrary {
     this.#writable=view.writable!==false;this.#storage=view.storage_status??'';
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
     this.#discovery=view.discovery??null;
+    // A panel coming online starts a new online period: what it reported before is no longer current.
+    for(const panel of this.#panels){
+      const online=panel.online===true;
+      if(online&&this.#online.get(panel.entry_id)!==true)this.#epoch.set(panel.entry_id,(this.#epoch.get(panel.entry_id)??0)+1);
+      this.#online.set(panel.entry_id,online);
+    }
   }
-  // Reads every online panel's catalogue, or only those in `only`; any other panel keeps what was observed.
-  // An answer lands only when its read is still the newest for that panel, so an older read that answers
-  // last can neither replace a newer observation nor mark the newer revision read.
+  // Reads every online panel's catalogue, or only those in `only`. Each answer lands as it arrives (#land);
+  // the tab is drawn once the sweep ends.
   async #readFleet(request,only=null) {
-    const pending=this.#panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id)));
-    const reads=new Map(pending.map(panel=>[panel.entry_id,{order:this.#startRead(panel.entry_id),revision:this.#revision.get(panel.entry_id)}]));
-    const answers=new Map();
-    // Only the first sweep shows the reading note. A later refresh keeps what is shown until its answers
-    // arrive, so a tab whose fleet has not changed is not redrawn on every refresh.
+    const pending=this.#panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id))).map(panel=>this.#beginRead(panel.entry_id));
+    // Only the first sweep shows the reading note. A later sweep keeps what is shown until its answers
+    // arrive, so a tab whose fleet has not changed is not redrawn.
     this.#fleetReading=pending.length>0&&!this.#fleetRead;
     if(this.#fleetReading)this.render();
     // Profile reads are independent of the tools target and never import, assign or activate.
     // Bound the fan-out even for large fleets; one unavailable panel does not discard other reads.
     const read=async()=>{
       while(pending.length&&request===this.#listRequest&&this.#shown){
-        const panel=pending.shift();
-        try{
-          const view=await this.#ws('panel',{entry_id:panel.entry_id});
-          if(request!==this.#listRequest||!this.#shown)return;
-          answers.set(panel.entry_id,{catalog:view.catalog,fresh:!!view.catalog});
-        }catch{
-          if(request!==this.#listRequest||!this.#shown)return;
-        }
+        const sent=pending.shift();
+        let catalog=null;
+        try{catalog=(await this.#ws('panel',{entry_id:sent.entry})).catalog??null;}catch{/* lands as a failed read */}
+        if(request!==this.#listRequest||!this.#shown)return;
+        this.#land(sent,catalog);
       }
     };
     await Promise.all(Array.from({length:Math.min(3,pending.length)},read));
     if(request!==this.#listRequest||!this.#shown)return;
-    const fleet=new Map();
-    for(const panel of this.#panels){
-      const entry=panel.entry_id,shown=this.#fleet.get(entry),sent=reads.get(entry);
-      if(sent){
-        if(!this.#lands(entry,sent.order))fleet.set(entry,shown);
-        else if(answers.get(entry)?.fresh){fleet.set(entry,answers.get(entry));this.#readAt.set(entry,sent.revision);}
-        else fleet.set(entry,{catalog:shown?.catalog,fresh:false});
-      }
-      // A full sweep marks what it did not read as last observed; a targeted one leaves other panels alone.
-      else fleet.set(entry,only&&panel.online&&shown?shown:{catalog:shown?.catalog,fresh:false});
-    }
-    this.#fleet=fleet;this.#fleetReading=false;this.#fleetRead=true;this.render();
+    this.#fleetReading=false;this.#fleetRead=true;this.render();
   }
   #observedProfile(active) {
     const matches=this.#profiles.filter(p=>sameRef(p.ref,active?.ref));
@@ -521,7 +523,7 @@ export class ProfilesLibrary {
   }
   #usage(profile) {
     return this.#panels.flatMap(panel=>{
-      const observation=this.#fleet.get(panel.entry_id);
+      const observation=this.#observation(panel.entry_id);
       const active=observation?.catalog?.active;
       const member=this.#observedProfile(active);
       return this.#sameProfile(profile,member)?[{panel,observation,active,member}]:[];
@@ -560,18 +562,18 @@ export class ProfilesLibrary {
     this.#facts('usage',null,[...(facts.length?facts:[{label:selected?m.usageNone:m.chooseProfile}]),
       ...following.filter(panel=>!merged.has(panel.entry_id)).map(panel=>({label:`${panel.title}: ${m.usageFollowing}`,value:this.#stateName(this.#updateStatus(panel).state)})),
       ...this.#assigned(selected).map(a=>this.#assignmentFact(a)),
-      ...(this.#panels.some(panel=>!this.#fleet.get(panel.entry_id)?.fresh)?[{label:m.fleetUnknown}]:[])]);
+      ...(this.#panels.some(panel=>!this.#observation(panel.entry_id)?.fresh)?[{label:m.fleetUnknown}]:[])]);
   }
   async #readDesired(target) {
     const request=++this.#desiredRequest;
     if(!target)return;
     if(!this.#panels.find(p=>p.entry_id===target)?.online){this.#desired=null;this.#desiredError=this.#m.offlineDesired;this.render();return;}
-    const order=this.#startRead(target),revision=this.#revision.get(target);
+    const sent=this.#beginRead(target);
     try {
       const view=await this.#ws('desired',{entry_id:target});
       if(target!==this.#target||request!==this.#desiredRequest||view.generation<this.#generation)return;
       this.#desired=view;this.#desiredError='';
-      if(view.catalog){this.#catalog=view.catalog;if(this.#lands(target,order)){this.#fleet.set(target,{catalog:view.catalog,fresh:true});this.#readAt.set(target,revision);}}
+      if(view.catalog){this.#catalog=view.catalog;this.#land(sent,view.catalog);}
     }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
   }
@@ -585,18 +587,16 @@ export class ProfilesLibrary {
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
   async #inspect(target) {
-    const request=this.#listRequest,order=this.#startRead(target);
+    const request=this.#listRequest,sent=this.#beginRead(target);
     let view;
     try {view=await this.#ws('panel',{entry_id:target});}
     catch(error){
-      if(target===this.#target&&request===this.#listRequest&&this.#shown&&this.#lands(target,order)){
-        this.#fleet.set(target,{catalog:this.#fleet.get(target)?.catalog,fresh:false});
-      }
+      if(target===this.#target&&request===this.#listRequest&&this.#shown)this.#land(sent,null);
       throw error;
     }
     if(target!==this.#target||request!==this.#listRequest||!this.#shown)return;
     this.#catalog=view.catalog;
-    if(this.#lands(target,order))this.#fleet.set(target,{catalog:view.catalog,fresh:!!view.catalog});
+    this.#land(sent,view.catalog??null);
     const c=this.#catalog;
     this.#detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
     if(c.activation?.message)this.#detail+=`\n${c.activation.message}`;
@@ -691,7 +691,7 @@ export class ProfilesLibrary {
   #updateStatus(panel) {
     const observed=this.#desired?.convergence;
     const status=(panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence)??{};
-    const observation=this.#fleet.get(panel.entry_id);
+    const observation=this.#observation(panel.entry_id);
     const enrolled=!!status.desired_ref&&!['unassigned','ambiguous'].includes(status.state);
     // A stale or incomplete receipt cannot mark a newer desired revision applied.
     let state=status.state==='applied'&&!sameRef(status.desired_ref,status.applied_ref)?'pending':status.state;
@@ -782,10 +782,10 @@ export class ProfilesLibrary {
       const usage=count?formatFrontendMessage(m.fleetCount,{count}):this.#assigned(p).length||p.follower_count?m.stateAssigned:'';
       return [p.key,`${p.display_name}${usage?` · ${usage}`:''} · ${p.source==='stock'?m.stock:m.custom} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`];
     })],this.#loadingKey??this.#key);
-    const unknown=this.#panels.some(p=>!this.#fleet.get(p.entry_id)?.fresh);
+    const unknown=this.#panels.some(p=>!this.#observation(p.entry_id)?.fresh);
     setText(this.#$('fleet-note'),this.#fleetReading?m.fleetReading:[m.fleetHelp,...(this.#view==='fleet'&&!available.length?[m.fleetEmpty]:[]),...(unknown?[m.fleetUnknown]:[])].join(' '));
     const unmatched=this.#panels.flatMap(panel=>{
-      const observation=this.#fleet.get(panel.entry_id),active=observation?.catalog?.active;
+      const observation=this.#observation(panel.entry_id),active=observation?.catalog?.active;
       return active&&!this.#observedProfile(active)?[{label:`${panel.title}: ${active.display_name??active.ref.id}`,lines:[{text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},{text:m.fleetOnlyOnPanel}]}]:[];
     });
     this.#facts('fleet-unmatched',null,unmatched);
