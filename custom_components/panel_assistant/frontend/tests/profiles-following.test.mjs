@@ -6,8 +6,8 @@ const ref=revision=>({id:'panel',revision:revision.repeat(64)});
 const custom={key:'custom:head',profile_id:'shared-profile',is_head:true,follower_count:2,ref:ref('b'),source:'custom',display_name:'Shared hardware',content_version:'1.0',yaml:'schema: 2\nid: panel\n'};
 const previous={...custom,key:'custom:previous',is_head:false,follower_count:0,ref:ref('a'),display_name:'Original label'};
 const settle=async()=>{for(let n=0;n<5;n++)await tick();};
-// Automatic application is fact rows: the panel and its state, then each revision as id @ its first eight
-// characters with the full revision in the value's title.
+// Automatic updates summarize fresh healthy panels and keep exception rows with their state and
+// revisions as id @ the first eight characters, with full revisions in the value's title.
 const descendants=el=>[el,...el.children.flatMap(descendants)];
 const following=$=>descendants($('#pr-following')).map(child=>child.textContent).filter(Boolean).join(' ');
 const titles=$=>descendants($('#pr-following')).map(child=>child.getAttribute?.('title')).filter(Boolean);
