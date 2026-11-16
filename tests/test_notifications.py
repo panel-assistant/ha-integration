@@ -5,10 +5,15 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.components import persistent_notification
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+)
 
 from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
@@ -94,7 +99,94 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
 @pytest.mark.parametrize(
     ("payload", "error"),
     [
-        ({"message": "x", "data": {"actions": []}}, "unsupported"),
+        ({"message": "x", "data": {"actions": []}}, "invalid"),
+        ({"message": "x", "data": {"actions": [{"action": "A"}] * 4}}, "invalid"),
+        ({"message": "x", "data": {"actions": [{"action": "A"}]}}, "invalid"),
+        ({"message": "x", "data": {"actions": ["A"]}}, "invalid"),
+        (
+            {"message": "x", "data": {"actions": [{"action": "", "title": "A"}]}},
+            "invalid",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {"actions": [{"action": "A", "title": "🙂" * 25}]},
+            },
+            "invalid",
+        ),
+        (
+            {"message": "x", "data": {"actions": [{"action": "A\n", "title": "A"}]}},
+            "invalid",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {"actions": [{"action": "A", "title": "A"}] * 2},
+            },
+            "invalid",
+        ),
+        (
+            {"message": "x", "data": {"actions": [{"action": "REPLY", "title": "R"}]}},
+            "unsupported",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {
+                    "actions": [{"action": "A", "title": "A", "behavior": "textInput"}]
+                },
+            },
+            "unsupported",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {
+                    "actions": [
+                        {"action": "A", "title": "A", "authenticationRequired": True}
+                    ]
+                },
+            },
+            "unsupported",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {
+                    "actions": [
+                        {"action": "URI", "title": "U", "uri": "https://example.com"}
+                    ]
+                },
+            },
+            "invalid",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {"actions": [{"action": "URI", "title": "U", "uri": "//e/x"}]},
+            },
+            "invalid",
+        ),
+        (
+            {"message": "x", "data": {"actions": [{"action": "URI", "title": "U"}]}},
+            "invalid",
+        ),
+        (
+            {
+                "message": "x",
+                "data": {"actions": [{"action": "A", "title": "A", "uri": "/x"}]},
+            },
+            "invalid",
+        ),
+        ({"message": "x", "data": {"tag": ""}}, "invalid"),
+        ({"message": "x", "data": {"tag": "t" * 129}}, "invalid"),
+        ({"message": "x", "data": {"tag": 1}}, "invalid"),
+        ({"message": "x", "data": {"timeout": 0}}, "invalid"),
+        ({"message": "x", "data": {"timeout": True}}, "invalid"),
+        ({"message": "x", "data": {"timeout": 86401}}, "invalid"),
+        ({"message": "x", "data": {"sticky": "yes"}}, "invalid"),
+        ({"message": "clear_notification"}, "invalid"),
+        ({"message": "clear_notification", "data": {"tag": ""}}, "invalid"),
         ({"message": "x", "data": {"image": "https://example.com/a.png"}}, "invalid"),
         ({"message": "x", "data": {"image": "//example.com/a.png"}}, "invalid"),
         ({"message": "x", "data": {"image": "@example.com/a.png"}}, "invalid"),
@@ -483,7 +575,7 @@ async def test_concurrently_loaded_entries_share_target_lifecycle(
 @pytest.mark.parametrize(
     ("capabilities", "carried"),
     [
-        (["state", "notifications_v2", "notification_images_v1"], True),
+        (["state", "notifications_v2", "notification_rich_v1"], True),
         (["state", "notifications_v2"], False),
     ],
 )
@@ -531,3 +623,266 @@ async def test_same_ha_image_reaches_capable_panel_and_text_reaches_older_one(
     assert [(r["message"], r["title"]) for r in records] == [
         ("Someone is at the door", "Doorbell")
     ]
+
+
+ACTIONS_PANEL = ["state", "notifications_v2", "notification_rich_v1"]
+GARAGE: dict[str, Any] = {
+    "message": "Garage door open",
+    "title": "Garage",
+    "data": {
+        "tag": "garage",
+        "push": {"interruption-level": "time-sensitive"},
+        "actions": [
+            {"action": "CLOSE_GARAGE", "title": "Close it"},
+            {"action": "URI", "title": "Cameras", "uri": "/lovelace/cameras"},
+        ],
+    },
+}
+
+
+async def _deliver(
+    hass: HomeAssistant, entry: MockConfigEntry, panel: Any, payload: dict[str, Any]
+) -> dict[str, Any]:
+    call = _call(hass, "notify", _service(entry), payload)
+    event: dict[str, Any] = (await _receive(panel.client))["event"]
+    assert event["kind"] == "notification"
+    await panel.answer(event["command_id"], "applied")
+    await call
+    return event
+
+
+async def _tap(
+    panel: Any, notification_id: str, tap: str, event: str = "action", **extra: Any
+) -> dict[str, Any]:
+    return await _send(
+        panel.client,
+        {
+            "type": "panel_assistant/notification_callback",
+            "session": panel.token,
+            "notification_id": notification_id,
+            "tap": tap,
+            "event": event,
+            **extra,
+        },
+    )
+
+
+async def _pending(hass: HomeAssistant, hass_ws_client: WsClientFactory) -> set[str]:
+    viewer = await hass_ws_client(hass)
+    result = (await _send(viewer, {"type": "persistent_notification/get"}))["result"]
+    return {item["notification_id"] for item in result}
+
+
+async def test_card_tap_fires_one_companion_action_event_and_clears_the_item(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    assert "notification_rich_v1" in panel.result["capabilities"]
+    actions = async_capture_events(hass, "mobile_app_notification_action")
+    cleared = async_capture_events(hass, "mobile_app_notification_cleared")
+    event = await _deliver(hass, entry, panel, GARAGE)
+    item = event["notification"]
+    assert item["actions"] == GARAGE["data"]["actions"]
+    assert "tag" not in item and "sticky" not in item
+    nid = item["id"]
+
+    assert not (await _tap(panel, nid, "t0", action="OPEN_DOOR"))["success"]
+    assert not (await _tap(panel, nid, "t0"))["success"]
+    assert (await _tap(panel, nid, "t1", action="CLOSE_GARAGE"))["success"]
+    await hass.async_block_till_done()
+    assert len(actions) == 1
+    data = actions[0].data
+    assert data["action"] == "CLOSE_GARAGE"
+    assert data["message"] == "Garage door open"
+    assert data["title"] == "Garage"
+    assert data["tag"] == "garage"
+    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    assert device is not None and data["device_id"] == device.id
+    assert actions[0].context.user_id == hass_read_only_user.id
+    # Dealt with, as on a phone: it leaves the shared list.
+    assert nid not in await _pending(hass, hass_ws_client)
+    # A resent frame of the same tap, a second tap and a late cleared fire nothing.
+    assert not (await _tap(panel, nid, "t1", action="CLOSE_GARAGE"))["success"]
+    assert not (await _tap(panel, nid, "t2", action="URI"))["success"]
+    assert not (await _tap(panel, nid, "t3", "cleared"))["success"]
+    await hass.async_block_till_done()
+    assert len(actions) == 1 and cleared == []
+
+
+async def test_card_dismissal_fires_cleared_once_and_sticky_cards_stay(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    actions = async_capture_events(hass, "mobile_app_notification_action")
+    cleared = async_capture_events(hass, "mobile_app_notification_cleared")
+    sticky = {**GARAGE, "data": {**GARAGE["data"], "sticky": "true", "tag": "s"}}
+    nid = (await _deliver(hass, entry, panel, sticky))["notification"]["id"]
+    assert (await _tap(panel, nid, "a", action="CLOSE_GARAGE"))["success"]
+    assert (await _tap(panel, nid, "a", action="CLOSE_GARAGE"))["success"]
+    assert (await _tap(panel, nid, "b", action="URI"))["success"]
+    await hass.async_block_till_done()
+    assert [event.data["action"] for event in actions] == ["CLOSE_GARAGE", "URI"]
+    assert nid in await _pending(hass, hass_ws_client)
+    assert (await _tap(panel, nid, "c", "cleared"))["success"]
+    await hass.async_block_till_done()
+    assert len(cleared) == 1 and cleared[0].data["tag"] == "s"
+    assert "action" not in cleared[0].data
+    assert nid not in await _pending(hass, hass_ws_client)
+    assert not (await _tap(panel, nid, "d", action="URI"))["success"]
+    await hass.async_block_till_done()
+    assert len(actions) == 2 and len(cleared) == 1
+
+
+async def test_removed_replaced_and_foreign_items_never_emit(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    fired = async_capture_events(hass, "mobile_app_notification_action")
+    tap = {"action": "CLOSE_GARAGE"}
+
+    # Dismissed from another client's Notifications list.
+    removed = (await _deliver(hass, entry, panel, GARAGE))["notification"]["id"]
+    await hass.services.async_call(
+        "persistent_notification", "dismiss", {"notification_id": removed}, True
+    )
+    assert not (await _tap(panel, removed, "1", **tap))["success"]
+
+    # The same tag replaces the item: the old card's tap is stale.
+    old = (await _deliver(hass, entry, panel, GARAGE))["notification"]["id"]
+    new = (await _deliver(hass, entry, panel, GARAGE))["notification"]["id"]
+    assert old != new
+    assert old not in (pending := await _pending(hass, hass_ws_client))
+    assert new in pending
+    assert not (await _tap(panel, old, "2", **tap))["success"]
+
+    # Someone recreates the HA record under the same id: a new revision.
+    persistent_notification.async_create(hass, "changed", notification_id=new)
+    assert not (await _tap(panel, new, "3", **tap))["success"]
+
+    # A record delivered to another panel is not this panel's to answer.
+    other = (await _deliver(hass, entry, panel, GARAGE))["notification"]["id"]
+    notifier = hass.data[DOMAIN]["notifications"]
+    notifier.callbacks[other].entry_id = "another-panel"
+    assert not (await _tap(panel, other, "4", **tap))["success"]
+
+    # Dismiss all clears everything.
+    last = {**GARAGE, "data": {**GARAGE["data"], "tag": "other"}}
+    gone = (await _deliver(hass, entry, panel, last))["notification"]["id"]
+    await hass.services.async_call("persistent_notification", "dismiss_all", {}, True)
+    assert not (await _tap(panel, gone, "5", **tap))["success"]
+    await hass.async_block_till_done()
+    assert fired == []
+
+
+async def test_clear_notification_removes_the_tagged_item_on_that_panel_only(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    tagged = (await _deliver(hass, entry, panel, GARAGE))["notification"]["id"]
+    plain = (await _deliver(hass, entry, panel, {"message": "Plain"}))["notification"][
+        "id"
+    ]
+    await _call(
+        hass,
+        "notify",
+        _service(entry),
+        {"message": "clear_notification", "data": {"tag": "unknown"}},
+    )
+    assert {tagged, plain} <= await _pending(hass, hass_ws_client)
+    await _call(
+        hass,
+        "notify",
+        _service(entry),
+        {"message": "clear_notification", "data": {"tag": "garage"}},
+    )
+    pending = await _pending(hass, hass_ws_client)
+    assert tagged not in pending and plain in pending
+    assert not (await _tap(panel, tagged, "x", action="CLOSE_GARAGE"))["success"]
+    await panel.nothing_sent()
+
+
+async def test_older_panel_gets_text_and_its_session_cannot_emit(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2"],
+    )
+    timed = {**GARAGE, "data": {**GARAGE["data"], "timeout": 30}}
+    item = (await _deliver(hass, entry, panel, timed))["notification"]
+    assert "actions" not in item and "timeout" not in item
+    assert not (await _tap(panel, item["id"], "1", action="CLOSE_GARAGE"))["success"]
+    # A card delivered to a capable session cannot be answered once the panel
+    # reconnects without the grant, as after a downgrade.
+    capable = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    held = (await _deliver(hass, entry, capable, GARAGE))["notification"]["id"]
+    older = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["state", "notifications_v2"],
+    )
+    fired = async_capture_events(hass, "mobile_app_notification_action")
+    assert not (await _tap(older, held, "2", action="CLOSE_GARAGE"))["success"]
+    await hass.async_block_till_done()
+    assert fired == []
+
+
+async def test_timeout_reaches_a_capable_panel_and_a_new_session_keeps_the_card(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _setup(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    timed = {**GARAGE, "data": {**GARAGE["data"], "timeout": 30}}
+    item = (await _deliver(hass, entry, panel, timed))["notification"]
+    assert item["timeout"] == 30
+    # A transport reconnect supersedes the session, not the HA record: the
+    # card the page still shows answers through the new session.
+    again = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, capabilities=ACTIONS_PANEL
+    )
+    closed = (await _receive(panel.client))["event"]
+    assert closed["kind"] == "session_closed"
+    stale = await _tap(panel, item["id"], "1", action="CLOSE_GARAGE")
+    assert not stale["success"] and stale["error"]["code"] == "session_unknown"
+    fired = async_capture_events(hass, "mobile_app_notification_action")
+    assert (await _tap(again, item["id"], "1", action="CLOSE_GARAGE"))["success"]
+    await hass.async_block_till_done()
+    assert len(fired) == 1

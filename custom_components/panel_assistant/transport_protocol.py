@@ -29,6 +29,7 @@ COMMAND_REPORT_EVENT: Final = f"{DOMAIN}/report_event"
 COMMAND_COMMAND_RESULT: Final = f"{DOMAIN}/command_result"
 COMMAND_RESTART_NOTICE: Final = f"{DOMAIN}/restart_notice"
 COMMAND_UI_UPDATE: Final = f"{DOMAIN}/ui_update"
+COMMAND_NOTIFICATION_CALLBACK: Final = f"{DOMAIN}/notification_callback"
 
 CAPABILITY_STATE: Final = "state"
 CAPABILITY_EVENTS: Final = "events"
@@ -65,9 +66,11 @@ CAPABILITY_UI_BUNDLE: Final = "ui_bundle"
 CAPABILITY_UNKNOWN_STATE: Final = "unknown_state"
 # Arrival metadata for HA-native persistent notifications, never a private inbox.
 CAPABILITY_NOTIFICATIONS: Final = "notifications_v2"
-# A panel that offers this may receive a same-HA ``image`` path on an arrival;
-# without it the arrival carries text only.
-CAPABILITY_NOTIFICATION_IMAGES: Final = "notification_images_v1"
+# A panel that offers this may receive a same-HA ``image``, Companion-style
+# ``actions`` and ``timeout`` on an arrival, and answers taps with
+# ``notification_callback``; without it the arrival carries the text alone.
+# One capability: a released app already offers the 16 a hello may list.
+CAPABILITY_NOTIFICATION_RICH: Final = "notification_rich_v1"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -87,7 +90,7 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UI_BUNDLE,
         CAPABILITY_UNKNOWN_STATE,
         CAPABILITY_NOTIFICATIONS,
-        CAPABILITY_NOTIFICATION_IMAGES,
+        CAPABILITY_NOTIFICATION_RICH,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
@@ -523,6 +526,21 @@ REPORT_EVENT_SCHEMA: Final = vol.Schema(
         vol.Required("channel"): _channel,
         vol.Required("event_id"): _strict_int(0, MAX_EVENT_ID),
         vol.Required("event_type"): _code,
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+# A tap on a panel's notification card. Panel Assistant builds the event from
+# its own record of what it delivered; the panel names only the item, the
+# action and a per-tap token that makes a resent frame count once.
+NOTIFICATION_CALLBACK_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): COMMAND_NOTIFICATION_CALLBACK,
+        vol.Required("session"): _session_token,
+        vol.Required("notification_id"): vol.All(_plain_string(128), vol.Length(min=1)),
+        vol.Required("tap"): vol.All(_plain_string(64), vol.Length(min=1)),
+        vol.Required("event"): vol.In(("action", "cleared")),
+        vol.Optional("action"): vol.All(_plain_string(128), vol.Length(min=1)),
     },
     extra=vol.REMOVE_EXTRA,
 )

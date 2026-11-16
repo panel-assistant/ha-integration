@@ -60,7 +60,11 @@ from .install_executor import (
 )
 from .lifecycle import async_setup_lifecycle
 from .native import CONF_NATIVE_ENTITIES, NATIVE_ONLY_PLATFORMS
-from .notifications import async_add_notify_target, async_remove_notify_target
+from .notifications import (
+    async_add_notify_target,
+    async_remove_notify_target,
+    async_setup_notification_callbacks,
+)
 from .panel_backup import delete_panel_backups
 from .panel_logs import async_setup_panel_logs
 from .removed_panels import (
@@ -191,6 +195,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     await async_setup_entity_filter(hass)
     async_setup_transport(hass)
+    async_setup_notification_callbacks(hass)
     async_setup_voice(hass)
     await async_setup_voice_commands(hass)
     async_setup_embed(hass)
