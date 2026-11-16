@@ -169,10 +169,14 @@ export class ProfilesLibrary {
   #land(read,catalog){
     if(read.order<=(this.#landed.get(read.entry)??0))return false;
     this.#landed.set(read.entry,read.order);
-    if(catalog){this.#observed.set(read.entry,{catalog,epoch:read.epoch,failed:false});this.#readAt.set(read.entry,read.revision);}
+    if(catalog)this.#observed.set(read.entry,{catalog,epoch:read.epoch,failed:false});
     else this.#observed.set(read.entry,{...this.#observed.get(read.entry),failed:true});
+    // Answered, or failed, for this online period at this revision: read again only when either moves, so a
+    // panel back online is read again, and one whose reads fail is not asked on every push.
+    this.#readAt.set(read.entry,`${read.epoch}:${read.revision}`);
     return true;
   }
+  #readKey(entry){return `${this.#epoch.get(entry)??0}:${this.#revision.get(entry)}`;}
   #observation(entry){
     const observed=this.#observed.get(entry);
     const fresh=!!observed?.catalog&&!observed.failed&&this.#online.get(entry)===true&&observed.epoch===(this.#epoch.get(entry)??0);
@@ -446,7 +450,7 @@ export class ProfilesLibrary {
     if(request!==this.#listRequest||!this.#shown)return;
     this.#apply(view);
     if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
-    const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#revision.get(p.entry_id)).map(p=>p.entry_id));
+    const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#readKey(p.entry_id)).map(p=>p.entry_id));
     this.render();
     await Promise.all([moved.size?this.#readFleet(request,moved):null,library||moved.has(this.#target)?this.#readDesired(this.#target):null]);
   }
@@ -573,7 +577,7 @@ export class ProfilesLibrary {
       const view=await this.#ws('desired',{entry_id:target});
       if(target!==this.#target||request!==this.#desiredRequest||view.generation<this.#generation)return;
       this.#desired=view;this.#desiredError='';
-      if(view.catalog){this.#catalog=view.catalog;this.#land(sent,view.catalog);}
+      if(view.catalog&&this.#land(sent,view.catalog))this.#catalog=view.catalog;
     }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
   }
@@ -595,8 +599,9 @@ export class ProfilesLibrary {
       throw error;
     }
     if(target!==this.#target||request!==this.#listRequest||!this.#shown)return;
+    // An older answer arriving after a newer one changes nothing the tools use either.
+    if(!this.#land(sent,view.catalog??null))return;
     this.#catalog=view.catalog;
-    this.#land(sent,view.catalog??null);
     const c=this.#catalog;
     this.#detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
     if(c.activation?.message)this.#detail+=`\n${c.activation.message}`;

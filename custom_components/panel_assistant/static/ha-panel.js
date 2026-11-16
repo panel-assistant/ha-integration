@@ -3120,62 +3120,65 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		};
 	}
 	#Q(e, t) {
-		return e.order <= (this.#J.get(e.entry) ?? 0) ? !1 : (this.#J.set(e.entry, e.order), t ? (this.#K.set(e.entry, {
+		return e.order <= (this.#J.get(e.entry) ?? 0) ? !1 : (this.#J.set(e.entry, e.order), t ? this.#K.set(e.entry, {
 			catalog: t,
 			epoch: e.epoch,
 			failed: !1
-		}), this.#G.set(e.entry, e.revision)) : this.#K.set(e.entry, {
+		}) : this.#K.set(e.entry, {
 			...this.#K.get(e.entry),
 			failed: !0
-		}), !0);
+		}), this.#G.set(e.entry, `${e.epoch}:${e.revision}`), !0);
 	}
 	#$(e) {
+		return `${this.#X.get(e) ?? 0}:${this.#W.get(e)}`;
+	}
+	#ee(e) {
 		let t = this.#K.get(e), n = !!t?.catalog && !t.failed && this.#Y.get(e) === !0 && t.epoch === (this.#X.get(e) ?? 0);
 		return {
 			catalog: t?.catalog,
 			fresh: n
 		};
 	}
-	#ee = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #te() {
+	#te = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #ne() {
 		return o("profiles", this.#t.hass()?.language);
 	}
-	get #ne() {
+	get #re() {
 		let e = this.#t.hass()?.themes?.darkMode;
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#b = w(this.#ee("editor"), {
-			textarea: this.#ee("yaml"),
+		this.#e = e, this.#t = t, this.#b = w(this.#te("editor"), {
+			textarea: this.#te("yaml"),
 			codeEditor: null,
 			readOnly: !0,
-			onChange: (e) => this.#ae(e)
-		}), this.#ee("view").addEventListener("change", () => {
+			onChange: (e) => this.#oe(e)
+		}), this.#te("view").addEventListener("change", () => {
 			if (this.#u || this.#d || this.#f !== null) {
-				this.#m = this.#te.keepDraft, this.render();
+				this.#m = this.#ne.keepDraft, this.render();
 				return;
 			}
-			this.#I = this.#ee("view").checked ? "fleet" : "all";
-			let e = this.#xe();
-			e.some((e) => e.key === this.#s) || (this.#s = "", this.#B = "", this.#ie("", !1), e[0] && this.#we(e[0].key)), this.render();
-		}), this.#ee("library").addEventListener("change", () => {
-			let e = this.#ee("library").value;
-			this.#u ? (this.#m = this.#te.keepDraft, this.render()) : this.#we(e);
-		}), this.#ee("target").addEventListener("change", () => {
-			this.#c = this.#ee("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#Ce(this.#c), this.#ce(this.#c);
-		}), this.#ee("type").addEventListener("change", () => {
+			this.#I = this.#te("view").checked ? "fleet" : "all";
+			let e = this.#Se();
+			e.some((e) => e.key === this.#s) || (this.#s = "", this.#B = "", this.#ae("", !1), e[0] && this.#Te(e[0].key)), this.render();
+		}), this.#te("library").addEventListener("change", () => {
+			let e = this.#te("library").value;
+			this.#u ? (this.#m = this.#ne.keepDraft, this.render()) : this.#Te(e);
+		}), this.#te("target").addEventListener("change", () => {
+			this.#c = this.#te("target").value, this.#l = null, this.#g = "", this.#N = null, this.#P = "", this.render(), this.#we(this.#c), this.#le(this.#c);
+		}), this.#te("type").addEventListener("change", () => {
 			this.#F = !0, this.render();
-		}), this.#ee("recovery").addEventListener("change", () => this.render()), this.#ee("history").addEventListener("change", () => {
-			this.#u ? (this.#m = this.#te.keepDraft, this.render()) : this.#we(this.#ee("history").value);
-		}), this.#ee("reload").addEventListener("click", () => {
+		}), this.#te("recovery").addEventListener("change", () => this.render()), this.#te("history").addEventListener("change", () => {
+			this.#u ? (this.#m = this.#ne.keepDraft, this.render()) : this.#Te(this.#te("history").value);
+		}), this.#te("reload").addEventListener("click", () => {
 			this.#d || this.load();
-		}), this.#ee("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#B = "", this.#z = !0, this.#ie(ie, !0), this.#u = !0, this.#p++, this.#oe(), this.render());
-		}), this.#ee("fork").addEventListener("click", () => {
-			this.#d || this.#f !== null || (this.#z = !0, this.#B = "", this.#x = !0, this.#b.setReadOnly(!1), this.#oe(), this.#u = !0, this.#p++, this.#m = this.#te.forkHelp, this.render());
-		}), this.#ee("discard").addEventListener("click", () => {
-			this.#u = !1, this.#p++, this.#s ? this.#we(this.#s) : (this.#ie("", !1), this.render());
-		}), this.#ee("validate").addEventListener("click", () => this.#le());
+		}), this.#te("new").addEventListener("click", () => {
+			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#B = "", this.#z = !0, this.#ae(ie, !0), this.#u = !0, this.#p++, this.#se(), this.render());
+		}), this.#te("fork").addEventListener("click", () => {
+			this.#d || this.#f !== null || (this.#z = !0, this.#B = "", this.#x = !0, this.#b.setReadOnly(!1), this.#se(), this.#u = !0, this.#p++, this.#m = this.#ne.forkHelp, this.render());
+		}), this.#te("discard").addEventListener("click", () => {
+			this.#u = !1, this.#p++, this.#s ? this.#Te(this.#s) : (this.#ae("", !1), this.render());
+		}), this.#te("validate").addEventListener("click", () => this.#ue());
 		for (let e of [
 			"save",
 			"inspect",
@@ -3191,12 +3194,12 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"migrate",
 			"migration",
 			"export"
-		]) this.#ee(e).addEventListener("click", () => this.#Ee(e));
+		]) this.#te(e).addEventListener("click", () => this.#De(e));
 	}
 	show() {
-		this.#n || (this.#n = !0, this.#re(), this.load()), this.render();
+		this.#n || (this.#n = !0, this.#ie(), this.load()), this.render();
 	}
-	async #re() {
+	async #ie() {
 		if (this.#C) return;
 		this.#C = !0;
 		let e = await C();
@@ -3204,15 +3207,15 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			this.#C = !1;
 			return;
 		}
-		let t = this.#ee("editor"), n;
+		let t = this.#te("editor"), n;
 		this.#S = !0;
 		try {
 			t.hidden = !1, n = e.create(t, {
 				value: this.#b.getValue(),
 				readOnly: !this.#x,
-				theme: this.#ne ?? void 0,
-				invalidDiagnostic: this.#te.invalidProfile,
-				onChange: (e) => this.#ae(e)
+				theme: this.#re ?? void 0,
+				invalidDiagnostic: this.#ne.invalidProfile,
+				onChange: (e) => this.#oe(e)
 			});
 		} catch {
 			t.hidden = !0;
@@ -3220,36 +3223,36 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		} finally {
 			this.#S = !1;
 		}
-		this.#ee("yaml").hidden = !0, this.#b = n, this.#w = this.#ne ?? "", this.#T && n.setSchema(this.#T), this.#ue();
+		this.#te("yaml").hidden = !0, this.#b = n, this.#w = this.#re ?? "", this.#T && n.setSchema(this.#T), this.#de();
 	}
-	#ie(e, t) {
+	#ae(e, t) {
 		this.#x = t, this.#D = null, this.#O = null, this.#S = !0;
 		try {
 			this.#b.setValue(e), this.#b.setReadOnly(!t);
 		} finally {
 			this.#S = !1;
 		}
-		this.#ue();
-	}
-	#ae() {
-		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#te.yamlChanged, this.#h = !1, this.#D = [{
-			severity: "info",
-			message: this.#te.yamlChangedIssue
-		}], this.#O = null, this.#ue(), this.render());
+		this.#de();
 	}
 	#oe() {
+		this.#S || (this.#u = !0, this.#p++, this.#k++, this.#m = this.#ne.yamlChanged, this.#h = !1, this.#D = [{
+			severity: "info",
+			message: this.#ne.yamlChangedIssue
+		}], this.#O = null, this.#de(), this.render());
+	}
+	#se() {
 		try {
 			this.#b.focus();
 		} catch {}
 	}
-	#se() {
+	#ce() {
 		return this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
 	}
-	async #ce(e) {
-		if (e && e !== this.#E && this.#se()) {
+	async #le(e) {
+		if (e && e !== this.#E && this.#ce()) {
 			this.#E = e;
 			try {
-				let t = await this.#pe("schema", { entry_id: e });
+				let t = await this.#me("schema", { entry_id: e });
 				if (e !== this.#c || !Array.isArray(t?.fields)) return;
 				this.#T = t.fields, this.#b.setSchema(t.fields);
 			} catch {
@@ -3257,17 +3260,17 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 		}
 	}
-	async #le() {
+	async #ue() {
 		let e = this.#c, t = this.#b.getValue();
 		if (this.#d || !t.trim() || !e) return;
-		if (!this.#se()) {
-			this.#m = this.#te.validationNeedsPanel, this.#h = !0, this.render();
+		if (!this.#ce()) {
+			this.#m = this.#ne.validationNeedsPanel, this.#h = !0, this.render();
 			return;
 		}
 		let n = ++this.#k;
-		this.#d = !0, this.#m = this.#te.validating, this.#h = !1, this.render();
+		this.#d = !0, this.#m = this.#ne.validating, this.#h = !1, this.render();
 		try {
-			let r = await this.#pe("validate", {
+			let r = await this.#me("validate", {
 				entry_id: e,
 				yaml: t
 			});
@@ -3275,27 +3278,27 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (r.outcome !== "applied") {
 				this.#D = [{
 					severity: "error",
-					message: r.code || this.#te.refused
-				}], this.#O = null, this.#m = this.#te.refused, this.#h = !0;
+					message: r.code || this.#ne.refused
+				}], this.#O = null, this.#m = this.#ne.refused, this.#h = !0;
 				return;
 			}
 			let i = r.result ?? {}, a = /* @__PURE__ */ new Set();
 			this.#D = [...i.issues ?? [], ...i.summary?.issues ?? []].filter((e) => {
 				let t = `${e.severity}|${e.path}|${e.message}`;
 				return !a.has(t) && a.add(t);
-			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#te.incompatible : this.#te.valid;
+			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#ne.incompatible : this.#ne.valid;
 		} catch (e) {
 			if (n !== this.#k) return;
 			this.#D = [{
 				severity: "error",
-				message: e.message || this.#te.failed
-			}], this.#O = null, this.#m = e.message || this.#te.failed, this.#h = !0;
+				message: e.message || this.#ne.failed
+			}], this.#O = null, this.#m = e.message || this.#ne.failed, this.#h = !0;
 		} finally {
-			this.#d = !1, this.#ue(), this.render();
+			this.#d = !1, this.#de(), this.render();
 		}
 	}
-	#ue() {
-		let e = this.#te, t = this.#ee("issues");
+	#de() {
+		let e = this.#ne, t = this.#te("issues");
 		t.replaceChildren();
 		let n = this.#b.getValue(), r = [];
 		if (!this.#D?.length) {
@@ -3325,10 +3328,10 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				message: d.textContent
 			});
 		}
-		this.#b.setDiagnostics(r), this.#de();
+		this.#b.setDiagnostics(r), this.#fe();
 	}
-	#de() {
-		let e = this.#te, t = this.#ee("diff");
+	#fe() {
+		let e = this.#ne, t = this.#te("diff");
 		if (t.replaceChildren(), !this.#O?.length) {
 			let n = document.createElement("p");
 			n.className = "profile-empty", n.textContent = this.#O ? e.compareNoChanges : e.comparePending, t.append(n);
@@ -3348,24 +3351,24 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#n = !1, this.#H++, this.#U++, this.render();
 	}
 	panels(e) {
-		this.#W = new Map(e.map((e) => [e.entry_id, e.catalog])), this.#n && this.#r && this.#fe(!1);
+		this.#W = new Map(e.map((e) => [e.entry_id, e.catalog])), this.#n && this.#r && this.#pe(!1);
 	}
 	changed() {
-		this.#n && this.#r && this.#fe(!0);
+		this.#n && this.#r && this.#pe(!0);
 	}
-	async #fe(e) {
+	async #pe(e) {
 		let t = this.#H, n;
 		try {
-			n = await this.#pe("list");
+			n = await this.#me("list");
 		} catch {
 			return;
 		}
 		if (t !== this.#H || !this.#n) return;
-		this.#me(n), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null);
-		let r = new Set(this.#a.filter((e) => e.online && this.#G.get(e.entry_id) !== this.#W.get(e.entry_id)).map((e) => e.entry_id));
-		this.render(), await Promise.all([r.size ? this.#he(t, r) : null, e || r.has(this.#c) ? this.#Ce(this.#c) : null]);
+		this.#he(n), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null);
+		let r = new Set(this.#a.filter((e) => e.online && this.#G.get(e.entry_id) !== this.#$(e.entry_id)).map((e) => e.entry_id));
+		this.render(), await Promise.all([r.size ? this.#ge(t, r) : null, e || r.has(this.#c) ? this.#we(this.#c) : null]);
 	}
-	async #pe(e, t = {}) {
+	async #me(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: "panel_assistant/profiles",
 			action: e,
@@ -3376,21 +3379,21 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		if (!this.#n) return;
 		let e = ++this.#H;
 		try {
-			let t = await this.#pe("list");
-			if (e !== this.#H || !this.#n || (this.#me(t), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), this.render(), await Promise.all([
-				this.#he(e),
-				this.#Ce(this.#c),
-				this.#ce(this.#c)
+			let t = await this.#me("list");
+			if (e !== this.#H || !this.#n || (this.#he(t), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), this.render(), await Promise.all([
+				this.#ge(e),
+				this.#we(this.#c),
+				this.#le(this.#c)
 			]), e !== this.#H || !this.#n)) return;
-			let n = this.#xe()[0];
-			!this.#u && !this.#d && !this.#s && this.#f === null && n && await this.#we(n.key);
+			let n = this.#Se()[0];
+			!this.#u && !this.#d && !this.#s && this.#f === null && n && await this.#Te(n.key);
 		} catch (t) {
 			if (e !== this.#H) return;
-			this.#m = t.message || this.#te.failed, this.#h = !0;
+			this.#m = t.message || this.#ne.failed, this.#h = !0;
 		}
 		this.render();
 	}
-	#me(e) {
+	#he(e) {
 		if (!(Number.isInteger(e.generation) && e.generation < this.#o)) {
 			this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [], this.#V = e.discovery ?? null;
 			for (let e of this.#a) {
@@ -3399,36 +3402,36 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 		}
 	}
-	async #he(e, t = null) {
+	async #ge(e, t = null) {
 		let n = this.#a.filter((e) => e.online && (!t || t.has(e.entry_id))).map((e) => this.#Z(e.entry_id));
 		this.#L = n.length > 0 && !this.#R, this.#L && this.render(), await Promise.all(Array.from({ length: Math.min(3, n.length) }, async () => {
 			for (; n.length && e === this.#H && this.#n;) {
 				let t = n.shift(), r = null;
 				try {
-					r = (await this.#pe("panel", { entry_id: t.entry })).catalog ?? null;
+					r = (await this.#me("panel", { entry_id: t.entry })).catalog ?? null;
 				} catch {}
 				if (e !== this.#H || !this.#n) return;
 				this.#Q(t, r);
 			}
 		})), e === this.#H && this.#n && (this.#L = !1, this.#R = !0, this.render());
 	}
-	#ge(e) {
+	#_e(e) {
 		let t = this.#i.filter((t) => j(t.ref, e?.ref)), n = e?.origin === "bundled" ? "stock" : e?.origin === "imported" ? "custom" : null, r = t.filter((e) => e.source === n), i = r.length ? r : t;
 		return i.find((e) => e.is_head !== !1) ?? i[0];
 	}
-	#_e(e, t) {
+	#ve(e, t) {
 		return !!e && !!t && (e.key === t.key || e.source === "custom" && t.source === "custom" && !!e.profile_id && e.profile_id === t.profile_id);
 	}
-	#ve(e) {
+	#ye(e) {
 		let t = e.convergence?.desired_ref, n = e.entry_id === this.#c ? this.#N?.profile : null;
 		if (n && j(n.ref, t)) return this.#i.find((e) => e.key === n.key);
 		let r = this.#i.filter((e) => j(e.ref, t));
 		return new Set(r.map((e) => e.source === "custom" ? e.profile_id ?? e.key : e.key)).size === 1 ? r.find((e) => e.is_head !== !1) ?? r[0] : null;
 	}
-	#ye(e) {
+	#be(e) {
 		return this.#a.flatMap((t) => {
-			let n = this.#$(t.entry_id), r = n?.catalog?.active, i = this.#ge(r);
-			return this.#_e(e, i) ? [{
+			let n = this.#ee(t.entry_id), r = n?.catalog?.active, i = this.#_e(r);
+			return this.#ve(e, i) ? [{
 				panel: t,
 				observation: n,
 				active: r,
@@ -3436,17 +3439,17 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}] : [];
 		});
 	}
-	#be(e) {
-		return this.#A.filter((t) => this.#_e(e, this.#i.find((e) => e.key === t.key)));
+	#xe(e) {
+		return this.#A.filter((t) => this.#ve(e, this.#i.find((e) => e.key === t.key)));
 	}
-	#xe() {
+	#Se() {
 		let e = this.#i.filter((e) => e.is_head !== !1);
 		if (this.#I === "all") return e;
 		let t = (e) => {
-			let t = this.#ye(e);
+			let t = this.#be(e);
 			return [
 				t.filter((e) => e.observation.fresh).length,
-				Number(e.follower_count ?? 0) + this.#be(e).length,
+				Number(e.follower_count ?? 0) + this.#xe(e).length,
 				t.length
 			];
 		};
@@ -3455,9 +3458,9 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			score: t(e)
 		})).filter((e) => e.score.some(Boolean) || e.profile.key === this.#s).sort((e, t) => t.score[0] - e.score[0] || t.score[1] - e.score[1] || t.score[2] - e.score[2] || e.profile.display_name.localeCompare(t.profile.display_name)).map((e) => e.profile);
 	}
-	#Se(e) {
-		let t = this.#te, n = this.#ye(e), r = this.#a.filter((t) => this.#_e(e, this.#ve(t))), i = /* @__PURE__ */ new Set(), a = n.map(({ panel: e, observation: n, active: a, member: o }) => {
-			let s = this.#je(e), c = n.fresh && r.some((t) => t.entry_id === e.entry_id) && j(a.ref, s.status.desired_ref);
+	#Ce(e) {
+		let t = this.#ne, n = this.#be(e), r = this.#a.filter((t) => this.#ve(e, this.#ye(t))), i = /* @__PURE__ */ new Set(), a = n.map(({ panel: e, observation: n, active: a, member: o }) => {
+			let s = this.#Me(e), c = n.fresh && r.some((t) => t.entry_id === e.entry_id) && j(a.ref, s.status.desired_ref);
 			return c && i.add(e.entry_id), {
 				label: e.title,
 				inline: !0,
@@ -3468,38 +3471,38 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					},
 					...o.is_head === !1 ? [{ text: t.historical }] : [],
 					...n.catalog.activation?.state ? [{ text: `${t.activationState}: ${n.catalog.activation.state}` }] : [],
-					...c ? [{ text: `${t.usageFollowing}: ${this.#Ae(s.state)}` }] : []
+					...c ? [{ text: `${t.usageFollowing}: ${this.#je(s.state)}` }] : []
 				]
 			};
 		});
-		this.#Ie("usage", null, [
+		this.#Le("usage", null, [
 			...a.length ? a : [{ label: e ? t.usageNone : t.chooseProfile }],
 			...r.filter((e) => !i.has(e.entry_id)).map((e) => ({
 				label: `${e.title}: ${t.usageFollowing}`,
-				value: this.#Ae(this.#je(e).state)
+				value: this.#je(this.#Me(e).state)
 			})),
-			...this.#be(e).map((e) => this.#Pe(e)),
-			...this.#a.some((e) => !this.#$(e.entry_id)?.fresh) ? [{ label: t.fleetUnknown }] : []
+			...this.#xe(e).map((e) => this.#Fe(e)),
+			...this.#a.some((e) => !this.#ee(e.entry_id)?.fresh) ? [{ label: t.fleetUnknown }] : []
 		]);
 	}
-	async #Ce(e) {
+	async #we(e) {
 		let t = ++this.#U;
 		if (!e) return;
 		if (!this.#a.find((t) => t.entry_id === e)?.online) {
-			this.#N = null, this.#P = this.#te.offlineDesired, this.render();
+			this.#N = null, this.#P = this.#ne.offlineDesired, this.render();
 			return;
 		}
 		let n = this.#Z(e);
 		try {
-			let r = await this.#pe("desired", { entry_id: e });
+			let r = await this.#me("desired", { entry_id: e });
 			if (e !== this.#c || t !== this.#U || r.generation < this.#o) return;
-			this.#N = r, this.#P = "", r.catalog && (this.#l = r.catalog, this.#Q(n, r.catalog));
+			this.#N = r, this.#P = "", r.catalog && this.#Q(n, r.catalog) && (this.#l = r.catalog);
 		} catch (n) {
-			e === this.#c && t === this.#U && (this.#N = null, this.#P = n.message || this.#te.failed);
+			e === this.#c && t === this.#U && (this.#N = null, this.#P = n.message || this.#ne.failed);
 		}
 		this.render();
 	}
-	async #we(e) {
+	async #Te(e) {
 		if (!e) {
 			this.render();
 			return;
@@ -3507,28 +3510,28 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let t = ++this.#_, n = this.#p;
 		this.#f = e, this.render();
 		try {
-			let r = await this.#pe("get", { key: e });
+			let r = await this.#me("get", { key: e });
 			if (t !== this.#_ || n !== this.#p) return;
-			this.#s = e, this.#z = !1, this.#B = r.profile.source === "custom" && r.profile.is_head !== !1 ? e : "", this.#ie(r.profile.yaml, r.profile.source !== "stock" && r.profile.is_head !== !1), this.#u = !1, this.#m = "", this.#h = !1;
+			this.#s = e, this.#z = !1, this.#B = r.profile.source === "custom" && r.profile.is_head !== !1 ? e : "", this.#ae(r.profile.yaml, r.profile.source !== "stock" && r.profile.is_head !== !1), this.#u = !1, this.#m = "", this.#h = !1;
 		} catch (e) {
-			t === this.#_ && (this.#m = e.message || this.#te.failed, this.#h = !0);
+			t === this.#_ && (this.#m = e.message || this.#ne.failed, this.#h = !0);
 		} finally {
 			t === this.#_ && (this.#f = null), this.render();
 		}
 	}
-	async #Te(e) {
+	async #Ee(e) {
 		let t = this.#H, n = this.#Z(e), r;
 		try {
-			r = await this.#pe("panel", { entry_id: e });
+			r = await this.#me("panel", { entry_id: e });
 		} catch (r) {
 			throw e === this.#c && t === this.#H && this.#n && this.#Q(n, null), r;
 		}
-		if (e !== this.#c || t !== this.#H || !this.#n) return;
-		this.#l = r.catalog, this.#Q(n, r.catalog ?? null);
+		if (e !== this.#c || t !== this.#H || !this.#n || !this.#Q(n, r.catalog ?? null)) return;
+		this.#l = r.catalog;
 		let i = this.#l;
-		this.#g = `${this.#te.selection}: ${JSON.stringify(i.selection ?? null)}\n${this.#te.activationState}: ${i.activation?.state ?? "—"}\n${i.activation?.state === "active" ? this.#te.active : this.#te.reportedProfile}: ${i.active?.display_name ?? "—"}${i.active?.ref ? ` (${i.active.ref.id} @ ${i.active.ref.revision})` : ""}`, i.activation?.message && (this.#g += `\n${i.activation.message}`);
+		this.#g = `${this.#ne.selection}: ${JSON.stringify(i.selection ?? null)}\n${this.#ne.activationState}: ${i.activation?.state ?? "—"}\n${i.activation?.state === "active" ? this.#ne.active : this.#ne.reportedProfile}: ${i.active?.display_name ?? "—"}${i.active?.ref ? ` (${i.active.ref.id} @ ${i.active.ref.revision})` : ""}`, i.activation?.message && (this.#g += `\n${i.activation.message}`);
 	}
-	async #Ee(e) {
+	async #De(e) {
 		if (this.#d || this.#f !== null) return;
 		let t = this.#s, n = this.#c, r = this.#p, i = this.#i.find((e) => e.key === t);
 		if (!([
@@ -3546,7 +3549,7 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"clear-panel",
 			"migrate",
 			"reconcile"
-		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#ee("type").value) && (![
+		].includes(e) || this.#v) && (!["assign-type", "clear-type"].includes(e) || this.#te("type").value) && (![
 			"inspect",
 			"preview",
 			"deliver",
@@ -3557,11 +3560,11 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"reconcile",
 			"migrate",
 			"migration"
-		].includes(e) || n) && (e !== "export" || this.#ee("recovery").value) && (e !== "activate" || this.#De()) && (e !== "save" || this.#u)) {
-			this.#d = !0, this.#m = this.#te.working, this.#h = !1, this.render();
+		].includes(e) || n) && (e !== "export" || this.#te("recovery").value) && (e !== "activate" || this.#Oe()) && (e !== "save" || this.#u)) {
+			this.#d = !0, this.#m = this.#ne.working, this.#h = !1, this.render();
 			try {
 				let i;
-				if (e === "inspect") await this.#Te(n), await this.#Ce(n), this.#m = this.#te.refreshed;
+				if (e === "inspect") await this.#Ee(n), await this.#we(n), this.#m = this.#ne.refreshed;
 				else if ([
 					"assign-type",
 					"clear-type",
@@ -3569,48 +3572,48 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					"clear-panel"
 				].includes(e)) {
 					let r = e.endsWith("type") ? "type" : "panel";
-					i = await this.#pe("assign", {
+					i = await this.#me("assign", {
 						scope: r,
-						target: r === "type" ? this.#ee("type").value : n,
+						target: r === "type" ? this.#te("type").value : n,
 						key: e.startsWith("clear") ? null : t,
 						expected_generation: this.#o
-					}), this.#me(i), await this.#Ce(n), this.#m = this.#te.assignmentSaved;
+					}), this.#he(i), await this.#we(n), this.#m = this.#ne.assignmentSaved;
 				} else if (e === "reconcile") {
-					i = await this.#pe("reconcile", {
+					i = await this.#me("reconcile", {
 						entry_ids: [n],
 						expected_generation: this.#o
 					});
 					let e = i.results ?? [];
-					this.#g = e.map((e) => `${this.#ke(e.entry_id)}: ${this.#Ae(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#te.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
+					this.#g = e.map((e) => `${this.#Ae(e.entry_id)}: ${this.#je(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#ne.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
 					let t = e.some((e) => e.assignment_changed || e.reason === "assignment_changed");
-					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#te.assignmentChanged : this.#te.reconcileResult, await this.load();
-				} else if (e === "migrate" || e === "migration") i = await this.#pe(e, {
+					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#ne.assignmentChanged : this.#ne.reconcileResult, await this.load();
+				} else if (e === "migrate" || e === "migration") i = await this.#me(e, {
 					entry_id: n,
 					...e === "migrate" ? { expected_generation: this.#o } : {}
 				}), e === "migrate" && await this.load(), this.#j = {
 					...this.#j,
 					[n]: i.migration
-				}, this.#m = i.migration?.complete === !0 ? this.#te.migrationComplete : i.migration ? this.#te.migrationIncomplete : this.#te.noMigration;
+				}, this.#m = i.migration?.complete === !0 ? this.#ne.migrationComplete : i.migration ? this.#ne.migrationIncomplete : this.#ne.noMigration;
 				else if (e === "export") {
-					i = await this.#pe("recovery", { ref: JSON.parse(this.#ee("recovery").value) });
+					i = await this.#me("recovery", { ref: JSON.parse(this.#te("recovery").value) });
 					let e = URL.createObjectURL(new Blob([i.yaml], { type: "application/yaml;charset=utf-8" })), t = document.createElement("a");
-					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#te.exported;
+					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#ne.exported;
 				} else if (e === "save" || e === "capture") {
 					let t = e === "save" && !!this.#B, a = e === "save" && this.#z, o = this.#o, s = e === "save" ? {
 						yaml: this.#b.getValue(),
 						...t ? { edit_key: this.#B } : {}
 					} : {
 						entry_id: n,
-						ref: JSON.parse(this.#ee("panel-profile").value)
+						ref: JSON.parse(this.#te("panel-profile").value)
 					};
-					if (i = await this.#pe(e, {
+					if (i = await this.#me(e, {
 						...s,
 						expected_generation: o
 					}), a && i.generation === o) {
-						this.#m = this.#te.copyNeedsChange, this.#h = !0;
+						this.#m = this.#ne.copyNeedsChange, this.#h = !0;
 						return;
 					}
-					this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#z = !1, this.#B = i.profile.key, this.#ie(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? t ? this.#te.savedFollowing : this.#te.saved : this.#te.unsaved, await this.load();
+					this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#z = !1, this.#B = i.profile.key, this.#ae(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? t ? this.#ne.savedFollowing : this.#ne.saved : this.#ne.unsaved, await this.load();
 				} else {
 					let r = {
 						entry_id: n,
@@ -3619,23 +3622,23 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					e === "activate" && Object.assign(r, {
 						expected_catalog_revision: this.#l.catalog_revision,
 						confirm: !0
-					}), i = await this.#pe(e, r);
+					}), i = await this.#me(e, r);
 					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#te[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#te.refused, this.#g = ne(i), a && e !== "preview" && await this.#Te(n);
+					this.#h = !a, this.#m = a ? this.#ne[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#ne.refused, this.#g = ne(i), a && e !== "preview" && await this.#Ee(n);
 				}
 			} catch (e) {
-				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#te.conflict) : this.#m = e.message || this.#te.failed, this.#h = !0;
+				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#ne.conflict) : this.#m = e.message || this.#ne.failed, this.#h = !0;
 			} finally {
 				this.#d = !1, this.render();
 			}
 		}
 	}
-	#De() {
+	#Oe() {
 		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => j(t.ref, e?.ref));
 		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
 	}
-	#Oe(e, t, n) {
-		let r = this.#ee(e), i = JSON.stringify(t);
+	#ke(e, t, n) {
+		let r = this.#te(e), i = JSON.stringify(t);
 		if (r.dataset.options !== i) {
 			r.dataset.options = i, r.replaceChildren();
 			for (let [e, n] of t) {
@@ -3645,11 +3648,11 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 		r.value !== n && (r.value = n);
 	}
-	#ke(e) {
+	#Ae(e) {
 		return this.#a.find((t) => t.entry_id === e)?.title ?? e;
 	}
-	#Ae(e) {
-		return this.#te[{
+	#je(e) {
+		return this.#ne[{
 			assigned: "stateAssigned",
 			unassigned: "stateUnassigned",
 			ambiguous: "stateAmbiguous",
@@ -3667,8 +3670,8 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			unknown: "stateUnknown"
 		}[e]] ?? e ?? "—";
 	}
-	#je(e) {
-		let t = this.#N?.convergence, n = (e.entry_id === this.#c && t && (!e.convergence || j(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence) ?? {}, r = this.#$(e.entry_id), i = !!n.desired_ref && !["unassigned", "ambiguous"].includes(n.state), a = n.state === "applied" && !j(n.desired_ref, n.applied_ref) ? "pending" : n.state;
+	#Me(e) {
+		let t = this.#N?.convergence, n = (e.entry_id === this.#c && t && (!e.convergence || j(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence) ?? {}, r = this.#ee(e.entry_id), i = !!n.desired_ref && !["unassigned", "ambiguous"].includes(n.state), a = n.state === "applied" && !j(n.desired_ref, n.applied_ref) ? "pending" : n.state;
 		if (["current", "applied"].includes(a) && r?.fresh) {
 			let e = r.catalog?.active, t = r.catalog?.activation?.state;
 			e ? j(n.desired_ref, e.ref) ? t !== "active" && (a = [
@@ -3688,14 +3691,14 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			healthy: !!o
 		};
 	}
-	#Me(e) {
-		let { status: t, state: n, enrolled: r, observation: i } = this.#je(e), a = this.#te, o = this.#ve(e), s = i?.catalog?.active, c = {
+	#Ne(e) {
+		let { status: t, state: n, enrolled: r, observation: i } = this.#Me(e), a = this.#ne, o = this.#ye(e), s = i?.catalog?.active, c = {
 			supplied: a.sourceSupplied,
 			type: a.sourceType,
 			panel: a.sourcePanel
 		}[t.source] ?? (r ? a.sourceAssigned : a.sourceNotEnrolled), l = (e) => e ? `${e.id} @ ${String(e.revision).slice(0, 8)}` : "—";
 		return {
-			label: `${e.title}: ${n === "unassigned" ? a.stateNotEnrolled : this.#Ae(n)}`,
+			label: `${e.title}: ${n === "unassigned" ? a.stateNotEnrolled : this.#je(n)}`,
 			lines: [
 				{ text: `${a.updateSource}: ${c}` },
 				...t.desired_ref ? [{
@@ -3714,25 +3717,25 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			]
 		};
 	}
-	#Ne(e) {
+	#Pe(e) {
 		return e ? `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}` : "";
 	}
-	#Pe(e) {
-		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#ke(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
+	#Fe(e) {
+		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#Ae(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
 		return {
-			label: `${e.scope === "panel" ? this.#te.target : this.#te.profileType}: ${n}`,
-			...this.#Fe(t, e.key)
+			label: `${e.scope === "panel" ? this.#ne.target : this.#ne.profileType}: ${n}`,
+			...this.#Ie(t, e.key)
 		};
 	}
-	#Fe(e, t = "") {
+	#Ie(e, t = "") {
 		return e ? {
 			value: `${e.display_name} · ${e.ref.id} @ ${e.ref.revision.slice(0, 8)}`,
 			title: e.ref.revision
 		} : { value: t };
 	}
-	#Ie(e, t, n) {
+	#Le(e, t, n) {
 		let r = t === null ? n : [{ head: t }, ...n];
-		k(this.#ee(e), r, (e) => r.indexOf(e), (e) => JSON.stringify(e), (e) => {
+		k(this.#te(e), r, (e) => r.indexOf(e), (e) => JSON.stringify(e), (e) => {
 			if (e.head !== void 0) {
 				let t = document.createElement("p");
 				return t.className = "note", t.textContent = e.head, t;
@@ -3768,31 +3771,31 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			return t.append(n), t;
 		});
 	}
-	#Le() {
+	#Re() {
 		let e = this.#N?.catalog?.profiles ?? [], t = [...new Set(e.filter((e) => e.origin === "bundled" && e.compatible === !0 && e.matches_this_device === !0).map((e) => e.ref.id))];
 		return t.length === 1 ? t[0] : !t.length && e.some((e) => e.origin === "bundled" && e.compatible === !0 && e.ref?.id === "generic") ? "generic" : "";
 	}
 	render() {
-		let e = this.#ne ?? "";
+		let e = this.#re ?? "";
 		e !== this.#w && (this.#w = e, this.#b.setTheme?.(e || null));
-		let t = this.#te;
+		let t = this.#ne;
 		D(this.#e.querySelector("#all-profiles"), !this.#n);
-		for (let [e, n] of Object.entries(ee)) T(this.#ee(e), t[n]);
-		this.#ee("view").checked !== (this.#I === "fleet") && (this.#ee("view").checked = this.#I === "fleet"), T(this.#ee("view-label"), t.viewFleetOnly);
-		let n = this.#xe();
-		this.#Oe("library", [["", t.chooseProfile], ...n.map((e) => {
-			let n = this.#ye(e).filter((e) => e.observation.fresh).length, r = n ? s(t.fleetCount, { count: n }) : this.#be(e).length || e.follower_count ? t.stateAssigned : "";
+		for (let [e, n] of Object.entries(ee)) T(this.#te(e), t[n]);
+		this.#te("view").checked !== (this.#I === "fleet") && (this.#te("view").checked = this.#I === "fleet"), T(this.#te("view-label"), t.viewFleetOnly);
+		let n = this.#Se();
+		this.#ke("library", [["", t.chooseProfile], ...n.map((e) => {
+			let n = this.#be(e).filter((e) => e.observation.fresh).length, r = n ? s(t.fleetCount, { count: n }) : this.#xe(e).length || e.follower_count ? t.stateAssigned : "";
 			return [e.key, `${e.display_name}${r ? ` · ${r}` : ""} · ${e.source === "stock" ? t.stock : t.custom} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`];
 		})], this.#f ?? this.#s);
-		let r = this.#a.some((e) => !this.#$(e.entry_id)?.fresh);
-		T(this.#ee("fleet-note"), this.#L ? t.fleetReading : [
+		let r = this.#a.some((e) => !this.#ee(e.entry_id)?.fresh);
+		T(this.#te("fleet-note"), this.#L ? t.fleetReading : [
 			t.fleetHelp,
 			...this.#I === "fleet" && !n.length ? [t.fleetEmpty] : [],
 			...r ? [t.fleetUnknown] : []
 		].join(" "));
 		let i = this.#a.flatMap((e) => {
-			let n = this.#$(e.entry_id), r = n?.catalog?.active;
-			return r && !this.#ge(r) ? [{
+			let n = this.#ee(e.entry_id), r = n?.catalog?.active;
+			return r && !this.#_e(r) ? [{
 				label: `${e.title}: ${r.display_name ?? r.ref.id}`,
 				lines: [{
 					text: `${n.fresh && !this.#L ? t.reportedProfile : t.usageLastObserved}: ${r.ref.id} @ ${r.ref.revision.slice(0, 8)}`,
@@ -3800,13 +3803,13 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				}, { text: t.fleetOnlyOnPanel }]
 			}] : [];
 		});
-		this.#Ie("fleet-unmatched", null, i), D(this.#ee("fleet-unmatched"), !i.length), T(this.#ee("usage-title"), t.usageSection), T(this.#ee("usage-help"), t.usageHelp), this.#Se(this.#i.find((e) => e.key === this.#s)), T(this.#ee("history-label"), t.sourceRevisions), this.#Oe("history", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head === !1).map((e) => [e.key, `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}`])], this.#i.find((e) => e.key === this.#s)?.is_head === !1 ? this.#s : ""), this.#Oe("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
-		let a = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], o = this.#Le(), c = this.#F ? this.#ee("type").value : a.some(([e]) => e === o) ? o : "";
-		this.#Oe("type", [["", t.chooseType], ...a], c);
-		let l = this.#ee("recovery").value;
-		this.#Oe("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [te(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], l), T(this.#ee("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading), T(this.#ee("following-title"), t.followingSection), T(this.#ee("following-help"), t.followingHelp);
-		let u = this.#a.map((e) => this.#je(e));
-		T(this.#ee("updates-summary"), s(t.updatesSummary, {
+		this.#Le("fleet-unmatched", null, i), D(this.#te("fleet-unmatched"), !i.length), T(this.#te("usage-title"), t.usageSection), T(this.#te("usage-help"), t.usageHelp), this.#Ce(this.#i.find((e) => e.key === this.#s)), T(this.#te("history-label"), t.sourceRevisions), this.#ke("history", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head === !1).map((e) => [e.key, `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}`])], this.#i.find((e) => e.key === this.#s)?.is_head === !1 ? this.#s : ""), this.#ke("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
+		let a = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], o = this.#Re(), c = this.#F ? this.#te("type").value : a.some(([e]) => e === o) ? o : "";
+		this.#ke("type", [["", t.chooseType], ...a], c);
+		let l = this.#te("recovery").value;
+		this.#ke("recovery", [["", t.chooseRecovery], ...this.#M.map((e) => [te(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], l), T(this.#te("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading), T(this.#te("following-title"), t.followingSection), T(this.#te("following-help"), t.followingHelp);
+		let u = this.#a.map((e) => this.#Me(e));
+		T(this.#te("updates-summary"), s(t.updatesSummary, {
 			enrolled: u.filter((e) => e.enrolled).length,
 			total: u.length,
 			current: u.filter((e) => e.healthy).length,
@@ -3826,37 +3829,37 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				"error"
 			].includes(e.state)).length
 		}));
-		let d = this.#a.filter((e, t) => !u[t].healthy).map((e) => this.#Me(e));
-		this.#Ie("following", null, d), D(this.#ee("following"), !d.length), T(this.#ee("discovery"), this.#V ? `${t.discoverySection}: ${this.#V.state === "error" || this.#V.errors?.length ? t.discoveryFailed : this.#V.state === "active" ? t.discoveryActive : t.discoveryPending}${this.#V.errors?.length ? `\n${this.#V.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), D(this.#ee("discovery"), !this.#V), T(this.#ee("migration-groups"), t.migrationGroups);
-		let f = this.#ee("type").value, p = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === f);
-		this.#Ie("assignments", t.storedAssignments, p.length ? p.map((e) => this.#Pe(e)) : [{ label: t.stateUnassigned }]);
+		let d = this.#a.filter((e, t) => !u[t].healthy).map((e) => this.#Ne(e));
+		this.#Le("following", null, d), D(this.#te("following"), !d.length), T(this.#te("discovery"), this.#V ? `${t.discoverySection}: ${this.#V.state === "error" || this.#V.errors?.length ? t.discoveryFailed : this.#V.state === "active" ? t.discoveryActive : t.discoveryPending}${this.#V.errors?.length ? `\n${this.#V.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), D(this.#te("discovery"), !this.#V), T(this.#te("migration-groups"), t.migrationGroups);
+		let f = this.#te("type").value, p = this.#A.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === f);
+		this.#Le("assignments", t.storedAssignments, p.length ? p.map((e) => this.#Fe(e)) : [{ label: t.stateUnassigned }]);
 		let m = this.#A.filter((e) => e.scope === "panel" && e.target === this.#c), h = this.#N, g = h?.state === "assigned" ? {
 			type: t.effectiveTypeDefault,
 			panel: t.effectivePanelOverride,
 			supplied: t.effectiveSupplied
 		}[h.assignment?.scope] : h?.state === "ambiguous" ? t.effectiveAmbiguous : h?.state === "unassigned" ? t.effectiveUnassigned : null;
-		T(this.#ee("effective"), `${t.target}: ${this.#ke(this.#c) || "—"} · ${g ?? t.effectiveUnavailable}`);
+		T(this.#te("effective"), `${t.target}: ${this.#Ae(this.#c) || "—"} · ${g ?? t.effectiveUnavailable}`);
 		let _ = this.#P ? [
 			{ label: this.#P },
 			{ label: t.storedAssignments },
-			...m.map((e) => this.#Pe(e))
+			...m.map((e) => this.#Fe(e))
 		] : h ? [
 			{
-				label: this.#Ae(h.state),
-				...h.profile ? this.#Fe(h.profile) : {}
+				label: this.#je(h.state),
+				...h.profile ? this.#Ie(h.profile) : {}
 			},
-			...(h.candidates ?? []).map((e) => this.#Pe(e)),
+			...(h.candidates ?? []).map((e) => this.#Fe(e)),
 			...(h.types ?? []).map((e) => ({ label: this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e }))
 		] : [{ label: "—" }];
-		this.#Ie("desired", t.desired, _);
+		this.#Le("desired", t.desired, _);
 		let v = this.#j[this.#c];
-		T(this.#ee("receipt"), v ? `${v.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(v, null, 2)}` : t.noMigration);
-		let y = this.#ee("panel-profile").value, b = this.#l?.profiles ?? [];
-		this.#Oe("panel-profile", b.map((e) => [te(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), b.some((e) => te(e.ref) === y) ? y : b[0] ? te(b[0].ref) : "");
-		let x = this.#i.find((e) => e.key === this.#s), S = x?.is_head === !1 ? this.#Ne(x) : this.#ee("library").selectedOptions?.[0]?.textContent ?? this.#Ne(x), C = !!this.#B, w = this.#z ? t.copyHelp : x?.is_head === !1 && !C ? t.revisionHistory : this.#u ? t.unsaved : x?.source === "stock" ? t.stockHelp : t.customHelp;
-		T(this.#ee("source"), this.#s && S ? `${S}. ${w}` : w);
+		T(this.#te("receipt"), v ? `${v.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(v, null, 2)}` : t.noMigration);
+		let y = this.#te("panel-profile").value, b = this.#l?.profiles ?? [];
+		this.#ke("panel-profile", b.map((e) => [te(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), b.some((e) => te(e.ref) === y) ? y : b[0] ? te(b[0].ref) : "");
+		let x = this.#i.find((e) => e.key === this.#s), S = x?.is_head === !1 ? this.#Pe(x) : this.#te("library").selectedOptions?.[0]?.textContent ?? this.#Pe(x), C = !!this.#B, w = this.#z ? t.copyHelp : x?.is_head === !1 && !C ? t.revisionHistory : this.#u ? t.unsaved : x?.source === "stock" ? t.stockHelp : t.customHelp;
+		T(this.#te("source"), this.#s && S ? `${S}. ${w}` : w);
 		let k = C ? x?.follower_count > 0 ? s(t.saveFollowers, { count: x.follower_count }) : t.saveProfile : this.#z ? t.copyHelp : "";
-		T(this.#ee("save-impact"), k), D(this.#ee("save-impact"), !k), E(this.#ee("library"), "title", S || null);
+		T(this.#te("save-impact"), k), D(this.#te("save-impact"), !k), E(this.#te("library"), "title", S || null);
 		let A = this.#d || this.#f !== null;
 		for (let e of [
 			"view",
@@ -3866,17 +3869,17 @@ var ie = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"type",
 			"recovery",
 			"history"
-		]) O(this.#ee(e), A);
-		O(this.#ee("new"), A || this.#u), O(this.#ee("fork"), A || !this.#s), O(this.#ee("discard"), A || !this.#u);
-		let j = this.#se();
-		O(this.#ee("validate"), A || !j || !this.#b.getValue().trim()), T(this.#ee("validate-note"), j ? "" : t.validationNeedsPanel), D(this.#ee("validate-note"), j), O(this.#ee("save"), A || !this.#u || !this.#r || !this.#v), O(this.#ee("inspect"), A || !j), O(this.#ee("capture"), A || !j || !b.length || this.#u || !this.#v);
+		]) O(this.#te(e), A);
+		O(this.#te("new"), A || this.#u), O(this.#te("fork"), A || !this.#s), O(this.#te("discard"), A || !this.#u);
+		let j = this.#ce();
+		O(this.#te("validate"), A || !j || !this.#b.getValue().trim()), T(this.#te("validate-note"), j ? "" : t.validationNeedsPanel), D(this.#te("validate-note"), j), O(this.#te("save"), A || !this.#u || !this.#r || !this.#v), O(this.#te("inspect"), A || !j), O(this.#te("capture"), A || !j || !b.length || this.#u || !this.#v);
 		for (let e of ["type", "panel"]) {
 			let t = e === "type" ? f : this.#c;
-			O(this.#ee(`assign-${e}`), A || !this.#v || !t || !this.#s || this.#u || x?.is_head === !1), O(this.#ee(`clear-${e}`), A || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t));
+			O(this.#te(`assign-${e}`), A || !this.#v || !t || !this.#s || this.#u || x?.is_head === !1), O(this.#te(`clear-${e}`), A || !this.#v || !t || !this.#A.some((n) => n.scope === e && n.target === t));
 		}
-		O(this.#ee("reconcile"), A || !this.#c || !this.#r || !this.#v), O(this.#ee("migrate"), A || !j || !this.#v), O(this.#ee("migration"), A || !this.#c || !this.#r), O(this.#ee("export"), A || !this.#ee("recovery").value);
-		for (let e of ["preview", "deliver"]) O(this.#ee(e), A || !j || !this.#s || this.#u);
-		O(this.#ee("activate"), A || !j || !this.#De()), T(this.#ee("status"), this.#m), D(this.#ee("status"), !this.#m), E(this.#ee("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), T(this.#ee("detail"), this.#g);
+		O(this.#te("reconcile"), A || !this.#c || !this.#r || !this.#v), O(this.#te("migrate"), A || !j || !this.#v), O(this.#te("migration"), A || !this.#c || !this.#r), O(this.#te("export"), A || !this.#te("recovery").value);
+		for (let e of ["preview", "deliver"]) O(this.#te(e), A || !j || !this.#s || this.#u);
+		O(this.#te("activate"), A || !j || !this.#Oe()), T(this.#te("status"), this.#m), D(this.#te("status"), !this.#m), E(this.#te("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), T(this.#te("detail"), this.#g);
 	}
 }, oe = "panel_assistant/entity_filter/document/", M = 100, se = 50, N = 50, P = [
 	"automatic",
