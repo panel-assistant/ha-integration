@@ -118,6 +118,26 @@ async def test_a_poll_that_changes_reachability_pushes_the_list(
     assert _only_panels(await _events(hass, client))[0]["state"] == "reachable"
 
 
+async def test_each_coordinator_update_is_checked_and_only_a_change_is_sent(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The coordinator's update alone, with nothing else announcing it, is heard.
+
+    A reachability change also rewrites the device card today, so the device
+    registry event is kept out of this subscription to see the coordinator's
+    own announcement.
+    """
+    with patch.object(dr, "EVENT_DEVICE_REGISTRY_UPDATED", "unheard"):
+        client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    coordinator = entry.runtime_data.coordinator
+    coordinator.async_update_listeners()
+    assert await _events(hass, client) == []
+    coordinator.reachable = False
+    coordinator.async_update_listeners()
+    assert _only_panels(await _events(hass, client))[0]["state"] == "unreachable"
+
+
 async def test_session_open_and_close_push_even_when_the_rows_read_the_same(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
