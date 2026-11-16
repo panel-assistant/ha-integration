@@ -7,8 +7,7 @@ import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-updat
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
-  <div class="frow frow-field"><label id="pr-view-label" class="flabel" for="pr-view"></label><div class="fctl"><select id="pr-view"></select></div></div>
-  <div class="frow frow-field"><label id="pr-library-label" class="flabel" for="pr-library"></label><div class="fctl"><select id="pr-library"></select></div></div>
+  <div class="frow frow-field"><label id="pr-library-label" class="flabel" for="pr-library"></label><div class="fctl"><select id="pr-library"></select><label class="profile-filter" for="pr-view"><input id="pr-view" type="checkbox"><span class="toggle"></span><span id="pr-view-label"></span></label></div></div>
   <div class="profile-toolbar profile-toolbar-start">
     <div class="profile-actions">
       <div class="profile-action-group">
@@ -168,7 +167,7 @@ export class ProfilesLibrary {
     });
     this.#$('view').addEventListener('change',()=>{
       if(this.#dirty||this.#busy||this.#loadingKey!==null){this.#status=this.#m.keepDraft;this.render();return;}
-      this.#view=this.#$('view').value;
+      this.#view=this.#$('view').checked?'fleet':'all';
       const profiles=this.#availableProfiles();
       if(!profiles.some(p=>p.key===this.#key)){
         this.#key='';this.#editKey='';this.#setText('',false);
@@ -728,8 +727,9 @@ export class ProfilesLibrary {
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
-    this.#options('view',[['fleet',m.viewFleet],['all',m.viewAll]],this.#view);
-    setText(this.#$('view-label'),m.viewLabel);
+    // A refused change (an unsaved draft) puts the switch back on the view still shown.
+    if(this.#$('view').checked!==(this.#view==='fleet'))this.#$('view').checked=this.#view==='fleet';
+    setText(this.#$('view-label'),m.viewFleetOnly);
     const available=this.#availableProfiles();
     this.#options('library',[['',m.chooseProfile],...available.map(p=>{
       const count=this.#usage(p).filter(u=>u.observation.fresh).length;

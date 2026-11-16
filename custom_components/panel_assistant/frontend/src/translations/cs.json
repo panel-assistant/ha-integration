@@ -498,9 +498,6 @@
     "savedFollowing": "Profil uložen. Panely, které jej používají, se aktualizují automaticky.",
     "historical": "Starší revize",
     "editingShared": "Úprava sdíleného profilu",
-    "viewLabel": "Zobrazit",
-    "viewFleet": "Profily používané vašimi panely",
-    "viewAll": "Všechny profily",
     "fleetHelp": "Začněte profily hlášenými vašimi panely a jejich uloženými přiřazeními. Výběrem Všechny profily můžete procházet zbytek knihovny.",
     "fleetReading": "Načítání profilů z vašich panelů…",
     "fleetUnknown": "Některé panely se nepodařilo načíst. Jejich aktuální používání profilů není známo.",
@@ -523,6 +520,7 @@
     "runningUnknown": "Běžící profil není potvrzen",
     "updateTarget": "Cíl aktualizace",
     "stateNotEnrolled": "Nezapojeno",
-    "effectiveSupplied": "Skutečný zdroj: dodaný automatický výchozí profil"
+    "effectiveSupplied": "Skutečný zdroj: dodaný automatický výchozí profil",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

@@ -498,9 +498,6 @@
     "savedFollowing": "Profilo salvato. I pannelli che lo seguono si aggiornano automaticamente.",
     "historical": "Revisione precedente",
     "editingShared": "Modifica del profilo condiviso",
-    "viewLabel": "Mostra",
-    "viewFleet": "Profili usati dai tuoi pannelli",
-    "viewAll": "Tutti i profili",
     "fleetHelp": "Inizia dai profili segnalati dai tuoi pannelli e dalle loro assegnazioni salvate. Scegli Tutti i profili per esplorare il resto della libreria.",
     "fleetReading": "Lettura dei profili dai tuoi pannelli…",
     "fleetUnknown": "Non è stato possibile leggere alcuni pannelli. Il loro utilizzo attuale dei profili è sconosciuto.",
@@ -523,6 +520,7 @@
     "runningUnknown": "Profilo in esecuzione non confermato",
     "updateTarget": "Destinazione aggiornamento",
     "stateNotEnrolled": "Non iscritto",
-    "effectiveSupplied": "Origine effettiva: profilo predefinito automatico fornito"
+    "effectiveSupplied": "Origine effettiva: profilo predefinito automatico fornito",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

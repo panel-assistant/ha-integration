@@ -498,9 +498,6 @@
     "savedFollowing": "Profil gespeichert. Zugeordnete Panels werden automatisch aktualisiert.",
     "historical": "Frühere Revision",
     "editingShared": "Gemeinsames Profil bearbeiten",
-    "viewLabel": "Anzeigen",
-    "viewFleet": "Von Ihren Panels verwendete Profile",
-    "viewAll": "Alle Profile",
     "fleetHelp": "Beginnen Sie mit den von Ihren Panels gemeldeten Profilen und ihren gespeicherten Zuordnungen. Wählen Sie Alle Profile, um die übrige Bibliothek zu durchsuchen.",
     "fleetReading": "Profile werden von Ihren Panels gelesen…",
     "fleetUnknown": "Einige Panels konnten nicht ausgelesen werden. Ihre aktuelle Profilnutzung ist unbekannt.",
@@ -523,6 +520,7 @@
     "runningUnknown": "Laufendes Profil nicht bestätigt",
     "updateTarget": "Aktualisierungsziel",
     "stateNotEnrolled": "Nicht angemeldet",
-    "effectiveSupplied": "Wirksame Quelle: mitgeliefertes automatisches Standardprofil"
+    "effectiveSupplied": "Wirksame Quelle: mitgeliefertes automatisches Standardprofil",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

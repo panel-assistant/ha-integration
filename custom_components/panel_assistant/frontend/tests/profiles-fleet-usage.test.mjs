@@ -15,6 +15,8 @@ const text=node=>[node.textContent,...node.children.map(text)].join(' ');
 const options=$=>$('#pr-library').children.map(option=>option.value);
 const settle=async()=>{for(let n=0;n<5;n++)await tick();};
 const change=($,id,value)=>{$(`#pr-${id}`).value=value;$(`#pr-${id}`).fire('change');};
+// The library filter is a switch: on shows only the profiles the panels use.
+const showAll=$=>{$('#pr-view').checked=false;$('#pr-view').fire('change');};
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
 
 function fixture({panels=[panel('kitchen','Kitchen'),panel('hall','Hall'),panel('office','Office')],assignments=[]}={}) {
@@ -34,9 +36,10 @@ function fixture({panels=[panel('kitchen','Kitchen'),panel('hall','Hall'),panel(
 test('fleet view opens the most used exact revision and All profiles deliberately reveals unused hardware',async()=>{
   const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await settle();
   assert.equal($('#pr-yaml').value,used.yaml);
-  assert.equal($('#pr-view').value,'fleet');
+  assert.equal($('#pr-view').checked,true);
+  assert.equal($('#pr-view').getAttribute('type'),'checkbox');
   assert.deepEqual(options($),['',used.key,other.key]);
-  change($,'view','all');
+  showAll($);
   assert.ok(options($).includes(unused.key));
   change($,'library',unused.key);await settle();
   assert.equal($('#pr-yaml').value,unused.yaml);
@@ -62,7 +65,7 @@ test('selected usage lists observed panels separately from a central follower an
   ambiguous.state.profiles.push(copy);
   ambiguous.state.read=async()=>catalog(summary(other));
   const mounted=await mount(ambiguous.hass,false,'/all/profiles');await settle();
-  change(mounted.$,'view','all');change(mounted.$,'library',copy.key);await settle();
+  showAll(mounted.$);change(mounted.$,'library',copy.key);await settle();
   assert.doesNotMatch(text(mounted.$('#pr-usage')),/Bedroom/,'an ambiguous desired ref cannot attribute a supplied profile follower to its identical custom copy');
 });
 
@@ -203,4 +206,13 @@ test('a refresh with an unchanged fleet shows no reading note and keeps the usag
   assert.equal(text($('#pr-fleet-note')),note);
   assert.equal($('#pr-usage').children.length,rows.length);
   rows.forEach((row,index)=>assert.equal($('#pr-usage').children[index],row,'same usage row node after the sweep'));
+});
+
+test('the library filter is a switch beside the profile menu, and an unsaved draft puts a refused change back',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.equal($('#pr-view-label').textContent,'Only profiles your panels use');
+  $('#pr-yaml').value=used.yaml+'\n# draft';$('#pr-yaml').fire('input');
+  $('#pr-view').checked=false;$('#pr-view').fire('change');
+  assert.equal($('#pr-view').checked,true,'the switch returns to the view still shown');
+  assert.ok(!options($).includes(unused.key));
 });

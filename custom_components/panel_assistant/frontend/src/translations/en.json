@@ -498,13 +498,10 @@
     "savedFollowing": "Profile saved. Following panels update automatically.",
     "historical": "Earlier revision",
     "editingShared": "Editing shared profile",
-    "viewLabel": "Show",
-    "viewFleet": "Profiles used by your panels",
-    "viewAll": "All profiles",
-    "fleetHelp": "Start with the profiles reported by your panels and their saved assignments. Choose All profiles to browse the rest of the library.",
+    "fleetHelp": "Start with the profiles reported by your panels and their saved assignments. Turn the switch off to browse the rest of the library.",
     "fleetReading": "Reading profiles from your panels…",
     "fleetUnknown": "Some panels could not be read. Their current profile usage is unknown.",
-    "fleetEmpty": "No matching library profiles are reported or assigned. Browse All profiles, or copy a panel revision into the library using Panel tools.",
+    "fleetEmpty": "No matching library profiles are reported or assigned. Turn the switch off to browse every profile, or copy a panel revision into the library using Panel tools.",
     "fleetOnlyOnPanel": "This exact revision is only on the panel. Use Panel tools to copy it into the library.",
     "fleetCount": "Reporting panels: {count}",
     "usageSection": "Where this profile is used",
@@ -523,6 +520,7 @@
     "runningUnknown": "Running profile not confirmed",
     "updateTarget": "Update target",
     "stateNotEnrolled": "Not enrolled",
-    "effectiveSupplied": "Effective source: supplied automatic default"
+    "effectiveSupplied": "Effective source: supplied automatic default",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

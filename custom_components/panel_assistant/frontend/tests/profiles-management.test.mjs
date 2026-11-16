@@ -30,7 +30,7 @@ function fixture(overrides={}) {
 }
 async function open(f) {const mounted=await mount(f.hass,false,'/all/profiles');await settle();return mounted;}
 async function chooseLibrary($,key=profile.key) {
-  $('#pr-view').value='all';$('#pr-view').fire('change');
+  $('#pr-view').checked=false;$('#pr-view').fire('change');
   $('#pr-library').value=key;$('#pr-library').fire('change');await settle();
 }
 
