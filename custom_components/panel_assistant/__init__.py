@@ -380,6 +380,14 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         f"{DOMAIN} {entry.title} first read",
     )
     answered = await _async_wait_first_read(first_read)
+    if not answered and ir.async_get(hass).async_get_issue(
+        DOMAIN, needs_090_issue_id(entry.entry_id)
+    ):
+        # A late answer refused this panel and reloaded it. Wait for the
+        # answer, as 1.0 did, so a panel that stays slow is refused again
+        # rather than loaded and reloaded at every late answer.
+        await first_read
+        answered = True
     if not reconcile_identity(hass, entry):
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_identity_conflict"

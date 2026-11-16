@@ -24,6 +24,7 @@ from homeassistant.const import (
     STATE_UNAVAILABLE,
 )
 from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
@@ -36,6 +37,7 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
 from custom_components.panel_assistant.device_setup import device_setup_issue_id
+from custom_components.panel_assistant.repairs_upgrade import needs_090_issue_id
 
 from .test_transport import HEALTH, STATUS
 
@@ -252,3 +254,49 @@ async def test_one_info_line_gives_the_setup_time_at_start(
     assert len(lines) == 1
     assert lines[0].levelno == logging.INFO
     assert "panels 3 set up side by side" in lines[0].getMessage()
+
+
+async def test_a_slow_panel_refused_by_its_late_answer_stays_refused(
+    hass: HomeAssistant, short_wait: None
+) -> None:
+    """A panel never moved off MQTT that always answers late is refused once.
+
+    Without the refusal carried across the reload, each setup would drop the
+    Repair, load the entities, and reload again at the next late answer.
+    """
+    mqtt = MockConfigEntry(domain="mqtt", title="MQTT")
+    mqtt.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=mqtt.entry_id, identifiers={("mqtt", "ha-paneld-panel_1")}
+    )
+    (entry,) = _entries(hass, 1)
+    health_reads = 0
+
+    async def slow_health(self: HaPaneldClient):
+        nonlocal health_reads
+        health_reads += 1
+        await asyncio.sleep(WAIT * 2)
+        return await _answer_health(self)
+
+    with (
+        patch.object(HaPaneldClient, "async_get_health", slow_health),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+        ),
+    ):
+        await _timed_setup(hass)
+        assert entry.state is ConfigEntryState.LOADED
+        async with asyncio.timeout(10):
+            while entry.state is not ConfigEntryState.SETUP_ERROR:
+                await hass.async_block_till_done(wait_background_tasks=True)
+        await asyncio.sleep(WAIT * 4)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        reads = health_reads
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert ir.async_get(hass).async_get_issue(
+        DOMAIN, needs_090_issue_id(entry.entry_id)
+    )
+    # Refused, not reloaded again: no further reads after the refusal.
+    await asyncio.sleep(WAIT * 4)
+    assert health_reads == reads
