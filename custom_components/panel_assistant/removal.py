@@ -44,6 +44,7 @@ from .install_adb import MoveObservation, MoveStep, async_move_step
 from .install_network import InstallNetworkError, async_pin_install_target
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .provisioning import InstallTargetState, async_probe_install_target
+from .session_carrier import SessionFirst
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -237,8 +238,13 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if found[0].local_shell is not None:
             await local_adb.async_hand_back_home(hass, entry)
         else:
-            await HaPaneldClient(
-                async_get_clientsession(hass), found[0].address
+            # The panel's own session first; the address the ADB target was
+            # proved at only when the session cannot carry it.
+            await SessionFirst(
+                hass,
+                entry.entry_id,
+                lambda: HaPaneldClient(async_get_clientsession(hass), found[0].address),
+                did=entry.unique_id,
             ).async_hand_back_home()
     except UpdateApprovalRequiredError as err:
         raise RemovalError(REASON_APPROVAL_REQUIRED) from err

@@ -78,9 +78,14 @@ OP_HAND_BACK_HOME: Final = "hand_back_home"
 # A hand-back the panel asks its owner to approve waits this long for them.
 HAND_BACK_WAIT_SECONDS: Final = 30.0
 HAND_BACK_APPROVAL_SECONDS: Final = 600.0
-# The panel's refusals that say its build cannot take the call over a session:
-# nothing ran, so HTTP may carry it instead.
-_NOT_SERVED_CODES: Final = frozenset({"unknown_command", "not_commandable"})
+# A refusal that says the panel's build cannot take the call over a session, so
+# nothing ran and HTTP may carry it instead: a name it does not serve, or a
+# command its dispatcher admits only from its own pages, which it refuses with
+# no body (app 1.0.0 to 1.0.2 refuse the HOME hand-back so). A route's own
+# refusal carries the route's body, under the same codes, and is the panel's
+# answer.
+_NOT_SERVED: Final = "unknown_command"
+_NOT_COMMANDABLE: Final = "not_commandable"
 
 # Which carrier a call went over, for the update entity's route attribute.
 CARRIED_BY_SESSION: Final = "session"
@@ -155,14 +160,22 @@ class SessionCarrier:
     build is not the one that proves it.
     """
 
-    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+    def __init__(
+        self, hass: HomeAssistant, entry_id: str, *, did: str | None = None
+    ) -> None:
         self._hass = hass
         self._entry_id = entry_id
+        # When set, only a session from the panel with this identity is asked.
+        self._did = did
 
     def _managing_session(self) -> transport_sessions.PanelSession:
         """The entry's session, or the refusal that sends the call to HTTP."""
         session = transport_sessions.async_get_sessions(self._hass).get(self._entry_id)
-        if session is None or not transport_sessions.session_manages(session):
+        if (
+            session is None
+            or not transport_sessions.session_manages(session)
+            or (self._did is not None and session.did != self._did)
+        ):
             raise SessionNotServedError
         return session
 
@@ -191,9 +204,9 @@ class SessionCarrier:
             # the session ended, so the panel may have acted on it.
             raise SessionUnansweredError from err
         if outcome.outcome == transport_protocol.OUTCOME_REFUSED:
-            if outcome.code in _NOT_SERVED_CODES:
-                # A build that does not serve the name over its session, or
-                # serves it only to its own pages, ran nothing.
+            if outcome.code == _NOT_SERVED or (
+                outcome.code == _NOT_COMMANDABLE and outcome.result is None
+            ):
                 raise SessionNotServedError
             # Each caller maps the HTTP error body it carries.
             return outcome
@@ -366,8 +379,10 @@ class SessionFirst:
         hass: HomeAssistant,
         entry_id: str,
         http: Callable[[], HaPaneldClient],
+        *,
+        did: str | None = None,
     ) -> None:
-        self._session = SessionCarrier(hass, entry_id)
+        self._session = SessionCarrier(hass, entry_id, did=did)
         self._http = http
         self.carried_by: str | None = None
 
