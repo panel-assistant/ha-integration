@@ -186,6 +186,7 @@ class SessionCarrier:
         args: dict[str, Any],
         *,
         approval_seconds: float = 0,
+        wait_for_approval: bool = True,
     ) -> transport_sessions.CommandOutcome:
         session = self._managing_session()
         try:
@@ -196,6 +197,7 @@ class SessionCarrier:
                 wait_seconds,
                 args=args,
                 approval_seconds=approval_seconds,
+                wait_for_approval=wait_for_approval,
             )
         except HomeAssistantError as err:
             if err.translation_key == transport_protocol.ERR_APPROVAL_PENDING:
@@ -300,6 +302,8 @@ class SessionCarrier:
                     "include_companion": "false",
                     "blob_token": token,
                 },
+                # Asked to approve, the owner is told at once, as HTTP's 202 tells them.
+                wait_for_approval=False,
             )
             if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
                 if _refusal(outcome.result, "error") == "busy":
@@ -332,7 +336,10 @@ class SessionCarrier:
         token, reference = await blobs.async_download(self._entry_id, apk, APK_TYPE)
         try:
             outcome = await self._request(
-                OP_STAGE, APK_STAGE_TIMEOUT_SECONDS, {"blob": reference}
+                OP_STAGE,
+                APK_STAGE_TIMEOUT_SECONDS,
+                {"blob": reference},
+                wait_for_approval=False,
             )
         finally:
             blobs.discard(token)
@@ -350,7 +357,10 @@ class SessionCarrier:
     async def async_commit_apk(self, token: str) -> None:
         """Install the staged upload, after the panel's approval where it asks."""
         outcome = await self._request(
-            OP_COMMIT, transport_protocol.COMMAND_TIMEOUT, {"token": token}
+            OP_COMMIT,
+            transport_protocol.COMMAND_TIMEOUT,
+            {"token": token},
+            wait_for_approval=False,
         )
         if outcome.outcome == transport_protocol.OUTCOME_APPLIED:
             parse_update_start_response(_body(outcome.result))
@@ -402,6 +412,14 @@ class SessionFirst:
             if not repeatable:
                 raise
             _LOGGER.debug("%s went unanswered on the session; asking over HTTP", name)
+        except InvalidResponseError:
+            # A session answer that does not parse is no answer: a call that is
+            # harmless to repeat asks HTTP instead.
+            if not repeatable:
+                raise
+            _LOGGER.debug(
+                "%s answered unreadably on the session; asking over HTTP", name
+            )
         else:
             self.carried_by = CARRIED_BY_SESSION
             return result

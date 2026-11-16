@@ -25,7 +25,6 @@ from custom_components.panel_assistant import (
     blob,
     feed_coordinator,
     session_carrier,
-    transport_protocol,
     update_staging,
 )
 from custom_components.panel_assistant import update as panel_update
@@ -620,10 +619,10 @@ async def test_a_refused_stage_maps_like_its_http_status(
 
 
 async def test_a_commit_waiting_for_approval_asks_for_it(
-    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant, offline: Any
 ) -> None:
+    """Asked at once, as HTTP's 202 asks: the commit does not wait out its deadline."""
     entity, panel = offline
-    monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.2)
 
     async def pending(_args: dict[str, Any]) -> list[Answer]:
         return [("pending_approval", None, None)]

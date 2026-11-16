@@ -23,6 +23,7 @@ from custom_components.panel_assistant import (
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
     CannotConnectError,
+    PanelInstallStatus,
     parse_health_response,
 )
 from custom_components.panel_assistant.status import PanelStatus
@@ -259,10 +260,13 @@ async def test_an_older_panel_reports_its_install_route_over_the_session(
 async def test_a_backup_waiting_for_approval_asks_for_it(
     hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An approval the panel waits for is its answer: HTTP is not asked instead."""
+    """An approval the panel waits for is its answer, given at once as over HTTP.
+
+    The backup's own two-minute deadline would outlast the install's 20 s bound,
+    so the refusal arriving inside it shows the update did not wait for it.
+    """
     entity, panel = offline
     client = _answering_address(entity, panel)
-    monkeypatch.setattr(session_carrier, "BACKUP_TIMEOUT_SECONDS", 0.2)
 
     async def pending(_args: dict[str, Any]) -> list[Answer]:
         return [("pending_approval", None, None)]
@@ -275,3 +279,30 @@ async def test_a_backup_waiting_for_approval_asks_for_it(
     assert error.translation_key == "update_approval_required"
     client.async_backup_panel.assert_not_awaited()
     assert "install.apk" not in panel.ops
+
+
+async def test_an_unreadable_session_answer_is_asked_again_over_http(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """A read whose session answer will not parse falls back to the address."""
+    entity, panel = offline
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    updates = entry.runtime_data.update_coordinator
+    client = _answering_address(entity, panel)
+    updates.client = client
+    client.async_get_panel_install_status = AsyncMock(
+        return_value=PanelInstallStatus(
+            running=True,
+            component="APK",
+            awaiting_confirmation=False,
+            message="installing",
+        )
+    )
+    panel.install = {"running": "not a boolean"}
+
+    await updates.async_refresh()
+
+    assert "install.status" in panel.ops
+    client.async_get_panel_install_status.assert_awaited_once_with()
+    assert updates.data.operation is not None
+    assert updates.data.operation.running
