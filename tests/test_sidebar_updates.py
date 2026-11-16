@@ -27,6 +27,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.device_profiles import async_get_profile_library
 from custom_components.panel_assistant.transport_protocol import CAPABILITY_MANAGEMENT
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -355,3 +356,77 @@ async def test_an_administrator_demoted_while_subscribed_is_cut_off(
     assert reply["error"]["code"] == "unauthorized"
     await _poll(hass, entry, {STORED: HEALTH})
     assert await _events(hass, client) == []
+
+
+async def _assign_stock(
+    hass_ws_client: WsClientFactory, hass: HomeAssistant, entry_id: str
+) -> None:
+    other = await hass_ws_client(hass)
+    await other.send_json_auto_id(
+        {"type": "panel_assistant/profiles", "action": "list"}
+    )
+    listed = (await other.receive_json())["result"]
+    stock = next(p for p in listed["profiles"] if p["source"] == "stock")
+    await other.send_json_auto_id(
+        {
+            "type": "panel_assistant/profiles",
+            "action": "assign",
+            "scope": "panel",
+            "target": entry_id,
+            "key": stock["key"],
+            "expected_generation": listed["generation"],
+        }
+    )
+    assert (await other.receive_json())["success"]
+
+
+async def test_an_assigned_panel_left_waiting_sends_nothing_for_an_hour(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The convergence worker's own retries change nothing shown, so no notice."""
+    await _assign_stock(hass_ws_client, hass, entry.entry_id)
+    await hass.async_block_till_done()
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    with (
+        patch.object(
+            HaPaneldClient, "async_get_health", AsyncMock(return_value=HEALTH)
+        ),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+        ),
+    ):
+        for minutes in range(1, 61):
+            async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes))
+            await hass.async_block_till_done()
+    assert await _events(hass, client) == []
+
+
+async def test_a_catalogue_change_the_worker_reads_moves_that_panels_revision(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """A managed apply that settles after its answer is seen at the next read."""
+    library = await async_get_profile_library(hass)
+    catalog = {
+        "catalog_revision": 3,
+        "profiles": [],
+        "active": None,
+        "activation": {"state": "active", "message": "said once"},
+        "selection": {"mode": "auto"},
+    }
+    await library.async_follow_intent(entry.entry_id, catalog)
+    client = await _subscribe(hass, hass_ws_client)
+    before = _only_panels(await _events(hass, client))[0]["catalog"]
+    # Only its wording changed: nothing the tab shows.
+    reworded = {**catalog, "activation": {"state": "active", "message": "said twice"}}
+    await library.async_follow_intent(entry.entry_id, reworded)
+    assert await _events(hass, client) == [], (
+        "nothing shown changed: no list, no notice"
+    )
+    await library.async_follow_intent(
+        entry.entry_id, {**reworded, "catalog_revision": 4}
+    )
+    events = await _events(hass, client)
+    assert [e["panels"][0]["catalog"] for e in events if e["kind"] == "panels"] == [
+        before + 1
+    ]
