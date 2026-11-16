@@ -32,10 +32,12 @@ export const ALL_PANELS_CSS = `
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
-  .all .profile-toolbar select{flex:1 1 auto}
+
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
   .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
   /* The library filter is a switch on the profile picker's own line. */
+  /* The picker's choices are long; it keeps a set width so the switch stays on its line. */
+  .all #pr-library{max-width:24rem}
   .all .profile-filter{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
