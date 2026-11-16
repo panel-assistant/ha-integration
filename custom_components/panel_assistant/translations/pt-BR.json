@@ -140,7 +140,7 @@
     "error": {
       "panel_setup_not_finished": "O painel ainda não concluiu sua configuração. Conclua a página de configuração e, em seguida, selecione Enviar novamente.",
       "panel_setup_refused": "O painel se recusou a informar se a configuração foi concluída. Ele respondeu: {refusal}. Selecione Enviar para tentar novamente.",
-      "old_app_installed": "Este painel ainda executa o aplicativo antigo ha-paneld. O Panel Assistant 1.0 não pode migrá-lo para o novo aplicativo e não instala nada ao lado dele. Siga as [etapas de recuperação segura]({old_app_help_url}) para concluir a migração com o Panel Assistant 0.9.0. Se algum painel já executa o aplicativo 1.0, ou se você não tem um backup anterior à atualização, peça ajuda antes de mudar de versão.",
+      "old_app_installed": "Este painel ainda usa o aplicativo ha-paneld antigo. Siga as [etapas de recuperação segura]({old_app_help_url}): exporte as configurações, desinstale o aplicativo antigo, remova a entrada existente do painel no Panel Assistant, se houver, e adicione-o com a versão atual do Panel Assistant. Conclua a configuração do painel e selecione Enviar no Home Assistant, importe as configurações e entre novamente no Home Assistant. Confira a prévia da importação; as configurações de MQTT não são transferidas.",
       "cannot_connect": "Não foi possível conectar-se a um endpoint válido de verificação de funcionamento do Panel Assistant.",
       "invalid_address": "Informe um nome de host ou endereço IP sem esquema de URL nem caminho.",
       "invalid_install_address": "Digite apenas o nome de host ou o endereço IP do painel.",
@@ -175,7 +175,7 @@
       "release_selection_required": "Escolha uma versão da lista."
     },
     "abort": {
-      "old_app_installed": "Este painel ainda executa o aplicativo antigo ha-paneld. O Panel Assistant 1.0 não pode migrá-lo para o novo aplicativo e não instala nada ao lado dele. Siga as [etapas de recuperação segura]({old_app_help_url}) para concluir a migração com o Panel Assistant 0.9.0. Se algum painel já executa o aplicativo 1.0, ou se você não tem um backup anterior à atualização, peça ajuda antes de mudar de versão.",
+      "old_app_installed": "Este painel ainda usa o aplicativo ha-paneld antigo. Siga as [etapas de recuperação segura]({old_app_help_url}): exporte as configurações, desinstale o aplicativo antigo, remova a entrada existente do painel no Panel Assistant, se houver, e adicione-o com a versão atual do Panel Assistant. Conclua a configuração do painel e selecione Enviar no Home Assistant, importe as configurações e entre novamente no Home Assistant. Confira a prévia da importação; as configurações de MQTT não são transferidas.",
       "already_configured": "Este painel já está configurado.",
       "reinstall_successful": "O aplicativo foi instalado novamente. Este painel mantém seu histórico e suas configurações no Home Assistant.",
       "usb_installed": "O Panel Assistant está instalado e o painel foi adicionado ao Home Assistant. Termine de configurar o painel na janela que você abriu para a instalação.",
@@ -857,7 +857,7 @@
       "message": "O painel não aceitou a notificação: {reason}"
     },
     "old_app_needs_090": {
-      "message": "Este painel ainda executa o aplicativo antigo: instale primeiro o Panel Assistant 0.9.0, como o reparo dele explica"
+      "message": "Este painel ainda usa o aplicativo antigo: siga as instruções do reparo para exportar as configurações, desinstalar o aplicativo antigo, adicionar o painel novamente, importar as configurações e entrar novamente"
     },
     "mqtt_panel_needs_090": {
       "message": "{panel} nunca saiu do MQTT: instale primeiro o Panel Assistant 0.9.0, como o reparo dele explica"
@@ -973,7 +973,7 @@
   },
   "issues": {
     "permissions_turned_off": {
-      "title": "Some app permissions are turned off on {panel}.",
+      "title": "Algumas permissões do aplicativo estão desativadas em {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
     },
     "panel_app_too_old": {
@@ -982,7 +982,7 @@
     },
     "old_app_needs_090": {
       "title": "{panel} ainda executa o aplicativo antigo",
-      "description": "O Panel Assistant não consegue instalar nem atualizar {panel} enquanto ele ainda executa o antigo app ha-paneld.\n\nPara corrigir:\n1. Siga as [etapas de recuperação segura]({recovery_url}) para concluir a migração com o Panel Assistant 0.9.0.\n2. Se algum painel já executa o app 1.0, ou se você não tem um backup anterior à atualização, peça ajuda antes de mudar de versão.\n3. Conclua todas as migrações na versão 0.9.0 e depois atualize a integração para 1.0."
+      "description": "O Panel Assistant não pode instalar ou atualizar {panel} enquanto ele ainda usa o aplicativo ha-paneld antigo.\n\nPara corrigir:\n1. Siga as [etapas de recuperação segura]({recovery_url}): exporte as configurações na página Instalação do aplicativo antigo, desinstale o aplicativo antigo (io.github.maxlyth.hapaneld) e remova a entrada existente deste painel no Panel Assistant, se houver.\n2. Adicione o painel com a versão atual do Panel Assistant. Conclua a página de configuração do painel e selecione Enviar no Home Assistant.\n3. Importe as configurações na página Instalação do novo aplicativo, revisando as alterações antes de aplicá-las. Depois, entre novamente no Home Assistant: em Configurar, na seção Conexão com o Home Assistant, selecione Reconectar ao lado de Login pelo navegador.\n\nAntes de desinstalar, selecione Restaurar a tela inicial na página Instalação do aplicativo antigo se você o usou para silenciar aplicativos do fabricante. Mantenha o ADB pela rede na porta 5555 ativado para a nova instalação. As configurações de MQTT não são transferidas. Os padrões antigos podem substituir os novos; depois, confira o assistente de voz e o filtro de entidades em Configurar."
     },
     "mqtt_panel_needs_090": {
       "title": "{panel} nunca saiu do MQTT",
@@ -1803,8 +1803,8 @@
       "description": "{panel} está conectado, mas seu endereço salvo {address} está inacessível para operações que precisam dele.\n\nPara corrigir:\n1. [Abra os dispositivos do Panel Assistant]({integration_url}).\n2. Se o endereço do painel mudou, adicione-o novamente usando o endereço atual.\n3. Caso contrário, restaure o acesso a {address}; este reparo desaparece quando esse endereço responder como este painel."
     },
     "panel_address_unverified": {
-      "title": "Can't reach {panel} at {address} or {session_address}",
-      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address."
+      "title": "Não é possível acessar {panel} em {address} nem em {session_address}",
+      "description": "{panel} está conectado, mas o Home Assistant não consegue acessá-lo no endereço salvo {address}, nem em {session_address}, o endereço informado pela conexão. Algumas ações precisam de acesso por um desses endereços.\n\nPara corrigir:\n1. Permita que o Home Assistant volte a acessar o painel em {address}. Um firewall pode estar bloqueando o acesso. O problema desaparece quando o painel responde, conforme mostrado em [Dispositivos do Panel Assistant]({integration_url}).\n2. Se o endereço do painel mudou, adicione-o novamente ali com o endereço atual."
     },
     "panel_identity_mismatch": {
       "title": "Verificar o endereço de {panel}",
@@ -2023,20 +2023,20 @@
       }
     },
     "device_setup_unfinished": {
-      "title": "Finish setting up {panel}",
+      "title": "Conclua a configuração de {panel}",
       "fix_flow": {
         "step": {
           "confirm_setup": {
-            "title": "Finish setting up {panel}",
-            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. Nothing more is changed on {panel} until you confirm.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Make sure {panel} is switched on and connected.\n3. Select Submit to run the step now. If {panel} asks on its screen to allow Home Assistant, allow it there.\n\n[Learn more]({learn_more_url})"
+            "title": "Conclua a configuração de {panel}",
+            "description": "A instalação ou atualização de {panel} não conseguiu concluir a última etapa no painel. Essa etapa define o Panel Assistant como tela inicial se isso foi solicitado na configuração do próprio painel, permite que ele bloqueie a tela como administrador do dispositivo e aplica a configuração específica do modelo do painel. Nada mais será alterado em {panel} até você confirmar.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Verifique se {panel} está ligado e conectado.\n3. Selecione Enviar para executar a etapa agora. Se a tela de {panel} pedir permissão para o Home Assistant, permita ali.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} is still not ready: it did not answer, its own setup is not finished, or its request to become the home screen has not finished. Check that the panel is on and its setup is finished, then select Submit again.",
-          "panel_busy": "Another operation is using {panel}. Select Submit again when it has finished."
+          "panel_not_ready": "{panel} ainda não está pronto: não respondeu, a configuração do próprio painel não foi concluída ou a solicitação para se tornar a tela inicial não foi concluída. Verifique se o painel está ligado e se a configuração foi concluída e selecione Enviar novamente.",
+          "panel_busy": "Outra operação está usando {panel}. Selecione Enviar novamente quando ela terminar."
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant. Nothing was sent to it.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Este painel não está mais configurado no Home Assistant. Nada foi enviado a ele.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Adicione o painel novamente se ainda o utiliza.\n\n[Saiba mais]({learn_more_url})"
         }
       }
     },
@@ -2060,7 +2060,7 @@
           "updates": "Atualizações do painel",
           "remove_app": "Remover deste painel",
           "owner_report": "Relato de hardware do proprietário",
-          "voice": "Voice"
+          "voice": "Voz"
         },
         "menu_option_descriptions": {
           "remove_app": "Devolve a tela inicial ao inicializador do próprio painel e depois desinstala o aplicativo."
@@ -2095,13 +2095,13 @@
         "submit": "Concluído"
       },
       "voice": {
-        "title": "Voice",
-        "description": "Choose how this panel behaves while it listens and answers.",
+        "title": "Voz",
+        "description": "Escolha como este painel se comporta enquanto escuta e responde.",
         "data": {
-          "duck_players": "Lower other players in this area while the panel listens"
+          "duck_players": "Reduzir o volume dos outros reprodutores nesta área enquanto o painel escuta"
         },
         "data_description": {
-          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+          "duck_players": "Os reprodutores de mídia de qualquer integração que estejam reproduzindo na área do painel têm o volume reduzido ou são silenciados durante a interação por voz e depois voltam ao volume anterior."
         }
       }
     },
