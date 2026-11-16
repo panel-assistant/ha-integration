@@ -174,6 +174,78 @@ async def test_concurrent_stable_admissions_cannot_overwrite_a_newer_floor(
         await catalog.async_resolve_install_choice(hass, "v1.1.0")
 
 
+@pytest.mark.parametrize("cancel_waiter", [False, True])
+@pytest.mark.parametrize("write_failure", [False, True])
+async def test_repeated_cancellation_cannot_release_a_running_floor_transaction(
+    hass, monkeypatch, release_key, cancel_waiter, write_failure
+):
+    import asyncio
+    import threading
+    from pathlib import Path
+
+    from homeassistant.util.file import WriteError
+
+    client = _client(release_key, [("v1.2.0", (5, 5)), ("v1.1.0", (5, 5))])
+    monkeypatch.setattr(catalog, "async_get_clientsession", lambda _: client)
+    entered = asyncio.Event()
+    completed = asyncio.Event()
+    release = threading.Event()
+    original_save = catalog.save_json
+
+    def paused_save(filename, data, **kwargs):
+        if data["tag"] == "v1.1.0":
+            hass.loop.call_soon_threadsafe(entered.set)
+            if not release.wait(10):
+                raise TimeoutError("controlled older floor write deadline")
+            try:
+                if write_failure:
+                    raise WriteError("controlled cancelled floor write failure")
+                return original_save(filename, data, **kwargs)
+            finally:
+                hass.loop.call_soon_threadsafe(completed.set)
+        return original_save(filename, data, **kwargs)
+
+    monkeypatch.setattr(catalog, "save_json", paused_save)
+    older = asyncio.create_task(catalog.async_resolve_install_choice(hass, "v1.1.0"))
+    newer = None
+    try:
+        await asyncio.wait_for(entered.wait(), 5)
+        for _ in range(3):
+            older.cancel()
+            await asyncio.sleep(0)
+        with pytest.raises(asyncio.CancelledError):
+            await older
+        newer = asyncio.create_task(
+            catalog.async_resolve_install_choice(hass, "v1.2.0")
+        )
+        done, _ = await asyncio.wait([newer], timeout=0.1)
+        assert any("/v1.2.0/" in str(url) for url, _ in client.requests)
+        assert not done, "a newer admission passed an unfinished floor transaction"
+        if cancel_waiter:
+            for _ in range(3):
+                newer.cancel()
+                await asyncio.sleep(0)
+            with pytest.raises(asyncio.CancelledError):
+                await newer
+    finally:
+        release.set()
+        results = await asyncio.gather(
+            older, *([newer] if newer else []), return_exceptions=True
+        )
+    await asyncio.wait_for(completed.wait(), 5)
+    if not cancel_waiter:
+        assert results[1].tag == "v1.2.0"
+    # A cancelled queued operation may or may not run; a fresh caller must safely
+    # converge after it, then survive a runtime reload and refuse the old tag.
+    assert (await catalog.async_resolve_install_choice(hass, "v1.2.0")).tag == "v1.2.0"
+    path = Path(hass.config.path(".storage", "panel_assistant.release_floor"))
+    saved = json.loads(await hass.async_add_executor_job(path.read_text))
+    assert saved == {"schema": 1, "tag": "v1.2.0"}
+    hass.data.pop("panel_assistant_release_floor", None)
+    with pytest.raises(ReleaseResolutionError):
+        await catalog.async_resolve_install_choice(hass, "v1.1.0")
+
+
 async def test_stable_install_is_refused_when_floor_cannot_be_persisted(
     hass, monkeypatch, release_key
 ):

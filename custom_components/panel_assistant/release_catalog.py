@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from aiohttp import ClientSession
@@ -271,36 +272,41 @@ def _stable_release_key(tag: str) -> tuple[int, ...]:
     return tuple(int(part) for part in tag[1:].split("."))
 
 
-def _retain_stable_floor(path: Path, tag: str) -> str:
+def _retain_stable_floor(path: Path, tag: str, lock: Lock) -> str:
     """Strict durable admission: unreadable state and failed writes refuse installs."""
-    try:
-        saved = json.loads(
-            path.read_bytes(), **strict_json_hooks(ReleaseResolutionError)
-        )
-        if saved is None:
-            raise ReleaseResolutionError("Invalid stored stable release floor")
-    except FileNotFoundError:
-        saved = None
-    except (OSError, ValueError) as err:
-        raise ReleaseResolutionError("Cannot read stable release floor") from err
-    floor = saved.get("tag") if isinstance(saved, dict) else None
-    if saved is not None and (
-        not isinstance(saved, dict)
-        or type(saved.get("schema")) is not int
-        or saved.get("schema") != 1
-        or not isinstance(floor, str)
-        or not is_install_release_tag(floor)
-        or is_rc_release_tag(floor)
-    ):
-        raise ReleaseResolutionError("Invalid stored stable release floor")
-    if floor is None or _stable_release_key(tag) > _stable_release_key(floor):
+    # The executor owns the whole transaction; cancelling its asyncio waiter
+    # cannot release this lock while the thread is still reading or writing.
+    with lock:
         try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            save_json(str(path), {"schema": 1, "tag": tag}, atomic_writes=True)
-        except (OSError, HomeAssistantError) as err:
-            raise ReleaseResolutionError("Cannot retain stable release floor") from err
-        floor = tag
-    return str(floor)
+            saved = json.loads(
+                path.read_bytes(), **strict_json_hooks(ReleaseResolutionError)
+            )
+            if saved is None:
+                raise ReleaseResolutionError("Invalid stored stable release floor")
+        except FileNotFoundError:
+            saved = None
+        except (OSError, ValueError) as err:
+            raise ReleaseResolutionError("Cannot read stable release floor") from err
+        floor = saved.get("tag") if isinstance(saved, dict) else None
+        if saved is not None and (
+            not isinstance(saved, dict)
+            or type(saved.get("schema")) is not int
+            or saved.get("schema") != 1
+            or not isinstance(floor, str)
+            or not is_install_release_tag(floor)
+            or is_rc_release_tag(floor)
+        ):
+            raise ReleaseResolutionError("Invalid stored stable release floor")
+        if floor is None or _stable_release_key(tag) > _stable_release_key(floor):
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                save_json(str(path), {"schema": 1, "tag": tag}, atomic_writes=True)
+            except (OSError, HomeAssistantError) as err:
+                raise ReleaseResolutionError(
+                    "Cannot retain stable release floor"
+                ) from err
+            floor = tag
+        return str(floor)
 
 
 async def _async_apply_release_floor(
@@ -314,32 +320,27 @@ async def _async_apply_release_floor(
     stable = [b for b in bundles if not is_rc_release_tag(b.artifact.tag)]
     if not stable:
         return bundles
-    lock = hass.data.setdefault(f"{DOMAIN}_release_floor", asyncio.Lock())
-    async with lock:
-        newest = max(stable, key=lambda b: _stable_release_key(b.artifact.tag))
-        write = hass.async_add_executor_job(
+    lock = hass.data.setdefault(f"{DOMAIN}_release_floor", Lock())
+    newest = max(stable, key=lambda b: _stable_release_key(b.artifact.tag))
+    try:
+        floor = await hass.async_add_executor_job(
             _retain_stable_floor,
             Path(hass.config.path(".storage", f"{DOMAIN}.release_floor")),
             newest.artifact.tag,
+            lock,
         )
-        try:
-            floor = await asyncio.shield(write)
-        except asyncio.CancelledError:
-            # Keep the admission lock until the disk operation really finishes.
-            await write
+    except ReleaseResolutionError:
+        # Stable storage cannot veto independently authenticated RC choices.
+        prereleases = [b for b in bundles if is_rc_release_tag(b.artifact.tag)]
+        if not prereleases:
             raise
-        except ReleaseResolutionError:
-            # Stable storage cannot veto independently authenticated RC choices.
-            prereleases = [b for b in bundles if is_rc_release_tag(b.artifact.tag)]
-            if not prereleases:
-                raise
-            return prereleases
-        return [
-            b
-            for b in bundles
-            if is_rc_release_tag(b.artifact.tag)
-            or _stable_release_key(b.artifact.tag) >= _stable_release_key(floor)
-        ]
+        return prereleases
+    return [
+        b
+        for b in bundles
+        if is_rc_release_tag(b.artifact.tag)
+        or _stable_release_key(b.artifact.tag) >= _stable_release_key(floor)
+    ]
 
 
 async def _async_current_feed(hass: HomeAssistant) -> BuildFeed | None:
