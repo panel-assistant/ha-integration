@@ -26,6 +26,7 @@ from custom_components.panel_assistant import (
     feed_coordinator,
     session_carrier,
     transport_protocol,
+    update_progress,
     update_staging,
 )
 from custom_components.panel_assistant import update as panel_update
@@ -80,10 +81,11 @@ OLD = ("0.9.9", "1000", 770)
 NEW = (VERSION, "2000", 780)
 
 
-def _health(version: str, build: str, code: int) -> str:
+def _health(version: str, build: str, code: int | None) -> str:
+    shown = "" if code is None else f" vc={code}"
     return (
         f"ha-paneld {version} panel=alpha build={build} cfg=1a2b3c4d did={DID}"
-        f" identity=install vc={code} proto=5-5 pkg={PACKAGE_ID}\n"
+        f" identity=install{shown} proto=5-5 pkg={PACKAGE_ID}\n"
     )
 
 
@@ -111,6 +113,11 @@ class FakePanel:
         self.answers: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.backup = _backup()
         self.status = dict(_STATUS)
+        # False: the new build's health line leaves its build number out, as
+        # an older app's did, so only the diagnostics header carries it.
+        self.health_names_new_code = True
+        # Set: the app refuses the committed install instead of restarting.
+        self.refuse_install: str | None = None
         self.install: dict[str, Any] = {
             "running": False,
             "component": "",
@@ -184,12 +191,13 @@ class FakePanel:
                 await self._reply(ws, session, event, answer)
             return False
         version, build, code = self.build
+        shown = None if self.build == NEW and not self.health_names_new_code else code
         if op == "snapshot":
             answer: Answer = (
                 "applied",
                 None,
                 {
-                    "health": _health(version, build, code),
+                    "health": _health(version, build, shown),
                     "status": json.dumps(self.status),
                 },
             )
@@ -233,8 +241,20 @@ class FakePanel:
             await self._reply(
                 ws, session, event, ("applied", None, {"status": "started"})
             )
+            if self.refuse_install is not None:
+                # Its own installer refused the build; the app keeps running.
+                self.install = {
+                    "running": False,
+                    "component": "APK",
+                    "message": f"refused ({self.refuse_install})",
+                }
+                return False
             # The app replaces itself, so its session ends.
             return True
+        elif op == "health":
+            answer = ("applied", None, _health(version, build, shown))
+        elif op == "info":
+            answer = ("applied", None, {"shot": True})
         elif op == "install.apk.discard":
             answer = ("applied", None, {"ok": True})
         elif op == "install.status":
@@ -638,6 +658,85 @@ async def test_a_commit_the_session_left_unanswered_is_never_sent_again(
     assert error.translation_key == "update_not_accepted"
     assert panel.ops.count("install.apk.commit") == 1
     client.async_commit_apk.assert_not_awaited()
+
+
+async def test_a_refusal_after_the_commit_shows_at_once_over_the_session(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The install progress is read over the session, so a refusal is not waited out."""
+    entity, panel = offline
+    panel.refuse_install = "the panel's own reason"
+    # A refusal missed would wait out the whole restart window instead.
+    monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 2)
+    monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 2)
+
+    error = await _refused(entity)
+
+    assert isinstance(error, _UpdateRefusalError)
+    assert "the panel's own reason" in str(error)
+    assert "install.status" in panel.ops
+    assert all(not session_up for _name, session_up in panel.http_calls)
+
+
+async def test_a_build_number_missing_from_health_is_read_over_the_session(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The diagnostics header proves the build when the health line cannot."""
+    entity, panel = offline
+    panel.health_names_new_code = False
+    monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 2)
+    monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 2)
+
+    await _install(entity)
+
+    assert "diag" in panel.ops
+    assert entity.installed_version == VERSION
+    assert all(not session_up for _name, session_up in panel.http_calls)
+
+
+async def test_install_progress_and_identity_are_polled_over_the_session(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """The 30 s progress poll and its Repair owner's health ride the session."""
+    entity, panel = offline
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    updates = entry.runtime_data.update_coordinator
+    panel.install = {"running": True, "component": "APK", "message": "installing"}
+
+    await updates.async_refresh()
+
+    assert updates.data.operation is not None
+    assert updates.data.operation.running
+    assert updates.restore_snapshot is not None
+    assert {"install.status", "health"} <= set(panel.ops)
+    assert panel.http_calls == []
+
+
+async def test_an_older_panel_reports_its_install_route_over_the_session(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """Without the typed field, the legacy capability is read on the session."""
+    entity, panel = offline
+    client = _answering_address(entity, panel)
+    asked_with_session_up: list[bool] = []
+
+    async def legacy() -> bool:
+        session = async_get_sessions(hass).get(entity._entry_id)
+        asked_with_session_up.append(session is not None)
+        raise CannotConnectError
+
+    client.async_get_legacy_install_capability = AsyncMock(side_effect=legacy)
+    panel.status = {
+        name: value for name, value in _STATUS.items() if name != "install_capability"
+    }
+    await entity.coordinator.async_refresh()
+
+    await _install(entity)
+
+    assert "info" in panel.ops
+    # Only while the app restarted, its session gone, was the address asked.
+    assert True not in asked_with_session_up
+    assert entity.installed_version == VERSION
 
 
 # --- refusals and errors ----------------------------------------------------------

@@ -2359,3 +2359,41 @@ async def test_an_unanswered_session_hand_back_is_not_sent_again(
     assert fake.hand_back_requests == 0
     assert fake.installed == [PACKAGE_ID]
     assert fake.read()["home"] == APP_HOME
+
+
+async def test_a_session_from_another_panel_is_not_asked_to_hand_home_back(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    panel: tuple[FakePanel, TestServer],
+) -> None:
+    """Only the panel the removal proved over ADB is asked, at its address."""
+    import dataclasses
+
+    from custom_components.panel_assistant.transport_sessions import (
+        async_get_sessions,
+    )
+
+    from .test_native import _setup
+    from .test_transport_commands import _connect
+
+    fake, _server = panel
+    entry = await _setup(hass, hass_read_only_user.id)
+    await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        capabilities=["management"],
+        sync=False,
+    )
+    sessions = async_get_sessions(hass)
+    live = sessions.get(entry.entry_id)
+    assert live is not None
+    sessions.open(dataclasses.replace(live, did="b" * 64))
+    fake.did = entry.unique_id
+
+    await removal.async_remove_app(hass, entry)
+
+    assert fake.hand_back_requests == 1
+    assert fake.installed == []
