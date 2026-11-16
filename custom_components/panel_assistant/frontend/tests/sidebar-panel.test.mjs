@@ -3,14 +3,20 @@ import assert from 'node:assert/strict';
 import { FRONTEND_TRANSLATIONS } from '../src/translations/index.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import {
-  markup, store, pushed, replaced, intervals, SIDEBAR_MESSAGES, RELAY_TYPE, parsePanels, embedToken, versionText,
-  openingText, PanelAssistantSidebar, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow, fromWindow, served,
+  markup, store, pushed, replaced, intervals, timeouts, retry, SIDEBAR_MESSAGES, RELAY_TYPE, RETRY_MS, UPDATES_TYPE, parsePanels,
+  embedToken, versionText, openingText, PanelAssistantSidebar, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow,
+  fromWindow, served,
 } from './fixtures/sidebar-harness.mjs';
+
+// What would ask Home Assistant again on its own: any interval, and any retry. An open's deadlines
+// (SILENT_MS, OPEN_MS) only mark a silent frame failed and ask nothing.
+const waiting = () => [...intervals, ...timeouts.filter(handle => handle.ms === RETRY_MS)].filter(handle => !handle.cleared);
 
 
 test('panel list parser keeps the display contract and rejects anything else', () => {
-  assert.deepEqual(parsePanels({ panels: [{ ...row('A_1-b'), extra: 'drop' }] }), [row('A_1-b')]);
-  const bad = { notArray: { panels: { length: 0, map: () => [] } }, tooMany: { panels: Array.from({ length: 201 }, (_, i) => row(`p${i}`)) },
+  assert.deepEqual(parsePanels({ panels: [{ ...row('A_1-b'), extra: 'drop' }] }), [{ ...row('A_1-b'), catalog: 0 }]);
+  assert.deepEqual(parsePanels({ panels: [{ ...row('x'), catalog: 7 }] }), [{ ...row('x'), catalog: 7 }]);
+  const bad = { catalog: { panels: [{ ...row('x'), catalog: -1 }] }, catalogText: { panels: [{ ...row('x'), catalog: '7' }] }, notArray: { panels: { length: 0, map: () => [] } }, tooMany: { panels: Array.from({ length: 201 }, (_, i) => row(`p${i}`)) },
     state: { panels: [row('x', 'online')] }, duplicate: { panels: [row('x'), row('x')] }, title: { panels: [{ ...row('x'), title: 7 }] },
     entryId: { panels: [row('../x')] }, longTitle: { panels: [row('x', 'reachable', 'x'.repeat(257))] } };
   for (const [name, value] of Object.entries(bad)) assert.throws(() => parsePanels(value), undefined, name);
@@ -44,10 +50,10 @@ test('copy is keyed, markup carries no text and the frame is a titled iframe san
 test('a non-administrator sees the admin message and no WebSocket call is made', async () => {
   const hass = fakeHass({ admin: false });
   const { $, subs } = await mount(hass);
-  intervals[0].fn(); await tick();
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.admin);
   assert.equal(subs.length, 0);
   assert.equal(hass.calls, 0);
+  assert.deepEqual(waiting(), [], 'nothing waits to ask later');
 });
 
 test('panel titles render as text and the first panel opens a session', async () => {
@@ -109,29 +115,63 @@ test('a reconnect resumes the token and reloads the frame only for a different U
   assert.equal(frame.getAttribute('src'), url(TOKEN2));
 });
 
-test('a closed session clears the frame, refreshes the list and reopens once reachable', async () => {
+test('the panel list is one subscription Home Assistant pushes to; an open panel waits on no timer', async () => {
+  const hass = fakeHass();
+  const { $, subs } = await mount(hass);
+  assert.equal(hass.calls, 1);
+  assert.deepEqual(hass.lists[0].message, { type: UPDATES_TYPE });
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
+  assert.deepEqual(waiting(), [], 'a shown panel leaves nothing to run later');
+  assert.deepEqual(hass.ws, [], 'and asks Home Assistant nothing');
+  // A pushed list that changes nothing the picker shows rebuilds nothing and reopens nothing.
+  const options = $('#panels').children;
+  await hass.push([{ ...row('one'), catalog: 1 }, row('two')]);
+  assert.equal($('#panels').children, options);
+  assert.equal(subs.length, 1);
+  await hass.push([row('one', 'unreachable', 'One'), row('two')]);
+  assert.equal($('#panels').children[1].children[0].textContent, `One (${SIDEBAR_MESSAGES.unreachable})`);
+  assert.equal(subs[0].unsubscribed, 1, 'a pushed unreachable state ends the session at once');
+});
+
+test('a closed session clears the frame, waits for the pushed list and reopens once reachable', async () => {
   const hass = fakeHass();
   const { $, subs } = await mount(hass);
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
-  hass.panels = [row('one', 'not_loaded'), row('two')];
   subs[0].callback({ kind: 'closed', reason: 'entry_unloaded' }); await tick();
   assert.equal($('#frame').getAttribute('src'), null);
   assert.equal(subs.length, 1);
-  assert.equal(hass.calls, 2);
+  assert.equal(hass.calls, 1, 'the list is not asked for again');
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.closed);
   assert.equal($('#failure').hidden, false);
   assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.closed);
   assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES.closedNext);
-  hass.panels = [row('one'), row('two')];
-  intervals[0].fn(); await tick();
+  await hass.push([row('one', 'not_loaded'), row('two')]);
+  assert.equal(subs.length, 1);
+  await hass.push([row('one'), row('two')]);
   assert.equal(subs.length, 2);
   assert.equal(subs[1].message.resume, undefined);
   assert.equal($('#failure').hidden, true);
+  assert.equal(await retry(), 1, 'the retry kept for a list that never came');
+  assert.equal(subs.length, 2, 'finds the session already open and opens nothing');
 });
 
-test('a rejected subscription shows a message and only the list refresh retries', async () => {
+test('a close Home Assistant sends no list for is retried once, later', async () => {
   const hass = fakeHass();
-  hass.connection.subscribeMessage = function (callback, message) {
+  const { subs } = await mount(hass);
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  subs[0].callback({ kind: 'closed', reason: 'expired' }); await tick();
+  assert.deepEqual(waiting().map(handle => handle.ms), [RETRY_MS]);
+  assert.equal(await retry(), 1);
+  assert.equal(subs.length, 2);
+  assert.equal(subs[1].message.entry_id, 'one');
+});
+
+test('a rejected subscription shows a message and is retried later, never sooner', async () => {
+  const hass = fakeHass();
+  const subscribe = hass.connection.subscribeMessage.bind(hass.connection);
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    if (message.type === UPDATES_TYPE) return subscribe(callback, message, options);
     const sub = { callback, message }; this.subscriptions.push(sub);
     return Promise.reject({ code: 'not_loaded', message: 'no' });
   };
@@ -139,13 +179,16 @@ test('a rejected subscription shows a message and only the list refresh retries'
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.notLoadedBody);
   await tick(); await tick();
   assert.equal(subs.length, 1);
-  intervals[0].fn(); await tick();
+  assert.deepEqual(waiting().map(handle => handle.ms), [RETRY_MS]);
+  assert.equal(await retry(), 1);
   assert.equal(subs.length, 2);
 });
 
 test('a panel whose session cannot serve the sidebar shows the retrying failure, not a blank frame', async () => {
   const hass = fakeHass();
-  hass.connection.subscribeMessage = function (callback, message) {
+  const subscribe = hass.connection.subscribeMessage.bind(hass.connection);
+  hass.connection.subscribeMessage = function (callback, message, options) {
+    if (message.type === UPDATES_TYPE) return subscribe(callback, message, options);
     const sub = { callback, message }; this.subscriptions.push(sub);
     return Promise.reject({ code: 'panel_unavailable', message: 'The panel cannot be reached now.' });
   };
@@ -155,8 +198,25 @@ test('a panel whose session cannot serve the sidebar shows the retrying failure,
   assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.failed);
   assert.equal($('#failure-pill').textContent, SIDEBAR_MESSAGES.pillRetrying);
   assert.equal($('#frame').getAttribute('src'), null);
-  intervals[0].fn(); await tick();
+  // Its session opening is pushed (the rows can read the same), which retries at once.
+  await hass.push();
   assert.equal(subs.length, 2);
+  assert.equal(await retry(), 1);
+  assert.equal(subs.length, 3, 'and the retry it was waiting on tries again too');
+});
+
+test('a list subscription Home Assistant refuses says so and subscribes again later', async () => {
+  const hass = fakeHass();
+  hass.listFails = true;
+  const { $, subs } = await mount(hass);
+  await tick();
+  assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
+  assert.equal(subs.length, 0);
+  hass.listFails = false;
+  assert.equal(await retry(), 1);
+  assert.equal(hass.calls, 2);
+  assert.equal(subs.length, 1, 'the pushed list opens the panel');
+  assert.deepEqual(waiting(), []);
 });
 
 test('opening the sidebar shows All panels; choosing a panel opens its session and nothing is remembered', async () => {
@@ -179,7 +239,8 @@ test('opening the sidebar shows All panels; choosing a panel opens its session a
 });
 
 test('a device route opens its panel and can change in place', async () => {
-  const { panel, $, subs } = await mount(fakeHass(), false, '/two');
+  const hass = fakeHass();
+  const { panel, $, subs } = await mount(hass, false, '/two');
   assert.equal(subs[0].message.entry_id, 'two');
   assert.equal($('#panels').value, 'two');
   panel.route = { path: '/one' }; await tick();
@@ -187,8 +248,8 @@ test('a device route opens its panel and can change in place', async () => {
   assert.equal(subs[1].message.entry_id, 'one');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   panel.route = { path: '/one' }; await tick();
-  intervals[0].fn(); await tick();
-  assert.equal(subs.length, 3, 'the same route and polling do not undo a manual choice');
+  await hass.push();
+  assert.equal(subs.length, 3, 'the same route and a pushed list do not undo a manual choice');
   assert.equal($('#panels').value, 'two');
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
   store.clear();
@@ -277,7 +338,7 @@ test('a Repair link falls back safely: unknown panel, another choice, unreachabl
   mounted = await mount(hass, false, `/one/configure/${CARD}`);
   assert.equal(mounted.subs.length, 0);
   assert.equal(mounted.$('#status').textContent, SIDEBAR_MESSAGES.unreachableBody);
-  hass.panels = [row('one')]; intervals[0].fn(); await tick();
+  await hass.push([row('one')]);
   mounted.subs[0].callback({ kind: 'opened', url: url(TOKEN) });
   assert.equal(mounted.$('#frame').getAttribute('src'), `${url(TOKEN)}configure#${CARD}`, 'the link waits for the panel to be reachable');
 
@@ -307,11 +368,11 @@ test('unreachable and not-loaded panels open no session; a refresh to reachable 
   const hass = fakeHass({ panels: [row('one', 'unreachable')] });
   const { $, subs } = await mount(hass);
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.unreachableBody);
-  hass.panels = [row('one', 'not_loaded')]; intervals[0].fn(); await tick();
+  await hass.push([row('one', 'not_loaded')]);
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.notLoadedBody);
   assert.equal(subs.length, 0);
-  assert.equal(intervals[0].ms, 5000);
-  hass.panels = [row('one')]; intervals[0].fn(); await tick();
+  assert.deepEqual(waiting(), [], 'a panel that cannot open waits for Home Assistant, not a timer');
+  await hass.push([row('one')]);
   assert.equal(subs.length, 1);
 });
 
@@ -320,7 +381,7 @@ test('a restarting panel shows its reason until the list reports return', async 
   const { $, subs } = await mount(hass);
   assert.equal($('#status').textContent, 'Restarting (update)');
   assert.equal(subs.length, 0);
-  hass.panels = [row('one')]; intervals[0].fn(); await tick();
+  await hass.push([row('one')]);
   assert.equal(subs.length, 1);
   assert.equal($('#status').hidden, true);
 });
@@ -339,16 +400,13 @@ test('an open sidebar observes a short restart and its timeout or return', async
   const hass = fakeHass({ panels: [row('one')] });
   const { $, subs } = await mount(hass);
   assert.equal($('#status').hidden, true);
-  assert.ok(intervals[0].ms <= 5000, 'refresh must fit well inside a 30-second app notice');
-  hass.panels = [{ ...row('one', 'restarting'), reason: 'settings' }];
-  intervals[0].fn(); await tick();
+  // Home Assistant pushes the notice when the panel announces it, so even a short one shows.
+  await hass.push([{ ...row('one', 'restarting'), reason: 'settings' }]);
   assert.equal($('#status').textContent, 'Restarting (settings)');
   assert.equal(subs[0].unsubscribed, 1);
-  hass.panels = [row('one', 'unreachable')];
-  intervals[0].fn(); await tick();
+  await hass.push([row('one', 'unreachable')]);
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.unreachableBody);
-  hass.panels = [row('one')];
-  intervals[0].fn(); await tick();
+  await hass.push([row('one')]);
   assert.equal($('#status').hidden, true);
   assert.equal(subs.length, 2);
 });
@@ -388,21 +446,22 @@ test('the device link hides, not falls back to a list, when the selected panel h
   assert.equal($('#device').getAttribute('href'), null);
 });
 
-test('disconnect unsubscribes, stops the timer and listener, and ignores late results', async () => {
+test('disconnect unsubscribes the session and the list, stops the retry and listener, and ignores late lists', async () => {
   const hass = fakeHass();
   const { panel, subs } = await mount(hass);
-  const timer = intervals[0];
+  subs[0].callback({ kind: 'closed', reason: 'expired' }); await tick();
+  const pending = waiting();
+  assert.equal(pending.length, 1);
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
-  assert.equal(subs[0].unsubscribed, 1);
-  assert.equal(timer.cleared, true);
+  assert.equal(hass.lists[0].unsubscribed, 1);
+  assert.equal(pending[0].cleared, true);
   assert.equal(hass.connection.listeners.size, 0);
-  let release;
   const late = fakeHass();
-  late.callWS = () => new Promise(resolve => { release = resolve; });
   const second = await mount(late);
   second.panel.isConnected = false; second.panel.disconnectedCallback();
-  release({ panels: [row('one')] }); await tick();
-  assert.equal(second.subs.length, 0);
+  late.lists[0].callback({ kind: 'panels', panels: [row('one')] }); await tick();
+  assert.equal(second.subs.length, 1, 'a list arriving after disconnect opens nothing');
+  assert.equal(second.subs[0].unsubscribed, 1);
 });
 
 test('a connection change moves the ready listener and reloads the list', async () => {
@@ -413,6 +472,7 @@ test('a connection change moves the ready listener and reloads the list', async 
   assert.equal(hass.connection.listeners.size, 0);
   assert.equal(next.connection.listeners.size, 1);
   assert.equal(subs[0].unsubscribed, 1);
+  assert.equal(hass.lists[0].unsubscribed, 1, 'the old connection\'s list ends');
   assert.equal(next.calls, 1);
 });
 
@@ -518,17 +578,18 @@ test('on a phone the menu button carries Home Assistant\'s notification dot', as
   assert.equal(subs.filter(s => s.message.type === 'persistent_notification/subscribe' && !s.unsubscribed).length, 0);
 });
 
-test('a refresh lost in transit keeps the session so a reconnect resumes it', async () => {
+test('a lost connection keeps the list and session; the reconnect subscribes again and resumes', async () => {
   const hass = fakeHass();
   const { $, subs } = await mount(hass);
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
-  hass.callWS = async () => { throw { code: 3, message: 'Connection lost' }; };
-  intervals[0].fn(); await tick();
-  assert.equal($('#frame').getAttribute('src'), url(TOKEN));
   hass.connection.listeners.get('ready')(); await tick();
+  assert.equal($('#frame').getAttribute('src'), url(TOKEN));
   assert.equal(subs[1].message.resume, TOKEN);
-  hass.callWS = async () => ({ panels: 'invalid' });
-  intervals[0].fn(); await tick();
+  assert.equal(hass.calls, 2, 'the list is subscribed again on the new socket');
+  assert.equal(hass.lists[0].unsubscribed, 0, 'the old socket\'s list is not unsubscribed on the new one');
+  hass.lists[0].callback({ kind: 'panels', panels: [] }); await tick();
+  assert.equal(subs[1].unsubscribed, 0, 'the old socket\'s list is no longer heard');
+  await hass.push('invalid');
   assert.equal($('#status').textContent, SIDEBAR_MESSAGES.failed);
 });
 
@@ -613,7 +674,7 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   seen((await mount(fakeHass({ admin: false }))).$('#status').textContent);
   {
     const hass = fakeHass();
-    hass.callWS = async () => ({ panels: 'invalid' });
+    hass.panels = 'invalid';
     const { $ } = await mount(hass);
     seen($('#status').textContent);
     seen($('#failure-pill').textContent);
@@ -654,7 +715,7 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
     seen($('#next-step').textContent);
   }
   {
-    const hass = fakeHass(); hass.callWS = async () => { throw Error('offline'); };
+    const hass = fakeHass(); hass.listFails = true;
     seen((await mount(hass)).$('#next-step').textContent);
   }
   {
@@ -683,7 +744,7 @@ test('page failures show Pickles, a real diagnostic and a next step; recovery cl
     assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES[diagnostic]);
     assert.equal($('#next-step').textContent, SIDEBAR_MESSAGES[next]);
     assert.equal($('#frame').hidden, true);
-    hass.panels = [row('one')]; await intervals[0].fn(); await tick();
+    await hass.push([row('one')]);
     assert.equal($('#failure').hidden, true);
     assert.equal($('#next-step').textContent, '');
     panel.disconnectedCallback();
@@ -727,9 +788,8 @@ test('sidebar language switching redraws navigation, accessibility, restart reas
 
 test('an administrator waiting for the first panel list sees localized loading rather than a refusal', async () => {
   const { frontendMessages } = await import('../src/frontend-localization.mjs');
-  let resolveList;
   const hass = fakeHass({ language: 'de' });
-  hass.callWS = () => new Promise(resolve => { resolveList = resolve; });
+  hass.holdList = true;
   const { panel, $ } = await mount(hass);
   assert.equal($('#status').hidden, true);
   assert.equal($('#loading').hidden, false);
@@ -740,8 +800,7 @@ test('an administrator waiting for the first panel list sees localized loading r
   assert.equal($('#loading-text').textContent, '');
   assert.equal($('#loading-hint').textContent, frontendMessages('sidebar', 'fr').loadingHint);
   assert.equal($('#menu').getAttribute('aria-label'), frontendMessages('sidebar', 'fr').menu);
-  resolveList({ panels: [row('one', 'unreachable')] });
-  await tick();
+  await hass.push([row('one', 'unreachable')]);
   assert.equal($('#loading').hidden, true);
   assert.equal($('#failure-status').textContent, frontendMessages('sidebar', 'fr').unreachableBody);
   panel.disconnectedCallback();
@@ -756,7 +815,7 @@ test('the shared card follows Home Assistant light or dark, and each failure nam
   assert.equal(panel.getAttribute('theme'), 'light');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   assert.equal($('#failure-pill').textContent, SIDEBAR_MESSAGES.pillNotLoaded);
-  hass.panels = [row('one'), row('two')]; await intervals[0].fn(); await tick();
+  await hass.push([row('one'), row('two')]);
   assert.equal($('#failure').hidden, true);
   assert.equal($('#failure-pill').textContent, '', 'a recovered panel keeps no stale state word');
   panel.disconnectedCallback();
@@ -829,7 +888,7 @@ test('a reconnect that reloads the frame posts no open signal, and supersedes an
   subs[1].callback({ closed: true });
   hass.connection.listeners.get('ready')(); await tick();
   subs[2].callback({ kind: 'opened', url: url(TOKEN2) });
-  intervals[0].fn(); await tick();
+  await hass.push();
   assert.equal(target.posted.filter(([message]) => message.open).length, 0);
 });
 
@@ -847,10 +906,10 @@ test('relayed subscriptions forward updates, close on reconnect and end with the
   // them once the list shows the panel reachable again; only once.
   subs[1].callback({ closed: true });
   assert.deepEqual(target.posted.at(-1)[0], { type: RELAY_TYPE, closed: true });
-  intervals[0].fn(); await tick();
+  await hass.push();
   assert.deepEqual(target.posted.at(-1)[0], { type: RELAY_TYPE, open: true });
   const reopened = target.posted.length;
-  intervals[0].fn(); await tick();
+  await hass.push();
   assert.equal(target.posted.length, reopened);
 
   // A reconnect drops every relayed subscription without ending it on the new socket.

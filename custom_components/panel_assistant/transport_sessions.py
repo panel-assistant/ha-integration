@@ -68,6 +68,54 @@ def signal_session_changed(entry_id: str) -> str:
     return f"{DOMAIN}_transport_session_{entry_id}"
 
 
+# Fired, for any entry, with what the Panel Assistant sidebar shows changing:
+# (entry_id or None, topic). Topic SIDEBAR_SESSION means the entry's session
+# opened, closed or announced a restart; other topics are named by their
+# senders (sidebar_updates.py).
+SIGNAL_SIDEBAR: Final = f"{DOMAIN}_sidebar"
+SIDEBAR_SESSION: Final = "session"
+SIDEBAR_CATALOG: Final = "catalog"
+# What a sidebar tab shows that changes outside the panel list: the fleet log
+# policy, the known-panel search switch and the profile library.
+SIDEBAR_TOPICS: Final = frozenset({"logs", "search", "profiles"})
+
+
+@callback
+def async_sidebar_changed(hass: HomeAssistant, topic: str) -> None:
+    """Tell every open sidebar that what one of its tabs shows has changed."""
+    assert topic in SIDEBAR_TOPICS
+    async_dispatcher_send(hass, SIGNAL_SIDEBAR, None, topic)
+
+
+# Requests that only read a panel's profile catalogue. Any other profiles
+# request, and a restore, may change it (the app's ProfileRoutes and
+# ManagedProfileOperations); an unknown one is counted as a change, which
+# costs the sidebar one read of that panel, never a stale view.
+PROFILE_READS: Final = frozenset(
+    {
+        "profiles",
+        "profiles.managed_status",
+        "profiles.revision",
+        "profiles.report",
+        "profiles.schema",
+        "profiles.drivers",
+        "profiles.template",
+        "profiles.device_draft",
+        "profiles.preview",
+        "profiles.validate",
+        "profiles.compare",
+        "profiles.probe",
+    }
+)
+
+
+def writes_catalog(op: Any) -> bool:
+    """Return whether a management request may change the panel's profile catalogue."""
+    return isinstance(op, str) and (
+        op == "restore" or (op.startswith("profiles.") and op not in PROFILE_READS)
+    )
+
+
 def signal_observations(entry_id: str) -> str:
     """Return the signal fired with the channels a report changed."""
     return f"{DOMAIN}_transport_observations_{entry_id}"
@@ -248,6 +296,11 @@ class TransportSessions:
         self._last_by_entry: dict[str, PanelSession] = {}
         self._restart: dict[str, RestartNotice] = {}
         self._restart_timers: dict[str, CALLBACK_TYPE] = {}
+        # Each entry's profile catalogue revision as Panel Assistant knows it:
+        # it moves when a session opens (an app start can change the
+        # catalogue) and after each request that may change it. Every change
+        # to a panel's catalogue is one or the other.
+        self._catalog: dict[str, int] = {}
 
     @callback
     def broadcast_lifecycle(self, lifecycle: dict[str, Any]) -> None:
@@ -302,6 +355,16 @@ class TransportSessions:
         if self._restart.pop(entry_id, None) is not None:
             self._changed(entry_id)
 
+    def catalog_revision(self, entry_id: str) -> int:
+        """Return the entry's catalogue revision as Panel Assistant has seen it."""
+        return self._catalog.get(entry_id, 0)
+
+    @callback
+    def catalog_changed(self, entry_id: str) -> None:
+        """Count a possible change to the entry's profile catalogue."""
+        self._catalog[entry_id] = self._catalog.get(entry_id, 0) + 1
+        async_dispatcher_send(self._hass, SIGNAL_SIDEBAR, entry_id, SIDEBAR_CATALOG)
+
     def get(self, entry_id: str) -> PanelSession | None:
         """Return the entry's live session, if any."""
         return self._by_entry.get(entry_id)
@@ -314,6 +377,7 @@ class TransportSessions:
     def forget_entry(self, entry_id: str) -> None:
         """Drop a removed entry's ended session."""
         self._last_by_entry.pop(entry_id, None)
+        self._catalog.pop(entry_id, None)
         self.clear_restart_notice(entry_id)
 
     def for_request(
@@ -341,6 +405,7 @@ class TransportSessions:
         self._last_by_entry.pop(session.entry_id, None)
         self._by_entry[session.entry_id] = session
         self._by_token[session.token] = session
+        self._catalog[session.entry_id] = self._catalog.get(session.entry_id, 0) + 1
         session.connection.subscriptions[session.subscription_id] = (
             self._teardown_callback(session)
         )
@@ -424,6 +489,9 @@ class TransportSessions:
 
     @callback
     def _changed(self, entry_id: str) -> None:
+        # The sidebar first: it reads the session table, which is already
+        # current, and so is told once rather than after every entry listener.
+        async_dispatcher_send(self._hass, SIGNAL_SIDEBAR, entry_id, SIDEBAR_SESSION)
         async_dispatcher_send(self._hass, signal_session_changed(entry_id))
 
 
@@ -688,6 +756,9 @@ async def async_deliver(
         command.on_interim = None
         if not future.done():
             _stop_waiting(session, command_id)
+        # Sent, so the panel may have acted on it whatever answer came back.
+        if kind == "manage" and writes_catalog(fields.get("op")):
+            async_get_sessions(hass).catalog_changed(session.entry_id)
 
     if result is None:
         session.count("session_ended")

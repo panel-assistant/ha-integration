@@ -479,6 +479,10 @@ class ProfileLibrary:
         self._intents, self._catalogs = intents, catalogs
         self._sequence = sequence
         self.generation = generation
+        # Every committed change, followed or not, is news to an open Profiles tab.
+        from .transport_sessions import async_sidebar_changed
+
+        async_sidebar_changed(self.hass, "profiles")
         if notify:
             for listener in tuple(self._listeners):
                 try:

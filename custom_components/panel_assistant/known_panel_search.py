@@ -130,12 +130,15 @@ class KnownPanelSearch:
 
     async def async_set_enabled(self, enabled: bool) -> None:
         """Save the owner's choice; turning it off stops a search under way."""
+        from .transport_sessions import async_sidebar_changed
+
         self._chosen = enabled
         await self._store.async_save({"enabled": enabled})
         if enabled:
             self.arm()
         else:
             self.stop()
+        async_sidebar_changed(self._hass, "search")
 
     async def _async_started(self, _hass: HomeAssistant) -> None:
         self._started_at = dt_util.utcnow()

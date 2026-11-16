@@ -151,6 +151,9 @@ export class ProfilesLibrary {
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #typeChosen=false; #view='fleet'; #fleet=new Map(); #fleetReading=false; #fleetRead=false;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
+  // Each panel's catalogue revision as Home Assistant last pushed it, and as it was when that panel was
+  // last read: a panel is read again only when the two differ.
+  #revision=new Map(); #readAt=new Map();
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -402,6 +405,32 @@ export class ProfilesLibrary {
   }
 
   hide() { this.#shown=false;this.#listRequest++;this.#desiredRequest++;this.render(); }
+  // The panel list Home Assistant pushed: kept while hidden, acted on while shown.
+  panels(rows) {
+    this.#revision=new Map(rows.map(row=>[row.entry_id,row.catalog]));
+    if(this.#shown&&this.#loaded)this.#refresh(false);
+  }
+  // Home Assistant says the profile library changed.
+  changed() { if(this.#shown&&this.#loaded)this.#refresh(true); }
+  // A pushed change. The library is Home Assistant's own, so reading it asks no panel. After it, only a
+  // panel whose catalogue may have moved since it was last read is read again, and the chosen panel's
+  // desired state when it is one of those or the library moved. Nothing is read on a timer.
+  async #refresh(library) {
+    const request=this.#listRequest;
+    let view;
+    try{view=await this.#ws('list');}catch{return;}
+    if(request!==this.#listRequest||!this.#shown)return;
+    this.#apply(view);
+    if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
+    const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#revision.get(p.entry_id)).map(p=>p.entry_id));
+    // A panel that went offline is shown as last observed, not as what it reports now.
+    for(const panel of this.#panels){
+      const observation=this.#fleet.get(panel.entry_id);
+      if(!panel.online&&observation?.fresh)this.#fleet.set(panel.entry_id,{catalog:observation.catalog,fresh:false});
+    }
+    this.render();
+    await Promise.all([moved.size?this.#readFleet(request,moved):null,library||moved.has(this.#target)?this.#readDesired(this.#target):null]);
+  }
   async #ws(action,fields={}) { return this.#host.hass().callWS({type:'panel_assistant/profiles',action,...fields}); }
   async load() {
     if(!this.#shown)return;
@@ -427,10 +456,13 @@ export class ProfilesLibrary {
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
     this.#discovery=view.discovery??null;
   }
-  async #readFleet(request) {
+  // Reads every online panel's catalogue, or only those in `only`; any other panel keeps what was observed.
+  async #readFleet(request,only=null) {
     const previous=new Map(this.#fleet);
-    const next=new Map(this.#panels.map(panel=>[panel.entry_id,{catalog:previous.get(panel.entry_id)?.catalog,fresh:false}]));
-    const pending=this.#panels.filter(panel=>panel.online);
+    const next=new Map(this.#panels.map(panel=>[panel.entry_id,only&&!only.has(panel.entry_id)&&panel.online&&previous.get(panel.entry_id)
+      ?previous.get(panel.entry_id):{catalog:previous.get(panel.entry_id)?.catalog,fresh:false}]));
+    const pending=this.#panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id)));
+    const revisions=new Map(pending.map(panel=>[panel.entry_id,this.#revision.get(panel.entry_id)]));
     // Only the first sweep shows the reading note. A later refresh keeps what is shown until its answers
     // arrive, so a tab whose fleet has not changed is not redrawn on every refresh.
     this.#fleetReading=pending.length>0&&!this.#fleetRead;
@@ -444,6 +476,7 @@ export class ProfilesLibrary {
           const view=await this.#ws('panel',{entry_id:panel.entry_id});
           if(request!==this.#listRequest||!this.#shown)return;
           next.set(panel.entry_id,{catalog:view.catalog,fresh:!!view.catalog});
+          if(view.catalog)this.#readAt.set(panel.entry_id,revisions.get(panel.entry_id));
         }catch{
           if(request!==this.#listRequest||!this.#shown)return;
         }

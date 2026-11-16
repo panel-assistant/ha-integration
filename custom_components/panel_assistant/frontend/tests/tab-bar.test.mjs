@@ -2,7 +2,7 @@
 // through the sidebar itself: the bar is the one its markup declares, measured as a browser would.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tick, fakeHass, mount, intervals } from './fixtures/sidebar-harness.mjs';
+import { tick, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 
 // The harness elements carry no layout; give the bar, its tabs and the menu button what a browser
 // computes. `tabs` is the width the tabs need on one line, `room` the width the bar offers.
@@ -33,7 +33,8 @@ async function openAll(sizes) {
   hass.handlers['panel_assistant/known_panel_search'] = async () => ({ enabled: false });
   const view = await mount(hass, false, '/all/settings');
   const parts = layout(view.$, sizes);
-  const refresh = async () => { for (const handle of intervals) if (!handle.cleared) handle.fn(); await tick(); await tick(); };
+  // A change Home Assistant pushes redraws the page, as a list or a Settings notice does.
+  const refresh = async () => { await hass.push(); await hass.notice('logs'); await tick(); await tick(); };
   // Laid out from here: the first render that sees a width fits the bar.
   await refresh();
   return { ...view, ...parts, refresh, fireDocument: event => { for (const fn of listeners[event.type] ?? []) fn(event); } };

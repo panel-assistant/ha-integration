@@ -43,8 +43,11 @@ export const ADD_PANEL_PATH = '/config/integrations/dashboard/add?domain=panel_a
 export const SETTINGS_PATH = '/config/integrations/integration/panel_assistant';
 const STATES = new Set(['reachable', 'unreachable', 'not_loaded', 'restarting']);
 const REASONS = new Set(['update', 'settings', 'recovery', 'reboot']);
-// Include a short app restart notice even when this sidebar was already open.
-const REFRESH_MS = 5000;
+// Home Assistant pushes the panel list, and says when a tab's data changed, over this subscription.
+export const UPDATES_TYPE = 'panel_assistant/sidebar_updates';
+// Nothing is asked on a timer while all is well. A failed open, or a list that could not be
+// subscribed, is tried again after this long, until it works.
+export const RETRY_MS = 5000;
 const NOTIFICATION_EVENTS = new Set(['current', 'added', 'updated', 'removed']);
 
 export function parsePanels(value) {
@@ -54,10 +57,12 @@ export function parsePanels(value) {
     if (!row || typeof row.entry_id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(row.entry_id) || ids.has(row.entry_id) ||
       typeof row.title !== 'string' || row.title.length > 256 || !STATES.has(row.state) ||
       (row.state === 'restarting' && !REASONS.has(row.reason)) ||
-      (row.device_id !== null && row.device_id !== undefined && typeof row.device_id !== 'string')) throw Error('invalid panel');
+      (row.device_id !== null && row.device_id !== undefined && typeof row.device_id !== 'string') ||
+      (row.catalog !== undefined && !(Number.isSafeInteger(row.catalog) && row.catalog >= 0))) throw Error('invalid panel');
     ids.add(row.entry_id);
+    // `catalog` moves whenever the panel's profile catalogue may have changed (the Profiles tab reads it then).
     return { entry_id: row.entry_id, title: row.title, state: row.state, device_id: row.device_id ?? null,
-      ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
+      catalog: row.catalog ?? 0, ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
   });
 }
 
@@ -92,7 +97,9 @@ export function navigate(path) {
 export class PanelAssistantSidebar extends HTMLElement {
   get #messages() { return frontendMessages('sidebar', this.#hass?.language); }
   #hass; #panel; #route; #narrow = false; #connection; #panels = null; #listState = 'loading'; #listGeneration = 0;
-  #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #timer = null; #alerts = null;
+  #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #retry = null; #alerts = null;
+  // The panel list subscription (Home Assistant pushes the list), on its connection.
+  #list = null;
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
@@ -247,7 +254,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     // The embed token can open before the panel returns. Its self-refreshing retry document
     // is not a usable page and stays behind the shared Notice: the frame shows only once its
     // sandboxed document, which the sidebar cannot read, says it is a page (see #onMessage).
-    // A loaded document that never says anything fails the open, which the list refresh retries.
+    // A loaded document that never says anything fails the open, which is retried (#retryLater).
     root.querySelector('#frame').addEventListener('load', this.#onFrameLoad);
     const settings = root.querySelector('#settings');
     settings.setAttribute('aria-label', this.#messages.integrationSettings);
@@ -385,16 +392,15 @@ export class PanelAssistantSidebar extends HTMLElement {
 
   connectedCallback() {
     window.addEventListener('message', this.#onMessage);
-    clearInterval(this.#timer);
     this.#restart();
     this.#syncAlerts();
-    this.#timer = setInterval(() => this.#loadList(), REFRESH_MS);
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
-    clearInterval(this.#timer);
-    this.#timer = null;
+    clearTimeout(this.#retry);
+    this.#retry = null;
     this.#listGeneration++;
+    this.#endList(true);
     this.#detach();
     this.#endSession();
     this.#allPanels.hide();
@@ -409,6 +415,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   #restart() {
     this.#detach();
     this.#endSession();
+    this.#endList(true);
     this.#panels = null;
     this.#signature = '';
     this.#listState = 'loading';
@@ -417,33 +424,61 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#connection.addEventListener('ready', this.#onReady);
     }
     this.#render();
-    this.#loadList();
+    this.#subscribeList();
   }
 
-  async #loadList() {
+  // The list arrives whole as the subscription's first event, then again whenever Home Assistant
+  // sees it change: a session opening, closing or announcing a restart, a poll that changes a
+  // panel's reachability, a rename, an entry loading or unloading. Nothing is asked on a timer.
+  #subscribeList() {
+    clearTimeout(this.#retry);
+    this.#retry = null;
+    this.#endList(true);
     const generation = ++this.#listGeneration;
     if (!this.#admin()) { this.#render(); return; }
+    const connection = this.#hass.connection;
+    const list = { connection, unsubscribe: null };
+    this.#list = list;
+    list.unsubscribe = Promise.resolve()
+      .then(() => connection.subscribeMessage(event => this.#onList(list, event), { type: UPDATES_TYPE }, { resubscribe: false }));
+    list.unsubscribe.catch(() => {
+      if (this.#list !== list || generation !== this.#listGeneration) return;
+      this.#list = null;
+      // A subscription lost in transit (a WebSocket outage) keeps the last list and its session,
+      // so the reconnect can still resume the frame; with no list yet, the sidebar says it failed.
+      if (!this.#panels) {
+        this.#listState = 'failed';
+        this.#endSession();
+        this.#render();
+      }
+      this.#retryLater();
+    });
+  }
+
+  // After a reconnect the old socket's subscription is gone and its unsubscribe must not be called.
+  #endList(unsubscribe) {
+    const list = this.#list;
+    this.#list = null;
+    if (unsubscribe) list?.unsubscribe?.then(end => end()).catch(() => {});
+  }
+
+  #onList(list, event) {
+    if (this.#list !== list || !event) return;
+    if (event.kind === 'changed') {
+      if (this.#selected === ALL) this.#allPanels.changed(event.topic);
+      return;
+    }
+    if (event.kind !== 'panels') return;
     let panels;
     try {
-      let reply;
-      try {
-        reply = await this.#hass.callWS({ type: 'panel_assistant/embed_panels' });
-      } catch (error) {
-        // A refresh that fails in transit (a WebSocket outage) keeps the last list and its
-        // session, so the reconnect can still resume the frame.
-        if (this.#panels) return;
-        throw error;
-      }
-      panels = parsePanels(reply);
+      panels = parsePanels(event);
     } catch {
-      if (generation !== this.#listGeneration) return;
       this.#panels = null;
       this.#listState = 'failed';
       this.#endSession();
       this.#render();
       return;
     }
-    if (generation !== this.#listGeneration) return;
     this.#panels = panels;
     this.#listState = panels.length ? 'ready' : 'empty';
     if (this.#selected !== ALL && !panels.some(panel => panel.entry_id === this.#selected)) {
@@ -451,14 +486,26 @@ export class PanelAssistantSidebar extends HTMLElement {
       const requested = routeTarget(this.#route?.path).entryId;
       this.#selected = panels.some(panel => panel.entry_id === requested) ? requested : ALL;
     }
+    // Before the tab is shown, so a tab opened by this list reads once, on opening.
+    this.#allPanels.panels(panels);
     this.#reconcile();
-    if (this.#selected === ALL) this.#allPanels.load();
     const session = this.#session;
     if (this.#relaysClosed && session?.state === 'open' &&
       panels.some(panel => panel.entry_id === session.entryId && panel.state === 'reachable')) {
       this.#relaysClosed = false;
       this.#postToFrame({ type: RELAY_TYPE, open: true });
     }
+  }
+
+  // Tries a failed open again once, later; a pushed list that changes the panel retries it sooner.
+  #retryLater() {
+    if (this.#retry !== null || !this.isConnected) return;
+    this.#retry = setTimeout(() => {
+      this.#retry = null;
+      if (!this.isConnected) return;
+      if (!this.#list) { this.#subscribeList(); return; }
+      if (['failed', 'closed'].includes(this.#session?.state)) this.#reconcile();
+    }, RETRY_MS);
   }
 
   #choose(entryId) {
@@ -513,6 +560,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       session.code = error?.code ?? null;
       this.#clearFrame();
       this.#render();
+      this.#retryLater();
     });
   }
 
@@ -524,6 +572,7 @@ export class PanelAssistantSidebar extends HTMLElement {
         this.#endSession();
         this.#session = { entryId: session.entryId, state: 'failed', code: null, unsubscribe: null };
         this.#render();
+        this.#retryLater();
         return;
       }
       session.token = token;
@@ -549,18 +598,24 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#render();
     } else if (event.kind === 'closed') {
       // The server has ended this subscription; drop it and let the list decide when to reopen.
+      // The list Home Assistant pushes for the same change usually follows; the retry covers one that does not.
       this.#postToFrame({ type: RELAY_TYPE, closed: true });
       this.#endSession();
       this.#session = { entryId: session.entryId, state: 'closed', code: null, unsubscribe: null };
       this.#render();
-      this.#loadList();
+      this.#retryLater();
     }
   }
 
   // The connection came back; subscriptions made with resubscribe:false are gone, and
   // their unsubscribe functions must not be called: command ids restart per socket.
   #reconnected() {
-    if (this.isConnected) this.#allPanels.reconnected();
+    if (this.isConnected) {
+      // The list went with the old socket; the new subscription's first event is the whole list.
+      this.#endList(false);
+      this.#subscribeList();
+      this.#allPanels.reconnected();
+    }
     const session = this.#session;
     if (!this.isConnected || !session || !['opening', 'open'].includes(session.state)) return;
     // The relayed subscriptions went with the old socket; the page opens them again.
@@ -601,6 +656,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       session.code = null;
       this.#clearFrame();
       this.#render();
+      this.#retryLater();
     }, ms);
   }
 
@@ -714,7 +770,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     root.querySelector('#version').textContent = versionText(this.#panel?.config, language);
     const select = root.querySelector('#panels');
     const panels = this.#admin() ? this.#panels ?? [] : [];
-    const signature = JSON.stringify([panels, frontendLocale(language)]);
+    const signature = JSON.stringify([panels.map(({ entry_id, title, state, reason }) => [entry_id, title, state, reason]), frontendLocale(language)]);
     if (signature !== this.#signature) {
       this.#signature = signature;
       select.replaceChildren();

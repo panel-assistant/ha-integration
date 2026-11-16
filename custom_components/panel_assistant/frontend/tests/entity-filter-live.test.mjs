@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tick, mount as mountSidebar } from './fixtures/sidebar-harness.mjs';
+import { tick, mount as mountSidebar, UPDATES_TYPE } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from '../src/entity-filter.mjs';
 
@@ -25,7 +25,10 @@ function live(options = {}, { pending = false, initial = true, refusal } = {}) {
   const connection = current.hass.connection;
   const feeds = [], events = [], active = new Map();
   let epoch = 0;
+  const sidebarList = connection.subscribeMessage.bind(connection);
   connection.subscribeMessage = (callback, message, subscribeOptions) => {
+    // The mounted sidebar's own panel list goes to the shared harness.
+    if (message.type === UPDATES_TYPE) return sidebarList(callback, message, subscribeOptions);
     if (message.type !== SUBSCRIBE) throw Error(`unexpected subscription ${message.type}`);
     const gate = deferred();
     const feed = { callback, message, options: subscribeOptions, gate, epoch, unsubscribed: 0 };

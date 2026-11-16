@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, replaced, intervals, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { markup, replaced, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 import { eventTime, RECORD_CAP, ALL_PANELS_MARKUP } from '../src/all-panels.mjs';
 
@@ -193,7 +193,7 @@ test('a refresh leaves a host being typed alone', async () => {
   await tick();
   $('#log-host').value = 'half.typ';
   $('#log-host').fire('input', { target: $('#log-host') });
-  intervals.at(-1).fn(); await tick(); await tick();
+  await hass.push(); await tick();
   assert.equal($('#log-host').value, 'half.typ');
   assert.equal(sets(hass).length, 0);
 });
@@ -220,7 +220,7 @@ test('a removed panel leaves the Logs filter instead of hiding every other panel
   $('#log-panel').fire('change', { target: { value: 'one' } });
   assert.deepEqual(lines($).map(line => line[3]), ['one at 1']);
   withPolicy(hass, { ...view(), panels: [{ entry_id: 'two', title: 'Office', logs: 'sending' }] });
-  intervals.at(-1).fn(); await tick(); await tick();
+  await hass.push(); await tick();
   assert.equal($('#log-panel').value, '');
   assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
 });
@@ -353,7 +353,7 @@ test('a refresh with unchanged data keeps every log line node and filter option'
   logSubs(subs)[0].callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', 'One', 1), record('two', 'Office', 3)] });
   const shown = [...$('#log-list').children], options = [...$('#log-panel').children];
   assert.equal(shown.length, 2);
-  intervals.at(-1).fn(); await tick(); await tick();
+  await hass.push(); await tick();
   shown.forEach((line, index) => assert.equal($('#log-list').children[index], line));
   options.forEach((option, index) => assert.equal($('#log-panel').children[index], option));
   // A new record adds its line and keeps the others.
@@ -412,4 +412,75 @@ test('the search switch appears when Settings is chosen after another tab', asyn
   await tick(); await tick();
   assert.equal($('#search-card').hidden, false);
   assert.equal($('#search-on').checked, true);
+});
+
+// What All panels asked Home Assistant, by command type.
+const asked = (hass, type) => hass.ws.filter(message => message.type === type).length;
+
+test('Settings reads its policy and switch on opening, then only on a pushed change; idle asks nothing', async () => {
+  const hass = withPolicy(fakeHass());
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled: true, default: true });
+  await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 1);
+  assert.equal(asked(hass, 'panel_assistant/known_panel_search'), 1);
+  // Re-renders of the shown tab ask nothing.
+  hass.ws.length = 0;
+  for (let n = 0; n < 5; n++) await tick();
+  assert.deepEqual(hass.ws, []);
+  // Panel sessions decide which panels can send logs: a pushed list reads the policy again.
+  await hass.push(); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 1);
+  assert.equal(asked(hass, 'panel_assistant/known_panel_search'), 0);
+  await hass.notice('logs'); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 2);
+  await hass.notice('search'); await tick();
+  assert.equal(asked(hass, 'panel_assistant/known_panel_search'), 1);
+  await hass.notice('profiles'); await tick();
+  assert.equal(hass.ws.length, 3, 'another tab\'s notice asks Settings nothing');
+});
+
+test('a notice changes what Settings shows: another browser turning the search off', async () => {
+  const hass = withPolicy(fakeHass());
+  let enabled = true;
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled, default: true });
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  assert.equal($('#search-on').checked, true);
+  enabled = false;
+  await hass.notice('search'); await tick();
+  assert.equal($('#search-on').checked, false);
+});
+
+test('Logs reads the policy on opening and when the list or the policy changes, never on a tab re-render', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $ } = await mount(hass, false, '/all/logs');
+  await tick(); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 1);
+  assert.equal(asked(hass, 'panel_assistant/known_panel_search'), 0, 'the switch is a Settings control');
+  withPolicy(hass, view({ logs: 'not_connected' }));
+  $('#log-panel').fire('change', { target: { value: 'one' } });
+  await hass.push([row('one', 'unreachable', EVIL), row('two')]); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 2);
+  assert.equal($('#logs-note').hidden, false, 'the pushed session loss shows the panel cannot send');
+  await hass.notice('search'); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 2);
+});
+
+test('switching back to Settings reads it again; while hidden nothing is read', async () => {
+  const hass = withPolicy(fakeHass());
+  hass.handlers['panel_assistant/known_panel_search'] = () => ({ enabled: true, default: true });
+  const { $ } = await mount(hass, false, '/all/settings');
+  await tick(); await tick();
+  click($('#tab-profiles')); await tick();
+  hass.ws.length = 0;
+  await hass.push(); await hass.notice('logs'); await hass.notice('search'); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy') + asked(hass, 'panel_assistant/known_panel_search'), 0);
+  click($('#tab-settings')); await tick(); await tick();
+  assert.equal(asked(hass, 'panel_assistant/fleet_log_policy'), 1);
+  assert.equal(asked(hass, 'panel_assistant/known_panel_search'), 1);
+  $('#panels').fire('change', { target: { value: 'one' } }); await tick();
+  hass.ws.length = 0;
+  await hass.push(); await hass.notice('logs'); await tick();
+  assert.deepEqual(hass.ws.filter(message => message.type !== 'panel_assistant/profiles'), [], 'a panel shown: All panels reads nothing');
 });

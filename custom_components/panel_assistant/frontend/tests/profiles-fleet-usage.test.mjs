@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mount as mountSidebar, fakeHass, tick, intervals } from './fixtures/sidebar-harness.mjs';
+import { mount as mountSidebar, fakeHass, tick, row } from './fixtures/sidebar-harness.mjs';
 
 const mounted=[];
 const mount=async(...args)=>{const view=await mountSidebar(...args);mounted.push(view.panel);return view;};
@@ -20,7 +20,8 @@ const showAll=$=>{$('#pr-view').checked=false;$('#pr-view').fire('change');};
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
 
 function fixture({panels=[panel('kitchen','Kitchen'),panel('hall','Hall'),panel('office','Office')],assignments=[]}={}) {
-  const hass=fakeHass();
+  // The sidebar's pushed list names the same panels, each with its catalogue revision.
+  const hass=fakeHass({panels:panels.map(p=>({...row(p.entry_id,p.online?'reachable':'unreachable',p.title),catalog:0}))});
   const state={profiles:[unused,other,used],panels,assignments,read:async id=>catalog(summary(id==='office'?other:used))};
   hass.handlers['panel_assistant/profiles']=async message=>{
     if(message.action==='list')return {profiles:state.profiles,panels:state.panels,assignments:state.assignments,generation:1};
@@ -198,7 +199,8 @@ test('a refresh with an unchanged fleet shows no reading note and keeps the usag
   // Hold the next sweep's panel reads open: the tab must stay as drawn while they are in flight.
   const gate=deferred(),read=state.read;
   state.read=async id=>{await gate.promise;return read(id);};
-  intervals.at(-1).fn();await settle();
+  // Every panel's catalogue moved, so each is read again.
+  await hass.push(state.panels.map(p=>({...row(p.entry_id,'reachable',p.title),catalog:1})));await settle();
   assert.equal(text($('#pr-fleet-note')),note,'no reading note during a later sweep');
   assert.equal(text($('#pr-usage')),usage);
   rows.forEach((row,index)=>assert.equal($('#pr-usage').children[index],row,'same usage row node while reading'));
@@ -215,4 +217,57 @@ test('the library filter is a switch beside the profile menu, and an unsaved dra
   $('#pr-view').checked=false;$('#pr-view').fire('change');
   assert.equal($('#pr-view').checked,true,'the switch returns to the view still shown');
   assert.ok(!options($).includes(unused.key));
+});
+
+// What the tab asked Home Assistant, by action; `panel` reads ask a panel for its catalogue.
+const asked=(hass,action)=>hass.ws.filter(m=>m.type==='panel_assistant/profiles'&&m.action===action).map(m=>m.entry_id??null);
+const revised=(hass,changes)=>hass.panels.map(p=>({...p,catalog:p.catalog+(changes[p.entry_id]??0)}));
+
+test('the fleet is read when the tab opens, then only a panel whose catalogue moved is read again',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.deepEqual(asked(hass,'panel').sort(),['hall','kitchen','office']);
+  hass.ws.length=0;
+  // A pushed list that moves no catalogue (another panel's session or reachability) reads no panel.
+  await hass.push();await settle();
+  assert.deepEqual(asked(hass,'panel'),[]);
+  assert.deepEqual(asked(hass,'list'),[null],'the library, Home Assistant\'s own, is read again');
+  await hass.push(revised(hass,{hall:1}));await settle();
+  assert.deepEqual(asked(hass,'panel'),['hall']);
+  hass.ws.length=0;
+  await hass.push();await settle();
+  assert.deepEqual(asked(hass,'panel'),[],'a panel read at its current revision is not read again');
+  assert.match(text($('#pr-usage')),/Kitchen/);
+});
+
+test('the chosen panel\'s desired state is read again when its catalogue moves or the library changes',async()=>{
+  const {hass}=fixture();await mount(hass,false,'/all/profiles');await settle();
+  hass.ws.length=0;
+  await hass.push(revised(hass,{office:1}));await settle();
+  assert.deepEqual(asked(hass,'desired'),[],'another panel moved; the chosen one (kitchen) is not asked');
+  await hass.push(revised(hass,{kitchen:1}));await settle();
+  assert.deepEqual(asked(hass,'desired'),['kitchen']);
+  hass.ws.length=0;
+  await hass.notice('profiles');await settle();
+  assert.deepEqual(asked(hass,'list'),[null]);
+  assert.deepEqual(asked(hass,'desired'),['kitchen']);
+  assert.deepEqual(asked(hass,'panel'),[],'a library change asks no panel for its catalogue');
+});
+
+test('a panel that comes back online is read; one that went offline shows what was last observed',async()=>{
+  const {hass,state}=fixture({panels:[panel('kitchen','Kitchen'),panel('hall','Hall',false)]});const {$}=await mount(hass,false,'/all/profiles');await settle();
+  assert.deepEqual(asked(hass,'panel'),['kitchen']);
+  hass.ws.length=0;
+  // Its session opening moves the revision Home Assistant pushes.
+  state.panels=[panel('kitchen','Kitchen'),panel('hall','Hall')];
+  await hass.push([{...row('kitchen','reachable','Kitchen'),catalog:0},{...row('hall','reachable','Hall'),catalog:1}]);await settle();
+  assert.deepEqual(asked(hass,'panel'),['hall']);
+  state.panels=[panel('kitchen','Kitchen',false),panel('hall','Hall')];
+  await hass.push([{...row('kitchen','unreachable','Kitchen'),catalog:0},{...row('hall','reachable','Hall'),catalog:1}]);await settle();
+  assert.match(text($('#pr-usage')),/last observed/i);
+});
+
+test('a hidden Profiles tab acts on nothing Home Assistant pushes',async()=>{
+  const {hass}=fixture();await mount(hass,false,'/all/settings');await settle();
+  await hass.push(revised(hass,{kitchen:1}));await hass.notice('profiles');await settle();
+  assert.deepEqual(hass.ws.filter(m=>m.type==='panel_assistant/profiles'),[]);
 });

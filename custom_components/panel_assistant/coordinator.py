@@ -14,7 +14,10 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
@@ -58,6 +61,7 @@ from .session_loss import SessionLossLog
 from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
 from .transport_sessions import (
+    SIGNAL_SIDEBAR,
     PanelSession,
     RestartNotice,
     async_get_sessions,
@@ -168,6 +172,13 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # it is connected.
         self._no_session_since: datetime | None = dt_util.utcnow()
         self._saved_account = SavedAccount(hass, lambda: self._no_session_since is None)
+
+    @callback
+    def async_update_listeners(self) -> None:
+        """Tell the entities, then the sidebar, whose panel list reads this poll."""
+        super().async_update_listeners()
+        if self._entry_id is not None:
+            async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
 
     @property
     def connected(self) -> bool:

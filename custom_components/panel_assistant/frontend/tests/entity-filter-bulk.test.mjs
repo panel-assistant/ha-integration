@@ -188,12 +188,12 @@ test('ticks are kept from page to page, and the heading tick takes every entity 
   assert.equal($('#ef-page').textContent, '101–130 of 130', 'the page shown is kept');
 });
 
-test('the sidebar refresh timer reads nothing on this tab: figures move on Reload or a stored change', async () => {
-  const { intervals } = await import('./fixtures/sidebar-harness.mjs');
+test('a pushed panel list or another tab\'s notice reads nothing on this tab: figures move on Reload or a stored change', async () => {
   const { hass } = server({ volume: VOLUME });
   await mount(hass);
   const before = sent(hass, 'get').length;
-  for (const timer of intervals) if (!timer.cleared) timer.fn();
+  await hass.push();
+  for (const topic of ['logs', 'search', 'profiles']) await hass.notice(topic);
   await settle();
   assert.equal(sent(hass, 'get').length, before);
 });
