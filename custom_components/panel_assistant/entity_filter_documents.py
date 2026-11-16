@@ -38,6 +38,7 @@ from .entity_filter_analyzer import (
     is_entity_id,
 )
 from .entity_filter_evidence import _valid_date
+from .entity_filter_streamline import uses_streamline
 from .lovelace_adapter import (
     AnalysisUnavailable,
     LoadedDashboard,
@@ -56,6 +57,8 @@ MAX_INACTIVE_EXCLUSION_BYTES = 1_048_576
 # Retain two existing attributed rows even for accepted legacy timestamps.
 MAX_MANUAL_CONFLICT_BYTES = MAX_MANUAL_METADATA_BYTES + 2048
 MAX_DOCUMENT_SUBSCRIPTIONS = 128
+_SOURCE_HASH_VERSION = "pa-internal-analysis-v2"
+_LEGACY_SOURCE_HASH_VERSION = "pa-internal-json-v1"
 _LOGGER = logging.getLogger(__name__)
 _MAX_EDIT_REVISION = 2**53 - 1
 _MANUAL_REFRESH_REASONS = {
@@ -555,6 +558,12 @@ def _valid(doc: Any, key: str) -> bool:
         or re.fullmatch(r"[a-f0-9]{64}", doc["source_hash"]) is None
     ):
         return False
+    source_version = doc.get("source_hash_version", _LEGACY_SOURCE_HASH_VERSION)
+    if not isinstance(source_version, str) or source_version not in {
+        _LEGACY_SOURCE_HASH_VERSION,
+        _SOURCE_HASH_VERSION,
+    }:
+        return False
     renames = doc.get("renames", {})
     if not isinstance(renames, dict) or any(
         not isinstance(old, str)
@@ -592,7 +601,7 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
         "static_base": [],
         "source_revision": 0,
         "source_hash": None,
-        "source_hash_version": "pa-internal-json-v1",
+        "source_hash_version": _LEGACY_SOURCE_HASH_VERSION,
         "analyzer_version": 1,
         "audit_generation": 0,
         "report_day": 0,
@@ -611,11 +620,24 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _source(config: dict[str, Any] | None) -> tuple[str, bool, set[str]]:
-    # Internal persisted source identity. C7's interoperable codec is adopted
-    # separately before any render context is offered over the wire.
+def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str]]:
+    # Analysis identity includes captured external inputs; the protocol identity
+    # remains the raw Core configuration stored separately in source_binding.
+    config = loaded.config
+    inputs = loaded.streamline
+    if inputs is None and config is not None and uses_streamline(config):
+        raise AnalysisUnavailable("External Streamline input custody is unavailable")
+    if inputs is not None and inputs.status == "unavailable":
+        raise AnalysisUnavailable("External Streamline inputs are unavailable")
+    basis: Any = config
+    if inputs is not None:
+        basis = [
+            _SOURCE_HASH_VERSION,
+            config,
+            {"streamline": inputs.identity},
+        ]
     raw = json.dumps(
-        config,
+        basis,
         sort_keys=True,
         ensure_ascii=True,
         allow_nan=False,
@@ -660,6 +682,8 @@ def _source(config: dict[str, Any] | None) -> tuple[str, bool, set[str]]:
                 walk(child)
 
     walk(config)
+    if inputs is not None:
+        walk(inputs.templates)
     return hashlib.sha256(raw.encode()).hexdigest(), structural, paths
 
 
@@ -1629,7 +1653,7 @@ class EntityFilterDocuments:
                         )
                     )
                     source_hash, _, _ = await self.hass.async_add_executor_job(
-                        _source, loaded.config
+                        _source, loaded
                     )
                 except Exception as err:
                     raise ManualEditError("analysis_unavailable") from err
@@ -1963,7 +1987,7 @@ class EntityFilterDocuments:
                         )
                     )
                     source_hash, _, _ = await self.hass.async_add_executor_job(
-                        _source, loaded.config
+                        _source, loaded
                     )
                 except Exception as err:
                     raise ManualEditError("analysis_unavailable") from err
@@ -2323,9 +2347,7 @@ class EntityFilterDocuments:
                             ),
                         )
                     )
-                    detail = await self.hass.async_add_executor_job(
-                        _source, source.config
-                    )
+                    detail = await self.hass.async_add_executor_job(_source, source)
                 except Exception:
                     self.unavailable[key] = "analysis_unavailable"
                     return False
@@ -2575,6 +2597,11 @@ class EntityFilterDocuments:
                         )
                     except Exception:
                         result = None
+                    if result is not None and (
+                        result.source != loaded[key].source
+                        or result.streamline is not loaded[key].streamline
+                    ):
+                        result = None
                     if result is not None and result.available:
                         broad_ids = {
                             finding_id(asdict(f))
@@ -2603,7 +2630,12 @@ class EntityFilterDocuments:
                                 static.add(new)
                         doc["renames"] = aliases
                         doc["source_revision"] += int(source_changed)
-                        binding_changed = source_changed
+                        doc["source_hash_version"] = (
+                            _SOURCE_HASH_VERSION
+                            if loaded[key].streamline is not None
+                            else _LEGACY_SOURCE_HASH_VERSION
+                        )
+                        binding_changed = False
                         identity = loaded[key].source
                         if identity is not None:
                             previous_binding = doc.get("source_binding", {})
@@ -2623,7 +2655,8 @@ class EntityFilterDocuments:
                             binding_changed |= "source_binding" in doc
                             doc.pop("source_binding", None)
                         doc["audit_generation"] += int(
-                            binding_changed
+                            source_changed
+                            or binding_changed
                             or audit_invalidated
                             or "resources" in reasons
                         )
@@ -2868,9 +2901,11 @@ class EntityFilterDocuments:
         resources: Any = getattr(self.hass.data.get(LOVELACE_DATA), "resources", None)
         if hasattr(resources, "async_add_listener"):
             self._resources = resources
-            self._unsub.append(
-                resources.async_add_listener(lambda *_: self.schedule("resources"))
-            )
+
+            async def resources_changed(*_items: Any) -> None:
+                self.schedule("resources")
+
+            self._unsub.append(resources.async_add_listener(resources_changed))
         self._unsub.append(
             async_track_time_interval(
                 self.hass, self.async_reread_yaml, timedelta(hours=1)
