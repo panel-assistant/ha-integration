@@ -38,24 +38,22 @@ from custom_components.panel_assistant.client import (
     HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
-    UpdateApprovalRequiredError,
     UpdateBusyError,
     parse_health_response,
 )
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
 from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
-from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update_errors import _UpdateRefusalError
 from tests.loop_io_guard import LoopIoGuard
 

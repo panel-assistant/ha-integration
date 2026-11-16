@@ -304,9 +304,8 @@ class UpdateProgress:
             await coordinator.async_request_refresh()
             self.hold_through_restart(hass)
             snapshot = coordinator.data
-            observation.health_available = (
-                coordinator.reachable and coordinator.last_update_success
-            )
+            # The last poll read this health, over the session or the address.
+            observation.health_available = coordinator.last_update_success
             if observation.health_available and snapshot is not None:
                 observation.health = snapshot.health
             verified = (
@@ -327,7 +326,7 @@ class UpdateProgress:
                     )
                 )
             )
-            if coordinator.reachable and verified:
+            if coordinator.last_update_success and verified:
                 # The new build answers; the update ends once its dashboard
                 # shows, as on the staged route.
                 self.enter("back")
