@@ -210,6 +210,29 @@ def _no_saved_foreign_account_unless_served(
         )
 
 
+@pytest.fixture(autouse=True)
+def _profile_following_only_with_its_native_endpoint(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Keep automatic profile reads inside their declared panel boundary.
+
+    Protocol and profile transaction fixtures answer only the operations they
+    exercise. The background owner otherwise adds a catalogue request to every
+    managing session, consuming those fixtures' next expected request.
+    Runtime tests serve that catalogue and exercise the actual startup owner.
+    Worker tests construct their own real owner; only runtime construction is
+    replaced here, so their convergence and native Auto checks stay intact.
+    """
+    if request.path.name != "test_profile_runtime.py":
+        from custom_components.panel_assistant import profile_runtime
+
+        monkeypatch.setattr(
+            profile_runtime,
+            "ProfileConvergence",
+            MagicMock(return_value=MagicMock(spec=profile_runtime.ProfileConvergence)),
+        )
+
+
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--shard",

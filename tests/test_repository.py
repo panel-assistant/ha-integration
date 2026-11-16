@@ -1031,10 +1031,16 @@ def test_every_imported_package_is_a_declared_requirement() -> None:
             elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
                 modules.add(node.module.split(".")[0])
     distributions = metadata.packages_distributions()
+    # Core may install compatibility aliases (voluptuous -> probatio). Check
+    # the provider actually imported, rather than an unused legacy distribution.
+    providers = {
+        module: getattr(sys.modules.get(module), "__name__", module).split(".")[0]
+        for module in modules
+    }
     undeclared = {
-        module: distributions[module]
+        module: distributions[providers[module]]
         for module in modules - set(sys.stdlib_module_names) - {"homeassistant"}
-        if not {canonicalize_name(name) for name in distributions[module]}
+        if not {canonicalize_name(name) for name in distributions[providers[module]]}
         & (declared | core)
     }
     assert undeclared == {}

@@ -140,7 +140,10 @@ async def test_remove_exact_archive_preserves_other_archive_active_and_index(
             await retired.service.async_get_retired(
                 PATH, retired.archive["incarnation"]
             )
-    assert await retired.service.async_get_document(PATH) == current
+    assert await retired.service.async_get_document(PATH) == {
+        **current,
+        "analysis_available": False,
+    }
 
 
 @pytest.mark.parametrize(
@@ -335,7 +338,11 @@ async def test_repeated_cancel_during_real_unlink_keeps_replacement_waiting(
     assert not await _exists(retired, archive)
     async with replacement.lock:
         assert await replacement.async_list_retired() == []
-    assert await replacement.async_get_document(PATH) == retired.current
+    # A replacement retains evidence but must reanalyze before serving it.
+    assert await replacement.async_get_document(PATH) == {
+        **retired.current,
+        "analysis_available": False,
+    }
     assert await retired.disk() == retired.current
 
 

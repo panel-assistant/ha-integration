@@ -81,7 +81,11 @@ async def test_cancelled_index_phase_keeps_owner_until_replacement_can_load(
     assert not await _exists(retired, _archive_path(retired))
     async with replacement.lock:
         assert await replacement.async_list_retired() == []
-    assert await replacement.async_get_document(PATH) == retired.current
+    # A replacement retains evidence but must reanalyze before serving it.
+    assert await replacement.async_get_document(PATH) == {
+        **retired.current,
+        "analysis_available": False,
+    }
     assert await retired.disk() == retired.current
 
 

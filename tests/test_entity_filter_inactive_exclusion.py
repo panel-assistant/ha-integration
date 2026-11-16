@@ -52,8 +52,11 @@ async def _persist_history(
     dashboard: str = "lovelace",
 ) -> Any:
     """Historical fixtures enter through persisted Store data, never an importer."""
-    before = await service.async_get_document(dashboard)
     service.async_stop()
+    # A canceled refresh retains custody until its write has been read back.
+    # Finish that transaction before replacing its persisted historical data.
+    await hass.async_block_till_done()
+    before = await service.async_get_document(dashboard)
     before["inactive_exclusions"] = copy.deepcopy(rows)
     await Store(hass, 1, documents.storage_key(dashboard)).async_save(before)
     restored = await _reload(hass, service)
@@ -484,3 +487,54 @@ async def test_activation_leaves_source_and_diagnostic_raw_evidence_unchanged(
     ):
         assert after[field] == before[field]
     assert after == await _disk(core.hass)
+
+
+async def test_historical_fixture_preserves_an_inflight_refresh(
+    core: Core, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Installing historical data must finish an old owner's confirmed write."""
+    entered, release = asyncio.Event(), asyncio.Event()
+    original_load, original_save = Store.async_load, Store.async_save
+    original_drain = core.hass.async_block_till_done
+    history_task = None
+
+    async def load(store: Any) -> Any:
+        if store.key == documents.storage_key("lovelace") and not entered.is_set():
+            entered.set()
+            await release.wait()
+        return await original_load(store)
+
+    async def save(store: Any, data: Any) -> None:
+        await original_save(store, data)
+        if data.get("inactive_exclusions") == {"light.static": HISTORICAL}:
+            # The old fixture overwrites disk before draining its former owner.
+            release.set()
+            await refresh
+
+    async def drain(*args: Any, **kwargs: Any) -> None:
+        if asyncio.current_task() is history_task:
+            release.set()
+        await original_drain(*args, **kwargs)
+
+    monkeypatch.setattr(Store, "async_load", load)
+    monkeypatch.setattr(Store, "async_save", save)
+    monkeypatch.setattr(core.hass, "async_block_till_done", drain)
+    refresh = core.hass.async_create_task(core.service.async_refresh())
+    try:
+        async with asyncio.timeout(5):
+            await entered.wait()
+            history_task = asyncio.create_task(
+                _persist_history(core.hass, core.service, {"light.static": HISTORICAL})
+            )
+            restored = await history_task
+            await refresh
+        saved = await _disk(core.hass)
+        assert saved == await restored.async_get_document("lovelace")
+        assert saved["inactive_exclusions"] == {"light.static": HISTORICAL}
+    finally:
+        release.set()
+        await asyncio.gather(
+            refresh,
+            *([history_task] if history_task else []),
+            return_exceptions=True,
+        )

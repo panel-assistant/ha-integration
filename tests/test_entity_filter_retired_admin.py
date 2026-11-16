@@ -461,7 +461,11 @@ async def test_forged_persisted_locator_is_never_followed_by_retired_commands(
     for command, payload in (("list", {}), ("get", _source(archive))):
         response = await _call(client, command, **payload)
         assert response["error"]["code"] == "invalid_document"
-    assert await restored.async_get_document(_DASHBOARD) == before
+    # Loading invalidates analysis authority without rewriting the saved evidence.
+    assert await restored.async_get_document(_DASHBOARD) == {
+        **before,
+        "analysis_available": False,
+    }
     assert (
         await Store[dict[str, Any]](
             hass, 1, documents.storage_key(_DASHBOARD), read_only=True

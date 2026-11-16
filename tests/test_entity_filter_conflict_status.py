@@ -111,13 +111,14 @@ async def test_first_conflict_survives_chain_refresh_and_service_replacement(
             assert service.diagnostics()["unavailable"]["lovelace"] == "manual_conflict"
         await service.async_refresh()
         restored = await service.async_get_document("lovelace")
-        assert await _durable(hass) == restored
+        # A reload invalidates analysis authority in memory without changing disk.
+        assert await _durable(hass) == (restored if timing == "control" else after)
         if timing == "control":
             assert restored["pins"] == ["sensor.final"]
             assert restored["manual_entries"] == after["manual_entries"]
             assert (await _current(client))["document"]["unavailable"] is None
         else:
-            assert restored == after
+            assert restored == {**after, "analysis_available": False}
             state = (await _current(client))["document"]
             assert state["unavailable"] == "manual_conflict"
             assert state["analysis_available"] is False
@@ -142,7 +143,10 @@ async def test_first_conflict_survives_chain_refresh_and_service_replacement(
             await hass.async_block_till_done()
             await service.async_refresh()
             await service.async_refresh()
-            assert await service.async_get_document("lovelace") == after
+            assert await service.async_get_document("lovelace") == {
+                **after,
+                "analysis_available": False,
+            }
             assert await _durable(hass) == after
             assert (await _current(client))["document"][
                 "unavailable"
@@ -234,7 +238,10 @@ async def test_conflict_write_failure_retries_without_changing_manual_intent(
     restored = await _replace(hass, service)
     try:
         await restored.async_refresh()
-        assert await restored.async_get_document("lovelace") == after
+        assert await restored.async_get_document("lovelace") == {
+            **after,
+            "analysis_available": False,
+        }
         assert (await _current(client))["document"]["unavailable"] == "manual_conflict"
     finally:
         restored.async_stop()
@@ -415,7 +422,10 @@ async def test_unreadable_committed_conflict_is_recovered_by_validated_replaceme
     try:
         assert restored.diagnostics()["unavailable"]["lovelace"] == "manual_conflict"
         await restored.async_refresh()
-        assert await restored.async_get_document("lovelace") == committed
+        assert await restored.async_get_document("lovelace") == {
+            **committed,
+            "analysis_available": False,
+        }
         assert await _durable(hass) == committed
         state = (await _current(client))["document"]
         assert state["unavailable"] == "manual_conflict"

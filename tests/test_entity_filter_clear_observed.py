@@ -37,7 +37,11 @@ async def _historical(
     # Hold normal debounce while assertions compare the selected persisted rows.
     # Public refresh is invoked explicitly where that behavior is under test.
     monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", 3600)
+    service.async_stop()
+    await hass.async_block_till_done()
     before = await service.async_get_document("lovelace")
+    # Injected historical rows have not been analyzed by the replacement owner.
+    before["analysis_available"] = False
     before.update(copy.deepcopy(changes))
     if "observed" not in changes:
         before["observed"] = {"sensor.learned": {"last_day": 7, "unfiltered": True}}
@@ -46,7 +50,6 @@ async def _historical(
         (set(before["static"]) | set(before["pins"]) | set(before["observed"]))
         - set(before["exclusions"])
     )
-    service.async_stop()
     await Store(hass, 1, documents.storage_key("lovelace")).async_save(before)
     hass.data[documents.DOMAIN].pop(documents.DATA_DOCUMENTS)
     restored = await documents.async_setup_filter_documents(hass)
@@ -190,7 +193,8 @@ async def test_clear_preserves_raw_manual_source_and_days_through_refresh_and_re
         "seeded",
     ):
         assert restored[key] == after[key]
-    assert restored == await _disk(core.hass)
+    # Reloaded evidence is last-good until the new owner analyzes its source.
+    assert restored == {**(await _disk(core.hass)), "analysis_available": False}
 
 
 async def test_overlapping_clear_changes_evidence_without_effective_revision(
@@ -486,7 +490,7 @@ async def test_report_queued_after_clear_cannot_restore_promoted_rows(
     assert after["observed"] == {} and after["audits"] == {}
     assert after["report_day"] == before["report_day"]
     assert set(after["raw_observations"]["ids"]) == {"sensor.learned"}
-    assert after == await _disk(core.hass)
+    assert after == {**(await _disk(core.hass)), "analysis_available": False}
 
 
 async def test_old_bound_lease_remains_incomplete_after_clear_and_readback(
@@ -521,4 +525,5 @@ async def test_old_bound_lease_remains_incomplete_after_clear_and_readback(
     assert restored["observed"] == {} and restored["audits"] == {}
     assert restored["report_day"] == before["report_day"]
     assert restored["audit_generation"] == after["audit_generation"]
-    assert restored == await _disk(core.hass)
+    # Reloaded evidence is last-good until the new owner analyzes its source.
+    assert restored == {**(await _disk(core.hass)), "analysis_available": False}
