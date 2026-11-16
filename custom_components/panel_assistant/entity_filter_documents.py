@@ -14,7 +14,7 @@ import logging
 import math
 import re
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import asdict, dataclass
 from datetime import timedelta
 from typing import Any, cast
@@ -72,6 +72,28 @@ _MANUAL_REFRESH_REASONS = {
     "floor_registry_updated",
     "label_registry_updated",
 }
+
+
+@dataclass(frozen=True)
+class PublishedDocumentFence:
+    """One confirmed analysis and the document revisions selected by a reader."""
+
+    dashboard: str
+    context: tuple[Any, ...]
+    identity: str
+    revision: int
+    edit_revision: int
+    source_revision: int
+    source_version: str
+    source_hash: str
+    static: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PublishedReadFence:
+    """An owner-local read fence, never permission or authority to serve."""
+
+    documents: tuple[PublishedDocumentFence, ...]
 
 
 class ManualEditError(Exception):
@@ -721,6 +743,8 @@ class EntityFilterDocuments:
         self._context_epoch = uuid.uuid4().hex
         self._context_fences: dict[str, int] = {}
         self._retired_contexts: set[str] = set()
+        self._published_analyses: dict[str, tuple[Any, ...]] = {}
+        self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}
@@ -900,8 +924,98 @@ class EntityFilterDocuments:
             doc.get("source_binding", {}).get("revision", 0),
         )
 
+    @staticmethod
+    def _published_basis(
+        document: dict[str, Any], context: tuple[Any, ...]
+    ) -> tuple[Any, ...]:
+        binding = document.get("source_binding", {})
+        return (
+            context,
+            document["identity"],
+            document["source_hash"],
+            tuple(document["static"]),
+            binding.get("version"),
+            binding.get("hash"),
+        )
+
+    def capture_published_read_fence(
+        self, dashboards: Iterable[str]
+    ) -> PublishedReadFence | None:
+        """Capture confirmed analysis; the caller holds the owner lock.
+
+        This does not validate a plan made before capture, authenticate a caller,
+        or establish freshness for source changes the owner has not observed.
+        """
+        state = self.hass.data.get(DOMAIN, {})
+        if (
+            self._stopped
+            or state.get(DATA_DOCUMENTS) is not self
+            or self.hass.state in {CoreState.stopping, CoreState.final_write}
+            or _DATA_UNCONFIRMED_WRITE in state
+            or any(key in self.unavailable for key in ("adapter", "index"))
+        ):
+            return None
+        try:
+            registry = dashboard_registry(self.hass)
+        except AnalysisUnavailable:
+            return None
+        keys: set[str] = set()
+        for key in dashboards:
+            if not _dashboard_key(key):
+                return None
+            keys.add(key)
+            if len(keys) > SCOPE_LIMIT:
+                return None
+        if not keys:
+            return None
+        rows = []
+        for key in sorted(keys):
+            document = self.documents.get(key)
+            if (
+                document is None
+                or registry.get(key, {}).get("identity") != document["identity"]
+                or key not in self._indexed
+                or key in self.invalid
+                or key in self.unavailable
+                or key in self._retired_contexts
+                or document.get("analysis_available") is not True
+                or "source_binding" not in document
+                or self._published_analyses.get(key)
+                != self._published_basis(document, self.context_fence(key))
+            ):
+                return None
+            binding = document["source_binding"]
+            rows.append(
+                PublishedDocumentFence(
+                    key,
+                    self.context_fence(key),
+                    document["identity"],
+                    document["revision"],
+                    document.get("edit_revision", 0),
+                    document["source_revision"],
+                    binding["version"],
+                    binding["hash"],
+                    tuple(document["static"]),
+                )
+            )
+        return PublishedReadFence(tuple(rows))
+
+    def published_read_fence_current(self, fence: PublishedReadFence) -> bool:
+        """Recheck the same read after awaits; the caller holds the owner lock."""
+        return (
+            isinstance(fence, PublishedReadFence)
+            and self.capture_published_read_fence(
+                row.dashboard for row in fence.documents
+            )
+            == fence
+        )
+
     def _fence_context(self, dashboard: str | None = None) -> None:
-        keys = self.documents.keys() if dashboard is None else (dashboard,)
+        keys = (
+            self.documents.keys() | self._pending_analyses
+            if dashboard is None
+            else (dashboard,)
+        )
         for key in keys:
             self._context_fences[key] = self._context_fences.get(key, 0) + 1
 
@@ -2130,7 +2244,9 @@ class EntityFilterDocuments:
                         and reason not in {"lovelace_updated", "resources"}
                     )
                     or bool(
-                        self._candidate_changes.intersection(document["candidates"])
+                        self._candidate_changes.intersection(
+                            set(document["candidates"]) | set(document["static"])
+                        )
                     )
                     or bool(
                         self._candidate_changes.intersection(
@@ -2140,6 +2256,8 @@ class EntityFilterDocuments:
                 )
                 relevant |= bool(self._renames.get((key, document["incarnation"])))
                 if relevant:
+                    if reason not in {"lovelace_updated", "resources", "state_changed"}:
+                        self._fence_context(key)
                     self._manual_mutation_epochs[key] = (
                         self._manual_mutation_epochs.get(key, 0) + 1
                     )
@@ -2253,9 +2371,15 @@ class EntityFilterDocuments:
         async def refresh() -> None:
             try:
                 await self._async_refresh(reason=reason)
-            except OSError:
+            except BaseException as err:
+                # A failed attempt cannot resurrect old read tokens on retry.
+                self._fence_context()
+                self._published_analyses.clear()
                 # Shutdown refuses new writes; manual edits still report that refusal.
-                if self.hass.state not in {CoreState.stopping, CoreState.final_write}:
+                if not (
+                    isinstance(err, OSError)
+                    and self.hass.state in {CoreState.stopping, CoreState.final_write}
+                ):
                     raise
 
         task = self.hass.async_create_task(
@@ -2293,6 +2417,9 @@ class EntityFilterDocuments:
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
+            previous_analyses, self._published_analyses = self._published_analyses, {}
+            self._pending_analyses.clear()
+            publications: dict[str, tuple[Any, ...]] = {}
             reasons = sorted(self._reasons | ({reason} if reason else set())) or [
                 "refresh"
             ]
@@ -2300,10 +2427,12 @@ class EntityFilterDocuments:
             try:
                 registry = dashboard_registry(self.hass)
             except AnalysisUnavailable:
+                self._fence_context()
                 self.unavailable["adapter"] = "analysis_unavailable"
                 return
             self.unavailable.pop("adapter", None)
             if "index" in self.unavailable:
+                self._fence_context()
                 return
             renames = {scope: list(items) for scope, items in self._renames.items()}
             candidate_changes, self._candidate_changes = self._candidate_changes, set()
@@ -2328,11 +2457,14 @@ class EntityFilterDocuments:
             loaded: dict[str, LoadedDashboard] = {}
             details: dict[str, tuple[str, bool, set[str]]] = {}
             manual_captures: dict[str, tuple[str, int, int]] = {}
+            source_fences: dict[str, tuple[Any, ...]] = {}
 
             async def load(key: str) -> bool:
                 if key in loaded:
                     return True
                 manual_captures[key] = self._manual_fence(key)
+                self._pending_analyses.add(key)
+                source_fences[key] = self.context_fence(key)
                 try:
                     source = (
                         LoadedDashboard(key, None)
@@ -2349,6 +2481,7 @@ class EntityFilterDocuments:
                     )
                     detail = await self.hass.async_add_executor_job(_source, source)
                 except Exception:
+                    self._fence_context(key)
                     self.unavailable[key] = "analysis_unavailable"
                     return False
                 loaded[key], details[key] = source, detail
@@ -2568,6 +2701,7 @@ class EntityFilterDocuments:
                     continue
                 should_analyze = (
                     key not in self.documents
+                    or key not in previous_analyses
                     or not doc["analysis_available"]
                     or (key in details and details[key][0] != doc["source_hash"])
                     or bool(released_aliases)
@@ -2691,6 +2825,7 @@ class EntityFilterDocuments:
                         }
                         self.unavailable.pop(key, None)
                     else:
+                        self._fence_context(key)
                         doc["analysis_available"] = False
                         self.unavailable[key] = "analysis_unavailable"
                 elif key in wanted and key not in loaded:
@@ -2706,8 +2841,31 @@ class EntityFilterDocuments:
                     }
                 doc["effective"] = after
                 if not _valid(doc, key):
+                    self._fence_context(key)
                     self.unavailable[key] = "invalid_document"
                     continue
+                captured = source_fences.get(key)
+                if (
+                    captured is not None
+                    and captured == self.context_fence(key)
+                    and doc["analysis_available"]
+                    and key not in self.unavailable
+                    and "source_binding" in doc
+                    and (
+                        analyzed_manual is not None
+                        or previous_analyses.get(key)
+                        == self._published_basis(doc, captured)
+                    )
+                ):
+                    # Candidate lineage may legitimately advance, but its event
+                    # counter and owner epoch must still be the PRE-load ones.
+                    published_context = (
+                        *captured[:2],
+                        doc["incarnation"],
+                        doc["audit_generation"],
+                        doc["source_binding"]["revision"],
+                    )
+                    publications[key] = self._published_basis(doc, published_context)
                 if doc == self.documents.get(key) and key not in self._raw_dirty:
                     if analyzed_manual is not None:
                         self._manual_static_fences[key] = analyzed_manual
@@ -2728,6 +2886,32 @@ class EntityFilterDocuments:
                     ).async_save(self.documents[key])
                 self._raw_dirty.discard(key)
             await self._save_index()
+            try:
+                published_registry = dashboard_registry(self.hass)
+            except AnalysisUnavailable:
+                self._fence_context()
+                published_registry = {}
+            for key, basis in publications.items():
+                document = self.documents.get(key)
+                if (
+                    document is not None
+                    and published_registry.get(key) == registry.get(key)
+                    and published_registry.get(key, {}).get("identity")
+                    == document["identity"]
+                    and key in self._indexed
+                    and key not in self._retired_contexts
+                    and not self._stopped
+                    and not any(
+                        k in self.unavailable for k in (key, "adapter", "index")
+                    )
+                    and _DATA_UNCONFIRMED_WRITE not in self.hass.data.get(DOMAIN, {})
+                    and basis
+                    == self._published_basis(document, self.context_fence(key))
+                ):
+                    self._published_analyses[key] = basis
+                    self._pending_analyses.discard(key)
+                else:
+                    self._fence_context(key)
             self._notify_documents()
 
     async def async_start(self) -> None:
@@ -2748,6 +2932,10 @@ class EntityFilterDocuments:
             elif event.event_type == EVENT_PANELS_UPDATED:
                 self._fence_context()
             if event.event_type.endswith("registry_updated"):
+                # The captured new source may use selectors absent from the old
+                # publication, including before a dashboard's first publication.
+                for key in self._pending_analyses:
+                    self._fence_context(key)
                 changes = event.data.get("changes", {})
                 relevant = {
                     "device_id",
@@ -2756,6 +2944,8 @@ class EntityFilterDocuments:
                     "disabled_by",
                     "entity_category",
                     "labels",
+                    "name",
+                    "original_name",
                 }
                 invalidates = bool(relevant & changes.keys())
                 if event.event_type == "entity_registry_updated":
@@ -2844,6 +3034,7 @@ class EntityFilterDocuments:
                 elif not any(
                     doc["structural"]
                     or new in doc["candidates"]
+                    or new in doc["static"]
                     or new in doc.get("renames", {})
                     for doc in self.documents.values()
                 ):
@@ -2858,6 +3049,21 @@ class EntityFilterDocuments:
                     old_state.attributes.get("friendly_name")
                     != new_state.attributes.get("friendly_name")
                 )
+                if metadata_changed:
+                    entity_id = event.data.get("entity_id")
+                    for key in self._pending_analyses | self.documents.keys():
+                        document = self.documents.get(key, {})
+                        if (
+                            key in self._pending_analyses
+                            or document.get("structural")
+                            or entity_id in document.get("candidates", ())
+                            or (
+                                existence_changed
+                                and entity_id in document.get("static", ())
+                            )
+                            or entity_id in document.get("renames", {})
+                        ):
+                            self._fence_context(key)
                 state_structure = metadata_changed and any(
                     doc["structural"]
                     and any(key in scope for scope in self.scopes.values())
@@ -2865,6 +3071,10 @@ class EntityFilterDocuments:
                 )
                 tracked = any(
                     event.data.get("entity_id") in doc["candidates"]
+                    or (
+                        existence_changed
+                        and event.data.get("entity_id") in doc["static"]
+                    )
                     or event.data.get("entity_id") in doc.get("renames", {})
                     for doc in self.documents.values()
                 )
