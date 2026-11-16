@@ -3,7 +3,7 @@ import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 
 // Start with the fleet's observed profiles and assignments. The selected profile's usage follows
-// its content; shared assignments and automatic application stay visible below it.
+// its content; compact cards keep panel tools next and fleet update exceptions after them.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
@@ -43,12 +43,13 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div>
   </div>
 </section>
+<div class="card-grid">
 <section id="pr-usage-section" class="card">
   <h2 id="pr-usage-title"></h2>
   <p id="pr-usage-help" class="note"></p>
   <div id="pr-usage" class="fact-rows" aria-live="polite"></div>
 </section>
-<details id="pr-delivery-section" class="card">
+<details id="pr-delivery-section" class="card" open>
   <summary id="pr-deliver-title"></summary>
   <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
   <div class="frow frow-action frow-buttons"><div class="fctl">
@@ -70,7 +71,6 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <div id="pr-following" class="fact-rows" role="status" aria-live="polite"></div>
   <p id="pr-discovery" class="note" role="status" aria-live="polite"></p>
 </section>
-<div class="card-grid">
 <details id="pr-assign-section" class="card" open>
   <summary id="pr-assign-title"></summary>
   <p id="pr-assign-help" class="note"></p>
@@ -506,7 +506,7 @@ export class ProfilesLibrary {
       const update=this.#updateStatus(panel);
       const follows=observation.fresh&&following.some(p=>p.entry_id===panel.entry_id)&&sameRef(active.ref,update.status.desired_ref);
       if(follows)merged.add(panel.entry_id);
-      return {label:panel.title,lines:[
+      return {label:panel.title,inline:true,lines:[
         {text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},
         ...(member.is_head===false?[{text:m.historical}]:[]),
         ...(observation.catalog.activation?.state?[{text:`${m.activationState}: ${observation.catalog.activation.state}`}]:[]),
@@ -658,8 +658,11 @@ export class ProfilesLibrary {
       else if(!sameRef(status.desired_ref,active.ref))state='pending';
       else if(phase!=='active')state=['pending','applying','rejected','rolled_back'].includes(phase)?phase:'unknown';
     }
-    if(state==='current'&&!observation?.fresh)state=panel.online?'unknown':'offline';
-    return {status,state:state??'unknown',enrolled,observation};
+    if(['current','applied'].includes(state)&&(!panel.online||!observation?.fresh))state=panel.online?'unknown':'offline';
+    if(status.error&&['current','applied'].includes(state))state='error';
+    const healthy=enrolled&&['current','applied'].includes(state)&&observation?.fresh
+      &&observation.catalog?.activation?.state==='active'&&sameRef(status.desired_ref,observation.catalog?.active?.ref)&&!status.error;
+    return {status,state:state??'unknown',enrolled,observation,healthy:!!healthy};
   }
   // Policy, target and native running state are separate facts: supplied Auto use alone cannot prove
   // enrollment, and a saved update target cannot prove what the panel is currently running.
@@ -694,7 +697,18 @@ export class ProfilesLibrary {
       const row=document.createElement('div');row.className='frow';
       const label=document.createElement('div');label.className='flabel';
       const name=document.createElement('span');name.textContent=fact.label;label.append(name);
-      for(const line of fact.lines??(fact.value?[{text:fact.value,title:fact.title}]:[])){
+      const lines=fact.lines??(fact.value?[{text:fact.value,title:fact.title}]:[]);
+      if(fact.inline){
+        const value=document.createElement('small');value.className='fact-line';
+        const run=document.createElement('span');run.className='fact-run';
+        for(const line of lines){
+          const item=document.createElement('span');item.className='fact';
+          const separator=document.createElement('span');separator.className='fact-sep';separator.textContent='·';
+          const text=document.createElement('span');text.textContent=line.text;if(line.title)text.setAttribute('title',line.title);
+          item.append(separator,text);run.append(item);
+        }
+        value.append(run);label.append(value);
+      }else for(const line of lines){
         const value=document.createElement('small');value.textContent=line.text;if(line.title)value.setAttribute('title',line.title);label.append(value);
       }
       row.append(label);return row;
@@ -746,12 +760,13 @@ export class ProfilesLibrary {
     setText(this.#$('following-help'),m.followingHelp);
     const updates=this.#panels.map(p=>this.#updateStatus(p));
     setText(this.#$('updates-summary'),formatFrontendMessage(m.updatesSummary,{
-      enrolled:updates.filter(p=>p.enrolled).length,total:updates.length,
+      enrolled:updates.filter(p=>p.enrolled).length,total:updates.length,current:updates.filter(p=>p.healthy).length,
       waiting:updates.filter(p=>p.enrolled&&['pending','delivered','offline','applying','unknown'].includes(p.state)).length,
       attention:updates.filter(p=>['ambiguous','refused','rejected','rolled_back','unsupported','error'].includes(p.state)).length,
     }));
-    const following=this.#panels.map(p=>this.#convergence(p)).filter(Boolean);
-    this.#facts('following',null,following.length?following:[{label:m.noFollowers}]);
+    const following=this.#panels.filter((_,index)=>!updates[index].healthy).map(p=>this.#convergence(p));
+    this.#facts('following',null,following);
+    setHidden(this.#$('following'),!following.length);
     setText(this.#$('discovery'),this.#discovery?`${m.discoverySection}: ${this.#discovery.state==='error'||this.#discovery.errors?.length?m.discoveryFailed:this.#discovery.state==='active'?m.discoveryActive:m.discoveryPending}${this.#discovery.errors?.length?`\n${this.#discovery.errors.map(error=>typeof error==='string'?error:JSON.stringify(error)).join('\n')}`:''}`:'');
     setHidden(this.#$('discovery'),!this.#discovery);
     setText(this.#$('migration-groups'),m.migrationGroups);

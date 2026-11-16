@@ -5,9 +5,9 @@ import { mount, fakeHass, tick } from './fixtures/sidebar-harness.mjs';
 const ref=revision=>({id:'panel',revision:revision.repeat(64)});
 const custom={key:'custom:head',profile_id:'shared-profile',is_head:true,follower_count:2,ref:ref('b'),source:'custom',display_name:'Shared hardware',content_version:'1.0',yaml:'schema: 2\nid: panel\n'};
 const previous={...custom,key:'custom:previous',is_head:false,follower_count:0,ref:ref('a'),display_name:'Original label'};
-const settle=async()=>{await tick();await tick();};
-// Automatic application is fact rows: the panel and its state, then each revision as id @ its first eight
-// characters with the full revision in the value's title.
+const settle=async()=>{for(let n=0;n<5;n++)await tick();};
+// Automatic updates summarize fresh healthy panels and keep exception rows with their state and
+// revisions as id @ the first eight characters, with full revisions in the value's title.
 const descendants=el=>[el,...el.children.flatMap(descendants)];
 const following=$=>descendants($('#pr-following')).map(child=>child.textContent).filter(Boolean).join(' ');
 const titles=$=>descendants($('#pr-following')).map(child=>child.getAttribute?.('title')).filter(Boolean);
@@ -15,10 +15,12 @@ const click=($,id)=>$(`#pr-${id}`).fire('click');
 function fixture() {
   const hass=fakeHass();
   const state={generation:4,writable:true,profiles:[custom,previous],panels:[{entry_id:'one',title:'Kitchen',online:true,convergence:{state:'applying',desired_ref:custom.ref,applied_ref:previous.ref}},{entry_id:'two',title:'Hall',online:false,convergence:{state:'offline',desired_ref:custom.ref,applied_ref:previous.ref}}],discovery:{state:'active',errors:[]}};
+  state.report={catalog_revision:4,profiles:[],selection:{mode:'auto'},active:{ref:previous.ref,display_name:previous.display_name,origin:'imported'},activation:{state:'active'}};
   hass.handlers['panel_assistant/profiles']=async message=>{
     if(message.action==='list')return structuredClone(state);
     if(message.action==='get')return {generation:state.generation,profile:state.profiles.find(p=>p.key===message.key)};
     if(message.action==='schema')return {fields:[]};
+    if(message.action==='panel')return {catalog:structuredClone(state.report)};
     if(message.action==='desired')return {generation:state.generation,state:'assigned',profile:custom,assignment:{scope:'type',target:'panel',key:custom.key},convergence:state.panels[0].convergence};
     if(message.action==='save')return {generation:++state.generation,profile:{...custom,yaml:message.yaml}};
     throw Error(`Unexpected action ${message.action}`);
@@ -97,12 +99,18 @@ test('automatic application distinguishes desired, healthy running, offline, rol
   assert.match(following($),/Kitchen: Applying profile/);
   assert.match(following($),/Hall: Waiting for panel to reconnect/);
   assert.match(following($),new RegExp(`Update target: Shared hardware · panel @ ${custom.ref.revision.slice(0,8)}`));assert.ok(titles($).includes(custom.ref.revision));
-  assert.match(following($),new RegExp(`Confirmed running revision: panel @ ${previous.ref.revision.slice(0,8)}`));assert.ok(titles($).includes(previous.ref.revision));
+  assert.match(following($),new RegExp(`Reported profile: Original label · panel @ ${previous.ref.revision.slice(0,8)}`));assert.ok(titles($).includes(previous.ref.revision));
   f.state.panels[0].convergence={state:'applied',desired_ref:custom.ref,applied_ref:previous.ref};
   click($,'reload');await settle();
   assert.doesNotMatch(following($),/Kitchen: Applied/);
   f.state.panels[0].convergence={state:'applied',desired_ref:custom.ref,applied_ref:custom.ref};
-  click($,'reload');await settle();assert.match(following($),/Kitchen: Applied/);
+  click($,'reload');await settle();assert.match(following($),/Kitchen: Waiting for automatic profile update/);
+  assert.match($('#pr-updates-summary').textContent,/0 up to date/);
+  f.state.report.active={...f.state.report.active,ref:custom.ref,display_name:custom.display_name};
+  click($,'reload');await settle();
+  assert.doesNotMatch(following($),/Kitchen/,'fresh healthy followers are represented by the summary');
+  assert.match(following($),/Hall: Waiting for panel to reconnect/);
+  assert.match($('#pr-updates-summary').textContent,/1 up to date/);
   f.state.panels[0].convergence={state:'rolled_back',desired_ref:custom.ref,applied_ref:previous.ref,error:'Required driver unavailable'};
   click($,'reload');await settle();
   assert.match(following($),/rolled back; last working profile retained/);
@@ -125,10 +133,12 @@ test('a delayed library snapshot cannot replace a newer desired status or dirty 
   f.hass.handlers['panel_assistant/profiles']=message=>message.action==='list'&&first?(first=false,new Promise(resolve=>{release=resolve;})):handler(message);
   click($,'reload');await tick();
   f.state.panels[0].convergence={state:'applied',desired_ref:custom.ref,applied_ref:custom.ref};
+  f.state.report.active={...f.state.report.active,ref:custom.ref,display_name:custom.display_name};
   f.hass.connection.listeners.get('ready')?.();await settle();
   $('#pr-yaml').value='keep this newer draft';$('#pr-yaml').fire('input');
   release({...f.state,panels:[{...f.state.panels[0],convergence:{state:'rejected',desired_ref:previous.ref,applied_ref:previous.ref}}]});await settle();
-  assert.match(following($),/Kitchen: Applied/);
+  assert.doesNotMatch(following($),/Kitchen|rejected/);
+  assert.match($('#pr-updates-summary').textContent,/1 up to date/);
   assert.equal($('#pr-yaml').value,'keep this newer draft');
 });
 

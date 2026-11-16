@@ -19,6 +19,8 @@ const ref=c=>({id:'panel',revision:c.repeat(64)});
 const custom={key:'custom:head',profile_id:'shared',is_head:true,follower_count:2,ref:ref('b'),display_name:'Shared hardware profile with a long descriptive name',content_version:'1.0',source:'custom',yaml:'schema: 2\\nid: panel\\n'};
 const old={...custom,key:'custom:previous',is_head:false,ref:ref('a'),display_name:'Original panel label'};
 window.state={generation:4,profiles:[custom,old],panels:[{entry_id:'one',title:'Kitchen',online:true,convergence:{state:'applying',desired_ref:custom.ref,applied_ref:old.ref}},{entry_id:'two',title:'Hall',online:false,convergence:{state:'offline',desired_ref:custom.ref,applied_ref:old.ref}}],discovery:{state:'active',errors:[]}};
+window.report={catalog_revision:4,profiles:[],selection:{mode:'auto'},active:{ref:old.ref,display_name:old.display_name,origin:'imported'},activation:{state:'active'}};
+window.readFailure=false;
 window.requests=[];window.listeners=new Map();
 window.hass={user:{id:'user',is_admin:true},language:'en',themes:{darkMode:false},connection:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){},subscribeMessage:async()=>()=>{}},callWS:async m=>{
 requests.push(m);
@@ -27,6 +29,7 @@ if(m.type!=='panel_assistant/profiles')throw Error('Unexpected command '+m.type)
 if(m.action==='list')return structuredClone(state);
 if(m.action==='get')return {generation:state.generation,profile:state.profiles.find(p=>p.key===m.key)};
 if(m.action==='schema')return {fields:[]};
+if(m.action==='panel'){if(readFailure)throw Error('Panel read unavailable');return {catalog:structuredClone(report)};}
 if(m.action==='desired')return {generation:state.generation,state:'assigned',profile:custom,assignment:{scope:'type',target:'panel',key:custom.key},convergence:state.panels[0].convergence};
 if(m.action==='save'){
 const existing=state.profiles.find(p=>p.source==='custom'&&p.yaml===m.yaml);
@@ -48,10 +51,10 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const results=[];
-const refresh=async(page,expected)=>{
+const refresh=async(page,expected,selector='#pr-following')=>{
   if(await page.locator('#pr-recovery-section').getAttribute('open')===null)await page.locator('#pr-recovery-section > summary').click();
   await page.locator('#pr-reload').click();
-  await page.waitForFunction(text=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-following').textContent.includes(text),expected);
+  await page.waitForFunction(({text,selector})=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector(selector).textContent.includes(text),{text:expected,selector});
 };
 try {
   for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]){
@@ -64,6 +67,7 @@ try {
         await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar')?.shadowRoot.querySelector('#pr-save-impact').textContent.includes('2 following panels'));
         assert.match(await page.locator('#pr-following').textContent(),/Kitchen: Applying profile/);
         assert.match(await page.locator('#pr-following').textContent(),/Hall: Waiting for panel to reconnect/);
+        assert.notEqual(await page.locator('#pr-delivery-section').getAttribute('open'),null,'Panel tools start open');
         await page.locator('#pr-yaml').fill('shared settings edit');
         await page.locator('#tab-logs').click();
         await page.locator('#all-logs').waitFor({state:'visible'});
@@ -89,8 +93,20 @@ try {
         assert.equal(await page.evaluate(()=>state.profiles.find(p=>p.key==='custom:head').follower_count),2);
         await page.evaluate(()=>{state.panels[0].convergence.state='applied';});await refresh(page,'Kitchen: Waiting for automatic profile update');
         assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen: Applied/);
-        await page.evaluate(()=>{state.panels[0].convergence.applied_ref=state.panels[0].convergence.desired_ref;});await refresh(page,'Kitchen: Applied');
-        assert.match(await page.locator('#pr-following').textContent(),/Kitchen: Applied/);
+        await page.evaluate(()=>{state.panels[0].convergence.applied_ref=state.panels[0].convergence.desired_ref;});await refresh(page,'Kitchen: Waiting for automatic profile update');
+        assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen: Applied/,'a durable receipt cannot replace fresh proof of the running profile');
+        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
+        await page.evaluate(()=>{report.active={...report.active,ref:state.panels[0].convergence.desired_ref,display_name:state.profiles[0].display_name};});await refresh(page,'1 up to date','#pr-updates-summary');
+        assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen/,'fresh healthy panels are summarized without repeating their details');
+        assert.match(await page.locator('#pr-following').textContent(),/Hall: Waiting for panel to reconnect/);
+        await page.evaluate(()=>{state.panels[0].online=false;});await refresh(page,'Kitchen: Waiting for panel to reconnect');
+        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
+        await page.evaluate(()=>{state.panels[0].online=true;readFailure=true;});await refresh(page,'Kitchen: Not confirmed');
+        assert.match(await page.locator('#pr-following').textContent(),/Last observed profile/);
+        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
+        await page.evaluate(()=>{readFailure=false;state.panels[0].convergence.error='Profile transfer refused';});await refresh(page,'Profile transfer refused');
+        assert.match(await page.locator('#pr-following').textContent(),/Kitchen: Profile update failed/);
+        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
         await page.evaluate(()=>{state.panels[0].convergence.state='rolled_back';state.panels[0].convergence.error='Driver unavailable';state.discovery={state:'error',errors:['Cannot subscribe']};});await refresh(page,'Driver unavailable');
         assert.match(await page.locator('#pr-following').textContent(),/rolled back; last working profile retained/);
         assert.match(await page.locator('#pr-discovery').textContent(),/Cannot subscribe/);
