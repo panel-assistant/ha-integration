@@ -355,25 +355,23 @@ class ProfileConvergence:
             data = await self._json(session, "profiles.managed_status", {})
             status = data.get("status")
             if (
-                not isinstance(status, dict)
-                or not isinstance(status.get("profiles"), list)
+                not isinstance(catalog.get("profiles"), list)
+                or type(catalog.get("catalog_revision")) is not int
+                or catalog["catalog_revision"] < 0
+                or not isinstance(status, dict)
                 or not isinstance(status.get("selection"), dict)
                 or not isinstance(status.get("activation"), dict)
                 or "active" not in status
                 or type(status.get("catalog_revision")) is not int
-                or status["catalog_revision"] < 0
-                or (
-                    type(catalog.get("catalog_revision")) is int
-                    and status["catalog_revision"] < catalog["catalog_revision"]
-                )
+                or status["catalog_revision"] != catalog["catalog_revision"]
             ):
                 raise HomeAssistantError(
                     "The panel returned an invalid profile snapshot."
                 )
-            # Eligibility, recovered ownership and the native write fence must
-            # describe the same snapshot. A local choice can change after the
-            # initial profiles read and must take precedence over its old Auto.
-            catalog = status
+            # Managed status omits the inventory. Join it to the profiles read
+            # only at the same revision, so eligibility, recovered ownership
+            # and the native write fence describe one catalogue snapshot.
+            catalog = {**catalog, **status, "profiles": catalog["profiles"]}
             if catalog["selection"].get("mode") == "pinned":
                 await self._library.async_follow_recover(
                     entry_id, catalog, _receipt(data.get("receipt"))

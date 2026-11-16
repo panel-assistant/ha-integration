@@ -379,7 +379,7 @@ async def test_fresh_native_snapshot_controls_supplied_eligibility_and_apply_fen
     observed = catalog(old)
     if owned_pin:
         observed["selection"] = {"mode": "pinned", "ref": old["ref"]}
-    await profiles.async_follow_intent(entry.entry_id, observed)
+    original = await profiles.async_follow_intent(entry.entry_id, observed)
     newer = _profile(old["yaml"] + "\n# Next distribution revision\n", "stock")
     monkeypatch.setattr(profile_library, "_stock", lambda: [newer])
     updated = ProfileLibrary(hass)
@@ -418,6 +418,15 @@ async def test_fresh_native_snapshot_controls_supplied_eligibility_and_apply_fen
     worker = ProfileConvergence(hass, updated)
     try:
         await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert native.applies == []
+        unchanged = await updated.async_follow_intent(entry.entry_id, None)
+        assert unchanged["intent_id"] == original["intent_id"]
+        assert unchanged["ref"] == old["ref"]
+        # A later pass can join the inventory and status once both reads
+        # describe revision 11; the mismatched attempt cannot enroll or apply.
+        observed.update(deepcopy(fresh))
+        worker.changed()
         await hass.async_block_till_done(wait_background_tasks=True)
         if new_selection == "custom":
             assert native.applies == []

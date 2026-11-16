@@ -123,14 +123,18 @@ class NativeProfiles:
 
     async def catalog(self, event: dict[str, Any]) -> dict[str, Any]:
         assert "origin" not in event
-        return {"outcome": "applied", "result": {"profiles": []}}
+        return {"outcome": "applied", "result": deepcopy(self.status)}
 
     def result(self) -> dict[str, Any]:
         return {
             "outcome": "applied",
             "result": {
                 "ok": True,
-                "status": deepcopy(self.status),
+                "status": {
+                    key: deepcopy(value)
+                    for key, value in self.status.items()
+                    if key != "profiles"
+                },
                 "receipt": deepcopy(self.receipt),
             },
         }
