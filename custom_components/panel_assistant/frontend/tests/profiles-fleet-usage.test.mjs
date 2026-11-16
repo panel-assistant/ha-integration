@@ -271,3 +271,21 @@ test('a hidden Profiles tab acts on nothing Home Assistant pushes',async()=>{
   await hass.push(revised(hass,{kitchen:1}));await hass.notice('profiles');await settle();
   assert.deepEqual(hass.ws.filter(m=>m.type==='panel_assistant/profiles'),[]);
 });
+
+for (const order of ['older answers first', 'newer answers first']) {
+  test(`two overlapping reads of one panel keep the newer catalogue (${order}) and read nothing more`,async()=>{
+    const {hass,state}=fixture({panels:[panel('kitchen','Kitchen')]});const {$}=await mount(hass,false,'/all/profiles');await settle();
+    const older=deferred(),newer=deferred();let n=0;state.read=()=>++n===1?older.promise:newer.promise;
+    await hass.push(revised(hass,{kitchen:1}));await settle();
+    await hass.push(revised(hass,{kitchen:1}));await settle();
+    assert.equal(n,2,'the second push reads again while the first read is unanswered');
+    if(order==='older answers first'){older.resolve(catalog(summary(used)));await settle();newer.resolve(catalog(summary(other)));}
+    else{newer.resolve(catalog(summary(other)));await settle();older.resolve(catalog(summary(used)));}
+    await settle();
+    showAll($);change($,'library',other.key);await settle();
+    assert.match(text($('#pr-usage')),/Kitchen/,'the newer answer (Other hardware) is what Kitchen shows');
+    hass.ws.length=0;
+    await hass.push();await settle();
+    assert.deepEqual(asked(hass,'panel'),[],'the revision the newer read saw is the one marked read');
+  });
+}

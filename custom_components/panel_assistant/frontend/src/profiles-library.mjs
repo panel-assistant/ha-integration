@@ -154,6 +154,12 @@ export class ProfilesLibrary {
   // Each panel's catalogue revision as Home Assistant last pushed it, and as it was when that panel was
   // last read: a panel is read again only when the two differ.
   #revision=new Map(); #readAt=new Map();
+  // Reads of one panel's catalogue can overlap (two pushed changes, a sweep and the chosen panel's own read).
+  // Each read is numbered when it starts; its answer lands only when it started after the observation shown,
+  // so an older read answering last never replaces a newer one or marks the newer revision read.
+  #readOrder=new Map(); #landed=new Map();
+  #startRead(entry){const n=(this.#readOrder.get(entry)??0)+1;this.#readOrder.set(entry,n);return n;}
+  #lands(entry,n){if(n<=(this.#landed.get(entry)??0))return false;this.#landed.set(entry,n);return true;}
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
   // The editor follows Home Assistant's light or dark choice, as the page does, not the browser's.
@@ -457,12 +463,12 @@ export class ProfilesLibrary {
     this.#discovery=view.discovery??null;
   }
   // Reads every online panel's catalogue, or only those in `only`; any other panel keeps what was observed.
+  // An answer lands only when its read is still the newest for that panel, so an older read that answers
+  // last can neither replace a newer observation nor mark the newer revision read.
   async #readFleet(request,only=null) {
-    const previous=new Map(this.#fleet);
-    const next=new Map(this.#panels.map(panel=>[panel.entry_id,only&&!only.has(panel.entry_id)&&panel.online&&previous.get(panel.entry_id)
-      ?previous.get(panel.entry_id):{catalog:previous.get(panel.entry_id)?.catalog,fresh:false}]));
     const pending=this.#panels.filter(panel=>panel.online&&(!only||only.has(panel.entry_id)));
-    const revisions=new Map(pending.map(panel=>[panel.entry_id,this.#revision.get(panel.entry_id)]));
+    const reads=new Map(pending.map(panel=>[panel.entry_id,{order:this.#startRead(panel.entry_id),revision:this.#revision.get(panel.entry_id)}]));
+    const answers=new Map();
     // Only the first sweep shows the reading note. A later refresh keeps what is shown until its answers
     // arrive, so a tab whose fleet has not changed is not redrawn on every refresh.
     this.#fleetReading=pending.length>0&&!this.#fleetRead;
@@ -475,8 +481,7 @@ export class ProfilesLibrary {
         try{
           const view=await this.#ws('panel',{entry_id:panel.entry_id});
           if(request!==this.#listRequest||!this.#shown)return;
-          next.set(panel.entry_id,{catalog:view.catalog,fresh:!!view.catalog});
-          if(view.catalog)this.#readAt.set(panel.entry_id,revisions.get(panel.entry_id));
+          answers.set(panel.entry_id,{catalog:view.catalog,fresh:!!view.catalog});
         }catch{
           if(request!==this.#listRequest||!this.#shown)return;
         }
@@ -484,11 +489,18 @@ export class ProfilesLibrary {
     };
     await Promise.all(Array.from({length:Math.min(3,pending.length)},read));
     if(request!==this.#listRequest||!this.#shown)return;
-    // A later explicit panel refresh must survive an older fleet sweep still in flight.
-    for(const [entry,observation] of this.#fleet){
-      if(next.has(entry)&&observation!==previous.get(entry))next.set(entry,observation);
+    const fleet=new Map();
+    for(const panel of this.#panels){
+      const entry=panel.entry_id,shown=this.#fleet.get(entry),sent=reads.get(entry);
+      if(sent){
+        if(!this.#lands(entry,sent.order))fleet.set(entry,shown);
+        else if(answers.get(entry)?.fresh){fleet.set(entry,answers.get(entry));this.#readAt.set(entry,sent.revision);}
+        else fleet.set(entry,{catalog:shown?.catalog,fresh:false});
+      }
+      // A full sweep marks what it did not read as last observed; a targeted one leaves other panels alone.
+      else fleet.set(entry,only&&panel.online&&shown?shown:{catalog:shown?.catalog,fresh:false});
     }
-    this.#fleet=next;this.#fleetReading=false;this.#fleetRead=true;this.render();
+    this.#fleet=fleet;this.#fleetReading=false;this.#fleetRead=true;this.render();
   }
   #observedProfile(active) {
     const matches=this.#profiles.filter(p=>sameRef(p.ref,active?.ref));
@@ -554,11 +566,12 @@ export class ProfilesLibrary {
     const request=++this.#desiredRequest;
     if(!target)return;
     if(!this.#panels.find(p=>p.entry_id===target)?.online){this.#desired=null;this.#desiredError=this.#m.offlineDesired;this.render();return;}
+    const order=this.#startRead(target),revision=this.#revision.get(target);
     try {
       const view=await this.#ws('desired',{entry_id:target});
       if(target!==this.#target||request!==this.#desiredRequest||view.generation<this.#generation)return;
       this.#desired=view;this.#desiredError='';
-      if(view.catalog){this.#catalog=view.catalog;this.#fleet.set(target,{catalog:view.catalog,fresh:true});}
+      if(view.catalog){this.#catalog=view.catalog;if(this.#lands(target,order)){this.#fleet.set(target,{catalog:view.catalog,fresh:true});this.#readAt.set(target,revision);}}
     }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
   }
@@ -572,18 +585,18 @@ export class ProfilesLibrary {
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
   async #inspect(target) {
-    const request=this.#listRequest;
+    const request=this.#listRequest,order=this.#startRead(target);
     let view;
     try {view=await this.#ws('panel',{entry_id:target});}
     catch(error){
-      if(target===this.#target&&request===this.#listRequest&&this.#shown){
+      if(target===this.#target&&request===this.#listRequest&&this.#shown&&this.#lands(target,order)){
         this.#fleet.set(target,{catalog:this.#fleet.get(target)?.catalog,fresh:false});
       }
       throw error;
     }
     if(target!==this.#target||request!==this.#listRequest||!this.#shown)return;
     this.#catalog=view.catalog;
-    this.#fleet.set(target,{catalog:view.catalog,fresh:!!view.catalog});
+    if(this.#lands(target,order))this.#fleet.set(target,{catalog:view.catalog,fresh:!!view.catalog});
     const c=this.#catalog;
     this.#detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
     if(c.activation?.message)this.#detail+=`\n${c.activation.message}`;
