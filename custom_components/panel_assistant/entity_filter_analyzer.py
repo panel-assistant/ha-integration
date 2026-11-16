@@ -32,6 +32,7 @@ from homeassistant.helpers.target import (
 from homeassistant.helpers.template import Template
 
 from .entity_filter_source import SourceIdentity
+from .entity_filter_streamline import StreamlineInputs
 from .lovelace_adapter import AnalysisUnavailable, LoadedDashboard, async_load_dashboard
 
 EXPANSION_ENTITY_LIMIT = 250
@@ -105,6 +106,7 @@ class AnalysisResult:
     source: SourceIdentity | None = None
     # Potential explicit approvals; never part of the automatic static result.
     broad_expansions: dict[str, frozenset[str]] = field(default_factory=dict)
+    streamline: StreamlineInputs | None = None
 
 
 @dataclass(frozen=True)
@@ -403,11 +405,24 @@ def _walk(
     value: Any, plan: _Plan, view: str, path: str, injected: set[str] | None = None
 ) -> None:
     if isinstance(value, str):
-        plan.literals.update(
+        literals = {
             m.group()
             for m in _LITERAL.finditer(value.lower())
             if m.group().split(".")[0] not in _PSEUDO_DOMAINS
-        )
+        }
+        plan.literals.update(literals)
+        if plan.streamline_stack:
+            # Each expanded source retains its own membership witness, including
+            # references already encountered in another invocation.
+            expanded_ids = frozenset(
+                entity_id
+                for entity_id in literals & plan.known.keys()
+                if is_entity_id(entity_id)
+            )
+            if expanded_ids:
+                plan.expansions[path] = (
+                    plan.expansions.get(path, frozenset()) | expanded_ids
+                )
         if any(m in value for m in ("[[[", "${", "hass.states", "states[")):
             plan.finding("opaque_expression", view, path, "runtime expression")
         return
@@ -575,7 +590,10 @@ def _walk(
 
 
 def _build_plan(
-    config: dict[str, Any] | None, known: dict[str, _Entity], states: frozenset[str]
+    config: dict[str, Any] | None,
+    known: dict[str, _Entity],
+    states: frozenset[str],
+    streamline: StreamlineInputs | None = None,
 ) -> _Plan:
     plan = _Plan(known, states)
     if config is None:
@@ -586,6 +604,7 @@ def _build_plan(
     definitions = config.get("streamline_templates")
     plan.streamline = {
         "example_tile": {"card": {"type": "tile", "entity": "[[entity]]"}},
+        **(streamline.templates if streamline else {}),
         **(definitions if isinstance(definitions, dict) else {}),
     }
     _walk(
@@ -690,9 +709,16 @@ async def async_analyze_dashboard(
         )
     # Obtain the analysis copy and immutable identity from the same loaded source
     # before yielding; do not reload the dashboard after asynchronous expansion.
-    config, loaded_source = loaded.config, loaded.source
+    config, loaded_source, inputs = loaded.config, loaded.source, loaded.streamline
     known, states = _snapshot(hass)
-    plan = await hass.async_add_executor_job(_build_plan, config, known, states)
+    plan = await hass.async_add_executor_job(_build_plan, config, known, states, inputs)
+    if inputs is not None and inputs.status == "unavailable":
+        plan.finding(
+            "analysis_unavailable",
+            "dashboard",
+            "dashboard.streamline_templates",
+            inputs.reason or "external Streamline templates unavailable",
+        )
     for target, view, source in plan.targets:
         await asyncio.sleep(0)
         selected = async_extract_referenced_entity_ids(
@@ -752,6 +778,9 @@ async def async_analyze_dashboard(
         )
         static = frozenset[str]()
         available = False
+    elif inputs is not None and inputs.status == "unavailable":
+        static = frozenset()
+        available = False
     else:
         static = frozenset(plan.static)
         available = True
@@ -764,4 +793,5 @@ async def async_analyze_dashboard(
         plan.expansions if available else {},
         loaded_source,
         plan.broad_expansions if available else {},
+        inputs,
     )

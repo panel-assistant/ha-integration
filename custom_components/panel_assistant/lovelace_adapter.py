@@ -7,6 +7,11 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from .entity_filter_source import SourceIdentity, source_identity
+from .entity_filter_streamline import (
+    StreamlineInputs,
+    async_load_streamline_inputs,
+    uses_streamline,
+)
 
 
 class AnalysisUnavailable(Exception):
@@ -20,17 +25,20 @@ class LoadedDashboard:
     dashboard: str | None
     _config: dict[str, Any] | None = field(repr=False)
     source: SourceIdentity | None = None
+    streamline: StreamlineInputs | None = None
 
     def __init__(
         self,
         dashboard: str | None,
         config: dict[str, Any] | None,
         source: SourceIdentity | None = None,
+        streamline: StreamlineInputs | None = None,
     ) -> None:
         """Preserve the existing constructor while retaining a private snapshot."""
         object.__setattr__(self, "dashboard", dashboard)
         object.__setattr__(self, "_config", copy.deepcopy(config))
         object.__setattr__(self, "source", source)
+        object.__setattr__(self, "streamline", streamline)
 
     @property
     def config(self) -> dict[str, Any] | None:
@@ -104,7 +112,13 @@ async def async_load_dashboard(
         # Capture before yielding: Core may replace or mutate its cached config
         # while encoding runs. The executor only receives this owned snapshot.
         snapshot = copy.deepcopy(config)
-        return await hass.async_add_executor_job(_bind_source, resolved, snapshot)
+        loaded = await hass.async_add_executor_job(_bind_source, resolved, snapshot)
+        if not await hass.async_add_executor_job(uses_streamline, snapshot):
+            return loaded
+        # External definitions belong to this analysis snapshot. They never alter
+        # the raw Core configuration or its protocol source identity.
+        inputs = await async_load_streamline_inputs(hass)
+        return LoadedDashboard(resolved, snapshot, loaded.source, inputs)
     except AnalysisUnavailable:
         raise
     except Exception as err:
