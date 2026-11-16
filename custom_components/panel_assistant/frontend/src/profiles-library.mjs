@@ -48,13 +48,6 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   <p id="pr-usage-help" class="note"></p>
   <div id="pr-usage" class="fact-rows" aria-live="polite"></div>
 </section>
-<div class="card-grid">
-<section class="card">
-  <h2 id="pr-following-title"></h2>
-  <p id="pr-following-help" class="note"></p>
-  <div id="pr-following" class="fact-rows" role="status" aria-live="polite"></div>
-  <p id="pr-discovery" class="note" role="status" aria-live="polite"></p>
-</section>
 <details id="pr-delivery-section" class="card">
   <summary id="pr-deliver-title"></summary>
   <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
@@ -70,6 +63,14 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
   </div></div>
   <pre id="pr-detail" class="wiz-preview"></pre>
 </details>
+<section id="pr-following-section" class="card">
+  <h2 id="pr-following-title"></h2>
+  <p id="pr-following-help" class="note"></p>
+  <p id="pr-updates-summary" class="note" role="status" aria-live="polite"></p>
+  <div id="pr-following" class="fact-rows" role="status" aria-live="polite"></div>
+  <p id="pr-discovery" class="note" role="status" aria-live="polite"></p>
+</section>
+<div class="card-grid">
 <details id="pr-assign-section" class="card" open>
   <summary id="pr-assign-title"></summary>
   <p id="pr-assign-help" class="note"></p>
@@ -499,14 +500,21 @@ export class ProfilesLibrary {
   #renderUsage(selected) {
     const m=this.#m;
     const usage=this.#usage(selected);
-    const facts=usage.map(({panel,observation,active,member})=>({label:panel.title,lines:[
-      {text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},
-      ...(member.is_head===false?[{text:m.historical}]:[]),
-      ...(observation.catalog.activation?.state?[{text:`${m.activationState}: ${observation.catalog.activation.state}`}]:[]),
-    ]}));
     const following=this.#panels.filter(panel=>this.#sameProfile(selected,this.#followingProfile(panel)));
+    const merged=new Set();
+    const facts=usage.map(({panel,observation,active,member})=>{
+      const update=this.#updateStatus(panel);
+      const follows=observation.fresh&&following.some(p=>p.entry_id===panel.entry_id)&&sameRef(active.ref,update.status.desired_ref);
+      if(follows)merged.add(panel.entry_id);
+      return {label:panel.title,lines:[
+        {text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},
+        ...(member.is_head===false?[{text:m.historical}]:[]),
+        ...(observation.catalog.activation?.state?[{text:`${m.activationState}: ${observation.catalog.activation.state}`}]:[]),
+        ...(follows?[{text:`${m.usageFollowing}: ${this.#stateName(update.state)}`}]:[]),
+      ]};
+    });
     this.#facts('usage',null,[...(facts.length?facts:[{label:selected?m.usageNone:m.chooseProfile}]),
-      ...following.map(panel=>({label:`${panel.title}: ${m.usageFollowing}`,value:this.#stateName(panel.convergence.state==='applied'&&!sameRef(panel.convergence.desired_ref,panel.convergence.applied_ref)?'pending':panel.convergence.state)})),
+      ...following.filter(panel=>!merged.has(panel.entry_id)).map(panel=>({label:`${panel.title}: ${m.usageFollowing}`,value:this.#stateName(this.#updateStatus(panel).state)})),
       ...this.#assigned(selected).map(a=>this.#assignmentFact(a)),
       ...(this.#panels.some(panel=>!this.#fleet.get(panel.entry_id)?.fresh)?[{label:m.fleetUnknown}]:[])]);
   }
@@ -633,20 +641,40 @@ export class ProfilesLibrary {
   }
   #panelName(entryId) { return this.#panels.find(p=>p.entry_id===entryId)?.title??entryId; }
   #stateName(state) {
-    return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused',offline:'stateOffline',applying:'stateApplying',applied:'stateApplied',rejected:'stateRejected',rolled_back:'stateRolledBack',unsupported:'stateUnsupported',error:'stateError',unknown:'stateUnknown'})[state]]??state??'—';
+    return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused',offline:'stateOffline',applying:'stateApplying',applied:'stateApplied',current:'stateCurrent',rejected:'stateRejected',rolled_back:'stateRolledBack',unsupported:'stateUnsupported',error:'stateError',unknown:'stateUnknown'})[state]]??state??'—';
   }
-  // One panel's automatic application as a fact row: the panel and its state, then the desired and the
-  // confirmed running revision (id @ first eight characters, the full revision in the title) and any error.
-  #convergence(panel) {
+  #updateStatus(panel) {
     const observed=this.#desired?.convergence;
-    const status=panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence;
-    if(!status)return null;
+    const status=(panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence)??{};
+    const observation=this.#fleet.get(panel.entry_id);
+    const enrolled=!!status.desired_ref&&!['unassigned','ambiguous'].includes(status.state);
     // A stale or incomplete receipt cannot mark a newer desired revision applied.
-    const state=status.state==='applied'&&(!sameRef(status.desired_ref,status.applied_ref))?'pending':status.state;
+    let state=status.state==='applied'&&!sameRef(status.desired_ref,status.applied_ref)?'pending':status.state;
+    // Native current is a fresh observation, not a durable managed-application receipt.
+    // A fresh different profile also supersedes an older applied receipt.
+    if(['current','applied'].includes(state)&&observation?.fresh){
+      const active=observation.catalog?.active,phase=observation.catalog?.activation?.state;
+      if(!active)state='unknown';
+      else if(!sameRef(status.desired_ref,active.ref))state='pending';
+      else if(phase!=='active')state=['pending','applying','rejected','rolled_back'].includes(phase)?phase:'unknown';
+    }
+    if(state==='current'&&!observation?.fresh)state=panel.online?'unknown':'offline';
+    return {status,state:state??'unknown',enrolled,observation};
+  }
+  // Policy, target and native running state are separate facts: supplied Auto use alone cannot prove
+  // enrollment, and a saved update target cannot prove what the panel is currently running.
+  #convergence(panel) {
+    const {status,state,enrolled,observation}=this.#updateStatus(panel);
+    const m=this.#m;
+    const profile=this.#followingProfile(panel);
+    const active=observation?.catalog?.active;
+    const source=({supplied:m.sourceSupplied,type:m.sourceType,panel:m.sourcePanel})[status.source]??(enrolled?m.sourceAssigned:m.sourceNotEnrolled);
     const ref=value=>value?`${value.id} @ ${String(value.revision).slice(0,8)}`:'—';
-    return {label:`${panel.title}: ${this.#stateName(state)}`,lines:[
-      {text:`${this.#m.desiredRevision}: ${ref(status.desired_ref)}`,title:status.desired_ref?.revision},
-      {text:`${this.#m.appliedRevision}: ${ref(status.applied_ref)}`,title:status.applied_ref?.revision},
+    return {label:`${panel.title}: ${state==='unassigned'?m.stateNotEnrolled:this.#stateName(state)}`,lines:[
+      {text:`${m.updateSource}: ${source}`},
+      ...(status.desired_ref?[{text:`${m.updateTarget}: ${profile?`${profile.display_name} · `:''}${ref(status.desired_ref)}`,title:status.desired_ref.revision}]:[]),
+      ...(active?[{text:`${observation.fresh?m.reportedProfile:m.usageLastObserved}: ${active.display_name??active.ref.id} · ${ref(active.ref)}`,title:active.ref.revision}]:[{text:m.runningUnknown}]),
+      ...(status.applied_ref&&(!observation?.fresh||!sameRef(active?.ref,status.applied_ref))?[{text:`${m.appliedRevision}: ${ref(status.applied_ref)}`,title:status.applied_ref.revision}]:[]),
       ...(status.error?[{text:status.error}]:[])]};
   }
   #profileName(profile) { return profile?`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision}`:''; }
@@ -716,6 +744,12 @@ export class ProfilesLibrary {
     setText(this.#$('storage'),!this.#loaded?m.storageLoading:this.#storage==='unreadable'?m.storageUnreadable:this.#writable?m.storageReady:m.storageReadOnly);
     setText(this.#$('following-title'),m.followingSection);
     setText(this.#$('following-help'),m.followingHelp);
+    const updates=this.#panels.map(p=>this.#updateStatus(p));
+    setText(this.#$('updates-summary'),formatFrontendMessage(m.updatesSummary,{
+      enrolled:updates.filter(p=>p.enrolled).length,total:updates.length,
+      waiting:updates.filter(p=>p.enrolled&&['pending','delivered','offline','applying','unknown'].includes(p.state)).length,
+      attention:updates.filter(p=>['ambiguous','refused','rejected','rolled_back','unsupported','error'].includes(p.state)).length,
+    }));
     const following=this.#panels.map(p=>this.#convergence(p)).filter(Boolean);
     this.#facts('following',null,following.length?following:[{label:m.noFollowers}]);
     setText(this.#$('discovery'),this.#discovery?`${m.discoverySection}: ${this.#discovery.state==='error'||this.#discovery.errors?.length?m.discoveryFailed:this.#discovery.state==='active'?m.discoveryActive:m.discoveryPending}${this.#discovery.errors?.length?`\n${this.#discovery.errors.map(error=>typeof error==='string'?error:JSON.stringify(error)).join('\n')}`:''}`:'');
@@ -726,7 +760,7 @@ export class ProfilesLibrary {
     this.#facts('assignments',m.storedAssignments,assignments.length?assignments.map(a=>this.#assignmentFact(a)):[{label:m.stateUnassigned}]);
     const storedOverride=this.#assignments.filter(a=>a.scope==='panel'&&a.target===this.#target);
     const desired=this.#desired;
-    const effective=desired?.state==='assigned'?({type:m.effectiveTypeDefault,panel:m.effectivePanelOverride})[desired.assignment?.scope]:desired?.state==='ambiguous'?m.effectiveAmbiguous:desired?.state==='unassigned'?m.effectiveUnassigned:null;
+    const effective=desired?.state==='assigned'?({type:m.effectiveTypeDefault,panel:m.effectivePanelOverride,supplied:m.effectiveSupplied})[desired.assignment?.scope]:desired?.state==='ambiguous'?m.effectiveAmbiguous:desired?.state==='unassigned'?m.effectiveUnassigned:null;
     setText(this.#$('effective'),`${m.target}: ${this.#panelName(this.#target)||'—'} · ${effective??m.effectiveUnavailable}`);
     const desiredFacts=this.#desiredError?[{label:this.#desiredError},{label:m.storedAssignments},...storedOverride.map(a=>this.#assignmentFact(a))]
       :desired?[{label:this.#stateName(desired.state),...(desired.profile?this.#profileFact(desired.profile):{})},...(desired.candidates??[]).map(a=>this.#assignmentFact(a)),

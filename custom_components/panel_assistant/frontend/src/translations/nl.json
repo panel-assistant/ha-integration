@@ -477,7 +477,7 @@
     "copyNeedsChange": "Deze YAML bestaat al als aangepast profiel. Wijzig de kopie voordat u deze opslaat; bestaande profielen en de daaraan gekoppelde panelen blijven ongewijzigd.",
     "revisionHistory": "Eerdere revisie (alleen lezen); bewerk een kopie om deze apart te gebruiken.",
     "followingSection": "Automatische profielupdates",
-    "followingHelp": "Toegewezen panelen volgen de nieuwste opgeslagen revisie. Toegepast betekent dat het paneel een gezond actief profiel heeft bevestigd.",
+    "followingHelp": "Meegeleverde profielen worden automatisch bijgewerkt. Aangepaste toewijzingen volgen hun laatst opgeslagen revisie. Gemelde actieve profielen worden apart van de updatebevestiging weergegeven.",
     "desiredRevision": "Gewenste revisie",
     "appliedRevision": "Bevestigde actieve revisie",
     "stateOffline": "Wachten totdat het paneel opnieuw verbindt",
@@ -488,7 +488,7 @@
     "stateUnsupported": "Update van de paneelapp vereist voor automatische profielen",
     "stateError": "Profielupdate mislukt",
     "stateUnknown": "Niet bevestigd",
-    "noFollowers": "Er zijn nog geen panelen die dit profiel volgen.",
+    "noFollowers": "Er zijn geen panelen beschikbaar.",
     "discoveryActive": "Regels voor profielherkenning zijn actief.",
     "discoveryPending": "Regels voor profielherkenning wachten op starten.",
     "discoveryFailed": "Sommige regels voor profielherkenning konden niet starten.",
@@ -511,6 +511,18 @@
     "usageHelp": "Profielen die panelen melden en opgeslagen toewijzingen worden apart weergegeven. Alleen overeenkomende hardware betekent niet dat een profiel wordt gebruikt.",
     "usageNone": "Geen panelen hebben dit profiel gemeld.",
     "usageFollowing": "Volgen dit profiel",
-    "usageLastObserved": "Laatst waargenomen profiel; huidig gebruik is niet bevestigd"
+    "usageLastObserved": "Laatst waargenomen profiel; huidig gebruik is niet bevestigd",
+    "updatesSummary": "Panelen aangemeld voor automatische updates: {enrolled} van {total} · wachtend: {waiting} · aandacht nodig: {attention}",
+    "updateSource": "Updatebron",
+    "sourceSupplied": "Meegeleverd profiel automatisch",
+    "sourceType": "Gedeelde standaard voor het type",
+    "sourcePanel": "Afwijking per paneel",
+    "sourceAssigned": "Opgeslagen toewijzing",
+    "sourceNotEnrolled": "Niet aangemeld",
+    "stateCurrent": "Bijgewerkt",
+    "runningUnknown": "Actief profiel niet bevestigd",
+    "updateTarget": "Updatedoel",
+    "stateNotEnrolled": "Niet aangemeld",
+    "effectiveSupplied": "Effectieve bron: meegeleverde automatische standaard"
   }
 }

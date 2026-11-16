@@ -70,6 +70,11 @@ class DurableIntent:
         assert entry_id == self.entry_id
         return deepcopy(self.intent)
 
+    async def async_follow_recover(
+        self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
+    ) -> None:
+        """This explicit custom-profile stand-in has no supplied enrollment."""
+
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
     ) -> dict[str, Any] | None:
@@ -104,6 +109,8 @@ class NativeProfiles:
         self.receipt: dict[str, Any] | None = None
         self.status: dict[str, Any] = {
             "catalog_revision": 1,
+            "profiles": [],
+            "selection": {"mode": "auto"},
             "activation": {"state": "active"},
             "active": {"ref": {"id": "generic", "revision": "0" * 64}},
         }
@@ -116,14 +123,18 @@ class NativeProfiles:
 
     async def catalog(self, event: dict[str, Any]) -> dict[str, Any]:
         assert "origin" not in event
-        return {"outcome": "applied", "result": {"profiles": []}}
+        return {"outcome": "applied", "result": deepcopy(self.status)}
 
     def result(self) -> dict[str, Any]:
         return {
             "outcome": "applied",
             "result": {
                 "ok": True,
-                "status": deepcopy(self.status),
+                "status": {
+                    key: deepcopy(value)
+                    for key, value in self.status.items()
+                    if key != "profiles"
+                },
                 "receipt": deepcopy(self.receipt),
             },
         }

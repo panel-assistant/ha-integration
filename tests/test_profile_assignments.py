@@ -10,6 +10,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.profile_convergence import (
+    async_get_profile_convergence,
+)
 from custom_components.panel_assistant.profile_library import ProfileLibrary
 
 from .test_device_profiles import (  # noqa: F401
@@ -78,7 +81,7 @@ def _answers(live: SessionPanel, catalog: dict[str, Any]) -> None:
     live.answers["profiles"] = answer
 
 
-async def test_type_and_panel_assignments_persist_without_panel_commands(
+async def test_type_and_panel_assignments_persist_without_panel_mutations(
     hass: HomeAssistant, admin: Any, entry: MockConfigEntry, live: SessionPanel
 ) -> None:
     stock = await _stock(admin)
@@ -86,7 +89,12 @@ async def test_type_and_panel_assignments_persist_without_panel_commands(
     await _assign(admin, "type", stock["ref"]["id"], stock["key"])
     view = await _assign(admin, "panel", entry.entry_id, saved["profile"]["key"])
     assert len(view["assignments"]) == 2
-    assert not [e for e in live.events if e.get("op", "").startswith("profiles")]
+    assert not [
+        e
+        for e in live.events
+        if e.get("op")
+        in {"profiles.managed_apply", "profiles.import", "profiles.select"}
+    ]
     restored = ProfileLibrary(hass)
     await restored.async_load()
     assert restored.view()["assignments"] == view["assignments"]
@@ -116,10 +124,15 @@ async def test_assigned_stock_bytes_survive_supplied_catalogue_replacement(
 
 
 async def test_stale_assignment_and_assigned_revision_delete_leave_state_intact(
-    admin: Any, entry: MockConfigEntry
+    hass: HomeAssistant, admin: Any, entry: MockConfigEntry
 ) -> None:
+    # Keep independent convergence observations out of this transaction check.
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
     saved = await _save(admin)
-    before = await _assign(admin, "panel", entry.entry_id, saved["profile"]["key"])
+    await _assign(admin, "panel", entry.entry_id, saved["profile"]["key"])
+    await hass.async_block_till_done(wait_background_tasks=True)
+    before = await _ok(admin, "list")
     stale = await _request(
         admin,
         "assign",
@@ -159,9 +172,8 @@ async def test_ambiguous_type_matches_do_not_deliver_or_select(
         admin, "reconcile", entry_ids=[entry.entry_id], expected_generation=generation
     )
     assert reply["results"][0]["state"] == "ambiguous"
-    assert [e["op"] for e in live.events if e.get("op", "").startswith("profiles")] == [
-        "profiles"
-    ]
+    assert [e for e in live.events if e.get("op") == "profiles"]
+    assert not [e for e in live.events if e.get("op", "").startswith("profiles.")]
 
 
 async def test_existing_exact_bundled_assignment_is_observed_without_import(
@@ -178,9 +190,8 @@ async def test_existing_exact_bundled_assignment_is_observed_without_import(
     assert delivered["state"] == "delivered"
     assert delivered["origin"] == "bundled"
     assert delivered["existing"] is True
-    assert [e["op"] for e in live.events if e.get("op", "").startswith("profiles")] == [
-        "profiles"
-    ]
+    assert [e for e in live.events if e.get("op") == "profiles"]
+    assert not [e for e in live.events if e.get("op", "").startswith("profiles.")]
 
 
 async def test_live_admin_delivery_uses_exact_saved_bytes_and_never_selects(
@@ -209,12 +220,9 @@ async def test_live_admin_delivery_uses_exact_saved_bytes_and_never_selects(
         admin, "reconcile", entry_ids=[entry.entry_id], expected_generation=generation
     )
     assert reply["results"][0]["state"] == "delivered"
-    events = [e for e in live.events if e.get("op", "").startswith("profiles")]
-    assert [e["op"] for e in events] == [
-        "profiles",
-        "profiles.preview",
-        "profiles.import",
-    ]
+    assert [e for e in live.events if e.get("op") == "profiles"]
+    events = [e for e in live.events if e.get("op", "").startswith("profiles.")]
+    assert [e["op"] for e in events] == ["profiles.preview", "profiles.import"]
     assert events[-1]["args"]["body"] == YAML
     assert events[-1]["args"]["preview_token"] == "exact"
     assert all(e["origin"]["user"] == hass_admin_user.id for e in events)

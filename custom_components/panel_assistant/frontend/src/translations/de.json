@@ -477,7 +477,7 @@
     "copyNeedsChange": "Dieses YAML ist bereits als benutzerdefiniertes Profil vorhanden. Ändern Sie die Kopie vor dem Speichern; bestehende Profile und die ihnen zugeordneten Panels bleiben unverändert.",
     "revisionHistory": "Frühere Revision (schreibgeschützt); bearbeiten Sie eine Kopie zur eigenständigen Verwendung.",
     "followingSection": "Automatische Profilaktualisierungen",
-    "followingHelp": "Zugewiesene Panels folgen der neuesten gespeicherten Revision. Angewendet bedeutet, dass das Panel ein fehlerfrei laufendes Profil bestätigt hat.",
+    "followingHelp": "Mitgelieferte Profile werden automatisch aktualisiert. Benutzerdefinierte Zuordnungen folgen ihrer neuesten gespeicherten Revision. Gemeldete laufende Profile werden getrennt von der Aktualisierungsbestätigung angezeigt.",
     "desiredRevision": "Gewünschte Revision",
     "appliedRevision": "Bestätigte laufende Revision",
     "stateOffline": "Warten auf erneute Panel-Verbindung",
@@ -488,7 +488,7 @@
     "stateUnsupported": "Für automatische Profile ist ein Update der Panel-App erforderlich",
     "stateError": "Profilaktualisierung fehlgeschlagen",
     "stateUnknown": "Nicht bestätigt",
-    "noFollowers": "Diesem Profil sind noch keine Panels zugeordnet.",
+    "noFollowers": "Keine Panels verfügbar.",
     "discoveryActive": "Profilspezifische Erkennungsregeln sind aktiv.",
     "discoveryPending": "Profilspezifische Erkennungsregeln warten auf den Start.",
     "discoveryFailed": "Einige profilspezifische Erkennungsregeln konnten nicht gestartet werden.",
@@ -511,6 +511,18 @@
     "usageHelp": "Von Panels gemeldete Profile und gespeicherte Zuordnungen werden getrennt angezeigt. Passende Hardware allein bedeutet nicht, dass ein Profil verwendet wird.",
     "usageNone": "Keine Panels haben dieses Profil gemeldet.",
     "usageFollowing": "Diesem Profil folgend",
-    "usageLastObserved": "Zuletzt beobachtetes Profil; aktuelle Nutzung nicht bestätigt"
+    "usageLastObserved": "Zuletzt beobachtetes Profil; aktuelle Nutzung nicht bestätigt",
+    "updatesSummary": "{enrolled} von {total} Panels für automatische Updates angemeldet · wartend: {waiting} · Handlungsbedarf: {attention}",
+    "updateSource": "Aktualisierungsquelle",
+    "sourceSupplied": "Mitgeliefertes Profil automatisch",
+    "sourceType": "Gemeinsamer Typstandard",
+    "sourcePanel": "Panelspezifische Überschreibung",
+    "sourceAssigned": "Gespeicherte Zuordnung",
+    "sourceNotEnrolled": "Nicht angemeldet",
+    "stateCurrent": "Aktuell",
+    "runningUnknown": "Laufendes Profil nicht bestätigt",
+    "updateTarget": "Aktualisierungsziel",
+    "stateNotEnrolled": "Nicht angemeldet",
+    "effectiveSupplied": "Wirksame Quelle: mitgeliefertes automatisches Standardprofil"
   }
 }

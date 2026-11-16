@@ -477,7 +477,7 @@
     "copyNeedsChange": "Tento YAML již existuje jako vlastní profil. Před uložením kopii změňte; stávající profily a panely, které je používají, zůstanou beze změny.",
     "revisionHistory": "Starší revize (pouze pro čtení); pro samostatné použití upravte kopii.",
     "followingSection": "Automatické aktualizace profilů",
-    "followingHelp": "Přiřazené panely používají nejnovější uloženou revizi. Použito znamená, že panel potvrdil funkční běžící profil.",
+    "followingHelp": "Dodané profily se aktualizují automaticky. Vlastní přiřazení používají nejnovější uloženou revizi. Hlášené běžící profily se zobrazují odděleně od potvrzení aktualizace.",
     "desiredRevision": "Požadovaná revize",
     "appliedRevision": "Potvrzená běžící revize",
     "stateOffline": "Čeká se na opětovné připojení panelu",
@@ -488,7 +488,7 @@
     "stateUnsupported": "Automatické profily vyžadují aktualizaci aplikace panelu",
     "stateError": "Aktualizace profilu selhala",
     "stateUnknown": "Nepotvrzeno",
-    "noFollowers": "Tento profil zatím nepoužívá žádný panel.",
+    "noFollowers": "Nejsou k dispozici žádné panely.",
     "discoveryActive": "Pravidla vyhledávání z profilů jsou aktivní.",
     "discoveryPending": "Pravidla vyhledávání z profilů čekají na spuštění.",
     "discoveryFailed": "Některá pravidla vyhledávání z profilů se nepodařilo spustit.",
@@ -511,6 +511,18 @@
     "usageHelp": "Profily hlášené panely a uložená přiřazení se zobrazují odděleně. Samotná shoda hardwaru neznamená, že se profil používá.",
     "usageNone": "Žádný panel nehlásil tento profil.",
     "usageFollowing": "Sledují tento profil",
-    "usageLastObserved": "Naposledy zjištěný profil; aktuální používání není potvrzeno"
+    "usageLastObserved": "Naposledy zjištěný profil; aktuální používání není potvrzeno",
+    "updatesSummary": "Panely s automatickými aktualizacemi: {enrolled} z {total} · čekající: {waiting} · vyžadující pozornost: {attention}",
+    "updateSource": "Zdroj aktualizace",
+    "sourceSupplied": "Dodaný profil automaticky",
+    "sourceType": "Sdílený výchozí profil typu",
+    "sourcePanel": "Přepsání pro konkrétní panel",
+    "sourceAssigned": "Uložené přiřazení",
+    "sourceNotEnrolled": "Nezapojeno",
+    "stateCurrent": "Aktuální",
+    "runningUnknown": "Běžící profil není potvrzen",
+    "updateTarget": "Cíl aktualizace",
+    "stateNotEnrolled": "Nezapojeno",
+    "effectiveSupplied": "Skutečný zdroj: dodaný automatický výchozí profil"
   }
 }

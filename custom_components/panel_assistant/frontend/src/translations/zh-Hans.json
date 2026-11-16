@@ -477,7 +477,7 @@
     "copyNeedsChange": "此 YAML 已作为自定义配置存在。请先修改副本再保存；现有配置及使用这些配置的面板保持不变。",
     "revisionHistory": "旧修订版本（只读）；如需单独使用，请编辑副本。",
     "followingSection": "配置自动更新",
-    "followingHelp": "已分配的面板会跟随最新保存的修订版本。“已应用”表示面板已确认配置正常运行。",
+    "followingHelp": "随附配置文件会自动更新。自定义分配会跟随其最新保存的修订版。面板报告的运行中配置文件与更新确认分别显示。",
     "desiredRevision": "目标修订版本",
     "appliedRevision": "已确认运行的修订版本",
     "stateOffline": "等待面板重新连接",
@@ -488,7 +488,7 @@
     "stateUnsupported": "自动配置需要更新面板应用",
     "stateError": "配置更新失败",
     "stateUnknown": "尚未确认",
-    "noFollowers": "尚无面板使用此配置。",
+    "noFollowers": "没有可用的面板。",
     "discoveryActive": "配置中的发现规则已启用。",
     "discoveryPending": "配置中的发现规则正在等待启动。",
     "discoveryFailed": "部分配置发现规则未能启动。",
@@ -511,6 +511,18 @@
     "usageHelp": "面板报告的配置文件和已保存的分配分别显示。仅硬件匹配并不表示正在使用该配置文件。",
     "usageNone": "没有面板报告使用此配置文件。",
     "usageFollowing": "跟随此配置文件",
-    "usageLastObserved": "上次观察到的配置文件；当前使用情况尚未确认"
+    "usageLastObserved": "上次观察到的配置文件；当前使用情况尚未确认",
+    "updatesSummary": "已启用自动更新的面板：{enrolled}/{total} · 等待中：{waiting} · 需要处理：{attention}",
+    "updateSource": "更新来源",
+    "sourceSupplied": "自动使用随附配置文件",
+    "sourceType": "共享类型默认配置",
+    "sourcePanel": "单个面板覆盖配置",
+    "sourceAssigned": "已保存的分配",
+    "sourceNotEnrolled": "未启用自动更新",
+    "stateCurrent": "已是最新",
+    "runningUnknown": "运行中的配置文件尚未确认",
+    "updateTarget": "更新目标",
+    "stateNotEnrolled": "未启用自动更新",
+    "effectiveSupplied": "实际来源：随附的自动默认配置"
   }
 }

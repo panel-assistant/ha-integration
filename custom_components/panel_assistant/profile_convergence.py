@@ -55,6 +55,11 @@ class ProfileIntentLibrary(Protocol):
     ) -> dict[str, Any] | None:
         """Resolve and durably retain the current desired assignment."""
 
+    async def async_follow_recover(
+        self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
+    ) -> None:
+        """Recover a native-committed selection before advancing desired state."""
+
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
     ) -> dict[str, Any] | None:
@@ -337,11 +342,7 @@ class ProfileConvergence:
 
     async def _async_once(self, entry_id: str) -> None:
         session = async_get_sessions(self._hass).get(entry_id)
-        if (
-            session is None
-            or not session_manages(session)
-            or session.managed_profiles_offer != {"version": 1}
-        ):
+        if session is None or not session_manages(session):
             intent = await self._library.async_follow_intent(entry_id, None)
             if intent is not None:
                 await self._result(
@@ -349,16 +350,53 @@ class ProfileConvergence:
                 )
             return
         catalog = await self._json(session, "profiles", {})
+        data = None
+        if session.managed_profiles_offer == {"version": 1}:
+            data = await self._json(session, "profiles.managed_status", {})
+            status = data.get("status")
+            if (
+                not isinstance(catalog.get("profiles"), list)
+                or type(catalog.get("catalog_revision")) is not int
+                or catalog["catalog_revision"] < 0
+                or not isinstance(status, dict)
+                or not isinstance(status.get("selection"), dict)
+                or not isinstance(status.get("activation"), dict)
+                or "active" not in status
+                or type(status.get("catalog_revision")) is not int
+                or status["catalog_revision"] != catalog["catalog_revision"]
+            ):
+                raise HomeAssistantError(
+                    "The panel returned an invalid profile snapshot."
+                )
+            # Managed status omits the inventory. Join it to the profiles read
+            # only at the same revision, so eligibility, recovered ownership
+            # and the native write fence describe one catalogue snapshot.
+            catalog = {**catalog, **status, "profiles": catalog["profiles"]}
+            if catalog["selection"].get("mode") == "pinned":
+                await self._library.async_follow_recover(
+                    entry_id, catalog, _receipt(data.get("receipt"))
+                )
         intent = await self._library.async_follow_intent(entry_id, catalog)
         if intent is None:
+            return
+        if session.managed_profiles_offer != {"version": 1}:
+            await self._result(
+                intent, entry_id, "unsupported", data={"status": catalog}
+            )
             return
         previous = intent.get("result")
         if isinstance(previous, dict) and previous.get("state") in TERMINAL_STATES:
             return
-        data = await self._json(session, "profiles.managed_status", {})
+        assert data is not None
         if not await self._current(entry_id, session, intent, catalog):
             return
         if await self._observe(entry_id, intent, data):
+            return
+        if intent.get("source") == "supplied" and _healthy_ref(data) == intent["ref"]:
+            # Native Auto already runs these exact healthy bytes. Enrol for
+            # future changes without pinning it or restarting unchanged panels.
+            await self._result(intent, entry_id, "current", data=data)
+            self._failures.pop(entry_id, None)
             return
         receipt = _receipt(data.get("receipt"))
         if receipt is not None and receipt["sequence"] >= intent["sequence"]:

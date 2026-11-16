@@ -477,7 +477,7 @@
     "copyNeedsChange": "Ten YAML już istnieje jako profil niestandardowy. Zmień kopię przed zapisaniem; istniejące profile i korzystające z nich panele pozostaną bez zmian.",
     "revisionHistory": "Poprzednia wersja (tylko do odczytu); edytuj kopię, aby używać jej osobno.",
     "followingSection": "Automatyczne aktualizacje profili",
-    "followingHelp": "Przypisane panele korzystają z najnowszej zapisanej wersji. Zastosowano oznacza, że panel potwierdził prawidłowo działający profil.",
+    "followingHelp": "Dostarczone profile aktualizują się automatycznie. Niestandardowe przypisania podążają za najnowszą zapisaną rewizją. Zgłaszane uruchomione profile są wyświetlane oddzielnie od potwierdzenia aktualizacji.",
     "desiredRevision": "Żądana wersja",
     "appliedRevision": "Potwierdzona uruchomiona wersja",
     "stateOffline": "Oczekiwanie na ponowne połączenie panelu",
@@ -488,7 +488,7 @@
     "stateUnsupported": "Automatyczne profile wymagają aktualizacji aplikacji panelu",
     "stateError": "Aktualizacja profilu nie powiodła się",
     "stateUnknown": "Niepotwierdzone",
-    "noFollowers": "Żaden panel nie korzysta jeszcze z tego profilu.",
+    "noFollowers": "Brak dostępnych paneli.",
     "discoveryActive": "Reguły wykrywania z profili są aktywne.",
     "discoveryPending": "Reguły wykrywania z profili czekają na uruchomienie.",
     "discoveryFailed": "Nie udało się uruchomić niektórych reguł wykrywania z profili.",
@@ -511,6 +511,18 @@
     "usageHelp": "Profile zgłaszane przez panele i zapisane przypisania są wyświetlane oddzielnie. Sama zgodność sprzętu nie oznacza, że profil jest używany.",
     "usageNone": "Żaden panel nie zgłosił tego profilu.",
     "usageFollowing": "Podążają za tym profilem",
-    "usageLastObserved": "Ostatnio zaobserwowany profil; bieżące użycie nie jest potwierdzone"
+    "usageLastObserved": "Ostatnio zaobserwowany profil; bieżące użycie nie jest potwierdzone",
+    "updatesSummary": "Panele objęte automatycznymi aktualizacjami: {enrolled} z {total} · oczekujące: {waiting} · wymagające uwagi: {attention}",
+    "updateSource": "Źródło aktualizacji",
+    "sourceSupplied": "Dostarczony profil automatycznie",
+    "sourceType": "Wspólny profil domyślny typu",
+    "sourcePanel": "Nadpisanie dla panelu",
+    "sourceAssigned": "Zapisane przypisanie",
+    "sourceNotEnrolled": "Nieobjęty aktualizacjami",
+    "stateCurrent": "Aktualny",
+    "runningUnknown": "Uruchomiony profil niepotwierdzony",
+    "updateTarget": "Cel aktualizacji",
+    "stateNotEnrolled": "Nieobjęty aktualizacjami",
+    "effectiveSupplied": "Efektywne źródło: dostarczony automatyczny profil domyślny"
   }
 }
