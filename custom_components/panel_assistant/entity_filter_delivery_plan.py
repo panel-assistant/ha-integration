@@ -1,0 +1,240 @@
+"""Coherent published document diagnostics, without serving or authority."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .entity_filter_documents import DATA_DOCUMENTS, SCOPE_LIMIT
+from .entity_filter_evidence import dashboard_metadata
+from .entity_filter_shadow import filter_hash
+from .entity_filter_source import SOURCE_IDENTITY_VERSION
+from .lovelace_adapter import AnalysisUnavailable
+from .transport_sessions import DATA_TRANSPORT, async_get_sessions
+
+
+@dataclass(frozen=True)
+class DocumentFence:
+    """The document and source incarnation used by a diagnostic plan."""
+
+    dashboard: str
+    identity: str
+    incarnation: str
+    revision: int
+    source_revision: int
+    audit_generation: int
+    source_version: str | None
+    source_hash: str | None
+
+
+@dataclass(frozen=True)
+class PanelFilterPlan:
+    """A diagnostic snapshot only; this never establishes readiness to serve."""
+
+    entry_id: str
+    status: Literal["diagnostic", "unavailable"]
+    reason: str | None
+    user_id: str | None = None
+    scope: tuple[str, ...] = ()
+    entity_ids: tuple[str, ...] = ()
+    filter_hash: str | None = None
+    documents: tuple[DocumentFence, ...] = ()
+
+
+class _Unavailable(Exception):
+    """The public reads cannot establish a coherent diagnostic snapshot."""
+
+
+def _ids(values: Any) -> tuple[str, ...]:
+    if not isinstance(values, list) or any(not isinstance(i, str) for i in values):
+        raise _Unavailable("invalid_snapshot")
+    # Use the shared wire normalization, validation and union budget.
+    filter_hash(values)
+    return tuple(sorted({i.strip() for i in values if i.strip()}))
+
+
+async def _snapshot(
+    service: Any, entry_id: str, user: Any
+) -> tuple[
+    tuple[str, ...], tuple[tuple[DocumentFence, tuple[str, ...], int | None], ...]
+]:
+    """Copy only relevant document state while the caller holds the owner lock."""
+    diagnostics = service.diagnostics()
+    scopes, unavailable = diagnostics["scopes"], diagnostics["unavailable"]
+    if not isinstance(scopes, dict) or not isinstance(unavailable, dict):
+        raise _Unavailable("invalid_snapshot")
+    scope = scopes.get(entry_id)
+    if not scope:
+        raise _Unavailable("scope_unavailable")
+    if (
+        not isinstance(scope, list)
+        or len(scope) > SCOPE_LIMIT
+        or any(not isinstance(key, str) or not key for key in scope)
+    ):
+        raise _Unavailable("invalid_snapshot")
+    keys = tuple(sorted(set(scope)))
+    if any(key in unavailable for key in ("adapter", "index", *keys)):
+        raise _Unavailable("document_unavailable")
+    rows = []
+    for key in keys:
+        document = await service.async_get_document(key)
+        if document is None or document.get("analysis_available") is not True:
+            raise _Unavailable("document_unavailable")
+        metadata = dashboard_metadata(service, user, key)
+        if metadata is None or metadata["identity"] != document["identity"]:
+            raise _Unavailable("document_unavailable")
+        if document["dashboard"] != key or any(
+            not isinstance(document[name], str) or not document[name]
+            for name in ("identity", "incarnation")
+        ):
+            raise _Unavailable("invalid_snapshot")
+        for name in ("revision", "source_revision", "audit_generation"):
+            if type(document[name]) is not int or document[name] < 0:
+                raise _Unavailable("invalid_snapshot")
+        binding = document.get("source_binding")
+        version = source_hash = binding_revision = None
+        if binding is not None:
+            version, source_hash = binding["version"], binding["hash"]
+            binding_revision = binding["revision"]
+            if (
+                version != SOURCE_IDENTITY_VERSION
+                or not isinstance(source_hash, str)
+                or len(source_hash) != 64
+                or any(char not in "0123456789abcdef" for char in source_hash)
+                or type(binding_revision) is not int
+                or binding_revision < 0
+            ):
+                raise _Unavailable("invalid_snapshot")
+        fence = DocumentFence(
+            key,
+            document["identity"],
+            document["incarnation"],
+            document["revision"],
+            document["source_revision"],
+            document["audit_generation"],
+            version,
+            source_hash,
+        )
+        rows.append((fence, _ids(document["effective"]), binding_revision))
+    return keys, tuple(rows)
+
+
+async def async_plan_panel_filter(
+    hass: HomeAssistant, entry_id: str
+) -> PanelFilterPlan:
+    """Project the published owner documents into a user's diagnostic snapshot.
+
+    Public document reads do not establish service write readiness. This dormant
+    planner makes no transport request and grants no authority to use its result.
+    Pending source changes can still be debouncing; a recreated route reusing its
+    Core identity is indistinguishable until the owner publishes its incarnation.
+    This is no claim of live-source freshness. Caller cancellation propagates.
+    """
+    try:
+        return await _plan(hass, entry_id)
+    except _Unavailable as err:
+        reason = str(err)
+    except AnalysisUnavailable, HomeAssistantError:
+        reason = "document_unavailable"
+    except KeyError, TypeError, ValueError, AttributeError:
+        reason = "invalid_snapshot"
+    return PanelFilterPlan(entry_id, "unavailable", reason)
+
+
+async def _plan(hass: HomeAssistant, entry_id: str) -> PanelFilterPlan:
+    service = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+    if service is None:
+        raise _Unavailable("documents_unavailable")
+    if hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is None:
+        raise _Unavailable("panel_unavailable")
+    sessions = async_get_sessions(hass)
+    session = sessions.get(entry_id)
+    if session is None or session.closed_at is not None:
+        raise _Unavailable("panel_unavailable")
+    token, connection, user_id = session.token, session.connection, session.user_id
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if (
+        entry is None
+        or not isinstance(user_id, str)
+        or not user_id
+        or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id
+    ):
+        raise _Unavailable("binding_unavailable")
+    entry_data = dict(entry.data)
+    user = await hass.auth.async_get_user(user_id)
+    if (
+        user is None
+        or user.id != user_id
+        or not user.is_active
+        or user.system_generated
+    ):
+        raise _Unavailable("user_unavailable")
+    permissions = user.permissions
+    async with service.lock:
+        before = await _snapshot(service, entry_id, user)
+    scope, rows = before
+    effective = sorted({i for _, ids, _ in rows for i in ids})
+    projected = tuple(i for i in effective if permissions.check_entity(i, POLICY_READ))
+    after_user = await hass.auth.async_get_user(user_id)
+    if after_user is None or not after_user.is_active or after_user.system_generated:
+        raise _Unavailable("identity_or_permission_changed")
+    async with service.lock:
+        if before != await _snapshot(service, entry_id, after_user):
+            raise _Unavailable("documents_changed")
+        # Auth may change while waiting for the owner lock or snapshot reads.
+        # The owner lock keeps these documents stable during the final lookup.
+        after_user = await hass.auth.async_get_user(user_id)
+        if (
+            after_user is None
+            or not after_user.is_active
+            or after_user.system_generated
+        ):
+            raise _Unavailable("identity_or_permission_changed")
+        # All potentially yielding reads have finished. Check live registration,
+        # binding and permission membership together, then return without yielding.
+        if any(
+            (metadata := dashboard_metadata(service, after_user, fence.dashboard))
+            is None
+            or metadata["identity"] != fence.identity
+            for fence, _, _ in rows
+        ):
+            raise _Unavailable("documents_changed")
+        if (
+            hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not service
+            or hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is not sessions
+            or sessions.get(entry_id) is not session
+            or sessions.for_request(token, connection) is not session
+            or session.closed_at is not None
+            or session.token != token
+            or session.connection is not connection
+            or session.entry_id != entry_id
+            or session.user_id != user_id
+            or hass.config_entries.async_get_entry(entry_id) is not entry
+            or dict(entry.data) != entry_data
+            or after_user.id != user_id
+            or not after_user.is_active
+            or after_user.system_generated
+            or after_user.permissions != permissions
+            or projected
+            != tuple(
+                i
+                for i in effective
+                if after_user.permissions.check_entity(i, POLICY_READ)
+            )
+        ):
+            raise _Unavailable("identity_or_permission_changed")
+        return PanelFilterPlan(
+            entry_id,
+            "diagnostic",
+            None,
+            user_id,
+            scope,
+            projected,
+            filter_hash(projected),
+            tuple(fence for fence, _, _ in rows),
+        )
