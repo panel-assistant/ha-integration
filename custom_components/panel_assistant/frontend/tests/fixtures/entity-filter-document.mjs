@@ -21,7 +21,7 @@ export function document(values = {}) {
 }
 
 // Public wire shape from entity_filter_admin.py. This fixture does not qualify actual Core/storage.
-export function server({ documents = [document(), document({ dashboard: 'rooms', incarnation: 'incarnation-rooms' })], present = ['light.kitchen', 'sensor.indoor', 'sensor.future', 'switch.registry_only'] } = {}) {
+export function server({ documents = [document(), document({ dashboard: 'rooms', incarnation: 'incarnation-rooms' })], present = ['light.kitchen', 'sensor.indoor', 'sensor.future', 'switch.registry_only'], volume = null } = {}) {
   const hass = fakeHass();
   hass.states = { 'light.kitchen': { attributes: { friendly_name: EVIL } } };
   const held = new Map(documents.map(doc => [doc.dashboard, structuredClone(doc)]));
@@ -32,14 +32,22 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     result.counts = Object.fromEntries(['static', 'candidates', 'pins', 'exclusions', 'observed'].map(key => [key, entities.filter(row => row[{ candidates: 'candidate', pins: 'pinned', exclusions: 'excluded' }[key] ?? key]).length]));
     return result;
   };
+  const volumes = { current: volume };
   const fingerprint = doc => createHash('sha256').update(JSON.stringify(doc)).digest('hex');
   const schema = (message, allowed) => assert.deepEqual(Object.keys(message).filter(key => !allowed.includes(key)), [], 'only authoritative API keys are sent');
   const read = message => {
-    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit']);
+    schema(message, ['type', 'dashboard', 'incarnation', 'snapshot', 'offset', 'limit', 'findings_offset', 'findings_limit', 'volume', 'sort', 'descending']);
     const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
     if (message.incarnation !== undefined && message.incarnation !== doc.incarnation) return fail('stale_incarnation');
     if (message.snapshot !== undefined && message.snapshot !== fingerprint(doc)) return fail('snapshot_changed');
-    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page([...doc.entities].sort((a, b) => a.entity_id.localeCompare(b.entity_id)), message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50) });
+    // Recorder traffic rides beside the document facts and is not part of the snapshot.
+    const figures = volumes.current;
+    const metric = { changes: 'changes_24h', bytes: 'bytes_24h' }[message.sort];
+    const weight = row => (figures?.[row.entity_id]?.recorded ? figures[row.entity_id][metric] : -1);
+    const ordered = [...doc.entities].sort((a, b) => (metric ? weight(a) - weight(b) : 0) || a.entity_id.localeCompare(b.entity_id));
+    if (message.descending) ordered.reverse();
+    const rows = ordered.map(row => (message.volume && figures?.[row.entity_id] ? { ...row, volume: figures[row.entity_id] } : row));
+    return structuredClone({ read_only: true, serving: false, snapshot: fingerprint(doc), document: metadata(doc), entities: page(rows, message.offset ?? 0, message.limit ?? 50), findings: page(doc.findings, message.findings_offset ?? 0, message.findings_limit ?? 50), ...(message.volume ? { volume: { available: figures !== null, generated_at: figures ? '2026-11-16T10:00:00+00:00' : null } } : {}) });
   };
   const write = message => {
     schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'entity_id', 'mode', 'exclusion_confirmation']);
@@ -65,5 +73,33 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
   };
   hass.handlers[DOCUMENT + 'get'] = read;
   hass.handlers[DOCUMENT + 'set_mode'] = write;
-  return { hass, read, write, get: id => held.get(id), set: doc => held.set(doc.dashboard, structuredClone(doc)) };
+  // One atomic edit: any refused entity refuses all of it, and the edit revision moves once.
+  hass.handlers[DOCUMENT + 'set_modes'] = message => {
+    schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'mode', 'entity_ids', 'exclusion_confirmations']);
+    const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
+    if (message.incarnation !== doc.incarnation) return fail('stale_incarnation');
+    if (message.edit_revision !== doc.edit_revision) return fail('conflict');
+    const ids = message.entity_ids;
+    const modeOf = row => (row?.excluded ? 'excluded' : row?.pinned ? 'pinned' : 'automatic');
+    for (const id of ids) {
+      const row = doc.entities.find(item => item.entity_id === id);
+      if (message.mode !== 'automatic' && message.mode !== modeOf(row) && !known.has(id)) return fail('unknown_entity');
+      if (message.mode === 'excluded' && !doc.analysis_available) return fail('analysis_unavailable');
+      if (message.mode === 'excluded' && row?.inactive_exclusion !== undefined) return fail('inactive_confirmation_required');
+      if (message.mode === 'excluded' && row?.static && message.exclusion_confirmations?.[id] !== row.exclusion_confirmation) return fail('exclusion_confirmation_required');
+    }
+    let changed = 0;
+    for (const id of ids) {
+      let row = doc.entities.find(item => item.entity_id === id);
+      if (modeOf(row) === message.mode) continue;
+      if (!row) { row = entity(id); doc.entities.push(row); }
+      row.pinned = message.mode === 'pinned'; row.excluded = message.mode === 'excluded';
+      row.manual = { mode: message.mode, actor: 'u', at: '2026-11-13T20:00:00Z' };
+      changed++;
+      if (message.mode === 'automatic' && !row.static && !row.candidate && !row.observed) doc.entities = doc.entities.filter(item => item !== row);
+    }
+    if (changed) { doc.edit_revision++; doc.revision++; }
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, mode: message.mode, requested: ids.length, changed, stored: true, serving: false };
+  };
+  return { hass, read, write, get: id => held.get(id), set: doc => held.set(doc.dashboard, structuredClone(doc)), setVolume: next => { volumes.current = next; } };
 }

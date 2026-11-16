@@ -36,8 +36,10 @@ export const ENTITY_FILTER_MARKUP = `<div id="all-entities" hidden>
   <details class="card" id="ef-entities-card"><summary id="ef-entities-title"></summary>
     <div class="field-bar"><label for="ef-search"><span id="ef-search-label"></span></label><input id="ef-search" type="search" autocomplete="off" spellcheck="false"><label for="ef-add-id"><span id="ef-add-label"></span></label><input id="ef-add-id" type="text" autocomplete="off" spellcheck="false" maxlength="255"><button class="pbtn" id="ef-add" type="button"></button></div>
     <p id="ef-entities-help" class="note note-measure"></p>
-    <div id="ef-entities" class="row-grid"></div>
+    <div class="entity-bulk"><button class="pbtn" id="ef-bulk-pinned" type="button" data-bulk="pinned"></button><button class="pbtn" id="ef-bulk-automatic" type="button" data-bulk="automatic"></button><button class="pbtn" id="ef-bulk-excluded" type="button" data-bulk="excluded"></button><span class="muted" id="ef-selected" role="status" aria-live="polite"></span></div>
+    <div class="tablewrap"><table class="entity-table"><thead><tr><th class="col-select"><input type="checkbox" id="ef-select-page"></th><th class="col-entity"><button type="button" id="ef-sort-entity_id" data-sort="entity_id"><span id="ef-col-entity"></span></button></th><th class="col-access"><button type="button" id="ef-sort-changes" data-sort="changes"><span id="ef-col-changes"></span> <small id="ef-col-changes-period"></small></button></th><th class="col-rate"><button type="button" id="ef-sort-bytes" data-sort="bytes"><span id="ef-col-bytes"></span> <small id="ef-col-bytes-period"></small></button></th><th class="col-reason" id="ef-col-reason"></th><th class="col-last" id="ef-col-last"></th><th class="col-override" id="ef-col-mode"></th></tr></thead><tbody id="ef-entities"></tbody></table></div>
     <p class="muted" id="ef-no-entities"></p>
+    <p class="note note-measure" id="ef-volume-note"></p>
     <div class="frow frow-action"><p id="ef-page" class="flabel muted"></p><div class="fctl"><button class="pbtn" id="ef-previous" type="button"></button><button class="pbtn" id="ef-next" type="button"></button></div></div>
   </details>
   <div class="card-grid">
@@ -88,7 +90,22 @@ const TEXT = {
   'ef-retired-pins-previous': 'previous', 'ef-retired-pins-next': 'next', 'ef-retired-no-pins': 'retiredNoPins',
   'ef-retired-adopt': 'retiredAdopt', 'ef-retired-remove': 'retiredRemove', 'ef-retired-remove-help': 'retiredRemoveHelp',
   'ef-clear-observed': 'clearObserved',
+  'ef-bulk-pinned': 'bulkPin', 'ef-bulk-automatic': 'bulkAutomatic', 'ef-bulk-excluded': 'bulkExclude',
+  'ef-col-entity': 'columnEntity', 'ef-col-changes': 'columnChanges',
+  'ef-col-changes-period': 'columnPeriod', 'ef-col-bytes': 'columnBytes', 'ef-col-bytes-period': 'columnPeriod',
+  'ef-col-reason': 'columnReason', 'ef-col-last': 'columnLastRead', 'ef-col-mode': 'columnMode',
 };
+const SORTS = ['entity_id', 'changes', 'bytes'];
+const VOLUME_KEYS = ['changes_1h', 'changes_24h', 'bytes_1h', 'bytes_24h'];
+const validVolume = volume => volume === undefined || (volume && typeof volume.recorded === 'boolean'
+  && VOLUME_KEYS.every(key => integer(volume[key]) && typeof volume[key + '_rank'] === 'number'
+    && volume[key + '_rank'] >= 0 && volume[key + '_rank'] <= 1));
+// Sizes as the panel's Entities page writes them.
+const displayBytes = value => value >= 1073741824 ? `${(value / 1073741824).toFixed(1)} GB`
+  : value >= 1048576 ? `${(value / 1048576).toFixed(1)} MB` : value >= 1024 ? `${(value / 1024).toFixed(1)} KB` : `${value} B`;
+// A third of the listed entities in each colour, as on the panel: low, middle and high traffic.
+const rankClass = rank => `metric-rank rank-${rank <= 1 / 3 ? 'low' : rank <= 2 / 3 ? 'mid' : 'high'}`;
+const withoutVolume = ({ volume, ...facts }) => facts;
 const node = (tag, text, className) => {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
@@ -147,6 +164,7 @@ export class EntityFilter {
   #busy = false; #writeRequest = null; #needsReload = false; #result = null; #query = '';
   #offset = 0; #findingsOffset = 0; #generation = 0;
   #subscription = null; #connection; #socketEpoch = 0; #dirty = false;
+  #selected = new Map(); #sort = 'entity_id'; #descending = false;
   #retired = null; #archive = null; #retiredOffset = 0; #pinsOffset = 0; #retiredResult = null;
   #$ = id => this.#root.querySelector(`#${id}`);
   get #messages() { return frontendMessages('entityFilter', this.#host.hass()?.language); }
@@ -174,6 +192,14 @@ export class EntityFilter {
       if (this.#active) this.#renderEntities();
     });
     this.#$('ef-add').addEventListener('click', () => this.#addPin());
+    for (const mode of MODES) this.#$('ef-bulk-' + mode).addEventListener('click', () => this.#bulk(mode));
+    this.#$('ef-select-page').addEventListener('change', event => {
+      for (const item of this.#shown()) {
+        if (event.target.checked) this.#selected.set(item.entity_id, item); else this.#selected.delete(item.entity_id);
+      }
+      this.#renderEntities();
+    });
+    for (const sort of SORTS) this.#$('ef-sort-' + sort).addEventListener('click', () => this.#sortBy(sort));
     const clearObserved = this.#$('ef-clear-observed');
     clearObserved.addEventListener('click', () => this.#clearObserved(clearObserved));
     this.#$('ef-add-id').addEventListener('keydown', event => {
@@ -236,6 +262,7 @@ export class EntityFilter {
     this.#generation++;
     this.#doc = null;
     this.#busy = false;
+    this.#selected.clear();
     this.#clearRetired();
     this.#$('all-entities').hidden = true;
   }
@@ -335,7 +362,9 @@ export class EntityFilter {
         listOffset = reply.documents.next_offset;
       } while (listOffset !== null);
       this.#dashboards = dashboards;
+      const shown = this.#dashboard;
       this.#dashboard = dashboards.some(row => row.dashboard === this.#dashboard) ? this.#dashboard : dashboards[0]?.dashboard ?? '';
+      if (this.#dashboard !== shown) this.#selected.clear();
       if (this.#dashboard) {
         await this.#read(generation, this.#dashboard, offset, findingsOffset, {}, true);
         if (this.#current(generation)) { fresh = true; this.#result = { kind: 'ok', key: 'refreshed' }; }
@@ -355,6 +384,7 @@ export class EntityFilter {
     const generation = ++this.#generation;
     this.#dashboard = dashboard;
     this.#doc = null;
+    this.#selected.clear();
     this.#needsReload = false;
     this.#query = '';
     this.#$('ef-search').value = '';
@@ -370,7 +400,8 @@ export class EntityFilter {
 
   async #read(generation, dashboard, offset, findingsOffset, fence = {}, clamp = false) {
     const reply = await this.#call('get', {
-      dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE, ...fence,
+      dashboard, offset, limit: PAGE_SIZE, findings_offset: findingsOffset, findings_limit: FINDINGS_SIZE,
+      volume: true, sort: this.#sort, descending: this.#descending, ...fence,
     });
     if (!this.#current(generation, dashboard)) return;
     const doc = reply?.document;
@@ -379,7 +410,9 @@ export class EntityFilter {
       || !integer(doc.edit_revision) || !integer(doc.revision)
       || !validPage(reply.entities, offset, PAGE_SIZE) || !validPage(reply.findings, findingsOffset, FINDINGS_SIZE)
       || !reply.entities.items.every(row => typeof row.entity_id === 'string' && row.entity_id.length <= 255 && ENTITY_ID.test(row.entity_id)
-        && ['static', 'candidate', 'pinned', 'excluded', 'observed'].every(key => typeof row[key] === 'boolean'))
+        && ['static', 'candidate', 'pinned', 'excluded', 'observed'].every(key => typeof row[key] === 'boolean')
+        && validVolume(row.volume))
+      || (reply.volume !== undefined && typeof reply.volume?.available !== 'boolean')
       || (fence.incarnation && doc.incarnation !== fence.incarnation)
       || (fence.snapshot && reply.snapshot !== fence.snapshot)) throw Error('invalid document page');
     if (clamp) {
@@ -394,6 +427,8 @@ export class EntityFilter {
       }
     }
     this.#doc = reply;
+    // A selected entity on this page takes the page's current facts and review token.
+    for (const item of reply.entities.items) if (this.#selected.has(item.entity_id)) this.#selected.set(item.entity_id, item);
     this.#offset = offset;
     this.#findingsOffset = findingsOffset;
   }
@@ -441,6 +476,46 @@ export class EntityFilter {
       entity_id: id, mode, ...(confirmation ? { exclusion_confirmation: confirmation } : {}),
     }, 'saved');
     if (saved) this.#$('ef-add-id').value = '';
+  }
+
+  #shown() {
+    const states = this.#host.hass()?.states;
+    const query = this.#query.trim().toLowerCase();
+    return (this.#doc?.entities.items ?? []).filter(row => !query
+      || `${row.entity_id} ${states?.[row.entity_id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
+  }
+
+  #sortBy(sort) {
+    if (!SORTS.includes(sort) || !this.#active || this.#busy || !this.#doc) return;
+    // A second press reverses the order; traffic starts with the heaviest entity first.
+    this.#descending = sort === this.#sort ? !this.#descending : sort !== 'entity_id';
+    this.#sort = sort;
+    this.#page(0, this.#findingsOffset);
+  }
+
+  // One stored edit for every selected entity: all of it is stored or none.
+  async #bulk(mode) {
+    if (!this.#active || this.#busy || this.#writeRequest || !this.#doc || !MODES.includes(mode)) return;
+    const doc = this.#doc.document;
+    const items = [...this.#selected.values()];
+    const refuse = (key, values) => { this.#result = { kind: 'error', key, values }; this.render(); };
+    if (!items.length) { refuse('bulkSelectFirst'); return; }
+    const confirmations = {};
+    if (mode === 'excluded') {
+      const waiting = items.filter(item => item.inactive_exclusion !== undefined && !item.excluded).length;
+      if (waiting) { refuse('bulkInactive', { count: waiting }); return; }
+      const referenced = items.filter(item => item.static);
+      if (!doc.analysis_available || doc.unavailable || referenced.some(item => !PROOF.test(item.exclusion_confirmation))) {
+        refuse('confirmationRequired'); return;
+      }
+      const question = this.#text(items.length === 1 ? 'bulkExcludeConfirmOne' : 'bulkExcludeConfirmOther', { count: items.length });
+      if (!window.confirm(`${question}${referenced.length ? ' ' + this.#text('bulkExcludeReferenced', { count: referenced.length }) : ''}`)) return;
+      for (const item of referenced) confirmations[item.entity_id] = item.exclusion_confirmation;
+    }
+    if (await this.#store('set_modes', {
+      mode, entity_ids: items.map(item => item.entity_id),
+      ...(Object.keys(confirmations).length ? { exclusion_confirmations: confirmations } : {}),
+    }, 'bulkSaved', true)) { this.#selected.clear(); this.#renderEntities(); }
   }
 
   async #activateInactive(item, row) {
@@ -650,6 +725,7 @@ export class EntityFilter {
     const adopting = command === 'retired/adopt_pins';
     const activating = command === 'activate_exclusion';
     const clearing = command === 'clear_observed';
+    const bulk = command === 'set_modes';
     const clearCount = clearing ? this.#doc.clear_observed_confirmation.count : null;
     this.#busy = true;
     this.#result = { kind: 'busy', key: 'saving' };
@@ -663,11 +739,13 @@ export class EntityFilter {
       try { reply = await request; }
       finally { if (this.#writeRequest === request) this.#writeRequest = null; }
       if (!this.#current(generation, dashboard)) return false;
-      const identity = command === 'set_mode' ? ['entity_id', 'mode']
+      const identity = command === 'set_mode' ? ['entity_id', 'mode'] : bulk ? ['mode']
         : activating ? ['entity_id'] : adopting ? ['retired_incarnation'] : clearing ? [] : ['finding_id', 'action'];
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
         || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
-        || typeof reply.changed !== 'boolean' || !integer(reply.edit_revision)
+        || (bulk ? !integer(reply.changed) || !integer(reply.requested) || reply.changed > reply.requested
+          || reply.requested !== values.entity_ids.length : typeof reply.changed !== 'boolean')
+        || !integer(reply.edit_revision)
         || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
         || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
       if (activating && (reply.mode !== 'excluded' || reply.changed !== true)) throw Error('unconfirmed activation');
@@ -692,12 +770,14 @@ export class EntityFilter {
       }
       this.#result = { kind: 'ok', key: success, ...(adopting ? { values: {
         added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
-      } } : {}) };
+      } } : bulk ? { values: { changed: reply.changed, requested: reply.requested } } : {}) };
       if (adopting) this.#retiredResult = this.#result;
       return true;
     } catch (error) {
       if (this.#current(generation, dashboard)) {
         this.#failure(error, !adopting && !activating && !clearing);
+        // The stored choices are unknown after a refused or unconfirmed bulk edit that forces a reload.
+        if (bulk && this.#needsReload) this.#selected.clear();
         if (adopting) this.#retiredResult = this.#result;
       }
     }
@@ -790,6 +870,9 @@ export class EntityFilter {
     const list = this.#$('ef-entities');
     if (!this.#doc) {
       keyedRows(list, [], () => '', () => '', () => null);
+      for (const mode of MODES) setDisabled(this.#$('ef-bulk-' + mode), true);
+      setDisabled(this.#$('ef-select-page'), true);
+      setText(this.#$('ef-selected'), ''); setText(this.#$('ef-volume-note'), '');
       setText(this.#$('ef-page'), '');
       setDisabled(this.#$('ef-previous'), true);
       setDisabled(this.#$('ef-next'), true);
@@ -800,33 +883,51 @@ export class EntityFilter {
     const messages = this.#messages;
     const states = this.#host.hass()?.states;
     const language = this.#host.hass()?.language;
-    const query = this.#query.trim().toLowerCase();
-    const items = this.#doc.entities.items.filter(row => !query
-      || `${row.entity_id} ${states?.[row.entity_id]?.attributes?.friendly_name ?? ''}`.toLowerCase().includes(query));
-    // A row is rebuilt only when its entity's facts, name or language change.
+    const items = this.#shown();
+    const cell = (className, ...children) => { const td = node('td', undefined, className); td.append(...children); return td; };
+    // A row is rebuilt only when its entity's facts, name or language change; traffic figures and the
+    // selection are written into the kept row below.
     const rows = keyedRows(list, items, item => item.entity_id,
-      item => JSON.stringify([item, states?.[item.entity_id]?.attributes?.friendly_name ?? null, language]), (item, current) => {
+      item => JSON.stringify([withoutVolume(item), states?.[item.entity_id]?.attributes?.friendly_name ?? null, language]), (item, current) => {
         const id = item.entity_id;
         const inactive = item.inactive_exclusion !== undefined;
-        const row = node('div', undefined, inactive ? 'frow frow-action' : 'frow');
+        const row = node('tr');
         row.setAttribute('data-entity-row', id);
-        const identity = node('div', undefined, 'flabel');
+        const pick = node('input');
+        pick.setAttribute('type', 'checkbox'); pick.setAttribute('data-select', id);
+        pick.setAttribute('aria-label', this.#text('selectEntity', { entity: id }));
+        pick.addEventListener('change', () => {
+          if (pick.checked) this.#selected.set(id, current()); else this.#selected.delete(id);
+          this.#renderEntities();
+        });
         const name = states?.[id]?.attributes?.friendly_name;
-        identity.append(node('span', name || id));
-        const reasons = [item.static ? messages.configReference : null, item.candidate ? messages.candidate : null,
-          item.observed ? messages.observed : null].filter(Boolean);
-        if (!reasons.length) reasons.push(messages.manual);
-        if (name) identity.append(node('small', id));
-        // One line of facts: why the entity is listed, then when a panel last read it.
-        // The tags, then when a panel last read the entity on a line of its own.
-        identity.append(factLine(reasons.join(' · ')));
-        const reportDay = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
-          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }));
-        reportDay.setAttribute('data-report-day', '');
-        identity.append(reportDay);
+        const identity = cell('col-entity');
+        if (name) identity.append(node('span', name, 'entity-name'));
+        const code = node('code', id); code.setAttribute('title', id);
+        identity.append(code);
         if (inactive) identity.append((factLine(inactiveDetails(item) ? this.#text('inactiveLabel', {
           reason: messages[INACTIVE_REASONS[item.inactive_exclusion.reason]], time: new Date(item.inactive_exclusion.at).toLocaleString(),
         }) : messages.inactiveUnknown)));
+        // The Last read column is dropped on a narrow table; this line carries the same fact there.
+        const lastRead = node('small', this.#text('lastReadReportDay', { day: integer(item.last_read_report_day)
+          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable }), 'entity-last');
+        identity.append(lastRead);
+        // Why the entity is listed: words where there is room, the panel's glyphs where there is not.
+        const reasons = [item.static ? ['▦', messages.configReference] : null, item.candidate ? ['◌', messages.candidate] : null,
+          item.observed ? ['↯', messages.observed] : null].filter(Boolean);
+        if (!reasons.length) reasons.push(['●', messages.manual]);
+        // The separator stays with the reason before it, so a wrapped line never starts with one.
+        const reasonText = node('span', reasons.map(reason => reason[1]).join('\u00a0· '), 'reason-text');
+        reasonText.setAttribute('title', reasonText.textContent);
+        const icons = node('span', undefined, 'reason-icons');
+        for (const [glyph, label] of reasons) {
+          const icon = node('span', glyph, 'reason-icon');
+          icon.setAttribute('title', label); icon.setAttribute('aria-label', label);
+          icons.append(icon);
+        }
+        const reportDay = node('span', integer(item.last_read_report_day)
+          ? this.#text('reportDay', { day: item.last_read_report_day }) : messages.statusUnavailable);
+        reportDay.setAttribute('data-report-day', '');
         const select = node('select');
         select.setAttribute('aria-label', this.#text('modeFor', { entity: id }));
         select.setAttribute('data-entity', id);
@@ -836,7 +937,7 @@ export class EntityFilter {
         }
         select.value = modeOf(item);
         select.addEventListener('change', event => this.#setMode(id, event.target.value, current()));
-        const control = node('div', undefined, 'fctl'); control.append(select);
+        const control = cell('col-override', select);
         row.controls = [select];
         if (canActivate(item)) {
           const activate = node('button', messages.activateExclusion, 'pbtn');
@@ -845,14 +946,52 @@ export class EntityFilter {
           control.append(activate);
           row.controls.push(activate);
         }
-        row.append(identity, control);
+        row.pick = pick;
+        row.traffic = [cell('col-access'), cell('col-rate')];
+        row.append(cell('col-select', pick), identity, ...row.traffic, cell('col-reason', reasonText, icons),
+          cell('col-last', reportDay), control);
         return row;
       });
+    const available = this.#doc.volume?.available === true;
+    const count = value => value.toLocaleString(language);
     for (const row of rows) {
       // A refused edit leaves a kept row's menu on the stored mode.
       if (row.controls[0].value !== modeOf(row.item)) row.controls[0].value = modeOf(row.item);
       for (const control of row.controls) setDisabled(control, this.#busy || this.#needsReload);
+      if (row.pick.checked !== this.#selected.has(row.item.entity_id)) row.pick.checked = this.#selected.has(row.item.entity_id);
+      setDisabled(row.pick, this.#busy || this.#needsReload);
+      const volume = available ? row.item.volume : undefined;
+      const signature = JSON.stringify([volume ?? null, language]);
+      if (row.trafficSignature !== signature) {
+        row.trafficSignature = signature;
+        const [changes, bytes] = row.traffic;
+        const pair = (target, key, format) => target.replaceChildren(
+          node('span', format(volume[key + '_1h']), rankClass(volume[key + '_1h_rank'])), ' / ',
+          node('span', format(volume[key + '_24h']), rankClass(volume[key + '_24h_rank'])));
+        if (volume?.recorded) { pair(changes, 'changes', count); pair(bytes, 'bytes', displayBytes); }
+        else {
+          changes.replaceChildren(node('span', volume ? messages.notRecorded : '—', 'muted'));
+          bytes.replaceChildren(node('span', '—', 'muted'));
+        }
+      }
     }
+    const selected = this.#selected.size;
+    setText(this.#$('ef-selected'), selected ? this.#text(selected === 1 ? 'selectedOne' : 'selectedOther', { count: selected }) : messages.selectedNone);
+    const page = this.#$('ef-select-page');
+    const picked = items.filter(item => this.#selected.has(item.entity_id)).length;
+    page.checked = items.length > 0 && picked === items.length;
+    page.indeterminate = picked > 0 && picked < items.length;
+    setAttr(page, 'aria-label', messages.selectPage);
+    setDisabled(page, this.#busy || this.#needsReload || !items.length);
+    const editable = !this.#busy && !this.#needsReload;
+    for (const mode of MODES) setDisabled(this.#$('ef-bulk-' + mode), !editable || !selected);
+    for (const sort of SORTS) {
+      const header = this.#$('ef-sort-' + sort);
+      const sorted = sort === this.#sort;
+      setAttr(header, 'class', sorted ? 'sorted' : '');
+      setAttr(header, 'data-dir', sorted ? (this.#descending ? 'desc' : 'asc') : '');
+    }
+    setText(this.#$('ef-volume-note'), available ? messages.volumeNote : messages.volumeUnavailable);
     setHidden(this.#$('ef-no-entities'), items.length !== 0);
     setText(this.#$('ef-page'), this.#text('page', { first: this.#doc.entities.items.length ? this.#offset + 1 : 0,
       last: this.#offset + this.#doc.entities.items.length, total: this.#doc.entities.total }));

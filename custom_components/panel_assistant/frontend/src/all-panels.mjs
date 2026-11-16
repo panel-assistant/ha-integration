@@ -37,6 +37,17 @@ export const ALL_PANELS_CSS = `
   .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
   /* The library filter is a switch on the profile picker's own line. */
   .all .profile-filter{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
+  /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
+     figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
+  @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
+  .all .entity-table .entity-name{display:block;overflow:hidden;text-overflow:ellipsis}
+  /* The shared table drops its Last read column at 1126 px and below; the same fact then sits under the id. */
+  .all .entity-table .entity-last{display:none;margin-top:2px;color:var(--dim);font-size:.8em;overflow:hidden;text-overflow:ellipsis}
+  @container entitytable (width <= 1126px){.all .entity-table .entity-last{display:block}}
+  /* A dormant exclusion's explanation and its button are read in full, never clipped to the cell. */
+  .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
+  .all .entity-table td.col-override{white-space:normal}
+  .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}
 `;
 
 // Fixed markup only; every id is looked up once by the controller below.

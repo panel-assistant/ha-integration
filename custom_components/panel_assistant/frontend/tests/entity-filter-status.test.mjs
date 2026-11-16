@@ -102,8 +102,8 @@ test('entity report-day text uses only the promoted nullable field and preserves
     entity('sensor.malformed', { pinned: true, last_read_report_day: '8' }),
   ] })]);
   const { $ } = await mount(current);
-  assert.match(reportDay($, 'sensor.promoted_zero'), /last read.*report.day[^\d]*0\b/i);
-  assert.match(reportDay($, 'sensor.promoted_later'), /last read.*report.day[^\d]*6\b/i);
+  assert.match(reportDay($, 'sensor.promoted_zero'), /report.day[^\d]*0\b/i);
+  assert.match(reportDay($, 'sensor.promoted_later'), /report.day[^\d]*6\b/i);
   for (const id of ['sensor.raw_only', 'sensor.legacy', 'sensor.malformed']) unavailable(reportDay($, id));
   assert.ok(!text($('#ef-entities')).includes('9999')); assert.match($('#ef-observed-count').textContent, /\b2\b/);
 });

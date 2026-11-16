@@ -1756,15 +1756,8 @@ class EntityFilterDocuments:
     ) -> dict[str, Any]:
         """Persist one manual intent; acceptance never applies anything to a panel."""
         if (
-            not _dashboard_key(dashboard)
-            or not isinstance(entity_id, str)
+            not isinstance(entity_id, str)
             or not is_entity_id(entity_id)
-            or not isinstance(mode, str)
-            or mode not in {"automatic", "pinned", "excluded"}
-            or type(edit_revision) is not int
-            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
-            or not isinstance(actor_id, str)
-            or not 1 <= len(actor_id) <= 128
             or (
                 inactive_snapshot is not None
                 and (
@@ -1775,6 +1768,113 @@ class EntityFilterDocuments:
             )
         ):
             raise ManualEditError("invalid_edit")
+        result = await self._async_set_manual_modes(
+            dashboard,
+            [entity_id],
+            mode,
+            incarnation=incarnation,
+            edit_revision=edit_revision,
+            actor_id=actor_id,
+            exclusion_confirmations=(
+                {}
+                if exclusion_confirmation is None
+                else {entity_id: exclusion_confirmation}
+            ),
+            inactive_snapshots=(
+                {} if inactive_snapshot is None else {entity_id: inactive_snapshot}
+            ),
+            authorize=authorize,
+        )
+        return {
+            "dashboard": result["dashboard"],
+            "incarnation": result["incarnation"],
+            "edit_revision": result["edit_revision"],
+            "revision": result["revision"],
+            "entity_id": entity_id,
+            "mode": mode,
+            "changed": result["changed"] == 1,
+        }
+
+    async def async_set_manual_modes(
+        self,
+        dashboard: str,
+        entity_ids: list[str],
+        mode: str,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        actor_id: str,
+        exclusion_confirmations: dict[str, str] | None = None,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Persist many manual intents as one edit; never activates dormant intent."""
+        confirmations = (
+            {} if exclusion_confirmations is None else exclusion_confirmations
+        )
+        if (
+            not isinstance(entity_ids, list)
+            or not 1 <= len(entity_ids) <= MAX_ENTITY_IDS
+            or any(not isinstance(i, str) or not is_entity_id(i) for i in entity_ids)
+            or len(set(entity_ids)) != len(entity_ids)
+            or not isinstance(confirmations, dict)
+            or len(confirmations) > MAX_ENTITY_IDS
+            or any(
+                not isinstance(i, str)
+                or not is_entity_id(i)
+                or not isinstance(token, str)
+                or re.fullmatch(r"[a-f0-9]{64}", token) is None
+                for i, token in confirmations.items()
+            )
+        ):
+            raise ManualEditError("invalid_edit")
+        return await self._async_set_manual_modes(
+            dashboard,
+            list(entity_ids),
+            mode,
+            incarnation=incarnation,
+            edit_revision=edit_revision,
+            actor_id=actor_id,
+            exclusion_confirmations=dict(confirmations),
+            inactive_snapshots={},
+            authorize=authorize,
+        )
+
+    async def _async_set_manual_modes(
+        self,
+        dashboard: str,
+        ids: list[str],
+        mode: str,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        actor_id: str,
+        exclusion_confirmations: dict[str, str],
+        inactive_snapshots: dict[str, str],
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Apply every manual-mode rule to every requested ID in one stored edit.
+
+        Each check runs over all IDs before the next one, so a one-ID edit keeps
+        the single writer's order.
+        """
+        if (
+            not _dashboard_key(dashboard)
+            or not isinstance(mode, str)
+            or mode not in {"automatic", "pinned", "excluded"}
+            or type(edit_revision) is not int
+            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
+            or not isinstance(actor_id, str)
+            or not 1 <= len(actor_id) <= 128
+            or not set(inactive_snapshots) <= set(ids)
+        ):
+            raise ManualEditError("invalid_edit")
+
+        def unknown(entity_id: str) -> bool:
+            return (
+                self.hass.states.get(entity_id) is None
+                and entity_id not in er.async_get(self.hass).entities
+            )
+
         async with self.lock:
             if self._stopped or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(
                 DOMAIN, {}
@@ -1797,26 +1897,30 @@ class EntityFilterDocuments:
                 raise ManualEditError("invalid_edit")
             if edit_revision != current.get("edit_revision", 0):
                 raise ManualEditError("conflict")
-            inactive = current.get("inactive_exclusions", {}).get(entity_id)
-            if inactive_snapshot is not None and inactive is None:
+            inactive = current.get("inactive_exclusions", {})
+            if any(i not in inactive for i in inactive_snapshots):
                 raise ManualEditError("inactive_exclusion_not_found")
-            if (
-                mode == "excluded"
-                and inactive is not None
-                and (
-                    inactive_snapshot != inactive_exclusion_snapshot(current, entity_id)
-                )
+            if mode == "excluded" and any(
+                i in inactive
+                and inactive_snapshots.get(i) != inactive_exclusion_snapshot(current, i)
+                for i in ids
             ):
                 raise ManualEditError("inactive_confirmation_required")
-            previous_mode = _manual_mode(current, entity_id)
-            if (
-                mode != "automatic"
-                and mode != previous_mode
-                and inactive_snapshot is None
-                and (
-                    self.hass.states.get(entity_id) is None
-                    and entity_id not in er.async_get(self.hass).entities
+            pins, exclusions = set(current["pins"]), set(current["exclusions"])
+            changed_ids = [
+                i
+                for i in ids
+                if mode
+                != (
+                    "excluded"
+                    if i in exclusions
+                    else "pinned"
+                    if i in pins
+                    else "automatic"
                 )
+            ]
+            if mode != "automatic" and any(
+                i not in inactive_snapshots and unknown(i) for i in changed_ids
             ):
                 raise ManualEditError("unknown_entity")
             fence = self._manual_fence(dashboard)
@@ -1851,31 +1955,32 @@ class EntityFilterDocuments:
                     raise ManualEditError("analysis_unavailable") from err
                 if source_hash != current["source_hash"]:
                     raise ManualEditError("analysis_unavailable")
-                if entity_id in current[
-                    "static"
-                ] and exclusion_confirmation != self.manual_exclusion_confirmation(
-                    current, entity_id
-                ):
+                static = set(current["static"])
+                needed = [i for i in ids if i in static]
+                tokens = self.manual_exclusion_confirmations(current, needed)
+                if any(exclusion_confirmations.get(i) != tokens.get(i) for i in needed):
                     raise ManualEditError("exclusion_confirmation_required")
             candidate = copy.deepcopy(current)
-            changed = mode != previous_mode
-            if changed:
+            if changed_ids:
+                now = dt_util.utcnow().isoformat()
+                moved = set(changed_ids)
                 candidate.setdefault("manual_entries", {})
-                if inactive_snapshot is not None:
+                for entity_id in inactive_snapshots:
                     candidate["inactive_exclusions"].pop(entity_id)
                 for field in ("pins", "exclusions"):
-                    candidate[field] = [i for i in candidate[field] if i != entity_id]
+                    candidate[field] = [i for i in candidate[field] if i not in moved]
                 if mode != "automatic":
-                    candidate["pins" if mode == "pinned" else "exclusions"].append(
-                        entity_id
+                    candidate["pins" if mode == "pinned" else "exclusions"].extend(
+                        changed_ids
                     )
                     candidate["pins"] = sorted(candidate["pins"])
                     candidate["exclusions"] = sorted(candidate["exclusions"])
-                candidate["manual_entries"][entity_id] = {
-                    "mode": mode,
-                    "actor": actor_id,
-                    "at": dt_util.utcnow().isoformat(),
-                }
+                for entity_id in changed_ids:
+                    candidate["manual_entries"][entity_id] = {
+                        "mode": mode,
+                        "actor": actor_id,
+                        "at": now,
+                    }
                 candidate["edit_revision"] = edit_revision + 1
                 before, after = _effective(current), _effective(candidate)
                 candidate["effective"] = after
@@ -1885,7 +1990,7 @@ class EntityFilterDocuments:
                         "reasons": ["manual_edit"],
                         "added": sorted(set(after) - set(before)),
                         "removed": sorted(set(before) - set(after)),
-                        "at": candidate["manual_entries"][entity_id]["at"],
+                        "at": now,
                     }
                 if not _valid(candidate, dashboard):
                     raise ManualEditError("result_limit")
@@ -1910,19 +2015,13 @@ class EntityFilterDocuments:
                 or dashboard in self._retired_contexts
             ):
                 raise ManualEditError("stale_incarnation")
-            if (
-                changed
-                and mode != "automatic"
-                and inactive_snapshot is None
-                and (
-                    self.hass.states.get(entity_id) is None
-                    and entity_id not in er.async_get(self.hass).entities
-                )
+            if mode != "automatic" and any(
+                i not in inactive_snapshots and unknown(i) for i in changed_ids
             ):
                 raise ManualEditError("unknown_entity")
             if mode == "excluded" and fence != self._manual_fence(dashboard):
                 raise ManualEditError("analysis_unavailable")
-            if changed:
+            if changed_ids:
                 store = _ManualStore(
                     self.hass, 1, storage_key(dashboard), atomic_writes=True
                 )
@@ -1940,9 +2039,9 @@ class EntityFilterDocuments:
                 "incarnation": incarnation,
                 "edit_revision": candidate.get("edit_revision", 0),
                 "revision": candidate["revision"],
-                "entity_id": entity_id,
                 "mode": mode,
-                "changed": changed,
+                "requested": len(ids),
+                "changed": len(changed_ids),
             }
 
     def diagnostics(self) -> dict[str, Any]:
