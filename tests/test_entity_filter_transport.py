@@ -354,12 +354,13 @@ async def test_status_only_report_is_latest_volatile_and_cleared_on_replacement(
             continue
         assert current is not None
         assert current["analyzed_at"] != original["analyzed_at"]
-        # Every persisted field except the explicit refresh timestamp is stable.
+        # Reload invalidates analysis authority; persisted evidence is stable
+        # except for the explicitly refreshed analysis timestamp.
         original = {
             key: value for key, value in original.items() if key != "analyzed_at"
         }
         current.pop("analyzed_at")
-        assert current == original
+        assert current == {**original, "analysis_available": False}
     replacement = await native.core.clients(
         native.core.hass, hass_read_only_access_token
     )

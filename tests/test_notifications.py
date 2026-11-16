@@ -702,7 +702,9 @@ async def test_card_tap_fires_one_companion_action_event_and_clears_the_item(
     assert data["message"] == "Garage door open"
     assert data["title"] == "Garage"
     assert data["tag"] == "garage"
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device is not None and data["device_id"] == device.id
     assert actions[0].context.user_id == hass_read_only_user.id
     # Dealt with, as on a phone: it leaves the shared list.

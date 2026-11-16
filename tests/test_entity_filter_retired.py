@@ -376,7 +376,10 @@ async def test_unconfirmed_adoption_quarantines_until_validated_replacement(
     replacement = documents.EntityFilterDocuments(retired.hass)
     await replacement.async_load()
     retired.hass.data[DOMAIN][documents.DATA_DOCUMENTS] = replacement
-    assert await replacement.async_get_document(PATH) == disk
+    assert await replacement.async_get_document(PATH) == {
+        **disk,
+        "analysis_available": False,
+    }
     retired.service = replacement
     with pytest.raises(documents.ManualEditError, match="conflict"):
         await retired.adopt()

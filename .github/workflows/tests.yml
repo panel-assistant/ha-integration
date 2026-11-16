@@ -130,8 +130,67 @@ jobs:
         run: mypy custom_components/panel_assistant
       - name: Run tests
         run: python -m pytest -n auto --timeout=300 --shard ${{ matrix.shard }}/2
+
+  # Two real Core startups exercise process restart independently of the pytest
+  # shards; keep that proof outside their ten-minute budget.
+  core:
+    name: Real Core ${{ matrix.home-assistant }}
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - home-assistant: "2026.8.3"
+            fixture: "pytest-homeassistant-custom-component==0.13.357"
+          - home-assistant: "2026.11.0"
+            fixture: "pytest-homeassistant==2026.11.0"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # setup-python downloads, unpacks and upgrades pip in this interpreter on
+      # every run (about 11 s); restored into the tool cache, it is found there.
+      - name: Restore the Python interpreter
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.tool_cache }}/Python/${{ env.PYTHON_VERSION }}
+          key: python-${{ env.PYTHON_VERSION }}-${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      # The whole environment is cached, not just the downloads, so a hit skips
+      # dependency resolution as well. The key carries everything that decides
+      # what gets installed, so it cannot serve a stale environment, and nothing
+      # else: an edit elsewhere in this workflow must not rebuild it.
+      - name: Restore the test environment
+        id: venv
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.VENV }}
+          key: ci-venv-${{ runner.os }}-py${{ env.PYTHON_VERSION }}-ha${{ matrix.home-assistant }}-fixture${{ matrix.fixture }}-${{ hashFiles('pyproject.toml', '.github/scripts/build_test_env.sh') }}
+      - name: Build the test environment
+        if: steps.venv.outputs.cache-hit != 'true'
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: .github/scripts/build_test_env.sh
+      - name: Use the test environment
+        run: echo "$VENV/bin" >> "$GITHUB_PATH"
+      # Runs on a restored environment too: a cache hit is not permission to skip
+      # checking that the environment is the one this matrix leg asked for.
+      - name: Verify test environment
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+          EXPECTED_HA: ${{ matrix.home-assistant }}
+        run: |
+          python -m pip check
+          python -c "import importlib.metadata as m, os; assert m.version('homeassistant') == os.environ['EXPECTED_HA']"
+          python -c "import importlib.metadata as m, os; name, version = os.environ['FIXTURE'].split('=='); assert m.version(name) == version"
+          python -c "import importlib.metadata as m; installed = [n for n in ('pytest-homeassistant', 'pytest-homeassistant-custom-component') if any(d.name == n for d in m.distributions())]; assert len(installed) == 1, installed"
+          python -c "import sys; assert sys.prefix.endswith('ci-venv'), sys.prefix"
       - name: Prove restart and replay safety in real Core processes
-        if: matrix.shard == 1
         run: >-
           python tests/runtime/core_negative_harness.py
           --hass "$(command -v hass)"
@@ -143,7 +202,7 @@ jobs:
   # that caused it rather than in the next weekly check. GitHub-hosted on purpose.
   budget:
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: [gate, tests]
+    needs: [gate, tests, core]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

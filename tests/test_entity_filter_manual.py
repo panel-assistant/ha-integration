@@ -282,8 +282,9 @@ async def test_malformed_persisted_manual_document_fails_closed_without_rewrite(
 async def test_legacy_document_reload_defaults_without_fabricating_actor_or_write(
     hass: HomeAssistant, service: Any
 ) -> None:
-    legacy = await service.async_get_document("lovelace")
     service.async_stop()
+    await hass.async_block_till_done()
+    legacy = await service.async_get_document("lovelace")
     legacy.pop("edit_revision")
     legacy.pop("manual_entries")
     legacy["pins"] = ["light.first"]
@@ -294,7 +295,11 @@ async def test_legacy_document_reload_defaults_without_fabricating_actor_or_writ
     restarted = documents.EntityFilterDocuments(hass)
     await restarted.async_load()
     migrated = await restarted.async_get_document("lovelace")
-    assert migrated == legacy | {"edit_revision": 0, "manual_entries": {}}
+    assert migrated == legacy | {
+        "edit_revision": 0,
+        "manual_entries": {},
+        "analysis_available": False,
+    }
     assert await hass.async_add_executor_job(path.read_bytes) == original_bytes
     async with restarted.lock:
         assert restarted.manual_exclusion_confirmation(migrated, "light.first") is None

@@ -348,4 +348,7 @@ async def test_pending_removal_is_safe_visible_and_retryable_by_another_admin(
     assert (await _success(second, "remove", **selected))["removed"] is True
     assert await _disk(hass, key) is None
     assert (await _success(second, "list"))["retired"]["total"] == 0
-    assert await restored.async_get_document(_DASHBOARD) == current
+    assert await restored.async_get_document(_DASHBOARD) == {
+        **current,
+        "analysis_available": False,
+    }

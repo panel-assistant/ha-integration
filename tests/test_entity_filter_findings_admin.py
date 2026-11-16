@@ -215,7 +215,10 @@ async def test_actual_accept_and_restore_change_only_reviewed_static_membership(
     service.async_stop()
     replacement = documents.EntityFilterDocuments(hass)
     await replacement.async_load()
-    assert await replacement.async_get_document("lovelace") == restored_document
+    assert await replacement.async_get_document("lovelace") == {
+        **restored_document,
+        "analysis_available": False,
+    }
     replacement.async_stop()
 
 
