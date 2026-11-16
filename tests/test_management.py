@@ -63,6 +63,22 @@ class Panel:
         assert event["session"] == self.token
         return event
 
+    async def reply(self, event: dict[str, Any], outcome: str, **fields: Any) -> None:
+        """Answer without reading the acknowledgement.
+
+        A panel serving several requests at once must not take the next
+        message for its acknowledgement: it may be another request.
+        """
+        await self.client.send_json_auto_id(
+            {
+                "type": "panel_assistant/command_result",
+                "session": self.token,
+                "command_id": event["command_id"],
+                "outcome": outcome,
+                **fields,
+            }
+        )
+
     async def answer(self, event: dict[str, Any], outcome: str, **fields: Any) -> Any:
         return await _send(
             self.client,
@@ -702,18 +718,6 @@ async def test_an_answering_session_checks_the_address_only_now_and_then(
 
     panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
 
-    async def reply(request: dict[str, Any], outcome: str, **fields: Any) -> None:
-        # Its acknowledgement is skipped below, so no other request is lost.
-        await panel.client.send_json_auto_id(
-            {
-                "type": "panel_assistant/command_result",
-                "session": panel.token,
-                "command_id": request["command_id"],
-                "outcome": outcome,
-                **fields,
-            }
-        )
-
     async def serve() -> None:
         while True:
             message = await _receive(panel.client, None)
@@ -722,13 +726,13 @@ async def test_an_answering_session_checks_the_address_only_now_and_then(
                 continue
             if request["op"] == "health":
                 # Panel Assistant's other reads go over the session too.
-                await reply(request, "applied", result=HEALTH_LINE)
+                await panel.reply(request, "applied", result=HEALTH_LINE)
             elif request["op"] != "snapshot":
-                await reply(request, "refused", code="unknown_command")
+                await panel.reply(request, "refused", code="unknown_command")
             elif snapshot_fails:
-                await reply(request, "failed", code="failed")
+                await panel.reply(request, "failed", code="failed")
             else:
-                await reply(
+                await panel.reply(
                     request,
                     "applied",
                     result={"health": HEALTH_LINE, "status": STATUS_BODY},

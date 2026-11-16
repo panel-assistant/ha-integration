@@ -290,7 +290,11 @@ async def test_a_new_local_session_sends_no_setup_command(
 
     async def respond() -> None:
         while True:
-            event = (await _receive(connected.client))["event"]
+            message = await _receive(connected.client)
+            if message.get("type") != "event":
+                # The acknowledgement of an answer; replies read none.
+                continue
+            event = message["event"]
             if event.get("kind") != "manage":
                 continue
             op = event["op"]
@@ -315,9 +319,9 @@ async def test_a_new_local_session_sends_no_setup_command(
             else:
                 if op == "adb.shell":
                     session_shells.append(event["args"]["command"])
-                await connected.answer(event, "refused", code="unknown_command")
+                await connected.reply(event, "refused", code="unknown_command")
                 continue
-            await connected.answer(event, "applied", result=result)
+            await connected.reply(event, "applied", result=result)
 
     responder = asyncio.create_task(respond())
     coordinator = panel.entry.runtime_data.coordinator
