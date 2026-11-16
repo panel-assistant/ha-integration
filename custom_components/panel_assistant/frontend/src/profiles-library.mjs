@@ -159,7 +159,7 @@ export class ProfilesLibrary {
   // goes through #land, and nothing stores whether an observation is current: #observation works that out
   // when the tab is drawn, from the panel being online now, in the same online period the read began in,
   // with no newer read having failed.
-  #observed=new Map(); #readOrder=new Map(); #landed=new Map(); #online=new Map(); #epoch=new Map();
+  #observed=new Map(); #failedAt=new Map(); #readOrder=new Map(); #landed=new Map(); #online=new Map(); #epoch=new Map();
   #beginRead(entry){
     const order=(this.#readOrder.get(entry)??0)+1;this.#readOrder.set(entry,order);
     return {entry,order,epoch:this.#epoch.get(entry)??0,revision:this.#revision.get(entry)};
@@ -169,11 +169,15 @@ export class ProfilesLibrary {
   #land(read,catalog){
     if(read.order<=(this.#landed.get(read.entry)??0))return false;
     this.#landed.set(read.entry,read.order);
-    if(catalog)this.#observed.set(read.entry,{catalog,epoch:read.epoch,failed:false});
-    else this.#observed.set(read.entry,{...this.#observed.get(read.entry),failed:true});
-    // Answered, or failed, for this online period at this revision: read again only when either moves, so a
-    // panel back online is read again, and one whose reads fail is not asked on every push.
-    this.#readAt.set(read.entry,`${read.epoch}:${read.revision}`);
+    const key=`${read.epoch}:${read.revision}`;
+    // Answered for this online period at this revision: read again only when either moves, so a panel back
+    // online is read again. A failed read is tried once more on a later push (a busy panel recovers without
+    // reconnecting); a second failure at the same key waits for a move or Reload, never every push.
+    if(catalog){this.#observed.set(read.entry,{catalog,epoch:read.epoch,failed:false});this.#failedAt.delete(read.entry);this.#readAt.set(read.entry,key);}
+    else{
+      this.#observed.set(read.entry,{...this.#observed.get(read.entry),failed:true});
+      if(this.#failedAt.get(read.entry)===key)this.#readAt.set(read.entry,key);else this.#failedAt.set(read.entry,key);
+    }
     return true;
   }
   #readKey(entry){return `${this.#epoch.get(entry)??0}:${this.#revision.get(entry)}`;}
@@ -599,10 +603,10 @@ export class ProfilesLibrary {
       throw error;
     }
     if(target!==this.#target||request!==this.#listRequest||!this.#shown)return;
-    // An older answer arriving after a newer one changes nothing the tools use either.
-    if(!this.#land(sent,view.catalog??null))return;
-    this.#catalog=view.catalog;
+    // An older answer arriving after a newer one changes nothing the tools use; what is shown is the newer one.
+    if(this.#land(sent,view.catalog??null))this.#catalog=view.catalog??null;
     const c=this.#catalog;
+    if(!c){this.#detail='';return;}
     this.#detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
     if(c.activation?.message)this.#detail+=`\n${c.activation.message}`;
   }

@@ -57,10 +57,22 @@ test('an older Inspect answer arriving last does not replace the newer catalogue
   assert.ok(opts.some(o=>o.includes('Other hardware')),`tools catalogue went back to the older answer: ${JSON.stringify(opts)}`);
 });
 
-test('a panel whose read fails is not asked again until its revision or online period moves',async()=>{
+test('a panel whose read fails is tried once more, then not again until its revision or online period moves',async()=>{
   const {hass,state}=fixture([panel('kitchen','Kitchen'),panel('office','Office')]);
   state.read=async id=>{if(id==='office')throw Error('unsupported');return catalog(summary(used));};
   await mount(hass,false,'/all/profiles');await settle();
-  hass.ws.length=0;await hass.push();await settle();await hass.push();await settle();
-  assert.deepEqual(asked(hass,'panel'),[],'no catalogue moved');
+  hass.ws.length=0;for(let n=0;n<3;n++){await hass.push();await settle();}
+  assert.deepEqual(asked(hass,'panel'),['office'],'one retry on the next push, then nothing while no catalogue moves');
+});
+
+test('a panel whose read failed once is read on the next push and counts as current when it answers',async()=>{
+  const {hass,state}=fixture([panel('kitchen','Kitchen'),panel('office','Office')]);
+  let busy=true;const read=state.read;
+  state.read=async id=>{if(id==='office'&&busy)throw Error('busy');return read(id);};
+  await mount(hass,false,'/all/profiles');await settle();
+  busy=false;hass.ws.length=0;
+  await hass.push();await settle();
+  assert.deepEqual(asked(hass,'panel'),['office']);
+  hass.ws.length=0;await hass.push();await settle();
+  assert.deepEqual(asked(hass,'panel'),[],'answered: no further reads');
 });
