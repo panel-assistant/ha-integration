@@ -21,6 +21,7 @@ from .client import (
 )
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 from .identity import accept_health
+from .session_carrier import SessionFirst
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -73,6 +74,12 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
         self.client = client
         self._entry_id = entry_id
 
+    def _panel(self) -> HaPaneldClient | SessionFirst:
+        """Reads go over the panel's session first, its address as the fallback."""
+        if self._entry_id is None:
+            return self.client
+        return SessionFirst(self.hass, self._entry_id, lambda: self.client)
+
     @property
     def restore_snapshot(self) -> PanelUpdateSnapshot | None:
         """Only the current runtime owner may use admitted data for a Repair."""
@@ -99,7 +106,7 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
         if runtime is not None and runtime.update_coordinator is not self:
             return None
         try:
-            health = await self.client.async_get_health()
+            health = await self._panel().async_get_health()
         except HaPaneldError:
             return None
         except Exception:  # A failed identity proof must not fail entry setup.
@@ -128,7 +135,7 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
     async def _async_operation(self) -> PanelUpdateSnapshot:
         """Keep an unavailable local progress endpoint out of normal entry setup."""
         try:
-            operation = await self.client.async_get_panel_install_status()
+            operation = await self._panel().async_get_panel_install_status()
         except CannotConnectError:
             return PanelUpdateSnapshot(operation=None, error="unavailable")
         except InvalidResponseError:

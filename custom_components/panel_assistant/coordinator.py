@@ -389,9 +389,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             ):
                 # A snapshot deadline also covers optional diagnostics. Keep the
                 # health this same panel just answered, without another request.
-                await self._async_clear_update_failure(
-                    health, allow_http=True, is_current=probe_current
-                )
+                await self._async_clear_update_failure(health, is_current=probe_current)
                 if probe_current():
                     self.identity_mismatch = False
                     snapshot = PanelSnapshot(
@@ -613,7 +611,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         status_entry_address = entry.data[CONF_ADDRESS] if entry is not None else None
         status_identity = entry.unique_id if entry is not None else None
         if self._entry_id is not None:
-            await self._async_clear_update_failure(health, allow_http=True)
+            await self._async_clear_update_failure(health)
             async_delete_address_issue(self.hass, self._entry_id)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
@@ -648,9 +646,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             )
         if self._entry_id is not None and _webview_done(status):
             # The earlier health-only clear could not see the WebView finish.
-            await self._async_clear_update_failure(
-                health, allow_http=True, webview_completed=True
-            )
+            await self._async_clear_update_failure(health, webview_completed=True)
         if entry is not None:
             async_reconcile_permission_issue(self.hass, entry, status)
             async_reconcile_proximity_issue(self.hass, entry, status)
@@ -677,14 +673,13 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self,
         health: PanelHealth,
         *,
-        allow_http: bool = False,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
     ) -> None:
         """Withdraw a failed-update repair once the panel runs the build it named.
 
-        An older panel's health line carries no build number; only the HTTP
-        carrier can then read it from the diagnostics dump.
+        An older panel's health line carries no build number; it is then read
+        from the diagnostics dump, over the session first.
         """
         if self._entry_id is None:
             return
@@ -697,9 +692,13 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
             return
         installed_code = health.version_code
-        if installed_code is None and allow_http:
+        if installed_code is None:
+            from .session_carrier import SessionFirst
+
             try:
-                name, installed_code = await self.client.async_get_version_code()
+                name, installed_code = await SessionFirst(
+                    self.hass, self._entry_id, lambda: self.client
+                ).async_get_version_code()
             except HaPaneldError:
                 installed_code = None
             else:

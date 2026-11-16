@@ -1,16 +1,25 @@
-"""The update's panel calls, carried by the panel's own session.
+"""The calls Panel Assistant makes to a panel, carried by the panel's own session.
 
-A panel whose stored address does not answer, but whose session grants
-management, is asked the same five things the update asks over HTTP, as
-``manage`` requests named after the REST paths they mirror. Large bodies move
-through the blob view, opened by the panel. Answers are the HTTP bodies, so the
-same parsers and the same refusals apply; only the carrier differs.
+A panel whose session grants management is asked the same things Panel
+Assistant would ask over HTTP, as ``manage`` requests named after the REST paths
+they mirror. Large bodies move through the blob view, opened by the panel.
+Answers are the HTTP bodies, so the same parsers and the same refusals apply;
+only the carrier differs.
+
+The session is the first route for every call made while one is up
+(``SessionFirst``). HTTP is the fallback only when the session cannot carry a
+call: there is none, or the panel's build does not serve the name. A call the
+session sent but never saw answered is repeated over HTTP only when repeating it
+is harmless; the install commit and the HOME hand-back are not repeated, because
+the panel may already have acted on them.
 """
 
 from __future__ import annotations
 
 import json
-from typing import Any, Final, Protocol
+import logging
+from collections.abc import Awaitable, Callable
+from typing import Any, Final, Protocol, TypeVar
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -18,15 +27,27 @@ from homeassistant.exceptions import HomeAssistantError
 from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
 from .client import (
+    _MAX_DIAG_BYTES,
+    _MAX_LEGACY_INFO_BYTES,
+    _PACKAGE_NAME_PATTERN,
     CannotConnectError,
+    HandBackRefusedError,
+    HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
+    PanelHealth,
+    PanelInstallStatus,
+    RequestRefusedError,
     StagedApk,
     StagingUnavailableError,
     UpdateApprovalRequiredError,
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
+    check_vendor_brightness_restore,
+    parse_diag_version,
+    parse_health_response,
+    parse_panel_install_status,
     parse_staged_apk,
     parse_update_start_response,
 )
@@ -34,9 +55,14 @@ from .const import (
     APK_STAGE_TIMEOUT_SECONDS,
     BACKUP_TIMEOUT_SECONDS,
     MAX_BACKUP_BYTES,
+    MAX_HEALTH_RESPONSE_BYTES,
+    MAX_INSTALL_RESPONSE_BYTES,
     MAX_STATUS_RESPONSE_BYTES,
 )
 from .status import PanelStatus, parse_status_response
+
+_LOGGER = logging.getLogger(__name__)
+_T = TypeVar("_T")
 
 APK_TYPE: Final = "application/vnd.android.package-archive"
 OP_STATUS: Final = "status"
@@ -44,6 +70,37 @@ OP_BACKUP: Final = "backup"
 OP_STAGE: Final = "install.apk"
 OP_COMMIT: Final = "install.apk.commit"
 OP_DISCARD: Final = "install.apk.discard"
+OP_HEALTH: Final = "health"
+OP_INSTALL_STATUS: Final = "install.status"
+OP_DIAG: Final = "diag"
+OP_INFO: Final = "info"
+OP_HAND_BACK_HOME: Final = "hand_back_home"
+# A hand-back the panel asks its owner to approve waits this long for them.
+HAND_BACK_WAIT_SECONDS: Final = 30.0
+HAND_BACK_APPROVAL_SECONDS: Final = 600.0
+# The panel's refusals that say its build cannot take the call over a session:
+# nothing ran, so HTTP may carry it instead.
+_NOT_SERVED_CODES: Final = frozenset({"unknown_command", "not_commandable"})
+
+# Which carrier a call went over, for the update entity's route attribute.
+CARRIED_BY_SESSION: Final = "session"
+CARRIED_BY_HTTP: Final = "http"
+
+
+class SessionNotServedError(CannotConnectError):
+    """The session could not carry the call, and the panel did nothing with it.
+
+    No session grants management, or the panel's build does not serve the name
+    over a session. HTTP may carry the same call.
+    """
+
+
+class SessionUnansweredError(CannotConnectError):
+    """The session carried the call but no answer came back in time.
+
+    The panel may have acted on it, so only a call that is harmless to repeat
+    may be sent again over HTTP.
+    """
 
 
 class UpdateCarrier(Protocol):
@@ -69,6 +126,24 @@ def _body(result: object) -> bytes:
     return json.dumps(result or {}).encode()
 
 
+def _compact(result: object, maximum_bytes: int) -> bytes:
+    """The JSON body as the app wrote it, with the bound HTTP applies."""
+    body = json.dumps(result, separators=(",", ":")).encode()
+    if len(body) > maximum_bytes:
+        raise InvalidResponseError
+    return body
+
+
+def _text(result: object, maximum_bytes: int) -> bytes:
+    """A plain-text body; HTTP's bound applies."""
+    if not isinstance(result, str):
+        raise InvalidResponseError
+    body = result.encode()
+    if len(body) > maximum_bytes:
+        raise InvalidResponseError
+    return body
+
+
 def _refusal(result: object, key: str) -> object:
     return result.get(key) if isinstance(result, dict) else None
 
@@ -84,28 +159,104 @@ class SessionCarrier:
         self._hass = hass
         self._entry_id = entry_id
 
-    async def _request(
-        self, op: str, wait_seconds: float, args: dict[str, Any]
-    ) -> transport_sessions.CommandOutcome:
+    def _managing_session(self) -> transport_sessions.PanelSession:
+        """The entry's session, or the refusal that sends the call to HTTP."""
         session = transport_sessions.async_get_sessions(self._hass).get(self._entry_id)
         if session is None or not transport_sessions.session_manages(session):
-            raise CannotConnectError
+            raise SessionNotServedError
+        return session
+
+    async def _request(
+        self,
+        op: str,
+        wait_seconds: float,
+        args: dict[str, Any],
+        *,
+        approval_seconds: float = 0,
+    ) -> transport_sessions.CommandOutcome:
+        session = self._managing_session()
         try:
             outcome = await transport_sessions.async_manage_outcome(
-                self._hass, session, op, wait_seconds, args=args
+                self._hass,
+                session,
+                op,
+                wait_seconds,
+                args=args,
+                approval_seconds=approval_seconds,
             )
         except HomeAssistantError as err:
             if err.translation_key == transport_protocol.ERR_APPROVAL_PENDING:
                 raise UpdateApprovalRequiredError from err
-            raise CannotConnectError from err
+            # Sent on a session that was current a moment ago: it timed out or
+            # the session ended, so the panel may have acted on it.
+            raise SessionUnansweredError from err
         if outcome.outcome == transport_protocol.OUTCOME_REFUSED:
-            # Each caller maps the HTTP error body it carries. A build that does
-            # not know the name answers unknown_command with none, which every
-            # caller refuses as a rejection, at once.
+            if outcome.code in _NOT_SERVED_CODES:
+                # A build that does not serve the name over its session, or
+                # serves it only to its own pages, ran nothing.
+                raise SessionNotServedError
+            # Each caller maps the HTTP error body it carries.
             return outcome
         if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
-            raise CannotConnectError
+            raise SessionUnansweredError
         return outcome
+
+    async def _read(self, op: str) -> Any:
+        """One read's result; a refusal reads as HTTP's 4xx does."""
+        outcome = await self._request(op, transport_protocol.MANAGE_TIMEOUT, {})
+        if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
+            raise RequestRefusedError(outcome.status or 400, outcome.code or "")
+        return outcome.result
+
+    async def async_get_health(self) -> PanelHealth:
+        """Read the health line, with the bound HTTP applies."""
+        body = _text(await self._read(OP_HEALTH), MAX_HEALTH_RESPONSE_BYTES)
+        return parse_health_response(body.decode())
+
+    async def async_get_panel_install_status(self) -> PanelInstallStatus:
+        """Read the panel's install progress."""
+        return parse_panel_install_status(
+            _compact(await self._read(OP_INSTALL_STATUS), MAX_INSTALL_RESPONSE_BYTES)
+        )
+
+    async def async_get_version_code(self) -> tuple[str, int]:
+        """Read the running build number from the diagnostics header."""
+        return parse_diag_version(_text(await self._read(OP_DIAG), _MAX_DIAG_BYTES))
+
+    async def async_get_legacy_install_capability(self) -> bool:
+        """Read the dashboard's privileged-route bit, as HTTP's ``/info`` does."""
+        payload = json.loads(
+            _compact(await self._read(OP_INFO), _MAX_LEGACY_INFO_BYTES)
+        )
+        if not isinstance(payload, dict) or type(payload.get("shot")) is not bool:
+            raise InvalidResponseError
+        return bool(payload["shot"])
+
+    async def async_hand_back_home(self) -> str:
+        """Give HOME back to another launcher; return the launcher's package.
+
+        The same readback rule as over HTTP: a success that does not name the
+        launcher now holding HOME is a refusal.
+        """
+        outcome = await self._request(
+            OP_HAND_BACK_HOME,
+            HAND_BACK_WAIT_SECONDS,
+            {},
+            approval_seconds=HAND_BACK_APPROVAL_SECONDS,
+        )
+        result = outcome.result if isinstance(outcome.result, dict) else {}
+        if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
+            raise HandBackRefusedError.from_refusal(
+                result.get("error"), result.get("original_home")
+            )
+        check_vendor_brightness_restore(result)
+        handed = result.get("home_handed_to")
+        if (
+            not isinstance(handed, str)
+            or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None
+        ):
+            raise HandBackRefusedError.from_not_handed(result)
+        return handed
 
     async def async_get_status(self, *, home_proof: bool = False) -> PanelStatus:
         """Read the status body, with the bound HTTP applies before parsing."""
@@ -123,6 +274,8 @@ class SessionCarrier:
 
     async def async_backup_panel(self) -> bytes:
         """Have the panel upload its backup, and keep it only if it is the one named."""
+        # No transfer is opened for a session that cannot carry the request.
+        self._managing_session()
         blobs = async_get_blobs(self._hass)
         token, received = blobs.upload(self._entry_id, MAX_BACKUP_BYTES)
         try:
@@ -161,6 +314,7 @@ class SessionCarrier:
 
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Offer the exact verified bytes for the panel to fetch and inspect."""
+        self._managing_session()
         blobs = async_get_blobs(self._hass)
         token, reference = await blobs.async_download(self._entry_id, apk, APK_TYPE)
         try:
@@ -196,4 +350,132 @@ class SessionCarrier:
         """Delete a staged upload that must not be installed."""
         await self._request(
             OP_DISCARD, transport_protocol.COMMAND_TIMEOUT, {"token": token}
+        )
+
+
+class SessionFirst:
+    """Ask the entry's session first, and the panel's address only as the fallback.
+
+    The HTTP client is looked up at each call, because the entry's address can
+    move while a long update runs. ``carried_by`` names the carrier of the last
+    call, so an update can say which way its commit went.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        http: Callable[[], HaPaneldClient],
+    ) -> None:
+        self._session = SessionCarrier(hass, entry_id)
+        self._http = http
+        self.carried_by: str | None = None
+
+    async def _first(
+        self,
+        name: str,
+        over_session: Callable[[], Awaitable[_T]],
+        over_http: Callable[[HaPaneldClient], Awaitable[_T]],
+        *,
+        repeatable: bool = True,
+    ) -> _T:
+        try:
+            result = await over_session()
+        except SessionNotServedError:
+            pass
+        except SessionUnansweredError:
+            if not repeatable:
+                raise
+            _LOGGER.debug("%s went unanswered on the session; asking over HTTP", name)
+        else:
+            self.carried_by = CARRIED_BY_SESSION
+            return result
+        result = await over_http(self._http())
+        self.carried_by = CARRIED_BY_HTTP
+        return result
+
+    async def async_backup_panel(self) -> bytes:
+        """Return the panel's own settings backup."""
+        return await self._first(
+            "backup",
+            self._session.async_backup_panel,
+            lambda client: client.async_backup_panel(),
+        )
+
+    async def async_stage_apk(self, apk: bytes) -> StagedApk:
+        """Hand the panel app bytes to inspect; a second stage only replaces it."""
+        return await self._first(
+            "install.apk",
+            lambda: self._session.async_stage_apk(apk),
+            lambda client: client.async_stage_apk(apk),
+        )
+
+    async def async_commit_apk(self, token: str) -> None:
+        """Install exactly the staged upload; never sent twice.
+
+        Both carriers share the panel's one store of staged uploads, so a
+        token staged over one is committed over the other.
+        """
+        await self._first(
+            "install.apk.commit",
+            lambda: self._session.async_commit_apk(token),
+            lambda client: client.async_commit_apk(token),
+            repeatable=False,
+        )
+
+    async def async_discard_apk(self, token: str) -> None:
+        """Delete a staged upload; deleting it twice changes nothing."""
+        await self._first(
+            "install.apk.discard",
+            lambda: self._session.async_discard_apk(token),
+            lambda client: client.async_discard_apk(token),
+        )
+
+    async def async_get_status(self, *, home_proof: bool = False) -> PanelStatus:
+        """Read the panel's status."""
+        return await self._first(
+            "status",
+            lambda: self._session.async_get_status(home_proof=home_proof),
+            lambda client: client.async_get_status(home_proof=home_proof),
+        )
+
+    async def async_get_health(self) -> PanelHealth:
+        """Read the panel's health line."""
+        return await self._first(
+            "health",
+            self._session.async_get_health,
+            lambda client: client.async_get_health(),
+        )
+
+    async def async_get_panel_install_status(self) -> PanelInstallStatus:
+        """Read the panel's install progress."""
+        return await self._first(
+            "install.status",
+            self._session.async_get_panel_install_status,
+            lambda client: client.async_get_panel_install_status(),
+        )
+
+    async def async_get_version_code(self) -> tuple[str, int]:
+        """Read the running app's version name and build number."""
+        return await self._first(
+            "diag",
+            self._session.async_get_version_code,
+            lambda client: client.async_get_version_code(),
+        )
+
+    async def async_get_legacy_install_capability(self) -> bool:
+        """Read an older panel's privileged-route bit."""
+        return await self._first(
+            "info",
+            self._session.async_get_legacy_install_capability,
+            lambda client: client.async_get_legacy_install_capability(),
+        )
+
+    async def async_hand_back_home(self) -> str:
+        """Give HOME back; never sent twice, since a repeat cannot confirm it."""
+        return await self._first(
+            "hand_back_home",
+            self._session.async_hand_back_home,
+            lambda client: client.async_hand_back_home(),
+            repeatable=False,
         )

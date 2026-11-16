@@ -48,7 +48,7 @@ from .install_adb import (
 from .panel_backup import PanelBackupInvalidError, async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_permission import turned_off_reporter
-from .session_carrier import SessionCarrier, UpdateCarrier
+from .session_carrier import CARRIED_BY_SESSION, SessionFirst
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     _KeyedUpdateRefusalError,
@@ -141,14 +141,10 @@ class BuildDelivery:
         # Says on the entity which way this update reached the panel.
         self._record_route = record_route
         self._panel_name = panel_name
-        # Set for the length of one update carried by the panel's session.
-        self.session = False
 
-    def _carrier(self, hass: HomeAssistant) -> UpdateCarrier:
-        """The panel calls of the update in progress: its session, or HTTP."""
-        if self.session:
-            return SessionCarrier(hass, self._entry_id)
-        return self._coordinator.client
+    def _carrier(self, hass: HomeAssistant) -> SessionFirst:
+        """The panel calls of the update: its session first, HTTP as the fallback."""
+        return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
     async def async_deliver_build(
         self,
@@ -165,7 +161,6 @@ class BuildDelivery:
                 "update_unavailable", "The requested update is unavailable"
             )
         carrier = self._carrier(hass)
-        route = ROUTE_SESSION if self.session else ROUTE_STAGED
         snapshot: PanelSnapshot | None = self._coordinator.data
         descriptor = artifact.descriptor
         if snapshot is None or descriptor is None:
@@ -246,7 +241,10 @@ class BuildDelivery:
             raise _update_error(
                 "update_not_accepted", "The panel did not accept the update request"
             ) from err
-        self._record_route(route, artifact.tag)
+        self._record_route(
+            ROUTE_SESSION if carrier.carried_by == CARRIED_BY_SESSION else ROUTE_STAGED,
+            artifact.tag,
+        )
         self._progress.enter("installing")
         try:
             await self.async_wait_for_build(hass, artifact, before, watch_refusal=True)
@@ -450,7 +448,6 @@ class BuildDelivery:
                 artifact,
                 before,
                 watch_refusal=watch_refusal,
-                carrier=self._carrier(hass) if self.session else None,
                 absent=early,
             )
 

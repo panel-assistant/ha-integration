@@ -70,6 +70,7 @@ from .repairs_update_route import (
 )
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview
+from .session_carrier import SessionFirst
 from .status import PanelCachedUpdate
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
@@ -84,7 +85,6 @@ from .update_progress import UpdateProgress
 from .update_route import (
     ROUTE_ADB,
     ROUTE_ATTRIBUTE,
-    ROUTE_SESSION,
     ROUTE_STAGED,
     ROUTE_UNAVAILABLE_ATTRIBUTE,
     api_capability,
@@ -440,8 +440,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     def _refresh_installed_code(self) -> None:
         """Read the running build number once per install, never per poll."""
-        # The address can answer before any snapshot has been read.
-        if not self.coordinator.reachable or self.coordinator.data is None:
+        # The panel can answer before any snapshot has been read.
+        if not self.coordinator.available or self.coordinator.data is None:
             return
         health = self.coordinator.data.health
         if health.version_code is not None:
@@ -461,7 +461,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     async def _async_read_installed_code(self, key: tuple[str, str]) -> None:
         try:
-            name, code = await self.coordinator.client.async_get_version_code()
+            name, code = await SessionFirst(
+                self.hass, self._entry_id, lambda: self.coordinator.client
+            ).async_get_version_code()
         except HaPaneldError:
             return
         # Record the key either way: a disagreeing name is retried only when the
@@ -911,7 +913,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self.hass, self._entry_id, target_version, failure_artifact
         )
         self._progress.begin(self.hass, self.installed_version, self.latest_version)
-        self._delivery.session = route == ROUTE_SESSION
         self.async_write_ha_state()
         # Recorded before delivery: the panel may install the build before it
         # reports it, so a restart in between still leaves the Repair. A
@@ -1005,7 +1006,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 webview_completed=True,
             )
         finally:
-            self._delivery.session = False
             self._progress.end()
             self.async_write_ha_state()
 

@@ -31,7 +31,7 @@ from .client import (
 from .coordinator import HaPaneldDataUpdateCoordinator
 from .device import panel_display_name
 from .release import ReleaseArtifact
-from .session_carrier import UpdateCarrier
+from .session_carrier import SessionFirst
 from .status import PanelStatus, home_ui_allows
 from .transport_sessions import async_get_sessions
 from .update_coordinator import PanelUpdateCoordinator
@@ -164,6 +164,10 @@ class UpdateProgress:
         self._write_state = write_state
         self.attempt: _Attempt | None = None
         self._stop_redraw: Callable[[], None] | None = None
+
+    def _panel(self, hass: HomeAssistant) -> SessionFirst:
+        """The panel's reads: its session first, its address as the fallback."""
+        return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
     def begin(
         self, hass: HomeAssistant, installed: str | None, latest: str | None
@@ -328,7 +332,7 @@ class UpdateProgress:
                 # shows, as on the staged route.
                 self.enter("back")
                 try:
-                    home = await coordinator.client.async_get_status(home_proof=True)
+                    home = await self._panel(hass).async_get_status(home_proof=True)
                 except HaPaneldError:
                     home = None
                     observation.home_probe = "unavailable"
@@ -381,7 +385,6 @@ class UpdateProgress:
         before: tuple[str, str | None],
         *,
         watch_refusal: bool = False,
-        carrier: UpdateCarrier | None = None,
         absent: Callable[[], Awaitable[bool]] | None = None,
     ) -> tuple[int, tuple[str, str]] | None:
         """Wait for the panel to restart into exactly the committed build.
@@ -395,9 +398,7 @@ class UpdateProgress:
         window from then.
         """
         coordinator = self._coordinator
-        # A carrier is the panel's session, used while its address cannot be.
-        session = carrier is not None
-        panel: UpdateCarrier = carrier if carrier is not None else coordinator.client
+        panel = self._panel(hass)
         build = artifact.descriptor
         package_id = build.package_id if build else PACKAGE_ID
         loop = asyncio.get_running_loop()
@@ -433,27 +434,21 @@ class UpdateProgress:
                         + _RESTART_HEALTH_GRACE_SECONDS,
                     )
             health = coordinator.data.health if coordinator.data else None
-            observation.health_available = coordinator.last_update_success and (
-                session or coordinator.reachable
-            )
+            # The last poll read this health, over the session or the address.
+            observation.health_available = coordinator.last_update_success
             if observation.health_available and health is not None:
                 observation.health = health
             if (
-                (
-                    # Over the session, the snapshot the session read answers.
-                    coordinator.last_update_success
-                    if session
-                    else coordinator.reachable
-                )
+                coordinator.last_update_success
                 and health is not None
                 and (health.build, health.package) != before
                 and health.version == artifact.version
                 and reports_package(health.package, package_id)
             ):
                 code = health.version_code
-                if build is not None and code is None and not session:
+                if build is not None and code is None:
                     try:
-                        name, code = await coordinator.client.async_get_version_code()
+                        name, code = await panel.async_get_version_code()
                     except HaPaneldError:
                         code = None
                     else:
@@ -479,11 +474,9 @@ class UpdateProgress:
                         if code is not None:
                             return code, (health.version, health.build)
                         return None
-            # The session carries no install status yet, so a refusal after
-            # the commit there shows only when this wait ends.
-            if watch_refusal and not session:
+            if watch_refusal:
                 try:
-                    install = await coordinator.client.async_get_panel_install_status()
+                    install = await panel.async_get_panel_install_status()
                 except HaPaneldError:
                     install = None
                 # A started install resets the message, so a refusal is final.
