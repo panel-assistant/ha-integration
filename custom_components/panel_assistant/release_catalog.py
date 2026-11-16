@@ -529,22 +529,23 @@ async def async_resolve_install_bundle_choice(
     eligible_feed = _install_feed_builds(
         current_feed, allow_prerelease=prereleases_allowed()
     )
+    eligible: list[InstallReleaseBundle | FeedInstallBundle]
     try:
         candidates = await async_resolve_update_candidates(session)
+        eligible = list(
+            await _async_apply_release_floor(
+                hass,
+                [
+                    b
+                    for b in candidates
+                    if _allowed(b.artifact, allow_prerelease=prereleases_allowed())
+                ],
+            )
+        )
     except ReleaseResolutionError, TimeoutError:
         if not eligible_feed:
             raise ReleaseResolutionError from None
-        candidates = []
-    eligible: list[InstallReleaseBundle | FeedInstallBundle] = list(
-        await _async_apply_release_floor(
-            hass,
-            [
-                b
-                for b in candidates
-                if _allowed(b.artifact, allow_prerelease=prereleases_allowed())
-            ],
-        )
-    )
+        eligible = []
     if current_feed is not None:
         eligible.extend(
             FeedInstallBundle(

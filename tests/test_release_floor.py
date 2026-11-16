@@ -217,3 +217,43 @@ async def test_invalid_floor_never_bootstraps_an_ordinary_install(
     with pytest.raises(ReleaseResolutionError):
         await catalog.async_resolve_install_choice(hass, None)
     assert await hass.async_add_executor_job(path.read_text) == body
+
+
+@pytest.mark.parametrize("failure", ["corrupt", "write"])
+async def test_floor_failure_preserves_independent_feed_for_every_install_caller(
+    hass, monkeypatch, release_key, failure
+):
+    from dataclasses import replace
+    from pathlib import Path
+
+    from homeassistant.util.file import WriteError
+
+    from .test_feed_install_paths import _build, _install_feed
+
+    client = _client(release_key, [("v1.2.0", (5, 5))])
+    monkeypatch.setattr(catalog, "async_get_clientsession", lambda _: client)
+    _install_feed(hass, replace(_build(), version_name="1.1.0"))
+    path = Path(hass.config.path(".storage", "panel_assistant.release_floor"))
+    if failure == "corrupt":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        await hass.async_add_executor_job(path.write_text, "{")
+    else:
+
+        def refused_write(*args, **kwargs):
+            raise WriteError("controlled release floor storage failure")
+
+        monkeypatch.setattr(catalog, "save_json", refused_write)
+
+    # A lower feed version remains independently eligible; the failed public
+    # stable admission must not remain in the default's ranking candidates.
+    assert [row["tag"] for row in await catalog.async_list_install_choices(hass)] == [
+        "build-772-successor"
+    ]
+    for tag in ("build-772-successor", None):
+        assert (await catalog.async_resolve_install_choice(hass, tag)).tag == (
+            "build-772-successor"
+        )
+    with pytest.raises(ReleaseResolutionError):
+        await catalog.async_resolve_install_choice(hass, "v1.2.0")
+    if failure == "corrupt":
+        assert await hass.async_add_executor_job(path.read_text) == "{"
