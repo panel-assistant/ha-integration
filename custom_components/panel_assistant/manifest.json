@@ -6,7 +6,8 @@
     "conversation",
     "frontend",
     "intent",
-    "lovelace"
+    "lovelace",
+    "recorder"
   ],
   "categories": ["ai_voice.voice_assistants", "sensors.motion_presence"],
   "codeowners": ["@maxlyth"],
