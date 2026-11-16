@@ -253,6 +253,15 @@ async def test_an_older_panel_never_gets_facts_updates_again_but_still_area_push
     await hass.config.async_update(latitude=41.0)
     await _nothing_until_the_next_area_push(hass, panel, "Porch")
 
+    # The oldest panels refuse the Area request too: the same Area is not sent
+    # again, and the refusal does not bring the facts update back.
+    ar.async_get(hass).async_create("Shed")
+    request = await _next(hass, panel)
+    assert request["op"] == "ha_area.refresh"
+    await _answer(hass, panel, request, "refused", code="unknown_command")
+    await hass.config.async_update(latitude=42.0)
+    await _nothing_until_the_next_area_push(hass, panel, "Barn")
+
 
 async def test_a_pipeline_change_is_noticed_at_the_next_coordinator_cycle(
     hass: HomeAssistant,
