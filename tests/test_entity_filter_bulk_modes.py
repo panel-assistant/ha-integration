@@ -166,20 +166,59 @@ async def test_stale_edit_revision_is_a_conflict_and_stores_nothing(
     )
 
 
-async def test_one_unknown_id_refuses_the_whole_edit(
-    hass: HomeAssistant, service: Any, monkeypatch: pytest.MonkeyPatch
+async def test_a_selection_stores_its_entities_and_leaves_out_other_names(
+    hass: HomeAssistant, admin: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     known = _registered(hass, "kept_a", "kept_b")
-    before = await service.async_get_document("lovelace")
-    with (
-        _count_writes(monkeypatch, service) as counts,
-        pytest.raises(documents.ManualEditError, match="unknown_entity"),
-    ):
-        await _owner_bulk(
-            service, ["light.second", *known, "sensor.never_existed"], "pinned"
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    for mode, field in (("pinned", "pins"), ("excluded", "exclusions")):
+        with _count_writes(monkeypatch, service) as counts:
+            reply = await _bulk(
+                admin, entity_ids=[*known, "frame.jpeg", "light.toggle"], mode=mode
+            )
+        assert reply["success"], reply
+        assert reply["result"]["requested"] == 4
+        assert reply["result"]["changed"] == 2
+        assert reply["result"]["skipped"] == 2
+        stored = await service.async_get_document("lovelace")
+        assert set(known) <= set(stored[field])
+        assert not {"frame.jpeg", "light.toggle"} & (
+            set(stored["pins"]) | set(stored["exclusions"])
         )
+        assert counts == {"writes": 1, "notifications": 1}
+
+
+async def test_a_selection_of_only_other_names_stores_nothing(
+    hass: HomeAssistant, admin: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    before = await service.async_get_document("lovelace")
+    with _count_writes(monkeypatch, service) as counts:
+        reply = await _bulk(admin, entity_ids=["frame.jpeg"], mode="pinned")
+    assert reply["result"]["changed"] == 0
+    assert reply["result"]["skipped"] == 1
+    assert reply["result"]["edit_revision"] == before["edit_revision"]
     assert await service.async_get_document("lovelace") == before
     assert counts == {"writes": 0, "notifications": 0}
+
+
+async def test_one_row_choice_still_refuses_a_name_that_is_not_an_entity(
+    hass: HomeAssistant, admin: Any
+) -> None:
+    service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
+    before = await service.async_get_document("lovelace")
+    current = await _success(admin, "get", dashboard="lovelace")
+    reply = await _request(
+        admin,
+        "set_mode",
+        dashboard="lovelace",
+        incarnation=current["document"]["incarnation"],
+        edit_revision=current["document"]["edit_revision"],
+        entity_id="frame.jpeg",
+        mode="pinned",
+    )
+    assert reply["error"]["code"] == "unknown_entity"
+    assert await service.async_get_document("lovelace") == before
 
 
 async def test_unknown_id_after_authorization_refuses_the_whole_edit(
@@ -212,6 +251,7 @@ async def test_many_changes_are_one_write_one_bump_and_one_notification(
         "revision": original["revision"] + 1,
         "mode": "pinned",
         "requested": 3,
+        "skipped": 0,
         "changed": 3,
     }
     assert counts == {"writes": 1, "notifications": 1}
@@ -381,9 +421,10 @@ async def test_id_count_is_bounded_by_the_document_entity_limit(
     ids = [f"sensor.x{n}" for n in range(MAX_ENTITY_IDS + 1)]
     over = await _bulk(admin, current=current, entity_ids=ids, mode="pinned")
     assert over["error"]["code"] == "invalid_format"
-    # At the bound the schema admits the request; the owner then refuses unknown IDs.
+    # At the bound the schema admits the request; none of these names is an entity.
     at = await _bulk(admin, current=current, entity_ids=ids[:-1], mode="pinned")
-    assert at["error"]["code"] == "unknown_entity"
+    assert at["result"]["skipped"] == MAX_ENTITY_IDS
+    assert at["result"]["changed"] == 0
     service = hass.data[DOMAIN][documents.DATA_DOCUMENTS]
     with pytest.raises(documents.ManualEditError, match="invalid_edit"):
         await _owner_bulk(service, ids, "pinned")

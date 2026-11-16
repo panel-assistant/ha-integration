@@ -120,8 +120,36 @@ test('excluding entities the dashboard references asks once and sends each one i
   assert.equal(get('lovelace').entities.filter(item => item.excluded).length, 3);
 });
 
+test('the heading tick then Pin pins every entity on the page and leaves out a row that is not an entity', async () => {
+  const { hass, get } = server({ present: ['light.kitchen', 'sensor.indoor'] });
+  const { $ } = await mount(hass);
+  const all = $('#ef-select-page'); all.checked = true; all.fire('change', { target: all });
+  const shown = get('lovelace').entities.map(item => item.entity_id);
+  assert.ok(shown.includes('sensor.future'), 'a listed name Home Assistant has no entity for');
+  click($('#ef-bulk-pinned')); await settle();
+  assert.equal(sent(hass, 'set_modes').length, 1);
+  const menu = id => descendants(row($, id)).find(element => element.getAttribute('data-entity') === id).value;
+  assert.equal(menu('light.kitchen'), 'pinned');
+  assert.equal(menu('sensor.indoor'), 'pinned');
+  assert.equal(menu('sensor.future'), 'automatic');
+  const reply = { changed: get('lovelace').entities.filter(item => item.pinned).length, requested: shown.length };
+  assert.equal($('#ef-status').textContent, formatFrontendMessage(M.bulkSavedSkippedOne, { ...reply, skipped: 1 }));
+  assert.equal($('#ef-selected').textContent, M.selectedNone);
+});
+
+test('a reply without a left-out count, from a server not yet restarted, is still a stored edit', async () => {
+  const { hass } = server();
+  const stored = hass.handlers[DOCUMENT + 'set_modes'];
+  hass.handlers[DOCUMENT + 'set_modes'] = message => { const { skipped, ...reply } = stored(message); return reply; };
+  const { $ } = await mount(hass);
+  pick($, 'light.kitchen');
+  click($('#ef-bulk-pinned')); await settle();
+  assert.equal($('#ef-status').textContent, formatFrontendMessage(M.bulkSaved, { changed: 1, requested: 1 }));
+});
+
 test('a refused bulk edit stores nothing and says why', async () => {
-  const { hass, get } = server({ present: ['light.kitchen'] });
+  const { hass, get } = server();
+  hass.handlers[DOCUMENT + 'set_modes'] = () => { throw Object.assign(Error('refused'), { code: 'unknown_entity' }); };
   const { $ } = await mount(hass);
   pick($, 'light.kitchen'); pick($, 'sensor.future');
   click($('#ef-bulk-pinned')); await settle();

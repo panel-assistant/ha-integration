@@ -73,7 +73,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
   };
   hass.handlers[DOCUMENT + 'get'] = read;
   hass.handlers[DOCUMENT + 'set_mode'] = write;
-  // One atomic edit: any refused entity refuses all of it, and the edit revision moves once.
+  // One edit: a refusal stores nothing, a name that is not an entity is left out and counted, and the edit revision moves once.
   hass.handlers[DOCUMENT + 'set_modes'] = message => {
     schema(message, ['type', 'dashboard', 'incarnation', 'edit_revision', 'mode', 'entity_ids', 'exclusion_confirmations']);
     const doc = held.get(message.dashboard); if (!doc) return fail('not_found');
@@ -83,15 +83,15 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
     const modeOf = row => (row?.excluded ? 'excluded' : row?.pinned ? 'pinned' : 'automatic');
     for (const id of ids) {
       const row = doc.entities.find(item => item.entity_id === id);
-      if (message.mode !== 'automatic' && message.mode !== modeOf(row) && !known.has(id)) return fail('unknown_entity');
       if (message.mode === 'excluded' && !doc.analysis_available) return fail('analysis_unavailable');
       if (message.mode === 'excluded' && row?.inactive_exclusion !== undefined) return fail('inactive_confirmation_required');
       if (message.mode === 'excluded' && row?.static && message.exclusion_confirmations?.[id] !== row.exclusion_confirmation) return fail('exclusion_confirmation_required');
     }
-    let changed = 0;
+    let changed = 0; let skipped = 0;
     for (const id of ids) {
       let row = doc.entities.find(item => item.entity_id === id);
       if (modeOf(row) === message.mode) continue;
+      if (message.mode !== 'automatic' && !known.has(id)) { skipped++; continue; }
       if (!row) { row = entity(id); doc.entities.push(row); }
       row.pinned = message.mode === 'pinned'; row.excluded = message.mode === 'excluded';
       row.manual = { mode: message.mode, actor: 'u', at: '2026-11-13T20:00:00Z' };
@@ -99,7 +99,7 @@ export function server({ documents = [document(), document({ dashboard: 'rooms',
       if (message.mode === 'automatic' && !row.static && !row.candidate && !row.observed) doc.entities = doc.entities.filter(item => item !== row);
     }
     if (changed) { doc.edit_revision++; doc.revision++; }
-    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, mode: message.mode, requested: ids.length, changed, stored: true, serving: false };
+    return { dashboard: doc.dashboard, incarnation: doc.incarnation, edit_revision: doc.edit_revision, revision: doc.revision, mode: message.mode, requested: ids.length, changed, skipped, stored: true, serving: false };
   };
   return { hass, read, write, get: id => held.get(id), set: doc => held.set(doc.dashboard, structuredClone(doc)), setVolume: next => { volumes.current = next; } };
 }

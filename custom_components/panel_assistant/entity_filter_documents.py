@@ -1837,6 +1837,7 @@ class EntityFilterDocuments:
             exclusion_confirmations=dict(confirmations),
             inactive_snapshots={},
             authorize=authorize,
+            skip_unknown=True,
         )
 
     async def _async_set_manual_modes(
@@ -1851,8 +1852,12 @@ class EntityFilterDocuments:
         exclusion_confirmations: dict[str, str],
         inactive_snapshots: dict[str, str],
         authorize: Callable[[], Awaitable[bool]],
+        skip_unknown: bool = False,
     ) -> dict[str, Any]:
         """Apply every manual-mode rule to every requested ID in one stored edit.
+
+        A one-ID edit refuses an ID that is not an entity; a selection leaves
+        such IDs as they are and counts them.
 
         Each check runs over all IDs before the next one, so a one-ID edit keeps
         the single writer's order.
@@ -1919,10 +1924,18 @@ class EntityFilterDocuments:
                     else "automatic"
                 )
             ]
-            if mode != "automatic" and any(
-                i not in inactive_snapshots and unknown(i) for i in changed_ids
-            ):
+            # A dashboard can list a name that is not an entity; only an entity
+            # can be pinned or excluded.
+            not_entities = (
+                []
+                if mode == "automatic"
+                else [
+                    i for i in changed_ids if i not in inactive_snapshots and unknown(i)
+                ]
+            )
+            if not_entities and not skip_unknown:
                 raise ManualEditError("unknown_entity")
+            changed_ids = [i for i in changed_ids if i not in set(not_entities)]
             fence = self._manual_fence(dashboard)
             if mode == "excluded":
                 record = self._manual_static_fences.get(dashboard)
@@ -2042,6 +2055,7 @@ class EntityFilterDocuments:
                 "mode": mode,
                 "requested": len(ids),
                 "changed": len(changed_ids),
+                "skipped": len(not_entities),
             }
 
     def diagnostics(self) -> dict[str, Any]:

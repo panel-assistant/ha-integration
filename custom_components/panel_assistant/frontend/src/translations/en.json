@@ -352,6 +352,8 @@
     "bulkExcludeConfirmOther": "Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.",
     "bulkExcludeReferenced": "The saved dashboard references {count} of them.",
     "bulkSaved": "{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.",
+    "bulkSavedSkippedOne": "{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.",
+    "bulkSavedSkippedOther": "{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.",
     "selectedNone": "None selected",
     "selectedOne": "{count} selected",
     "selectedOther": "{count} selected",

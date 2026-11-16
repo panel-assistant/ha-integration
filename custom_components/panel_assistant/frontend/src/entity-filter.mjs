@@ -493,7 +493,7 @@ export class EntityFilter {
     this.#page(0, this.#findingsOffset);
   }
 
-  // One stored edit for every selected entity: all of it is stored or none.
+  // One stored edit for every selected entity; a listed name that is not an entity is left out and counted.
   async #bulk(mode) {
     if (!this.#active || this.#busy || this.#writeRequest || !this.#doc || !MODES.includes(mode)) return;
     const doc = this.#doc.document;
@@ -744,7 +744,10 @@ export class EntityFilter {
       if (reply?.stored !== true || reply.serving !== false || reply.dashboard !== dashboard
         || reply.incarnation !== doc.incarnation || !identity.every(key => reply[key] === values[key])
         || (bulk ? !integer(reply.changed) || !integer(reply.requested) || reply.changed > reply.requested
-          || reply.requested !== values.entity_ids.length : typeof reply.changed !== 'boolean')
+          || reply.requested !== values.entity_ids.length
+          // A server not yet restarted on this version sends no left-out count.
+          || (reply.skipped !== undefined && (!integer(reply.skipped) || reply.changed + reply.skipped > reply.requested))
+          : typeof reply.changed !== 'boolean')
         || !integer(reply.edit_revision)
         || reply.edit_revision !== doc.edit_revision + (reply.changed ? 1 : 0)
         || !integer(reply.revision) || reply.revision < doc.revision) throw Error('unconfirmed storage');
@@ -768,9 +771,10 @@ export class EntityFilter {
         if (this.#doc.document.edit_revision !== reply.edit_revision || entity?.excluded !== true
           || entity.pinned !== false || entity.inactive_exclusion !== undefined) throw Error('unconfirmed activation readback');
       }
-      this.#result = { kind: 'ok', key: success, ...(adopting ? { values: {
+      const skipped = bulk ? reply.skipped ?? 0 : 0;
+      this.#result = { kind: 'ok', key: skipped ? (skipped === 1 ? 'bulkSavedSkippedOne' : 'bulkSavedSkippedOther') : success, ...(adopting ? { values: {
         added: reply.added, already: reply.already_pinned, skipped: reply.skipped_excluded,
-      } } : bulk ? { values: { changed: reply.changed, requested: reply.requested } } : {}) };
+      } } : bulk ? { values: { changed: reply.changed, requested: reply.requested, skipped } } : {}) };
       if (adopting) this.#retiredResult = this.#result;
       return true;
     } catch (error) {
