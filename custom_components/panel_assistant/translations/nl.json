@@ -140,7 +140,7 @@
     "error": {
       "panel_setup_not_finished": "Het paneel is nog niet klaar met instellen. Rond de instelpagina af en selecteer daarna opnieuw Verzenden.",
       "panel_setup_refused": "Het paneel weigerde te zeggen of de configuratie voltooid is. Het antwoord was: {refusal}. Selecteer Verzenden om het opnieuw te proberen.",
-      "old_app_installed": "Op dit paneel draait nog de oude ha-paneld-app. Panel Assistant 1.0 kan deze niet overzetten naar de nieuwe app en installeert er niets naast. Volg de [veilige herstelstappen]({old_app_help_url}) om de overstap met Panel Assistant 0.9.0 af te ronden. Als er op een paneel al de 1.0-app draait, of als je geen back-up van vóór de upgrade hebt, vraag dan om hulp voordat je van versie wisselt.",
+      "old_app_installed": "Op dit paneel draait nog de oude ha-paneld-app. Volg de [veilige herstelstappen]({old_app_help_url}): exporteer de instellingen, verwijder de oude app, verwijder de bestaande Panel Assistant-vermelding indien aanwezig en voeg het paneel daarna toe met de huidige versie van Panel Assistant. Rond de installatie op het paneel af en selecteer Verzenden in Home Assistant, importeer de instellingen en meld je daarna opnieuw aan bij Home Assistant. Controleer het importvoorbeeld; MQTT-instellingen worden niet overgenomen.",
       "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
       "invalid_address": "Voer een hostnaam of een IP-adres in zonder het URL-schema of een pad.",
       "invalid_install_address": "Voer alleen de hostnaam of het IP-adres van het paneel in.",
@@ -175,7 +175,7 @@
       "release_selection_required": "Kies een versie uit de lijst."
     },
     "abort": {
-      "old_app_installed": "This panel still runs the old ha-paneld app. Panel Assistant 1.0 cannot move it to the new app, and installs nothing beside it. Follow the [safe recovery steps]({old_app_help_url}) to finish the move with Panel Assistant 0.9.0. If any panel already runs the 1.0 app, or you have no backup from before the upgrade, ask for help before changing versions.",
+      "old_app_installed": "Op dit paneel draait nog de oude ha-paneld-app. Volg de [veilige herstelstappen]({old_app_help_url}): exporteer de instellingen, verwijder de oude app, verwijder de bestaande Panel Assistant-vermelding indien aanwezig en voeg het paneel daarna toe met de huidige versie van Panel Assistant. Rond de installatie op het paneel af en selecteer Verzenden in Home Assistant, importeer de instellingen en meld je daarna opnieuw aan bij Home Assistant. Controleer het importvoorbeeld; MQTT-instellingen worden niet overgenomen.",
       "already_configured": "Dit paneel is al ingesteld.",
       "reinstall_successful": "De app is opnieuw geïnstalleerd. Dit paneel behoudt zijn geschiedenis en instellingen in Home Assistant.",
       "usb_installed": "Panel Assistant is geïnstalleerd en het paneel is toegevoegd aan Home Assistant. Rond het instellen van het paneel af in het venster dat je voor de installatie hebt geopend.",
@@ -857,7 +857,7 @@
       "message": "Het paneel heeft de melding niet geaccepteerd: {reason}"
     },
     "old_app_needs_090": {
-      "message": "Op dit paneel draait nog de oude app: installeer eerst Panel Assistant 0.9.0, zoals de reparatie ervan uitlegt"
+      "message": "Op dit paneel draait nog de oude app: volg de bijbehorende reparatie om de instellingen te exporteren, de oude app te verwijderen, het paneel opnieuw toe te voegen, de instellingen te importeren en je opnieuw aan te melden"
     },
     "mqtt_panel_needs_090": {
       "message": "{panel} is nooit van MQTT verhuisd: installeer eerst Panel Assistant 0.9.0, zoals de reparatie uitlegt"
@@ -973,7 +973,7 @@
   },
   "issues": {
     "permissions_turned_off": {
-      "title": "Some app permissions are turned off on {panel}.",
+      "title": "Sommige appmachtigingen zijn uitgeschakeld op {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
     },
     "panel_app_too_old": {
@@ -982,7 +982,7 @@
     },
     "old_app_needs_090": {
       "title": "Op {panel} draait nog de oude app",
-      "description": "Panel Assistant kan {panel} niet installeren of bijwerken zolang de oude ha-paneld-app er nog op draait.\n\nOm dit op te lossen:\n1. Volg de [veilige herstelstappen]({recovery_url}) om de verhuizing met Panel Assistant 0.9.0 af te ronden.\n2. Als op een paneel al de 1.0-app draait, of als je geen back-up van vóór de upgrade hebt, vraag dan om hulp voordat je versies wijzigt.\n3. Rond alle verhuizingen in 0.9.0 af en werk daarna de integratie bij naar 1.0."
+      "description": "Panel Assistant kan {panel} niet installeren of bijwerken zolang de oude ha-paneld-app er nog op draait.\n\nZo los je dit op:\n1. Volg de [veilige herstelstappen]({recovery_url}): exporteer de instellingen vanaf de pagina Installeren van de oude app, verwijder de oude app (io.github.maxlyth.hapaneld) en verwijder daarna de bestaande Panel Assistant-vermelding voor dit paneel indien aanwezig.\n2. Voeg het paneel toe met de huidige versie van Panel Assistant. Rond de configuratiepagina op het paneel af en selecteer daarna Verzenden in Home Assistant.\n3. Importeer de instellingen op de pagina Installeren van de nieuwe app en controleer de wijzigingen voordat je ze toepast. Meld je daarna opnieuw aan bij Home Assistant: selecteer op Configureren, onder Verbinding met Home Assistant, Opnieuw verbinden naast Aanmelden via browser.\n\nSelecteer vóór het verwijderen Startscherm herstellen op de pagina Installeren van de oude app als je die hebt gebruikt om apps van de fabrikant te beperken. Houd netwerk-ADB op poort 5555 ingeschakeld voor de nieuwe installatie. MQTT-instellingen worden niet overgenomen. Oude standaardwaarden kunnen nieuwe vervangen; controleer daarna de spraakassistent en het entiteitsfilter op Configureren."
     },
     "mqtt_panel_needs_090": {
       "title": "{panel} is nooit van MQTT verhuisd",
@@ -1803,8 +1803,8 @@
       "description": "{panel} is verbonden, maar het opgeslagen adres {address} is niet bereikbaar voor bewerkingen die dat adres nodig hebben.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten]({integration_url}).\n2. Als het paneel een ander adres heeft, voeg het dan opnieuw toe met het huidige adres.\n3. Herstel anders de toegang tot {address}; dit probleem verdwijnt zodra dat adres als dit paneel antwoordt."
     },
     "panel_address_unverified": {
-      "title": "Can't reach {panel} at {address} or {session_address}",
-      "description": "{panel} is connected, but Home Assistant cannot reach it at its stored address {address}, or at {session_address}, the address its connection reports. Some actions need one of them.\n\nTo fix:\n1. Let Home Assistant reach the panel at {address} again. A firewall may be blocking it. This clears when the panel answers, as shown in [Panel Assistant devices]({integration_url}).\n2. If the panel has moved, add it again there at its current address."
+      "title": "{panel} is niet bereikbaar op {address} of {session_address}",
+      "description": "{panel} is verbonden, maar Home Assistant kan het niet bereiken op het opgeslagen adres {address}, of op {session_address}, het adres dat de verbinding meldt. Voor sommige acties moet een van beide bereikbaar zijn.\n\nZo los je dit op:\n1. Zorg dat Home Assistant het paneel weer kan bereiken op {address}. Mogelijk blokkeert een firewall de verbinding. Dit verdwijnt zodra het paneel antwoordt, zoals te zien bij [Panel Assistant-apparaten]({integration_url}).\n2. Als het paneel een ander adres heeft gekregen, voeg het daar opnieuw toe met het huidige adres."
     },
     "panel_identity_mismatch": {
       "title": "Controleer het adres van {panel}",
@@ -2023,20 +2023,20 @@
       }
     },
     "device_setup_unfinished": {
-      "title": "Finish setting up {panel}",
+      "title": "Rond de configuratie van {panel} af",
       "fix_flow": {
         "step": {
           "confirm_setup": {
-            "title": "Finish setting up {panel}",
-            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. Nothing more is changed on {panel} until you confirm.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Make sure {panel} is switched on and connected.\n3. Select Submit to run the step now. If {panel} asks on its screen to allow Home Assistant, allow it there.\n\n[Learn more]({learn_more_url})"
+            "title": "Rond de configuratie van {panel} af",
+            "description": "De installatie of update van {panel} kon de laatste stap op het paneel niet afronden. Deze stap stelt Panel Assistant in als startscherm als de configuratie van het paneel daarom vroeg, geeft de app als apparaatbeheerder toestemming om het scherm te vergrendelen en past de modelspecifieke configuratie toe. Er wordt verder niets gewijzigd op {panel} totdat je bevestigt.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Zorg dat {panel} aanstaat en verbonden is.\n3. Selecteer Verzenden om de stap nu uit te voeren. Als {panel} op het scherm vraagt om Home Assistant toe te staan, geef daar dan toestemming.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} is still not ready: it did not answer, its own setup is not finished, or its request to become the home screen has not finished. Check that the panel is on and its setup is finished, then select Submit again.",
-          "panel_busy": "Another operation is using {panel}. Select Submit again when it has finished."
+          "panel_not_ready": "{panel} is nog niet gereed: het heeft niet geantwoord, de eigen configuratie is niet afgerond of het verzoek om het startscherm te worden is niet afgerond. Controleer of het paneel aanstaat en de configuratie is afgerond en selecteer daarna opnieuw Verzenden.",
+          "panel_busy": "Een andere bewerking gebruikt {panel}. Selecteer opnieuw Verzenden wanneer die is afgerond."
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant. Nothing was sent to it.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant. Er is niets naar het paneel verzonden.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Voeg het paneel opnieuw toe als je het nog gebruikt.\n\n[Meer informatie]({learn_more_url})"
         }
       }
     },
@@ -2060,7 +2060,7 @@
           "updates": "Paneelupdates",
           "remove_app": "Van dit paneel verwijderen",
           "owner_report": "Hardwarerapport van de eigenaar",
-          "voice": "Voice"
+          "voice": "Spraak"
         },
         "menu_option_descriptions": {
           "remove_app": "Geeft het startscherm terug aan de eigen launcher van het paneel en verwijdert daarna de app."
@@ -2095,13 +2095,13 @@
         "submit": "Gereed"
       },
       "voice": {
-        "title": "Voice",
-        "description": "Choose how this panel behaves while it listens and answers.",
+        "title": "Spraak",
+        "description": "Kies hoe dit paneel zich gedraagt tijdens het luisteren en antwoorden.",
         "data": {
-          "duck_players": "Lower other players in this area while the panel listens"
+          "duck_players": "Verlaag het volume van andere spelers in deze ruimte terwijl het paneel luistert"
         },
         "data_description": {
-          "duck_players": "Media players from any integration that are playing in the panel's area are turned down or muted for the voice turn, then put back."
+          "duck_players": "Mediaspelers van elke integratie die in de ruimte van het paneel afspelen, worden tijdens de spraakinteractie zachter of gedempt en daarna hersteld."
         }
       }
     },
