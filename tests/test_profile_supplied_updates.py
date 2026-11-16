@@ -128,6 +128,7 @@ async def test_only_verified_uncustomised_auto_gets_an_implicit_default(
         observed["profiles"].append(
             {**observed["profiles"][0], "ref": {"id": "other", "revision": "b" * 64}}
         )
+        observed["active"] = None
     elif change == "unsettled":
         observed["activation"]["state"] = "applying"
     elif change == "incompatible":

@@ -898,8 +898,6 @@ class ProfileLibrary:
             and p.get("compatible") is True
             and p.get("matches_this_device") is True
         }
-        if not overrides and len(types) > 1:
-            return {"state": "ambiguous", "types": sorted(types), "candidates": []}
         if not types and any(
             p.get("origin") == "bundled"
             and p.get("compatible") is True
@@ -910,15 +908,27 @@ class ProfileLibrary:
         candidates = overrides or [
             a for a in assignments if a["scope"] == "type" and a["target"] in types
         ]
-        if not candidates and len(types) == 1:
-            profile_type = next(iter(types))
+        if not overrides and candidates and len(types) > 1:
+            return {"state": "ambiguous", "types": sorted(types), "candidates": []}
+        if not candidates and types:
             active = catalog.get("active")
+            # Native selection already resolves overlapping family/model
+            # matchers. Reuse that choice only for implicit supplied following;
+            # the health, provenance and selection checks below still apply.
+            active_ref = active.get("ref") if isinstance(active, dict) else None
+            active_type = active_ref.get("id") if isinstance(active_ref, dict) else None
+            profile_type = next(iter(types)) if len(types) == 1 else active_type
             selection = catalog.get("selection", {})
             activation = catalog.get("activation")
             activation = activation if isinstance(activation, dict) else {}
             previous = self._intents.get(entry_id, {})
             supplied = next(
-                (p for p in self._stock if p["ref"]["id"] == profile_type), None
+                (
+                    p
+                    for p in self._stock
+                    if p["ref"]["id"] == profile_type and profile_type in types
+                ),
+                None,
             )
             current_stock_pin = (
                 supplied is not None
@@ -966,6 +976,8 @@ class ProfileLibrary:
                         "profile_id": f"stock:{profile_type}",
                     },
                 }
+        if not candidates and len(types) > 1:
+            return {"state": "ambiguous", "types": sorted(types), "candidates": []}
         if len(candidates) != 1:
             return {
                 "state": "ambiguous" if candidates else "unassigned",
