@@ -125,18 +125,25 @@ async def _snapshot(
 
 
 async def async_plan_panel_filter(
-    hass: HomeAssistant, entry_id: str
+    hass: HomeAssistant,
+    entry_id: str,
+    *,
+    require_published_readiness: bool = False,
 ) -> PanelFilterPlan:
     """Project the published owner documents into a user's diagnostic snapshot.
 
     Public document reads do not establish service write readiness. This dormant
     planner makes no transport request and grants no authority to use its result.
-    Pending source changes can still be debouncing; a recreated route reusing its
-    Core identity is indistinguishable until the owner publishes its incarnation.
-    This is no claim of live-source freshness. Caller cancellation propagates.
+    By default pending source changes can still be debouncing. Opt-in published
+    readiness binds the read to one confirmed owner analysis before any document
+    await and rechecks that same lifetime after authentication. It remains a
+    diagnostic, not serving authority or unobserved-source freshness. Caller
+    cancellation propagates.
     """
     try:
-        return await _plan(hass, entry_id)
+        return await _plan(
+            hass, entry_id, require_published_readiness=require_published_readiness
+        )
     except _Unavailable as err:
         reason = str(err)
     except AnalysisUnavailable, HomeAssistantError:
@@ -146,7 +153,9 @@ async def async_plan_panel_filter(
     return PanelFilterPlan(entry_id, "unavailable", reason)
 
 
-async def _plan(hass: HomeAssistant, entry_id: str) -> PanelFilterPlan:
+async def _plan(
+    hass: HomeAssistant, entry_id: str, *, require_published_readiness: bool
+) -> PanelFilterPlan:
     service = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
     if service is None:
         raise _Unavailable("documents_unavailable")
@@ -175,7 +184,15 @@ async def _plan(hass: HomeAssistant, entry_id: str) -> PanelFilterPlan:
     ):
         raise _Unavailable("user_unavailable")
     permissions = user.permissions
+    published = None
     async with service.lock:
+        if require_published_readiness:
+            selected = service.diagnostics()["scopes"].get(entry_id)
+            if not isinstance(selected, list):
+                raise _Unavailable("scope_unavailable")
+            published = service.capture_published_read_fence(selected)
+            if published is None:
+                raise _Unavailable("published_analysis_unavailable")
         before = await _snapshot(service, entry_id, user)
     scope, rows = before
     effective = sorted({i for _, ids, _ in rows for i in ids})
@@ -228,6 +245,30 @@ async def _plan(hass: HomeAssistant, entry_id: str) -> PanelFilterPlan:
             )
         ):
             raise _Unavailable("identity_or_permission_changed")
+        if require_published_readiness:
+            if (
+                published is None
+                or tuple(row.dashboard for row in published.documents) != scope
+                or not service.published_read_fence_current(published)
+            ):
+                raise _Unavailable("published_analysis_changed")
+            for (fence, _, _), captured in zip(rows, published.documents, strict=True):
+                if (
+                    fence.dashboard,
+                    fence.identity,
+                    fence.revision,
+                    fence.source_revision,
+                    fence.source_version,
+                    fence.source_hash,
+                ) != (
+                    captured.dashboard,
+                    captured.identity,
+                    captured.revision,
+                    captured.source_revision,
+                    captured.source_version,
+                    captured.source_hash,
+                ):
+                    raise _Unavailable("published_analysis_changed")
         return PanelFilterPlan(
             entry_id,
             "diagnostic",
