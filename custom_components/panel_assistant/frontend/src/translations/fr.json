@@ -474,9 +474,6 @@
     "savedFollowing": "Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.",
     "historical": "Révision précédente",
     "editingShared": "Modification du profil partagé",
-    "viewLabel": "Afficher",
-    "viewFleet": "Profils utilisés par vos panneaux",
-    "viewAll": "Tous les profils",
     "fleetHelp": "Commencez par les profils signalés par vos panneaux et leurs affectations enregistrées. Choisissez Tous les profils pour parcourir le reste de la bibliothèque.",
     "fleetReading": "Lecture des profils de vos panneaux…",
     "fleetUnknown": "Certains panneaux n’ont pas pu être lus. Leur utilisation actuelle des profils est inconnue.",
@@ -499,6 +496,7 @@
     "runningUnknown": "Profil en cours d’exécution non confirmé",
     "updateTarget": "Cible de mise à jour",
     "stateNotEnrolled": "Non inscrit",
-    "effectiveSupplied": "Source effective : profil fourni par défaut automatiquement"
+    "effectiveSupplied": "Source effective : profil fourni par défaut automatiquement",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

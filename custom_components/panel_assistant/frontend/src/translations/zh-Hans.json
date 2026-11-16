@@ -474,9 +474,6 @@
     "savedFollowing": "配置已保存。使用该配置的面板会自动更新。",
     "historical": "旧修订版本",
     "editingShared": "正在编辑共享配置",
-    "viewLabel": "显示",
-    "viewFleet": "面板使用的配置文件",
-    "viewAll": "所有配置文件",
     "fleetHelp": "先查看面板报告的配置文件及其已保存的分配。选择“所有配置文件”可浏览库中的其余配置文件。",
     "fleetReading": "正在读取面板的配置文件…",
     "fleetUnknown": "无法读取部分面板。它们当前使用的配置文件未知。",
@@ -499,6 +496,7 @@
     "runningUnknown": "运行中的配置文件尚未确认",
     "updateTarget": "更新目标",
     "stateNotEnrolled": "未启用自动更新",
-    "effectiveSupplied": "实际来源：随附的自动默认配置"
+    "effectiveSupplied": "实际来源：随附的自动默认配置",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

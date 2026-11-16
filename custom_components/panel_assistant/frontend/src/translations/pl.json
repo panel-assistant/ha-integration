@@ -474,9 +474,6 @@
     "savedFollowing": "Profil zapisany. Korzystające z niego panele aktualizują się automatycznie.",
     "historical": "Poprzednia wersja",
     "editingShared": "Edycja współdzielonego profilu",
-    "viewLabel": "Pokaż",
-    "viewFleet": "Profile używane przez Twoje panele",
-    "viewAll": "Wszystkie profile",
     "fleetHelp": "Zacznij od profili zgłaszanych przez Twoje panele i ich zapisanych przypisań. Wybierz Wszystkie profile, aby przeglądać resztę biblioteki.",
     "fleetReading": "Odczytywanie profili z Twoich paneli…",
     "fleetUnknown": "Nie udało się odczytać niektórych paneli. Nie wiadomo, jakich profili obecnie używają.",
@@ -499,6 +496,7 @@
     "runningUnknown": "Uruchomiony profil niepotwierdzony",
     "updateTarget": "Cel aktualizacji",
     "stateNotEnrolled": "Nieobjęty aktualizacjami",
-    "effectiveSupplied": "Efektywne źródło: dostarczony automatyczny profil domyślny"
+    "effectiveSupplied": "Efektywne źródło: dostarczony automatyczny profil domyślny",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

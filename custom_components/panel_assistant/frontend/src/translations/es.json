@@ -474,9 +474,6 @@
     "savedFollowing": "Perfil guardado. Los paneles que lo siguen se actualizan automáticamente.",
     "historical": "Revisión anterior",
     "editingShared": "Editando perfil compartido",
-    "viewLabel": "Mostrar",
-    "viewFleet": "Perfiles usados por tus paneles",
-    "viewAll": "Todos los perfiles",
     "fleetHelp": "Empieza por los perfiles que indican tus paneles y sus asignaciones guardadas. Elige Todos los perfiles para explorar el resto de la biblioteca.",
     "fleetReading": "Leyendo perfiles de tus paneles…",
     "fleetUnknown": "No se pudieron leer algunos paneles. Se desconoce qué perfil usan actualmente.",
@@ -499,6 +496,7 @@
     "runningUnknown": "Perfil en ejecución sin confirmar",
     "updateTarget": "Destino de la actualización",
     "stateNotEnrolled": "Sin inscribir",
-    "effectiveSupplied": "Origen efectivo: predeterminado automático incluido"
+    "effectiveSupplied": "Origen efectivo: predeterminado automático incluido",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

@@ -474,9 +474,6 @@
     "savedFollowing": "Profiel opgeslagen. Gekoppelde panelen worden automatisch bijgewerkt.",
     "historical": "Eerdere revisie",
     "editingShared": "Gedeeld profiel bewerken",
-    "viewLabel": "Tonen",
-    "viewFleet": "Profielen die je panelen gebruiken",
-    "viewAll": "Alle profielen",
     "fleetHelp": "Begin met de profielen die je panelen melden en hun opgeslagen toewijzingen. Kies Alle profielen om de rest van de bibliotheek te bekijken.",
     "fleetReading": "Profielen van je panelen lezen…",
     "fleetUnknown": "Sommige panelen konden niet worden uitgelezen. Hun huidige profielgebruik is onbekend.",
@@ -499,6 +496,7 @@
     "runningUnknown": "Actief profiel niet bevestigd",
     "updateTarget": "Updatedoel",
     "stateNotEnrolled": "Niet aangemeld",
-    "effectiveSupplied": "Effectieve bron: meegeleverde automatische standaard"
+    "effectiveSupplied": "Effectieve bron: meegeleverde automatische standaard",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

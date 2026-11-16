@@ -474,9 +474,6 @@
     "savedFollowing": "Perfil salvo. Os painéis que o seguem são atualizados automaticamente.",
     "historical": "Revisão anterior",
     "editingShared": "Editando perfil compartilhado",
-    "viewLabel": "Mostrar",
-    "viewFleet": "Perfis usados pelos seus painéis",
-    "viewAll": "Todos os perfis",
     "fleetHelp": "Comece pelos perfis informados pelos seus painéis e suas atribuições salvas. Escolha Todos os perfis para explorar o restante da biblioteca.",
     "fleetReading": "Lendo perfis dos seus painéis…",
     "fleetUnknown": "Não foi possível ler alguns painéis. O uso atual de perfis nesses painéis é desconhecido.",
@@ -499,6 +496,7 @@
     "runningUnknown": "Perfil em execução não confirmado",
     "updateTarget": "Destino da atualização",
     "stateNotEnrolled": "Não inscrito",
-    "effectiveSupplied": "Origem efetiva: padrão automático fornecido"
+    "effectiveSupplied": "Origem efetiva: padrão automático fornecido",
+    "viewFleetOnly": "Only profiles your panels use"
   }
 }

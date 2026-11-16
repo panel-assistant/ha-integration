@@ -35,6 +35,8 @@ export const ALL_PANELS_CSS = `
   .all .profile-toolbar select{flex:1 1 auto}
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
   .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
+  /* The library filter is a switch on the profile picker's own line. */
+  .all .profile-filter{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
 `;
 
 // Fixed markup only; every id is looked up once by the controller below.
