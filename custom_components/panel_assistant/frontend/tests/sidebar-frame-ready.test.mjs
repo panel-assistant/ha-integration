@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SIDEBAR_MESSAGES, intervals, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow, fromWindow } from './fixtures/sidebar-harness.mjs';
+import { SIDEBAR_MESSAGES, RETRY_MS, tick, TOKEN, TOKEN2, url, row, fakeHass, mount, frameWindow, fromWindow } from './fixtures/sidebar-harness.mjs';
 
 // The frame shows a panel page only once its sandboxed document says it is one, and an open whose
 // document never says anything ends on the retrying failure rather than an endless Opening.
@@ -13,7 +13,7 @@ for (const reason of ['reboot', 'update', 'recovery']) test(`${reason} keeps the
   assert.equal($('#loading-hint').textContent, SIDEBAR_MESSAGES.restartingNext);
   assert.equal($('#status').hidden, true, 'restart copy belongs to the full pane');
   assert.equal($('#frame').hidden, true);
-  hass.panels = [row('one')]; intervals[0].fn(); await tick();
+  await hass.push([row('one')]);
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
   const frame = $('#frame');
   assert.equal($('#loading').hidden, false, 'the returning document is still loading');
@@ -51,7 +51,7 @@ test('a retry message after its own load does not hold back the next page', asyn
   assert.equal($('#loading').hidden, true);
 });
 
-test('switching to a panel whose page says nothing shows the retrying failure, and the refresh opens it again', async t => {
+test('switching to a panel whose page says nothing shows the retrying failure, and the retry opens it again', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { $, subs } = await mount(fakeHass({ panels: [row('shown'), row('silent')] }));
   let frame = $('#frame');
@@ -74,7 +74,9 @@ test('switching to a panel whose page says nothing shows the retrying failure, a
   assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.failed);
   assert.equal($('#failure-pill').textContent, SIDEBAR_MESSAGES.pillRetrying);
   assert.equal(frame.getAttribute('src'), null);
-  intervals[0].fn(); await tick();
+  t.mock.timers.tick(RETRY_MS - 1); await tick();
+  assert.equal(subs.length, 2, 'not before the retry is due');
+  t.mock.timers.tick(1); await tick();
   assert.equal(subs.length, 3);
   assert.equal(subs[2].message.entry_id, 'silent');
   subs[2].callback({ kind: 'opened', url: url(TOKEN) });
@@ -123,7 +125,7 @@ test('a frame whose connection fails without a load fails once the slowest real 
   assert.equal($('#failure').hidden, false);
   assert.equal(frame.getAttribute('src'), null);
   // Retry documents are answers: a panel coming back stays Opening while each refresh answers.
-  intervals[0].fn(); await tick();
+  t.mock.timers.tick(RETRY_MS); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
   frame = $('#frame');
   for (let refresh = 0; refresh < 60; refresh++) {

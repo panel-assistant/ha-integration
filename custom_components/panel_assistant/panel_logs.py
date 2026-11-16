@@ -185,8 +185,10 @@ class PanelLogRouter:
     async def async_configure(self, policy: dict[str, Any]) -> None:
         """Save once for the fleet; shared settings deliver it to each panel."""
         from .shared_settings import async_get_shared_settings
+        from .transport_sessions import async_sidebar_changed
 
         await async_get_shared_settings(self.hass).async_set_logs(policy)
+        async_sidebar_changed(self.hass, "logs")
 
     @callback
     def sources(self) -> dict[str, int]:

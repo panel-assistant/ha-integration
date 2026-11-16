@@ -240,11 +240,13 @@ export class AllPanels {
 
   // The sidebar shows All panels at `tab`; a hidden view holds no subscription.
   show(tab) {
+    const previous = this.#tab;
     this.#tab = ALL_TABS.includes(tab) ? tab : 'settings';
     const opening = !this.#active;
     this.#active = true;
-    // Opened on another tab, Settings has not asked for the search switch yet.
-    if (opening || (this.#tab === 'settings' && !this.#search)) this.load();
+    // Settings and Logs read when they are opened: while another tab was shown, nothing kept them
+    // current. Profiles and Entity filter read on their own opening.
+    if ((opening || previous !== this.#tab) && (this.#tab === 'settings' || this.#tab === 'logs')) this.load();
     this.#syncSubscription();
     this.render();
   }
@@ -267,27 +269,52 @@ export class AllPanels {
     if (this.#active) this.load();
   }
 
-  // The policy, its saved destinations and which panels send logs; refreshed with the panel list.
+  // What the shown tab needs, read when it opens and after a reconnect. Afterwards it is read again
+  // only when Home Assistant says it changed (panels() and changed()), never on a timer.
   async load() {
-    const hass = this.#host.hass();
-    if (!this.#active || !hass?.callWS) return;
+    if (!this.#active || !this.#host.hass()?.callWS) return;
     if (this.#tab === 'profiles') { await this.#profiles.load(); return; }
     // The search switch is shown, and so asked for, on the Settings tab alone.
-    if (this.#tab === 'settings') {
-      try {
-        const search = await hass.callWS({ type: 'panel_assistant/known_panel_search' });
-        if (this.#active && typeof search?.enabled === 'boolean') {
-          this.#search = search;
-          if (!this.#searchSaving) this.#$('search-on').checked = search.enabled;
-        }
-      } catch { /* An older Panel Assistant has no such setting; the card stays hidden. */ }
-    }
+    if (this.#tab === 'settings') await this.#loadSearch();
+    await this.#loadPolicy();
+  }
+
+  // The panel list Home Assistant pushed. Panel sessions decide which panels can send logs and
+  // their saved destinations, and which panels the Profiles tab can read.
+  panels(rows) {
+    this.#profiles.panels(rows);
+    if (!this.#active) return;
+    if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
+  }
+
+  // Home Assistant says what one tab shows has changed: `logs` (the fleet log policy), `search`
+  // (the known-panel search switch) or `profiles` (the profile library).
+  changed(topic) {
+    if (!this.#active) return;
+    if (topic === 'logs' && (this.#tab === 'settings' || this.#tab === 'logs')) this.#loadPolicy();
+    else if (topic === 'search' && this.#tab === 'settings') this.#loadSearch();
+    else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
+  }
+
+  async #loadSearch() {
     try {
-      const view = await hass.callWS({ type: 'panel_assistant/fleet_log_policy' });
+      const search = await this.#host.hass().callWS({ type: 'panel_assistant/known_panel_search' });
+      if (this.#active && typeof search?.enabled === 'boolean') {
+        this.#search = search;
+        if (!this.#searchSaving) this.#$('search-on').checked = search.enabled;
+      }
+    } catch { /* An older Panel Assistant has no such setting; the card stays hidden. */ }
+    this.render();
+  }
+
+  // The policy, its saved destinations and which panels send logs.
+  async #loadPolicy() {
+    try {
+      const view = await this.#host.hass().callWS({ type: 'panel_assistant/fleet_log_policy' });
       if (!this.#active || !view?.policy || !Array.isArray(view.panels)) return;
       this.#view = view;
       if (!this.#dirty && !this.#saving) this.#fillForm(view.policy);
-    } catch { /* Keep what is shown; the next refresh asks again. */ }
+    } catch { /* Keep what is shown; the next change asks again. */ }
     this.render();
   }
 
@@ -439,7 +466,7 @@ export class AllPanels {
     return null;
   }
 
-  // Writes only what differs: the sidebar refreshes every few seconds, mostly with unchanged data.
+  // Writes only what differs: a pushed change often leaves most of the page as it was.
   render() {
     const root = this.#root;
     const messages = this.#messages;

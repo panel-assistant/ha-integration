@@ -1,0 +1,432 @@
+"""The sidebar's panel list and tab notices arrive pushed, never asked for on a timer.
+
+An open sidebar subscribes once. It is sent the whole list, then the list again
+only when something it shows changed: a session opening, closing or announcing
+a restart, a poll that changes a panel's reachability, a rename, an entry
+loading or unloading, or a request that may change a panel's profile
+catalogue. Settings the All panels tabs show send a notice naming the tab. An
+idle Home Assistant sends nothing.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncGenerator
+from datetime import timedelta
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.device_profiles import async_get_profile_library
+from custom_components.panel_assistant.transport_protocol import CAPABILITY_MANAGEMENT
+from custom_components.panel_assistant.transport_sessions import (
+    async_get_sessions,
+    async_manage_outcome,
+    writes_catalog,
+)
+
+from .test_availability import STORED, _connect, _load, _poll
+from .test_transport import HEALTH, STATUS, WsClientFactory
+
+SUBSCRIBE = {"type": "panel_assistant/sidebar_updates"}
+
+
+@pytest.fixture
+async def entry(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> AsyncGenerator[MockConfigEntry]:
+    """One loaded, bound panel entry whose stored address answers."""
+    yield await _load(hass, hass_read_only_user.id)
+
+
+async def _subscribe(hass: HomeAssistant, hass_ws_client: WsClientFactory) -> Any:
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(SUBSCRIBE)
+    result = await client.receive_json()
+    assert result["success"], result
+    client.subscription = result["id"]
+    return client
+
+
+async def _events(hass: HomeAssistant, client: Any) -> list[dict[str, Any]]:
+    """Everything the subscription sent so far, read up to a ping's answer."""
+    await hass.async_block_till_done()
+    await client.send_json_auto_id({"type": "ping"})
+    events = []
+    while (message := await client.receive_json())["type"] != "pong":
+        assert message["type"] == "event", message
+        assert message["id"] == client.subscription
+        events.append(message["event"])
+    return events
+
+
+def _only_panels(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    assert len(events) == 1, events
+    assert events[0]["kind"] == "panels"
+    panels: list[dict[str, Any]] = events[0]["panels"]
+    return panels
+
+
+async def test_first_event_is_the_whole_list_and_an_idle_hour_sends_nothing(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The first event is what the command answers; unchanged polls stay quiet."""
+    client = await _subscribe(hass, hass_ws_client)
+    panels = _only_panels(await _events(hass, client))
+    await client.send_json_auto_id({"type": "panel_assistant/embed_panels"})
+    listed = await client.receive_json()
+    assert listed["result"]["panels"] == panels
+    assert [(p["entry_id"], p["state"]) for p in panels] == [
+        (entry.entry_id, "reachable")
+    ]
+    assert set(panels[0]) == {"entry_id", "title", "state", "device_id", "catalog"}
+
+    # Every poll of the hour answers the same, so the list is never sent again.
+    with (
+        patch.object(
+            HaPaneldClient, "async_get_health", AsyncMock(return_value=HEALTH)
+        ),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+        ),
+    ):
+        for minutes in range(1, 61):
+            async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes))
+            await hass.async_block_till_done()
+        polls = HaPaneldClient.async_get_health.await_count
+    assert polls >= 10
+    assert await _events(hass, client) == []
+
+
+async def test_a_poll_that_changes_reachability_pushes_the_list(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    await _poll(hass, entry, {STORED: CannotConnectError()})
+    assert _only_panels(await _events(hass, client))[0]["state"] == "unreachable"
+    await _poll(hass, entry, {STORED: HEALTH})
+    assert _only_panels(await _events(hass, client))[0]["state"] == "reachable"
+
+
+async def test_each_coordinator_update_is_checked_and_only_a_change_is_sent(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The coordinator's update alone, with nothing else announcing it, is heard.
+
+    A reachability change also rewrites the device card today, so the device
+    registry event is kept out of this subscription to see the coordinator's
+    own announcement.
+    """
+    with patch.object(dr, "EVENT_DEVICE_REGISTRY_UPDATED", "unheard"):
+        client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    coordinator = entry.runtime_data.coordinator
+    coordinator.async_update_listeners()
+    assert await _events(hass, client) == []
+    coordinator.reachable = False
+    coordinator.async_update_listeners()
+    assert _only_panels(await _events(hass, client))[0]["state"] == "unreachable"
+
+
+async def test_session_open_and_close_push_even_when_the_rows_read_the_same(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    """A panel still answering polls stays reachable; each session change is sent."""
+    client = await _subscribe(hass, hass_ws_client)
+    before = _only_panels(await _events(hass, client))[0]
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, entry)
+    opened = _only_panels(await _events(hass, client))[0]
+    assert opened["state"] == "reachable"
+    # An app start can change the panel's profile catalogue.
+    assert opened["catalog"] > before["catalog"]
+
+    await panel.close()
+    closed = _only_panels(await _events(hass, client))[0]
+    # The same row, sent anyway: the sidebar must learn the session went.
+    assert closed == opened
+
+
+async def test_restart_notice_and_its_expiry_push_the_list(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        entry,
+        protocol={"min": 5, "max": 5},
+    )
+    await _poll(hass, entry, {STORED: CannotConnectError()})
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    session = async_get_sessions(hass).get(entry.entry_id)
+    assert session is not None
+    await panel.send_json_auto_id(
+        {
+            "type": "panel_assistant/restart_notice",
+            "session": session.token,
+            "scope": "panel",
+            "reason": "reboot",
+            "expected_back_ms": 60_000,
+        }
+    )
+    assert (await panel.receive_json())["success"]
+    events = await _events(hass, client)
+    assert events[-1]["kind"] == "panels"
+    assert events[-1]["panels"][0]["state"] == "restarting"
+    assert events[-1]["panels"][0]["reason"] == "reboot"
+
+    await panel.close()
+    await hass.async_block_till_done()
+    await _events(hass, client)
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    events = await _events(hass, client)
+    assert events[-1]["panels"][0]["state"] == "unreachable"
+    assert "reason" not in events[-1]["panels"][0]
+
+
+async def test_rename_and_unload_push_the_list(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    registry = dr.async_get(hass)
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    assert device is not None
+    registry.async_update_device(device.id, name_by_user="Hall")
+    assert _only_panels(await _events(hass, client))[0]["title"] == "Hall"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    events = await _events(hass, client)
+    assert events[-1]["panels"][0]["state"] == "not_loaded"
+
+
+@pytest.mark.parametrize(
+    ("op", "changes"),
+    [
+        ("profiles.select", True),
+        ("profiles.managed_apply", True),
+        ("profiles.import", True),
+        ("restore", True),
+        ("profiles", False),
+        ("profiles.managed_status", False),
+        ("profiles.schema", False),
+        ("settings.read", False),
+    ],
+)
+async def test_a_request_that_may_change_the_catalogue_moves_its_revision(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    op: str,
+    changes: bool,
+) -> None:
+    """Sent is enough: the panel may have acted on it even when no answer came back."""
+    await _connect(hass, hass_ws_client, hass_read_only_access_token, entry)
+    client = await _subscribe(hass, hass_ws_client)
+    before = _only_panels(await _events(hass, client))[0]["catalog"]
+    session = async_get_sessions(hass).get(entry.entry_id)
+    assert session is not None
+    # A session that carries management, so the request is sent.
+    session.capabilities = session.capabilities | {CAPABILITY_MANAGEMENT}
+    assert writes_catalog(op) is changes
+    with pytest.raises(HomeAssistantError):
+        await async_manage_outcome(hass, session, op, 0.01)
+    events = await _events(hass, client)
+    if changes:
+        assert _only_panels(events)[0]["catalog"] == before + 1
+    else:
+        assert events == []
+
+
+async def test_tab_settings_send_a_notice_naming_the_tab(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+
+    other = await hass_ws_client(hass)
+    await other.send_json_auto_id(
+        {
+            "type": "panel_assistant/fleet_log_policy/set",
+            "destination": "home_assistant",
+            "app_level": 5,
+            "system_level": 0,
+            "also_home_assistant": False,
+        }
+    )
+    assert (await other.receive_json())["success"]
+    assert {"kind": "changed", "topic": "logs"} in await _events(hass, client)
+
+    await other.send_json_auto_id(
+        {"type": "panel_assistant/known_panel_search/set", "enabled": False}
+    )
+    assert (await other.receive_json())["success"]
+    assert await _events(hass, client) == [{"kind": "changed", "topic": "search"}]
+
+
+async def test_a_profile_library_change_sends_the_profiles_notice(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    other = await hass_ws_client(hass)
+    await other.send_json_auto_id(
+        {"type": "panel_assistant/profiles", "action": "list"}
+    )
+    listed = await other.receive_json()
+    assert listed["success"], listed
+    stock = next(p for p in listed["result"]["profiles"] if p["source"] == "stock")
+    await other.send_json_auto_id(
+        {
+            "type": "panel_assistant/profiles",
+            "action": "assign",
+            "scope": "panel",
+            "target": entry.entry_id,
+            "key": stock["key"],
+            "expected_generation": listed["result"]["generation"],
+        }
+    )
+    assigned = await other.receive_json()
+    assert assigned["success"], assigned
+    assert {"kind": "changed", "topic": "profiles"} in await _events(hass, client)
+
+
+async def test_unsubscribing_ends_the_pushes(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    await client.send_json_auto_id(
+        {"type": "unsubscribe_events", "subscription": client.subscription}
+    )
+    assert (await client.receive_json())["success"]
+    await _poll(hass, entry, {STORED: CannotConnectError()})
+    assert await _events(hass, client) == []
+
+
+async def test_a_non_administrator_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id(SUBSCRIBE)
+    reply = await client.receive_json()
+    assert not reply["success"]
+    assert reply["error"]["code"] == "unauthorized"
+
+
+async def test_an_administrator_demoted_while_subscribed_is_cut_off(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    entry: MockConfigEntry,
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    await hass.auth.async_update_user(hass_admin_user, group_ids=["system-users"])
+    await _poll(hass, entry, {STORED: CannotConnectError()})
+    await hass.async_block_till_done()
+    reply = await client.receive_json()
+    assert reply["id"] == client.subscription
+    assert not reply["success"]
+    assert reply["error"]["code"] == "unauthorized"
+    await _poll(hass, entry, {STORED: HEALTH})
+    assert await _events(hass, client) == []
+
+
+async def _assign_stock(
+    hass_ws_client: WsClientFactory, hass: HomeAssistant, entry_id: str
+) -> None:
+    other = await hass_ws_client(hass)
+    await other.send_json_auto_id(
+        {"type": "panel_assistant/profiles", "action": "list"}
+    )
+    listed = (await other.receive_json())["result"]
+    stock = next(p for p in listed["profiles"] if p["source"] == "stock")
+    await other.send_json_auto_id(
+        {
+            "type": "panel_assistant/profiles",
+            "action": "assign",
+            "scope": "panel",
+            "target": entry_id,
+            "key": stock["key"],
+            "expected_generation": listed["generation"],
+        }
+    )
+    assert (await other.receive_json())["success"]
+
+
+async def test_an_assigned_panel_left_waiting_sends_nothing_for_an_hour(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The convergence worker's own retries change nothing shown, so no notice."""
+    await _assign_stock(hass_ws_client, hass, entry.entry_id)
+    await hass.async_block_till_done()
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+    with (
+        patch.object(
+            HaPaneldClient, "async_get_health", AsyncMock(return_value=HEALTH)
+        ),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+        ),
+    ):
+        for minutes in range(1, 61):
+            async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes))
+            await hass.async_block_till_done()
+    assert await _events(hass, client) == []
+
+
+async def test_a_catalogue_change_the_worker_reads_moves_that_panels_revision(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """A managed apply that settles after its answer is seen at the next read."""
+    library = await async_get_profile_library(hass)
+    catalog = {
+        "catalog_revision": 3,
+        "profiles": [],
+        "active": None,
+        "activation": {"state": "active", "message": "said once"},
+        "selection": {"mode": "auto"},
+    }
+    await library.async_follow_intent(entry.entry_id, catalog)
+    client = await _subscribe(hass, hass_ws_client)
+    before = _only_panels(await _events(hass, client))[0]["catalog"]
+    # Only its wording changed: nothing the tab shows.
+    reworded = {**catalog, "activation": {"state": "active", "message": "said twice"}}
+    await library.async_follow_intent(entry.entry_id, reworded)
+    assert await _events(hass, client) == [], (
+        "nothing shown changed: no list, no notice"
+    )
+    await library.async_follow_intent(
+        entry.entry_id, {**reworded, "catalog_revision": 4}
+    )
+    events = await _events(hass, client)
+    assert [e["panels"][0]["catalog"] for e in events if e["kind"] == "panels"] == [
+        before + 1
+    ]

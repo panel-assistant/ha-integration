@@ -19,6 +19,7 @@ about it, which an expired frame would do for every one of its subresources.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import secrets
@@ -39,17 +40,28 @@ from homeassistant.components.websocket_api.decorators import (
     websocket_command,
 )
 from homeassistant.components.websocket_api.messages import event_message
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntry,
+    ConfigEntryState,
+)
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.http import HomeAssistantView, current_request
 
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .device import panel_display_name
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
-from .transport_sessions import PanelSession
+from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIDEBAR_TOPICS,
+    SIGNAL_SIDEBAR,
+    PanelSession,
+    async_get_sessions,
+)
 from .ui_relay import (
     BROWSER_BLOB,
     async_get_bundles,
@@ -404,6 +416,33 @@ def _panel_device(hass: HomeAssistant, entry: ConfigEntry) -> dr.DeviceEntry | N
     )
 
 
+@callback
+def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The panels attached to Home Assistant, by display name, for the sidebar."""
+    sessions = async_get_sessions(hass)
+    entries = sorted(
+        hass.config_entries.async_entries(DOMAIN),
+        key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
+    )
+    return [
+        {
+            "entry_id": entry.entry_id,
+            "title": panel_display_name(hass, entry),
+            "state": panel_state(entry),
+            **(
+                {"reason": reason}
+                if (reason := panel_restart_reason(entry)) is not None
+                else {}
+            ),
+            "device_id": device.id if (device := _panel_device(hass, entry)) else None,
+            # Moves whenever the panel's profile catalogue may have changed, so
+            # the Profiles tab reads that panel again and no other.
+            "catalog": sessions.catalog_revision(entry.entry_id),
+        }
+        for entry in entries[:MAX_PANELS]
+    ]
+
+
 @require_admin
 @websocket_command({vol.Required("type"): "panel_assistant/embed_panels"})
 @callback
@@ -411,31 +450,100 @@ def ws_embed_panels(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """List the panels attached to Home Assistant, by display name."""
-    entries = sorted(
-        hass.config_entries.async_entries(DOMAIN),
-        key=lambda entry: (panel_display_name(hass, entry).casefold(), entry.entry_id),
+    connection.send_result(msg["id"], {"panels": panel_rows(hass)})
+
+
+@require_admin
+@websocket_command({vol.Required("type"): "panel_assistant/sidebar_updates"})
+@callback
+def ws_sidebar_updates(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Push the panel list whenever it changes, and say when a tab's data changed.
+
+    The first event is the whole list, so a sidebar that subscribes again after
+    a reconnect has missed nothing. A list is pushed again only when a row
+    differs, except after a panel's session opened, closed or announced a
+    restart: the rows can read the same then (a panel that still answers polls
+    stays reachable), yet the sidebar must retry a refused open and reopen its
+    page's subscriptions. A burst of changes is sent as one event.
+    """
+    msg_id = msg["id"]
+    sent: list[dict[str, Any]] | None = None
+    force = False
+    notices: set[str] = set()
+    handle: asyncio.Handle | None = None
+    unsubscribers: list[Callable[[], None]] = []
+
+    @callback
+    def close() -> None:
+        nonlocal handle
+        if handle is not None:
+            handle.cancel()
+            handle = None
+        while unsubscribers:
+            unsubscribers.pop()()
+
+    @callback
+    def flush() -> None:
+        nonlocal handle, sent, force
+        handle = None
+        if connection.subscriptions.get(msg_id) is not close:
+            close()
+            return
+        user = connection.user
+        # The list was admitted for an administrator; it stays one per event.
+        if user is None or not user.is_active or not user.is_admin:
+            connection.subscriptions.pop(msg_id, None)
+            close()
+            connection.send_error(msg_id, "unauthorized", "Administrator required")
+            return
+        rows = panel_rows(hass)
+        if force or rows != sent:
+            sent = rows
+            connection.send_message(
+                event_message(msg_id, {"kind": "panels", "panels": rows})
+            )
+        force = False
+        for topic in sorted(notices):
+            connection.send_message(
+                event_message(msg_id, {"kind": "changed", "topic": topic})
+            )
+        notices.clear()
+
+    @callback
+    def schedule(always: bool = False) -> None:
+        nonlocal handle, force
+        force |= always
+        if handle is None:
+            handle = hass.loop.call_soon(flush)
+
+    @callback
+    def changed(_entry_id: str | None, topic: str | None) -> None:
+        if topic in SIDEBAR_TOPICS:
+            notices.add(topic)
+        schedule(topic == SIDEBAR_SESSION)
+
+    @callback
+    def entry_changed(_change: Any, entry: ConfigEntry) -> None:
+        if entry.domain == DOMAIN:
+            schedule()
+
+    @callback
+    def device_changed(_event: Event[Any]) -> None:
+        schedule()
+
+    unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, changed))
+    unsubscribers.append(
+        async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, entry_changed)
     )
-    connection.send_result(
-        msg["id"],
-        {
-            "panels": [
-                {
-                    "entry_id": entry.entry_id,
-                    "title": panel_display_name(hass, entry),
-                    "state": panel_state(entry),
-                    **(
-                        {"reason": reason}
-                        if (reason := panel_restart_reason(entry)) is not None
-                        else {}
-                    ),
-                    "device_id": device.id
-                    if (device := _panel_device(hass, entry))
-                    else None,
-                }
-                for entry in entries[:MAX_PANELS]
-            ]
-        },
+    unsubscribers.append(
+        hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, device_changed)
     )
+    connection.subscriptions[msg_id] = close
+    connection.send_result(msg_id)
+    sent = panel_rows(hass)
+    connection.send_message(event_message(msg_id, {"kind": "panels", "panels": sent}))
 
 
 @require_admin
@@ -716,6 +824,7 @@ def async_setup_embed(hass: HomeAssistant) -> None:
     async_get_embed_sessions(hass)
     websocket_api.async_register_command(hass, ws_embed_panels)
     websocket_api.async_register_command(hass, ws_embed_session)
+    websocket_api.async_register_command(hass, ws_sidebar_updates)
 
     @callback
     def _user_removed(event: Event[Any]) -> None:

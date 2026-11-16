@@ -107,6 +107,20 @@ class ProfileConflict(ValueError):
     """Another browser saved after this browser read the library."""
 
 
+def _catalog_shown(catalog: Any) -> Any:
+    """What the Profiles tab shows of a panel catalogue, without its prose."""
+    if not isinstance(catalog, dict):
+        return None
+    activation = catalog.get("activation")
+    active = catalog.get("active")
+    return (
+        catalog.get("catalog_revision"),
+        active.get("ref") if isinstance(active, dict) else None,
+        activation.get("state") if isinstance(activation, dict) else None,
+        catalog.get("selection"),
+    )
+
+
 class ProfileLibrary:
     """Keep exact YAML revisions; publish changes only after durable storage."""
 
@@ -354,6 +368,8 @@ class ProfileLibrary:
         notify: bool = True,
     ) -> None:
         self._validate_state(custom, retained, recovery, assignments, migrations)
+        shown = self.view()
+        observed = {entry: _catalog_shown(c) for entry, c in self._catalogs.items()}
         heads = deepcopy(self._heads if heads is None else heads)
         members = deepcopy(self._members if members is None else members)
         effective = deepcopy(self._effective if effective is None else effective)
@@ -479,6 +495,19 @@ class ProfileLibrary:
         self._intents, self._catalogs = intents, catalogs
         self._sequence = sequence
         self.generation = generation
+        from .transport_sessions import async_get_sessions, async_sidebar_changed
+
+        # A panel catalogue read here (the convergence worker's) that shows a
+        # change a pushed list has not announced moves that panel's revision,
+        # so an open Profiles tab reads it again: a managed apply can settle
+        # after its answer, within the same session.
+        for entry, catalog in catalogs.items():
+            if entry in observed and observed[entry] != _catalog_shown(catalog):
+                async_get_sessions(self.hass).catalog_changed(entry)
+        # A commit that changes what the Profiles tab shows is news to it; the
+        # worker's bookkeeping commits that change nothing send nothing.
+        if self.view() != shown:
+            async_sidebar_changed(self.hass, "profiles")
         if notify:
             for listener in tuple(self._listeners):
                 try:

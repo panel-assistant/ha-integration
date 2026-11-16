@@ -22,9 +22,8 @@ window.state={generation:4,profiles:[custom,old],panels:[{entry_id:'one',title:'
 window.report={catalog_revision:4,profiles:[],selection:{mode:'auto'},active:{ref:old.ref,display_name:old.display_name,origin:'imported'},activation:{state:'active'}};
 window.readFailure=false;
 window.requests=[];window.listeners=new Map();
-window.hass={user:{id:'user',is_admin:true},language:'en',themes:{darkMode:false},connection:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){},subscribeMessage:async()=>()=>{}},callWS:async m=>{
+window.hass={user:{id:'user',is_admin:true},language:'en',themes:{darkMode:false},connection:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){},subscribeMessage:async(cb,m)=>{if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels:state.panels.map(p=>({entry_id:p.entry_id,title:p.title,state:p.online?'reachable':'unreachable',device_id:null,catalog:0}))}),0);return ()=>{};}},callWS:async m=>{
 requests.push(m);
-if(m.type==='panel_assistant/embed_panels')return {panels:state.panels.map(p=>({...p,state:p.online?'reachable':'unreachable'}))};
 if(m.type!=='panel_assistant/profiles')throw Error('Unexpected command '+m.type);
 if(m.action==='list')return structuredClone(state);
 if(m.action==='get')return {generation:state.generation,profile:state.profiles.find(p=>p.key===m.key)};

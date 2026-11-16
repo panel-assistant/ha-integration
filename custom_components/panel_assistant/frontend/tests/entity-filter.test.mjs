@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, tick, fakeHass, mount as mountSidebar, store, intervals } from './fixtures/sidebar-harness.mjs';
+import { markup, tick, fakeHass, mount as mountSidebar, store } from './fixtures/sidebar-harness.mjs';
 import { DOCUMENT, PREFIX, EVIL, PROOF, fail, entity, document, server } from './fixtures/entity-filter-document.mjs';
 import { frontendMessages } from '../src/frontend-localization.mjs';
 
@@ -340,7 +340,7 @@ test('a refresh or live invalidation with unchanged data keeps every entity and 
   const { hass } = server(); const { $ } = await mount(hass, false, '/all/entities'); await settle();
   const entities = [...$('#ef-entities').children], findings = [...$('#ef-findings').children];
   assert.equal(entities.length, 3); assert.equal(findings.length, 1);
-  intervals.at(-1).fn(); await settle();
+  await hass.push(); await settle();
   hass.connection.subscriptions.find(sub => sub.message.type === DOCUMENT + 'subscribe').callback({ type: 'invalidate' }); await settle();
   assert.ok(reads(hass).length >= 2, 'the live invalidation read the document again');
   assert.deepEqual($('#ef-entities').children, entities, 'same entity row nodes');

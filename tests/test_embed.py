@@ -470,6 +470,7 @@ async def test_panels_list_by_device_name_falling_back_to_title(
         "title",
         "state",
         "device_id",
+        "catalog",
     }
     assert reply["result"]["panels"][1]["device_id"] is not None
     assert reply["result"]["panels"][2]["device_id"] is None
