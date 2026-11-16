@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import bisect
 import copy
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
 import voluptuous as vol
@@ -25,13 +26,14 @@ from homeassistant.components.websocket_api.messages import (
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
-from .entity_filter_analyzer import is_entity_id
+from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
 from .entity_filter_documents import (
     DATA_DOCUMENTS,
     EntityFilterDocuments,
     ManualEditError,
     inactive_exclusion_snapshot,
 )
+from .entity_filter_volume import async_entity_volume
 from .lovelace_adapter import AnalysisUnavailable, dashboard_registry
 
 MAX_RESPONSE_BYTES = 262_144
@@ -40,6 +42,63 @@ _DATA_SUBSCRIPTIONS = "entity_filter_admin_subscriptions"
 _AUTH_TIMEOUT = 10
 _PREFIX = "panel_assistant/entity_filter/document/"
 _FIELDS = ("static", "candidates", "pins", "exclusions", "observed")
+_VOLUME_KEYS = ("changes_1h", "changes_24h", "bytes_1h", "bytes_24h")
+# A traffic sort orders the whole document by the last-day figure its column shows.
+_VOLUME_SORTS = {"changes": "changes_24h", "bytes": "bytes_24h"}
+
+
+def _document_ids(document: dict[str, Any]) -> set[str]:
+    """Every entity a document lists: its five sets and its dormant exclusions."""
+    return set(document.get("inactive_exclusions", {})).union(
+        *(document[key] for key in _FIELDS)
+    )
+
+
+def _ranked_volume(volume: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    """Add each figure's rank: the share of the recorded entities below it.
+
+    The tab colours a figure by thirds of this rank, as the panel's own
+    Entities page does, so an idle entity (zero) always ranks lowest.
+    """
+    if volume is None or not volume["available"]:
+        return {}
+    figures: dict[str, dict[str, Any]] = volume["entities"]
+    recorded = [row for row in figures.values() if row["recorded"]]
+    ordered = {key: sorted(row[key] for row in recorded) for key in _VOLUME_KEYS}
+    return {
+        entity_id: row
+        | {
+            f"{key}_rank": (
+                bisect.bisect_left(ordered[key], row[key]) / len(recorded)
+                if row["recorded"] and row[key]
+                else 0
+            )
+            for key in _VOLUME_KEYS
+        }
+        for entity_id, row in figures.items()
+    }
+
+
+def _ordered_ids(
+    document: dict[str, Any], msg: dict[str, Any], volume: dict[str, dict[str, Any]]
+) -> list[str]:
+    """Order the document's ids for paging: by id, or by traffic then id."""
+    ids = sorted(_document_ids(document))
+    metric = _VOLUME_SORTS.get(msg["sort"])
+    if metric is not None:
+        # An entity the recorder leaves out, or one without a figure, sorts below zero.
+        ids.sort(
+            key=lambda entity_id: (
+                volume[entity_id][metric]
+                if entity_id in volume and volume[entity_id]["recorded"]
+                else -1
+            )
+        )
+    if msg["descending"]:
+        ids.reverse()
+    return ids
+
+
 _METADATA = (
     "dashboard",
     "identity",
@@ -175,8 +234,14 @@ def _project(
     confirmation_snapshot: str | None,
     clear_observed_confirmation: dict[str, Any],
     registration: dict[str, Any],
+    ids: list[str],
+    volume: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    """Project only public read fields; fingerprint is never source identity."""
+    """Project only public read fields; fingerprint is never source identity.
+
+    Recorder traffic rides on the rows and is no part of the fingerprint: it
+    moves on its own clock and must not invalidate a page fence.
+    """
     metadata = _metadata(document, unavailable, registration)
     fields = {key: sorted(document[key]) for key in _FIELDS}
     findings = [
@@ -219,7 +284,6 @@ def _project(
             separators=(",", ":"),
         ).encode()
     ).hexdigest()
-    ids = sorted(set(inactive).union(*(document[key] for key in _FIELDS)))
     page = _page(ids, msg["offset"], msg["limit"])
     members = {key: set(document[key]) for key in _FIELDS}
     page["items"] = [
@@ -237,6 +301,7 @@ def _project(
                 if entity_id in members["static"]
                 else {}
             ),
+            **({"volume": volume[entity_id]} if entity_id in volume else {}),
             **{
                 label: entity_id in members[key]
                 for key, label in (
@@ -278,6 +343,9 @@ async def _read(
     connection.subscriptions[subscription_key] = disconnected
     error: str | None = None
     result: dict[str, Any] = {}
+    figures: dict[str, Any] | None = None
+    volume: dict[str, dict[str, Any]] = {}
+    ids: list[str] = []
     try:
         service: EntityFilterDocuments | None = hass.data.get(DOMAIN, {}).get(
             DATA_DOCUMENTS
@@ -285,6 +353,14 @@ async def _read(
         if service is None:
             error = "analysis_unavailable"
         else:
+            if not listing and (msg["volume"] or msg["sort"] in _VOLUME_SORTS):
+                # Read the recorder before taking the owner lock. An entity that
+                # joins the document in between simply has no figure this time.
+                listed = service.documents.get(msg["dashboard"])
+                figures = await async_entity_volume(
+                    hass, sorted(_document_ids(listed)) if listed else []
+                )
+                volume = _ranked_volume(figures)
             async with service.lock:
                 try:
                     registry = dashboard_registry(hass)
@@ -324,11 +400,8 @@ async def _read(
                             document, registry, service._retired_contexts
                         )
                         document["findings"] = service.finding_rows(document)
-                        page_ids = sorted(
-                            set(document.get("inactive_exclusions", {})).union(
-                                *(document[key] for key in _FIELDS)
-                            )
-                        )[msg["offset"] : msg["offset"] + msg["limit"]]
+                        ids = _ordered_ids(document, msg, volume)
+                        page_ids = ids[msg["offset"] : msg["offset"] + msg["limit"]]
                         static = set(document["static"])
                         confirmation_ids = static.intersection(page_ids)
                         if static:
@@ -356,7 +429,14 @@ async def _read(
                         confirmation_snapshot,
                         clear_observed_confirmation,
                         registration,
+                        ids,
+                        volume if msg["volume"] else {},
                     )
+                    if msg["volume"] and figures is not None:
+                        result["volume"] = {
+                            "available": figures["available"],
+                            "generated_at": figures["generated_at"],
+                        }
                     if "snapshot" in msg and result["snapshot"] != msg["snapshot"]:
                         error = "snapshot_changed"
 
@@ -601,7 +681,70 @@ async def ws_set_mode(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Persist one manual choice; success never describes a panel-applied set."""
-    await _manual_edit(hass, connection, msg, activation=False)
+    await _manual_edit(
+        hass,
+        connection,
+        msg,
+        lambda service, authorized: service.async_set_manual_mode(
+            msg["dashboard"],
+            msg["entity_id"],
+            msg["mode"],
+            incarnation=msg["incarnation"],
+            edit_revision=msg["edit_revision"],
+            actor_id=connection.user.id,
+            exclusion_confirmation=msg.get("exclusion_confirmation"),
+            authorize=authorized,
+        ),
+    )
+
+
+def _unique_entity_ids(value: list[str]) -> list[str]:
+    if len(set(value)) != len(value):
+        raise vol.Invalid("Expected unique entity ids")
+    return value
+
+
+@require_admin
+@websocket_command(
+    {
+        vol.Required("type"): _PREFIX + "set_modes",
+        vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]{1,256}$")),
+        vol.Required("entity_ids"): vol.All(
+            [_entity_id],
+            vol.Length(min=1, max=MAX_ENTITY_IDS),
+            _unique_entity_ids,
+        ),
+        vol.Required("mode"): vol.In(("automatic", "pinned", "excluded")),
+        vol.Required("incarnation"): vol.All(str, vol.Length(min=1, max=128)),
+        vol.Required("edit_revision"): vol.All(
+            _integer, vol.Range(min=0, max=2**53 - 1)
+        ),
+        vol.Optional("exclusion_confirmations"): vol.All(
+            {_entity_id: vol.All(str, vol.Match(r"^[a-f0-9]{64}\Z"))},
+            vol.Length(max=MAX_ENTITY_IDS),
+        ),
+    }
+)
+@async_response
+async def ws_set_modes(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Persist many manual choices as one edit; never activates dormant intent."""
+    await _manual_edit(
+        hass,
+        connection,
+        msg,
+        lambda service, authorized: service.async_set_manual_modes(
+            msg["dashboard"],
+            msg["entity_ids"],
+            msg["mode"],
+            incarnation=msg["incarnation"],
+            edit_revision=msg["edit_revision"],
+            actor_id=connection.user.id,
+            exclusion_confirmations=msg.get("exclusion_confirmations"),
+            authorize=authorized,
+        ),
+    )
 
 
 @require_admin
@@ -625,15 +768,32 @@ async def ws_activate_exclusion(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Activate one confirmed dormant choice through the existing manual writer."""
-    await _manual_edit(hass, connection, msg, activation=True)
+    await _manual_edit(
+        hass,
+        connection,
+        msg,
+        lambda service, authorized: service.async_set_manual_mode(
+            msg["dashboard"],
+            msg["entity_id"],
+            "excluded",
+            incarnation=msg["incarnation"],
+            edit_revision=msg["edit_revision"],
+            actor_id=connection.user.id,
+            exclusion_confirmation=msg.get("exclusion_confirmation"),
+            inactive_snapshot=msg["inactive_snapshot"],
+            authorize=authorized,
+        ),
+    )
 
 
 async def _manual_edit(
     hass: HomeAssistant,
     connection: ActiveConnection,
     msg: dict[str, Any],
-    *,
-    activation: bool,
+    write: Callable[
+        [EntityFilterDocuments, Callable[[], Awaitable[bool]]],
+        Awaitable[dict[str, Any]],
+    ],
 ) -> None:
     closed = False
     subscription_key = object()
@@ -662,21 +822,7 @@ async def _manual_edit(
             error = "analysis_unavailable"
         else:
             try:
-                result = await service.async_set_manual_mode(
-                    msg["dashboard"],
-                    msg["entity_id"],
-                    "excluded" if activation else msg["mode"],
-                    incarnation=msg["incarnation"],
-                    edit_revision=msg["edit_revision"],
-                    actor_id=connection.user.id,
-                    exclusion_confirmation=msg.get("exclusion_confirmation"),
-                    **(
-                        {"inactive_snapshot": msg["inactive_snapshot"]}
-                        if activation
-                        else {}
-                    ),
-                    authorize=authorized,
-                )
+                result = await write(service, authorized)
             except ManualEditError as err:
                 error = err.code
         current_admin = await authorized()
@@ -874,6 +1020,11 @@ async def ws_list(
         vol.Optional("limit", default=50): _LIMIT,
         vol.Optional("findings_offset", default=0): _OFFSET,
         vol.Optional("findings_limit", default=50): _LIMIT,
+        vol.Optional("volume", default=False): bool,
+        vol.Optional("sort", default="entity_id"): vol.In(
+            ("entity_id", *_VOLUME_SORTS)
+        ),
+        vol.Optional("descending", default=False): bool,
     }
 )
 @async_response
@@ -894,6 +1045,7 @@ async def async_setup_filter_admin(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_list)
     websocket_api.async_register_command(hass, ws_get)
     websocket_api.async_register_command(hass, ws_set_mode)
+    websocket_api.async_register_command(hass, ws_set_modes)
     websocket_api.async_register_command(hass, ws_activate_exclusion)
     websocket_api.async_register_command(hass, ws_clear_observed)
     websocket_api.async_register_command(hass, ws_set_finding)

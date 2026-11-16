@@ -178,6 +178,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "frontend",
             "intent",
             "lovelace",
+            "recorder",
         ],
         "categories": ["ai_voice.voice_assistants", "sensors.motion_presence"],
         "config_flow": True,

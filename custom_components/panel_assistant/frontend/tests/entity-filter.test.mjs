@@ -311,7 +311,7 @@ test('entities open first; diagnostic sections start closed and remember viewer 
   assert.equal($('#ef-about').open, false);
   assert.equal($('#ef-findings-count').textContent, '1');
   assert.equal($('#ef-about-label').textContent, M.about);
-  assert.equal($('#ef-entities').children[0].children[1].getAttribute('class'), 'fctl');
+  assert.equal($('#ef-entities').children[0].children[6].getAttribute('class'), 'col-override');
   assert.equal($('#ef-findings').children[0].children[0].getAttribute('class'), 'flabel');
   $('#ef-findings-card').open = true; $('#ef-findings-card').fire('toggle');
   $('#ef-entities-card').open = false; $('#ef-entities-card').fire('toggle');
