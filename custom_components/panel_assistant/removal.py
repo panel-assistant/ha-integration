@@ -240,10 +240,11 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
         else:
             # The panel's own session first; the address the ADB target was
             # proved at only when the session cannot carry it.
+            address = found[0].address
             await SessionFirst(
                 hass,
                 entry.entry_id,
-                lambda: HaPaneldClient(async_get_clientsession(hass), found[0].address),
+                lambda: HaPaneldClient(async_get_clientsession(hass), address),
                 did=entry.unique_id,
             ).async_hand_back_home()
     except UpdateApprovalRequiredError as err:
