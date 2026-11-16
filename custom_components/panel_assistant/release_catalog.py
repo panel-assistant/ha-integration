@@ -328,6 +328,12 @@ async def _async_apply_release_floor(
             # Keep the admission lock until the disk operation really finishes.
             await write
             raise
+        except ReleaseResolutionError:
+            # Stable storage cannot veto independently authenticated RC choices.
+            prereleases = [b for b in bundles if is_rc_release_tag(b.artifact.tag)]
+            if not prereleases:
+                raise
+            return prereleases
         return [
             b
             for b in bundles

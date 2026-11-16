@@ -257,3 +257,49 @@ async def test_floor_failure_preserves_independent_feed_for_every_install_caller
         await catalog.async_resolve_install_choice(hass, "v1.2.0")
     if failure == "corrupt":
         assert await hass.async_add_executor_job(path.read_text) == "{"
+
+
+@pytest.mark.parametrize("failure", ["corrupt", "write"])
+@pytest.mark.parametrize("allow_rc", [True, False])
+async def test_stable_floor_failure_preserves_independent_rc_policy(
+    hass, monkeypatch, release_key, failure, allow_rc
+):
+    from pathlib import Path
+
+    from homeassistant.util.file import WriteError
+
+    # Rank stable above RC to prove failed stable admission cannot remain eligible.
+    client = _client(release_key, [("v1.2.0", (5, 5)), ("v1.1.0-rc1", (5, 5))])
+    monkeypatch.setattr(catalog, "async_get_clientsession", lambda _: client)
+    monkeypatch.setattr(catalog, "prereleases_allowed", lambda: allow_rc)
+    path = Path(hass.config.path(".storage", "panel_assistant.release_floor"))
+    if failure == "corrupt":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        await hass.async_add_executor_job(path.write_text, "{")
+    else:
+
+        def refused_write(*args, **kwargs):
+            raise WriteError("controlled release floor storage failure")
+
+        monkeypatch.setattr(catalog, "save_json", refused_write)
+
+    if allow_rc:
+        assert [
+            row["tag"] for row in await catalog.async_list_install_choices(hass)
+        ] == ["v1.1.0-rc1"]
+        assert (
+            await catalog.async_resolve_install_choice(hass, None)
+        ).tag == "v1.1.0-rc1"
+    else:
+        with pytest.raises(ReleaseResolutionError):
+            await catalog.async_list_install_choices(hass)
+        with pytest.raises(ReleaseResolutionError):
+            await catalog.async_resolve_install_choice(hass, None)
+    # Explicit RC choice retains its existing policy even on a stable PA channel.
+    assert (await catalog.async_resolve_install_choice(hass, "v1.1.0-rc1")).tag == (
+        "v1.1.0-rc1"
+    )
+    with pytest.raises(ReleaseResolutionError):
+        await catalog.async_resolve_install_choice(hass, "v1.2.0")
+    if failure == "corrupt":
+        assert await hass.async_add_executor_job(path.read_text) == "{"
