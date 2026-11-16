@@ -137,8 +137,11 @@ MAX_COMMAND_DEADLINE_MS: Final = 60_000
 MANAGE_TIMEOUT: Final = 10.0
 MANAGE_SNAPSHOT: Final = "snapshot"
 MANAGE_SETTINGS: Final = "settings"
-# Asks the panel to read its Area from Home Assistant again; it carries no value.
+# Tells the panel its Area facts changed, as ``args: {"ha": {"area": ...}}``.
+# An older panel ignores the args and reads its Area from Home Assistant again.
 MANAGE_HA_AREA_REFRESH: Final = "ha_area.refresh"
+# Tells the panel its other changed Home Assistant facts, as ``args: {"ha": ...}``.
+MANAGE_HA_FACTS_UPDATE: Final = "ha_facts.update"
 # Commands whose wait ended without a final outcome, remembered so a late one
 # is still recorded; and outcomes kept for diagnostics.
 MAX_LATE_COMMANDS: Final = 16

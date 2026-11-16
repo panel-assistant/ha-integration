@@ -31,7 +31,6 @@ from .client import HaPaneldClient, PanelHealth, normalize_address
 from .const import CONF_AUTHORITY, CONF_DEVICE_SETUP, DEVICE_SETUP_ADOPT, DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import (
-    async_follow_panel_area,
     async_follow_panel_name,
     async_refresh_panel_device,
     panel_device_info,
@@ -50,6 +49,7 @@ from .embed import (
 from .entry_issues import async_delete_entry_issues, async_reconcile_issues
 from .feed_coordinator import CONF_BUILD_FEED, DATA_BUILD_FEED, BuildFeedCoordinator
 from .foreign_ha import async_clear_foreign_ha_issue
+from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
 from .install_artifacts import register_feed_download_host
 from .install_executor import (
@@ -460,7 +460,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     refresh_card()
     entry.async_on_unload(coordinator.async_add_listener(refresh_card))
     entry.async_on_unload(async_follow_panel_name(hass, entry, coordinator))
-    entry.async_on_unload(async_follow_panel_area(hass, entry))
+    # Home Assistant facts the panel is told: pushed when its device, the area
+    # registry or the site changes (see ``ha_facts.py``).
+    entry.async_on_unload(async_get_ha_facts(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
         if coordinator.connected:

@@ -228,6 +228,12 @@ class PanelSession:
     # The app answered ``unknown_command`` to a typed helper command: this
     # session uses shell text from then on. ``expired`` never sets it.
     local_adb_commands_disabled: bool = False
+    # The Home Assistant facts sections last sent (hello or push), the push ops
+    # still being sent, and whether the app refused ``ha_facts.update`` as
+    # unknown, after which this session is never sent it again.
+    ha_facts_sent: dict[str, Any] = field(default_factory=dict, repr=False)
+    ha_facts_in_flight: set[str] = field(default_factory=set, repr=False)
+    ha_facts_update_disabled: bool = False
 
     def count(self, name: str) -> None:
         """Count one command fact for diagnostics."""

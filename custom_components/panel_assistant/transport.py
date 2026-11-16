@@ -599,6 +599,9 @@ def _accept_hello(
         # Unknown descriptors are accepted too, but render nothing.
         "channels": {"accepted": len(descriptors), "unknown": sorted(unknown)},
     }
+    from .ha_facts import async_get_ha_facts
+
+    result["ha"] = async_get_ha_facts(hass).hello(session, connection.user)
     if (count := hass.data[DOMAIN][DATA_LIFECYCLE].entity_count()) is not None:
         result["expected_entity_count"] = count
     if CAPABILITY_VOICE_STREAM_SESSION in capabilities:

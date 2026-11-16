@@ -48,6 +48,7 @@ from .const import (
     MAX_STATUS_RESPONSE_BYTES,
 )
 from .feed_coordinator import async_get_feed_coordinator
+from .ha_facts import async_get_ha_facts
 from .identity import accept_health, is_installation, reinstalled
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_permission import (
@@ -372,6 +373,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             await self._async_recover_address(report=False)
         if session_manages(session):
             assert session is not None
+            # Noticing a changed pipeline needs no listener of its own: each
+            # cycle compares the facts with those the session was last sent.
+            async_get_ha_facts(self.hass).refresh(session)
             entry = self._entry()
             address = self.client.address
             stored_value = entry.data[CONF_ADDRESS] if entry is not None else None

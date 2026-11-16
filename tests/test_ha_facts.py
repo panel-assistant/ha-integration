@@ -1,0 +1,331 @@
+"""Panel Assistant tells each panel the Home Assistant facts it used to read itself.
+
+The accepted hello carries them as ``ha``; a session that grants management is
+sent each section again when its value changes: the Area as ``ha_area.refresh``
+(an older panel reads its Area again, as before), anything else as
+``ha_facts.update``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections import deque
+from typing import Any
+
+import pytest
+from homeassistant.components.assist_pipeline import (
+    async_get_pipelines,
+    async_update_pipeline,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
+
+from custom_components.panel_assistant.const import DOMAIN
+
+from .test_availability import _load
+from .test_device_name import _device
+from .test_management import MANAGED, Panel, _connect, _http_answers
+from .test_transport import HELLO, WsClientFactory, _receive
+
+_PUSHES = ("ha_area.refresh", "ha_facts.update", "snapshot")
+
+
+def _queued(panel: Panel) -> deque[dict[str, Any]]:
+    """Events that arrived while an answer's acknowledgement was awaited."""
+    queued: deque[dict[str, Any]] = vars(panel).setdefault("queued", deque())
+    return queued
+
+
+async def _answer(
+    hass: HomeAssistant,
+    panel: Panel,
+    event: dict[str, Any],
+    outcome: str,
+    **fields: Any,
+) -> None:
+    """Answer a request, then let its sender take the outcome."""
+    await panel.client.send_json_auto_id(
+        {
+            "type": "panel_assistant/command_result",
+            "session": panel.token,
+            "command_id": event["command_id"],
+            "outcome": outcome,
+            **fields,
+        }
+    )
+    while (message := await _receive(panel.client))["type"] != "result":
+        _queued(panel).append(message)
+    assert message["success"], message
+    await hass.async_block_till_done()
+
+
+async def _next(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
+    """The next facts push or snapshot read; other management is declined."""
+    while True:
+        queued = _queued(panel)
+        message = queued.popleft() if queued else await _receive(panel.client)
+        event: dict[str, Any] = message["event"]
+        assert event["kind"] == "manage", event
+        if event["op"] in _PUSHES:
+            return event
+        await _answer(hass, panel, event, "refused", code="unknown_command")
+
+
+async def _pipelines(hass: HomeAssistant) -> None:
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "assist_pipeline", {})
+
+
+async def _area_push(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
+    request = await _next(hass, panel)
+    assert request["op"] == "ha_area.refresh", request
+    await _answer(hass, panel, request, "applied")
+    area: dict[str, Any] = request["args"]["ha"]["area"]
+    return area
+
+
+async def _nothing_until_the_next_area_push(
+    hass: HomeAssistant, panel: Panel, name: str
+) -> None:
+    """Prove silence on the wire: the next event is the push a new area causes."""
+    await hass.async_block_till_done()
+    ar.async_get(hass).async_create(name)
+    area = await _area_push(hass, panel)
+    assert name in [row["name"] for row in area["areas"]]
+
+
+async def test_hello_carries_each_section(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await hass.config.async_update(
+        latitude=51.50735, longitude=-0.12776, elevation=11, time_zone="Europe/London"
+    )
+    await _pipelines(hass)
+    entry = await _load(hass, hass_admin_user.id)
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen", icon="mdi:fridge")
+    hall = areas.async_create("Hall")
+    device = _device(hass, entry)
+    dr.async_get(hass).async_update_device(device.id, area_id=kitchen.id)
+    (pipeline,) = async_get_pipelines(hass)
+
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+
+    assert panel.result["ha"] == {
+        "device_id": device.id,
+        "area": {
+            "id": kitchen.id,
+            "name": "Kitchen",
+            "admin": True,
+            "areas": [
+                {"area_id": kitchen.id, "name": "Kitchen", "icon": "mdi:fridge"},
+                {"area_id": hall.id, "name": "Hall", "icon": None},
+            ],
+        },
+        "site": {
+            "latitude": 51.51,
+            "longitude": -0.13,
+            "elevation": 11,
+            "time_zone": "Europe/London",
+        },
+        "pipelines": {
+            "preferred_pipeline": pipeline.id,
+            "pipelines": [
+                {
+                    "id": pipeline.id,
+                    "name": pipeline.name,
+                    "tts_language": pipeline.tts_language,
+                }
+            ],
+        },
+    }
+
+
+async def test_hello_before_the_device_exists_states_neither_device_nor_area(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    registry = dr.async_get(hass)
+    registry.async_remove_device(_device(hass, entry).id)
+    await hass.async_block_till_done()
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    facts = panel.result["ha"]
+    assert "device_id" not in facts
+    assert "pipelines" not in facts  # assist_pipeline is not loaded
+    assert facts["area"] == {"id": None, "name": None, "admin": False, "areas": []}
+
+    # The device arriving is a new fact; its Area, still none, is not. Core
+    # restores a removed device and announces it as an update, not a create.
+    device = registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        manufacturer="Sonoff",
+    )
+    request = await _next(hass, panel)
+    assert request["op"] == "ha_facts.update"
+    assert request["args"] == {"ha": {"device_id": device.id}}
+    await _answer(hass, panel, request, "applied")
+    await _nothing_until_the_next_area_push(hass, panel, "Loft")
+
+
+async def test_area_changes_push_the_area_section(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    areas = ar.async_get(hass)
+    study = areas.async_create("Study")
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+    registry = dr.async_get(hass)
+    device = _device(hass, entry)
+
+    # A new area reaches every panel's list.
+    kitchen = areas.async_create("Kitchen")
+    area = await _area_push(hass, panel)
+    assert area["id"] is None
+    assert [row["name"] for row in area["areas"]] == ["Study", "Kitchen"]
+
+    # Moving the device names its new Area.
+    registry.async_update_device(device.id, area_id=kitchen.id)
+    area = await _area_push(hass, panel)
+    assert (area["id"], area["name"]) == (kitchen.id, "Kitchen")
+
+    # Renaming its Area does too.
+    areas.async_update(kitchen.id, name="Galley")
+    area = await _area_push(hass, panel)
+    assert (area["id"], area["name"]) == (kitchen.id, "Galley")
+    assert study.id in [row["area_id"] for row in area["areas"]]
+
+    # A device change that is not an Area move sends nothing.
+    registry.async_update_device(device.id, configuration_url="http://panel.test/")
+    await _nothing_until_the_next_area_push(hass, panel, "Attic")
+
+
+async def test_a_site_change_is_pushed_as_a_facts_update(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _load(hass, hass_read_only_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    await hass.config.async_update(latitude=48.8566, longitude=2.3522)
+    request = await _next(hass, panel)
+    assert request["op"] == "ha_facts.update"
+    assert request["args"]["ha"].keys() == {"site"}
+    site = request["args"]["ha"]["site"]
+    assert (site["latitude"], site["longitude"]) == (48.86, 2.35)
+    await _answer(hass, panel, request, "applied")
+
+    # An update that changes nothing the panel is told sends nothing.
+    await hass.config.async_update(latitude=48.8571)
+    await _nothing_until_the_next_area_push(hass, panel, "Cellar")
+
+
+async def test_an_older_panel_never_gets_facts_updates_again_but_still_area_pushes(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _load(hass, hass_read_only_user.id)
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    await hass.config.async_update(latitude=40.0)
+    request = await _next(hass, panel)
+    assert request["op"] == "ha_facts.update"
+    await _answer(hass, panel, request, "refused", code="unknown_command")
+    await hass.async_block_till_done()
+
+    await hass.config.async_update(latitude=41.0)
+    await _nothing_until_the_next_area_push(hass, panel, "Porch")
+
+
+async def test_a_pipeline_change_is_noticed_at_the_next_coordinator_cycle(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _pipelines(hass)
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    async def cycle() -> list[dict[str, Any]]:
+        """Run one coordinator cycle; return the pushes it sent besides its read."""
+        pushes: list[dict[str, Any]] = []
+        with _http_answers():
+            refresh = asyncio.ensure_future(coordinator.async_refresh())
+            while True:
+                request = await _next(hass, panel)
+                await _answer(hass, panel, request, "applied", result={})
+                if request["op"] == "snapshot":
+                    break
+                pushes.append(request)
+            await refresh
+            await hass.async_block_till_done()
+        return pushes
+
+    # Unchanged facts send nothing.
+    assert await cycle() == []
+
+    (pipeline,) = async_get_pipelines(hass)
+    await async_update_pipeline(hass, pipeline, name="Kitchen voice")
+    pushes = await cycle()
+    if not pushes:  # sent in the background, after the cycle's own read
+        pushes = [await _next(hass, panel)]
+        await _answer(hass, panel, pushes[0], "applied")
+    (push,) = pushes
+    assert push["op"] == "ha_facts.update"
+    assert push["args"]["ha"]["pipelines"]["pipelines"][0]["name"] == "Kitchen voice"
+
+
+async def test_a_session_without_management_is_sent_nothing(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _load(hass, hass_read_only_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, HELLO["capabilities"]
+    )
+    assert "area" in panel.result["ha"]
+
+    ar.async_get(hass).async_create("Kitchen")
+    await hass.config.async_update(latitude=40.0)
+    await hass.async_block_till_done()
+    with pytest.raises(TimeoutError):
+        await _receive(panel.client, 0.5)
+
+
+async def test_the_area_list_is_bounded_and_drops_over_long_rows(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _load(hass, hass_read_only_user.id)
+    areas = ar.async_get(hass)
+    areas.async_create("x" * 256)
+    for number in range(257):
+        areas.async_create(f"Room {number}")
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    names = [row["name"] for row in panel.result["ha"]["area"]["areas"]]
+    assert names == [f"Room {number}" for number in range(256)]
