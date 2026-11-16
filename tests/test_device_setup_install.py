@@ -47,6 +47,7 @@ from .test_install_unfinished import (  # noqa: F401
 
 RECORD = {"did": PANEL_DID, "package": "p", "version_code": 1, "root": False}
 SETUP = "custom_components.panel_assistant.async_setup_entry"
+DISCOVERY = "custom_components.panel_assistant.discovery"
 
 
 @pytest.fixture
@@ -171,6 +172,8 @@ async def test_adding_a_panel_whose_app_was_already_installed_runs_no_pass(
         _app_answers({SEEDED_IP: PANEL_DID}),
         patch(f"{FLOW}.HaPaneldClient.async_get_status", AsyncMock()),
         patch(SETUP, return_value=True),
+        # The background serial recheck has its own tests (test_discovery_adb_serial).
+        patch(f"{DISCOVERY}._SERIAL_RECHECK_SECONDS", 0.05),
     ):
         card = await hass.config_entries.flow.async_init(
             DOMAIN,
