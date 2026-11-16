@@ -4831,6 +4831,7 @@ var V = Object.freeze([
   /* The library filter is a switch on the profile picker's own line. */
   /* The picker's choices are long; it keeps a set width so the switch stays on its line. */
   .all #pr-library{max-width:24rem}
+  .all #pr-library-label~.fctl{max-width:none}
   .all .profile-filter{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
