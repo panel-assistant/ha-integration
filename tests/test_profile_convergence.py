@@ -109,6 +109,8 @@ class NativeProfiles:
         self.receipt: dict[str, Any] | None = None
         self.status: dict[str, Any] = {
             "catalog_revision": 1,
+            "profiles": [],
+            "selection": {"mode": "auto"},
             "activation": {"state": "active"},
             "active": {"ref": {"id": "generic", "revision": "0" * 64}},
         }

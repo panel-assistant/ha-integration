@@ -351,18 +351,33 @@ class ProfileConvergence:
             return
         catalog = await self._json(session, "profiles", {})
         data = None
-        if (
-            session.managed_profiles_offer == {"version": 1}
-            and isinstance(catalog.get("selection"), dict)
-            and catalog["selection"].get("mode") == "pinned"
-        ):
-            # Native may have committed a pin just before HA lost the reply.
-            # Authenticate that ownership before replacing the cached catalogue,
-            # which otherwise correctly refuses unknown imported/local pins.
+        if session.managed_profiles_offer == {"version": 1}:
             data = await self._json(session, "profiles.managed_status", {})
-            await self._library.async_follow_recover(
-                entry_id, catalog, _receipt(data.get("receipt"))
-            )
+            status = data.get("status")
+            if (
+                not isinstance(status, dict)
+                or not isinstance(status.get("profiles"), list)
+                or not isinstance(status.get("selection"), dict)
+                or not isinstance(status.get("activation"), dict)
+                or "active" not in status
+                or type(status.get("catalog_revision")) is not int
+                or status["catalog_revision"] < 0
+                or (
+                    type(catalog.get("catalog_revision")) is int
+                    and status["catalog_revision"] < catalog["catalog_revision"]
+                )
+            ):
+                raise HomeAssistantError(
+                    "The panel returned an invalid profile snapshot."
+                )
+            # Eligibility, recovered ownership and the native write fence must
+            # describe the same snapshot. A local choice can change after the
+            # initial profiles read and must take precedence over its old Auto.
+            catalog = status
+            if catalog["selection"].get("mode") == "pinned":
+                await self._library.async_follow_recover(
+                    entry_id, catalog, _receipt(data.get("receipt"))
+                )
         intent = await self._library.async_follow_intent(entry_id, catalog)
         if intent is None:
             return
@@ -374,8 +389,7 @@ class ProfileConvergence:
         previous = intent.get("result")
         if isinstance(previous, dict) and previous.get("state") in TERMINAL_STATES:
             return
-        if data is None:
-            data = await self._json(session, "profiles.managed_status", {})
+        assert data is not None
         if not await self._current(entry_id, session, intent, catalog):
             return
         if await self._observe(entry_id, intent, data):

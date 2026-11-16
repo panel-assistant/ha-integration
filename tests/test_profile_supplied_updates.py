@@ -318,6 +318,7 @@ async def test_changed_stock_applies_and_follows_our_pin_but_preserves_local_exc
             "ref": {"id": "custom-local", "revision": "c" * 64},
         }
         observed["active"] = {**observed["active"], "ref": observed["selection"]["ref"]}
+        native.status.update(deepcopy(observed))
         worker.changed()
         await hass.async_block_till_done(wait_background_tasks=True)
         assert restored.convergence(entry.entry_id)["state"] == "unassigned"
@@ -358,6 +359,125 @@ async def test_retention_limit_refuses_enrollment_before_corrupting_durable_stat
     restored = ProfileLibrary(hass)
     await restored.async_load()
     assert restored.view()["writable"]
+
+
+@pytest.mark.parametrize("owned_pin", [False, True])
+@pytest.mark.parametrize("new_selection", ["custom", "supplied"])
+async def test_fresh_native_snapshot_controls_supplied_eligibility_and_apply_fence(
+    hass: HomeAssistant,
+    library: None,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    native: NativeProfiles,
+    monkeypatch: pytest.MonkeyPatch,
+    owned_pin: bool,
+    new_selection: str,
+) -> None:
+    await stop_setup_worker(hass)
+    profiles = await async_get_profile_library(hass)
+    old = supplied(profiles)
+    observed = catalog(old)
+    if owned_pin:
+        observed["selection"] = {"mode": "pinned", "ref": old["ref"]}
+    await profiles.async_follow_intent(entry.entry_id, observed)
+    newer = _profile(old["yaml"] + "\n# Next distribution revision\n", "stock")
+    monkeypatch.setattr(profile_library, "_stock", lambda: [newer])
+    updated = ProfileLibrary(hass)
+    await updated.async_load()
+    observed["catalog_revision"] = 10
+    if owned_pin:
+        observed["active"]["origin"] = "imported"
+    fresh = deepcopy(observed)
+    fresh["catalog_revision"] = 11
+    if new_selection == "custom":
+        custom_ref = {"id": "local-custom", "revision": "c" * 64}
+        fresh["selection"] = {"mode": "pinned", "ref": custom_ref}
+        fresh["active"].update(ref=custom_ref, origin="imported")
+    native.status = deepcopy(fresh)
+
+    async def answer(event: Any) -> dict[str, Any]:
+        return {"outcome": "applied", "result": deepcopy(observed)}
+
+    async def apply(event: dict[str, Any]) -> dict[str, Any]:
+        args = deepcopy(event["args"])
+        native.applies.append(args)
+        assert args["expected_catalog_revision"] == 11
+        assert args["body"] == newer["yaml"]
+        native.receipt = {
+            key: args[key] for key in ("assignment_id", "intent_id", "sequence")
+        }
+        native.receipt.update(ref=newer["ref"], state="applied")
+        native.status.update(
+            selection={"mode": "pinned", "ref": newer["ref"]},
+            active={**fresh["active"], "ref": newer["ref"], "origin": "imported"},
+        )
+        return native.result()
+
+    live.answers["profiles"] = answer
+    live.answers["profiles.managed_apply"] = apply
+    worker = ProfileConvergence(hass, updated)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        if new_selection == "custom":
+            assert native.applies == []
+            assert updated.convergence(entry.entry_id)["state"] == "unassigned"
+            assert native.status == fresh
+        else:
+            assert len(native.applies) == 1
+            assert updated.convergence(entry.entry_id)["state"] == "applied"
+            assert updated.convergence(entry.entry_id)["applied_ref"] == newer["ref"]
+    finally:
+        await worker.async_stop()
+
+
+@pytest.mark.parametrize("invalid", ["missing", "incomplete", "regressed"])
+async def test_incomplete_native_snapshot_preserves_unconfirmed_supplied_token(
+    hass: HomeAssistant,
+    library: None,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    native: NativeProfiles,
+    monkeypatch: pytest.MonkeyPatch,
+    invalid: str,
+) -> None:
+    await stop_setup_worker(hass)
+    profiles = await async_get_profile_library(hass)
+    old = supplied(profiles)
+    observed = catalog(old)
+    observed["catalog_revision"] = 10
+    original = await profiles.async_follow_intent(entry.entry_id, observed)
+    newer = _profile(old["yaml"] + "\n# Next distribution revision\n", "stock")
+    monkeypatch.setattr(profile_library, "_stock", lambda: [newer])
+    updated = ProfileLibrary(hass)
+    await updated.async_load()
+    status: dict[str, Any] | None
+    if invalid == "missing":
+        status = None
+    elif invalid == "incomplete":
+        status = {"catalog_revision": 11}
+    else:
+        status = {**deepcopy(observed), "catalog_revision": 9}
+
+    async def answer(event: Any) -> dict[str, Any]:
+        return {"outcome": "applied", "result": deepcopy(observed)}
+
+    async def managed_status(event: Any) -> dict[str, Any]:
+        return {"outcome": "applied", "result": {"status": status, "receipt": None}}
+
+    live.answers["profiles"] = answer
+    live.answers["profiles.managed_status"] = managed_status
+    worker = ProfileConvergence(hass, updated)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert native.applies == []
+        intent = await updated.async_follow_intent(entry.entry_id, None)
+        assert intent["intent_id"] == original["intent_id"]
+        assert intent["ref"] == old["ref"]
+        assert updated.convergence(entry.entry_id)["state"] == "error"
+    finally:
+        await worker.async_stop()
 
 
 @pytest.mark.parametrize("matching_receipt", [True, False])
