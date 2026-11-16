@@ -138,7 +138,7 @@
           "unknown_state",
           "logs",
           "notifications_v2",
-          "notification_images_v1"
+          "notification_rich_v1"
         ],
         "unsupported": [
           "camera_snapshot",
@@ -168,7 +168,7 @@
           "family": "relay",
           "force_update": false
         }],
-        "contract_digest": "555441cfdb91142298817a3c24af243679a52521b12225ba4a81b822cc1b3076",
+        "contract_digest": "91b13b197b92b36d9a35368819b9372203d8bb8b9e4bc4bfd1e5832be0c1a1b0",
         "managed_profiles": {"version": 1},
         "id": 1,
         "type": "panel_assistant/hello",
@@ -231,7 +231,7 @@
       }
     }
   ],
-  "sourceRevision": "9d9d71014c6ab04ad5308784f89f7ca713d7ebc5",
+  "sourceRevision": "66ea9e324c4d85ab6110d9d2f61e41290b446175",
   "channelDescriptors": [
     {
       "entity_category": null,
