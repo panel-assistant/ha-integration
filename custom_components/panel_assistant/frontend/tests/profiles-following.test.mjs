@@ -96,7 +96,7 @@ test('automatic application distinguishes desired, healthy running, offline, rol
   const f=fixture();const {$}=await open(f);
   assert.match(following($),/Kitchen: Applying profile/);
   assert.match(following($),/Hall: Waiting for panel to reconnect/);
-  assert.match(following($),new RegExp(`Desired revision: panel @ ${custom.ref.revision.slice(0,8)}`));assert.ok(titles($).includes(custom.ref.revision));
+  assert.match(following($),new RegExp(`Update target: Shared hardware · panel @ ${custom.ref.revision.slice(0,8)}`));assert.ok(titles($).includes(custom.ref.revision));
   assert.match(following($),new RegExp(`Confirmed running revision: panel @ ${previous.ref.revision.slice(0,8)}`));assert.ok(titles($).includes(previous.ref.revision));
   f.state.panels[0].convergence={state:'applied',desired_ref:custom.ref,applied_ref:previous.ref};
   click($,'reload');await settle();

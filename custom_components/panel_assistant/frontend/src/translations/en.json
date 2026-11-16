@@ -453,7 +453,7 @@
     "copyNeedsChange": "This YAML already exists as a custom profile. Change the copy before saving; existing profiles and their followers are unchanged.",
     "revisionHistory": "Earlier revision (read-only); edit a copy to use it separately.",
     "followingSection": "Automatic profile updates",
-    "followingHelp": "Assigned panels follow the latest saved revision. Applied means the panel confirmed a healthy running profile.",
+    "followingHelp": "Supplied profiles follow updates automatically. Custom assignments follow their latest saved revision. Reported running profiles are shown separately from update confirmation.",
     "desiredRevision": "Desired revision",
     "appliedRevision": "Confirmed running revision",
     "stateOffline": "Waiting for panel to reconnect",
@@ -464,7 +464,7 @@
     "stateUnsupported": "Panel app update required for automatic profiles",
     "stateError": "Profile update failed",
     "stateUnknown": "Not confirmed",
-    "noFollowers": "No panels are following this profile yet.",
+    "noFollowers": "No panels are available.",
     "discoveryActive": "Profile discovery rules are active.",
     "discoveryPending": "Profile discovery rules are waiting to start.",
     "discoveryFailed": "Some profile discovery rules could not start.",
@@ -487,6 +487,18 @@
     "usageHelp": "Reported panel profiles and saved assignments are shown separately. Matching hardware alone does not mean a profile is in use.",
     "usageNone": "No panels reported this profile.",
     "usageFollowing": "Following this profile",
-    "usageLastObserved": "Last observed profile; current use is not confirmed"
+    "usageLastObserved": "Last observed profile; current use is not confirmed",
+    "updatesSummary": "{enrolled} of {total} panels enrolled for automatic updates · {waiting} waiting · {attention} need attention",
+    "updateSource": "Update source",
+    "sourceSupplied": "Supplied profile automatically",
+    "sourceType": "Shared type default",
+    "sourcePanel": "Per-panel override",
+    "sourceAssigned": "Saved assignment",
+    "sourceNotEnrolled": "Not enrolled",
+    "stateCurrent": "Up to date",
+    "runningUnknown": "Running profile not confirmed",
+    "updateTarget": "Update target",
+    "stateNotEnrolled": "Not enrolled",
+    "effectiveSupplied": "Effective source: supplied automatic default"
   }
 }

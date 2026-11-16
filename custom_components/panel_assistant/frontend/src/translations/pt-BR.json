@@ -453,7 +453,7 @@
     "copyNeedsChange": "Este YAML já existe como perfil personalizado. Altere a cópia antes de salvar; os perfis existentes e os painéis que os seguem permanecem inalterados.",
     "revisionHistory": "Revisão anterior (somente leitura); edite uma cópia para usá-la separadamente.",
     "followingSection": "Atualizações automáticas de perfis",
-    "followingHelp": "Os painéis atribuídos seguem a última revisão salva. Aplicado significa que o painel confirmou um perfil em execução saudável.",
+    "followingHelp": "Os perfis fornecidos são atualizados automaticamente. As atribuições personalizadas seguem sua última revisão salva. Os perfis em execução informados são exibidos separadamente da confirmação de atualização.",
     "desiredRevision": "Revisão desejada",
     "appliedRevision": "Revisão em execução confirmada",
     "stateOffline": "Aguardando o painel se reconectar",
@@ -464,7 +464,7 @@
     "stateUnsupported": "Os perfis automáticos exigem atualização do app do painel",
     "stateError": "Falha na atualização do perfil",
     "stateUnknown": "Não confirmado",
-    "noFollowers": "Nenhum painel segue este perfil ainda.",
+    "noFollowers": "Não há painéis disponíveis.",
     "discoveryActive": "As regras de descoberta dos perfis estão ativas.",
     "discoveryPending": "As regras de descoberta dos perfis aguardam inicialização.",
     "discoveryFailed": "Não foi possível iniciar algumas regras de descoberta dos perfis.",
@@ -487,6 +487,18 @@
     "usageHelp": "Os perfis informados pelos painéis e as atribuições salvas são exibidos separadamente. Apenas a correspondência do hardware não significa que um perfil esteja em uso.",
     "usageNone": "Nenhum painel informou este perfil.",
     "usageFollowing": "Seguindo este perfil",
-    "usageLastObserved": "Último perfil observado; uso atual não confirmado"
+    "usageLastObserved": "Último perfil observado; uso atual não confirmado",
+    "updatesSummary": "Painéis inscritos em atualizações automáticas: {enrolled} de {total} · aguardando: {waiting} · precisam de atenção: {attention}",
+    "updateSource": "Origem da atualização",
+    "sourceSupplied": "Perfil fornecido automaticamente",
+    "sourceType": "Padrão compartilhado por tipo",
+    "sourcePanel": "Exceção por painel",
+    "sourceAssigned": "Atribuição salva",
+    "sourceNotEnrolled": "Não inscrito",
+    "stateCurrent": "Atualizado",
+    "runningUnknown": "Perfil em execução não confirmado",
+    "updateTarget": "Destino da atualização",
+    "stateNotEnrolled": "Não inscrito",
+    "effectiveSupplied": "Origem efetiva: padrão automático fornecido"
   }
 }

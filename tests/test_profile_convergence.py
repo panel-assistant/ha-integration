@@ -70,6 +70,11 @@ class DurableIntent:
         assert entry_id == self.entry_id
         return deepcopy(self.intent)
 
+    async def async_follow_recover(
+        self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
+    ) -> None:
+        """This explicit custom-profile stand-in has no supplied enrollment."""
+
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
     ) -> dict[str, Any] | None:

@@ -453,7 +453,7 @@
     "copyNeedsChange": "Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.",
     "revisionHistory": "Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.",
     "followingSection": "Mises à jour automatiques des profils",
-    "followingHelp": "Les panneaux affectés suivent la dernière révision enregistrée. Appliqué signifie que le panneau a confirmé un profil en cours d’exécution sain.",
+    "followingHelp": "Les profils fournis se mettent à jour automatiquement. Les affectations personnalisées suivent leur dernière révision enregistrée. Les profils en cours d’exécution signalés sont affichés séparément de la confirmation de mise à jour.",
     "desiredRevision": "Révision souhaitée",
     "appliedRevision": "Révision en cours d’exécution confirmée",
     "stateOffline": "En attente de reconnexion du panneau",
@@ -464,7 +464,7 @@
     "stateUnsupported": "Une mise à jour de l’application du panneau est requise pour les profils automatiques",
     "stateError": "Échec de la mise à jour du profil",
     "stateUnknown": "Non confirmé",
-    "noFollowers": "Aucun panneau ne suit encore ce profil.",
+    "noFollowers": "Aucun panneau disponible.",
     "discoveryActive": "Les règles de découverte des profils sont actives.",
     "discoveryPending": "Les règles de découverte des profils attendent leur démarrage.",
     "discoveryFailed": "Certaines règles de découverte des profils n’ont pas pu démarrer.",
@@ -487,6 +487,18 @@
     "usageHelp": "Les profils signalés par les panneaux et les affectations enregistrées sont affichés séparément. La seule correspondance du matériel ne signifie pas qu’un profil est utilisé.",
     "usageNone": "Aucun panneau n’a signalé ce profil.",
     "usageFollowing": "Suivent ce profil",
-    "usageLastObserved": "Dernier profil observé ; utilisation actuelle non confirmée"
+    "usageLastObserved": "Dernier profil observé ; utilisation actuelle non confirmée",
+    "updatesSummary": "Panneaux inscrits aux mises à jour automatiques : {enrolled} sur {total} · en attente : {waiting} · nécessitant une intervention : {attention}",
+    "updateSource": "Source de mise à jour",
+    "sourceSupplied": "Profil fourni automatiquement",
+    "sourceType": "Valeur partagée par défaut du type",
+    "sourcePanel": "Dérogation par panneau",
+    "sourceAssigned": "Affectation enregistrée",
+    "sourceNotEnrolled": "Non inscrit",
+    "stateCurrent": "À jour",
+    "runningUnknown": "Profil en cours d’exécution non confirmé",
+    "updateTarget": "Cible de mise à jour",
+    "stateNotEnrolled": "Non inscrit",
+    "effectiveSupplied": "Source effective : profil fourni par défaut automatiquement"
   }
 }

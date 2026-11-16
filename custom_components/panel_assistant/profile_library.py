@@ -349,6 +349,7 @@ class ProfileLibrary:
         effective: dict[str, dict[str, Any]] | None = None,
         intents: dict[str, dict[str, Any]] | None = None,
         catalogs: dict[str, dict[str, Any]] | None = None,
+        resolve_entry: str | None = None,
         advance: bool = True,
         notify: bool = True,
     ) -> None:
@@ -378,11 +379,26 @@ class ProfileLibrary:
                 custom,
                 retained,
             )
+            previous = intents.get(entry_id, {})
+            if (
+                previous.get("source") == "supplied"
+                and entry_id != resolve_entry
+                and desired.get("source") in {None, "supplied"}
+            ):
+                # Only a fresh native observation may replace an implicit
+                # follower's token. It may be the proof needed to recover a
+                # native commit that happened before HA saved its receipt.
+                continue
             if desired["state"] != "assigned":
                 intents.pop(entry_id, None)
                 continue
             profile = desired["profile"]
-            previous = intents.get(entry_id, {})
+            if desired["assignment"]["scope"] == "supplied" and not any(
+                p["key"] == profile["key"] for p in retained
+            ):
+                # A future integration supplies different bytes. Keep this
+                # exact revision so its durable intent remains loadable then.
+                retained = [*retained, deepcopy(profile)]
             identity = ":".join(
                 (
                     desired["assignment"]["scope"],
@@ -405,9 +421,25 @@ class ProfileLibrary:
                     "profile_id": profile["profile_id"],
                     "ref": profile["ref"],
                     "state": "pending",
+                    "source": desired["assignment"]["scope"],
                     "desired_ref": profile["ref"],
                     "applied_ref": previous.get("applied_ref"),
+                    **(
+                        {"supplied_pin_ref": deepcopy(previous["supplied_pin_ref"])}
+                        if desired["assignment"]["scope"] == "supplied"
+                        and previous.get("source") == "supplied"
+                        and previous.get("supplied_pin_ref") is not None
+                        else {}
+                    ),
                 }
+            if desired.get("supplied_pin_ref") is not None and (
+                intents[entry_id].get("supplied_pin_ref") is None
+                or desired["supplied_pin_ref"] == profile["ref"]
+            ):
+                intents[entry_id]["supplied_pin_ref"] = deepcopy(
+                    desired["supplied_pin_ref"]
+                )
+        self._validate_state(custom, retained, recovery, assignments, migrations)
         self._validate_managed(
             heads,
             members,
@@ -567,6 +599,7 @@ class ProfileLibrary:
             "unsupported",
             "applying",
             "applied",
+            "current",
             "rejected",
             "rolled_back",
             "error",
@@ -600,6 +633,12 @@ class ProfileLibrary:
                 raise ValueError("Invalid managed profile intent.")
             if intent.get("applied_ref") is not None:
                 _migration_ref(intent["applied_ref"])
+            if intent.get("source") not in {None, "supplied", "type", "panel"}:
+                raise ValueError("Invalid profile following source.")
+            if intent.get("supplied_pin_ref") is not None:
+                _migration_ref(intent["supplied_pin_ref"])
+                if intent.get("source") != "supplied":
+                    raise ValueError("Invalid supplied profile ownership.")
             result = intent.get("result")
             if result is None and intent["state"] != "pending":
                 raise ValueError("Missing managed profile result.")
@@ -656,7 +695,9 @@ class ProfileLibrary:
             "profile_id": logical,
             "is_head": self._heads.get(logical, profile["key"]) == profile["key"],
             "follower_count": sum(
-                i.get("profile_id") == logical for i in self._intents.values()
+                i.get("profile_id") == logical
+                and (profile["source"] == "custom" or i["key"] == profile["key"])
+                for i in self._intents.values()
             ),
             **(
                 {"effective_configuration": deepcopy(self._effective[profile["key"]])}
@@ -869,6 +910,62 @@ class ProfileLibrary:
         candidates = overrides or [
             a for a in assignments if a["scope"] == "type" and a["target"] in types
         ]
+        if not candidates and len(types) == 1:
+            profile_type = next(iter(types))
+            active = catalog.get("active")
+            selection = catalog.get("selection", {})
+            activation = catalog.get("activation")
+            activation = activation if isinstance(activation, dict) else {}
+            previous = self._intents.get(entry_id, {})
+            supplied = next(
+                (p for p in self._stock if p["ref"]["id"] == profile_type), None
+            )
+            current_stock_pin = (
+                supplied is not None
+                and selection == {"mode": "pinned", "ref": supplied["ref"]}
+                and isinstance(active, dict)
+                and active.get("ref") == supplied["ref"]
+            )
+            native_auto = (
+                (selection == {"mode": "auto"} or current_stock_pin)
+                and activation.get("state") == "active"
+                and isinstance(active, dict)
+                and active.get("origin") == "bundled"
+                and active.get("compatible") is True
+                and isinstance(active.get("ref"), dict)
+                and active["ref"].get("id") == profile_type
+                and any(
+                    p.get("ref") == active.get("ref")
+                    and p.get("origin") == "bundled"
+                    and p.get("compatible") is True
+                    for p in catalog.get("profiles", [])
+                )
+            )
+            managed_pin = (
+                previous.get("source") == "supplied"
+                and previous.get("supplied_pin_ref") is not None
+                and selection == {"mode": "pinned", "ref": previous["supplied_pin_ref"]}
+            )
+            if supplied is not None and (native_auto or managed_pin):
+                return {
+                    "state": "assigned",
+                    "source": "supplied",
+                    **(
+                        {"supplied_pin_ref": deepcopy(selection["ref"])}
+                        if current_stock_pin or managed_pin
+                        else {}
+                    ),
+                    "assignment": {
+                        "scope": "supplied",
+                        "target": profile_type,
+                        "key": supplied["key"],
+                        "profile_id": f"stock:{profile_type}",
+                    },
+                    "profile": {
+                        **deepcopy(supplied),
+                        "profile_id": f"stock:{profile_type}",
+                    },
+                }
         if len(candidates) != 1:
             return {
                 "state": "ambiguous" if candidates else "unassigned",
@@ -880,6 +977,7 @@ class ProfileLibrary:
         profile = next(p for p in (*custom, *retained, *self._stock) if p["key"] == key)
         return {
             "state": "assigned",
+            "source": assignment["scope"],
             "assignment": deepcopy(assignment),
             "profile": {
                 **deepcopy(profile),
@@ -891,10 +989,16 @@ class ProfileLibrary:
         """Expose desired versus last independently confirmed healthy state."""
         intent = self._intents.get(entry_id)
         if intent is None:
-            return {"state": "unassigned", "desired_ref": None, "applied_ref": None}
+            return {
+                "state": "unassigned",
+                "source": None,
+                "desired_ref": None,
+                "applied_ref": None,
+            }
         result = deepcopy(intent.get("result", {}))
         return {
             "state": intent["state"],
+            "source": intent.get("source", intent["identity"].split(":", 1)[0]),
             "desired_ref": deepcopy(intent["ref"]),
             "applied_ref": deepcopy(intent.get("applied_ref")),
             **result,
@@ -929,6 +1033,7 @@ class ProfileLibrary:
                     self._assignments,
                     self._migrations,
                     catalogs=catalogs,
+                    resolve_entry=entry_id if catalog is not None else None,
                     advance=False,
                     notify=False,
                 )
@@ -937,6 +1042,39 @@ class ProfileLibrary:
                 {**deepcopy(intent), "yaml": self.get(intent["key"])["yaml"]}
                 if intent is not None
                 else None
+            )
+
+    async def async_follow_recover(
+        self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
+    ) -> None:
+        """Recover a native-committed pin before advancing its old desired token."""
+        async with self._lock:
+            current = self._intents.get(entry_id)
+            if (
+                self._load_error
+                or current is None
+                or current.get("source") != "supplied"
+                or not isinstance(receipt, dict)
+                or any(
+                    receipt.get(key) != current[key]
+                    for key in ("assignment_id", "intent_id", "sequence", "ref")
+                )
+                or receipt.get("state") not in {"pending", "applying", "applied"}
+                or catalog.get("selection") != {"mode": "pinned", "ref": current["ref"]}
+                or current.get("supplied_pin_ref") == current["ref"]
+            ):
+                return
+            intents = deepcopy(self._intents)
+            intents[entry_id]["supplied_pin_ref"] = deepcopy(current["ref"])
+            await self._commit(
+                self._custom,
+                self._retained,
+                self._recovery,
+                self._assignments,
+                self._migrations,
+                intents=intents,
+                advance=False,
+                notify=False,
             )
 
     async def async_follow_sequence(
@@ -985,6 +1123,7 @@ class ProfileLibrary:
                 "pending",
                 "applying",
                 "applied",
+                "current",
                 "rejected",
                 "rolled_back",
                 "error",
@@ -998,6 +1137,17 @@ class ProfileLibrary:
                 state=result["state"],
                 applied_ref=deepcopy(result.get("applied_ref")),
             )
+            receipt = result.get("receipt")
+            if (
+                current.get("source") == "supplied"
+                and isinstance(receipt, dict)
+                and receipt.get("assignment_id") == current["assignment_id"]
+                and receipt.get("intent_id") == current["intent_id"]
+                and receipt.get("sequence") == current["sequence"]
+                and receipt.get("ref") == current["ref"]
+                and receipt.get("state") in {"pending", "applying", "applied"}
+            ):
+                intents[entry_id]["supplied_pin_ref"] = deepcopy(current["ref"])
             await self._commit(
                 self._custom,
                 self._retained,

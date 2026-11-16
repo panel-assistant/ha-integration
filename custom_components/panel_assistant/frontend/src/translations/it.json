@@ -453,7 +453,7 @@
     "copyNeedsChange": "Questo YAML esiste già come profilo personalizzato. Modificare la copia prima di salvarla; i profili esistenti e i pannelli che li seguono rimangono invariati.",
     "revisionHistory": "Revisione precedente (sola lettura); modificarne una copia per usarla separatamente.",
     "followingSection": "Aggiornamenti automatici dei profili",
-    "followingHelp": "I pannelli assegnati seguono l’ultima revisione salvata. Applicato significa che il pannello ha confermato un profilo in esecuzione funzionante.",
+    "followingHelp": "I profili forniti si aggiornano automaticamente. Le assegnazioni personalizzate seguono la loro ultima revisione salvata. I profili in esecuzione segnalati sono mostrati separatamente dalla conferma di aggiornamento.",
     "desiredRevision": "Revisione desiderata",
     "appliedRevision": "Revisione in esecuzione confermata",
     "stateOffline": "In attesa della riconnessione del pannello",
@@ -464,7 +464,7 @@
     "stateUnsupported": "I profili automatici richiedono un aggiornamento dell’app del pannello",
     "stateError": "Aggiornamento del profilo non riuscito",
     "stateUnknown": "Non confermato",
-    "noFollowers": "Nessun pannello segue ancora questo profilo.",
+    "noFollowers": "Nessun pannello disponibile.",
     "discoveryActive": "Le regole di rilevamento dei profili sono attive.",
     "discoveryPending": "Le regole di rilevamento dei profili sono in attesa di avvio.",
     "discoveryFailed": "Impossibile avviare alcune regole di rilevamento dei profili.",
@@ -487,6 +487,18 @@
     "usageHelp": "I profili segnalati dai pannelli e le assegnazioni salvate sono mostrati separatamente. La sola corrispondenza hardware non significa che un profilo sia in uso.",
     "usageNone": "Nessun pannello ha segnalato questo profilo.",
     "usageFollowing": "Seguono questo profilo",
-    "usageLastObserved": "Ultimo profilo osservato; utilizzo attuale non confermato"
+    "usageLastObserved": "Ultimo profilo osservato; utilizzo attuale non confermato",
+    "updatesSummary": "Pannelli iscritti agli aggiornamenti automatici: {enrolled} su {total} · in attesa: {waiting} · richiedono attenzione: {attention}",
+    "updateSource": "Origine aggiornamento",
+    "sourceSupplied": "Profilo fornito automaticamente",
+    "sourceType": "Predefinito condiviso per tipo",
+    "sourcePanel": "Eccezione per pannello",
+    "sourceAssigned": "Assegnazione salvata",
+    "sourceNotEnrolled": "Non iscritto",
+    "stateCurrent": "Aggiornato",
+    "runningUnknown": "Profilo in esecuzione non confermato",
+    "updateTarget": "Destinazione aggiornamento",
+    "stateNotEnrolled": "Non iscritto",
+    "effectiveSupplied": "Origine effettiva: profilo predefinito automatico fornito"
   }
 }
