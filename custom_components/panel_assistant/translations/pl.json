@@ -859,9 +859,6 @@
     "old_app_needs_090": {
       "message": "Ten panel nadal korzysta ze starej aplikacji: postępuj zgodnie z instrukcją jego naprawy, aby wyeksportować ustawienia, odinstalować starą aplikację, ponownie dodać panel, zaimportować ustawienia i ponownie się zalogować"
     },
-    "mqtt_panel_needs_090": {
-      "message": "{panel} nigdy nie został przeniesiony z MQTT: najpierw zainstaluj Panel Assistant 0.9.0, jak wyjaśnia jego naprawa"
-    },
     "health_update_failed": {
       "message": "Nie można odczytać stanu panelu"
     },
@@ -983,10 +980,6 @@
     "old_app_needs_090": {
       "title": "Na {panel} nadal działa stara aplikacja",
       "description": "Panel Assistant nie może instalować ani aktualizować {panel}, dopóki panel korzysta ze starej aplikacji ha-paneld.\n\nAby rozwiązać problem:\n1. Wykonaj [kroki bezpiecznego przywracania]({recovery_url}): wyeksportuj ustawienia ze strony Instalacja starej aplikacji, odinstaluj starą aplikację (io.github.maxlyth.hapaneld), a następnie usuń istniejący wpis tego panelu w Panel Assistant, jeśli jest obecny.\n2. Dodaj panel za pomocą aktualnej wersji Panel Assistant. Dokończ stronę konfiguracji panelu, a następnie wybierz Prześlij w Home Assistant.\n3. Zaimportuj ustawienia na stronie Instalacja nowej aplikacji, sprawdzając zmiany przed ich zastosowaniem. Następnie ponownie zaloguj się do Home Assistant: na stronie Konfiguracja, w sekcji Połączenie z Home Assistant, wybierz Połącz ponownie obok opcji Logowanie w przeglądarce.\n\nPrzed odinstalowaniem wybierz Przywróć ekran główny na stronie Instalacja starej aplikacji, jeśli używano jej do wyciszenia aplikacji producenta. Pozostaw włączone sieciowe ADB na porcie 5555 na potrzeby nowej instalacji. Ustawienia MQTT nie są przenoszone. Stare ustawienia domyślne mogą zastąpić nowe; po zakończeniu sprawdź asystenta głosowego i filtr encji na stronie Konfiguracja."
-    },
-    "mqtt_panel_needs_090": {
-      "title": "{panel} nigdy nie został przeniesiony z MQTT",
-      "description": "Panel Assistant nie może połączyć panelu {panel} bez rozdzielenia historii jego encji, dopóki korzystają one z MQTT.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją bezpiecznego odzyskiwania]({recovery_url}), aby dokończyć przenoszenie za pomocą Panel Assistant 0.9.0.\n2. Jeśli na którymkolwiek panelu działa już aplikacja 1.0 lub nie masz kopii zapasowej sprzed aktualizacji, poproś o pomoc przed zmianą wersji.\n3. Dokończ wszystkie przenoszenia w wersji 0.9.0, a następnie zaktualizuj integrację do wersji 1.0."
     },
     "panel_permissions": {
       "title": "Uprawnienia na {panel} wymagają uwagi.",

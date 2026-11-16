@@ -1,5 +1,5 @@
-"""Panel Assistant 1.0 at entry setup: a native panel, a panel never moved off
-MQTT, and a panel whose app speaks an older protocol.
+"""Panel Assistant at entry setup: a native panel, a panel on the old app id,
+and a panel whose app speaks an older protocol.
 """
 
 from collections.abc import Iterator
@@ -13,7 +13,6 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -21,7 +20,6 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
 from custom_components.panel_assistant.const import (
-    CONF_CUTOVER,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
@@ -99,15 +97,6 @@ async def _set_up(hass: HomeAssistant, entry: MockConfigEntry, health: Any) -> N
         await hass.async_block_till_done()
 
 
-def _mqtt_device(hass: HomeAssistant) -> dr.DeviceEntry:
-    """The device the panel's MQTT discovery made, under its panel ID."""
-    mqtt = MockConfigEntry(domain="mqtt", title="MQTT")
-    mqtt.add_to_hass(hass)
-    return dr.async_get(hass).async_get_or_create(
-        config_entry_id=mqtt.entry_id, identifiers={("mqtt", "ha-paneld-alpha")}
-    )
-
-
 def _issue(hass: HomeAssistant, issue_id: str) -> ir.IssueEntry | None:
     return ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
 
@@ -149,89 +138,6 @@ async def test_a_native_entry_sets_up_on_protocol_5_without_its_authority(
     assert "commands" in result["capabilities"]
     # Commands reach the panel: the switch it described renders.
     assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, f"{DID}_relay3")
-
-
-async def test_a_panel_never_moved_off_mqtt_is_refused_until_its_device_goes(
-    hass: HomeAssistant,
-    hass_read_only_user: Any,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-) -> None:
-    """A straight 0.8 to 1.0 upgrade: told to install 0.9.0 first, nothing made."""
-    device = _mqtt_device(hass)
-    entry = _entry(hass, hass_read_only_user.id, options={"authority": "mqtt"})
-
-    await _set_up(hass, entry, CURRENT)
-
-    assert entry.state is ConfigEntryState.SETUP_ERROR
-    issue = _issue(hass, f"mqtt_panel_needs_090_{entry.entry_id}")
-    assert issue is not None
-    assert_repair_links(issue)
-    assert {"panel": "alpha"}.items() <= issue.translation_placeholders.items()
-    assert er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id) == []
-    response = await _hello_response(hass, hass_ws_client, hass_read_only_access_token)
-    assert response["error"]["code"] == "unknown_panel"
-
-    dr.async_get(hass).async_remove_device(device.id)
-    with _panel(CURRENT):
-        assert await hass.config_entries.async_reload(entry.entry_id)
-        await hass.async_block_till_done()
-
-    assert entry.state is ConfigEntryState.LOADED
-    assert _issue(hass, f"mqtt_panel_needs_090_{entry.entry_id}") is None
-    response = await _hello_response(hass, hass_ws_client, hass_read_only_access_token)
-    assert response["success"], response
-
-
-async def test_a_re_added_panel_still_on_mqtt_is_told_it_is_unknown_not_removed(
-    hass: HomeAssistant,
-    hass_read_only_user: Any,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
-) -> None:
-    """A re-added panel keeps its fast retry, so it connects once the device goes."""
-    removed = _entry(hass, hass_read_only_user.id)
-    await _set_up(hass, removed, CURRENT)
-    await hass.config_entries.async_remove(removed.entry_id)
-    response = await _hello_response(hass, hass_ws_client, hass_read_only_access_token)
-    assert response["error"]["code"] == "entry_removed"
-
-    device = _mqtt_device(hass)
-    entry = _entry(hass, hass_read_only_user.id)
-    await _set_up(hass, entry, CURRENT)
-
-    assert entry.state is ConfigEntryState.SETUP_ERROR
-    response = await _hello_response(hass, hass_ws_client, hass_read_only_access_token)
-    assert response["error"]["code"] == "unknown_panel"
-
-    dr.async_get(hass).async_remove_device(device.id)
-    with _panel(CURRENT):
-        assert await hass.config_entries.async_reload(entry.entry_id)
-        await hass.async_block_till_done()
-
-    assert entry.state is ConfigEntryState.LOADED
-    response = await _hello_response(hass, hass_ws_client, hass_read_only_access_token)
-    assert response["success"], response
-
-
-async def test_a_completed_move_or_an_unknown_panel_id_sets_up(
-    hass: HomeAssistant, hass_read_only_user: Any
-) -> None:
-    """0.9.0 moved it, or nothing names the panel: no issue, the entry loads."""
-    _mqtt_device(hass)
-    moved = _entry(
-        hass,
-        hass_read_only_user.id,
-        data={CONF_CUTOVER: {"state": "complete", "panel_id": "alpha"}},
-    )
-    await _set_up(hass, moved, CURRENT)
-    assert moved.state is ConfigEntryState.LOADED
-
-    unknown = _entry(hass, hass_read_only_user.id, data={CONF_ADDRESS: "other.local"})
-    hass.config_entries.async_update_entry(unknown, unique_id="e" * 64)
-    await _set_up(hass, unknown, CannotConnectError())
-    assert unknown.state is ConfigEntryState.LOADED
-    assert ir.async_get(hass).issues == {}
 
 
 @pytest.mark.parametrize(

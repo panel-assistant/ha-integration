@@ -859,9 +859,6 @@
     "old_app_needs_090": {
       "message": "Este painel ainda usa o aplicativo antigo: siga as instruções do reparo para exportar as configurações, desinstalar o aplicativo antigo, adicionar o painel novamente, importar as configurações e entrar novamente"
     },
-    "mqtt_panel_needs_090": {
-      "message": "{panel} nunca saiu do MQTT: instale primeiro o Panel Assistant 0.9.0, como o reparo dele explica"
-    },
     "health_update_failed": {
       "message": "Não foi possível ler o estado de funcionamento do painel"
     },
@@ -983,10 +980,6 @@
     "old_app_needs_090": {
       "title": "{panel} ainda executa o aplicativo antigo",
       "description": "O Panel Assistant não pode instalar ou atualizar {panel} enquanto ele ainda usa o aplicativo ha-paneld antigo.\n\nPara corrigir:\n1. Siga as [etapas de recuperação segura]({recovery_url}): exporte as configurações na página Instalação do aplicativo antigo, desinstale o aplicativo antigo (io.github.maxlyth.hapaneld) e remova a entrada existente deste painel no Panel Assistant, se houver.\n2. Adicione o painel com a versão atual do Panel Assistant. Conclua a página de configuração do painel e selecione Enviar no Home Assistant.\n3. Importe as configurações na página Instalação do novo aplicativo, revisando as alterações antes de aplicá-las. Depois, entre novamente no Home Assistant: em Configurar, na seção Conexão com o Home Assistant, selecione Reconectar ao lado de Login pelo navegador.\n\nAntes de desinstalar, selecione Restaurar a tela inicial na página Instalação do aplicativo antigo se você o usou para silenciar aplicativos do fabricante. Mantenha o ADB pela rede na porta 5555 ativado para a nova instalação. As configurações de MQTT não são transferidas. Os padrões antigos podem substituir os novos; depois, confira o assistente de voz e o filtro de entidades em Configurar."
-    },
-    "mqtt_panel_needs_090": {
-      "title": "{panel} nunca saiu do MQTT",
-      "description": "O Panel Assistant não consegue conectar {panel} sem dividir o histórico de suas entidades enquanto elas ainda usam MQTT.\n\nPara corrigir:\n1. Siga as [etapas de recuperação segura]({recovery_url}) para concluir a migração com o Panel Assistant 0.9.0.\n2. Se algum painel já executa o app 1.0, ou se você não tem um backup anterior à atualização, peça ajuda antes de mudar de versão.\n3. Conclua todas as migrações na versão 0.9.0 e depois atualize a integração para 1.0."
     },
     "panel_permissions": {
       "title": "As permissões em {panel} precisam de atenção.",

@@ -650,7 +650,6 @@ def test_every_raised_exception_and_issue_has_english_text() -> None:
     """A translated error or Repairs issue can never ship without its words."""
     keys = _raised_translation_keys()
 
-    assert "mqtt_panel_needs_090" in keys["exceptions"]
     assert "health_update_failed" in keys["exceptions"]
     assert "update_busy" in keys["exceptions"]
     assert keys["issues"], "No raised Repairs issues were discovered"

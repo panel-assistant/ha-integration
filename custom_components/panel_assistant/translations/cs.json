@@ -859,9 +859,6 @@
     "old_app_needs_090": {
       "message": "Na tomto panelu stále běží stará aplikace: podle pokynů v její opravě exportujte nastavení, odinstalujte starou aplikaci, znovu přidejte panel, importujte nastavení a znovu se přihlaste"
     },
-    "mqtt_panel_needs_090": {
-      "message": "{panel} nebyl přesunut z MQTT: nejprve nainstalujte Panel Assistant 0.9.0, jak vysvětluje jeho oprava"
-    },
     "health_update_failed": {
       "message": "Nelze přečíst stav panelu"
     },
@@ -983,10 +980,6 @@
     "old_app_needs_090": {
       "title": "Na {panel} stále běží stará aplikace",
       "description": "Panel Assistant nemůže na panelu {panel} instalovat ani aktualizovat aplikaci, dokud na něm běží stará aplikace ha-paneld.\n\nPostup opravy:\n1. Postupujte podle [kroků bezpečné obnovy]({recovery_url}): exportujte nastavení ze stránky Instalace ve staré aplikaci, odinstalujte starou aplikaci (io.github.maxlyth.hapaneld) a poté odstraňte stávající záznam tohoto panelu v Panel Assistant, pokud existuje.\n2. Přidejte panel pomocí aktuálního Panel Assistant. Dokončete stránku nastavení panelu a poté v Home Assistant vyberte Odeslat.\n3. Importujte nastavení na stránce Instalace v nové aplikaci a před použitím zkontrolujte změny. Poté se znovu přihlaste k Home Assistant: na stránce Konfigurace v části Připojení k Home Assistant vyberte Znovu připojit vedle Přihlášení v prohlížeči.\n\nPokud jste starou aplikaci použili k potlačení aplikací výrobce, před odinstalací vyberte Obnovit domovskou obrazovku na její stránce Instalace. Pro novou instalaci ponechte povolené síťové ADB na portu 5555. Nastavení MQTT se nepřenáší. Staré výchozí hodnoty mohou nahradit nové; poté na stránce Konfigurace zkontrolujte hlasového asistenta a filtr entit."
-    },
-    "mqtt_panel_needs_090": {
-      "title": "{panel} nebyl přesunut z MQTT",
-      "description": "Panel Assistant nemůže připojit panel {panel}, dokud jeho entity stále používají MQTT, aniž by se rozdělila jejich historie.\n\nPostup opravy:\n1. Podle [postupu bezpečné obnovy]({recovery_url}) dokončete přechod pomocí Panel Assistant 0.9.0.\n2. Pokud na kterémkoli panelu již běží aplikace 1.0 nebo nemáte zálohu z doby před aktualizací, požádejte před změnou verzí o pomoc.\n3. Dokončete všechny přechody ve verzi 0.9.0 a poté aktualizujte integraci na 1.0."
     },
     "panel_permissions": {
       "title": "Oprávnění na panelu {panel} vyžadují pozornost.",

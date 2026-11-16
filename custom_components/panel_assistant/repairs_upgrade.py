@@ -6,13 +6,7 @@ unavailable; its health line still answers, and says which protocol it speaks,
 so its entry is told the app it needs (``panel_app_too_old``). The update entity
 already offers that app, installed over ADB, which needs no session.
 
-A panel whose entities were never moved off MQTT cannot be moved by this
-release: Panel Assistant 0.9.0 was the last that could. Setting its entry up
-would create a second set of entities beside the MQTT ones and split their
-history, so setup refuses it and says to install 0.9.0 first
-(``mqtt_panel_needs_090``).
-
-A panel still on the old ha-paneld app id is refused the same way: this
+A panel still on the old ha-paneld app id is refused: this
 release installs nothing beside the old app and moves no panel off it. Setup
 and the update entity refuse it; an existing entry gets the manual export,
 uninstall, add and import route (``old_app_needs_090``), with sign-in repeated
@@ -21,18 +15,15 @@ after the import.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import issue_registry as ir
 
 from .app_identity import LEGACY_PACKAGE_ID, reports_package
 from .client import PanelHealth
 from .const import (
-    CONF_CUTOVER,
     DOMAIN,
     INTEGRATION_VERSION,
     REQUIRED_APP_VERSION,
@@ -43,7 +34,6 @@ from .transport_sessions import async_get_sessions
 from .update_policy import overlaps
 
 ISSUE_PANEL_APP_TOO_OLD: Final = "panel_app_too_old"
-ISSUE_MQTT_PANEL_NEEDS_090: Final = "mqtt_panel_needs_090"
 ISSUE_OLD_APP_NEEDS_090: Final = "old_app_needs_090"
 
 
@@ -60,19 +50,9 @@ def _required_app_version() -> str:
     return stable
 
 
-# The device registry's name for MQTT, and how the app named its MQTT device.
-_MQTT_DOMAIN: Final = "mqtt"
-_CUTOVER_COMPLETE: Final = "complete"
-
-
 def app_too_old_issue_id(entry_id: str) -> str:
     """Return the Repairs issue ID saying one entry's panel needs a newer app."""
     return f"{ISSUE_PANEL_APP_TOO_OLD}_{entry_id}"
-
-
-def needs_090_issue_id(entry_id: str) -> str:
-    """Return the Repairs issue ID saying one entry was never moved off MQTT."""
-    return f"{ISSUE_MQTT_PANEL_NEEDS_090}_{entry_id}"
 
 
 def old_app_issue_id(entry_id: str) -> str:
@@ -153,63 +133,5 @@ def async_evaluate_app_too_old(hass: HomeAssistant, entry: ConfigEntry) -> None:
             "version": health.version,
             "required_version": _required_app_version(),
             "updates_url": "/config/updates",
-        },
-    )
-
-
-def _mqtt_device(hass: HomeAssistant, panel_id: str) -> dr.DeviceEntry | None:
-    """Return the panel's MQTT device, whichever MQTT config entry owns it.
-
-    Only Home Assistant's device registry is read; nothing of its MQTT
-    integration is imported.
-    """
-    registry = dr.async_get(hass)
-    identifier = (_MQTT_DOMAIN, f"ha-paneld-{panel_id}")
-    for mqtt_entry in hass.config_entries.async_entries(_MQTT_DOMAIN):
-        device = registry.async_get_device_by_identifier(
-            identifier, mqtt_entry.entry_id
-        )
-        if device is not None:
-            return device
-    return None
-
-
-def needs_090(
-    hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth | None
-) -> bool:
-    """Return whether this entry's panel still has entities on MQTT.
-
-    True when MQTT holds a device for the panel, under the panel ID the move
-    record names or the one its health reports now, and Panel Assistant 0.9.0
-    never completed the move. Without either panel ID nothing can be looked up.
-    """
-    record = entry.data.get(CONF_CUTOVER)
-    if not isinstance(record, Mapping):
-        record = {}
-    if record.get("state") == _CUTOVER_COMPLETE:
-        return False
-    panel_ids = {
-        panel_id
-        for panel_id in (record.get("panel_id"), getattr(health, "panel_id", None))
-        if isinstance(panel_id, str) and panel_id
-    }
-    return any(_mqtt_device(hass, panel_id) is not None for panel_id in panel_ids)
-
-
-@callback
-def async_raise_needs_090(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Say that this entry's panel must be moved off MQTT by 0.9.0 first."""
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        needs_090_issue_id(entry.entry_id),
-        is_fixable=False,
-        is_persistent=False,
-        severity=ir.IssueSeverity.ERROR,
-        translation_key=ISSUE_MQTT_PANEL_NEEDS_090,
-        learn_more_url=help_url("repair", issue=ISSUE_MQTT_PANEL_NEEDS_090),
-        translation_placeholders={
-            "panel": panel_display_name(hass, entry),
-            "recovery_url": help_url("repair", issue=ISSUE_MQTT_PANEL_NEEDS_090),
         },
     )
