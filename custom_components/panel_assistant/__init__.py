@@ -13,10 +13,9 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.start import async_at_started
@@ -36,7 +35,6 @@ from .device import (
     async_follow_panel_name,
     async_refresh_panel_device,
     panel_device_info,
-    panel_display_name,
     panel_reported_name,
 )
 from .device_setup import async_reconcile as async_reconcile_device_setup
@@ -83,9 +81,6 @@ from .repairs_restore import async_reconcile_restore_issue
 from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
-    async_raise_needs_090,
-    needs_090,
-    needs_090_issue_id,
 )
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
@@ -279,14 +274,9 @@ async def _async_after_late_first_read(
     snapshot: PanelSnapshot | None = coordinator.data
     if snapshot is None:
         return
-    health = snapshot.health
-    if needs_090(hass, entry, health):
-        # The refusal setup gives when it has the answer in time: reload, so
-        # the next setup refuses the entry before its entities write again.
-        async_raise_needs_090(hass, entry)
-        hass.config_entries.async_schedule_reload(entry.entry_id)
-        return
-    if await _async_reconcile_install_receipt(hass, entry, stored_address, health):
+    if await _async_reconcile_install_receipt(
+        hass, entry, stored_address, snapshot.health
+    ):
         # Setup already looked for an owed pass and found none: raise it now.
         async_reconcile_device_setup(hass, entry)
 
@@ -385,30 +375,10 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         f"{DOMAIN} {entry.title} first read",
     )
     answered = await _async_wait_first_read(first_read)
-    if not answered and ir.async_get(hass).async_get_issue(
-        DOMAIN, needs_090_issue_id(entry.entry_id)
-    ):
-        # A late answer refused this panel and reloaded it. Wait for the
-        # answer, as 1.0 did, so a panel that stays slow is refused again
-        # rather than loaded and reloaded at every late answer.
-        await first_read
-        answered = True
     if not reconcile_identity(hass, entry):
         raise ConfigEntryNotReady(
             translation_domain=DOMAIN, translation_key="panel_identity_conflict"
         )
-    # Before anything is created: entities set up beside a panel's MQTT ones
-    # would split their history, and only Panel Assistant 0.9.0 can move them.
-    health = None if coordinator.data is None else coordinator.data.health
-    if needs_090(hass, entry, health):
-        async_raise_needs_090(hass, entry)
-        raise ConfigEntryError(
-            translation_domain=DOMAIN,
-            translation_key="mqtt_panel_needs_090",
-            translation_placeholders={"panel": panel_display_name(hass, entry)},
-        )
-    ir.async_delete_issue(hass, DOMAIN, needs_090_issue_id(entry.entry_id))
-
     if answered and coordinator.data is not None:
         await _async_reconcile_install_receipt(
             hass, entry, address.stored_value, coordinator.data.health

@@ -859,9 +859,6 @@
     "old_app_needs_090": {
       "message": "此面板仍在运行旧应用：请按照对应修复项的说明导出设置、卸载旧应用、重新添加面板、导入设置并重新登录"
     },
-    "mqtt_panel_needs_090": {
-      "message": "{panel} 尚未从 MQTT 迁移：请先安装 Panel Assistant 0.9.0，如其修复所述"
-    },
     "health_update_failed": {
       "message": "无法读取面板健康状态"
     },
@@ -983,10 +980,6 @@
     "old_app_needs_090": {
       "title": "{panel} 仍在运行旧应用",
       "description": "只要 {panel} 仍在运行旧版 ha-paneld 应用，Panel Assistant 就无法为其安装或更新应用。\n\n解决方法：\n1. 按照[安全恢复步骤]({recovery_url})操作：在旧应用的“安装”页面导出设置，卸载旧应用（io.github.maxlyth.hapaneld），然后移除此面板现有的 Panel Assistant 条目（如有）。\n2. 使用当前版本的 Panel Assistant 添加面板。完成面板上的设置页面，然后在 Home Assistant 中选择“提交”。\n3. 在新应用的“安装”页面导入设置，应用前先检查更改。然后重新登录 Home Assistant：在“配置”页面的“Home Assistant 连接”下，选择“浏览器登录”旁的“重新连接”。\n\n如果曾使用旧应用抑制厂商应用，请在卸载前选择旧应用“安装”页面上的“恢复主屏幕”。请保持端口 5555 上的网络 ADB 开启，以便安装新应用。MQTT 设置不会迁移。旧的默认设置可能会覆盖新的默认设置；之后请在“配置”页面检查语音助手和实体过滤器。"
-    },
-    "mqtt_panel_needs_090": {
-      "title": "{panel} 尚未从 MQTT 迁移",
-      "description": "当 {panel} 的实体仍在使用 MQTT 时，Panel Assistant 无法在不拆分其历史记录的情况下连接该面板。\n\n解决方法：\n1. 按照[安全恢复步骤]({recovery_url})，使用 Panel Assistant 0.9.0 完成迁移。\n2. 如果已有任何面板运行 1.0 版应用，或没有升级前的备份，请先寻求帮助，再更改版本。\n3. 在 0.9.0 中完成所有迁移后，再将集成更新到 1.0。"
     },
     "panel_permissions": {
       "title": "{panel} 的权限需要处理。",

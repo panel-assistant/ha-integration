@@ -859,9 +859,6 @@
     "old_app_needs_090": {
       "message": "Questo pannello esegue ancora la vecchia app: segui la relativa riparazione per esportare le impostazioni, disinstallare la vecchia app, aggiungere nuovamente il pannello, importare le impostazioni e accedere di nuovo"
     },
-    "mqtt_panel_needs_090": {
-      "message": "{panel} non è mai stato spostato da MQTT: installa prima Panel Assistant 0.9.0, come spiega la sua riparazione"
-    },
     "health_update_failed": {
       "message": "Impossibile leggere lo stato di funzionamento del pannello"
     },
@@ -983,10 +980,6 @@
     "old_app_needs_090": {
       "title": "{panel} esegue ancora la vecchia app",
       "description": "Panel Assistant non può installare né aggiornare {panel} finché esegue ancora la vecchia app ha-paneld.\n\nPer risolvere:\n1. Segui i [passaggi per un ripristino sicuro]({recovery_url}): esporta le impostazioni dalla pagina Installa della vecchia app, disinstalla la vecchia app (io.github.maxlyth.hapaneld), poi rimuovi la voce Panel Assistant esistente per questo pannello, se presente.\n2. Aggiungi il pannello con la versione attuale di Panel Assistant. Completa la pagina di configurazione del pannello, poi seleziona Invia in Home Assistant.\n3. Importa le impostazioni dalla pagina Installa della nuova app, controllando le modifiche prima di applicarle. Poi accedi nuovamente a Home Assistant: in Configura, sotto Connessione a Home Assistant, seleziona Riconnetti accanto ad Accesso tramite browser.\n\nPrima della disinstallazione, seleziona Ripristina la schermata Home nella pagina Installa della vecchia app se l'hai usata per limitare le app del produttore. Mantieni attivo ADB di rete sulla porta 5555 per la nuova installazione. Le impostazioni MQTT non vengono trasferite. I vecchi valori predefiniti possono sostituire quelli nuovi; controlla poi l'assistente vocale e il filtro delle entità in Configura."
-    },
-    "mqtt_panel_needs_090": {
-      "title": "{panel} non è mai stato spostato da MQTT",
-      "description": "Panel Assistant non può collegare {panel} senza dividere la cronologia delle sue entità finché queste usano ancora MQTT.\n\nPer risolvere:\n1. Segui i [passaggi per il ripristino sicuro]({recovery_url}) per completare lo spostamento con Panel Assistant 0.9.0.\n2. Se un qualsiasi pannello esegue già l'app 1.0, o non hai un backup precedente all'aggiornamento, chiedi aiuto prima di cambiare versione.\n3. Completa tutti gli spostamenti in 0.9.0, poi aggiorna l'integrazione a 1.0."
     },
     "panel_permissions": {
       "title": "Le autorizzazioni su {panel} richiedono attenzione.",

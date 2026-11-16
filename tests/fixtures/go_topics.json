@@ -27,7 +27,6 @@
   "repair": {
     "panel_app_too_old": "/home-assistant/repairs/#panel-app-too-old",
     "old_app_needs_090": "/home-assistant/repairs/#old-app-needs-090",
-    "mqtt_panel_needs_090": "/home-assistant/repairs/#mqtt-panel-needs-090",
     "panel_permissions": "/home-assistant/repairs/#panel-permissions",
     "panel_proximity_setup": "/home-assistant/repairs/#panel-proximity-setup",
     "panel_restore_interrupted": "/home-assistant/repairs/#panel-restore-interrupted",
