@@ -8,9 +8,10 @@ through the real blob view with its own bound user's credential.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -37,18 +38,15 @@ from custom_components.panel_assistant.client import (
     HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
-    UpdateApprovalRequiredError,
     UpdateBusyError,
-    parse_health_response,
 )
 from custom_components.panel_assistant.const import DOMAIN
-from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
 from custom_components.panel_assistant.session_carrier import SessionCarrier
-from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
@@ -80,10 +78,11 @@ OLD = ("0.9.9", "1000", 770)
 NEW = (VERSION, "2000", 780)
 
 
-def _health(version: str, build: str, code: int) -> str:
+def _health(version: str, build: str, code: int | None) -> str:
+    shown = "" if code is None else f" vc={code}"
     return (
         f"ha-paneld {version} panel=alpha build={build} cfg=1a2b3c4d did={DID}"
-        f" identity=install vc={code} proto=5-5 pkg={PACKAGE_ID}\n"
+        f" identity=install{shown} proto=5-5 pkg={PACKAGE_ID}\n"
     )
 
 
@@ -111,11 +110,28 @@ class FakePanel:
         self.answers: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.backup = _backup()
         self.status = dict(_STATUS)
+        # False: the new build's health line leaves its build number out, as
+        # an older app's did, so only the diagnostics header carries it.
+        self.health_names_new_code = True
+        # Requests the panel first asks its owner to approve on its screen; the
+        # owner then approves, and the request runs.
+        self.approve_first: set[str] = set()
+        # How long the owner takes to approve, in seconds.
+        self.approval_delay = 0.0
+        # Set: the app refuses the committed install instead of restarting.
+        self.refuse_install: str | None = None
+        self.install: dict[str, Any] = {
+            "running": False,
+            "component": "",
+            "message": "",
+        }
         # Lets a test misreport the uploaded backup.
         self.backup_reference: Callable[[dict[str, Any]], dict[str, Any]] = _same
         self._ws: Any = None
         self._serving: asyncio.Task[None] | None = None
         self.http: Any = None
+        # The HTTP calls the update made, each with whether a session was up.
+        self.http_calls: list[tuple[str, bool]] = []
 
     async def connect(self, build: tuple[str, str, int] = OLD) -> None:
         self.build = build
@@ -172,17 +188,21 @@ class FakePanel:
     async def _handle(self, ws: Any, session: str, event: dict[str, Any]) -> bool:
         op, args = event["op"], event.get("args", {})
         self.ops.append(op)
+        if op in self.approve_first:
+            await self._reply(ws, session, event, ("pending_approval", None, None))
+            await _real_sleep(self.approval_delay)
         if op in self.answers:
             for answer in await self.answers[op](args):
                 await self._reply(ws, session, event, answer)
             return False
         version, build, code = self.build
+        shown = None if self.build == NEW and not self.health_names_new_code else code
         if op == "snapshot":
             answer: Answer = (
                 "applied",
                 None,
                 {
-                    "health": _health(version, build, code),
+                    "health": _health(version, build, shown),
                     "status": json.dumps(self.status),
                 },
             )
@@ -226,10 +246,31 @@ class FakePanel:
             await self._reply(
                 ws, session, event, ("applied", None, {"status": "started"})
             )
+            if self.refuse_install is not None:
+                # Its own installer refused the build; the app keeps running.
+                self.install = {
+                    "running": False,
+                    "component": "APK",
+                    "message": f"refused ({self.refuse_install})",
+                }
+                return False
             # The app replaces itself, so its session ends.
             return True
+        elif op == "health":
+            answer = ("applied", None, _health(version, build, shown))
+        elif op == "info":
+            answer = ("applied", None, {"shot": True})
         elif op == "install.apk.discard":
             answer = ("applied", None, {"ok": True})
+        elif op == "install.status":
+            # The panel's install slot, as the app's own read serves it.
+            answer = ("applied", None, dict(self.install))
+        elif op == "diag":
+            answer = (
+                "applied",
+                None,
+                f"ha-paneld diagnostics \u2014 {version} (build {code})\nrest\n",
+            )
         elif op == "webview.observe":
             # The successor app reports its WebView provider as already current.
             answer = ("applied", None, observation(eligible=False))
@@ -296,34 +337,61 @@ async def offline(
         hass_read_only_user,
         hass_read_only_access_token,
     )
-    with _http_blocked(), _update_http_blocked():
+    with _http_blocked(), _update_http_blocked(hass) as http_calls:
         await panel.connect()
         await entity.coordinator.async_refresh()
         assert entity.coordinator.last_update_success
         assert not entity.coordinator.reachable
+        panel.http_calls = http_calls
         yield entity, panel
         await panel.close()
 
 
-_HTTP_UPDATE_CALLS = (
+# The update's calls that change the panel; none may go over HTTP while the
+# session carries them.
+_HTTP_STAGING_CALLS = (
     "async_backup_panel",
     "async_stage_apk",
     "async_commit_apk",
     "async_discard_apk",
+)
+_HTTP_UPDATE_CALLS = (
+    *_HTTP_STAGING_CALLS,
     "async_get_panel_install_status",
     "async_get_version_code",
 )
 
 
-def _update_http_blocked() -> Any:
-    """No update call reaches the panel's address either."""
-    return patch.multiple(
-        HaPaneldClient,
-        **{
-            name: AsyncMock(side_effect=CannotConnectError)
-            for name in _HTTP_UPDATE_CALLS
-        },
-    )
+@contextlib.contextmanager
+def _update_http_blocked(
+    hass: HomeAssistant,
+) -> Iterator[list[tuple[str, bool]]]:
+    """No update call reaches the panel's address either.
+
+    Yields each HTTP call made, with whether a session was up when it was.
+    """
+    calls: list[tuple[str, bool]] = []
+
+    def refuse(name: str) -> AsyncMock:
+        async def call(*_args: Any, **_kwargs: Any) -> None:
+            sessions = async_get_sessions(hass)
+            calls.append(
+                (
+                    name,
+                    any(
+                        sessions.get(entry.entry_id) is not None
+                        for entry in hass.config_entries.async_entries(DOMAIN)
+                    ),
+                )
+            )
+            raise CannotConnectError
+
+        return AsyncMock(side_effect=call)
+
+    with patch.multiple(
+        HaPaneldClient, **{name: refuse(name) for name in _HTTP_UPDATE_CALLS}
+    ):
+        yield calls
 
 
 def _backups(hass: HomeAssistant) -> list[Path]:
@@ -371,10 +439,12 @@ async def test_an_unreachable_panel_updates_over_its_session(
     }
     assert entity.installed_version == VERSION
     assert entity.in_progress is False
-    # Nothing outlives the update, and nothing was tried over HTTP.
+    # Nothing outlives the update. Nothing went over HTTP while the session
+    # was up: only reads while the app restarted, its session gone.
     assert not async_get_blobs(hass)._transfers
-    for name in _HTTP_UPDATE_CALLS:
+    for name in _HTTP_STAGING_CALLS:
         getattr(HaPaneldClient, name).assert_not_awaited()
+    assert all(not session_up for _name, session_up in panel.http_calls)
 
 
 async def test_a_session_update_hashes_nothing_whole_on_the_event_loop(
@@ -471,48 +541,6 @@ async def test_an_oversize_status_is_refused_before_parsing(
         await SessionCarrier(hass, entity._entry_id).async_get_status(home_proof=True)
 
 
-async def test_a_reachable_managed_panel_still_updates_over_http(
-    hass: HomeAssistant, offline: Any
-) -> None:
-    entity, panel = offline
-    coordinator = entity.coordinator
-    started = False
-
-    async def commit(_token: str) -> None:
-        nonlocal started
-        started = True
-
-    client = MagicMock()
-    client.async_backup_panel = AsyncMock(return_value=_backup())
-    client.async_stage_apk = AsyncMock(return_value=_preview(package=PACKAGE_ID))
-    client.async_commit_apk = AsyncMock(side_effect=commit)
-    client.async_get_status = AsyncMock(
-        return_value=PanelStatus(warning_count=0, capability_count=0, home_ui=_HOME)
-    )
-    coordinator.client = client
-    coordinator.reachable = True
-    old = coordinator.data
-
-    async def refresh() -> None:
-        coordinator.reachable = True
-        if started:
-            coordinator.data = PanelSnapshot(
-                health=parse_health_response(_health(*NEW)),
-                status=old.status,
-                status_error=None,
-            )
-
-    coordinator.async_request_refresh = AsyncMock(side_effect=refresh)  # type: ignore[method-assign]
-
-    await _install(entity)
-
-    client.async_stage_apk.assert_awaited_once_with(APK)
-    client.async_commit_apk.assert_awaited_once_with("tok-1")
-    assert "install.apk" not in panel.ops
-    assert "backup" not in panel.ops
-    assert entity.extra_state_attributes == {"update_route": "staged_by_home_assistant"}
-
-
 # --- refusals and errors ----------------------------------------------------------
 
 
@@ -599,20 +627,23 @@ async def test_a_refused_stage_maps_like_its_http_status(
     assert not async_get_blobs(hass)._transfers
 
 
-async def test_a_build_without_the_names_is_refused_not_waited_for(
-    hass: HomeAssistant, offline: Any
+async def test_a_commit_the_owner_approves_installs_in_one_go(
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The panel binds its approval to this commit's token; the update waits for it.
+
+    The owner approves after the commit's own deadline, which only the approval
+    window covers.
+    """
     entity, panel = offline
+    monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.5)
+    panel.approve_first = {"install.apk.commit"}
+    panel.approval_delay = 1.0
 
-    async def unknown(_args: dict[str, Any]) -> list[Answer]:
-        return [("refused", "unknown_command", None)]
+    await _install(entity)
 
-    panel.answers["install.apk"] = unknown
-
-    error = await _refused(entity)
-
-    assert isinstance(error, _UpdateRefusalError)
-    assert "install.apk.commit" not in panel.ops
+    assert panel.ops.count("install.apk.commit") == 1
+    assert entity.installed_version == VERSION
 
 
 async def test_a_commit_waiting_for_approval_asks_for_it(
@@ -620,6 +651,7 @@ async def test_a_commit_waiting_for_approval_asks_for_it(
 ) -> None:
     entity, panel = offline
     monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.2)
+    monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 0.2)
 
     async def pending(_args: dict[str, Any]) -> list[Answer]:
         return [("pending_approval", None, None)]
@@ -630,23 +662,6 @@ async def test_a_commit_waiting_for_approval_asks_for_it(
 
     assert isinstance(error, _UpdateRefusalError)
     assert error.translation_key == "update_approval_required"
-
-
-async def test_a_backup_waiting_for_approval_asks_for_it(
-    hass: HomeAssistant, offline: Any
-) -> None:
-    entity, _panel = offline
-    client = MagicMock()
-    client.async_backup_panel = AsyncMock(side_effect=UpdateApprovalRequiredError)
-    client.async_stage_apk = AsyncMock()
-    entity.coordinator.client = client
-    entity.coordinator.reachable = True
-
-    error = await _refused(entity)
-
-    assert isinstance(error, _UpdateRefusalError)
-    assert error.translation_key == "update_approval_required"
-    client.async_stage_apk.assert_not_awaited()
 
 
 async def test_a_refused_commit_maps_like_its_http_status(

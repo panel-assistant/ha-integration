@@ -123,7 +123,11 @@ class _Panel:
 
     async def serve(self, panel: Any) -> None:
         while True:
-            event = (await _receive(panel.client))["event"]
+            message = await _receive(panel.client)
+            if message.get("type") != "event":
+                # The acknowledgement of an answer; replies read none.
+                continue
+            event = message["event"]
             if event.get("kind") != "manage":
                 continue
             op = event["op"]
@@ -144,9 +148,9 @@ class _Panel:
                     _answer_shell(event["args"]["command"], self.route)
                 )
             else:
-                await panel.answer(event, "refused", code="unknown_command")
+                await panel.reply(event, "refused", code="unknown_command")
                 continue
-            await panel.answer(event, "applied", result=result)
+            await panel.reply(event, "applied", result=result)
 
     def network_device(self, host: str) -> Any:
         state = self

@@ -47,6 +47,7 @@ from .release import ReleaseArtifact
 from .repairs_failure import async_clear_adb_authorization
 from .repairs_permission import turned_off_reporter
 from .repairs_upgrade import speaks_this_protocol
+from .session_carrier import SessionFirst
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error
@@ -56,8 +57,8 @@ from .update_offer import UpdateOffer
 ROUTE_ATTRIBUTE = "update_route"
 ROUTE_STAGED = "staged_by_home_assistant"
 ROUTE_ADB = "installed_by_home_assistant_adb"
-# The panel fetched the build from Home Assistant over its own session, because
-# Home Assistant could not reach its address.
+# The panel fetched the build from Home Assistant over its own session, the
+# first route whenever the panel holds one.
 ROUTE_SESSION = "pulled_from_home_assistant"
 ROUTE_UNAVAILABLE_ATTRIBUTE = "update_unavailable_reason"
 
@@ -82,13 +83,13 @@ def session_route(
     entry_id: str,
     coordinator: HaPaneldDataUpdateCoordinator,
 ) -> bool:
-    """Whether the panel's session can carry an update its address cannot.
+    """Whether the panel's session can carry an update, whatever its address does.
 
-    Only a panel that installs for itself.
+    Only a panel that installs for itself. The session is the first route; the
+    address carries a call only when the session cannot.
     """
     return (
-        not coordinator.reachable
-        and session_manages(async_get_sessions(hass).get(entry_id))
+        session_manages(async_get_sessions(hass).get(entry_id))
         and api_capability(coordinator.data) == "api"
     )
 
@@ -100,7 +101,7 @@ async def async_install_route(
     offer: UpdateOffer,
     panel_name: Callable[[], str],
 ) -> tuple[str | None, AdbInstallTarget | None, AdbCredential | None]:
-    """Choose from the panel's live install route, then authorized ADB."""
+    """Choose the panel's session, then its address, then authorized ADB."""
     snapshot: PanelSnapshot | None = coordinator.data
     if snapshot is not None and session_route(hass, entry_id, coordinator):
         return ROUTE_SESSION, None, None
@@ -111,7 +112,9 @@ async def async_install_route(
         try:
             # Older panels exported this exact privileged-route observation
             # as the dashboard's `shot` bit before the typed status field.
-            if await coordinator.client.async_get_legacy_install_capability():
+            if await SessionFirst(
+                hass, entry_id, lambda: coordinator.client
+            ).async_get_legacy_install_capability():
                 return ROUTE_STAGED, None, None
         except HaPaneldError:
             pass
@@ -283,8 +286,9 @@ async def async_observe_update_route(
             return True
         if capability is None:
             try:
-                client = coordinator.client
-                if await client.async_get_legacy_install_capability():
+                if await SessionFirst(
+                    hass, entry_id, lambda: coordinator.client
+                ).async_get_legacy_install_capability():
                     return True
             except HaPaneldError:
                 pass

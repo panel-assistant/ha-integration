@@ -63,6 +63,22 @@ class Panel:
         assert event["session"] == self.token
         return event
 
+    async def reply(self, event: dict[str, Any], outcome: str, **fields: Any) -> None:
+        """Answer without reading the acknowledgement.
+
+        A panel serving several requests at once must not take the next
+        message for its acknowledgement: it may be another request.
+        """
+        await self.client.send_json_auto_id(
+            {
+                "type": "panel_assistant/command_result",
+                "session": self.token,
+                "command_id": event["command_id"],
+                "outcome": outcome,
+                **fields,
+            }
+        )
+
     async def answer(self, event: dict[str, Any], outcome: str, **fields: Any) -> Any:
         return await _send(
             self.client,
@@ -678,3 +694,77 @@ async def test_a_session_that_ends_mid_poll_finishes_the_poll_over_http(
     else:
         assert _state(hass, STATUS_ENTITY) == "unavailable"
         assert not coordinator.last_update_success
+
+
+async def test_an_answering_session_checks_the_address_only_now_and_then(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The session is the first route; the address is only the fallback.
+
+    It is checked once for a new session, then only when the interval has
+    passed, and at once when the session's own read fails.
+    """
+    from custom_components.panel_assistant import coordinator as module
+
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+    now = [1000.0]
+    monkeypatch.setattr(module, "monotonic", lambda: now[0])
+    snapshot_fails = False
+
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+
+    async def serve() -> None:
+        while True:
+            message = await _receive(panel.client, None)
+            request = message.get("event") or {}
+            if message.get("type") != "event" or request.get("kind") != "manage":
+                continue
+            if request["op"] == "health":
+                # Panel Assistant's other reads go over the session too.
+                await panel.reply(request, "applied", result=HEALTH_LINE)
+            elif request["op"] != "snapshot":
+                await panel.reply(request, "refused", code="unknown_command")
+            elif snapshot_fails:
+                await panel.reply(request, "failed", code="failed")
+            else:
+                await panel.reply(
+                    request,
+                    "applied",
+                    result={"health": HEALTH_LINE, "status": STATUS_BODY},
+                )
+
+    serving = asyncio.ensure_future(serve())
+    probe = AsyncMock(return_value=HEALTH)
+    try:
+        with patch.multiple(
+            HaPaneldClient,
+            async_get_health=probe,
+            async_get_status=AsyncMock(return_value=STATUS),
+        ):
+            # A new session: its first poll checks the address once.
+            await coordinator.async_refresh()
+            assert probe.await_count == 1
+            assert coordinator.reachable
+            # The session answers, so the polls after it never ask the address.
+            for _ in range(3):
+                now[0] += 30
+                await coordinator.async_refresh()
+            assert coordinator.last_update_success
+            assert probe.await_count == 1
+            assert coordinator.reachable
+            # Once the interval has passed, the address is checked again.
+            now[0] += 600
+            await coordinator.async_refresh()
+            assert probe.await_count == 2
+            # A session read that fails asks the address at once.
+            snapshot_fails = True
+            now[0] += 30
+            await coordinator.async_refresh()
+            assert probe.await_count == 3
+    finally:
+        serving.cancel()

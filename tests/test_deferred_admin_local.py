@@ -94,7 +94,11 @@ async def _panel(
 
     async def respond() -> None:
         while True:
-            event = (await _receive(panel.client))["event"]
+            message = await _receive(panel.client)
+            if message.get("type") != "event":
+                # The acknowledgement of an answer; replies read none.
+                continue
+            event = message["event"]
             if event.get("kind") != "manage":
                 continue
             op = event["op"]
@@ -105,13 +109,13 @@ async def _panel(
             elif op == "adb.shell":
                 shells.append(event["args"]["command"])
                 if not approve:
-                    await panel.answer(event, "pending_approval")
+                    await panel.reply(event, "pending_approval")
                     continue  # Nobody stands at the panel.
                 result = _shell_result(_answer_shell(event["args"]["command"]))
             else:
-                await panel.answer(event, "refused", code="unknown_command")
+                await panel.reply(event, "refused", code="unknown_command")
                 continue
-            await panel.answer(event, "applied", result=result)
+            await panel.reply(event, "applied", result=result)
 
     responder = asyncio.create_task(respond())
     return entry, shells, responder
