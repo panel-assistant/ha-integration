@@ -250,6 +250,30 @@ async def test_batch_is_dropped_until_the_switch_is_on(
     assert "bluetooth" not in hass.config.components
 
 
+async def test_a_failing_batch_is_still_answered(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A delivery error is logged and answered, so the panel keeps its session."""
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _switch(client, token, True)
+    from custom_components.panel_assistant import bluetooth_scanner
+
+    def broken(*_: Any) -> None:
+        raise RuntimeError("scanner rejected the advert")
+
+    monkeypatch.setattr(bluetooth_scanner, "ingest", broken)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    monkeypatch.undo()
+    assert (await _send(client, _batch(token)))["result"] == {}
+    assert async_ble_device_from_address(hass, ADDRESS, connectable=False) is not None
+
+
 async def _journey(
     hass: HomeAssistant,
     entry: MockConfigEntry,

@@ -698,7 +698,11 @@ async def ws_report_ble(
         return
     # A batch is dropped, not refused, unless the owner's switch is seen on.
     if switch_on(session):
-        await async_get_bluetooth_proxies(hass).async_accept(session, msg)
+        try:
+            await async_get_bluetooth_proxies(hass).async_accept(session, msg)
+        except Exception:
+            # Answered all the same: an unanswered batch ends the panel's session.
+            _LOGGER.exception("A panel's Bluetooth batch could not be delivered")
     connection.send_result(msg["id"], {})
 
 
