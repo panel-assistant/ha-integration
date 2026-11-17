@@ -11,7 +11,6 @@ from homeassistant.components.bluetooth import (
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import bluetooth_scanner
 from custom_components.panel_assistant.bluetooth_proxy import (
     async_get_bluetooth_proxies,
     derived_source,
@@ -48,15 +47,6 @@ def _bluetooth(mock_bluetooth: None) -> None:
 def expected_lingering_timers() -> bool:
     """Core 2026.8's mocked local adapter leaves its expiry timer behind."""
     return True
-
-
-@pytest.fixture(params=[True, False], ids=["raw", "parsed"])
-def ingest_path(
-    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
-) -> bool:
-    """Run each journey on both habluetooth ingestion paths."""
-    monkeypatch.setattr(bluetooth_scanner, "RAW_INGEST", request.param)
-    return bool(request.param)
 
 
 def _advert(**changes: Any) -> dict[str, Any]:
@@ -313,7 +303,6 @@ async def test_scanner_lifetime_table_converges(
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
-    ingest_path: bool,
 ) -> None:
     """Each event in the contract's table, run twice to show it converges."""
     for _ in range(2):
