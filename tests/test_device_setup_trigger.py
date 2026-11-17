@@ -360,8 +360,8 @@ async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
     """A day of polls over four sessions in one panel boot.
 
     While the helper answers, the poll opens no ADB connection at all. When it
-    does not, one start over network ADB per panel boot, the recovery
-    exception. Trapped at the TCP transport every ADB route uses.
+    does not, a start and one retry over network ADB per panel boot, the
+    recovery exception. Trapped at the TCP transport every ADB route uses.
     """
     from adb_shell.transport.tcp_transport_async import TcpTransportAsync
 
@@ -414,15 +414,17 @@ async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
         for _ in range(72):
             panel.state.now += 300
             await panel.coordinator.async_refresh()
-    assert attempts == ([] if helper_running else [("192.168.1.23", 5555)])
-    # The helper's readiness is read over each session once, never by ADB.
-    assert reads == ["adb.ready"] * 4
-    # A new panel boot whose helper is still missing gets one more start.
+    # A missing helper: the start and its one retry, never again in that boot.
+    assert attempts == ([] if helper_running else [("192.168.1.23", 5555)] * 2)
+    # Readiness is read over each session, never by ADB: once while the helper
+    # answers; with it missing, before each start and once more to stop.
+    assert reads == ["adb.ready"] * (4 if helper_running else 6)
+    # A new panel boot whose helper is still missing gets its own start.
     boot[0] = BOOTS[1]
     current[0] = object()
     panel.state.now += 300
     await panel.coordinator.async_refresh()
-    assert len(attempts) == (0 if helper_running else 2)
+    assert len(attempts) == (0 if helper_running else 3)
 
 
 def _owed(entry: Any) -> str | None:

@@ -91,6 +91,11 @@ _PORT_PROBE_INTERVAL = 3600.0
 # anything acts on whether the address answers. A failed session read checks
 # it at once.
 _ADDRESS_PROBE_INTERVAL = 600.0
+# Network ADB starts of a rooted panel's missing helper per panel boot: the
+# first, and one retry five minutes later for a launch that failed once (the
+# case the reboot bootstrap tests pin). A helper that still does not start
+# waits for the next boot, install or update.
+_RECOVERY_STARTS_PER_BOOT = 2
 
 
 def _webview_done(status: PanelStatus) -> bool:
@@ -152,9 +157,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._recovery_retry_at = 0.0
         # The live session whose helper readiness was last read.
         self._recovery_session: PanelSession | None = None
-        # Panel boots (by the app's boot id, None when the app cannot say)
-        # whose missing helper was already started once over network ADB.
-        self._recovery_boots: set[str | None] = set()
+        # Network ADB starts of a missing helper, by panel boot (the app's boot
+        # id, None when the app cannot say).
+        self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self.reachable = True
         # Where the panel last said it was in an accepted session:
@@ -475,15 +480,16 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         return snapshot
 
     async def _async_keep_recovery(self, health: PanelHealth) -> None:
-        """Start a rooted panel's missing helper, at most once per panel boot.
+        """Start a rooted panel's missing helper, at most twice per panel boot.
 
         Normally this reads ``adb.ready`` over the session once per session and
         uses no ADB: after a reboot the helper comes back from its boot
         registration and hosts the recovery lease, which the app re-arms over
         its own socket. Network ADB is used only when the helper did not come
         back (no working boot registration and no root the app can use), and
-        then once per panel boot, by the boot id the app states over its
-        session: the recovery exception. Installs and updates restart it too.
+        then at most ``_RECOVERY_STARTS_PER_BOOT`` starts per panel boot, five
+        minutes apart, by the boot id the app states over its session: the
+        recovery exception. Installs and updates restart it too.
         Besides the Shelly recovery (vendor_recovery.py), the only ADB the poll
         can do. It never claims the device admin, never runs the vendor setup
         and never touches HOME or a grant: those run only inside an install, an
@@ -527,17 +533,20 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             ready, legacy = await local_adb.async_recovery_state(
                 self.hass, entry, session
             )
-            self._recovery_session = session
             if ready:
+                self._recovery_session = session
                 return
             observed = await async_session_observation(self.hass, session)
             boot = None if observed is None else observed.boot
-            if boot in self._recovery_boots:
+            starts = self._recovery_starts.get(boot, 0)
+            if starts >= _RECOVERY_STARTS_PER_BOOT:
+                self._recovery_session = session
                 return
-            self._recovery_boots.add(boot)
-            await local_adb.async_start_recovery(
+            self._recovery_starts[boot] = starts + 1
+            if await local_adb.async_start_recovery(
                 self.hass, entry, session, self.client.address, legacy
-            )
+            ):
+                self._recovery_session = session
         except (
             AdbCredentialError,
             InstallNetworkError,
