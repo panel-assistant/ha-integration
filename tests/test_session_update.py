@@ -329,6 +329,10 @@ async def offline(
         hass_read_only_access_token,
     )
     with _http_blocked(), _update_http_blocked(hass) as http_calls:
+        # Establish the failed address observation before the session connects.
+        # A working management session does not probe the address again.
+        await entity.coordinator.async_refresh()
+        assert not entity.coordinator.reachable
         await panel.connect()
         await entity.coordinator.async_refresh()
         assert entity.coordinator.last_update_success

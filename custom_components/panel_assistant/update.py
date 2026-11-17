@@ -71,6 +71,7 @@ from .repairs_update_route import (
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview
 from .status import PanelCachedUpdate
+from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
     _update_error,
@@ -268,6 +269,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         return session_route(self.hass, self._entry_id, self.coordinator)
 
     def _has_install_route(self) -> bool:
+        if (
+            session_manages(async_get_sessions(self.hass).get(self._entry_id))
+            and self._offer.adb_artifact() is not None
+        ):
+            # Offer the update without probing an otherwise idle address.
+            # The requested job still proves and admits its actual route.
+            return True
         if not self.coordinator.reachable:
             return self._session_route()
         if api_capability(self.coordinator.data) == "api":
@@ -396,6 +404,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             build = self._offer.selected_feed_build(self._offer.host_release())
             if build is not None and self._offer.feed is not None:
                 await self._offer.feed.async_verify_build(build)
+            if (
+                session_manages(async_get_sessions(self.hass).get(self._entry_id))
+                and not self._session_route()
+            ):
+                # A live session's API route needs no address proof. Other
+                # routes are proved only when an update actually needs them.
+                return
             route, _target, _credential = await self._async_install_route()
         except Exception as err:
             _LOGGER.debug(
@@ -403,6 +418,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             )
             route = None
             error = err
+        if (
+            session_manages(async_get_sessions(self.hass).get(self._entry_id))
+            and not self._session_route()
+        ):
+            # Feed verification failing must not start a network route probe.
+            return
         # Admission can fail because no newer signed build is available. That
         # says nothing about the panel's physical route: observe its current app
         # passively, without generating a key or requesting new authorization.
@@ -800,6 +821,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             await self._async_install_webview_only()
             return
         try:
+            if self.coordinator.connected and not self._session_route():
+                # The periodic session snapshot says nothing about the stored
+                # address. Prove it now, before admitting this update's route.
+                await self.coordinator.async_verify_address()
             route, adb_target, adb_credential = await self._async_install_route()
         except HomeAssistantError as route_error:
             if route_error.translation_key == "adb_authorization_required":

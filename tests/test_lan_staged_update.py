@@ -1704,6 +1704,11 @@ async def test_an_app_that_never_comes_back_after_an_update_is_started_and_repor
         monkeypatch.setattr(
             HaPaneldDataUpdateCoordinator, "connected", property(lambda _self: True)
         )
+        # This fixture models the answering session without opening its socket.
+        # Admit the job's address check before testing recovery after commit.
+        monkeypatch.setattr(
+            entity.coordinator, "async_verify_address", AsyncMock(return_value=True)
+        )
     # The permission repair after a successful update takes ADB connections too.
     panel.devices.extend(_InstalledPanel(tmp_path) for _ in range(6))
     if panel_state == "other-build":
