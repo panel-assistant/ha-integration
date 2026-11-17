@@ -34,7 +34,6 @@ from .install_network import (
     async_revalidate_install_target,
 )
 from .install_receipt import InstallJobError
-from .provisioning import InstallTargetState, async_probe_install_target
 from .transport_protocol import MANAGE_RECOVERY_OBSERVE
 from .transport_sessions import async_get_sessions, async_manage, session_manages
 
@@ -130,7 +129,8 @@ def _observation(nonce: str, package: str, *, logs: bool = False) -> str:
         # recycled actor PIDs. Missing history at the arm cursor refuses recovery.
         commands.append(
             "logcat -d -v monotonic -s ActivityManager:I "
-            "| grep -E 'Start proc |Force stopping |has died' | tail -n 120"
+            "| grep -E 'Start proc |Force stopping |"
+            "Process cloud.shelly.stargate .pid [0-9]+. has died' | tail -n 120"
         )
         commands.append("cut -d' ' -f1 /proc/uptime || exit 1")
     return "; ".join([*commands, f"echo HAPANELD_RECOVERY_END:{nonce}:$?"])
@@ -370,34 +370,19 @@ class VendorRecovery:
                 ):
                     return
                 credential = await async_get_durable_adb_credential(hass)
-                if not self._allowed(context):
-                    return
-                probe = await async_probe_install_target(
-                    pinned.pinned, credential.signer
-                )
-                target = probe.adb_target(pinned.pinned)
-                if (
-                    probe.state is not InstallTargetState.INSTALLED
-                    or target is None
-                    or not self._allowed(context)
-                ):
-                    return
                 await async_revalidate_install_target(hass, pinned)
                 if not self._allowed(context):
                     return
+                # One connection, as few shells as before the arm moved to the
+                # session. Its identity is the boot id the app stated, checked
+                # below before anything is sent; no serial is needed to connect.
                 device = await adb._async_connect(
-                    target, credential.signer, authorize=False
+                    adb.AdbInstallTarget(pinned.pinned, "", "", "", 0),
+                    credential.signer,
+                    authorize=False,
                 )
                 if not self._allowed(context):
                     return
-                nonce = token_hex(16)
-                adb._parse_identity_root(
-                    await adb._async_shell(
-                        device, adb._identity_root_command(nonce), read_timeout=2
-                    ),
-                    nonce,
-                    target,
-                )
                 nonce = token_hex(16)
                 body = await adb._async_shell(
                     device,

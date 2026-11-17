@@ -39,10 +39,6 @@ from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
-from custom_components.panel_assistant.provisioning import (
-    InstallTargetProbe,
-    InstallTargetState,
-)
 from custom_components.panel_assistant.status import PanelDevice, PanelStatus
 from custom_components.panel_assistant.transport_sessions import (
     PanelSession,
@@ -125,15 +121,6 @@ async def panel(
         return AdbCredential(signer, state.credential)
 
     monkeypatch.setattr(vendor_recovery, "async_get_durable_adb_credential", credential)
-    monkeypatch.setattr(
-        vendor_recovery,
-        "async_probe_install_target",
-        AsyncMock(
-            return_value=InstallTargetProbe(
-                InstallTargetState.INSTALLED, "Test Panel", "SERIAL-1", "arm64-v8a", 34
-            )
-        ),
-    )
     monkeypatch.setattr(vendor_recovery, "_GRACE_SECONDS", 0)
     observed: list[str] = []
 
@@ -383,7 +370,6 @@ async def test_vendor_shutdown_returns_home_once_and_health_answers(
         "malformed",
         "old_logs",
         "first_install",
-        "wrong_serial",
         "final_home",
         "final_settings_stop",
         "unknown_actor",
@@ -484,8 +470,6 @@ async def test_only_a_current_vendor_stop_is_recovered(
         state.stop_time = 99.0
     elif reason == "first_install":
         state.active_install = True
-    elif reason == "wrong_serial":
-        state.serial = "OTHER-PANEL"
     elif reason == "settings":
         state.logs.append(
             "  100.500  475  500 I ActivityManager: "
@@ -551,8 +535,9 @@ async def test_state_change_during_adb_read_retires_navigation(
     assert state.homes == 0
 
 
+@pytest.mark.parametrize("vendor_exits", [False, True])
 async def test_vendor_shutdown_with_real_android_user_sections_and_old_negative_log(
-    panel: Any,
+    panel: Any, vendor_exits: bool
 ) -> None:
     # Rootless Android 11 emits several User 0 headings, and historical logcat
     # records can become negative after the boot clock was corrected.
@@ -563,13 +548,17 @@ async def test_vendor_shutdown_with_real_android_user_sections_and_old_negative_
         "Start proc 618:com.android.bluetooth/1002 for service "
         "{com.android.bluetooth/com.android.bluetooth.btservice.AdapterService}",
     )
-    await panel.shutdown()
+    # Other processes' deaths are not read; the vendor's is.
+    panel.state.logs.append(
+        "  100.900   475   857 I ActivityManager: "
+        "Process com.android.settings (pid 1300) has died: cch  CEM "
+    )
+    await panel.shutdown(vendor_exits=vendor_exits)
     assert panel.state.homes == 1
     assert panel.coordinator.reachable
 
 
 # The real routes, captured before any fixture replaces them.
-REAL_PROBE = vendor_recovery.async_probe_install_target
 REAL_DEVICE = adb_protocol.AdbDeviceAsync
 
 
@@ -590,7 +579,6 @@ async def test_a_connected_shelly_panel_sees_no_adb_from_the_watch(
         raise OSError("trapped")
 
     monkeypatch.setattr(TcpTransportAsync, "connect", connect)
-    monkeypatch.setattr(vendor_recovery, "async_probe_install_target", REAL_PROBE)
     monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", REAL_DEVICE)
     for generation in range(3):
         panel.sessions.open(replace(panel.session, token=f"generation-{generation}"))
