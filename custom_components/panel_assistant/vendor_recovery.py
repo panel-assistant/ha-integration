@@ -1,4 +1,11 @@
-"""One authorized HOME navigation after Shelly stops its dashboard app."""
+"""One authorized HOME navigation after Shelly stops its dashboard app.
+
+The watch is armed from the panel's own session: the app states its boot,
+uptime and HOME there, so a connected panel sees no network ADB and no HTTP
+from it. Network ADB is used only by the recovery itself, after the vendor
+has force-stopped the app and its session has ended. No Shelly model the
+watch covers has a privileged helper, so that is the ADB recovery exception.
+"""
 
 from __future__ import annotations
 
@@ -13,26 +20,27 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from homeassistant.const import CONF_ADDRESS
+from homeassistant.exceptions import HomeAssistantError
 
 from . import adb_protocol as adb
 from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
 from .app_identity import EQUIVALENT_HOME_COMPONENTS, LAUNCH_COMPONENTS
 from .client import CannotConnectError, HaPaneldError
 from .home_chooser import HOME_QUERY
-from .install_adb import _async_target_section
 from .install_jobs import async_get_install_job_manager
 from .install_network import (
     InstallNetworkError,
-    PinnedPanelTarget,
-    async_pin_entry_target,
+    async_pin_install_target,
     async_revalidate_install_target,
 )
 from .install_receipt import InstallJobError
 from .provisioning import InstallTargetState, async_probe_install_target
-from .transport_sessions import async_get_sessions
+from .transport_protocol import MANAGE_RECOVERY_OBSERVE
+from .transport_sessions import async_get_sessions, async_manage, session_manages
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
 
     from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
     from .transport_sessions import PanelSession
@@ -45,6 +53,49 @@ _STOP_AGE_SECONDS = 10.0
 _LOG_LINE = re.compile(
     r"^\s*(-?\d+\.\d+)\s+\d+\s+\d+\s+[VDIWEF]\s+ActivityManager:\s+(.*)$"
 )
+_START = re.compile(r"Start proc (\d+):([^/\s]+)/")
+# Stargate force-stops third-party apps in its shutdown hook and then exits,
+# so by the time recovery reads the log its process is usually gone.
+_VENDOR_DEATH = re.compile(rf"Process {re.escape(_VENDOR)} \(pid (\d+)\) has died\b.*")
+
+
+@dataclass(frozen=True, slots=True)
+class SessionObservation:
+    """What the panel app states about itself over its session."""
+
+    boot: str
+    uptime: float
+    home: str
+
+
+def _session_observation(result: dict[str, Any]) -> SessionObservation:
+    if set(result) != {"boot_id", "uptime", "home"}:
+        raise ValueError("unexpected observation")
+    boot, uptime, home = result["boot_id"], result["uptime"], result["home"]
+    if not isinstance(boot, str) or str(UUID(boot)) != boot:
+        raise ValueError("invalid boot id")
+    if not isinstance(uptime, str) or not re.fullmatch(r"\d+\.\d+", uptime):
+        raise ValueError("invalid uptime")
+    if float(uptime) <= 0 or not isinstance(home, str) or len(home) > 255:
+        raise ValueError("invalid observation")
+    return SessionObservation(boot, float(uptime), home)
+
+
+async def async_session_observation(
+    hass: HomeAssistant, session: PanelSession
+) -> SessionObservation | None:
+    """The app's boot id, uptime and HOME over its session; None if unknown.
+
+    Never ADB and never HTTP. A panel app too old for the request refuses it.
+    """
+    if not session_manages(session):
+        return None
+    try:
+        return _session_observation(
+            await async_manage(hass, session, MANAGE_RECOVERY_OBSERVE)
+        )
+    except HomeAssistantError, ValueError:
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,12 +110,9 @@ class _Context:
 @dataclass(frozen=True, slots=True)
 class _Witness:
     context: _Context
-    target: adb.AdbInstallTarget
-    credential: str
     boot: str
     uptime: float
     home: str
-    vendor_pid: int
 
 
 def _observation(nonce: str, package: str, *, logs: bool = False) -> str:
@@ -82,10 +130,24 @@ def _observation(nonce: str, package: str, *, logs: bool = False) -> str:
         # recycled actor PIDs. Missing history at the arm cursor refuses recovery.
         commands.append(
             "logcat -d -v monotonic -s ActivityManager:I "
-            "| grep -E 'Start proc |Force stopping ' | tail -n 120"
+            "| grep -E 'Start proc |Force stopping |has died' | tail -n 120"
         )
         commands.append("cut -d' ' -f1 /proc/uptime || exit 1")
     return "; ".join([*commands, f"echo HAPANELD_RECOVERY_END:{nonce}:$?"])
+
+
+def _homes(package: str) -> set[str]:
+    return {
+        home
+        for launch in LAUNCH_COMPONENTS[package]
+        for home in EQUIVALENT_HOME_COMPONENTS[launch]
+    }
+
+
+def _long_component(component: str) -> str:
+    """``pkg/.Cls`` as ``pkg/pkg.Cls``, the form both readers may print."""
+    package, _, name = component.partition("/")
+    return f"{package}/{package}{name}" if name.startswith(".") else component
 
 
 def _read(lines: list[str]) -> tuple[str, float, str, int, bool]:
@@ -105,11 +167,31 @@ def _read(lines: list[str]) -> tuple[str, float, str, int, bool]:
     return lines[0], uptime, lines[2], pid, stopped[0] == "true"
 
 
-def _vendor_stop(lines: list[str], witness: _Witness, now: float) -> str | None:
-    actors = {witness.vendor_pid: _VENDOR}
+def _vendor_died(after: list[tuple[float, str]], pid: int) -> bool:
+    """Whether ``pid`` next leaves the log as the vendor's process dying."""
+    for _when, message in after:
+        if (start := _START.match(message)) and int(start[1]) == pid:
+            return False
+        if (death := _VENDOR_DEATH.fullmatch(message)) and int(death[1]) == pid:
+            return True
+    return False
+
+
+def _vendor_stop(
+    lines: list[str], witness: _Witness, now: float, vendor_pid: int
+) -> str | None:
+    """The app's last stop when the vendor's process made it, else None.
+
+    The history must reach back to the arm cursor, so every app process
+    started since then has its start line. A stopping pid is the vendor's
+    when the start since the cursor that last named it was the vendor's; or,
+    started before the cursor, when the vendor's death names it with no start
+    between, or when it is the vendor's running pid and no start since the
+    cursor reused it. Any other actor, including a shell, is never the vendor.
+    """
+    entries: list[tuple[float, str]] = []
     previous = witness.uptime
     first = None
-    latest: tuple[float, str | None, str] | None = None
     for line in lines:
         match = _LOG_LINE.fullmatch(line)
         if match is None:
@@ -122,19 +204,32 @@ def _vendor_stop(lines: list[str], witness: _Witness, now: float) -> str | None:
         if when < previous:
             return None
         previous = when
-        if proc := re.match(r"Start proc (\d+):([^/\s]+)/", message):
-            actors[int(proc[1])] = proc[2]
+        entries.append((when, message))
+    if first is None or first > witness.uptime:
+        return None
+    restarted = {int(start[1]) for _when, m in entries if (start := _START.match(m))}
+    actors: dict[int, str] = {}
+    if vendor_pid > 0 and vendor_pid not in restarted:
+        actors[vendor_pid] = _VENDOR
+    latest: tuple[float, str | None, str] | None = None
+    for index, (when, message) in enumerate(entries):
+        if start := _START.match(message):
+            actors[int(start[1])] = start[2]
         if message.startswith(f"Force stopping {witness.context.package} "):
             actor = re.fullmatch(
                 rf"Force stopping {re.escape(witness.context.package)} "
                 r"appid=\d+ user=0: from pid (\d+)",
                 message,
             )
-            latest = (when, actors.get(int(actor[1])) if actor else None, message)
+            name = None
+            if actor is not None:
+                pid = int(actor[1])
+                name = actors.get(pid)
+                if name is None and _vendor_died(entries[index + 1 :], pid):
+                    name = _VENDOR
+            latest = (when, name, message)
     if (
-        first is not None
-        and first <= witness.uptime
-        and latest is not None
+        latest is not None
         and latest[1] == _VENDOR
         and 0 <= now - latest[0] <= _STOP_AGE_SECONDS
     ):
@@ -184,6 +279,7 @@ class VendorRecovery:
             or device.model != "Wall Display X2i"
             or entry is None
             or session is None
+            or not session_manages(session)
             or not health.discovery_id
             or health.discovery_id != entry.unique_id
             or session.did != entry.unique_id
@@ -203,7 +299,7 @@ class VendorRecovery:
             return
         self._key = key
         self._witness = None
-        self._replace(self._arm(context, snapshot))
+        self._replace(self._arm(context))
 
     def changed(self) -> None:
         """Use a completed witness once, only after its actual session ends."""
@@ -228,69 +324,25 @@ class VendorRecovery:
         if self._task is not None:
             self._task.cancel()
 
-    async def _arm(self, context: _Context, snapshot: PanelSnapshot) -> None:
+    async def _arm(self, context: _Context) -> None:
         hass = self._coordinator.hass
+        # The app's own statement over its session: no ADB, no HTTP. An app too
+        # old to answer leaves the watch unarmed.
         try:
             async with asyncio.timeout(15):
-                credential = await async_get_durable_adb_credential(hass)
-                pinned = await async_pin_entry_target(
-                    hass, self._coordinator.client.address, snapshot.health, context.did
-                )
-                if pinned is None or not self._current(context, connected=True):
-                    return
-                # A session connect only observes, over network ADB with the
-                # key the panel already trusts: the panel's local route can ask
-                # for on-screen approval, and recovery and re-arming belong to
-                # the coordinator's gated pass.
-                probe = await async_probe_install_target(
-                    pinned.pinned, credential.signer
-                )
-                target = probe.adb_target(pinned.pinned)
-                if probe.state is not InstallTargetState.INSTALLED or target is None:
-                    return
-                lines = await _async_target_section(
-                    target,
-                    credential.signer,
-                    lambda nonce: _observation(nonce, context.package),
-                    "RECOVERY",
-                )
-                boot, uptime, home, vendor_pid, stopped = _read(lines)
-                homes = {
-                    home
-                    for launch in LAUNCH_COMPONENTS[context.package]
-                    for home in EQUIVALENT_HOME_COMPONENTS[launch]
-                }
-                await async_revalidate_install_target(hass, pinned)
-                # Bind physical ADB facts to a fresh HTTP identity at the same pin.
-                proven = await async_pin_entry_target(
-                    hass, self._coordinator.client.address, snapshot.health, context.did
-                )
-                if (
-                    not stopped
-                    and vendor_pid > 0
-                    and home in homes
-                    and proven == pinned
-                    and self._current(context, connected=True)
-                ):
-                    self._witness = _Witness(
-                        context,
-                        target,
-                        credential.generation_id,
-                        boot,
-                        uptime,
-                        home,
-                        vendor_pid,
-                    )
-        except (
-            AdbCredentialError,
-            InstallNetworkError,
-            HaPaneldError,
-            adb.InstallAdbError,
-            ValueError,
-            OSError,
-            TimeoutError,
-        ):
+                observed = await async_session_observation(hass, context.session)
+        except TimeoutError:
             _LOGGER.debug("Shelly dashboard recovery could not be armed")
+            return
+        homes = _homes(context.package)
+        if (
+            observed is not None
+            and observed.home in homes
+            and self._current(context, connected=True)
+        ):
+            self._witness = _Witness(
+                context, observed.boot, observed.uptime, observed.home
+            )
 
     async def _recover(self, witness: _Witness) -> None:
         from .panel_operations import claim_panel_operation, release_panel_operation
@@ -313,26 +365,32 @@ class VendorRecovery:
                     return  # Any answering app needs no navigation recovery.
                 except CannotConnectError:
                     pass
+                pinned = await async_pin_install_target(
+                    hass, coordinator.client.address
+                )
                 manager = await async_get_install_job_manager(hass)
                 if await manager.async_find_active(
-                    context.address, witness.target.address.stored_value
+                    context.address, pinned.pinned.stored_value
                 ):
                     return
                 credential = await async_get_durable_adb_credential(hass)
-                if credential.generation_id != witness.credential or not self._allowed(
-                    context
+                if not self._allowed(context):
+                    return
+                probe = await async_probe_install_target(
+                    pinned.pinned, credential.signer
+                )
+                target = probe.adb_target(pinned.pinned)
+                if (
+                    probe.state is not InstallTargetState.INSTALLED
+                    or target is None
+                    or not self._allowed(context)
                 ):
                     return
-                await async_revalidate_install_target(
-                    hass,
-                    PinnedPanelTarget(
-                        coordinator.client.address, witness.target.address
-                    ),
-                )
+                await async_revalidate_install_target(hass, pinned)
                 if not self._allowed(context):
                     return
                 device = await adb._async_connect(
-                    witness.target, credential.signer, authorize=False
+                    target, credential.signer, authorize=False
                 )
                 if not self._allowed(context):
                     return
@@ -342,7 +400,7 @@ class VendorRecovery:
                         device, adb._identity_root_command(nonce), read_timeout=2
                     ),
                     nonce,
-                    witness.target,
+                    target,
                 )
                 nonce = token_hex(16)
                 body = await adb._async_shell(
@@ -358,14 +416,17 @@ class VendorRecovery:
                 # Monotonic log rendering can move slightly between logcat
                 # invocations. Sample uptime after the scan, and compare the
                 # final stop's message rather than its rendered timestamp.
-                boot, now, home, _pid, stopped = _read(
+                boot, now, home, vendor_pid, stopped = _read(
                     [lines[0], lines[-1], *lines[2:5]]
                 )
-                stop = _vendor_stop(lines[5:-1], witness, now)
+                stop = _vendor_stop(lines[5:-1], witness, now, vendor_pid)
+                # The boot id the app stated over its session binds this ADB
+                # endpoint to the same physical panel in the same boot.
                 if (
                     status != 0
                     or boot != witness.boot
-                    or home != witness.home
+                    or home not in _homes(context.package)
+                    or _long_component(home) != _long_component(witness.home)
                     or not stopped
                     or stop is None
                     or not self._allowed(context)
@@ -373,9 +434,9 @@ class VendorRecovery:
                     return
                 fresh = await async_get_durable_adb_credential(hass)
                 if (
-                    fresh.generation_id != witness.credential
+                    fresh.generation_id != credential.generation_id
                     or await manager.async_find_active(
-                        context.address, witness.target.address.stored_value
+                        context.address, pinned.pinned.stored_value
                     )
                     or not self._allowed(context)
                 ):
@@ -386,7 +447,7 @@ class VendorRecovery:
                 command = "; ".join(
                     [
                         f"echo HAPANELD_LAUNCH_BEGIN:{nonce}",
-                        f"if [ \"$({HOME_QUERY})\" = '{witness.home}' ] && "
+                        f"if [ \"$({HOME_QUERY})\" = '{home}' ] && "
                         f"dumpsys package {context.package} "
                         "| grep '^ *User 0:.* installed=true' "
                         "| grep -q ' stopped=true' && "

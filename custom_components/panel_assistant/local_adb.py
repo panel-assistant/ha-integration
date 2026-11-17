@@ -373,24 +373,36 @@ async def _async_start_recovery(
     raise _failure()
 
 
-async def async_ensure_recovery(
-    hass: HomeAssistant, entry: ConfigEntry, address: PanelAddress
-) -> bool:
-    """Start recovery again on a live channel whose daemon is not running.
+async def async_recovery_state(
+    hass: HomeAssistant, entry: ConfigEntry, session: PanelSession
+) -> tuple[bool, bool]:
+    """Whether the panel's recovery owner answers, and whether the app is legacy.
 
-    Only ``adb.ready``, ``adb.prepare`` and the pinned network route are used,
-    so no on-panel approval is ever requested. A daemon that answers ready is
-    left alone. False, or an error, means recovery is still not proved.
+    Only ``adb.ready`` over the session: no ADB connection and no on-panel
+    approval. Legacy apps report no build id.
     """
-    session = session_for(hass, entry)
-    if session is None:
-        return False
     ready = await _request(
         hass, entry, session, "adb.ready", {"include_build_id": True}, 10
     )
-    return _ready(ready) or await _async_start_recovery(
-        hass, entry, session, address, None, "build_id" not in ready
-    )
+    return _ready(ready), "build_id" not in ready
+
+
+async def async_start_recovery(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    session: PanelSession,
+    address: PanelAddress,
+    legacy: bool,
+) -> bool:
+    """Start a recovery owner that is not running, over network ADB.
+
+    The recovery exception: only ``adb.prepare``, ``adb.ready`` and the pinned
+    network route are used, so no on-panel approval is ever requested. False,
+    or an error, means recovery is still not proved.
+    """
+    if session_for(hass, entry) is not session:
+        return False
+    return await _async_start_recovery(hass, entry, session, address, None, legacy)
 
 
 async def async_target(

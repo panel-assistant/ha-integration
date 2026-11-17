@@ -28,6 +28,8 @@ from custom_components.panel_assistant import (
     adb_protocol,
     device_setup,
     local_adb,
+    provisioning,
+    vendor_recovery,
 )
 from custom_components.panel_assistant.adb_credentials import AdbCredentialError
 from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
@@ -342,32 +344,85 @@ async def test_a_new_local_session_sends_no_setup_command(
     await hass.config_entries.async_unload(panel.entry.entry_id)
 
 
-async def test_the_poll_keeps_only_a_rooted_panels_recovery_restart(
+# The real ADB routes, captured before any fixture replaces them.
+REAL_PROBE = provisioning.async_probe_install_target
+REAL_DEVICE = adb_protocol.AdbDeviceAsync
+BOOTS = ("fb44645c-76bf-4550-a94e-b510ef9e8c67", "0a6c1e47-3c0d-4b8e-9d55-2f1e6b9c4a10")
+
+
+@pytest.mark.parametrize("helper_running", [True, False], ids=["helper", "no-helper"])
+async def test_a_connected_rooted_panel_sees_adb_only_to_start_a_missing_helper(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
-    sent: list[str],
     monkeypatch: pytest.MonkeyPatch,
+    helper_running: bool,
 ) -> None:
-    """A recorded rooted pass gets its ADB recovery started once per session."""
+    """A day of polls over four sessions in one panel boot.
+
+    While the helper answers, the poll opens no ADB connection at all. When it
+    does not, one start over network ADB per panel boot, the recovery
+    exception. Trapped at the TCP transport every ADB route uses.
+    """
+    from adb_shell.transport.tcp_transport_async import TcpTransportAsync
+
+    from custom_components.panel_assistant.transport_protocol import OUTCOME_APPLIED
+    from custom_components.panel_assistant.transport_sessions import CommandOutcome
+
     _prepare(panel, "no_record")
     hass.config_entries.async_update_entry(
         panel.entry,
         data={**panel.entry.data, CONF_DEVICE_SETUP: {**RECORDED, "root": True}},
     )
-    sessions = [object(), object()]
-    current = [sessions[0]]
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    attempts: list[tuple[str, int]] = []
+
+    async def connect(self: Any, *_args: Any, **_kwargs: Any) -> None:
+        attempts.append((self._host, self._port))
+        raise OSError("trapped")
+
+    monkeypatch.setattr(TcpTransportAsync, "connect", connect)
+    monkeypatch.setattr(provisioning, "async_probe_install_target", REAL_PROBE)
+    monkeypatch.setattr(adb_protocol, "AdbDeviceAsync", REAL_DEVICE)
+    current = [object()]
     monkeypatch.setattr(local_adb, "session_for", lambda *_args: current[0])
-    recovery = AsyncMock(return_value=True)
-    monkeypatch.setattr(local_adb, "async_ensure_recovery", recovery)
-    for _ in range(3):
-        panel.state.now += 3601
-        await panel.coordinator.async_refresh()
-    assert recovery.await_count == 1
-    current[0] = sessions[1]
-    panel.state.now += 3601
+    reads: list[str] = []
+
+    async def manage(_hass: Any, _session: Any, op: str, *_a: Any, **_k: Any) -> Any:
+        reads.append(op)
+        return CommandOutcome(
+            OUTCOME_APPLIED,
+            None,
+            {
+                "ready": helper_running,
+                "managed": False,
+                "recovery_hold": False,
+                "build_id": "b" * 64 if helper_running else None,
+            },
+        )
+
+    monkeypatch.setattr(local_adb, "async_manage_outcome", manage)
+    boot = [BOOTS[0]]
+
+    async def observe(*_args: Any) -> Any:
+        return SimpleNamespace(boot=boot[0])
+
+    monkeypatch.setattr(
+        vendor_recovery, "async_session_observation", observe, raising=False
+    )
+    for _ in range(4):
+        current[0] = object()
+        for _ in range(72):
+            panel.state.now += 300
+            await panel.coordinator.async_refresh()
+    assert attempts == ([] if helper_running else [("192.168.1.23", 5555)])
+    # The helper's readiness is read over each session once, never by ADB.
+    assert reads == ["adb.ready"] * 4
+    # A new panel boot whose helper is still missing gets one more start.
+    boot[0] = BOOTS[1]
+    current[0] = object()
+    panel.state.now += 300
     await panel.coordinator.async_refresh()
-    assert recovery.await_count == 2
-    assert sent == []
+    assert len(attempts) == (0 if helper_running else 2)
 
 
 def _owed(entry: Any) -> str | None:

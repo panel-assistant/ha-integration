@@ -150,8 +150,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # failed polls are not reported as errors.
         self.expected_restart = False
         self._recovery_retry_at = 0.0
-        # The live session whose ADB recovery daemon was last proved running.
+        # The live session whose helper readiness was last read.
         self._recovery_session: PanelSession | None = None
+        # Panel boots (by the app's boot id, None when the app cannot say)
+        # whose missing helper was already started once over network ADB.
+        self._recovery_boots: set[str | None] = set()
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self.reachable = True
         # Where the panel last said it was in an accepted session:
@@ -472,22 +475,27 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         return snapshot
 
     async def _async_keep_recovery(self, health: PanelHealth) -> None:
-        """Restart a rooted panel's ADB recovery once per new session.
+        """Start a rooted panel's missing helper, at most once per panel boot.
 
-        Besides the Shelly dashboard watch (vendor_recovery.py), the only ADB
-        work the poll does. It never claims the device admin,
-        never runs the vendor setup and never touches HOME or a grant: those
-        run only inside an install, an update or a Repair the owner confirms
-        (device_setup.py). After a reboot only the network route may have the
-        root to start recovery, so a panel whose last device setup pass saw
-        root gets it relaunched; ``adb.ready`` first, so a daemon that answers
-        is left alone and no on-panel approval is ever requested.
+        Normally this reads ``adb.ready`` over the session once per session and
+        uses no ADB: after a reboot the helper comes back from its boot
+        registration and hosts the recovery lease, which the app re-arms over
+        its own socket. Network ADB is used only when the helper did not come
+        back (no working boot registration and no root the app can use), and
+        then once per panel boot, by the boot id the app states over its
+        session: the recovery exception. Installs and updates restart it too.
+        Besides the Shelly recovery (vendor_recovery.py), the only ADB the poll
+        can do. It never claims the device admin, never runs the vendor setup
+        and never touches HOME or a grant: those run only inside an install, an
+        update or a Repair the owner confirms (device_setup.py), and no on-panel
+        approval is ever requested.
         """
         from . import adb_protocol as adb
         from . import local_adb
         from .adb_credentials import AdbCredentialError
         from .install_network import InstallNetworkError
         from .panel_operations import claim_panel_operation, release_panel_operation
+        from .vendor_recovery import async_session_observation
 
         entry = self._entry()
         recorded = None if entry is None else entry.data.get(CONF_DEVICE_SETUP)
@@ -502,6 +510,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             or not self.available
             or self.identity_mismatch
             or self.hass.is_stopping
+            # The start pins the panel by its last accepted read: none yet.
+            or self.data is None
         ):
             return
         session = local_adb.session_for(self.hass, entry)
@@ -514,10 +524,20 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             return
         try:
             self._recovery_retry_at = monotonic() + 300
-            if await local_adb.async_ensure_recovery(
-                self.hass, entry, self.client.address
-            ):
-                self._recovery_session = session
+            ready, legacy = await local_adb.async_recovery_state(
+                self.hass, entry, session
+            )
+            self._recovery_session = session
+            if ready:
+                return
+            observed = await async_session_observation(self.hass, session)
+            boot = None if observed is None else observed.boot
+            if boot in self._recovery_boots:
+                return
+            self._recovery_boots.add(boot)
+            await local_adb.async_start_recovery(
+                self.hass, entry, session, self.client.address, legacy
+            )
         except (
             AdbCredentialError,
             InstallNetworkError,
