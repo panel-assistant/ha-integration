@@ -53,11 +53,10 @@ class Panel:
         self.client = client
         self.result = hello["result"]
         self.token: str = hello["result"]["session"]
-        self.pending: list[dict[str, Any]] = []
 
     async def manage(self) -> dict[str, Any]:
         """Receive the next event, which must be a management request."""
-        message = self.pending.pop(0) if self.pending else await _receive(self.client)
+        message = await _receive(self.client)
         assert message["type"] == "event", message
         event: dict[str, Any] = message["event"]
         assert event["kind"] == "manage", event
@@ -104,15 +103,9 @@ async def _connect(
     await client.send_json_auto_id(
         {**HELLO, "capabilities": capabilities, **hello_fields}
     )
-    pending = []
     hello = await _receive(client)
-    while hello.get("type") == "event":
-        pending.append(hello)
-        hello = await _receive(client)
     assert hello["success"], hello
-    panel = Panel(client, hello)
-    panel.pending = pending
-    return panel
+    return Panel(client, hello)
 
 
 def _http_answers() -> Any:
@@ -731,11 +724,7 @@ async def test_a_day_of_connected_polls_never_requests_the_panel_port(
     async def serve() -> None:
         nonlocal snapshots
         while True:
-            message = (
-                panel.pending.pop(0)
-                if panel.pending
-                else await _receive(panel.client, None)
-            )
+            message = await _receive(panel.client, None)
             request = message.get("event") or {}
             if message.get("type") != "event" or request.get("kind") != "manage":
                 continue

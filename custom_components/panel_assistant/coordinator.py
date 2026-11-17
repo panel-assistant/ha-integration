@@ -307,9 +307,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     and session.http_port != self.client.address.port
                 )
             ):
+                # Send the hello reply before asking this session to manage.
                 self.hass.async_create_task(
                     self.async_request_refresh(),
                     f"{DOMAIN} poll after the panel connected",
+                    eager_start=False,
                 )
 
         _remember()
