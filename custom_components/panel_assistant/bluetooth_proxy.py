@@ -107,6 +107,8 @@ class BluetoothProxies:
         source = session.bluetooth_source
         assert source is not None
         async with self._lock:
+            if not self._current(session):
+                return
             proxy = self._proxies.get(session.entry_id)
             if proxy is not None and proxy.source != source:
                 # The panel now reports another source: the old one is gone.
@@ -117,13 +119,28 @@ class BluetoothProxies:
                     await async_setup_component(self._hass, "bluetooth", {})
                 ):
                     return
-                # The switch may have been turned off while bluetooth loaded.
-                if not switch_on(session):
+                # The entry may have gone, or the switch turned off, while
+                # bluetooth loaded.
+                if not self._current(session):
                     return
                 proxy = self._register(session, source)
         from . import bluetooth_scanner
 
         bluetooth_scanner.ingest(proxy.scanner, msg["adverts"])
+
+    def _current(self, session: PanelSession) -> bool:
+        """Whether a batch may still act after a wait.
+
+        Unload and removal close the entry's sessions, and a supersede replaces
+        it, so a live current session with the switch on means no teardown ran.
+        """
+        from .transport_sessions import async_get_sessions
+
+        return (
+            session.closed_at is None
+            and async_get_sessions(self._hass).get(session.entry_id) is session
+            and switch_on(session)
+        )
 
     def _register(self, session: PanelSession, source: str) -> _Proxy:
         from homeassistant.components.bluetooth import async_register_scanner

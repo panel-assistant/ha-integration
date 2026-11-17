@@ -1,5 +1,6 @@
 """Panels as remote Bluetooth scanners, driven through the WebSocket handlers."""
 
+import asyncio
 from base64 import b64encode
 from typing import Any
 
@@ -272,6 +273,61 @@ async def test_a_failing_batch_is_still_answered(
     monkeypatch.undo()
     assert (await _send(client, _batch(token)))["result"] == {}
     assert async_ble_device_from_address(hass, ADDRESS, connectable=False) is not None
+
+
+@pytest.mark.parametrize("teardown", ["switch_off", "unload", "remove"])
+async def test_a_teardown_while_bluetooth_loads_wins(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    teardown: str,
+) -> None:
+    """A batch waiting on bluetooth's setup registers nothing after a teardown."""
+    from custom_components.panel_assistant import bluetooth_proxy
+    from tests.test_transport import _receive
+
+    started, release = asyncio.Event(), asyncio.Event()
+    real_setup = bluetooth_proxy.async_setup_component
+
+    async def gated(*args: Any) -> bool:
+        started.set()
+        await release.wait()
+        return await real_setup(*args)
+
+    monkeypatch.setattr(bluetooth_proxy, "async_setup_component", gated)
+    registered: list[str] = []
+    real_register = bluetooth_proxy.BluetoothProxies._register
+
+    def recorded(self: Any, session: Any, source: str) -> Any:
+        registered.append(session.entry_id)
+        return real_register(self, session, source)
+
+    monkeypatch.setattr(bluetooth_proxy.BluetoothProxies, "_register", recorded)
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _switch(client, token, True)
+    await client.send_json_auto_id(_batch(token))
+    await asyncio.wait_for(started.wait(), 5)
+
+    if teardown == "switch_off":
+        await _switch(client, token, False)
+    elif teardown == "unload":
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    else:
+        assert await hass.config_entries.async_remove(entry.entry_id)
+    release.set()
+    # The batch is still answered; wait for it so its handler has finished.
+    while (message := await _receive(client, 5)).get("type") != "result":
+        pass
+    assert message["result"] == {}
+    await hass.async_block_till_done()
+
+    assert registered == []
+    assert async_get_bluetooth_proxies(hass).scanner(entry.entry_id) is None
+    assert not _registered(hass, SOURCE)
 
 
 async def _journey(
