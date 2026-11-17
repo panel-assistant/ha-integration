@@ -976,7 +976,9 @@ class HaPaneldClient:
             handover_reason=_optional_string(handover.get("reason")),
         )
 
-    async def async_hand_over_ha_url(self, ha_url: str | None) -> None:
+    async def async_hand_over_ha_url(
+        self, ha_url: str | None, certificates: str | None = None
+    ) -> None:
         """Tell the panel Home Assistant set it up, and where Home Assistant is.
 
         The panel decides whether the address answers from its own network; this
@@ -992,6 +994,10 @@ class HaPaneldClient:
         form = {"ha_setup_handover": "true"}
         if ha_url is not None:
             form["ha_url_handover"] = ha_url
+        if certificates is not None:
+            # In the same POST, so the panel's probe of an HTTPS address can
+            # already trust the certificate this Home Assistant serves.
+            form["ha_trusted_certificates"] = certificates
         status, _ = await self._async_post_bounded(
             self.address.base_url.with_path(CONFIG_PATH),
             form,
@@ -1001,6 +1007,21 @@ class HaPaneldClient:
         if status == 200 or status == 202:
             return
         raise CannotConnectError
+
+    async def async_deliver_trusted_certificates(self, certificates: str) -> None:
+        """Store the certificate this Home Assistant serves on the panel.
+
+        A plain settings write to the panel's own address: it does not depend on
+        Home Assistant's certificate, so it also reaches a panel whose session a
+        renewal has just broken.
+        """
+        status, _ = await self._async_post_bounded(
+            self.address.base_url.with_path(CONFIG_PATH),
+            {"ha_trusted_certificates": certificates},
+            _MAX_SETUP_BYTES,
+        )
+        if status != 200:
+            raise CannotConnectError
 
     async def async_set_voice_wake_words(self, wake_word_ids: list[str]) -> None:
         """Write the panel's active wake words through its own settings store.

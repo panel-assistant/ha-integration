@@ -60,6 +60,7 @@ from yarl import URL
 
 from .client import HaPaneldClient, HaPaneldError
 from .const import DOMAIN
+from .ha_certificate import async_trusted_bundle
 
 _LOGGER = logging.getLogger(__name__)
 DATA_INSTANCE_ID = "ha_instance_id"
@@ -123,11 +124,25 @@ async def async_offer_ha_url(hass: HomeAssistant, client: HaPaneldClient) -> str
     if not state.accepts_handover:
         return "handover_unsupported"
     ha_url = async_panel_facing_url(hass)
+    certificates = None
+    if ha_url is not None and ha_url.startswith("https://"):
+        certificates, _ = await async_trusted_bundle(hass)
     try:
-        await client.async_hand_over_ha_url(ha_url)
+        if certificates is None:
+            await client.async_hand_over_ha_url(ha_url)
+        else:
+            await client.async_hand_over_ha_url(ha_url, certificates)
     except HaPaneldError:
-        _LOGGER.debug("Panel did not accept the Home Assistant address %s", ha_url)
-        return "handover_refused"
+        if certificates is None:
+            _LOGGER.debug("Panel did not accept the Home Assistant address %s", ha_url)
+            return "handover_refused"
+        # An older panel refuses the whole POST for the unknown key; hand over
+        # the address alone, as before.
+        try:
+            await client.async_hand_over_ha_url(ha_url)
+        except HaPaneldError:
+            _LOGGER.debug("Panel did not accept the Home Assistant address %s", ha_url)
+            return "handover_refused"
     return "handed_over" if ha_url is not None else "handed_over_without_url"
 
 

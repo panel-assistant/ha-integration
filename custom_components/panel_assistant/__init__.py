@@ -425,6 +425,29 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         )
     )
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
+    # A Home Assistant on its own certificate: the panel gets it at every start,
+    # over its own address, so a renewal applied by this restart strands none.
+    from .ha_certificate import (
+        async_check_renewal,
+        async_deliver_to_panel,
+    )
+
+    entry.async_create_background_task(
+        hass,
+        async_deliver_to_panel(hass, client),
+        f"{DOMAIN} {entry.title} certificate delivery",
+    )
+
+    async def _renewal_tick(_now) -> None:
+        await async_check_renewal(hass, [client])
+
+    from datetime import timedelta
+
+    from homeassistant.helpers.event import async_track_time_interval
+
+    entry.async_on_unload(
+        async_track_time_interval(hass, _renewal_tick, timedelta(minutes=10))
+    )
 
     def card() -> DeviceInfo:
         # When the sidebar can only say the panel is unreachable, the link
