@@ -392,6 +392,8 @@ async def test_vendor_shutdown_returns_home_once_and_health_answers(
         "vendor_gone_unlogged",
         "vendor_restarted",
         "recycled_vendor_pid",
+        "recycled_then_died",
+        "admin_home",
         "old_app",
         "session_home",
         "session_boot",
@@ -451,6 +453,20 @@ async def test_only_a_current_vendor_stop_is_recovered(
             "Start proc 1234:cloud.shelly.stargate/1000 for top {Stargate}"
         ]
         state.vendor_pid = 1234
+    elif reason == "recycled_then_died":
+        # The vendor process that dies took the stopping pid after the stop.
+        state.after_stop = [
+            "  101.500  475  500 I ActivityManager: "
+            "Start proc 1234:cloud.shelly.stargate/1000 for top {Stargate}",
+            "  101.800  475  857 I ActivityManager: "
+            "Process cloud.shelly.stargate (pid 1234) has died: fg  TOP ",
+        ]
+        state.vendor_pid = 0
+    elif reason == "admin_home":
+        # The app's Admin launcher holds HOME on both readings: never pressed.
+        state.home = state.session_home = f"{PACKAGE}/.AdminLauncherActivity"
+        panel.sessions.open(replace(panel.session, token="session-admin"))
+        await hass.async_block_till_done()
     elif reason in {"old_app", "session_home", "session_boot"}:
         # The arm is the app's own statement over its session.
         state.old_app = reason == "old_app"
@@ -489,7 +505,13 @@ async def test_only_a_current_vendor_stop_is_recovered(
     else:
         await panel.shutdown(
             actor=1234
-            if reason in {"settings", "unknown_actor", "recycled_vendor_pid"}
+            if reason
+            in {
+                "settings",
+                "unknown_actor",
+                "recycled_vendor_pid",
+                "recycled_then_died",
+            }
             else 1371
         )
     assert state.homes == 0
