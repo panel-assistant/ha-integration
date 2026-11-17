@@ -185,6 +185,7 @@ class HaFacts:
             self._hass.async_create_background_task(
                 self._async_send(session, op, area),
                 f"{DOMAIN} {op} {session.entry_id}",
+                eager_start=False,
             )
 
     async def _async_send(self, session: PanelSession, op: str, area: bool) -> None:
