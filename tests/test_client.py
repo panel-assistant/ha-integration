@@ -25,7 +25,6 @@ from custom_components.panel_assistant.client import (
     UploadDisabledError,
     is_newer_stable_version,
     normalize_address,
-    parse_diag_version,
     parse_health_response,
     parse_panel_install_status,
     parse_staged_apk,
@@ -918,7 +917,6 @@ async def test_client_rejects_oversized_valid_status_document_without_draining()
 # --- maintainer build feed: diagnostics, backup, staged upload ---------------
 
 
-_DIAG = "ha-paneld diagnostics — 0.9.7-rc3 (build 707)\n[captured] ...\n"
 _SIGNER = "ac6193307fb0b70113aae205d7549406f96e063bc5491b67b1d5694a34b0e339"
 _PREVIEW = {
     "ok": True,
@@ -931,46 +929,6 @@ _PREVIEW = {
 
 def _client(session: FakeSession) -> HaPaneldClient:
     return HaPaneldClient(session, normalize_address("panel.local"))  # type: ignore[arg-type]
-
-
-def test_parse_diag_version_reads_name_and_build() -> None:
-    """The diagnostics header carries the running version name and build number."""
-    assert parse_diag_version(_DIAG.encode()) == ("0.9.7-rc3", 707)
-    assert parse_diag_version(_DIAG.replace("\n", "\r\n", 1).encode()) == (
-        "0.9.7-rc3",
-        707,
-    )
-
-
-@pytest.mark.parametrize(
-    "body",
-    [
-        b"",
-        b"[captured] ...\n",
-        "\nha-paneld diagnostics — 0.9.7-rc3 (build 707)\n".encode(),
-        "other diagnostics — 0.9.7-rc3 (build 707)\n".encode(),
-        b"ha-paneld diagnostics - 0.9.7-rc3 (build 707)\n",
-        "ha-paneld diagnostics — 0.9.7-rc3 (build 0707)\n".encode(),
-        "ha-paneld diagnostics — 0.9.7-rc3 (build 707) extra\n".encode(),
-        "ha-paneld diagnostics — 0.9.7 rc3 (build 707)\n".encode(),
-        b"\xff\xfe\n",
-    ],
-)
-def test_parse_diag_version_refuses_other_first_lines(body: bytes) -> None:
-    """A missing or non-matching first line is not a build number."""
-    with pytest.raises(InvalidResponseError):
-        parse_diag_version(body)
-
-
-async def test_client_reads_the_version_code_from_diag() -> None:
-    """The build number comes from the versioned diagnostics route."""
-    session = _session(body=_DIAG.encode())
-
-    assert await _client(session).async_get_version_code() == ("0.9.7-rc3", 707)
-    assert session.requests
-    url, kwargs = session.requests[-1]
-    assert str(url) == "http://panel.local:8888/api/v1/diag"
-    assert kwargs["allow_redirects"] is False
 
 
 @pytest.mark.parametrize("ready", [True, False])

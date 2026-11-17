@@ -191,7 +191,6 @@ async def _panel(
         ),
     )
     entity._installed_code = installed[1]
-    entity._code_key = (installed[0], snapshot.health.build)
     if with_feed:
         entity._offer.feed = BuildFeedCoordinator(hass, feed_http.FEED_URL)
         await entity._offer.feed.async_refresh()
@@ -359,7 +358,6 @@ def _restart_for_install(entity: Any, client: Any, version: str, code: int) -> N
     client.async_stage_apk.return_value = lan._preview(
         package=PACKAGE_ID, version=version
     )
-    client.async_get_version_code.return_value = (version, code)
 
     async def restarted() -> None:
         snapshot = entity.coordinator.data

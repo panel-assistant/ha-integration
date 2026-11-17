@@ -105,11 +105,12 @@ async def _connect(
     return Panel(client, hello)
 
 
-def _http_answers() -> Any:
+def _http_answers(health: Any = None) -> Any:
     """The panel's stored address answers as it always has."""
     return patch.multiple(
         HaPaneldClient,
-        async_get_health=AsyncMock(return_value=HEALTH),
+        async_get_health=health
+        or AsyncMock(return_value=dataclasses.replace(HEALTH, version_code=1200)),
         async_get_status=AsyncMock(return_value=STATUS),
     )
 
@@ -253,19 +254,15 @@ async def test_a_snapshot_timeout_cannot_publish_a_retired_health_probe(
         assert saved_events
         assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
 
-        async def version_after_address_edit(
-            _client: HaPaneldClient,
-        ) -> tuple[str, int]:
+        async def health_after_address_edit() -> Any:
             hass.config_entries.async_update_entry(
                 entry, data={**entry.data, CONF_ADDRESS: "192.168.1.77"}
             )
             await asyncio.sleep(0)
-            return HEALTH.version, 1200
+            return dataclasses.replace(HEALTH, version_code=1200)
 
-        monkeypatch.setattr(
-            HaPaneldClient, "async_get_version_code", version_after_address_edit
-        )
-    with _http_answers():
+        health_read = AsyncMock(side_effect=health_after_address_edit)
+    with _http_answers(health_read if retired_by == "repair" else None):
         refresh = asyncio.ensure_future(coordinator.async_refresh())
         await panel.manage()
         # The concurrent HTTP read has completed before the snapshot deadline.
@@ -313,22 +310,22 @@ async def test_a_timeout_probe_can_clear_a_repair_only_while_current_at_the_stor
     saved_events = await async_failure_events(hass, issue_id)
     assert saved_events
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
-    version_answered = asyncio.Event()
+    health_answered = asyncio.Event()
 
-    async def version_code(_client: HaPaneldClient) -> tuple[str, int]:
-        version_answered.set()
-        return HEALTH.version, 1200
+    async def read_health() -> Any:
+        health_answered.set()
+        return dataclasses.replace(HEALTH, version_code=1200)
 
-    monkeypatch.setattr(HaPaneldClient, "async_get_version_code", version_code)
+    health_read = AsyncMock(side_effect=read_health)
     store = _failure_store(hass)
     await store.lock.acquire()
     try:
-        with _http_answers():
+        with _http_answers(health_read):
             refresh = asyncio.ensure_future(coordinator.async_refresh())
             await panel.manage()
             # Let the real snapshot deadline pass and the healthy HTTP probe
-            # reach its version read; its Repair clear then waits on this lock.
-            await asyncio.wait_for(version_answered.wait(), timeout=1)
+            # reach its health read; its Repair clear then waits on this lock.
+            await asyncio.wait_for(health_answered.wait(), timeout=1)
             assert not refresh.done()
             if retired_by == "address":
                 hass.config_entries.async_update_entry(

@@ -300,6 +300,7 @@ def _snapshot(version: str, build: str, package: str | None) -> PanelSnapshot:
     return PanelSnapshot(
         health=PanelHealth(
             version=version,
+            version_code=CODE if build == "2000" else CODE - 1,
             panel_id="alpha",
             build=build,
             config_hash="1a2b3c4d",
@@ -337,7 +338,6 @@ async def _entity(
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
-        async_get_version_code=AsyncMock(return_value=(VERSION, CODE)),
         async_get_status=AsyncMock(
             return_value=PanelStatus(
                 warning_count=0,
@@ -747,7 +747,6 @@ async def test_an_update_the_panel_cannot_take_says_why_and_leaves_the_app(
         "async_discard_apk",
         "async_get_panel_install_status",
         "async_get_status",
-        "async_get_version_code",
     }
     for name in dir(app):
         if name.startswith("async_") and name not in scripted:

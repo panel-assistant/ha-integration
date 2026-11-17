@@ -34,7 +34,6 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
@@ -106,7 +105,6 @@ def _entity(
         ),
         async_commit_apk=AsyncMock(),
         async_discard_apk=AsyncMock(),
-        async_get_version_code=AsyncMock(return_value=("0.9.10", 102)),
         async_get_status=AsyncMock(
             return_value=PanelStatus(
                 warning_count=0,
@@ -119,6 +117,7 @@ def _entity(
     health.data = PanelSnapshot(
         health=PanelHealth(
             version="0.9.9",
+            version_code=101,
             panel_id="alpha",
             build="101",
             config_hash="abcd",
@@ -180,7 +179,6 @@ def _entity(
     entity.async_write_ha_state = MagicMock()
     if feed:
         entity._installed_code = 101
-        entity._code_key = ("0.9.9", "101")
     return entity, client
 
 
@@ -245,7 +243,7 @@ async def test_recovered_stalled_update_creates_repair_without_requeue(
     repairs.record.assert_awaited_once()
     assert repairs.record.await_args.args[3] is None
     assert isinstance(repairs.record.await_args.args[4], HomeAssistantError)
-    assert repairs.record.await_args.kwargs["observed_before"] == ("0.9.9", None)
+    assert repairs.record.await_args.kwargs["observed_before"] == ("0.9.9", 101)
 
 
 async def test_recovered_update_accepts_newer_health_when_offer_advanced(
@@ -281,6 +279,7 @@ async def test_recovered_update_accepts_newer_health_when_offer_advanced(
             entity.coordinator.data = PanelSnapshot(
                 health=PanelHealth(
                     version="0.9.10",
+                    version_code=102,
                     panel_id="alpha",
                     build="102",
                     config_hash="abcd",
@@ -318,7 +317,7 @@ async def test_recovered_update_accepts_newer_health_when_offer_advanced(
     assert entity.installed_version == "0.9.10"
     repairs.record.assert_not_awaited()
     repairs.clear.assert_awaited_once_with(
-        hass, "entry-id", "0.9.10", None, verified_success=True
+        hass, "entry-id", "0.9.10", 102, verified_success=True
     )
     assert refreshes == 2
 
@@ -605,16 +604,8 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
         address="panel.local",
         async_get_health=AsyncMock(),
         async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
-        async_get_version_code=AsyncMock(),
     )
 
-    async def read_code() -> tuple[str, int]:
-        health = client.async_get_health.return_value
-        if health.version_code is None:
-            raise CannotConnectError
-        return health.version, health.version_code
-
-    client.async_get_version_code.side_effect = read_code
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
 
     client.async_get_health.return_value = PanelHealth(
@@ -672,7 +663,6 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
 @pytest.mark.parametrize(
     (
         "installed_code",
-        "diag",
         "verified",
         "feed_ok",
         "package",
@@ -682,7 +672,6 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
     [
         pytest.param(
             102,
-            ("0.9.10", 102),
             True,
             True,
             PACKAGE_ID,
@@ -690,45 +679,10 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
             True,
             id="current",
         ),
-        pytest.param(
-            103, ("0.9.10", 103), True, True, PACKAGE_ID, None, True, id="newer"
-        ),
-        pytest.param(
-            101, ("0.9.10", 101), True, True, PACKAGE_ID, None, False, id="below"
-        ),
-        pytest.param(
-            None,
-            ("0.9.10", 101),
-            True,
-            True,
-            PACKAGE_ID,
-            None,
-            False,
-            id="fallback-diag-below",
-        ),
-        pytest.param(
-            None,
-            ("0.9.9", 102),
-            True,
-            True,
-            PACKAGE_ID,
-            None,
-            False,
-            id="fallback-diag-name-mismatch",
-        ),
-        pytest.param(
-            None,
-            None,
-            True,
-            True,
-            PACKAGE_ID,
-            None,
-            False,
-            id="diag-unavailable",
-        ),
+        pytest.param(103, True, True, PACKAGE_ID, None, True, id="newer"),
+        pytest.param(101, True, True, PACKAGE_ID, None, False, id="below"),
         pytest.param(
             102,
-            ("0.9.10", 102),
             False,
             True,
             PACKAGE_ID,
@@ -738,7 +692,6 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
         ),
         pytest.param(
             102,
-            ("0.9.10", 102),
             True,
             False,
             PACKAGE_ID,
@@ -748,7 +701,6 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
         ),
         pytest.param(
             102,
-            ("0.9.10", 102),
             True,
             True,
             LEGACY_PACKAGE_ID,
@@ -756,12 +708,9 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
             False,
             id="other-package",
         ),
-        pytest.param(
-            None, None, True, True, PACKAGE_ID, None, False, id="unknown-code"
-        ),
+        pytest.param(None, True, True, PACKAGE_ID, None, False, id="unknown-code"),
         pytest.param(
             102,
-            ("0.9.10", 102),
             True,
             True,
             PACKAGE_ID,
@@ -774,7 +723,6 @@ async def test_accepted_health_poll_clears_repair_when_failed_build_is_reached(
 async def test_older_targetless_repair_clears_only_at_verified_current_feed_build(
     hass: HomeAssistant,
     installed_code: int | None,
-    diag: tuple[str, int] | None,
     verified: bool,
     feed_ok: bool,
     package: str,
@@ -834,9 +782,6 @@ async def test_older_targetless_repair_clears_only_at_verified_current_feed_buil
             )
         ),
         async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
-        async_get_version_code=AsyncMock(
-            return_value=diag, side_effect=CannotConnectError if diag is None else None
-        ),
     )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
     await coordinator.async_refresh()
@@ -906,7 +851,6 @@ async def test_stable_pa_clears_repair_at_prerelease_feed_build_for_opted_in_pan
             )
         ),
         async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
-        async_get_version_code=AsyncMock(return_value=("0.9.11-rc1", 102)),
     )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
     await coordinator.async_refresh()
@@ -914,48 +858,6 @@ async def test_stable_pa_clears_repair_at_prerelease_feed_build_for_opted_in_pan
     assert (
         ir.async_get(hass).async_get_issue("panel_assistant", issue_id) is None
     ) is opted_in
-
-
-async def test_feed_failure_repair_uses_diagnostic_code_instead_of_health_label(
-    hass: HomeAssistant,
-) -> None:
-    entry = MockConfigEntry(
-        domain="panel_assistant",
-        title="Test panel",
-        data={CONF_ADDRESS: "panel.local"},
-    )
-    entry.add_to_hass(hass)
-    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
-    await async_record_update_failure(
-        hass,
-        entry.entry_id,
-        entry.title,
-        "0.9.10 build 102",
-        RuntimeError("interrupted rollout"),
-    )
-    client = SimpleNamespace(
-        address="panel.local",
-        async_get_health=AsyncMock(
-            return_value=PanelHealth(
-                version="0.9.10",
-                version_code=None,
-                panel_id="alpha",
-                build="installed",
-                config_hash="abcd",
-                protocol=(5, 5),
-            )
-        ),
-        async_get_status=AsyncMock(return_value=PanelStatus(0, 0)),
-        async_get_version_code=AsyncMock(return_value=("0.9.10", 101)),
-    )
-    coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
-
-    await coordinator.async_refresh()
-    assert ir.async_get(hass).async_get_issue("panel_assistant", issue_id) is not None
-    client.async_get_version_code.return_value = ("0.9.10", 102)
-    await coordinator.async_refresh()
-    assert ir.async_get(hass).async_get_issue("panel_assistant", issue_id) is None
-    assert await async_failure_events(hass, issue_id) == []
 
 
 @pytest.mark.parametrize("reported_code", [101, 102, 103, None])
@@ -972,7 +874,6 @@ async def test_update_entity_health_reconciles_failed_build_without_diagnostics(
     entry.runtime_data = SimpleNamespace(coordinator=entity.coordinator)
     entity.coordinator._entry_id = entry.entry_id
     client.address = "panel.local"
-    client.async_get_version_code.side_effect = CannotConnectError
     entity._offer.feed.async_refresh = AsyncMock()
     entity._offer.release.async_request_refresh = AsyncMock()
     entity._async_refresh_route = AsyncMock()
@@ -1019,7 +920,6 @@ async def test_staged_update_finishes_on_reported_build_without_diagnostics(
     entity, client = _entity(hass, feed=True)
     entity._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=entity.coordinator)
-    client.async_get_version_code.side_effect = CannotConnectError
     monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 0)
     monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0.05)
     monkeypatch.setattr(update_progress, "_UPDATE_RECHECK_SECONDS", 0.001)

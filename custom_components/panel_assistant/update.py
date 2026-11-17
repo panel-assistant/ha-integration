@@ -35,7 +35,7 @@ from .build_feed import (
     feed_release_artifact,
     parse_build_request,
 )
-from .client import HaPaneldError, UpdateRejectedError, _version_key
+from .client import UpdateRejectedError, _version_key
 from .const import (
     CONF_DEVICE_SETUP_OWED,
     CONF_TRANSPORT_USER_ID,
@@ -70,7 +70,6 @@ from .repairs_update_route import (
 )
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview
-from .session_carrier import SessionFirst
 from .status import PanelCachedUpdate
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
@@ -166,8 +165,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self._allow_prerelease,
         )
         self._installed_code: int | None = None
-        self._code_key: tuple[str, str] | None = None
-        self._code_task: asyncio.Task[None] | None = None
         if feed is not None:
             self._attr_supported_features |= UpdateEntityFeature.SPECIFIC_VERSION
         self._attr_unique_id = update_unique_id(entry_id)
@@ -439,39 +436,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         )
 
     def _refresh_installed_code(self) -> None:
-        """Read the running build number once per install, never per poll."""
+        """Use the build number carried by the current health observation."""
         # The panel can answer before any snapshot has been read.
         if not self.coordinator.available or self.coordinator.data is None:
             return
         health = self.coordinator.data.health
-        if health.version_code is not None:
-            self._installed_code = health.version_code
-            return
-        if self._offer.feed is None:
-            return
-        key = (health.version, health.build)
-        if key == self._code_key or (
-            self._code_task is not None and not self._code_task.done()
-        ):
-            return
-        self._code_task = self.hass.async_create_task(
-            self._async_read_installed_code(key),
-            f"read ha-paneld build {self._entry_id}",
-        )
-
-    async def _async_read_installed_code(self, key: tuple[str, str]) -> None:
-        try:
-            name, code = await SessionFirst(
-                self.hass, self._entry_id, lambda: self.coordinator.client
-            ).async_get_version_code()
-        except HaPaneldError:
-            return
-        # Record the key either way: a disagreeing name is retried only when the
-        # panel's app changes again, never on every poll.
-        self._code_key = key
-        self._installed_code = code if name == key[0] else None
-        self._schedule_route_refresh()
-        self.async_write_ha_state()
+        self._installed_code = health.version_code
 
     async def async_update(self) -> None:
         """A manual refresh also re-reads the build feed, so a build just
@@ -1117,7 +1087,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
     def _remember_code(self, code: int, key: tuple[str, str]) -> None:
         """Keep the build number a delivery proved, for the version just read."""
         self._installed_code = code
-        self._code_key = key
 
     def _record_route(self, route: str, tag: str) -> None:
         """Say which way this update reached the panel."""

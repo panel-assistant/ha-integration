@@ -88,6 +88,7 @@ def _health(
 ) -> PanelHealth:
     return PanelHealth(
         version="0.9.7-rc4",
+        version_code=771,
         panel_id=panel_id,
         build="1000",
         config_hash="1a2b3c4d",
@@ -106,7 +107,6 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     client = SimpleNamespace(
         address=address,
         async_backup_panel=AsyncMock(return_value=_backup()),
-        async_get_version_code=AsyncMock(return_value=("0.9.7-rc4", 771)),
         async_stage_apk=AsyncMock(),
         async_commit_apk=AsyncMock(),
     )
@@ -144,7 +144,6 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     entity.hass = hass
     entity.async_write_ha_state = MagicMock()
     entity._installed_code = 771
-    entity._code_key = ("0.9.7-rc4", "1000")
 
     pinned = PinnedPanelTarget(address, address)
     credential = SimpleNamespace(signer=object(), generation_id="credential-a")
