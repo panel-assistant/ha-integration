@@ -105,6 +105,7 @@ async def panel(
         malformed=False,
         real_format=False,
         old_app=False,
+        after_stop=[],
         session_boot=None,
         session_home=None,
     )
@@ -314,6 +315,7 @@ async def panel(
             f"  {state.stop_time:.3f}  475  1207 I ActivityManager: "
             f"Force stopping {PACKAGE} appid=10115 user=0: from pid {actor}"
         )
+        state.logs.extend(state.after_stop)
         if vendor_exits:
             # Stargate's shutdown hook force-stops the app, then the vendor
             # process exits (bench X2i log, 2026-11-13).
@@ -389,6 +391,7 @@ async def test_vendor_shutdown_returns_home_once_and_health_answers(
         "truncated",
         "vendor_gone_unlogged",
         "vendor_restarted",
+        "recycled_vendor_pid",
         "old_app",
         "session_home",
         "session_boot",
@@ -440,6 +443,14 @@ async def test_only_a_current_vendor_stop_is_recovered(
             "Start proc 1372:cloud.shelly.stargate/1000 for top {Stargate}"
         )
         state.vendor_pid = 1372
+    elif reason == "recycled_vendor_pid":
+        # A shell stopped the app, then a new vendor process took its pid: the
+        # running vendor's pid says nothing about who stopped the app.
+        state.after_stop = [
+            "  101.500  475  500 I ActivityManager: "
+            "Start proc 1234:cloud.shelly.stargate/1000 for top {Stargate}"
+        ]
+        state.vendor_pid = 1234
     elif reason in {"old_app", "session_home", "session_boot"}:
         # The arm is the app's own statement over its session.
         state.old_app = reason == "old_app"
@@ -477,7 +488,9 @@ async def test_only_a_current_vendor_stop_is_recovered(
         await hass.async_block_till_done()
     else:
         await panel.shutdown(
-            actor=1234 if reason in {"settings", "unknown_actor"} else 1371
+            actor=1234
+            if reason in {"settings", "unknown_actor", "recycled_vendor_pid"}
+            else 1371
         )
     assert state.homes == 0
 

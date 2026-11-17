@@ -334,12 +334,8 @@ class VendorRecovery:
         except TimeoutError:
             _LOGGER.debug("Shelly dashboard recovery could not be armed")
             return
-        homes = _homes(context.package)
-        if (
-            observed is not None
-            and observed.home in homes
-            and self._current(context, connected=True)
-        ):
+        # Recovery compares this HOME with the one it reads over ADB.
+        if observed is not None and self._current(context, connected=True):
             self._witness = _Witness(
                 context, observed.boot, observed.uptime, observed.home
             )
