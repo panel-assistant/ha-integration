@@ -338,3 +338,24 @@ async def test_the_area_list_is_bounded_and_drops_over_long_rows(
 
     names = [row["name"] for row in panel.result["ha"]["area"]["areas"]]
     assert names == [f"Room {number}" for number in range(256)]
+
+
+async def test_a_session_without_management_is_told_in_its_hello_only(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _load(hass, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, HELLO["capabilities"]
+    )
+    assert "area" in panel.result["ha"]
+
+    ar.async_get(hass).async_create("Kitchen")
+    await hass.config.async_update(latitude=10.0, longitude=20.0)
+    await hass.async_block_till_done()
+
+    # Pushes are management requests, which this session never granted.
+    with pytest.raises(TimeoutError):
+        await asyncio.wait_for(panel.client.receive_json(), 0.5)
