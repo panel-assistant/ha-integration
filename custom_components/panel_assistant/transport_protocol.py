@@ -142,6 +142,10 @@ MANAGE_SETTINGS: Final = "settings"
 MANAGE_HA_AREA_REFRESH: Final = "ha_area.refresh"
 # Tells the panel its other changed Home Assistant facts, as ``args: {"ha": ...}``.
 MANAGE_HA_FACTS_UPDATE: Final = "ha_facts.update"
+# The panel app's own boot id, uptime and HOME, read over its session so the
+# poll and the Shelly watch need no ADB while the panel is connected. An older
+# panel refuses the name.
+MANAGE_RECOVERY_OBSERVE: Final = "recovery.observe"
 # Commands whose wait ended without a final outcome, remembered so a late one
 # is still recorded; and outcomes kept for diagnostics.
 MAX_LATE_COMMANDS: Final = 16
