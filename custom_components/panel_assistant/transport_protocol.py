@@ -9,8 +9,10 @@ Pure: nothing here reads or writes Home Assistant state.
 
 from __future__ import annotations
 
+import binascii
 import math
 import re
+from base64 import b64decode
 from collections.abc import Callable, Mapping
 from ipaddress import ip_address
 from typing import Any, Final
@@ -161,6 +163,7 @@ ERR_ENTRY_REMOVED: Final = "entry_removed"
 ERR_SESSION_UNKNOWN: Final = "session_unknown"
 ERR_UNKNOWN_CHANNEL: Final = "unknown_channel"
 ERR_INVALID_VALUE: Final = "invalid_value"
+ERR_BLUETOOTH_NOT_GRANTED: Final = "bluetooth_not_granted"
 
 # Bounds. Dynamic relays and button LEDs are capped at 64 each on the panel,
 # which with every other channel stays well under this.
@@ -395,6 +398,42 @@ def _did(value: Any) -> str:
     return value
 
 
+# Bluetooth proxy (protocol section 27): an upper-case MAC, one advert's raw
+# AD structures, and the bounds the wire contract sets.
+_BLUETOOTH_MAC = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}")
+MAX_BLE_ADVERTS: Final = 256
+MAX_BLE_RAW_BYTES: Final = 255
+
+
+def _bluetooth_mac(value: Any) -> str:
+    if not isinstance(value, str) or _BLUETOOTH_MAC.fullmatch(value) is None:
+        raise vol.Invalid("expected an upper-case MAC address")
+    return value
+
+
+def _ble_raw(value: Any) -> bytes:
+    """Decode standard base64 of 1 to 255 bytes, refusing anything else."""
+    # 255 bytes encode to 340 characters; a longer string is refused unread.
+    if not isinstance(value, str) or not 0 < len(value) <= 340:
+        raise vol.Invalid("expected base64 advertisement data")
+    try:
+        raw = b64decode(value, validate=True)
+    except binascii.Error as err:
+        raise vol.Invalid("expected base64 advertisement data") from err
+    if not 0 < len(raw) <= MAX_BLE_RAW_BYTES:
+        raise vol.Invalid("expected 1 to 255 advertisement bytes")
+    return raw
+
+
+_bluetooth_offer: Final = vol.Schema(
+    {
+        vol.Required("version"): _strict_int(1, 1_000),
+        vol.Optional("source"): _bluetooth_mac,
+    },
+    extra=vol.REMOVE_EXTRA,
+)
+
+
 def _shared_settings_offer(value: Any) -> dict[str, Any] | None:
     """An offer whose revision is unreadable is still an offer, of none.
 
@@ -466,6 +505,7 @@ HELLO_SCHEMA: Final = vol.Schema(
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,
         vol.Optional("managed_profiles"): _managed_profiles_offer,
+        vol.Optional("bluetooth"): _bluetooth_offer,
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,
         vol.Required("capabilities"): _bounded_list(MAX_CAPABILITIES, _code),
@@ -896,4 +936,33 @@ REPORT_LOG_SCHEMA: Final = vol.All(
         extra=vol.REMOVE_EXTRA,
     ),
     _log_batch,
+)
+
+
+def _ble_adverts(value: Any) -> list[dict[str, Any]]:
+    adverts = _bounded_list(
+        MAX_BLE_ADVERTS,
+        vol.Schema(
+            {
+                vol.Required("address"): _bluetooth_mac,
+                vol.Required("rssi"): _strict_int(-127, 20),
+                vol.Required("raw"): _ble_raw,
+                vol.Required("age_ms"): _strict_int(0, 60_000),
+            },
+            extra=vol.REMOVE_EXTRA,
+        ),
+    )(value)
+    if not adverts:
+        raise vol.Invalid("expected at least one advert")
+    return adverts
+
+
+REPORT_BLE_SCHEMA: Final = vol.Schema(
+    {
+        vol.Required("type"): f"{DOMAIN}/report_ble",
+        vol.Required("session"): _session_token,
+        vol.Required("adverts"): _ble_adverts,
+        vol.Required("dropped"): _strict_int(0, 2**31 - 1),
+    },
+    extra=vol.REMOVE_EXTRA,
 )

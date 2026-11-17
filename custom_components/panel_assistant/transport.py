@@ -80,6 +80,7 @@ from .transport_protocol import (
     CAPABILITY_LOCAL_ADB_COMMANDS,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
+    ERR_BLUETOOTH_NOT_GRANTED,
     ERR_ENTRY_REMOVED,
     ERR_INVALID_VALUE,
     ERR_PANEL_IDENTITY_UNAVAILABLE,
@@ -92,6 +93,7 @@ from .transport_protocol import (
     KNOWN_CAPABILITIES,
     OUTCOME_PENDING_APPROVAL,
     REASON_USER_REMOVED,
+    REPORT_BLE_SCHEMA,
     REPORT_EVENT_SCHEMA,
     REPORT_LOG_SCHEMA,
     REPORT_STATE_SCHEMA,
@@ -581,6 +583,11 @@ def _accept_hello(
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
     )
+    if (bluetooth := msg.get("bluetooth")) is not None:
+        from .bluetooth_proxy import hello_grant
+
+        if (grant := hello_grant(bluetooth, did)) is not None:
+            session.bluetooth_source = grant["source"]
     result: dict[str, Any] = {
         "protocol": high,
         "session": session.token,
@@ -604,6 +611,8 @@ def _accept_hello(
     result["ha"] = async_get_ha_facts(hass).hello(session, connection.user)
     if (count := hass.data[DOMAIN][DATA_LIFECYCLE].entity_count()) is not None:
         result["expected_entity_count"] = count
+    if session.bluetooth_source is not None:
+        result["bluetooth"] = {"version": 1, "source": session.bluetooth_source}
     if CAPABILITY_VOICE_STREAM_SESSION in capabilities:
         assert voice_stream is not None and stream_client_id is not None
         session.voice_stream_client_id = stream_client_id
@@ -670,6 +679,29 @@ def ws_report_log(
     async_get_log_router(hass).accept(session, msg)
 
 
+@websocket_command(vol.All(REPORT_BLE_SCHEMA))
+@websocket_api.async_response
+async def ws_report_ble(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Feed one advertisement batch to the panel's remote Bluetooth scanner."""
+    from .bluetooth_proxy import async_get_bluetooth_proxies, switch_on
+
+    session = async_get_sessions(hass).for_request(msg["session"], connection)
+    if session is None:
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
+    if session.bluetooth_source is None:
+        connection.send_error(
+            msg["id"], ERR_BLUETOOTH_NOT_GRANTED, "Bluetooth was not granted."
+        )
+        return
+    # A batch is dropped, not refused, unless the owner's switch is seen on.
+    if switch_on(session):
+        await async_get_bluetooth_proxies(hass).async_accept(session, msg)
+    connection.send_result(msg["id"], {})
+
+
 @callback
 @websocket_command(vol.All(REPORT_STATE_SCHEMA))
 def ws_report_state(
@@ -731,6 +763,11 @@ def ws_report_state(
             received_at=now,
             reason=observation.get("reason"),
         )
+    if "bluetooth_proxy" in accepted:
+        from .bluetooth_proxy import async_get_bluetooth_proxies, switch_off
+
+        if switch_off(session):
+            async_get_bluetooth_proxies(hass).remove(session.entry_id)
     if "home_dashboard" in accepted:
         from .entity_filter_documents import async_panel_scope_changed
 
@@ -883,6 +920,7 @@ def async_setup_transport(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_hello)
     websocket_api.async_register_command(hass, ws_report_state)
     websocket_api.async_register_command(hass, ws_report_log)
+    websocket_api.async_register_command(hass, ws_report_ble)
     websocket_api.async_register_command(hass, ws_restart_notice)
     websocket_api.async_register_command(hass, ws_report_event)
     websocket_api.async_register_command(hass, ws_command_result)

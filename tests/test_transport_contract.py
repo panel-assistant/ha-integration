@@ -233,6 +233,8 @@ def test_the_catalogue_preserves_old_panel_channels_absent_from_current_android(
         if entry["translation_key"] not in described
     }
     assert missing == {
+        # New in Bluetooth proxy v1; the pinned Android export predates it.
+        "bluetooth_proxy",
         "self_update",
         "update_channel",
         "companion_auto_update",

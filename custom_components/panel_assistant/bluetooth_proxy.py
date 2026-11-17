@@ -1,0 +1,197 @@
+"""Panels as Home Assistant remote Bluetooth scanners (protocol section 27).
+
+A panel whose owner turned on its ``bluetooth_proxy`` switch sends the
+advertisements it hears in ``report_ble`` batches on its session. Each entry
+gets one remote scanner, registered on its first accepted batch; the
+``bluetooth`` component is set up only then, so a fleet without the switch on
+never loads it.
+
+The scanner outlives sessions: a reconnect feeds the same one, and the
+scanner's own watchdog marks it idle in the gap. Turning the switch off and
+removing the panel remove it from Home Assistant; unloading the entry only
+unregisters it, so its remote-adapter entry survives a restart.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.setup import async_setup_component
+
+from .const import DOMAIN
+
+if TYPE_CHECKING:
+    from .transport_sessions import PanelSession
+
+CHANNEL: Final = "bluetooth_proxy"
+BLUETOOTH_VERSION: Final = 1
+DATA_BLUETOOTH_PROXIES: Final = f"{DOMAIN}_bluetooth_proxies"
+# What ``BluetoothAdapter.getAddress()`` returns to an ordinary app: never real.
+_HIDDEN_ADDRESS: Final = "02:00:00:00:00:00"
+
+
+def derived_source(did: str) -> str:
+    """Return the stable, locally administered source for a panel identity."""
+    digest = bytearray(
+        hashlib.sha256(f"panel_assistant_bluetooth:{did}".encode()).digest()[:6]
+    )
+    digest[0] = (digest[0] | 0x02) & 0xFE
+    return ":".join(f"{byte:02X}" for byte in digest)
+
+
+def hello_grant(offer: dict[str, Any] | None, did: str) -> dict[str, Any] | None:
+    """Return the hello result's ``bluetooth`` object, or None for no grant."""
+    if offer is None or offer["version"] != BLUETOOTH_VERSION:
+        return None
+    source = offer.get("source")
+    if source is None or source == _HIDDEN_ADDRESS:
+        source = derived_source(did)
+    return {"version": BLUETOOTH_VERSION, "source": source}
+
+
+def switch_on(session: PanelSession) -> bool:
+    """Return whether the session's latest switch observation is on."""
+    observation = session.observations.get(CHANNEL)
+    return (
+        observation is not None
+        and observation.state == "known"
+        and observation.value is True
+    )
+
+
+def switch_off(session: PanelSession) -> bool:
+    """Return whether the session's latest switch observation is off."""
+    observation = session.observations.get(CHANNEL)
+    return (
+        observation is not None
+        and observation.state == "known"
+        and observation.value is False
+    )
+
+
+@dataclass(slots=True)
+class _Proxy:
+    source: str
+    scanner: Any
+    unregister: list[CALLBACK_TYPE]
+
+    def stop(self) -> None:
+        for undo in reversed(self.unregister):
+            undo()
+        self.unregister.clear()
+
+
+class BluetoothProxies:
+    """The registered scanner of each entry, and the sources ever registered."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+        self._proxies: dict[str, _Proxy] = {}
+        # Sources registered for an entry in this run, kept across unload so
+        # a later removal finds them even when the entry is no longer loaded.
+        self._sources: dict[str, set[str]] = {}
+        self._lock = asyncio.Lock()
+
+    def scanner(self, entry_id: str) -> Any:
+        """Return the entry's registered scanner, if any."""
+        proxy = self._proxies.get(entry_id)
+        return None if proxy is None else proxy.scanner
+
+    async def async_accept(self, session: PanelSession, msg: dict[str, Any]) -> None:
+        """Feed one validated batch to the entry's scanner, registering it first."""
+        source = session.bluetooth_source
+        assert source is not None
+        async with self._lock:
+            proxy = self._proxies.get(session.entry_id)
+            if proxy is not None and proxy.source != source:
+                # The panel now reports another source: the old one is gone.
+                self._stop(session.entry_id, remove=True)
+                proxy = None
+            if proxy is None:
+                if "bluetooth" not in self._hass.config.components and not (
+                    await async_setup_component(self._hass, "bluetooth", {})
+                ):
+                    return
+                # The switch may have been turned off while bluetooth loaded.
+                if not switch_on(session):
+                    return
+                proxy = self._register(session, source)
+        from . import bluetooth_scanner
+
+        bluetooth_scanner.ingest(proxy.scanner, msg["adverts"])
+
+    def _register(self, session: PanelSession, source: str) -> _Proxy:
+        from homeassistant.components.bluetooth import async_register_scanner
+
+        from .bluetooth_scanner import PanelScanner
+
+        device = dr.async_get(self._hass).async_get_device(
+            identifiers={(DOMAIN, session.entry_id)}
+        )
+        scanner = PanelScanner(source)
+        unregister = [
+            async_register_scanner(
+                self._hass,
+                scanner,
+                source_domain=DOMAIN,
+                source_model=None if device is None else device.model,
+                source_config_entry_id=session.entry_id,
+                source_device_id=None if device is None else device.id,
+            )
+        ]
+        unregister.append(scanner.async_setup())
+        proxy = _Proxy(source, scanner, unregister)
+        self._proxies[session.entry_id] = proxy
+        self._sources.setdefault(session.entry_id, set()).add(source)
+        return proxy
+
+    @callback
+    def entry_unloaded(self, entry_id: str) -> None:
+        """Unregister the entry's scanner, keeping its remote-adapter entry."""
+        self._stop(entry_id, remove=False)
+
+    @callback
+    def remove(self, entry_id: str) -> None:
+        """Unregister and remove every scanner the entry registered.
+
+        Called when the switch is observed off and when the panel is removed.
+        """
+        self._stop(entry_id, remove=True)
+        sources = self._sources.pop(entry_id, set())
+        if "bluetooth" not in self._hass.config.components:
+            return
+        from homeassistant.components.bluetooth import async_remove_scanner
+        from homeassistant.components.bluetooth.const import (
+            CONF_SOURCE_CONFIG_ENTRY_ID,
+        )
+        from homeassistant.const import CONF_SOURCE
+
+        # A scanner registered before a restart is known only by its entry.
+        for bluetooth_entry in self._hass.config_entries.async_entries("bluetooth"):
+            if bluetooth_entry.data.get(CONF_SOURCE_CONFIG_ENTRY_ID) == entry_id:
+                sources.add(bluetooth_entry.data[CONF_SOURCE])
+        for source in sources:
+            async_remove_scanner(self._hass, source)
+
+    def _stop(self, entry_id: str, *, remove: bool) -> None:
+        if (proxy := self._proxies.pop(entry_id, None)) is None:
+            return
+        proxy.stop()
+        if remove:
+            from homeassistant.components.bluetooth import async_remove_scanner
+
+            async_remove_scanner(self._hass, proxy.source)
+
+
+@callback
+def async_get_bluetooth_proxies(hass: HomeAssistant) -> BluetoothProxies:
+    """Return the domain-wide proxy table, creating it on first use."""
+    proxies: BluetoothProxies | None = hass.data.get(DATA_BLUETOOTH_PROXIES)
+    if proxies is None:
+        proxies = hass.data[DATA_BLUETOOTH_PROXIES] = BluetoothProxies(hass)
+    return proxies

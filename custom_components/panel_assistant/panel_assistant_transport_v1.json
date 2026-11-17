@@ -421,6 +421,16 @@
       "attributes": []
     },
     {
+      "channel": "bluetooth_proxy",
+      "family": null,
+      "platform": "switch",
+      "translation_key": "bluetooth_proxy",
+      "unique_suffix": "bluetooth_proxy",
+      "attributes": [
+        "status"
+      ]
+    },
+    {
       "channel": "camera_enabled",
       "family": null,
       "platform": "camera",

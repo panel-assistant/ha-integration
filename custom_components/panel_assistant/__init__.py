@@ -544,6 +544,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     )
     if unloaded:
         async_remove_notify_target(hass, entry.entry_id)
+        from .bluetooth_proxy import DATA_BLUETOOTH_PROXIES
+
+        if (proxies := hass.data.get(DATA_BLUETOOTH_PROXIES)) is not None:
+            proxies.entry_unloaded(entry.entry_id)
         from .known_panel_search import async_get_known_panel_search
 
         if (search := async_get_known_panel_search(hass)) is not None:
@@ -566,6 +570,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     async_dismiss_removal_notification(hass, entry.entry_id)
     async_delete_merged_identity_issue(hass, entry)
     async_get_sessions(hass).forget_entry(entry.entry_id)
+    from .bluetooth_proxy import async_get_bluetooth_proxies
+
+    async_get_bluetooth_proxies(hass).remove(entry.entry_id)
     # The panel's Sendspin key goes with its entry; a re-added panel gets a new one.
     if (voice_stream := async_get_voice_stream(hass)) is not None:
         await voice_stream.async_revoke(entry.entry_id)

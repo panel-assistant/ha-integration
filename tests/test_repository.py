@@ -174,6 +174,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "codeowners": ["@maxlyth"],
         "after_dependencies": [
             "assist_pipeline",
+            "bluetooth",
             "conversation",
             "frontend",
             "intent",
@@ -203,6 +204,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
             "adb-shell[async]>=0.4.4",
             "aiosendspin[server]==10.3.0",
             "av",
+            "bluetooth-data-tools",
         ],
         "version": "1.1.0-rc1",
         "zeroconf": [

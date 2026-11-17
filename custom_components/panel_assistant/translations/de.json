@@ -832,6 +832,23 @@
       },
       "zigbee_router": {
         "name": "Zigbee-Router"
+      },
+      "bluetooth_proxy": {
+        "name": "Bluetooth proxy",
+        "state_attributes": {
+          "status": {
+            "name": "Status",
+            "state": {
+              "scanning": "Scanning",
+              "off": "Off",
+              "permission_needed": "Permission needed",
+              "location_off": "Location is off",
+              "bluetooth_off": "Bluetooth is off",
+              "not_granted": "Not supported by this Panel Assistant",
+              "failed": "Failed"
+            }
+          }
+        }
       }
     },
     "text": {
