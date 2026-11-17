@@ -27,7 +27,6 @@ from homeassistant.exceptions import HomeAssistantError
 from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
 from .client import (
-    _MAX_DIAG_BYTES,
     _MAX_LEGACY_INFO_BYTES,
     _PACKAGE_NAME_PATTERN,
     CannotConnectError,
@@ -45,7 +44,6 @@ from .client import (
     UpdateRejectedError,
     UploadDisabledError,
     check_vendor_brightness_restore,
-    parse_diag_version,
     parse_health_response,
     parse_panel_install_status,
     parse_staged_apk,
@@ -72,7 +70,6 @@ OP_COMMIT: Final = "install.apk.commit"
 OP_DISCARD: Final = "install.apk.discard"
 OP_HEALTH: Final = "health"
 OP_INSTALL_STATUS: Final = "install.status"
-OP_DIAG: Final = "diag"
 OP_INFO: Final = "info"
 OP_HAND_BACK_HOME: Final = "hand_back_home"
 HAND_BACK_WAIT_SECONDS: Final = 30.0
@@ -235,10 +232,6 @@ class SessionCarrier:
         return parse_panel_install_status(
             _compact(await self._read(OP_INSTALL_STATUS), MAX_INSTALL_RESPONSE_BYTES)
         )
-
-    async def async_get_version_code(self) -> tuple[str, int]:
-        """Read the running build number from the diagnostics header."""
-        return parse_diag_version(_text(await self._read(OP_DIAG), _MAX_DIAG_BYTES))
 
     async def async_get_legacy_install_capability(self) -> bool:
         """Read the dashboard's privileged-route bit, as HTTP's ``/info`` does."""
@@ -486,14 +479,6 @@ class SessionFirst:
             "install.status",
             self._session.async_get_panel_install_status,
             lambda client: client.async_get_panel_install_status(),
-        )
-
-    async def async_get_version_code(self) -> tuple[str, int]:
-        """Read the running app's version name and build number."""
-        return await self._first(
-            "diag",
-            self._session.async_get_version_code,
-            lambda client: client.async_get_version_code(),
         )
 
     async def async_get_legacy_install_capability(self) -> bool:

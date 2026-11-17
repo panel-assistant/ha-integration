@@ -19,7 +19,6 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import repairs_webview
-from custom_components.panel_assistant.client import CannotConnectError
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
@@ -290,11 +289,6 @@ async def _poll(hass: HomeAssistant, document: dict[str, Any], *, pending: bool)
             coordinator.client,
             "async_get_status",
             AsyncMock(return_value=status(document)),
-        ),
-        patch.object(
-            coordinator.client,
-            "async_get_version_code",
-            AsyncMock(side_effect=CannotConnectError),
         ),
     ):
         await coordinator.async_refresh()

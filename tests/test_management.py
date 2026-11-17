@@ -97,19 +97,23 @@ async def _connect(
     hass_ws_client: WsClientFactory,
     token: str,
     capabilities: list[str],
+    **hello_fields: Any,
 ) -> Panel:
     client = await hass_ws_client(hass, token)
-    await client.send_json_auto_id({**HELLO, "capabilities": capabilities})
+    await client.send_json_auto_id(
+        {**HELLO, "capabilities": capabilities, **hello_fields}
+    )
     hello = await _receive(client)
     assert hello["success"], hello
     return Panel(client, hello)
 
 
-def _http_answers() -> Any:
+def _http_answers(health: Any = None) -> Any:
     """The panel's stored address answers as it always has."""
     return patch.multiple(
         HaPaneldClient,
-        async_get_health=AsyncMock(return_value=HEALTH),
+        async_get_health=health
+        or AsyncMock(return_value=dataclasses.replace(HEALTH, version_code=1200)),
         async_get_status=AsyncMock(return_value=STATUS),
     )
 
@@ -253,19 +257,15 @@ async def test_a_snapshot_timeout_cannot_publish_a_retired_health_probe(
         assert saved_events
         assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
 
-        async def version_after_address_edit(
-            _client: HaPaneldClient,
-        ) -> tuple[str, int]:
+        async def health_after_address_edit() -> Any:
             hass.config_entries.async_update_entry(
                 entry, data={**entry.data, CONF_ADDRESS: "192.168.1.77"}
             )
             await asyncio.sleep(0)
-            return HEALTH.version, 1200
+            return dataclasses.replace(HEALTH, version_code=1200)
 
-        monkeypatch.setattr(
-            HaPaneldClient, "async_get_version_code", version_after_address_edit
-        )
-    with _http_answers():
+        health_read = AsyncMock(side_effect=health_after_address_edit)
+    with _http_answers(health_read if retired_by == "repair" else None):
         refresh = asyncio.ensure_future(coordinator.async_refresh())
         await panel.manage()
         # The concurrent HTTP read has completed before the snapshot deadline.
@@ -313,22 +313,22 @@ async def test_a_timeout_probe_can_clear_a_repair_only_while_current_at_the_stor
     saved_events = await async_failure_events(hass, issue_id)
     assert saved_events
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
-    version_answered = asyncio.Event()
+    health_answered = asyncio.Event()
 
-    async def version_code(_client: HaPaneldClient) -> tuple[str, int]:
-        version_answered.set()
-        return HEALTH.version, 1200
+    async def read_health() -> Any:
+        health_answered.set()
+        return dataclasses.replace(HEALTH, version_code=1200)
 
-    monkeypatch.setattr(HaPaneldClient, "async_get_version_code", version_code)
+    health_read = AsyncMock(side_effect=read_health)
     store = _failure_store(hass)
     await store.lock.acquire()
     try:
-        with _http_answers():
+        with _http_answers(health_read):
             refresh = asyncio.ensure_future(coordinator.async_refresh())
             await panel.manage()
             # Let the real snapshot deadline pass and the healthy HTTP probe
-            # reach its version read; its Repair clear then waits on this lock.
-            await asyncio.wait_for(version_answered.wait(), timeout=1)
+            # reach its health read; its Repair clear then waits on this lock.
+            await asyncio.wait_for(health_answered.wait(), timeout=1)
             assert not refresh.done()
             if retired_by == "address":
                 hass.config_entries.async_update_entry(
@@ -385,8 +385,6 @@ async def _probe_answering_after(
     entry: MockConfigEntry,
     panel: Panel,
     change: Any,
-    *,
-    answered: bool = True,
 ) -> None:
     """Refresh once while the address probe's health read is still in flight
     when ``change`` happens; the stale health then answers as this panel."""
@@ -402,13 +400,8 @@ async def _probe_answering_after(
         async_get_status=AsyncMock(return_value=STATUS),
     ):
         refresh = asyncio.ensure_future(entry.runtime_data.coordinator.async_refresh())
-        if answered:
-            request = await panel.manage()
-            await panel.answer(
-                request,
-                "applied",
-                result={"health": HEALTH_LINE, "status": STATUS_BODY},
-            )
+        request = await panel.manage()
+        await panel.answer(request, "failed", code="failed")
         await refresh
         await hass.async_block_till_done()
 
@@ -432,8 +425,8 @@ async def test_an_address_edited_during_the_probe_is_not_called_reachable(
     )
 
     coordinator = entry.runtime_data.coordinator
-    # The snapshot still arrived over the session; only the probe is void.
-    assert coordinator.last_update_success
+    # The failed session read triggers a probe; its old address proof is void.
+    assert not coordinator.last_update_success
     assert not coordinator.reachable
 
 
@@ -452,8 +445,7 @@ async def test_a_session_replaced_during_the_probe_is_not_called_reachable(
     def replace_session() -> None:
         sessions.open(dataclasses.replace(live, token="newer-session"))
 
-    # The old session is closed before its read is sent, so nothing is asked.
-    await _probe_answering_after(hass, entry, panel, replace_session, answered=False)
+    await _probe_answering_after(hass, entry, panel, replace_session)
 
     assert not entry.runtime_data.coordinator.reachable
 
@@ -696,75 +688,88 @@ async def test_a_session_that_ends_mid_poll_finishes_the_poll_over_http(
         assert not coordinator.last_update_success
 
 
-async def test_an_answering_session_checks_the_address_only_now_and_then(
+@pytest.mark.parametrize("previously_reachable", [True, False])
+async def test_a_day_of_connected_polls_never_requests_the_panel_port(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
     monkeypatch: pytest.MonkeyPatch,
+    previously_reachable: bool,
 ) -> None:
-    """The session is the first route; the address is only the fallback.
+    """All 2,880 half-minute polls use the session, even with a changed port."""
+    from aiohttp import ClientSession
 
-    It is checked once for a new session, then only when the interval has
-    passed, and at once when the session's own read fails.
-    """
     from custom_components.panel_assistant import coordinator as module
 
     entry = await _load(hass, hass_read_only_user.id)
     coordinator = entry.runtime_data.coordinator
+    coordinator.reachable = previously_reachable
     now = [1000.0]
     monkeypatch.setattr(module, "monotonic", lambda: now[0])
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        MANAGED,
+        http_port=9999,
+        addresses=["192.168.1.40"],
+    )
+    snapshots = 0
     snapshot_fails = False
 
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
-
     async def serve() -> None:
+        nonlocal snapshots
         while True:
             message = await _receive(panel.client, None)
             request = message.get("event") or {}
             if message.get("type") != "event" or request.get("kind") != "manage":
                 continue
-            if request["op"] == "health":
-                # Panel Assistant's other reads go over the session too.
+            if request["op"] == "snapshot":
+                snapshots += 1
+                if snapshot_fails:
+                    await panel.reply(request, "failed", code="failed")
+                else:
+                    await panel.reply(
+                        request,
+                        "applied",
+                        result={"health": HEALTH_LINE, "status": STATUS_BODY},
+                    )
+            elif request["op"] == "health":
                 await panel.reply(request, "applied", result=HEALTH_LINE)
-            elif request["op"] != "snapshot":
-                await panel.reply(request, "refused", code="unknown_command")
-            elif snapshot_fails:
-                await panel.reply(request, "failed", code="failed")
             else:
-                await panel.reply(
-                    request,
-                    "applied",
-                    result={"health": HEALTH_LINE, "status": STATUS_BODY},
-                )
+                await panel.reply(request, "refused", code="unknown_command")
 
     serving = asyncio.ensure_future(serve())
-    probe = AsyncMock(return_value=HEALTH)
     try:
-        with patch.multiple(
-            HaPaneldClient,
-            async_get_health=probe,
-            async_get_status=AsyncMock(return_value=STATUS),
-        ):
-            # A new session: its first poll checks the address once.
-            await coordinator.async_refresh()
-            assert probe.await_count == 1
-            assert coordinator.reachable
-            # The session answers, so the polls after it never ask the address.
-            for _ in range(3):
+        # Observe the real HTTP boundary, including clients made for candidate
+        # addresses, rather than replacing the coordinator's probe helper.
+        with patch.object(
+            ClientSession,
+            "_request",
+            AsyncMock(side_effect=AssertionError("unexpected outbound request")),
+        ) as outbound:
+            await hass.async_block_till_done()
+            first = snapshots
+            for _ in range(24 * 60 * 2):
                 now[0] += 30
                 await coordinator.async_refresh()
-            assert coordinator.last_update_success
-            assert probe.await_count == 1
-            assert coordinator.reachable
-            # Once the interval has passed, the address is checked again.
-            now[0] += 600
-            await coordinator.async_refresh()
-            assert probe.await_count == 2
-            # A session read that fails asks the address at once.
+                outbound.assert_not_called()
+                assert coordinator.last_update_success
+            assert snapshots == first + 2880
+            outbound.assert_not_called()
+            assert coordinator.connected
+            assert coordinator.available
+            assert coordinator.data.health.version_code == 1200
+
+        # A failed session read is the explicit exception: the fallback is
+        # checked immediately, without waiting for a probe interval.
+        health = AsyncMock(return_value=HEALTH)
+        with patch.object(HaPaneldClient, "async_get_health", health):
             snapshot_fails = True
-            now[0] += 30
             await coordinator.async_refresh()
-            assert probe.await_count == 3
+            health.assert_awaited_once()
+            assert coordinator.reachable
     finally:
         serving.cancel()
+        await asyncio.gather(serving, return_exceptions=True)

@@ -22,7 +22,6 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import (
-    CannotConnectError,
     HaPaneldClient,
     normalize_address,
 )
@@ -183,11 +182,6 @@ async def test_webview_finishing_after_the_wait_clears_its_repair_on_the_poll(
             poller.client,
             "async_get_status",
             AsyncMock(return_value=status(observation(eligible=False))),
-        ),
-        patch.object(
-            poller.client,
-            "async_get_version_code",
-            AsyncMock(side_effect=CannotConnectError),
         ),
     ):
         await poller.async_refresh()

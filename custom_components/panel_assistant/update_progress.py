@@ -445,14 +445,6 @@ class UpdateProgress:
                 and reports_package(health.package, package_id)
             ):
                 code = health.version_code
-                if build is not None and code is None:
-                    try:
-                        name, code = await panel.async_get_version_code()
-                    except HaPaneldError:
-                        code = None
-                    else:
-                        if name != health.version:
-                            code = None
                 if (
                     build is not None
                     and code is not None

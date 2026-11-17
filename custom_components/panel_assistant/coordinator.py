@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -82,15 +81,15 @@ _MAX_REFUSED_HELLOS = 16
 # twice the app's reconnect backoff ceiling, so a panel whose path to Home
 # Assistant works has always reconnected before it.
 NOT_SIGNED_IN_GRACE = timedelta(minutes=2)
-# A reported port the stored endpoint does not use is tried once per session,
-# then this often: a forwarded port keeps answering while those never do.
+
+# Without a management session the poll needs HTTP. Retry a different reported
+# port at most hourly while the stored forwarded endpoint still answers.
 _PORT_PROBE_INTERVAL = 3600.0
-# While a managing session answers, the stored address is only the fallback, so
-# it is checked once per session and then this often, not on every poll: the
-# update route is rechecked every ten minutes (update.py), the most often
-# anything acts on whether the address answers. A failed session read checks
-# it at once.
-_ADDRESS_PROBE_INTERVAL = 600.0
+# Network ADB starts of a rooted panel's missing helper per panel boot: the
+# first, and one retry five minutes later for a launch that failed once (the
+# case the reboot bootstrap tests pin). A helper that still does not start
+# waits for the next boot, install or update.
+_RECOVERY_STARTS_PER_BOOT = 2
 
 
 def _webview_done(status: PanelStatus) -> bool:
@@ -120,7 +119,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     stored address over HTTP. `last_update_success` says the latest snapshot
     was read, by either carrier; `reachable` says the stored address answered
     when it was last asked, which is what the HTTP fallback and the ADB route
-    need. While the session answers, the address is asked only now and then.
+    need. The address is asked only after a session read fails or by a job that
+    needs it.
     Whether the panel is available is `available`, which also counts the
     panel's own session, since a panel talking to Home Assistant is connected
     whatever the poll says. A failed poll while the
@@ -150,8 +150,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # failed polls are not reported as errors.
         self.expected_restart = False
         self._recovery_retry_at = 0.0
-        # The live session whose ADB recovery daemon was last proved running.
+        # The live session whose helper readiness was last read.
         self._recovery_session: PanelSession | None = None
+        # Network ADB starts of a missing helper, by panel boot (the app's boot
+        # id, None when the app cannot say).
+        self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self.reachable = True
         # Where the panel last said it was in an accepted session:
@@ -166,9 +169,6 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
 
         self._vendor_recovery = VendorRecovery(self)
         self._port_probe: tuple[PanelSession, float] | None = None
-        # The session the stored address was last checked under, and when the
-        # next check is due.
-        self._address_probe: tuple[PanelSession, float] | None = None
         # Since setup, or since the panel's last session ended; None while
         # it is connected.
         self._no_session_since: datetime | None = dt_util.utcnow()
@@ -315,9 +315,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     and session.http_port != self.client.address.port
                 )
             ):
+                # Send the hello reply before asking this session to manage.
                 self.hass.async_create_task(
                     self.async_request_refresh(),
                     f"{DOMAIN} poll after the panel connected",
+                    eager_start=False,
                 )
 
         _remember()
@@ -358,19 +360,6 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     async def _async_update_data(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
         session = self._session()
-        if (
-            session is not None
-            and session.http_port is not None
-            and session.http_port != self.client.address.port
-            and (
-                self._port_probe is None
-                or self._port_probe[0] is not session
-                or monotonic() >= self._port_probe[1]
-            )
-        ):
-            self._port_probe = (session, monotonic() + _PORT_PROBE_INTERVAL)
-            # Only the stored address failing as well needs the owner.
-            await self._async_recover_address(report=False)
         if session_manages(session):
             assert session is not None
             # Noticing a changed pipeline needs no listener of its own: each
@@ -400,30 +389,21 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             withheld: list[tuple[str, str]] = []
             health: PanelHealth | BaseException | None = None
             snapshot: PanelSnapshot | BaseException
-            probe = self._address_probe
-            probing = (
-                probe is None or probe[0] is not session or monotonic() >= probe[1]
-            )
-            if probing:
-                health, snapshot = await asyncio.gather(
-                    self._async_probe_address(session, withheld),
-                    self._async_read_session(session),
-                    return_exceptions=True,
-                )
-            else:
-                # The session answers first; the address only when it fails.
+            try:
+                snapshot = await self._async_read_session(session)
+            except Exception as err:
+                snapshot = err
+                # Only a failed session read needs the outbound fallback.
                 try:
-                    snapshot = await self._async_read_session(session)
-                except Exception as err:
-                    snapshot = err
-                    probing = True
-                    try:
-                        health = await self._async_probe_address(session, withheld)
-                    except Exception as probe_err:
-                        health = probe_err
-            if probing:
+                    health = await self._async_probe_address(session, withheld)
+                except Exception as probe_err:
+                    health = probe_err
                 self.reachable = isinstance(health, PanelHealth)
-                self._address_probe = (session, monotonic() + _ADDRESS_PROBE_INTERVAL)
+            else:
+                # A working session needs no inbound route. A previous failure's
+                # address Repair is no longer actionable while this route works.
+                if entry is not None and probe_current():
+                    async_delete_address_issue(self.hass, entry.entry_id)
             if (
                 isinstance(health, PanelHealth)
                 and isinstance(snapshot, UpdateFailed)
@@ -434,9 +414,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             ):
                 # A snapshot deadline also covers optional diagnostics. Keep the
                 # health this same panel just answered, without another request.
-                await self._async_clear_update_failure(
-                    health, over_http=True, is_current=probe_current
-                )
+                await self._async_clear_update_failure(health, is_current=probe_current)
                 if probe_current():
                     self.identity_mismatch = False
                     snapshot = PanelSnapshot(
@@ -460,6 +438,19 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             # The session ended before its reads returned: its failure says
             # nothing about the panel. Finish over HTTP, as for a panel
             # without a session.
+        if (
+            session is not None
+            and session.http_port is not None
+            and session.http_port != self.client.address.port
+            and (
+                self._port_probe is None
+                or self._port_probe[0] is not session
+                or monotonic() >= self._port_probe[1]
+            )
+        ):
+            self._port_probe = (session, monotonic() + _PORT_PROBE_INTERVAL)
+            # Only the stored address failing as well needs the owner.
+            await self._async_recover_address(report=False)
         self.reachable = False
         snapshot = await self._async_poll_address()
         self.reachable = True
@@ -472,22 +463,28 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         return snapshot
 
     async def _async_keep_recovery(self, health: PanelHealth) -> None:
-        """Restart a rooted panel's ADB recovery once per new session.
+        """Start a rooted panel's missing helper, at most twice per panel boot.
 
-        Besides the Shelly dashboard watch (vendor_recovery.py), the only ADB
-        work the poll does. It never claims the device admin,
-        never runs the vendor setup and never touches HOME or a grant: those
-        run only inside an install, an update or a Repair the owner confirms
-        (device_setup.py). After a reboot only the network route may have the
-        root to start recovery, so a panel whose last device setup pass saw
-        root gets it relaunched; ``adb.ready`` first, so a daemon that answers
-        is left alone and no on-panel approval is ever requested.
+        Normally this reads ``adb.ready`` over the session once per session and
+        uses no ADB: after a reboot the helper comes back from its boot
+        registration and hosts the recovery lease, which the app re-arms over
+        its own socket. Network ADB is used only when the helper did not come
+        back (no working boot registration and no root the app can use), and
+        then at most ``_RECOVERY_STARTS_PER_BOOT`` starts per panel boot, five
+        minutes apart, by the boot id the app states over its session: the
+        recovery exception. Installs and updates restart it too.
+        Besides the Shelly recovery (vendor_recovery.py), the only ADB the poll
+        can do. It never claims the device admin, never runs the vendor setup
+        and never touches HOME or a grant: those run only inside an install, an
+        update or a Repair the owner confirms (device_setup.py), and no on-panel
+        approval is ever requested.
         """
         from . import adb_protocol as adb
         from . import local_adb
         from .adb_credentials import AdbCredentialError
         from .install_network import InstallNetworkError
         from .panel_operations import claim_panel_operation, release_panel_operation
+        from .vendor_recovery import async_session_observation
 
         entry = self._entry()
         recorded = None if entry is None else entry.data.get(CONF_DEVICE_SETUP)
@@ -502,6 +499,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             or not self.available
             or self.identity_mismatch
             or self.hass.is_stopping
+            # The start pins the panel by its last accepted read: none yet.
+            or self.data is None
         ):
             return
         session = local_adb.session_for(self.hass, entry)
@@ -514,8 +513,21 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             return
         try:
             self._recovery_retry_at = monotonic() + 300
-            if await local_adb.async_ensure_recovery(
-                self.hass, entry, self.client.address
+            ready, legacy = await local_adb.async_recovery_state(
+                self.hass, entry, session
+            )
+            if ready:
+                self._recovery_session = session
+                return
+            observed = await async_session_observation(self.hass, session)
+            boot = None if observed is None else observed.boot
+            starts = self._recovery_starts.get(boot, 0)
+            if starts >= _RECOVERY_STARTS_PER_BOOT:
+                self._recovery_session = session
+                return
+            self._recovery_starts[boot] = starts + 1
+            if await local_adb.async_start_recovery(
+                self.hass, entry, session, self.client.address, legacy
             ):
                 self._recovery_session = session
         except (
@@ -575,14 +587,28 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             await async_reconcile_webview_issue(self.hass, entry, status)
         return PanelSnapshot(health=health, status=status, status_error=None)
 
+    async def async_verify_address(self) -> bool:
+        """Prove the outbound address when a job needs it despite a session.
+
+        The read is fenced against entry, address and session changes. Its
+        failure does not raise an address Repair for a working session.
+        """
+        session = self._session()
+        if session is None:
+            self.reachable = False
+            return False
+        health = await self._async_probe_address(session, [])
+        self.reachable = isinstance(health, PanelHealth)
+        return self.reachable
+
     async def _async_probe_address(
         self, session: PanelSession, withheld: list[tuple[str, str]]
     ) -> PanelHealth | None:
         """The health that proves the stored address answers as this panel.
 
         Only the HTTP fallback and the ADB route need it, and the address
-        repair follows from it, so it runs only now and then while the
-        session answers.
+        repair follows from it. The poll asks only after a session read fails;
+        an answering session never needs this proof.
         """
         entry = self._entry()
         address = self.client.address
@@ -659,7 +685,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         status_entry_address = entry.data[CONF_ADDRESS] if entry is not None else None
         status_identity = entry.unique_id if entry is not None else None
         if self._entry_id is not None:
-            await self._async_clear_update_failure(health, over_http=True)
+            await self._async_clear_update_failure(health)
             async_delete_address_issue(self.hass, self._entry_id)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
@@ -694,9 +720,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             )
         if self._entry_id is not None and _webview_done(status):
             # The earlier health-only clear could not see the WebView finish.
-            await self._async_clear_update_failure(
-                health, over_http=True, webview_completed=True
-            )
+            await self._async_clear_update_failure(health, webview_completed=True)
         if entry is not None:
             async_reconcile_permission_issue(self.hass, entry, status)
             async_reconcile_proximity_issue(self.hass, entry, status)
@@ -723,15 +747,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self,
         health: PanelHealth,
         *,
-        over_http: bool = False,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
     ) -> None:
         """Withdraw a failed-update repair once the panel runs the build it named.
 
-        An older panel's health line carries no build number; it is then read
-        from the diagnostics dump over the carrier the health came from: the
-        address that answered (``over_http``), else the session first.
+        The current health observation supplies the running build number.
         """
         if self._entry_id is None:
             return
@@ -744,21 +765,6 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
             return
         installed_code = health.version_code
-        if installed_code is None:
-            from .session_carrier import SessionFirst
-
-            panel = (
-                self.client
-                if over_http
-                else SessionFirst(self.hass, self._entry_id, lambda: self.client)
-            )
-            try:
-                name, installed_code = await panel.async_get_version_code()
-            except HaPaneldError:
-                installed_code = None
-            else:
-                if name != health.version:
-                    installed_code = None
         if is_current is not None and not is_current():
             return
         feed = async_get_feed_coordinator(self.hass)

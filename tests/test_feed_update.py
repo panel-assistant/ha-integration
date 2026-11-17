@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import itertools
 import json
@@ -165,10 +164,14 @@ def _preview(**replacements: str) -> StagedApk:
 
 
 def _health(
-    version: str, build: str = "1000", package: str | None = PACKAGE_ID
+    version: str,
+    build: str = "1000",
+    package: str | None = PACKAGE_ID,
+    version_code: int | None = 771,
 ) -> PanelHealth:
     return PanelHealth(
         version=version,
+        version_code=version_code,
         panel_id="alpha",
         build=build,
         config_hash="1a2b3c4d",
@@ -192,7 +195,6 @@ def _entity(
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
-        async_get_version_code=AsyncMock(return_value=(version, installed_code)),
         async_get_status=AsyncMock(
             return_value=PanelStatus(
                 warning_count=0,
@@ -211,7 +213,7 @@ def _entity(
     )
     health = HaPaneldDataUpdateCoordinator(hass, client)  # type: ignore[arg-type]
     health.data = PanelSnapshot(
-        health=_health(version, package=package),
+        health=_health(version, package=package, version_code=installed_code),
         status=PanelStatus(
             warning_count=0,
             capability_count=0,
@@ -241,7 +243,6 @@ def _entity(
     entity.async_write_ha_state = MagicMock()
     if installed_code is not None:
         entity._installed_code = installed_code
-        entity._code_key = (version, "1000")
     return entity, client
 
 
@@ -293,6 +294,7 @@ def _restart_into(
         entity.coordinator.data = PanelSnapshot(
             health=PanelHealth(
                 version=NAME,
+                version_code=code,
                 panel_id="alpha",
                 build="2000",
                 config_hash="1a2b3c4d",
@@ -305,13 +307,7 @@ def _restart_into(
             status_error=None,
         )
 
-    async def diag() -> tuple[str, int]:
-        if calls is not None:
-            calls.append("diag")
-        return NAME, code
-
     entity.coordinator.async_request_refresh = AsyncMock(side_effect=refresh)
-    client.async_get_version_code = AsyncMock(side_effect=diag)
 
 
 async def test_unstarted_staged_commit_retry_rechecks_current_consent(
@@ -356,7 +352,7 @@ async def test_unstarted_staged_commit_retry_rechecks_current_consent(
 async def test_without_a_feed_behaviour_is_unchanged(hass: HomeAssistant) -> None:
     """No feed: stable versions, no build numbers, no specific-version selector."""
     feed_entity, _ = _entity(hass)
-    stable, client = _entity(
+    stable, _client = _entity(
         hass, version="0.9.9", with_feed=False, installed_code=None
     )
 
@@ -367,7 +363,6 @@ async def test_without_a_feed_behaviour_is_unchanged(hass: HomeAssistant) -> Non
     assert stable.version_is_newer("0.9.10", "0.9.9") is True
     stable._refresh_installed_code()
     await hass.async_block_till_done()
-    client.async_get_version_code.assert_not_awaited()
 
 
 async def test_update_entity_orders_previews_before_the_rc(hass: HomeAssistant) -> None:
@@ -382,7 +377,7 @@ async def test_update_entity_orders_previews_before_the_rc(hass: HomeAssistant) 
 async def test_feed_with_unknown_installed_code_falls_back_to_stable(
     hass: HomeAssistant, delivery: SimpleNamespace
 ) -> None:
-    """A panel-cached offer cannot prove range compatibility while diagnostics load."""
+    """An unknown running build leaves the stable update behavior available."""
     entity, client = _entity(hass, version="0.9.9", installed_code=None)
 
     assert entity.installed_version == "0.9.9"
@@ -677,7 +672,6 @@ async def test_install_delivers_the_newest_build_in_order(
         ("stage", APK),
         ("commit", "tok-1"),
         "refresh",
-        "diag",
     ]
     delivery.download.assert_not_awaited()
     assert len(stored) == 1
@@ -741,7 +735,6 @@ async def test_install_refuses_a_build_still_missing_after_one_refresh(
     _assert_translated(error.value, "update_unavailable")
     feed.async_refresh.assert_awaited_once()
     client.async_backup_panel.assert_not_awaited()
-    client.async_get_version_code.assert_not_awaited()
     delivery.download.assert_not_awaited()
     assert entity.in_progress is False
 
@@ -794,7 +787,6 @@ async def test_install_refuses_without_contacting_anything(
     client.async_backup_panel.assert_not_awaited()
     client.async_stage_apk.assert_not_awaited()
     client.async_commit_apk.assert_not_awaited()
-    client.async_get_version_code.assert_not_awaited()
     delivery.download.assert_not_awaited()
     assert not delivery.backups.exists()
 
@@ -1078,53 +1070,6 @@ async def test_manual_update_also_rereads_the_feed(hass: HomeAssistant) -> None:
 # --- reading the running build number ---------------------------------------
 
 
-async def test_refresh_reads_diag_once_per_install(hass: HomeAssistant) -> None:
-    """The build number is read once per (version, build) and not on every poll."""
-    entity, client = _entity(hass, installed_code=None)
-    client.async_get_version_code = AsyncMock(return_value=(NAME, 771))
-
-    entity._refresh_installed_code()
-    entity._refresh_installed_code()
-    await hass.async_block_till_done()
-    entity._handle_coordinator_update()
-    entity._handle_coordinator_update()
-
-    assert client.async_get_version_code.await_count == 1
-    assert entity.installed_version == f"{NAME} build 771"
-
-    entity.coordinator.data = PanelSnapshot(
-        health=_health(NAME, build="2000"),
-        status=PanelStatus(
-            warning_count=0, capability_count=0, install_capability="api"
-        ),
-        status_error=None,
-    )
-    client.async_get_version_code.return_value = (NAME, 772)
-    entity._handle_coordinator_update()
-    await hass.async_block_till_done()
-
-    assert client.async_get_version_code.await_count == 2
-    assert entity.installed_version == f"{NAME} build 772"
-
-
-async def test_refresh_ignores_a_diag_for_another_version(
-    hass: HomeAssistant,
-) -> None:
-    """A build number read across a version change is not latched, and the
-    same app is not asked again on every poll."""
-    entity, client = _entity(hass, installed_code=None)
-    client.async_get_version_code = AsyncMock(return_value=("0.9.7-rc3", 707))
-
-    entity._refresh_installed_code()
-    await hass.async_block_till_done()
-
-    assert entity.installed_version == NAME
-    assert entity.latest_version == entity.installed_version
-    entity._refresh_installed_code()
-    await asyncio.sleep(0)
-    assert client.async_get_version_code.await_count == 1
-
-
 # --- coordinator and YAML ----------------------------------------------------
 
 
@@ -1219,7 +1164,7 @@ async def test_no_yaml_means_no_feed(
     fetch.assert_not_awaited()
 
 
-def _setup_patches(version_code: AsyncMock) -> Any:
+def _setup_patches() -> Any:
     executor = SimpleNamespace(
         async_reconcile_entry=AsyncMock(),
     )
@@ -1234,7 +1179,6 @@ def _setup_patches(version_code: AsyncMock) -> Any:
                 )
             ),
         ),
-        patch(f"{client}.async_get_version_code", version_code),
         patch(
             "custom_components.panel_assistant.async_resume_loaded_install_jobs",
             AsyncMock(return_value=()),
@@ -1259,8 +1203,7 @@ async def test_stable_setup_never_reads_a_feed(hass: HomeAssistant) -> None:
     """A panel set up without YAML never fetches a feed or reads diagnostics."""
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
     entry.add_to_hass(hass)
-    version_code = AsyncMock(return_value=(NAME, 771))
-    patches = _setup_patches(version_code)
+    patches = _setup_patches()
     fetch = AsyncMock()
 
     with ExitStack() as stack:
@@ -1272,7 +1215,6 @@ async def test_stable_setup_never_reads_a_feed(hass: HomeAssistant) -> None:
         assert await hass.config_entries.async_unload(entry.entry_id)
 
     fetch.assert_not_awaited()
-    version_code.assert_not_awaited()
     assert state.attributes["installed_version"] == NAME
     assert not (
         state.attributes["supported_features"] & UpdateEntityFeature.SPECIFIC_VERSION
@@ -1283,8 +1225,7 @@ async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) ->
     """With the YAML feed, a set-up panel shows and offers builds by number."""
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
     entry.add_to_hass(hass)
-    version_code = AsyncMock(return_value=(NAME, 771))
-    patches = _setup_patches(version_code)
+    patches = _setup_patches()
     fetch = AsyncMock(return_value=_feed_data(770, 771, 772))
     download = AsyncMock(return_value=APK)
 
@@ -1307,7 +1248,6 @@ async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) ->
 
     fetch.assert_awaited()
     download.assert_awaited_once()
-    version_code.assert_awaited_once()
     assert state.attributes["installed_version"] == "0.9.7-rc4 build 771"
     assert state.attributes["latest_version"] == "0.9.7-rc4 build 772"
     assert state.state == "on"
@@ -1323,7 +1263,6 @@ async def test_yaml_feed_does_not_offer_an_unverified_build(
     """A missing or mismatched APK makes a signed feed entry unofferable."""
     entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
     entry.add_to_hass(hass)
-    version_code = AsyncMock(return_value=(NAME, 771))
     fetch = AsyncMock(return_value=_feed_data(770, 771, 772))
     download = AsyncMock(side_effect=error)
 
@@ -1335,7 +1274,7 @@ async def test_yaml_feed_does_not_offer_an_unverified_build(
                 download,
                 create=True,
             ),
-            *_setup_patches(version_code),
+            *_setup_patches(),
         ):
             stack.enter_context(context)
         assert await async_setup_component(
@@ -1790,14 +1729,12 @@ async def test_post_one_release_uses_native_version_code_without_feed_diagnostic
     client.async_backup_panel.assert_not_awaited()
     client.async_stage_apk.assert_not_awaited()
     delivery.download.assert_not_awaited()
-    client.async_get_version_code.assert_not_awaited()
 
     entity.coordinator.data = replace(
         snapshot,
         health=replace(snapshot.health, version_code=771),
     )
     assert entity.latest_version == "1.1.0"
-    client.async_get_version_code.assert_not_awaited()
 
 
 def _refuse_committed_install(client: SimpleNamespace, reason: str) -> None:

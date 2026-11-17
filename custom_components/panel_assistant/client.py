@@ -31,7 +31,6 @@ from .const import (
     CONFIG_PATH,
     DEFAULT_PORT,
     DEFAULT_TIMEOUT_SECONDS,
-    DIAG_PATH,
     DISPLAY_PATH,
     HEALTH_PATH,
     INSTALL_STATUS_PATH,
@@ -44,8 +43,6 @@ from .const import (
     STATUS_PATH,
 )
 from .release import (
-    VERSION_CODE_BODY,
-    VERSION_NAME_BODY,
     is_build_version_name,
     strict_json_hooks,
 )
@@ -642,7 +639,6 @@ def parse_update_approval_response(body: bytes) -> NoReturn:
     raise UpdateRejectedError
 
 
-_MAX_DIAG_BYTES = 256 * 1024
 _MAX_LEGACY_INFO_BYTES = 256 * 1024
 _MAX_SETUP_BYTES = 64 * 1024
 _MAX_REFUSAL_REASON_BYTES = 256
@@ -666,10 +662,6 @@ _MAX_DISPLAY_BYTES = 16 * 1024
 # The panel verifies the address it is handed before answering, with its own
 # bounded probe, so this waits out that probe rather than the default request.
 _HANDOVER_TIMEOUT_SECONDS = 20.0
-_DIAG_FIRST_LINE = re.compile(
-    rf"ha-paneld diagnostics \u2014 ({VERSION_NAME_BODY}) "
-    rf"\(build ({VERSION_CODE_BODY})\)"
-)
 _TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}$")
 
 
@@ -681,22 +673,6 @@ class StagedApk:
     package: str
     version: str
     signer: str
-
-
-def parse_diag_version(body: bytes) -> tuple[str, int]:
-    """Read the version name and build number from the diagnostics header."""
-    first, _, _rest = body.partition(b"\n")
-    try:
-        line = first.decode("utf-8").rstrip("\r")
-    except UnicodeDecodeError as err:
-        raise InvalidResponseError from err
-    match = _DIAG_FIRST_LINE.fullmatch(line)
-    if match is None:
-        raise InvalidResponseError
-    code = int(match.group(2))
-    if code > _MAX_ANDROID_LONG:
-        raise InvalidResponseError
-    return match.group(1), code
 
 
 def parse_staged_apk(body: bytes) -> StagedApk:
@@ -888,17 +864,6 @@ class HaPaneldClient:
             self.install_status_url, MAX_INSTALL_RESPONSE_BYTES
         )
         return parse_panel_install_status(body)
-
-    async def async_get_version_code(self) -> tuple[str, int]:
-        """Read the running app's version name and build number.
-
-        No JSON contract carries the build number; the diagnostics dump names it
-        on its first line, which is the same text the panel's own UI shows.
-        """
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(DIAG_PATH), _MAX_DIAG_BYTES
-        )
-        return parse_diag_version(body)
 
     async def async_get_display(self) -> dict[str, Any]:
         """Read the panel's display geometry and its profile's sizing advice."""

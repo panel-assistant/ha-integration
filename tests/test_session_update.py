@@ -110,9 +110,6 @@ class FakePanel:
         self.answers: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.backup = _backup()
         self.status = dict(_STATUS)
-        # False: the new build's health line leaves its build number out, as
-        # an older app's did, so only the diagnostics header carries it.
-        self.health_names_new_code = True
         # Requests the panel first asks its owner to approve on its screen; the
         # owner then approves, and the request runs.
         self.approve_first: set[str] = set()
@@ -196,7 +193,7 @@ class FakePanel:
                 await self._reply(ws, session, event, answer)
             return False
         version, build, code = self.build
-        shown = None if self.build == NEW and not self.health_names_new_code else code
+        shown = code
         if op == "snapshot":
             answer: Answer = (
                 "applied",
@@ -265,12 +262,6 @@ class FakePanel:
         elif op == "install.status":
             # The panel's install slot, as the app's own read serves it.
             answer = ("applied", None, dict(self.install))
-        elif op == "diag":
-            answer = (
-                "applied",
-                None,
-                f"ha-paneld diagnostics \u2014 {version} (build {code})\nrest\n",
-            )
         elif op == "webview.observe":
             # The successor app reports its WebView provider as already current.
             answer = ("applied", None, observation(eligible=False))
@@ -338,6 +329,10 @@ async def offline(
         hass_read_only_access_token,
     )
     with _http_blocked(), _update_http_blocked(hass) as http_calls:
+        # Establish the failed address observation before the session connects.
+        # A working management session does not probe the address again.
+        await entity.coordinator.async_refresh()
+        assert not entity.coordinator.reachable
         await panel.connect()
         await entity.coordinator.async_refresh()
         assert entity.coordinator.last_update_success
@@ -358,7 +353,6 @@ _HTTP_STAGING_CALLS = (
 _HTTP_UPDATE_CALLS = (
     *_HTTP_STAGING_CALLS,
     "async_get_panel_install_status",
-    "async_get_version_code",
 )
 
 

@@ -67,7 +67,6 @@ def _answering_address(entity: HaPaneldUpdateEntity, panel: FakePanel) -> MagicM
     client.async_commit_apk = AsyncMock()
     client.async_discard_apk = AsyncMock()
     client.async_get_panel_install_status = AsyncMock(side_effect=CannotConnectError)
-    client.async_get_version_code = AsyncMock(side_effect=CannotConnectError)
     client.async_get_status = AsyncMock(
         return_value=PanelStatus(warning_count=0, capability_count=0, home_ui=_HOME)
     )
@@ -193,22 +192,6 @@ async def test_a_refusal_after_the_commit_shows_at_once_over_the_session(
     assert isinstance(error, _UpdateRefusalError)
     assert "the panel's own reason" in str(error)
     assert "install.status" in panel.ops
-    assert all(not session_up for _name, session_up in panel.http_calls)
-
-
-async def test_a_build_number_missing_from_health_is_read_over_the_session(
-    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The diagnostics header proves the build when the health line cannot."""
-    entity, panel = offline
-    panel.health_names_new_code = False
-    monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 2)
-    monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 2)
-
-    await _install(entity)
-
-    assert "diag" in panel.ops
-    assert entity.installed_version == VERSION
     assert all(not session_up for _name, session_up in panel.http_calls)
 
 

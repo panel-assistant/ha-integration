@@ -3,7 +3,8 @@
 On a rooted panel whose app has no working su, only Panel Assistant's network
 ADB route can start the recovery daemon that closes ADB. The device setup pass
 ran once, inside the install, so nothing else would start it after a reboot:
-the poll restarts it once per new session when that pass saw root.
+the poll starts it when that pass saw root and the daemon does not answer, at
+most twice per panel boot.
 """
 
 from __future__ import annotations

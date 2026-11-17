@@ -8,7 +8,6 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.panel_assistant.client import CannotConnectError
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
@@ -52,11 +51,6 @@ async def _refresh(
         patch.object(
             coordinator.client, "async_get_status", AsyncMock(side_effect=read_status)
         ) as get_status,
-        patch.object(
-            coordinator.client,
-            "async_get_version_code",
-            AsyncMock(side_effect=CannotConnectError),
-        ),
         patch.object(
             coordinator.client, "async_install_webview", AsyncMock()
         ) as install,
