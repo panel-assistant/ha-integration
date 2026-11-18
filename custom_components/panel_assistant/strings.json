@@ -625,6 +625,7 @@
           "restarting_reboot": "Restarting (reboot)",
           "another_home_assistant": "Signed in to another Home Assistant",
           "cannot_reach_home_assistant": "Cannot reach Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "Not signed in to Home Assistant"
         }
       },
@@ -2040,6 +2041,10 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} cannot reach Home Assistant",
       "description": "{panel} is signed in and is trying to connect to Home Assistant at {home_assistant}, but no connection from it has arrived, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Allow the panel to reach {host} on TCP port {port}: a firewall or an isolated network must let the panel open connections to Home Assistant. The panel’s [Logs page]({panel_logs}) shows each attempt.\n2. If {home_assistant} is not this Home Assistant’s address, [change it on the panel]({panel_connection}).\n3. Wait for the panel to connect; this Repair then goes away."
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Check the panel’s [Logs page]({panel_logs}): it shows each refused connection.\n2. If Home Assistant serves HTTPS with its own certificate, update the panel app. Panel Assistant hands that certificate to a panel whose app supports it while the panel is connected or being set up, so a panel that cannot connect needs a certificate it already trusts first.\n3. If a reverse proxy presents the certificate, Panel Assistant cannot hand it over: give the proxy a publicly trusted certificate, or [point the panel]({panel_connection}) at an address whose certificate it trusts.\n\nThis Repair goes away once the panel connects."
     }
   },
   "options": {

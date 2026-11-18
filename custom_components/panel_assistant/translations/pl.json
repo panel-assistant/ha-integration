@@ -218,6 +218,7 @@
           "restarting_update": "Ponowne uruchamianie (aktualizacja)",
           "another_home_assistant": "Zalogowano do innej instancji Home Assistant",
           "cannot_reach_home_assistant": "Nie można połączyć się z Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "Nie zalogowano do Home Assistant"
         }
       },
@@ -2040,6 +2041,10 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} nie może połączyć się z Home Assistant",
       "description": "{panel} jest zalogowany i próbuje połączyć się z Home Assistant pod adresem {home_assistant}, ale nie odebrano od niego żadnego połączenia, więc brakuje jego elementów sterujących i strony na pasku bocznym. Ponowne logowanie nie pomoże.\n\nAby rozwiązać problem:\n1. Zezwól panelowi na dostęp do {host} na porcie TCP {port}: zapora lub odizolowana sieć musi pozwalać panelowi na otwieranie połączeń z Home Assistant. [Strona dzienników]({panel_logs}) panelu pokazuje każdą próbę.\n2. Jeśli {home_assistant} nie jest adresem tego Home Assistant, [zmień go na panelu]({panel_connection}).\n3. Poczekaj, aż panel się połączy; to zgłoszenie w Problemach wtedy zniknie."
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Check the panel’s [Logs page]({panel_logs}): it shows each refused connection.\n2. If Home Assistant serves HTTPS with its own certificate, update the panel app. Panel Assistant hands that certificate to a panel whose app supports it while the panel is connected or being set up, so a panel that cannot connect needs a certificate it already trusts first.\n3. If a reverse proxy presents the certificate, Panel Assistant cannot hand it over: give the proxy a publicly trusted certificate, or [point the panel]({panel_connection}) at an address whose certificate it trusts.\n\nThis Repair goes away once the panel connects."
     }
   },
   "options": {

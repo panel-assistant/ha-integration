@@ -221,6 +221,7 @@
           "restarting_reboot": "Riavvio in corso (riavvio di sistema)",
           "another_home_assistant": "Accesso attivo a un altro Home Assistant",
           "cannot_reach_home_assistant": "Impossibile raggiungere Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "Accesso a Home Assistant non effettuato"
         }
       },
@@ -2040,6 +2041,10 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} non riesce a raggiungere Home Assistant",
       "description": "{panel} ha effettuato l'accesso e sta tentando di connettersi a Home Assistant all'indirizzo {home_assistant}, ma non è arrivata alcuna connessione dal pannello, quindi mancano i suoi controlli e la sua pagina nella barra laterale. Effettuare di nuovo l'accesso non risolverà il problema.\n\nPer risolvere:\n1. Consenti al pannello di raggiungere {host} sulla porta TCP {port}: il firewall o la rete isolata devono consentire al pannello di aprire connessioni a Home Assistant. La [pagina dei registri]({panel_logs}) del pannello mostra ogni tentativo.\n2. Se {home_assistant} non è l'indirizzo di questo Home Assistant, [modificalo sul pannello]({panel_connection}).\n3. Attendi che il pannello si connetta; questa segnalazione in Riparazioni scomparirà."
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Check the panel’s [Logs page]({panel_logs}): it shows each refused connection.\n2. If Home Assistant serves HTTPS with its own certificate, update the panel app. Panel Assistant hands that certificate to a panel whose app supports it while the panel is connected or being set up, so a panel that cannot connect needs a certificate it already trusts first.\n3. If a reverse proxy presents the certificate, Panel Assistant cannot hand it over: give the proxy a publicly trusted certificate, or [point the panel]({panel_connection}) at an address whose certificate it trusts.\n\nThis Repair goes away once the panel connects."
     }
   },
   "options": {

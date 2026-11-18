@@ -625,6 +625,7 @@
           "restarting_reboot": "Reiniciando (reinicialização)",
           "another_home_assistant": "Com login em outro Home Assistant",
           "cannot_reach_home_assistant": "Não consegue acessar o Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "Não conectado à conta do Home Assistant"
         }
       },
@@ -2040,6 +2041,10 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} não consegue acessar o Home Assistant",
       "description": "{panel} está conectado à conta e está tentando se conectar ao Home Assistant em {home_assistant}, mas nenhuma conexão dele chegou, por isso seus controles e sua página na barra lateral não aparecem. Entrar na conta novamente não ajudará.\n\nPara corrigir:\n1. Permita que o painel acesse {host} na porta TCP {port}: um firewall ou uma rede isolada deve permitir que o painel abra conexões com o Home Assistant. A [página de registros]({panel_logs}) do painel mostra cada tentativa.\n2. Se {home_assistant} não for o endereço desta instância do Home Assistant, [altere-o no painel]({panel_connection}).\n3. Aguarde o painel se conectar; este Reparo desaparecerá."
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Check the panel’s [Logs page]({panel_logs}): it shows each refused connection.\n2. If Home Assistant serves HTTPS with its own certificate, update the panel app. Panel Assistant hands that certificate to a panel whose app supports it while the panel is connected or being set up, so a panel that cannot connect needs a certificate it already trusts first.\n3. If a reverse proxy presents the certificate, Panel Assistant cannot hand it over: give the proxy a publicly trusted certificate, or [point the panel]({panel_connection}) at an address whose certificate it trusts.\n\nThis Repair goes away once the panel connects."
     }
   },
   "options": {

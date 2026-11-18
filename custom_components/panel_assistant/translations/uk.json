@@ -218,6 +218,7 @@
           "restarting_update": "Перезапускається (оновлення)",
           "another_home_assistant": "Виконано вхід в інший екземпляр Home Assistant",
           "cannot_reach_home_assistant": "Немає зв’язку з Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "Вхід у Home Assistant не виконано"
         }
       },
@@ -2040,6 +2041,10 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} не може зв’язатися з Home Assistant",
       "description": "{panel} виконала вхід і намагається підключитися до Home Assistant за адресою {home_assistant}, але з’єднання від неї не надійшло, тому її елементи керування та сторінка на бічній панелі відсутні. Повторний вхід не допоможе.\n\nЩоб виправити:\n1. Дозвольте панелі доступ до {host} на TCP-порту {port}: брандмауер або ізольована мережа мають дозволяти панелі відкривати з’єднання з Home Assistant. На [сторінці журналів]({panel_logs}) панелі показано кожну спробу.\n2. Якщо {home_assistant} — не адреса цього Home Assistant, [змініть її на панелі]({panel_connection}).\n3. Дочекайтеся підключення панелі; тоді це виправлення зникне."
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help.\n\nTo fix:\n1. Check the panel’s [Logs page]({panel_logs}): it shows each refused connection.\n2. If Home Assistant serves HTTPS with its own certificate, update the panel app. Panel Assistant hands that certificate to a panel whose app supports it while the panel is connected or being set up, so a panel that cannot connect needs a certificate it already trusts first.\n3. If a reverse proxy presents the certificate, Panel Assistant cannot hand it over: give the proxy a publicly trusted certificate, or [point the panel]({panel_connection}) at an address whose certificate it trusts.\n\nThis Repair goes away once the panel connects."
     }
   },
   "options": {

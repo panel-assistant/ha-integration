@@ -192,14 +192,35 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         return self.reachable or self.connected
 
     @property
+    def certificate_untrusted(self) -> bool:
+        """Return whether a panel that has not connected refuses the certificate.
+
+        The panel's own report, so it stands in for both the sign-in and the
+        network advice: neither would fix it.
+        """
+        status = self.data.status if self.data is not None else None
+        renderer = status.renderer if status is not None else None
+        return (
+            renderer is not None
+            and renderer.get("fault") == "tls_trust"
+            and self._awaiting_session()
+        )
+
+    @property
     def not_signed_in(self) -> bool:
         """Return whether a panel that has not connected holds no account here."""
-        return self.unreached_ha_url is None and self._awaiting_session(True)
+        return (
+            self.unreached_ha_url is None
+            and not self.certificate_untrusted
+            and self._awaiting_session(True)
+        )
 
     @property
     def unreached_ha_url(self) -> str | None:
         """Return the address a signed-in panel that never connected is trying."""
-        return self._saved_account.trying if self._awaiting_session(True) else None
+        if self.certificate_untrusted or not self._awaiting_session(True):
+            return None
+        return self._saved_account.trying
 
     def _awaiting_session(self, asked: bool = False) -> bool:
         """Return whether the panel answers polls but has not connected for a while.
