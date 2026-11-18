@@ -731,7 +731,9 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
             hass,
             entry_id,
             prepared_capture,
-            set(subscribed) | {intent.entity_id for intent in manual},
+            set(subscribed)
+            | {intent.entity_id for intent in manual}
+            | set(plan.entity_ids),
         ):
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "identity_or_permission_changed"
