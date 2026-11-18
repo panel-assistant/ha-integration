@@ -22,7 +22,6 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from . import entity_filter_evidence as evidence
-from .const import DOMAIN
 from .entity_filter_analyzer import is_entity_id
 from .entity_filter_documents import _new
 from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
@@ -619,8 +618,9 @@ class EntityFilterObservations:
                 "applied": applied,
                 "received_at": dt_util.utcnow().isoformat(),
             }
-            runtime = self.hass.data.get(DOMAIN, {}).get("entity_filter_runtime")
-            if runtime is not None:
+            from .entity_filter_runtime import async_get_filter_runtime
+
+            if (runtime := async_get_filter_runtime(self.hass)) is not None:
                 runtime.changed(principal.session.entry_id)
         # Permission and source may change during the awaited document operation.
         # Raw evidence is independently authorized there; this never upgrades it.

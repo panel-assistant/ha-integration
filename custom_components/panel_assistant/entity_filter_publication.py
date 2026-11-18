@@ -8,7 +8,7 @@ storage/pending acceptance does not establish renderer hydration.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from time import monotonic
 
 from homeassistant.core import HomeAssistant, callback
@@ -31,10 +31,18 @@ ADDITIONS_LIMIT = 2
 class PanelFilterPublisher:
     """Coalesce current intent while retaining session and per-panel budgets."""
 
-    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        *,
+        prepare: Callable[[], Awaitable[PanelHandoverPreparation]] | None = None,
+        additions: list[float] | None = None,
+    ) -> None:
         self._hass = hass
         self._entry_id = entry_id
         self._reconciler = PanelFilterReconciler(hass, entry_id)
+        self._prepare = prepare
         self._closed = False
         self._dirty = False
         self._task: asyncio.Task[FilterDeliveryResult] | None = None
@@ -46,7 +54,7 @@ class PanelFilterPublisher:
         self._scope_changed = False
         self._wanted: str | None = None
         self._changed_at = 0.0
-        self._additions: list[float] = []
+        self._additions = [] if additions is None else additions
         # Only current applied/pending and latest desired hashes are retained.
         self._known_ids: dict[str, frozenset[str]] = {}
 
@@ -89,6 +97,8 @@ class PanelFilterPublisher:
     @callback
     def close(self) -> None:
         """Stop wakes and retire delivery while preserving emitted custody."""
+        if self._closed:
+            return
         self._closed = True
         self._dirty = False
         self._preparation = None
@@ -126,18 +136,21 @@ class PanelFilterPublisher:
                 self._preparation = None
                 supplied = preparation is not None
                 if preparation is None:
-                    preparation = await async_prepare_server_reconciliation(
-                        self._hass, self._entry_id
-                    )
-                    if (
-                        preparation.reason == "target_not_commandable"
-                        and self._handover_pending
-                    ):
-                        # Retry from a fresh bounded capture, keeping only the
-                        # handover intent across debounce or budget deferral.
-                        preparation = await async_prepare_panel_handover(
+                    if self._prepare is None:
+                        preparation = await async_prepare_server_reconciliation(
                             self._hass, self._entry_id
                         )
+                        if (
+                            preparation.reason == "target_not_commandable"
+                            and self._handover_pending
+                        ):
+                            # Retry from a fresh bounded capture, keeping only the
+                            # handover intent across debounce or budget deferral.
+                            preparation = await async_prepare_panel_handover(
+                                self._hass, self._entry_id
+                            )
+                    else:
+                        preparation = await self._prepare()
                 result = await self._async_publish(preparation)
                 if (
                     not supplied
@@ -201,7 +214,7 @@ class PanelFilterPublisher:
         due = now
         if additions and not (self._scope_changed or no_set or authority_only):
             due = max(due, self._changed_at + ADDITIONS_DEBOUNCE)
-        self._additions = [
+        self._additions[:] = [
             stamp for stamp in self._additions if stamp > now - ADDITIONS_WINDOW
         ]
         if additions and len(self._additions) >= ADDITIONS_LIMIT:

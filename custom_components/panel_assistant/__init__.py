@@ -189,6 +189,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .entity_filter_review import async_setup_entity_filter
 
     await async_setup_entity_filter(hass)
+    from .entity_filter_runtime import async_setup_filter_runtime
+
+    async_setup_filter_runtime(hass)
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_voice(hass)
@@ -513,6 +516,10 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
     if (profiles := async_get_profile_convergence(hass)) is not None:
         profiles.changed(entry.entry_id)
+    from .entity_filter_runtime import async_get_filter_runtime
+
+    if (filters := async_get_filter_runtime(hass)) is not None:
+        entry.async_on_unload(filters.attach(entry))
     return True
 
 
@@ -543,6 +550,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         entry, entry.runtime_data.platforms
     )
     if unloaded:
+        from .entity_filter_runtime import async_get_filter_runtime
+
+        if (filters := async_get_filter_runtime(hass)) is not None:
+            await filters.async_detach(entry.entry_id)
         async_remove_notify_target(hass, entry.entry_id)
         from .known_panel_search import async_get_known_panel_search
 
@@ -557,7 +568,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     The panel is remembered so its next hello learns of the removal.
     """
     from .entity_filter_documents import DATA_DOCUMENTS
+    from .entity_filter_runtime import async_get_filter_runtime
 
+    if (filters := async_get_filter_runtime(hass)) is not None:
+        await filters.async_detach(entry.entry_id, forget=True)
     if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
         await documents.async_remove_panel(entry.entry_id)
     await async_delete_entry_issues(hass, entry.entry_id)
