@@ -122,12 +122,8 @@ def switch_off(session: PanelSession) -> bool:
 class _Proxy:
     source: str
     scanner: Any
-    unregister: list[CALLBACK_TYPE]
-
-    def stop(self) -> None:
-        for undo in reversed(self.unregister):
-            undo()
-        self.unregister.clear()
+    unregister: CALLBACK_TYPE
+    cancel_watchdog: CALLBACK_TYPE
 
 
 class BluetoothProxies:
@@ -213,18 +209,15 @@ class BluetoothProxies:
             (DOMAIN, session.entry_id), session.entry_id
         )
         scanner = PanelScanner(source)
-        unregister = [
-            async_register_scanner(
-                self._hass,
-                scanner,
-                source_domain=DOMAIN,
-                source_model=None if device is None else device.model,
-                source_config_entry_id=session.entry_id,
-                source_device_id=None if device is None else device.id,
-            )
-        ]
-        unregister.append(scanner.async_setup())
-        proxy = _Proxy(source, scanner, unregister)
+        unregister = async_register_scanner(
+            self._hass,
+            scanner,
+            source_domain=DOMAIN,
+            source_model=None if device is None else device.model,
+            source_config_entry_id=session.entry_id,
+            source_device_id=None if device is None else device.id,
+        )
+        proxy = _Proxy(source, scanner, unregister, scanner.async_setup())
         self._proxies[session.entry_id] = proxy
         self._sources.setdefault(session.entry_id, set()).add(source)
         return proxy
@@ -259,10 +252,25 @@ class BluetoothProxies:
                 async_remove_scanner(self._hass, source)
 
     def _stop(self, entry_id: str, *, remove: bool) -> None:
-        if (proxy := self._proxies.pop(entry_id, None)) is None:
+        if (proxy := self._proxies.get(entry_id)) is None:
             return
-        proxy.stop()
-        # Ownership was checked when the live proxy registered this source.
+        # Asked while the proxy is still recorded, so its own scanner counts
+        # as the entry's. Home Assistant keys scanners by source alone, so
+        # unregistering a scanner whose source another one has since taken
+        # would drop that scanner's lookup and history: the panel's idle
+        # scanner is left behind instead, until Home Assistant restarts.
+        owner = source_owner(self._hass, entry_id, proxy.source)
+        del self._proxies[entry_id]
+        proxy.cancel_watchdog()
+        if owner is not None:
+            _LOGGER.warning(
+                "Bluetooth source %s was taken by %s; the panel's scanner is "
+                "left registered so that one keeps working",
+                proxy.source,
+                owner,
+            )
+            return
+        proxy.unregister()
         if remove:
             from homeassistant.components.bluetooth import async_remove_scanner
 

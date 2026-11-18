@@ -477,6 +477,49 @@ async def test_removal_spares_a_source_another_adapter_took_after_unload(
     unregister()
 
 
+@pytest.mark.parametrize("teardown", ["switch_off", "unload", "remove"])
+async def test_a_source_taken_while_registered_survives_the_teardown(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    teardown: str,
+) -> None:
+    """Another scanner registering the panel's live source keeps it afterwards."""
+    from homeassistant.components import bluetooth
+
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    assert async_get_bluetooth_proxies(hass).scanner(entry.entry_id) is not None
+    scanner, unregister = _foreign_scanner(hass, SOURCE)
+    assert async_scanner_by_source(hass, SOURCE) is scanner
+    removed: list[str] = []
+    real_remove = bluetooth.async_remove_scanner
+
+    def recorded(hass: HomeAssistant, source: str) -> None:
+        removed.append(source)
+        real_remove(hass, source)
+
+    monkeypatch.setattr(bluetooth, "async_remove_scanner", recorded)
+
+    if teardown == "switch_off":
+        await _switch(client, token, False)
+    elif teardown == "unload":
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    else:
+        assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert async_get_bluetooth_proxies(hass).scanner(entry.entry_id) is None
+    assert async_scanner_by_source(hass, SOURCE) is scanner
+    assert removed == []
+    unregister()
+
+
 async def test_two_panels_never_share_a_source(
     hass: HomeAssistant,
     entry: MockConfigEntry,
