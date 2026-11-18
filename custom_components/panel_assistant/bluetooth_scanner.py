@@ -25,6 +25,16 @@ class PanelScanner(BaseHaRemoteScanner):
             current_mode=BluetoothScanningMode.ACTIVE,
         )
 
+    def retire(self) -> None:
+        """Forget every device heard and stop claiming to scan.
+
+        For a scanner left registered because another took its source: it
+        then supplies nothing, so what only the panel heard goes unavailable
+        on Home Assistant's own schedule.
+        """
+        self._previous_service_info.clear()
+        self.scanning = False
+
 
 def ingest(scanner: PanelScanner, adverts: list[dict[str, Any]]) -> None:
     """Back-date each validated advert by its age and hand it to the scanner."""

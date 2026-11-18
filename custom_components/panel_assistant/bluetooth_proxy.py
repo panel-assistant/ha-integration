@@ -123,7 +123,7 @@ class _Proxy:
     source: str
     scanner: Any
     unregister: CALLBACK_TYPE
-    cancel_watchdog: CALLBACK_TYPE
+    unsetup: CALLBACK_TYPE
 
 
 class BluetoothProxies:
@@ -257,12 +257,14 @@ class BluetoothProxies:
         # Asked while the proxy is still recorded, so its own scanner counts
         # as the entry's. Home Assistant keys scanners by source alone, so
         # unregistering a scanner whose source another one has since taken
-        # would drop that scanner's lookup and history: the panel's idle
-        # scanner is left behind instead, until Home Assistant restarts.
+        # would drop that scanner's lookup and history: the panel's scanner
+        # is left behind instead, until Home Assistant restarts, retired so
+        # it supplies no devices.
         owner = source_owner(self._hass, entry_id, proxy.source)
         del self._proxies[entry_id]
-        proxy.cancel_watchdog()
+        proxy.unsetup()
         if owner is not None:
+            proxy.scanner.retire()
             _LOGGER.warning(
                 "Bluetooth source %s was taken by %s; the panel's scanner is "
                 "left registered so that one keeps working",

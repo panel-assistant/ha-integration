@@ -2,15 +2,21 @@
 
 import asyncio
 from base64 import b64encode
+from datetime import timedelta
 from typing import Any
 
 import pytest
+from habluetooth import get_manager
 from homeassistant.components.bluetooth import (
     async_ble_device_from_address,
     async_scanner_by_source,
 )
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.panel_assistant.bluetooth_proxy import (
     async_get_bluetooth_proxies,
@@ -494,7 +500,8 @@ async def test_a_source_taken_while_registered_survives_the_teardown(
     )
     await _switch(client, token, True)
     assert (await _send(client, _batch(token)))["result"] == {}
-    assert async_get_bluetooth_proxies(hass).scanner(entry.entry_id) is not None
+    panel = async_get_bluetooth_proxies(hass).scanner(entry.entry_id)
+    assert panel is not None
     scanner, unregister = _foreign_scanner(hass, SOURCE)
     assert async_scanner_by_source(hass, SOURCE) is scanner
     removed: list[str] = []
@@ -517,6 +524,16 @@ async def test_a_source_taken_while_registered_survives_the_teardown(
     assert async_get_bluetooth_proxies(hass).scanner(entry.entry_id) is None
     assert async_scanner_by_source(hass, SOURCE) is scanner
     assert removed == []
+    assert async_ble_device_from_address(hass, ADDRESS, connectable=False)
+
+    # The scanner left behind supplies nothing: what only the panel heard goes
+    # unavailable once Home Assistant's sweep finds it stale. The clock cannot
+    # be patched, so the history is made old and the sweep's timer is run.
+    assert not panel.scanning
+    get_manager()._all_history[ADDRESS].time -= 1_000_000
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(hours=1))
+    await hass.async_block_till_done()
+    assert async_ble_device_from_address(hass, ADDRESS, connectable=False) is None
     unregister()
 
 
