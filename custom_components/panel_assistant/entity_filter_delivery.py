@@ -84,6 +84,10 @@ class EntityFilterDelivery:
         """Refuse further work without claiming cancellation of emitted work."""
         self._closed = True
 
+    def is_bound_to(self, session: PanelSession) -> bool:
+        """Identify the exact accepted lifetime retained by this adapter."""
+        return self._session is session
+
     def _current(self, current: Callable[[], bool]) -> bool:
         session = self._session
         return (

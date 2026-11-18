@@ -224,12 +224,12 @@ def _source(raw: str) -> Any:
     return parsed
 
 
-def _status(session: Any, home: str) -> dict[str, Any]:
+def _status(session: Any, dashboards: tuple[str, ...]) -> dict[str, Any]:
     status = session.filter_status
     if (
         not isinstance(status, dict)
         or set(status) != {"dashboard", "view", "applied", "received_at"}
-        or status["dashboard"] != home
+        or status["dashboard"] not in dashboards
         or type(status["view"]) is not str
         or len(status["view"]) > 255
         or type(status["received_at"]) is not str
@@ -513,7 +513,9 @@ def _evidence(
     return ids, _manual(custody, raw)
 
 
-async def _capture(hass: HomeAssistant, entry_id: str) -> _Capture:
+async def _capture(
+    hass: HomeAssistant, entry_id: str, *, allow_scoped_status: bool = False
+) -> _Capture:
     state = hass.data.get(DOMAIN, {})
     service = state.get(DATA_DOCUMENTS)
     if service is None:
@@ -567,7 +569,7 @@ async def _capture(hass: HomeAssistant, entry_id: str) -> _Capture:
             home,
             published,
             document,
-            _status(session, home),
+            _status(session, keys if allow_scoped_status else (home,)),
             instance,
             uuid,
         )
@@ -796,8 +798,43 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
     )
 
 
+async def _prepare_server_reconciliation(
+    hass: HomeAssistant, entry_id: str
+) -> PanelHandoverPreparation:
+    capture = await _capture(hass, entry_id, allow_scoped_status=True)
+    applied = capture.status["applied"]
+    if applied["authority"] != "server" or applied["stream"] != "filtered":
+        raise _Unavailable("target_not_commandable")
+    if not any(
+        row == entry_id or (isinstance(row, dict) and row.get("entry_id") == entry_id)
+        for row in capture.document.get("seeded", [])
+    ):
+        raise _Unavailable("seed_required")
+    plan = await async_plan_panel_filter(
+        hass, entry_id, require_published_readiness=True
+    )
+    async with capture.service.lock:
+        if not await _current(hass, entry_id, capture, set(plan.entity_ids)):
+            return PanelHandoverPreparation(
+                entry_id, "unavailable", "identity_or_permission_changed"
+            )
+    if plan.status != "diagnostic":
+        return PanelHandoverPreparation(entry_id, "unavailable", plan.reason, plan)
+    return PanelHandoverPreparation(
+        entry_id,
+        "prepared",
+        None,
+        plan,
+        _PreparedDelivery(
+            hass, capture, plan, EntityFilterDelivery(hass, capture.session)
+        ),
+    )
+
+
 async def async_apply_prepared_handover(
     preparation: PanelHandoverPreparation,
+    *,
+    transport: EntityFilterDelivery | None = None,
 ) -> FilterDeliveryResult:
     """Explicitly send the exact plan bound to a successful preparation."""
     delivery = preparation._delivery
@@ -808,7 +845,10 @@ async def async_apply_prepared_handover(
         or preparation.entry_id != delivery.plan.entry_id
     ):
         return FilterDeliveryResult("unavailable", "handover_unavailable")
-    return await delivery.transport.async_apply(
+    chosen_transport = delivery.transport if transport is None else transport
+    if not chosen_transport.is_bound_to(delivery.capture.session):
+        return FilterDeliveryResult("unavailable", "identity_or_permission_changed")
+    return await chosen_transport.async_apply(
         delivery.plan.entity_ids, current=delivery.current, authorize=delivery.authorize
     )
 
@@ -823,8 +863,23 @@ async def async_prepare_panel_handover(
     therefore supplies no active-exclusion evidence. Cancellation propagates, and
     an owner-confirmed seed can remain stored if a later plan becomes unavailable.
     """
+    return await _bounded_preparation(hass, entry_id)
+
+
+async def async_prepare_server_reconciliation(
+    hass: HomeAssistant, entry_id: str
+) -> PanelHandoverPreparation:
+    """Prepare current server intent for an already seeded, filtered session."""
+    return await _bounded_preparation(hass, entry_id, server_reconciliation=True)
+
+
+async def _bounded_preparation(
+    hass: HomeAssistant, entry_id: str, *, server_reconciliation: bool = False
+) -> PanelHandoverPreparation:
     try:
         async with asyncio.timeout(COLLECTION_TIMEOUT):
+            if server_reconciliation:
+                return await _prepare_server_reconciliation(hass, entry_id)
             return await _prepare(hass, entry_id)
     except _Unavailable as err:
         reason = str(err)
