@@ -330,6 +330,26 @@ async def test_a_panel_that_takes_the_certificate_gets_it_with_the_address(
     assert panel.certificates == [f"{_block(leaf)}\n{_block(ca)}\n"]
 
 
+async def test_a_panel_whose_status_cannot_be_read_gets_the_address_alone(
+    hass: HomeAssistant, core_tls: tuple[Served, Issued, Issued]
+) -> None:
+    """The handover stays best-effort: an unreadable status is not a failure."""
+    from custom_components.panel_assistant.client import CannotConnectError
+
+    await _set_urls(hass, internal="https://ha.example.test:8123", external=None)
+    panel = _setup_panel(FEATURES)
+
+    async def _unreadable() -> Any:
+        raise CannotConnectError
+
+    panel.async_get_status = _unreadable  # type: ignore[method-assign]
+
+    assert await async_offer_ha_url(hass, panel) == "handed_over"  # type: ignore[arg-type]
+
+    assert panel.handed_over == ["https://ha.example.test:8123"]
+    assert panel.certificates == [None]
+
+
 async def test_a_panel_that_does_not_say_gets_the_address_alone_in_one_post(
     hass: HomeAssistant, core_tls: tuple[Served, Issued, Issued]
 ) -> None:

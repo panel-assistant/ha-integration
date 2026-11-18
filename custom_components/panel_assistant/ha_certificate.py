@@ -154,7 +154,7 @@ async def _async_served_chain(hass: HomeAssistant) -> list[str]:
         return []
     # Reading, not trusting: this connection carries nothing and only reports
     # what Core presents. Validation happens on the panel, against this answer.
-    # Core's shared no-verify context is built once, off the event loop.
+    # Core builds its no-verify contexts at import, so taking one blocks nothing.
     try:
         _, writer = await asyncio.wait_for(
             asyncio.open_connection(
