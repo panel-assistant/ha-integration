@@ -8,7 +8,7 @@ acceptance here records storage and pending state, not document registration.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -62,6 +62,8 @@ class EntityFilterDelivery:
     ``current`` is a synchronous check of the caller's original authorization
     and publication capture. It runs after preparation awaits and immediately
     before enqueue. Capturing a new fence for an old plan does not satisfy it.
+    An optional ``authorize`` hook performs the owner's final asynchronous
+    checks after payload preparation. No await follows it before enqueue.
     Repeated reconciliation of the same desired operation/hash is suppressed
     after emission. A changed intent can be attempted on this same session.
     """
@@ -100,21 +102,32 @@ class EntityFilterDelivery:
         )
 
     async def async_apply(
-        self, entity_ids: Sequence[str], *, current: Callable[[], bool]
+        self,
+        entity_ids: Sequence[str],
+        *,
+        current: Callable[[], bool],
+        authorize: Callable[[], Awaitable[bool]] | None = None,
     ) -> FilterDeliveryResult:
         """Offer one bounded set; cancellation leaves emitted-command custody."""
         if isinstance(entity_ids, str | bytes) or len(entity_ids) > MAX_ENTITY_IDS:
             return FilterDeliveryResult("unavailable", "invalid_entity_ids")
-        return await self._send(_APPLY, tuple(entity_ids), current)
+        return await self._send(_APPLY, tuple(entity_ids), current, authorize)
 
     async def async_release(
-        self, *, current: Callable[[], bool]
+        self,
+        *,
+        current: Callable[[], bool],
+        authorize: Callable[[], Awaitable[bool]] | None = None,
     ) -> FilterDeliveryResult:
         """Request panel authority through the existing no-argument operation."""
-        return await self._send(_RELEASE, (), current)
+        return await self._send(_RELEASE, (), current, authorize)
 
     async def _send(
-        self, op: str, entity_ids: tuple[str, ...], current: Callable[[], bool]
+        self,
+        op: str,
+        entity_ids: tuple[str, ...],
+        current: Callable[[], bool],
+        authorize: Callable[[], Awaitable[bool]] | None,
     ) -> FilterDeliveryResult:
         if self._closed:
             return FilterDeliveryResult("unavailable", "closed")
@@ -157,6 +170,12 @@ class EntityFilterDelivery:
                 )
             if self._last_key == key:
                 return FilterDeliveryResult("already_sent", filter_hash=digest)
+            if authorize is not None:
+                authorized = await authorize()
+                if authorized is not True or not self._current(current):
+                    return FilterDeliveryResult(
+                        "unavailable", "identity_or_permission_changed", digest
+                    )
 
             def finish_attempt() -> None:
                 if self._active is attempt:

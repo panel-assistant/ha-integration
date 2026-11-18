@@ -7,7 +7,7 @@ import copy
 import hashlib
 import json
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal, cast
 from urllib.parse import urlsplit
 
@@ -18,6 +18,7 @@ from homeassistant.helpers import instance_id
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
+from .entity_filter_delivery import EntityFilterDelivery, FilterDeliveryResult
 from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filter
 from .entity_filter_documents import (
     DATA_DOCUMENTS,
@@ -76,6 +77,7 @@ class PanelHandoverPreparation:
     status: Literal["prepared", "unavailable"]
     reason: str | None
     plan: PanelFilterPlan | None = None
+    _delivery: _PreparedDelivery | None = field(default=None, repr=False, compare=False)
 
 
 class _Unavailable(Exception):
@@ -99,6 +101,43 @@ class _Capture:
     status: dict[str, Any]
     instance: str
     instance_uuid: str
+
+
+@dataclass(frozen=True)
+class _PreparedDelivery:
+    """Keep the original confirmed preparation until explicit delivery."""
+
+    hass: HomeAssistant
+    capture: _Capture
+    plan: PanelFilterPlan
+    transport: EntityFilterDelivery
+
+    def current(self) -> bool:
+        """Check published identity cheaply; final authorization owns the lock."""
+        capture = self.capture
+        service = capture.service
+        return (
+            self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is service
+            and service.panels.get(self.plan.entry_id) == capture.panel
+            and tuple(sorted(set(service.scopes.get(self.plan.entry_id, ()))))
+            == capture.scope
+            and capture.session.filter_status == capture.status
+            and all(
+                service.context_fence(row.dashboard) == row.context
+                and service.documents.get(row.dashboard, {}).get("revision")
+                == row.revision
+                and service.documents.get(row.dashboard, {}).get("edit_revision")
+                == row.edit_revision
+                for row in capture.published.documents
+            )
+        )
+
+    async def authorize(self) -> bool:
+        """Recheck the original capture after preparation, before enqueue."""
+        async with self.capture.service.lock:
+            return await _current(
+                self.hass, self.plan.entry_id, self.capture, set(self.plan.entity_ids)
+            )
 
 
 def _integer(value: Any, low: int, high: int = (1 << 63) - 1) -> bool:
@@ -583,7 +622,9 @@ def _current_now(
         and service.panels.get(entry_id) == capture.panel
         and tuple(sorted(set(service.scopes.get(entry_id, ())))) == capture.scope
         and session.filter_status == capture.status
-        and dashboard_metadata(service, user, capture.home) is not None
+        and all(
+            dashboard_metadata(service, user, key) is not None for key in capture.scope
+        )
         and service.published_read_fence_current(capture.published)
     )
 
@@ -744,7 +785,32 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         return PanelHandoverPreparation(
             entry_id, "unavailable", "baseline_not_preserved", plan
         )
-    return PanelHandoverPreparation(entry_id, "prepared", None, plan)
+    return PanelHandoverPreparation(
+        entry_id,
+        "prepared",
+        None,
+        plan,
+        _PreparedDelivery(
+            hass, prepared_capture, plan, EntityFilterDelivery(hass, session)
+        ),
+    )
+
+
+async def async_apply_prepared_handover(
+    preparation: PanelHandoverPreparation,
+) -> FilterDeliveryResult:
+    """Explicitly send the exact plan bound to a successful preparation."""
+    delivery = preparation._delivery
+    if (
+        preparation.status != "prepared"
+        or delivery is None
+        or preparation.plan is not delivery.plan
+        or preparation.entry_id != delivery.plan.entry_id
+    ):
+        return FilterDeliveryResult("unavailable", "handover_unavailable")
+    return await delivery.transport.async_apply(
+        delivery.plan.entity_ids, current=delivery.current, authorize=delivery.authorize
+    )
 
 
 async def async_prepare_panel_handover(
