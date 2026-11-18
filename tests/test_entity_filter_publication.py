@@ -101,6 +101,34 @@ async def publication_peer(
         await publisher.async_close()
 
 
+@pytest.fixture
+async def first_handover_publication_peer(
+    handover_peer: HandoverPeer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncGenerator[
+    tuple[
+        HandoverPeer,
+        PanelFilterPublisher,
+        PublicationClock,
+        handover.PanelHandoverPreparation,
+    ]
+]:
+    peer = handover_peer
+    preparation = await _seed(peer)
+    assert preparation.applied is not None
+    assert preparation.applied["authority"] == "panel"
+    assert preparation.applied["count"] == 2
+    clock = PublicationClock(peer.hass.loop)
+    monkeypatch.setattr(publication, "monotonic", clock.time)
+    monkeypatch.setattr(delivery, "monotonic", clock.time)
+    monkeypatch.setattr(peer.hass.loop, "call_later", clock.call_later)
+    publisher = PanelFilterPublisher(peer.hass, peer.entry.entry_id)
+    try:
+        yield peer, publisher, clock, preparation
+    finally:
+        await publisher.async_close()
+
+
 async def _pin(peer: HandoverPeer, entity_id: str) -> None:
     peer.hass.states.async_set(entity_id, "off")
     await _manual(peer, entity_id, "pinned")
@@ -145,6 +173,186 @@ async def _answer(
 async def _deferred(publisher: PanelFilterPublisher) -> None:
     result = await publisher.async_update()
     assert (result.status, result.reason) == ("unavailable", "publication_deferred")
+
+
+async def _answer_deferred_handover(
+    peer: HandoverPeer,
+    wanted: tuple[str, ...] | None,
+    *,
+    outcome: str = "applied",
+) -> None:
+    """Answer fresh native reads until the timer-owned transaction finishes."""
+    finished = asyncio.create_task(peer.hass.async_block_till_done())
+    applied = False
+    reads: list[str] = []
+    try:
+        async with asyncio.timeout(8):
+            while True:
+                receiving = asyncio.create_task(peer.panel.manage())
+                try:
+                    ready, _ = await asyncio.wait(
+                        (finished, receiving), return_when=asyncio.FIRST_COMPLETED
+                    )
+                    if finished in ready:
+                        await finished
+                        break
+                    event = receiving.result()
+                    if event["op"] == "entity_filter.apply":
+                        assert wanted is not None, event
+                        assert not applied
+                        assert event["args"] == {
+                            "hash": filter_hash(wanted),
+                            "entity_ids": list(wanted),
+                        }
+                        fields = (
+                            {"result": {"pending": False}}
+                            if outcome == "applied"
+                            else {"code": "failed"}
+                        )
+                        assert (await peer.panel.answer(event, outcome, **fields))[
+                            "success"
+                        ]
+                        applied = True
+                    else:
+                        reads.append(event["op"])
+                        await peer.answer(event, peer.result(event))
+                finally:
+                    if not receiving.done():
+                        receiving.cancel()
+                    await asyncio.gather(receiving, return_exceptions=True)
+    finally:
+        if not finished.done():
+            finished.cancel()
+        await asyncio.gather(finished, return_exceptions=True)
+    assert "config.values" in reads
+    assert "dashboard.entities.evidence" in reads
+    assert applied == (wanted is not None)
+    await _quiet(peer.panel.client)
+
+
+async def test_first_panel_authority_handover_survives_twenty_second_deferral(
+    first_handover_publication_peer: Any,
+) -> None:
+    peer, publisher, clock, preparation = first_handover_publication_peer
+    start = clock.time()
+    result = await publisher.async_update(preparation)
+    assert (result.status, result.reason) == ("unavailable", "publication_deferred")
+    assert len(clock.pending) == 1 and clock.pending[0].due == start + 20
+    clock.advance(19)
+    await _quiet(peer.panel.client)
+    clock.advance(1)
+    await _answer_deferred_handover(peer, _BASELINE)
+    assert clock.pending == []
+
+
+@pytest.mark.parametrize("change", ["source", "permission"])
+async def test_deferred_first_handover_freshly_reads_then_refuses_changed_custody(
+    first_handover_publication_peer: Any,
+    hass_read_only_user: Any,
+    change: str,
+) -> None:
+    peer, publisher, clock, preparation = first_handover_publication_peer
+    assert (await publisher.async_update(preparation)).reason == "publication_deferred"
+    if change == "source":
+        await _save(peer.hass, _config("light.second"))
+        await _settle(peer.hass)
+    else:
+        hass_read_only_user.mock_policy(
+            {"entities": {"entity_ids": {"light.first": True, "light.second": True}}}
+        )
+    clock.advance(20)
+    await _answer_deferred_handover(peer, None)
+    assert clock.pending == []
+
+
+async def test_first_handover_fresh_retry_survives_six_hundred_second_budget(
+    first_handover_publication_peer: Any,
+    hass_read_only_user: Any,
+) -> None:
+    peer, publisher, clock, preparation = first_handover_publication_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    first_offer = clock.time() + 20
+    wanted = _BASELINE
+    for entity_id in (None, "sensor.added_a"):
+        if entity_id is not None:
+            await _pin(peer, entity_id)
+            wanted = tuple(sorted((*wanted, entity_id)))
+            preparation = await peer.finish(peer.start())
+            assert preparation.status == "prepared"
+        assert (await publisher.async_update(preparation)).reason == (
+            "publication_deferred"
+        )
+        clock.advance(20)
+        await _answer_deferred_handover(peer, wanted, outcome="failed")
+    await _pin(peer, "sensor.added_b")
+    wanted = tuple(sorted((*wanted, "sensor.added_b")))
+    preparation = await peer.finish(peer.start())
+    assert preparation.status == "prepared"
+    assert (await publisher.async_update(preparation)).reason == "publication_deferred"
+    assert len(clock.pending) == 1
+    assert clock.pending[0].due == first_offer + 600
+    clock.advance(first_offer + 600 - clock.time() - 1)
+    await _quiet(peer.panel.client)
+    clock.advance(1)
+    await _answer_deferred_handover(peer, wanted)
+    assert clock.pending == []
+
+
+async def test_stale_supplied_additions_are_refused_before_scheduling(
+    publication_peer: Any,
+    hass_read_only_user: Any,
+) -> None:
+    peer, publisher, clock = publication_peer
+    await _pin(peer, "sensor.added_a")
+    preparation = await handover.async_prepare_server_reconciliation(
+        peer.hass, peer.entry.entry_id
+    )
+    assert preparation.status == "prepared"
+    hass_read_only_user.mock_policy(
+        {"entities": {"entity_ids": dict.fromkeys(_BASELINE, True)}}
+    )
+    result = await publisher.async_update(preparation)
+    assert (result.status, result.reason) == (
+        "unavailable",
+        "identity_or_permission_changed",
+    )
+    assert clock.pending == []
+    await _quiet(peer.panel.client)
+
+
+async def test_stale_supplied_scope_preserves_deadline_and_cannot_create_urgency(
+    publication_peer: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+) -> None:
+    peer, publisher, clock = publication_peer
+    assert (await publisher.async_update()).status == "already_sent"
+    await _second_dashboard(peer.hass, peer.native, hass_ws_client)
+    stale = await handover.async_prepare_server_reconciliation(
+        peer.hass, peer.entry.entry_id
+    )
+    assert stale.status == "prepared" and stale.plan is not None
+    assert stale.plan.scope == ("lovelace", "second-dashboard")
+    await peer.service.async_remove_panel(peer.entry.entry_id)
+    await peer.service.async_set_panel_scope(
+        peer.entry.entry_id, "/lovelace", hass_read_only_user.id
+    )
+    await _settle(peer.hass)
+    await _pin(peer, "sensor.added_a")
+    await _deferred(publisher)
+    due = clock.pending[0].due
+    clock.advance(5)
+    result = await publisher.async_update(stale)
+    assert (result.status, result.reason) == (
+        "unavailable",
+        "identity_or_permission_changed",
+    )
+    assert len(clock.pending) == 1 and clock.pending[0].due == due
+    await _deferred(publisher)
+    assert len(clock.pending) == 1 and clock.pending[0].due == due
+    await _quiet(peer.panel.client)
+    clock.advance(15)
+    await _answer(peer, tuple(sorted((*_BASELINE, "sensor.added_a"))))
 
 
 @pytest.mark.parametrize("matching", ["applied", "pending"])

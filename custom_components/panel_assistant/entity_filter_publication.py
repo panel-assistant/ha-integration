@@ -18,6 +18,7 @@ from .entity_filter_delivery import FilterDeliveryResult
 from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_handover import (
     PanelHandoverPreparation,
+    async_prepare_panel_handover,
     async_prepare_server_reconciliation,
 )
 from .entity_filter_reconciliation import PanelFilterReconciler
@@ -40,6 +41,7 @@ class PanelFilterPublisher:
         self._timer: asyncio.TimerHandle | None = None
         self._unsubscribe: Callable[[], None] | None = None
         self._preparation: PanelHandoverPreparation | None = None
+        self._handover_pending = False
         self._scope: tuple[str, ...] | None = None
         self._scope_changed = False
         self._wanted: str | None = None
@@ -120,14 +122,29 @@ class PanelFilterPublisher:
         try:
             while self._dirty and not self._closed:
                 self._dirty = False
-                self._cancel_timer()
                 preparation = self._preparation
                 self._preparation = None
+                supplied = preparation is not None
                 if preparation is None:
                     preparation = await async_prepare_server_reconciliation(
                         self._hass, self._entry_id
                     )
+                    if (
+                        preparation.reason == "target_not_commandable"
+                        and self._handover_pending
+                    ):
+                        # Retry from a fresh bounded capture, keeping only the
+                        # handover intent across debounce or budget deferral.
+                        preparation = await async_prepare_panel_handover(
+                            self._hass, self._entry_id
+                        )
                 result = await self._async_publish(preparation)
+                if (
+                    not supplied
+                    and result.status == "unavailable"
+                    and result.reason != "publication_deferred"
+                ):
+                    self._cancel_timer()
             return result
         finally:
             self._task = None
@@ -148,6 +165,12 @@ class PanelFilterPublisher:
         ):
             return FilterDeliveryResult("unavailable", preparation.reason)
 
+        if not await preparation.async_current():
+            return FilterDeliveryResult(
+                "unavailable", "identity_or_permission_changed", plan.filter_hash
+            )
+        self._cancel_timer()
+        self._handover_pending = applied["authority"] == "panel"
         digest = plan.filter_hash
         now = monotonic()
         if self._scope is not None and self._scope != plan.scope:
@@ -167,10 +190,6 @@ class PanelFilterPublisher:
             applied["hash"],
             applied["pending"],
         ):
-            if not await preparation.async_current():
-                return FilterDeliveryResult(
-                    "unavailable", "identity_or_permission_changed", digest
-                )
             self._scope_changed = False
             return FilterDeliveryResult("already_sent", filter_hash=digest)
 
