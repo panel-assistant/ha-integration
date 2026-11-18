@@ -32,7 +32,7 @@ from homeassistant.helpers.target import (
 from homeassistant.helpers.template import Template
 
 from .entity_filter_source import SourceIdentity
-from .entity_filter_streamline import StreamlineInputs
+from .entity_filter_streamline import StreamlineInputs, uses_streamline
 from .lovelace_adapter import AnalysisUnavailable, LoadedDashboard, async_load_dashboard
 
 EXPANSION_ENTITY_LIMIT = 250
@@ -596,6 +596,20 @@ def _build_plan(
     streamline: StreamlineInputs | None = None,
 ) -> _Plan:
     plan = _Plan(known, states)
+    if streamline is not None and streamline.status == "unavailable":
+        plan.finding(
+            "analysis_unavailable",
+            "dashboard",
+            "dashboard.streamline_templates",
+            streamline.reason or "external Streamline templates unavailable",
+        )
+    if streamline is None and config is not None and uses_streamline(config):
+        plan.finding(
+            "analysis_unavailable",
+            "dashboard",
+            "dashboard.streamline_templates",
+            "external Streamline input custody unavailable",
+        )
     if config is None:
         plan.finding(
             "runtime_coverage", "dashboard", "dashboard", "auto-generated dashboard"
@@ -712,13 +726,6 @@ async def async_analyze_dashboard(
     config, loaded_source, inputs = loaded.config, loaded.source, loaded.streamline
     known, states = _snapshot(hass)
     plan = await hass.async_add_executor_job(_build_plan, config, known, states, inputs)
-    if inputs is not None and inputs.status == "unavailable":
-        plan.finding(
-            "analysis_unavailable",
-            "dashboard",
-            "dashboard.streamline_templates",
-            inputs.reason or "external Streamline templates unavailable",
-        )
     for target, view, source in plan.targets:
         await asyncio.sleep(0)
         selected = async_extract_referenced_entity_ids(
@@ -778,7 +785,7 @@ async def async_analyze_dashboard(
         )
         static = frozenset[str]()
         available = False
-    elif inputs is not None and inputs.status == "unavailable":
+    elif any(finding.type == "analysis_unavailable" for finding in plan.findings):
         static = frozenset()
         available = False
     else:
