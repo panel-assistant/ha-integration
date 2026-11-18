@@ -44,8 +44,10 @@ class PanelFilterPublisher:
         self._reconciler = PanelFilterReconciler(hass, entry_id)
         self._prepare = prepare
         self._closed = False
+        self._paused = False
         self._dirty = False
         self._task: asyncio.Task[FilterDeliveryResult] | None = None
+        self._release_task: asyncio.Task[FilterDeliveryResult] | None = None
         self._timer: asyncio.TimerHandle | None = None
         self._unsubscribe: Callable[[], None] | None = None
         self._preparation: PanelHandoverPreparation | None = None
@@ -71,7 +73,7 @@ class PanelFilterPublisher:
     @callback
     def notify(self) -> None:
         """Coalesce a current change without doing analysis on its callback."""
-        if self._closed:
+        if self._closed or self._paused:
             return
         self._dirty = True
         if self._task is None:
@@ -87,12 +89,49 @@ class PanelFilterPublisher:
         """Prepare current intent and offer it or schedule a fresh bounded retry."""
         if self._closed:
             return FilterDeliveryResult("unavailable", "closed")
+        if self._paused:
+            return FilterDeliveryResult("unavailable", "publication_paused")
         if preparation is not None:
             self._preparation = preparation
         self.notify()
         assert self._task is not None
         # Caller loss does not cancel this lifecycle owner's transaction.
         return await asyncio.shield(self._task)
+
+    async def async_release(
+        self,
+        *,
+        current: Callable[[], bool],
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> FilterDeliveryResult:
+        """Pause publication and settle prior apply before releasing authority."""
+        if self._closed:
+            return FilterDeliveryResult("unavailable", "closed")
+        self._paused = True
+        self._dirty = False
+        self._preparation = None
+        self._cancel_timer()
+        if self._release_task is None or self._release_task.done():
+            self._release_task = self._hass.async_create_task(
+                self._async_release_after_apply(self._task, current, authorize),
+                f"filter release {self._entry_id}",
+                eager_start=False,
+            )
+        return await asyncio.shield(self._release_task)
+
+    async def _async_release_after_apply(
+        self,
+        applying: asyncio.Task[FilterDeliveryResult] | None,
+        current: Callable[[], bool],
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> FilterDeliveryResult:
+        if applying is not None:
+            await asyncio.shield(applying)
+        if self._closed:
+            return FilterDeliveryResult("unavailable", "closed")
+        return await self._reconciler.async_release(
+            current=current, authorize=authorize
+        )
 
     @callback
     def close(self) -> None:
@@ -109,13 +148,15 @@ class PanelFilterPublisher:
         self._reconciler.close()
         if self._task is not None:
             self._task.cancel()
+        if self._release_task is not None:
+            self._release_task.cancel()
 
     async def async_close(self) -> None:
         """Stop and join the owned runner before its lifecycle is discarded."""
-        task = self._task
+        tasks = [task for task in (self._task, self._release_task) if task is not None]
         self.close()
-        if task is not None:
-            await asyncio.gather(task, return_exceptions=True)
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     def _cancel_timer(self) -> None:
         if self._timer is not None:

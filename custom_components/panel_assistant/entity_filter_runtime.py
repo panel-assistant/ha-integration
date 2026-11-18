@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Final
 
@@ -17,7 +17,8 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .entity_filter_delivery import FilterDeliveryResult
 from .entity_filter_handover import (
     PanelHandoverPreparation,
     async_prepare_panel_handover,
@@ -26,7 +27,7 @@ from .entity_filter_handover import (
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_publication import PanelFilterPublisher
 from .transport_protocol import REASON_ENTRY_UNLOADED
-from .transport_sessions import DATA_TRANSPORT, signal_session_changed
+from .transport_sessions import DATA_TRANSPORT, session_manages, signal_session_changed
 
 _LOGGER = logging.getLogger(__name__)
 DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
@@ -96,6 +97,44 @@ class EntityFilterRuntime:
         """Coalesce only an attached entry's newly validated status."""
         if (slot := self._entries.get(entry_id)) is not None and self._current(slot):
             slot.publisher.notify()
+
+    async def async_release(
+        self, entry_id: str, *, authorize: Callable[[], Awaitable[bool]]
+    ) -> FilterDeliveryResult:
+        """Quiesce an exact entry and return native authority to its panel."""
+        slot = self._entries.get(entry_id)
+        if slot is None or not self._current(slot):
+            return FilterDeliveryResult("unavailable", "entry_unavailable")
+        sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
+        session = sessions.get(entry_id) if sessions is not None else None
+        if session is None:
+            return FilterDeliveryResult("unavailable", "panel_unavailable")
+        token, connection, user_id = session.token, session.connection, session.user_id
+
+        def current() -> bool:
+            return (
+                self._current(slot)
+                and self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is sessions
+                and sessions.get(entry_id) is session
+                and sessions.for_request(token, connection) is session
+                and session.token == token
+                and session.connection is connection
+                and session.user_id == user_id
+                and slot.entry.data.get(CONF_TRANSPORT_USER_ID) == user_id
+                and session.closed_at is None
+                and session_manages(session)
+                and "entity_filter" in session.capabilities
+            )
+
+        async def authorized() -> bool:
+            if not current() or await authorize() is not True or not current():
+                return False
+            user = await self._hass.auth.async_get_user(user_id)
+            return current() and user is not None and user.is_active
+
+        if not await authorized():
+            return FilterDeliveryResult("unavailable", "identity_or_permission_changed")
+        return await slot.publisher.async_release(current=current, authorize=authorized)
 
     def _current(self, slot: _Entry) -> bool:
         return (
