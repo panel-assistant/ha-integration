@@ -120,9 +120,13 @@ class _Sweep:
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
         self._cancel: CALLBACK_TYPE | None = None
+        self._stopped = False
 
     @callback
     def schedule(self) -> None:
+        # A sweep still running when Home Assistant stops must not schedule again.
+        if self._stopped:
+            return
         if self._cancel is not None:
             self._cancel()
         at = next_sweep_time(
@@ -141,6 +145,7 @@ class _Sweep:
 
     @callback
     def stop(self) -> None:
+        self._stopped = True
         if self._cancel is not None:
             self._cancel()
             self._cancel = None

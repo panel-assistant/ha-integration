@@ -150,3 +150,22 @@ async def test_the_sweep_is_scheduled_and_moves_with_home_assistants_schedule(
         await hass.async_block_till_done()
         assert swept.await_count == 1
         stop()
+
+
+async def test_a_sweep_running_when_home_assistant_stops_schedules_nothing(
+    hass: HomeAssistant,
+) -> None:
+    await async_setup_panel_backups(hass)
+    sweep = panel_backup_sweep._Sweep(hass)
+    release = asyncio.Event()
+
+    async def slow(_hass: HomeAssistant) -> None:
+        await release.wait()
+
+    with patch.object(panel_backup_sweep, "async_sweep_panel_backups", slow):
+        running = hass.async_create_task(sweep._run(NOW))
+        await asyncio.sleep(0)
+        sweep.stop()
+        release.set()
+        await running
+    assert sweep._cancel is None
