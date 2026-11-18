@@ -191,6 +191,14 @@ def test_retention_thins_by_age_into_days_weeks_and_months() -> None:
     ]
     assert len(daily_days) == len(set(daily_days)) >= 23  # one per calendar day
     assert max(ages) < timedelta(days=366)  # nothing past twelve months
+    weeks = {
+        tuple((now - a).isocalendar())[:2]
+        for a in ages
+        if timedelta(days=30) <= a < timedelta(weeks=26)
+    }
+    assert len(weeks) >= 21  # every week from 30 days to 26 weeks has one
+    monthly = [(now - a).month for a in ages if timedelta(weeks=26) <= a]
+    assert len(monthly) == len(set(monthly)) >= 5  # one a month, out to a year
     assert len(kept) < 28 + 23 + 26 + 12 + 1
 
 
