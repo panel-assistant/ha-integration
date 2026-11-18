@@ -271,9 +271,16 @@ class PanelBackupStore:
         return list(self._panels)
 
     async def async_archive(self, entry_id: str, snapshot_id: str) -> bytes:
-        """Rebuild the archive a snapshot holds, each entry re-checked first."""
-        record = self._record(entry_id, snapshot_id)
-        return await self._hass.async_add_executor_job(self._rebuild, record["entries"])
+        """Rebuild the archive a snapshot holds, each entry re-checked first.
+
+        Under the store's lock, so retention cannot remove an object while it
+        is being read; a rebuild is local and at most a few hundred kilobytes.
+        """
+        async with self._lock:
+            record = self._record(entry_id, snapshot_id)
+            return await self._hass.async_add_executor_job(
+                self._rebuild, record["entries"]
+            )
 
     # --- changing -----------------------------------------------------------
 

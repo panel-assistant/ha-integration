@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
@@ -351,3 +352,42 @@ async def test_an_administrator_downloads_a_kept_backup(
     assert (await (await hass_client_no_auth()).get(url)).status == 401
     reader = await hass_client(hass_read_only_access_token)
     assert (await reader.get(url)).status == 401
+
+
+async def test_a_backup_being_read_is_never_pruned_from_under_it(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Retention waits for a rebuild in progress, so a download never breaks."""
+    import asyncio
+    import threading
+
+    from custom_components.panel_assistant import panel_backup
+
+    freezer.move_to("2026-11-01T01:00:00Z")
+    store = await _store(hass)
+    older = await store.async_add("entry", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    freezer.move_to("2026-11-01T02:00:00Z")
+    await store.async_add("entry", _archive("2"), trigger=TRIGGER_SCHEDULED)
+    freezer.move_to("2026-11-09T02:00:00Z")  # both now in the daily tier
+
+    entered, release = threading.Event(), threading.Event()
+    read = panel_backup._read_object
+
+    def paused(path: Path) -> bytes:
+        if not entered.is_set():
+            entered.set()
+            release.wait(5)
+        return read(path)
+
+    with patch.object(panel_backup, "_read_object", paused):
+        archive = hass.async_create_task(store.async_archive("entry", older.id))
+        await hass.async_add_executor_job(entered.wait, 5)
+        prune = hass.async_create_task(store.async_prune())
+        for _ in range(5):
+            await asyncio.sleep(0)
+        release.set()
+        data = await archive
+        await prune
+
+    assert _entries(data) == _entries(_archive("1"))
+    assert [s.id for s in store.snapshots("entry")] != [older.id]

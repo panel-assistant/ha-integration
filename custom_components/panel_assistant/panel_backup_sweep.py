@@ -144,6 +144,10 @@ class _Sweep:
         self._hass = hass
         self._cancel: CALLBACK_TYPE | None = None
         self._stopped = False
+        # The Home Assistant backup the pending sweep is for, and the one the
+        # last sweep was for: one sweep per backup, however long it stays upcoming.
+        self._for_backup: datetime | None = None
+        self._swept_backup: datetime | None = None
 
     @callback
     def schedule(self) -> None:
@@ -152,15 +156,17 @@ class _Sweep:
             return
         if self._cancel is not None:
             self._cancel()
-        at = next_sweep_time(
-            dt_util.utcnow(),
-            next_home_assistant_backup(self._hass),
-            self._hass.config.time_zone,
-        )
+        next_backup = next_home_assistant_backup(self._hass)
+        if next_backup is not None and next_backup == self._swept_backup:
+            # Already swept for it; the sensor moves on once Home Assistant backs up.
+            next_backup = None
+        self._for_backup = next_backup
+        at = next_sweep_time(dt_util.utcnow(), next_backup, self._hass.config.time_zone)
         self._cancel = async_track_point_in_utc_time(self._hass, self._run, at)
 
     async def _run(self, _now: datetime) -> None:
         self._cancel = None
+        self._swept_backup = self._for_backup
         try:
             await async_sweep_panel_backups(self._hass)
         finally:

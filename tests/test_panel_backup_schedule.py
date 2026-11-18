@@ -178,3 +178,35 @@ async def test_a_sweep_running_when_home_assistant_stops_schedules_nothing(
     if rescheduled is not None:
         rescheduled()  # leave no timer behind, whatever the outcome
     assert rescheduled is None
+
+
+async def test_one_sweep_per_home_assistant_backup(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A finished sweep never runs again for the backup it was for."""
+    freezer.move_to(NOW)
+    await hass.config.async_set_time_zone("UTC")
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "backup", "next_scheduled_automatic_backup"
+    )
+    backup_at = NOW + timedelta(minutes=20)  # already inside the lead time
+    hass.states.async_set(entity.entity_id, backup_at.isoformat())
+    await async_setup_panel_backups(hass)
+    swept = AsyncMock()
+    with patch.object(panel_backup_sweep, "async_sweep_panel_backups", swept):
+        stop = panel_backup_sweep.async_follow_backup_schedule(hass)
+        for _ in range(5):
+            freezer.tick(timedelta(seconds=2))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+        assert swept.await_count == 1
+        # Home Assistant backs up and names its next backup: one more sweep, before it.
+        freezer.move_to(backup_at + timedelta(minutes=5))
+        tomorrow = backup_at + timedelta(days=1)
+        hass.states.async_set(entity.entity_id, tomorrow.isoformat())
+        await hass.async_block_till_done()
+        freezer.move_to(tomorrow - timedelta(minutes=29))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert swept.await_count == 2
+        stop()
