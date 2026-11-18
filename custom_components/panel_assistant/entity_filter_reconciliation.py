@@ -21,7 +21,7 @@ from .entity_filter_handover import (
     async_apply_prepared_handover,
     async_prepare_server_reconciliation,
 )
-from .transport_sessions import DATA_TRANSPORT
+from .transport_sessions import DATA_TRANSPORT, PanelSession
 
 
 class PanelFilterReconciler:
@@ -77,6 +77,24 @@ class PanelFilterReconciler:
                 self._hass, session, on_apply_outcome=self._on_apply_outcome
             )
         return self._transport
+
+    def can_resume(self, session: PanelSession) -> bool:
+        """Require settled custody on this lifetime, or a replacement session."""
+        if self._closed or self._active:
+            return False
+        return (
+            self._transport is None
+            or not self._transport.is_bound_to(session)
+            or self._transport.can_resume(session)
+        )
+
+    def release_confirmed(self, session: PanelSession) -> bool:
+        """Read the accepted result without changing repeated-send semantics."""
+        return (
+            not self._closed
+            and self._transport is not None
+            and self._transport.release_confirmed(session)
+        )
 
     async def async_reconcile(
         self, preparation: PanelHandoverPreparation | None = None
