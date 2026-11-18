@@ -870,3 +870,100 @@ async def test_auth_store_removal_during_final_native_read_refuses_stale_user_ob
     _unavailable(await peer.finish(peer.start(), remove_user))
     assert removed
     assert await _document_and_store(peer) == before
+
+
+@pytest.mark.parametrize("revoked_id", [None, "light.second", "sensor.central_only"])
+async def test_final_owner_lock_rechecks_every_planned_entity_without_undoing_seed(
+    handover_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    revoked_id: str | None,
+) -> None:
+    peer = handover_peer
+    central_id = "sensor.central_only"
+    all_ids = {"light.first", "light.second", _ORPHAN, central_id}
+    hass_read_only_user.mock_policy(
+        {"entities": {"entity_ids": dict.fromkeys(all_ids, True)}}
+    )
+    peer.hass.states.async_set(central_id, "on")
+    await _settle(peer.hass)
+
+    async def authorized() -> bool:
+        return True
+
+    current = await peer.service.async_get_document("lovelace")
+    await peer.service.async_set_manual_mode(
+        "lovelace",
+        central_id,
+        "pinned",
+        incarnation=current["incarnation"],
+        edit_revision=current["edit_revision"],
+        actor_id=hass_read_only_user.id,
+        authorize=authorized,
+    )
+    before, _ = await _document_and_store(peer)
+    real_plan = handover.async_plan_panel_filter
+    plan_ready = asyncio.Event()
+    confirmed: tuple[Any, Any] | None = None
+    owner_held = False
+
+    async def plan_then_hold_owner(*args: Any, **kwargs: Any) -> Any:
+        nonlocal confirmed, owner_held
+        plan = await real_plan(*args, **kwargs)
+        assert plan.status == "diagnostic"
+        assert set(plan.entity_ids) == all_ids
+        confirmed = await _document_and_store(peer)
+        assert confirmed[0] == confirmed[1]
+        assert confirmed[0]["seeded"]
+        assert confirmed[0]["manual_entries"] == before["manual_entries"]
+        assert set(confirmed[0]["observed"]) == set(peer.subscribed)
+        assert set(confirmed[0]["pins"]) == {_ORPHAN, central_id}
+        # Keep the actual owner lock busy after real planning. Returning from
+        # this wrapper lets the public caller wait on its final admission lock.
+        await peer.service.lock.acquire()
+        owner_held = True
+        plan_ready.set()
+        return plan
+
+    monkeypatch.setattr(handover, "async_plan_panel_filter", plan_then_hold_owner)
+    preparation = peer.start()
+    completion = asyncio.create_task(peer.finish(preparation))
+    try:
+        async with asyncio.timeout(8):
+            await plan_ready.wait()
+            assert peer.service.lock.locked()
+            assert not preparation.done()
+            if revoked_id is not None:
+                hass_read_only_user.mock_policy(
+                    {
+                        "entities": {
+                            "entity_ids": dict.fromkeys(all_ids - {revoked_id}, True)
+                        }
+                    }
+                )
+                assert not hass_read_only_user.permissions.check_entity(
+                    revoked_id, "read"
+                )
+            peer.service.lock.release()
+            owner_held = False
+            result = await completion
+        # Both refusal and success conserve the already confirmed native seed
+        # and the pre-existing central pin, including the real on-disk Store.
+        assert await _document_and_store(peer) == confirmed
+        if revoked_id is None:
+            assert result.status == "prepared" and result.reason is None
+            assert result.plan is not None
+            assert set(result.plan.entity_ids) == all_ids
+        else:
+            _unavailable(result)
+            assert result.reason == "identity_or_permission_changed"
+    finally:
+        if owner_held:
+            peer.service.lock.release()
+        if not completion.done():
+            completion.cancel()
+        await asyncio.gather(completion, return_exceptions=True)
+        # Closing the authenticated peer schedules its document refresh; let
+        # that production debounce finish before the fixture tears Core down.
+        await peer.panel.client.close()
+        await _settle(peer.hass)
