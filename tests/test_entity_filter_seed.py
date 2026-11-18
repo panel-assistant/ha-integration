@@ -297,11 +297,20 @@ async def test_imported_exclusion_history_and_both_flags_remain_explicit(
     assert ("sensor.exclude" in first["inactive_exclusions"]) is (
         history != "never_served"
     )
+    if history != "never_served":
+        assert first["inactive_exclusions"]["sensor.exclude"]["reason"] == (
+            "previously_served"
+            if history == "previously_served"
+            else "unverified_import"
+        )
     # A genuinely new native cohort is a reseed, never new never-served evidence.
     await _seed(hass, peer, replace(snapshot, custody_hash="b" * 64))
     after = await peer.service.async_get_document("lovelace")
     assert "sensor.exclude" in after["inactive_exclusions"]
     assert "sensor.exclude" not in after["exclusions"]
+    assert after["inactive_exclusions"]["sensor.exclude"]["reason"] == (
+        "previously_served" if history == "previously_served" else "unverified_import"
+    )
     assert len(after["seeded"]) == 1
     assert after == await _disk(hass)
 
@@ -1187,7 +1196,7 @@ async def test_legacy_seed_marker_and_existing_observation_age_survive_reseed(
     current = await peer.service.async_get_document("lovelace")
     peer.service.async_stop()
     await hass.async_block_till_done()
-    # Actual persisted legacy data represents prior service, not never-served proof.
+    # A persisted legacy seed proves prior import, not a completed handover.
     current["seeded"] = [peer.entry.entry_id]
     current["report_day"] = 4
     current["observed"] = {"sensor.existing": {"last_day": 1}}
@@ -1218,7 +1227,7 @@ async def test_legacy_seed_marker_and_existing_observation_age_survive_reseed(
     }
     assert after["exclusions"] == []
     assert (
-        after["inactive_exclusions"]["sensor.exclude"]["reason"] == "previously_served"
+        after["inactive_exclusions"]["sensor.exclude"]["reason"] == "unverified_import"
     )
     assert after == await _disk(hass)
 

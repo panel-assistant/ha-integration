@@ -352,7 +352,8 @@ def _valid_inactive_exclusions(value: Any) -> bool:
             or not is_entity_id(entity_id)
             or not isinstance(row, dict)
             or set(row) != {"reason", "source", "at"}
-            or row["reason"] not in ("panel_conflict", "previously_served")
+            or row["reason"]
+            not in ("panel_conflict", "previously_served", "unverified_import")
             or not isinstance(row["source"], str)
             or not 1 <= len(row["source"]) <= 128
             or not _valid_date(row["at"])
@@ -2137,7 +2138,11 @@ class EntityFilterDocuments:
                                             or entity_id in conflicting
                                             or entity_id in pins
                                         )
-                                        else "previously_served",
+                                        else (
+                                            "previously_served"
+                                            if target.history == "previously_served"
+                                            else "unverified_import"
+                                        ),
                                         "source": entry_id,
                                         "at": now,
                                     },
