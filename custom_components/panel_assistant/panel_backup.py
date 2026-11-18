@@ -33,7 +33,10 @@ from pathlib import Path
 from typing import Any, Final
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
+from aiohttp import web
+from homeassistant.components.http.decorators import require_admin
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -588,6 +591,8 @@ async def async_setup_panel_backups(hass: HomeAssistant) -> PanelBackupStore:
     store = PanelBackupStore(hass)
     await store.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_BACKUPS] = store
+    if getattr(hass, "http", None) is not None:
+        hass.http.register_view(PanelBackupDownloadView(store))
     return store
 
 
@@ -611,3 +616,38 @@ async def async_store_panel_backup(
     return await store.async_add(
         entry_id, data, trigger=trigger, version_code=version_code
     )
+
+
+# --- taking a kept backup away as a file ------------------------------------------
+
+
+class PanelBackupDownloadView(HomeAssistantView):
+    """Give an administrator one kept snapshot as the archive the panel sent."""
+
+    url = "/api/panel_assistant/panel_backups/{entry_id}/{snapshot_id}"
+    name = "api:panel_assistant:panel_backups"
+    requires_auth = True
+
+    def __init__(self, store: PanelBackupStore) -> None:
+        self._store = store
+
+    @require_admin
+    async def get(
+        self, request: web.Request, entry_id: str, snapshot_id: str
+    ) -> web.Response:
+        try:
+            data = await self._store.async_archive(entry_id, snapshot_id)
+        except PanelBackupNotFoundError:
+            return web.Response(status=404)
+        except PanelBackupInvalidError:
+            return web.Response(status=500)
+        return web.Response(
+            body=data,
+            content_type="application/zip",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="panel-backup-{snapshot_id}.zip"'
+                ),
+                "Cache-Control": "no-store",
+            },
+        )

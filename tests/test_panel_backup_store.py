@@ -13,6 +13,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
@@ -314,3 +315,39 @@ async def test_whole_archive_files_move_into_the_store_once(
     again = PanelBackupStore(hass, configured={"live"})
     await again.async_load()
     assert [s.id for s in again.snapshots("live")] == [s.id for s in snapshots]
+
+
+# --- an administrator can always take a kept backup away as a file -----------
+
+
+async def test_an_administrator_downloads_a_kept_backup(
+    hass: HomeAssistant,
+    hass_client: Any,
+    hass_read_only_access_token: str,
+    hass_client_no_auth: Any,
+) -> None:
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.panel_assistant.panel_backup import (
+        async_setup_panel_backups,
+    )
+
+    assert await async_setup_component(hass, "http", {})
+    store = await async_setup_panel_backups(hass)
+    data = _archive("1")
+    snapshot = await store.async_add("entry", data, trigger=TRIGGER_SCHEDULED)
+    url = f"/api/panel_assistant/panel_backups/entry/{snapshot.id}"
+
+    client = await hass_client()
+    response = await client.get(url)
+    assert response.status == 200
+    assert _entries(await response.read()) == _entries(data)
+    assert snapshot.id in response.headers["Content-Disposition"]
+
+    assert (await client.get(url.replace(snapshot.id, "nope"))).status == 404
+    assert (
+        await client.get("/api/panel_assistant/panel_backups/other/x")
+    ).status == 404
+    assert (await (await hass_client_no_auth()).get(url)).status == 401
+    reader = await hass_client(hass_read_only_access_token)
+    assert (await reader.get(url)).status == 401
