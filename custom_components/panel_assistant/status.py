@@ -65,6 +65,9 @@ class PanelStatus:
     network_adb_managed: bool | None = None
     #: Seconds until the owner's own Network ADB switch works despite the lease.
     network_adb_switch_wait_s: int | None = None
+    #: Digest of what a restore of this panel would put back; None when the
+    #: app does not report one (apps before Panel Assistant kept its backups).
+    backup_fingerprint: str | None = None
 
     def as_dict(self) -> dict[str, object]:
         """Return a serializable copy suitable for diagnostics."""
@@ -75,6 +78,7 @@ class PanelStatus:
             "root_lost_since_boot": self.root_lost_since_boot,
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
+            "backup_fingerprint": self.backup_fingerprint,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
             "renderer": _copy_component(self.renderer),
@@ -572,6 +576,19 @@ def _network_adb(value: object) -> dict[str, Any]:
     }
 
 
+_FINGERPRINT = re.compile(r"[0-9a-f]{64}")
+
+
+def parse_backup_fingerprint(value: object) -> str | None:
+    """The reported backup fingerprint; anything that is not a digest is none."""
+    if not isinstance(value, dict):
+        return None
+    fingerprint = value.get("fingerprint")
+    if isinstance(fingerprint, str) and _FINGERPRINT.fullmatch(fingerprint):
+        return fingerprint
+    return None
+
+
 def parse_status_response(body: str) -> PanelStatus:
     """Parse status JSON and retain only bounded, privacy-safe known fields."""
     try:
@@ -599,6 +616,7 @@ def parse_status_response(body: str) -> PanelStatus:
         screen_lock_secure=_nullable_boolean(parsed.get("screen_lock_secure")),
         transport_refusal=_transport_refusal(parsed.get("panel_assistant_transport")),
         **_network_adb(parsed.get("network_adb")),
+        backup_fingerprint=parse_backup_fingerprint(parsed.get("backup")),
         zigbee_gateway=_sanitize_component(
             parsed,
             "zigbee_gateway",

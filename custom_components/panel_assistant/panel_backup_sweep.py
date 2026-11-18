@@ -32,7 +32,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .panel_backup import TRIGGER_SCHEDULED, async_get_panel_backups
+from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED, async_get_panel_backups
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,11 +45,20 @@ _NOW_MARGIN: Final = timedelta(seconds=1)
 DATA_SWEEP: Final = "panel_backup_sweep"
 
 
+# A burst of edits makes one backup, not one each: at most one change backup an
+# hour per panel. The recorder shows at most 7.2 setting changes a week on any
+# panel (2026-11-18), so this delays a backup, it never drops one.
+CHANGE_SPACING: Final = timedelta(hours=1)
+
+_Backup = Callable[[], Awaitable[tuple[bytes, str | None]]]
+
+
 @dataclass(frozen=True, slots=True)
 class _Target:
     entry_id: str
-    backup: Callable[[], Awaitable[bytes]]
+    backup: _Backup
     code: int | None
+    fingerprint: str | None
 
 
 def next_sweep_time(
@@ -91,7 +100,13 @@ def _sweep_targets(hass: HomeAssistant) -> list[_Target]:
         carrier = SessionFirst(hass, entry.entry_id, _client_of(runtime))
         data = runtime.coordinator.data
         code = data.health.version_code if data is not None else None
-        targets.append(_Target(entry.entry_id, carrier.async_backup_panel, code))
+        status = data.status if data is not None else None
+        fingerprint = status.backup_fingerprint if status is not None else None
+        targets.append(
+            _Target(
+                entry.entry_id, carrier.async_backup_with_fingerprint, code, fingerprint
+            )
+        )
     return targets
 
 
@@ -100,13 +115,21 @@ async def async_sweep_panel_backups(hass: HomeAssistant) -> None:
     if (store := async_get_panel_backups(hass)) is None:
         return
     for target in _sweep_targets(hass):
+        newest = store.snapshots(target.entry_id)[:1]
+        if target.fingerprint is not None and [s.fingerprint for s in newest] == [
+            target.fingerprint
+        ]:
+            # The panel says nothing a restore would put back has changed.
+            await store.async_note(target.entry_id, "unchanged", newest[0].id)
+            continue
         try:
-            data = await target.backup()
+            data, fingerprint = await target.backup()
             await store.async_add(
                 target.entry_id,
                 data,
                 trigger=TRIGGER_SCHEDULED,
                 version_code=target.code,
+                fingerprint=fingerprint,
             )
         except Exception as err:  # recorded on the panel's log
             _LOGGER.info("Scheduled backup of %s failed: %r", target.entry_id, err)
@@ -183,3 +206,72 @@ def async_follow_backup_schedule(hass: HomeAssistant) -> CALLBACK_TYPE:
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _stop)
     return _stop
+
+
+class PanelBackupChangeWatch:
+    """Back a panel up when the fingerprint it reports moves away from its newest.
+
+    A new fingerprint must be seen on two reads in a row (one read can land in
+    the middle of an edit), and change backups are ``CHANGE_SPACING`` apart.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        backup: _Backup,
+        code: Callable[[], int | None],
+    ) -> None:
+        self._hass = hass
+        self._entry_id = entry_id
+        self._backup = backup
+        self._code = code
+        self._seen: str | None = None
+        self._running = False
+
+    @callback
+    def observe(self, fingerprint: str | None) -> None:
+        store = async_get_panel_backups(self._hass)
+        if fingerprint is None or store is None or self._running:
+            self._seen = fingerprint
+            return
+        snapshots = store.snapshots(self._entry_id)
+        if snapshots and snapshots[0].fingerprint == fingerprint:
+            self._seen = None
+            return
+        if self._seen != fingerprint:
+            self._seen = fingerprint
+            return
+        now = dt_util.utcnow()
+        for snapshot in snapshots:
+            taken = dt_util.parse_datetime(snapshot.taken_at)
+            if (
+                snapshot.trigger == TRIGGER_CHANGE
+                and taken is not None
+                and now - taken < CHANGE_SPACING
+            ):
+                return
+        self._running = True
+        self._hass.async_create_background_task(
+            self._async_take(), f"{DOMAIN} change backup {self._entry_id}"
+        )
+
+    async def _async_take(self) -> None:
+        store = async_get_panel_backups(self._hass)
+        try:
+            if store is None:
+                return
+            data, fingerprint = await self._backup()
+            await store.async_add(
+                self._entry_id,
+                data,
+                trigger=TRIGGER_CHANGE,
+                version_code=self._code(),
+                fingerprint=fingerprint,
+            )
+        except Exception as err:  # recorded on the panel's log
+            _LOGGER.info("Change backup of %s failed: %r", self._entry_id, err)
+            if store is not None:
+                await store.async_note(self._entry_id, "failed", type(err).__name__)
+        finally:
+            self._running = False

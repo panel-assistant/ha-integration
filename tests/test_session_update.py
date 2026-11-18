@@ -110,6 +110,7 @@ class FakePanel:
         # op -> answer that replaces the app's own; called with the request's args.
         self.answers: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.backup = _backup()
+        self.backup_fingerprint = "f" * 64
         self.status = dict(_STATUS)
         # Requests the panel first asks its owner to approve on its screen; the
         # owner then approves, and the request runs.
@@ -219,7 +220,14 @@ class FakePanel:
                 "sha256": hashlib.sha256(self.backup).hexdigest(),
                 "type": "application/octet-stream",
             }
-            answer = ("applied", None, {"blob": self.backup_reference(reference)})
+            answer = (
+                "applied",
+                None,
+                {
+                    "blob": self.backup_reference(reference),
+                    "fingerprint": self.backup_fingerprint,
+                },
+            )
         elif op == "install.apk":
             reference = args["blob"]
             response = await self.http.get(reference["url"])
@@ -430,6 +438,8 @@ async def test_an_unreachable_panel_updates_over_its_session(
     assert len(kept) == 1
     assert kept[0][1] == archive_entries(panel.backup)
     assert kept[0][0].archive_sha256 == hashlib.sha256(panel.backup).hexdigest()
+    # The fingerprint the panel reported for exactly this archive is kept with it.
+    assert kept[0][0].fingerprint == "f" * 64
     assert entity.extra_state_attributes == {
         "update_route": "pulled_from_home_assistant"
     }

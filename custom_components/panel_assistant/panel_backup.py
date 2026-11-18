@@ -607,13 +607,18 @@ async def async_store_panel_backup(
     data: bytes,
     *,
     trigger: str = TRIGGER_BEFORE_UPDATE,
+    fingerprint: str | None = None,
 ) -> PanelBackupSnapshot:
     """Verify one backup and keep it in the panel's store."""
     store = async_get_panel_backups(hass)
     if store is None:
         store = await async_setup_panel_backups(hass)
     return await store.async_add(
-        entry_id, data, trigger=trigger, version_code=version_code
+        entry_id,
+        data,
+        trigger=trigger,
+        version_code=version_code,
+        fingerprint=fingerprint,
     )
 
 

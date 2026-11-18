@@ -633,9 +633,9 @@ async def test_install_delivers_the_newest_build_in_order(
         calls.append("backup")
         return BACKUP
 
-    async def store(*args: Any) -> object:
+    async def store(*args: Any, **kwargs: Any) -> object:
         calls.append("store")
-        snapshot = await async_store_panel_backup(*args)
+        snapshot = await async_store_panel_backup(*args, **kwargs)
         stored.append(snapshot)
         return snapshot
 

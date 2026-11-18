@@ -11,7 +11,7 @@ from time import monotonic
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -63,7 +63,7 @@ from .notifications import (
     async_setup_notification_callbacks,
 )
 from .panel_backup import async_get_panel_backups, async_setup_panel_backups
-from .panel_backup_sweep import async_setup_panel_backup_sweep
+from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_logs import async_setup_panel_logs
 from .removed_panels import (
     async_forget_removed_panel,
@@ -416,6 +416,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         platforms=platforms,
     )
     await async_forget_removed_panel(hass, entry)
+    entry.async_on_unload(_async_watch_backup_changes(hass, entry, coordinator))
     # Sends nothing to the panel: an owed pass a restart interrupted waits
     # for the owner to confirm its Repair.
     async_reconcile_device_setup(hass, entry)
@@ -567,6 +568,34 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         if (search := async_get_known_panel_search(hass)) is not None:
             search.entry_unloaded(entry.entry_id)
     return unloaded
+
+
+@callback
+def _async_watch_backup_changes(
+    hass: HomeAssistant,
+    entry: HaPaneldConfigEntry,
+    coordinator: HaPaneldDataUpdateCoordinator,
+) -> CALLBACK_TYPE:
+    """Back the panel up when what a restore would put back changes."""
+    from .session_carrier import SessionFirst
+
+    carrier = SessionFirst(hass, entry.entry_id, lambda: entry.runtime_data.client)
+
+    def code() -> int | None:
+        data = coordinator.data
+        return data.health.version_code if data is not None else None
+
+    watch = PanelBackupChangeWatch(
+        hass, entry.entry_id, lambda: carrier.async_backup_with_fingerprint(), code
+    )
+
+    @callback
+    def updated() -> None:
+        data = coordinator.data
+        status = data.status if data is not None else None
+        watch.observe(status.backup_fingerprint if status is not None else None)
+
+    return coordinator.async_add_listener(updated)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:
