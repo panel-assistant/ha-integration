@@ -96,6 +96,7 @@ from .transport_protocol import (
     HELLO_SCHEMA,
     KNOWN_CAPABILITIES,
     OUTCOME_PENDING_APPROVAL,
+    REASON_SUPERSEDED,
     REASON_USER_REMOVED,
     REPORT_BLE_SCHEMA,
     REPORT_EVENT_SCHEMA,
@@ -521,11 +522,6 @@ def _accept_hello(
     # Every capability this integration implements that the panel offered.
     offered = frozenset(msg["capabilities"])
     capabilities = KNOWN_CAPABILITIES.intersection(offered)
-    if CAPABILITY_ENTITY_FILTER in offered and "management" in capabilities:
-        from .entity_filter_transport import native_filter_transport_selected
-
-        if native_filter_transport_selected(hass, entry.entry_id):
-            capabilities |= {CAPABILITY_ENTITY_FILTER}
     if "management" not in capabilities or not local_adb_allowed:
         capabilities -= {"local_adb"}
     if "local_adb" not in capabilities:
@@ -569,6 +565,11 @@ def _accept_hello(
     if shown_elsewhere("volume", descriptors, unknown):
         async_retire_volume_number(hass, entry, did)
     async_remove_unsupported_channels(hass, entry, did, unsupported)
+    if CAPABILITY_ENTITY_FILTER in offered and "management" in capabilities:
+        from .entity_filter_transport import native_filter_transport_selected
+
+        if native_filter_transport_selected(hass, entry.entry_id):
+            capabilities |= {CAPABILITY_ENTITY_FILTER}
     session = PanelSession(
         entry_id=entry.entry_id,
         did=did,
@@ -649,7 +650,15 @@ def _accept_hello(
                         "sources": {},
                     }
                 )["destination"]
-    async_get_sessions(hass).open(session)
+    sessions = async_get_sessions(hass)
+    sessions.open(session)
+    if CAPABILITY_ENTITY_FILTER in session.capabilities and (
+        sessions.get(entry.entry_id) is not session
+        or not native_filter_transport_selected(hass, entry.entry_id)
+    ):
+        sessions.close(session, REASON_SUPERSEDED)
+        connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
+        return
     if session.voice_stream_client_id is not None:
         assert voice_stream is not None
         voice_stream.attach(

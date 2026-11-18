@@ -1,8 +1,12 @@
 """Explicit native selection through authenticated Core hello and report callers."""
 
+import asyncio
 from typing import Any
 
 import pytest
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
@@ -10,7 +14,11 @@ from custom_components.panel_assistant.entity_filter_source import source_identi
 from custom_components.panel_assistant.entity_filter_transport import (
     async_setup_native_filter_transport,
 )
-from custom_components.panel_assistant.transport_sessions import async_get_sessions
+from custom_components.panel_assistant.transport_sessions import (
+    async_get_sessions,
+    signal_native_removed,
+    signal_session_changed,
+)
 from tests.test_entity_filter_observations import (
     _PROMOTED_FIELDS,
     Core,
@@ -20,7 +28,7 @@ from tests.test_entity_filter_observations import (
 from tests.test_entity_filter_observations import core as core
 from tests.test_entity_filter_observations import hass_storage as hass_storage
 from tests.test_entity_filter_transport import _context, _report, _send
-from tests.test_transport import HELLO, _hello
+from tests.test_transport import DID, HELLO, _hello
 from tests.test_transport import entry as entry
 
 _OFFER = [*HELLO["capabilities"], "management", "entity_filter"]
@@ -208,3 +216,76 @@ async def test_full_seventeen_capability_offer_and_eighteen_item_refusal(
     assert response["error"]["code"] == "invalid_format"
     response = await _send(client, _context(result["session"]))
     assert response["success"], response
+
+
+async def test_native_retirement_listener_can_revoke_selection_before_hello_grant(
+    core: Core, entry: Any, hass_read_only_access_token: str
+) -> None:
+    async_setup_native_filter_transport(
+        core.hass, entry_ids=frozenset({entry.entry_id})
+    )
+    registry = er.async_get(core.hass)
+    legacy = registry.async_get_or_create(
+        "image", DOMAIN, f"{DID}_camera_snapshot", config_entry=entry
+    )
+    retired: list[frozenset[str]] = []
+
+    @callback
+    def revoke(removed: frozenset[str]) -> None:
+        retired.append(removed)
+        async_setup_native_filter_transport(core.hass)
+
+    remove_listener = async_dispatcher_connect(
+        core.hass, signal_native_removed(entry.entry_id), revoke
+    )
+    try:
+        client = await core.clients(core.hass, hass_read_only_access_token)
+        result = await _hello_result(client)
+    finally:
+        remove_listener()
+    assert retired == [frozenset({legacy.unique_id})]
+    assert registry.async_get(legacy.entity_id) is None
+    assert "entity_filter" not in result["capabilities"]
+    session = async_get_sessions(core.hass).get(entry.entry_id)
+    assert session is not None and session.token == result["session"]
+    assert sorted(session.capabilities) == result["capabilities"]
+    response = await _send(client, _context(result["session"]))
+    assert response["error"]["code"] == "analysis_unavailable"
+
+
+async def test_session_open_listener_cannot_leave_or_report_a_revoked_native_grant(
+    core: Core, entry: Any, hass_read_only_access_token: str
+) -> None:
+    async_setup_native_filter_transport(
+        core.hass, entry_ids=frozenset({entry.entry_id})
+    )
+    sessions = async_get_sessions(core.hass)
+    opened: list[str] = []
+
+    @callback
+    def revoke() -> None:
+        if (session := sessions.get(entry.entry_id)) is not None:
+            opened.append(session.token)
+            async_setup_native_filter_transport(core.hass)
+
+    remove_listener = async_dispatcher_connect(
+        core.hass, signal_session_changed(entry.entry_id), revoke
+    )
+    client = await core.clients(core.hass, hass_read_only_access_token)
+    try:
+        await client.send_json_auto_id(_hello(capabilities=_OFFER))
+        async with asyncio.timeout(5):
+            response = await client.receive_json()
+            if response["type"] == "event":
+                assert response["event"]["kind"] == "session_closed"
+                response = await client.receive_json()
+    finally:
+        remove_listener()
+    assert len(opened) == 1
+    assert sessions.get(entry.entry_id) is None
+    if response["success"]:
+        assert "entity_filter" not in response["result"]["capabilities"]
+    else:
+        assert response["error"]["code"] == "session_unknown"
+    response = await _send(client, _context(opened[0]))
+    assert response["error"]["code"] == "session_unknown"
