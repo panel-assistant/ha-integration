@@ -411,6 +411,8 @@ async def test_on_after_release_waits_for_fresh_panel_report_before_native_inven
     _ui_capability(peer)
     browser = await hass_ws_client(peer.hass)
     await _off(peer, browser)
+    peer.hass.states.async_set("sensor.fresh_pin", "off")
+    await _edit(peer, "sensor.fresh_pin", "pinned")
     changing = _settings(peer, browser, True)
     settings = await _request(peer, "settings")
     await peer.panel.answer(settings, "applied", result=_saved(True))
@@ -428,7 +430,15 @@ async def test_on_after_release_waits_for_fresh_panel_report_before_native_inven
         count=2,
         pending=None,
     )
-    await _offer(peer, _BASELINE)
+    settling = asyncio.create_task(peer.hass.async_block_till_done())
+    peer.native.calls.append(settling)
+    await peer.finish(settling)
+    assert len(clock.pending) == 1
+    clock.advance(20)
+    await _offer(
+        peer,
+        ("light.first", "light.second", "sensor.fresh_pin", "sensor.manual_orphan"),
+    )
     assert {event["op"] for event in peer.requests} >= {
         "config.values",
         "dashboard.entity_filter",
