@@ -1,51 +1,136 @@
-"""Keep the panel's own settings backup in Home Assistant before changing its app."""
+"""Keep every panel's backups in Home Assistant, incrementally.
+
+A panel sends its settings backup as one zip. Panel Assistant keeps the zip's
+entries, not the zip: each entry is stored once under the SHA-256 of its bytes
+(``backups/objects/``), and a snapshot is a record naming the entries it holds
+(the ``panel_assistant.panel_backups`` Store). An entry that did not change
+since any earlier snapshot, of any panel, costs nothing new. Both live under
+``/config``, so Home Assistant's own backups carry them.
+
+Retention thins by age only (``retained_snapshot_ids``), never by size: Home
+Assistant has far more room than a panel, and a size limit that is reached
+would stop the next backup. A removed panel's snapshots stay for
+``REMOVED_PANEL_DAYS`` so they can be restored onto its replacement.
+
+Today's whole-archive files (``<entry>-<stamp>-vc<N>.zip`` beside a receipt)
+move into the store once, when it first loads.
+"""
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
-from dataclasses import dataclass
-from datetime import UTC, datetime
+import re
+import zlib
+from collections.abc import Iterable
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-from zipfile import BadZipFile, ZipFile
+from typing import Any, Final
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 
-_KEEP_PER_PANEL = 5
+_LOGGER = logging.getLogger(__name__)
+
 # The panel's archive is one manifest plus a small, deliberately bounded set of
-# file-backed payloads. A plausible archive has to be a readable zip carrying
-# that manifest, so a silently truncated or empty download cannot be mistaken
-# for a backup.
+# file-backed payloads. The app writes at most PanelBackup.MAX_ARCHIVE_ENTRIES
+# (9: manifest, entity filter and overrides, profiles, app state, three
+# Companion files, imported wake words); this is the same contract, read back.
 _MANIFEST_ENTRY = "manifest.json"
-_MAX_ARCHIVE_ENTRIES = 8
+_MAX_ARCHIVE_ENTRIES = 9
+
+TRIGGER_BEFORE_UPDATE: Final = "before_update"
+TRIGGER_BEFORE_RESTORE: Final = "before_restore"
+TRIGGER_SCHEDULED: Final = "scheduled"
+TRIGGER_CHANGE: Final = "change"
+TRIGGER_MANUAL: Final = "manual"
+
+STORE_KEY: Final = f"{DOMAIN}.panel_backups"
+STORE_VERSION: Final = 1
+DATA_PANEL_BACKUPS: Final = "panel_backups"
+
+# Retention tiers (design note "Panel backups in Panel Assistant", agreed by the
+# maintainer on 2026-11-18): every snapshot for a week, then the newest of each
+# day for 30 days, of each week for 26 weeks and of each month for 12 months;
+# always the newest, and the newest before each of the last five app updates
+# (the rollback depth the five kept archives gave before).
+_KEEP_ALL: Final = timedelta(days=7)
+_KEEP_DAILY: Final = timedelta(days=30)
+_KEEP_WEEKLY: Final = timedelta(weeks=26)
+_KEEP_MONTHLY: Final = timedelta(days=365)
+_KEEP_UPDATE_POINTS: Final = 5
+REMOVED_PANEL_DAYS: Final = 30
+# Every attempt is logged; 200 is over six months of daily checks.
+_LOG_LENGTH: Final = 200
+
+_LEGACY_ARCHIVE = re.compile(
+    r"^(?P<entry>[^-./]+)-(?P<stamp>\d{8}T\d{6}Z)-vc(?P<code>\d+|unknown)\.zip$"
+)
+_FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 
 
 class PanelBackupInvalidError(Exception):
     """The bytes returned by the panel are not a usable settings backup."""
 
 
+class PanelBackupNotFoundError(Exception):
+    """No such snapshot is held for that panel."""
+
+
 @dataclass(frozen=True, slots=True)
-class PanelBackupReceipt:
-    """What was actually verified about one stored backup, for the record."""
+class PanelBackupSnapshot:
+    """One kept backup: what it held, and what keeping it cost."""
 
-    path: Path
-    size: int
-    sha256: str
-    entries: int
+    id: str
     taken_at: str
+    trigger: str
+    version_code: int | None
+    archive_size: int
+    archive_sha256: str
+    entries: tuple[dict[str, Any], ...]
+    new_bytes: int = 0
+    new_entries: list[str] = field(default_factory=list)
+    schema: int | None = None
+    fingerprint: str | None = None
 
-    def as_dict(self) -> dict[str, str | int]:
-        """Return the serializable receipt written beside the archive."""
+    @classmethod
+    def from_record(cls, record: dict[str, Any]) -> PanelBackupSnapshot:
+        return cls(
+            id=record["id"],
+            taken_at=record["taken_at"],
+            trigger=record["trigger"],
+            version_code=record.get("version_code"),
+            archive_size=record["archive_size"],
+            archive_sha256=record["archive_sha256"],
+            entries=tuple(record["entries"]),
+            new_bytes=record.get("new_bytes", 0),
+            new_entries=list(record.get("new_entries", [])),
+            schema=record.get("schema"),
+            fingerprint=record.get("fingerprint"),
+        )
+
+    def as_record(self) -> dict[str, Any]:
         return {
-            "archive": self.path.name,
-            "size": self.size,
-            "sha256": self.sha256,
-            "entries": self.entries,
+            "id": self.id,
             "taken_at": self.taken_at,
+            "trigger": self.trigger,
+            "version_code": self.version_code,
+            "archive_size": self.archive_size,
+            "archive_sha256": self.archive_sha256,
+            "entries": list(self.entries),
+            "new_bytes": self.new_bytes,
+            "new_entries": self.new_entries,
+            "schema": self.schema,
+            "fingerprint": self.fingerprint,
         }
 
 
@@ -84,64 +169,445 @@ def verify_panel_backup(data: bytes) -> tuple[int, str]:
     return len(names), sha256(data).hexdigest()
 
 
-def _write_backup(
-    directory: Path, name: str, prefix: str, data: bytes, receipt: dict[str, str | int]
-) -> Path:
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    target = directory / name
-    partial = directory / f".{name}.partial"
+def _split(data: bytes) -> tuple[list[tuple[str, bytes]], int | None]:
+    """The archive's entries in order, and its manifest schema; verified first."""
+    verify_panel_backup(data)
+    with ZipFile(BytesIO(data)) as archive:
+        entries = [(name, archive.read(name)) for name in archive.namelist()]
+        manifest = json.loads(archive.read(_MANIFEST_ENTRY))
+    schema = manifest.get("schema")
+    return entries, schema if isinstance(schema, int) else None
+
+
+def _parse_time(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _stamp(at: datetime) -> str:
+    return at.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def retained_snapshot_ids(
+    snapshots: Iterable[dict[str, Any]], now: datetime
+) -> set[str]:
+    """Which snapshots the retention tiers keep. Age decides, never size."""
+    ordered = [
+        record
+        for _, record in sorted(
+            enumerate(snapshots),
+            key=lambda pair: (_parse_time(pair[1]["taken_at"]), pair[0]),
+            reverse=True,
+        )
+    ]
+    if not ordered:
+        return set()
+    kept = {ordered[0]["id"]}
+    seen: dict[tuple[str, Any], str] = {}
+    for record in ordered:
+        at = _parse_time(record["taken_at"])
+        age = now - at
+        if age < _KEEP_ALL:
+            kept.add(record["id"])
+            continue
+        # Newest first, so the first record of each bucket is its newest.
+        for limit, bucket in (
+            (_KEEP_DAILY, ("day", at.date())),
+            (_KEEP_WEEKLY, ("week", tuple(at.isocalendar())[:2])),
+            (_KEEP_MONTHLY, ("month", (at.year, at.month))),
+        ):
+            if age < limit and bucket not in seen:
+                seen[bucket] = record["id"]
+                kept.add(record["id"])
+    updates = [r for r in ordered if r.get("trigger") == TRIGGER_BEFORE_UPDATE]
+    kept.update(record["id"] for record in updates[:_KEEP_UPDATE_POINTS])
+    return kept
+
+
+class PanelBackupStore:
+    """The one owner of every panel's kept backups.
+
+    Every change (objects written, the index saved, unreferenced objects
+    removed) runs under one lock, so a sweep can never remove an object a
+    snapshot being added is about to name. The work under it is local disk
+    I/O on archives of at most a few hundred kilobytes.
+    """
+
+    def __init__(
+        self, hass: HomeAssistant, *, configured: Iterable[str] | None = None
+    ) -> None:
+        self._hass = hass
+        self._root = Path(hass.config.path(DOMAIN, "backups"))
+        self._objects = self._root / "objects"
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORE_VERSION, STORE_KEY, private=True, atomic_writes=True
+        )
+        self._configured = set(configured) if configured is not None else None
+        self._panels: dict[str, dict[str, Any]] = {}
+        self._lock = asyncio.Lock()
+
+    # --- reading ------------------------------------------------------------
+
+    def snapshots(self, entry_id: str) -> list[PanelBackupSnapshot]:
+        """This panel's snapshots, newest first."""
+        records = self._panels.get(entry_id, {}).get("snapshots", [])
+        # Added in order, so a later record of the same second is the newer.
+        return [
+            PanelBackupSnapshot.from_record(record)
+            for _, record in sorted(
+                enumerate(records),
+                key=lambda pair: (_parse_time(pair[1]["taken_at"]), pair[0]),
+                reverse=True,
+            )
+        ]
+
+    def log(self, entry_id: str) -> list[dict[str, Any]]:
+        """This panel's attempts, newest first."""
+        return list(self._panels.get(entry_id, {}).get("log", []))
+
+    def panels(self) -> list[str]:
+        return list(self._panels)
+
+    async def async_archive(self, entry_id: str, snapshot_id: str) -> bytes:
+        """Rebuild the archive a snapshot holds, each entry re-checked first."""
+        record = self._record(entry_id, snapshot_id)
+        return await self._hass.async_add_executor_job(self._rebuild, record["entries"])
+
+    # --- changing -----------------------------------------------------------
+
+    async def async_load(self) -> None:
+        """Load the index, take in whole-archive files, prune and sweep."""
+        stored = await self._store.async_load() or {}
+        self._panels = stored.get("panels", {})
+        configured = self._configured
+        if configured is None:
+            configured = {
+                entry.entry_id
+                for entry in self._hass.config_entries.async_entries(DOMAIN)
+            }
+        async with self._lock:
+            imported = await self._hass.async_add_executor_job(self._read_legacy)
+            for entry_id, records in imported.items():
+                panel = self._panel(entry_id)
+                known = {r["id"] for r in panel["snapshots"]}
+                for record, _path in records:
+                    if record["id"] not in known:
+                        panel["snapshots"].append(record)
+                        self._append_log(
+                            panel, record["taken_at"], "imported", record["id"]
+                        )
+                if entry_id not in configured and panel.get("removed_at") is None:
+                    newest = max(r["taken_at"] for r, _ in records)
+                    panel["removed_at"] = newest
+            if imported:
+                await self._store.async_save(self._data())
+                await self._hass.async_add_executor_job(
+                    _remove_files,
+                    [p for records in imported.values() for _, p in records],
+                )
+            await self._async_prune_locked()
+
+    async def async_add(
+        self,
+        entry_id: str,
+        data: bytes,
+        *,
+        trigger: str,
+        version_code: int | None = None,
+        fingerprint: str | None = None,
+    ) -> PanelBackupSnapshot:
+        """Verify one archive and keep what it adds; an unchanged one adds nothing."""
+        now = dt_util.utcnow()
+        async with self._lock:
+            panel = self._panel(entry_id)
+            try:
+                written = await self._hass.async_add_executor_job(
+                    self._ingest, data, _stamp(now), trigger, version_code
+                )
+            except PanelBackupInvalidError:
+                self._append_log(panel, _stamp(now), "failed", "unreadable archive")
+                await self._store.async_save(self._data())
+                raise
+            record, new_bytes, new_entries = written
+            record["fingerprint"] = fingerprint
+            newest = self._newest(panel)
+            if newest is not None and [
+                (e["name"], e["sha256"]) for e in newest["entries"]
+            ] == [(e["name"], e["sha256"]) for e in record["entries"]]:
+                self._append_log(panel, _stamp(now), "unchanged", newest["id"])
+                await self._store.async_save(self._data())
+                return replace(
+                    PanelBackupSnapshot.from_record(newest), new_bytes=0, new_entries=[]
+                )
+            record["new_bytes"] = new_bytes
+            record["new_entries"] = new_entries
+            panel["snapshots"].append(record)
+            self._append_log(panel, record["taken_at"], "stored", record["id"])
+            await self._async_prune_locked(save=True)
+            return PanelBackupSnapshot.from_record(record)
+
+    async def async_delete(self, entry_id: str, snapshot_id: str) -> None:
+        """Delete one snapshot; entries another snapshot holds stay."""
+        async with self._lock:
+            record = self._record(entry_id, snapshot_id)
+            panel = self._panels[entry_id]
+            panel["snapshots"].remove(record)
+            self._append_log(panel, _stamp(dt_util.utcnow()), "deleted", snapshot_id)
+            await self._async_prune_locked(save=True)
+
+    async def async_mark_removed(self, entry_id: str) -> None:
+        """Keep a removed panel's snapshots for REMOVED_PANEL_DAYS, then drop them."""
+        async with self._lock:
+            if entry_id not in self._panels:
+                return
+            panel = self._panels[entry_id]
+            panel["removed_at"] = _stamp(dt_util.utcnow())
+            await self._store.async_save(self._data())
+
+    async def async_note(self, entry_id: str, event: str, detail: str = "") -> None:
+        """Log an attempt that kept nothing (a check, a failure, an inclusion)."""
+        async with self._lock:
+            self._append_log(
+                self._panel(entry_id), _stamp(dt_util.utcnow()), event, detail
+            )
+            await self._store.async_save(self._data())
+
+    async def async_note_all(self, event: str, detail: str = "") -> None:
+        """Log one event on every panel the store holds."""
+        async with self._lock:
+            at = _stamp(dt_util.utcnow())
+            for panel in self._panels.values():
+                self._append_log(panel, at, event, detail)
+            await self._store.async_save(self._data())
+
+    async def async_prune(self) -> None:
+        """Apply retention and the removed-panel hold, and sweep loose objects."""
+        async with self._lock:
+            await self._async_prune_locked(save=True)
+
+    async def async_idle(self) -> None:
+        """Return once no change is in progress."""
+        async with self._lock:
+            return
+
+    # --- internals ----------------------------------------------------------
+
+    def _data(self) -> dict[str, Any]:
+        return {"panels": self._panels}
+
+    def _panel(self, entry_id: str) -> dict[str, Any]:
+        return self._panels.setdefault(
+            entry_id, {"snapshots": [], "log": [], "removed_at": None}
+        )
+
+    @staticmethod
+    def _newest(panel: dict[str, Any]) -> dict[str, Any] | None:
+        records = panel["snapshots"]
+        if not records:
+            return None
+        newest: dict[str, Any] = max(
+            enumerate(records),
+            key=lambda pair: (_parse_time(pair[1]["taken_at"]), pair[0]),
+        )[1]
+        return newest
+
+    def _record(self, entry_id: str, snapshot_id: str) -> dict[str, Any]:
+        for record in self._panels.get(entry_id, {}).get("snapshots", []):
+            if record["id"] == snapshot_id:
+                found: dict[str, Any] = record
+                return found
+        raise PanelBackupNotFoundError
+
+    @staticmethod
+    def _append_log(panel: dict[str, Any], at: str, event: str, detail: str) -> None:
+        panel["log"].insert(0, {"at": at, "event": event, "detail": detail})
+        del panel["log"][_LOG_LENGTH:]
+
+    async def _async_prune_locked(self, *, save: bool = False) -> None:
+        now = dt_util.utcnow()
+        changed = False
+        for entry_id in list(self._panels):
+            panel = self._panels[entry_id]
+            removed_at = panel.get("removed_at")
+            if removed_at is not None and now - _parse_time(removed_at) >= timedelta(
+                days=REMOVED_PANEL_DAYS
+            ):
+                del self._panels[entry_id]
+                changed = True
+                continue
+            kept = retained_snapshot_ids(panel["snapshots"], now)
+            thinned = [r for r in panel["snapshots"] if r["id"] not in kept]
+            if thinned:
+                panel["snapshots"] = [r for r in panel["snapshots"] if r["id"] in kept]
+                for record in thinned:
+                    self._append_log(panel, _stamp(now), "thinned", record["id"])
+                changed = True
+        if changed or save:
+            await self._store.async_save(self._data())
+        referenced = {
+            entry["sha256"]
+            for panel in self._panels.values()
+            for record in panel["snapshots"]
+            for entry in record["entries"]
+        }
+        await self._hass.async_add_executor_job(self._sweep_objects, referenced)
+
+    def _object_path(self, digest: str) -> Path:
+        return self._objects / digest[:2] / digest
+
+    def _ingest(
+        self, data: bytes, taken_at: str, trigger: str, version_code: int | None
+    ) -> tuple[dict[str, Any], int, list[str]]:
+        """Write the archive's new entries as objects; return the snapshot record."""
+        entries, schema = _split(data)
+        new_bytes = 0
+        new_entries: list[str] = []
+        described = []
+        for name, body in entries:
+            digest = sha256(body).hexdigest()
+            path = self._object_path(digest)
+            if path.exists():
+                stored = path.stat().st_size
+            else:
+                stored = _write_object(path, zlib.compress(body, 6))
+                new_bytes += stored
+                new_entries.append(name)
+            if _read_object(path) != body:
+                path.unlink(missing_ok=True)
+                raise PanelBackupInvalidError
+            described.append(
+                {"name": name, "sha256": digest, "size": len(body), "stored": stored}
+            )
+        archive_sha = sha256(data).hexdigest()
+        record = {
+            "id": f"{taken_at.replace('-', '').replace(':', '')}-{archive_sha[:8]}",
+            "taken_at": taken_at,
+            "trigger": trigger,
+            "version_code": version_code,
+            "archive_size": len(data),
+            "archive_sha256": archive_sha,
+            "entries": described,
+            "schema": schema,
+        }
+        return record, new_bytes, new_entries
+
+    def _rebuild(self, entries: list[dict[str, Any]]) -> bytes:
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for entry in entries:
+                body = _read_object(self._object_path(entry["sha256"]))
+                if sha256(body).hexdigest() != entry["sha256"]:
+                    raise PanelBackupInvalidError
+                info = ZipInfo(entry["name"], _FIXED_ZIP_TIME)
+                info.compress_type = ZIP_DEFLATED
+                archive.writestr(info, body)
+        return buffer.getvalue()
+
+    def _sweep_objects(self, referenced: set[str]) -> None:
+        if not self._objects.is_dir():
+            return
+        for shard in self._objects.iterdir():
+            if not shard.is_dir():
+                continue
+            for path in shard.iterdir():
+                if path.name not in referenced:
+                    path.unlink(missing_ok=True)
+            if not any(shard.iterdir()):
+                shard.rmdir()
+
+    def _read_legacy(self) -> dict[str, list[tuple[dict[str, Any], Path]]]:
+        """Take in each whole-archive file whose receipt matches it."""
+        imported: dict[str, list[tuple[dict[str, Any], Path]]] = {}
+        if not self._root.is_dir():
+            return imported
+        for path in sorted(self._root.iterdir()):
+            match = _LEGACY_ARCHIVE.match(path.name)
+            if match is None or not path.is_file():
+                continue
+            receipt_path = path.with_name(f"{path.name}.json")
+            try:
+                data = path.read_bytes()
+                receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                if (
+                    receipt.get("size") != len(data)
+                    or receipt.get("sha256") != sha256(data).hexdigest()
+                ):
+                    raise PanelBackupInvalidError
+                taken_at = _stamp(_parse_time(receipt["taken_at"]))
+                code = match["code"]
+                record, _, _ = self._ingest(
+                    data,
+                    taken_at,
+                    TRIGGER_BEFORE_UPDATE,
+                    None if code == "unknown" else int(code),
+                )
+            except OSError, ValueError, KeyError, PanelBackupInvalidError:
+                _LOGGER.warning(
+                    "Panel backup %s does not match its receipt; it is left as it is",
+                    path.name,
+                )
+                continue
+            record["new_bytes"] = 0
+            record["new_entries"] = []
+            imported.setdefault(match["entry"], []).append((record, path))
+        return imported
+
+
+def _write_object(path: Path, compressed: bytes) -> int:
+    # backups/, objects/ and the shard: owner-only, whatever the umask.
+    for directory in (path.parent.parent.parent, path.parent.parent, path.parent):
+        directory.mkdir(parents=True, exist_ok=True)
+        directory.chmod(0o700)
+    partial = path.with_name(f".{path.name}.partial")
     descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(descriptor, "wb") as handle:
-        handle.write(data)
+        handle.write(compressed)
         handle.flush()
         os.fsync(handle.fileno())
-    os.replace(partial, target)
-    _write_receipt(directory, name, receipt)
-    kept = sorted(directory.glob(f"{prefix}*.zip"))
-    for old in kept[:-_KEEP_PER_PANEL]:
-        old.unlink(missing_ok=True)
-        (old.parent / f"{old.name}.json").unlink(missing_ok=True)
-    return target
+    os.replace(partial, path)
+    return len(compressed)
 
 
-def _write_receipt(directory: Path, name: str, receipt: dict[str, str | int]) -> None:
-    target = directory / f"{name}.json"
-    partial = directory / f".{name}.json.partial"
-    descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-        json.dump(receipt, handle, sort_keys=True)
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(partial, target)
+def _read_object(path: Path) -> bytes:
+    try:
+        return zlib.decompress(path.read_bytes())
+    except (OSError, zlib.error) as err:
+        raise PanelBackupInvalidError from err
+
+
+def _remove_files(paths: list[Path]) -> None:
+    for path in paths:
+        path.unlink(missing_ok=True)
+        path.with_name(f"{path.name}.json").unlink(missing_ok=True)
+
+
+# --- the integration's one store ------------------------------------------------
+
+
+async def async_setup_panel_backups(hass: HomeAssistant) -> PanelBackupStore:
+    """Load the store once, before any panel can be backed up."""
+    store = PanelBackupStore(hass)
+    await store.async_load()
+    hass.data.setdefault(DOMAIN, {})[DATA_PANEL_BACKUPS] = store
+    return store
+
+
+def async_get_panel_backups(hass: HomeAssistant) -> PanelBackupStore | None:
+    store: PanelBackupStore | None = hass.data.get(DOMAIN, {}).get(DATA_PANEL_BACKUPS)
+    return store
 
 
 async def async_store_panel_backup(
-    hass: HomeAssistant, entry_id: str, version_code: int | None, data: bytes
-) -> PanelBackupReceipt:
-    """Verify one backup, write it atomically, and keep the newest few."""
-    # testzip() reads every entry and the digest covers the whole archive:
-    # both run in the executor, never on the event loop.
-    entries, digest = await hass.async_add_executor_job(verify_panel_backup, data)
-    taken_at = datetime.now(UTC)
-    stamp = taken_at.strftime("%Y%m%dT%H%M%SZ")
-    prefix = f"{entry_id}-"
-    name = f"{prefix}{stamp}-vc{version_code if version_code else 'unknown'}.zip"
-    directory = Path(hass.config.path(DOMAIN, "backups"))
-    receipt = PanelBackupReceipt(
-        path=directory / name,
-        size=len(data),
-        sha256=digest,
-        entries=entries,
-        taken_at=taken_at.isoformat(timespec="seconds").replace("+00:00", "Z"),
+    hass: HomeAssistant,
+    entry_id: str,
+    version_code: int | None,
+    data: bytes,
+    *,
+    trigger: str = TRIGGER_BEFORE_UPDATE,
+) -> PanelBackupSnapshot:
+    """Verify one backup and keep it in the panel's store."""
+    store = async_get_panel_backups(hass)
+    if store is None:
+        store = await async_setup_panel_backups(hass)
+    return await store.async_add(
+        entry_id, data, trigger=trigger, version_code=version_code
     )
-    await hass.async_add_executor_job(
-        _write_backup, directory, name, prefix, data, receipt.as_dict()
-    )
-    return receipt
-
-
-def delete_panel_backups(directory: Path, entry_id: str) -> None:
-    """Delete only this removed entry's archives and receipts, including orphans."""
-    for artifact in directory.glob(f"{entry_id}-*.zip*"):
-        if artifact.name.endswith((".zip", ".zip.json")):
-            artifact.unlink(missing_ok=True)

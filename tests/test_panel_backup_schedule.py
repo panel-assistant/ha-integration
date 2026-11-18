@@ -1,0 +1,152 @@
+"""Panel backups are fresh when Home Assistant backs up, and never stop it.
+
+The daily sweep runs before Home Assistant's next automatic backup; the
+pre-backup hook only lets a write in progress finish, within a bound, and
+never raises, because a raised hook fails Home Assistant's whole backup.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.panel_assistant import backup as backup_platform
+from custom_components.panel_assistant import panel_backup_sweep
+from custom_components.panel_assistant.panel_backup import (
+    TRIGGER_SCHEDULED,
+    PanelBackupStore,
+    async_setup_panel_backups,
+)
+from custom_components.panel_assistant.panel_backup_sweep import (
+    async_sweep_panel_backups,
+    next_sweep_time,
+)
+from tests.backup_helpers import archive_entries
+
+from .test_panel_backup_store import _archive
+
+NOW = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
+
+
+def test_the_sweep_runs_half_an_hour_before_home_assistants_backup() -> None:
+    backup_at = NOW + timedelta(hours=17)
+    assert next_sweep_time(NOW, backup_at, "UTC") == backup_at - timedelta(minutes=30)
+
+
+def test_without_a_scheduled_backup_the_sweep_runs_at_four() -> None:
+    assert next_sweep_time(NOW, None, "Europe/London") == datetime(
+        2026, 11, 19, 4, 0, tzinfo=UTC
+    )
+
+
+def test_a_backup_too_close_to_sweep_first_is_swept_for_now() -> None:
+    backup_at = NOW + timedelta(minutes=10)
+    assert next_sweep_time(NOW, backup_at, "UTC") == NOW + timedelta(seconds=1)
+
+
+def test_a_backup_in_the_past_falls_back_to_four() -> None:
+    assert next_sweep_time(NOW, NOW - timedelta(hours=1), "UTC") == datetime(
+        2026, 11, 19, 4, 0, tzinfo=UTC
+    )
+
+
+async def test_the_sweep_reads_home_assistants_next_backup(hass: HomeAssistant) -> None:
+    registry = er.async_get(hass)
+    entity = registry.async_get_or_create(
+        "sensor", "backup", "next_scheduled_automatic_backup"
+    )
+    hass.states.async_set(entity.entity_id, "2026-11-19T04:52:00+00:00")
+    assert panel_backup_sweep.next_home_assistant_backup(hass) == datetime(
+        2026, 11, 19, 4, 52, tzinfo=UTC
+    )
+    hass.states.async_set(entity.entity_id, "unknown")
+    assert panel_backup_sweep.next_home_assistant_backup(hass) is None
+
+
+async def test_the_sweep_keeps_each_panels_backup_and_logs_a_failure(
+    hass: HomeAssistant,
+) -> None:
+    store = await async_setup_panel_backups(hass)
+    data = _archive("1")
+    good = SimpleNamespace(
+        entry_id="good", backup=AsyncMock(return_value=data), code=2650
+    )
+    bad = SimpleNamespace(
+        entry_id="bad", backup=AsyncMock(side_effect=OSError("gone")), code=None
+    )
+
+    with patch.object(panel_backup_sweep, "_sweep_targets", return_value=[bad, good]):
+        await async_sweep_panel_backups(hass)
+
+    kept = store.snapshots("good")
+    assert [s.trigger for s in kept] == [TRIGGER_SCHEDULED]
+    assert kept[0].version_code == 2650
+    assert archive_entries(
+        await store.async_archive("good", kept[0].id)
+    ) == archive_entries(data)
+    assert store.snapshots("bad") == []
+    assert store.log("bad")[0]["event"] == "failed"
+
+
+async def test_the_pre_backup_hook_never_raises(hass: HomeAssistant) -> None:
+    await async_setup_panel_backups(hass)
+    with patch.object(PanelBackupStore, "async_idle", side_effect=OSError("disk")):
+        await backup_platform.async_pre_backup(hass)
+
+
+async def test_the_pre_backup_hook_waits_a_bounded_time(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await async_setup_panel_backups(hass)
+    monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.05)
+
+    async def never() -> None:
+        await asyncio.Event().wait()
+
+    with patch.object(PanelBackupStore, "async_idle", side_effect=never):
+        async with asyncio.timeout(2):
+            await backup_platform.async_pre_backup(hass)
+
+
+async def test_the_post_backup_hook_logs_the_inclusion(hass: HomeAssistant) -> None:
+    store = await async_setup_panel_backups(hass)
+    await store.async_add("panel", _archive("1"), trigger=TRIGGER_SCHEDULED)
+
+    await backup_platform.async_post_backup(hass)
+
+    assert store.log("panel")[0]["event"] == "home_assistant_backup"
+
+
+async def test_the_hooks_do_nothing_before_the_store_loads(hass: HomeAssistant) -> None:
+    await backup_platform.async_pre_backup(hass)
+    await backup_platform.async_post_backup(hass)
+
+
+async def test_the_sweep_is_scheduled_and_moves_with_home_assistants_schedule(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(NOW)
+    await hass.config.async_set_time_zone("UTC")
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "backup", "next_scheduled_automatic_backup"
+    )
+    hass.states.async_set(entity.entity_id, (NOW + timedelta(hours=5)).isoformat())
+    await async_setup_panel_backups(hass)
+    swept = AsyncMock()
+    with patch.object(panel_backup_sweep, "async_sweep_panel_backups", swept):
+        stop = panel_backup_sweep.async_follow_backup_schedule(hass)
+        # Home Assistant moves its backup earlier; the sweep follows it.
+        hass.states.async_set(entity.entity_id, (NOW + timedelta(hours=2)).isoformat())
+        freezer.tick(timedelta(hours=1, minutes=31))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert swept.await_count == 1
+        stop()

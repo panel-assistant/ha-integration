@@ -64,12 +64,12 @@ async def test_a_backup_with_duplicate_entries_is_never_kept(
 async def test_a_backup_with_too_many_entries_is_never_kept(
     hass: HomeAssistant, tmp_path: Path
 ) -> None:
-    """The panel's archive is a manifest and at most seven payloads."""
-    payloads = [f"payload-{index}.bin" for index in range(8)]
+    """A manifest and at most eight payloads: the app's MAX_ARCHIVE_ENTRIES (9)."""
+    payloads = [f"payload-{index}.bin" for index in range(9)]
 
     with pytest.raises(PanelBackupInvalidError):
         await _store(hass, tmp_path, _zip("manifest.json", *payloads))
     assert _nothing_kept(tmp_path)
 
-    receipt = await _store(hass, tmp_path, _zip("manifest.json", *payloads[:7]))
-    assert receipt.entries == 8 and receipt.path.exists()
+    snapshot = await _store(hass, tmp_path, _zip("manifest.json", *payloads[:8]))
+    assert len(snapshot.entries) == 9

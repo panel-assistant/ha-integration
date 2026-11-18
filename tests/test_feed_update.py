@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import itertools
-import json
 import logging
 import stat
 from contextlib import ExitStack
@@ -90,6 +89,7 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
+from tests.backup_helpers import archive_entries, kept_backups
 
 
 def _archive(
@@ -488,11 +488,10 @@ async def test_update_install_selects_the_installed_app_before_backup(
     client.async_backup_panel.assert_awaited_once()
     client.async_stage_apk.assert_awaited_once_with(expected_apk)
     delivery.download.assert_not_awaited()
-    backups = list(delivery.backups.glob("entry-id-*.zip"))
-    assert len(backups) == 1
-    assert backups[0].read_bytes() == BACKUP
-    receipt = json.loads(backups[0].with_name(f"{backups[0].name}.json").read_text())
-    assert receipt["sha256"] == hashlib.sha256(BACKUP).hexdigest()
+    kept = await kept_backups(hass, "entry-id")
+    assert len(kept) == 1
+    assert kept[0][1] == archive_entries(BACKUP)
+    assert kept[0][0].archive_sha256 == hashlib.sha256(BACKUP).hexdigest()
     client.async_commit_apk.assert_awaited_once()
 
 
@@ -628,7 +627,7 @@ async def test_install_delivers_the_newest_build_in_order(
     """Backup, store, stage verified bytes, commit, then wait for exactly 772."""
     entity, client = _entity(hass)
     calls: list[Any] = []
-    stored: list[Path] = []
+    stored: list[Any] = []
 
     async def backup() -> bytes:
         calls.append("backup")
@@ -636,22 +635,17 @@ async def test_install_delivers_the_newest_build_in_order(
 
     async def store(*args: Any) -> object:
         calls.append("store")
-        receipt = await async_store_panel_backup(*args)
-        stored.append(receipt.path)
-        return receipt
+        snapshot = await async_store_panel_backup(*args)
+        stored.append(snapshot)
+        return snapshot
 
     async def stage(apk: bytes) -> StagedApk:
-        assert len(stored) == 1
-        assert stored[0].read_bytes() == BACKUP
-        receipt_path = stored[0].with_name(f"{stored[0].name}.json")
-        receipt = json.loads(receipt_path.read_text())
-        assert receipt.pop("taken_at").endswith("Z")
-        assert receipt == {
-            "archive": stored[0].name,
-            "size": len(BACKUP),
-            "sha256": hashlib.sha256(BACKUP).hexdigest(),
-            "entries": 2,
-        }
+        kept = await kept_backups(hass, "entry-id")
+        assert [snapshot.id for snapshot, _ in kept] == [stored[0].id]
+        assert kept[0][1] == archive_entries(BACKUP)
+        assert kept[0][0].archive_sha256 == hashlib.sha256(BACKUP).hexdigest()
+        assert kept[0][0].archive_size == len(BACKUP)
+        assert kept[0][0].taken_at.endswith("Z")
         calls.append(("stage", apk))
         return _preview()
 
@@ -675,10 +669,8 @@ async def test_install_delivers_the_newest_build_in_order(
     ]
     delivery.download.assert_not_awaited()
     assert len(stored) == 1
-    assert stored[0].parent == Path(hass.config.path(DOMAIN, "backups"))
-    assert stored[0].name.startswith("entry-id-")
-    assert stored[0].name.endswith("-vc771.zip")
-    assert stored[0].read_bytes() == BACKUP
+    assert stored[0].version_code == 771
+    assert stored[0].trigger == "before_update"
     assert entity.installed_version == "0.9.7-rc4 build 772"
     assert entity.in_progress is False
     client.async_discard_apk.assert_not_awaited()
@@ -1359,74 +1351,37 @@ async def test_unverified_feed_head_refuses_unversioned_install(
 # --- backup store ------------------------------------------------------------
 
 
-async def test_backup_store_keeps_the_newest_five_private_and_atomic(
+async def test_backup_store_keeps_its_files_private_and_whole(
     hass: HomeAssistant, tmp_path: Path
 ) -> None:
-    """Five newest per panel survive, files are 0600, no partial file remains."""
-    hass.config.config_dir = str(tmp_path)
-    directory = tmp_path / DOMAIN / "backups"
-    directory.mkdir(parents=True)
-    older = [
-        directory / f"entry-id-2000010{day}T000000Z-vc700.zip" for day in range(1, 6)
-    ]
-    for path in older:
-        path.write_bytes(b"old")
-    other = directory / "other-entry-20000101T000000Z-vc1.zip"
-    other.write_bytes(b"other")
-
-    receipt = await async_store_panel_backup(hass, "entry-id", 771, BACKUP)
-    path = receipt.path
-
-    assert path.parent == directory
-    assert path.name.endswith("-vc771.zip")
-    assert path.read_bytes() == BACKUP
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    kept = sorted(p.name for p in directory.glob("entry-id-*.zip"))
-    assert kept == sorted([p.name for p in older[1:]] + [path.name])
-    assert not older[0].exists()
-    assert other.exists()
-    assert not [p for p in directory.iterdir() if p.name.endswith(".partial")]
-
-
-async def test_backup_store_creates_a_private_directory(
-    hass: HomeAssistant, tmp_path: Path
-) -> None:
-    """The first backup creates an owner-only directory; unknown codes are named."""
+    """Objects are owner-only in an owner-only directory; no partial file remains."""
     hass.config.config_dir = str(tmp_path)
 
-    receipt = await async_store_panel_backup(hass, "entry-id", None, BACKUP)
-    path = receipt.path
+    snapshot = await async_store_panel_backup(hass, "entry-id", None, BACKUP)
 
-    assert stat.S_IMODE(path.parent.stat().st_mode) == 0o700
-    assert path.name.endswith("-vcunknown.zip")
-    assert sorted(p.name for p in path.parent.iterdir()) == sorted(
-        [path.name, f"{path.name}.json"]
-    )
+    objects = tmp_path / DOMAIN / "backups" / "objects"
+    files = [path for path in objects.rglob("*") if path.is_file()]
+    assert len(files) == 2
+    assert all(stat.S_IMODE(path.stat().st_mode) == 0o600 for path in files)
+    assert stat.S_IMODE(objects.stat().st_mode) == 0o700
+    assert not [p for p in objects.rglob("*") if p.name.endswith(".partial")]
+    assert snapshot.version_code is None
 
 
 async def test_a_backup_is_proved_readable_before_it_is_kept(
     hass: HomeAssistant, tmp_path: Path
 ) -> None:
-    """Existence is not proof: the receipt records what was actually checked."""
+    """Existence is not proof: the record says what was actually checked."""
     hass.config.config_dir = str(tmp_path)
 
-    receipt = await async_store_panel_backup(hass, "entry-id", 771, BACKUP)
+    snapshot = await async_store_panel_backup(hass, "entry-id", 771, BACKUP)
 
-    assert receipt.path.read_bytes() == BACKUP
-    assert receipt.size == len(BACKUP)
-    assert receipt.sha256 == hashlib.sha256(BACKUP).hexdigest()
-    assert receipt.entries == 2
-    assert receipt.taken_at.endswith("Z")
-    written = json.loads(
-        (receipt.path.parent / f"{receipt.path.name}.json").read_text()
-    )
-    assert written == {
-        "archive": receipt.path.name,
-        "size": len(BACKUP),
-        "sha256": hashlib.sha256(BACKUP).hexdigest(),
-        "entries": 2,
-        "taken_at": receipt.taken_at,
-    }
+    assert snapshot.archive_size == len(BACKUP)
+    assert snapshot.archive_sha256 == hashlib.sha256(BACKUP).hexdigest()
+    assert len(snapshot.entries) == 2
+    assert snapshot.taken_at.endswith("Z")
+    kept = await kept_backups(hass, "entry-id")
+    assert kept[0][1] == archive_entries(BACKUP)
 
 
 @pytest.mark.parametrize(
@@ -1447,8 +1402,9 @@ async def test_an_unusable_backup_is_never_written_or_counted(
     with pytest.raises(PanelBackupInvalidError):
         await async_store_panel_backup(hass, "entry-id", 771, data)
 
-    directory = tmp_path / DOMAIN / "backups"
-    assert not directory.exists() or not list(directory.iterdir()), why
+    objects = tmp_path / DOMAIN / "backups" / "objects"
+    assert not objects.exists() or not list(objects.rglob("*.*")), why
+    assert await kept_backups(hass, "entry-id") == [], why
 
 
 async def test_a_manifest_with_no_payload_is_still_a_backup(
@@ -1457,10 +1413,12 @@ async def test_a_manifest_with_no_payload_is_still_a_backup(
     """A panel with no file-backed state sends a manifest and nothing else."""
     hass.config.config_dir = str(tmp_path)
 
-    receipt = await async_store_panel_backup(hass, "entry-id", 771, _archive(entries=0))
+    snapshot = await async_store_panel_backup(
+        hass, "entry-id", 771, _archive(entries=0)
+    )
 
-    assert receipt.entries == 1
-    assert receipt.path.exists()
+    assert len(snapshot.entries) == 1
+    assert [s.id for s, _ in await kept_backups(hass, "entry-id")] == [snapshot.id]
 
 
 async def test_an_unreadable_backup_stops_the_update_before_anything_downloads(

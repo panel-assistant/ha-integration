@@ -126,11 +126,16 @@ async def test_the_removed_panels_keep_only_the_newest(hass: HomeAssistant) -> N
     assert dids[1] in await _reloaded_store(hass)
 
 
-async def test_removing_an_entry_deletes_only_its_archives_and_receipts(
-    hass: HomeAssistant, hass_read_only_user: Any
+async def test_removing_an_entry_keeps_its_backups_for_a_replacement(
+    hass: HomeAssistant, hass_read_only_user: Any, freezer: Any
 ) -> None:
-    from custom_components.panel_assistant.panel_backup import async_store_panel_backup
+    """A removed panel's backups stay 30 days, so they can go onto its replacement."""
+    from custom_components.panel_assistant.panel_backup import (
+        async_get_panel_backups,
+        async_store_panel_backup,
+    )
 
+    freezer.move_to("2026-11-01T00:00:00Z")
     entry = _entry(hass, hass_read_only_user.id)
     await _set_up(hass, entry, CURRENT)
     data = BytesIO()
@@ -138,53 +143,34 @@ async def test_removing_an_entry_deletes_only_its_archives_and_receipts(
         archive.writestr("manifest.json", '{"settings":{}}')
     own = await async_store_panel_backup(hass, entry.entry_id, 10, data.getvalue())
     neighbor = await async_store_panel_backup(hass, "neighbor", 10, data.getvalue())
-    own_receipt = own.path.with_name(own.path.name + ".json")
-    orphan = own.path.parent / f"{entry.entry_id}-orphan.zip.json"
-    orphan.write_text("{}")
-    unrelated = own.path.parent / f"{entry.entry_id}-notes.zip.keep"
-    unrelated.write_text("keep")
-    neighbor_receipt = neighbor.path.with_name(neighbor.path.name + ".json")
-    before = (neighbor.path.read_bytes(), neighbor_receipt.read_bytes())
-    assert own.path.exists() and own_receipt.exists()
 
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert not own.path.exists()
-    assert not own_receipt.exists()
-    assert not orphan.exists()
-    assert unrelated.read_text() == "keep"
-    assert (neighbor.path.read_bytes(), neighbor_receipt.read_bytes()) == before
+    backups = async_get_panel_backups(hass)
+    assert backups is not None
+    assert [s.id for s in backups.snapshots(entry.entry_id)] == [own.id]
     assert DID in await _reloaded_store(hass)
 
+    freezer.move_to("2026-12-01T00:00:01Z")
+    await backups.async_prune()
+    assert backups.snapshots(entry.entry_id) == []
+    assert [s.id for s in backups.snapshots("neighbor")] == [neighbor.id]
 
-async def test_backup_cleanup_failure_keeps_removal_bookkeeping_and_neighbor_files(
+
+async def test_a_backup_store_failure_keeps_removal_bookkeeping(
     hass: HomeAssistant, hass_read_only_user: Any, caplog: Any
 ) -> None:
-    from pathlib import Path
-
-    from custom_components.panel_assistant.panel_backup import async_store_panel_backup
+    from custom_components.panel_assistant.panel_backup import PanelBackupStore
 
     entry = _entry(hass, hass_read_only_user.id)
     await _set_up(hass, entry, CURRENT)
-    data = BytesIO()
-    with ZipFile(data, "w") as archive:
-        archive.writestr("manifest.json", '{"settings":{}}')
-    own = await async_store_panel_backup(hass, entry.entry_id, 10, data.getvalue())
-    neighbor = await async_store_panel_backup(hass, "neighbor", 10, data.getvalue())
-    before = neighbor.path.read_bytes()
-    unlink = Path.unlink
 
-    def refuse_owned(path: Path, missing_ok: bool = False) -> None:
-        if path.name.startswith(entry.entry_id + "-"):
-            raise PermissionError("backup cleanup denied")
-        unlink(path, missing_ok=missing_ok)
-
-    with patch.object(Path, "unlink", refuse_owned):
+    with patch.object(
+        PanelBackupStore, "async_mark_removed", side_effect=OSError("store refused")
+    ):
         assert await hass.config_entries.async_remove(entry.entry_id)
         await hass.async_block_till_done()
     assert hass.config_entries.async_get_entry(entry.entry_id) is None
     assert DID in await _reloaded_store(hass)
-    assert neighbor.path.read_bytes() == before
-    assert own.path.exists()
-    assert "backup cleanup denied" in caplog.text
+    assert "backups could not be marked" in caplog.text

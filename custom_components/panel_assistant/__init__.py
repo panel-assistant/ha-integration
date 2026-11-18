@@ -6,7 +6,6 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from time import monotonic
 
 import voluptuous as vol
@@ -63,7 +62,8 @@ from .notifications import (
     async_remove_notify_target,
     async_setup_notification_callbacks,
 )
-from .panel_backup import delete_panel_backups
+from .panel_backup import async_get_panel_backups, async_setup_panel_backups
+from .panel_backup_sweep import async_setup_panel_backup_sweep
 from .panel_logs import async_setup_panel_logs
 from .removed_panels import (
     async_forget_removed_panel,
@@ -182,6 +182,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_reconcile_issues(hass)
     # Before the commands exist, so no hello is answered without them.
     await async_load_removed_panels(hass)
+    await async_setup_panel_backups(hass)
+    # Once started, so Home Assistant's own backup schedule can be read.
+    async_at_started(hass, async_setup_panel_backup_sweep)
     await async_setup_connection_info(hass)
     await async_setup_lifecycle(hass)
     await async_setup_voice_stream(hass)
@@ -591,9 +594,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     if (voice_stream := async_get_voice_stream(hass)) is not None:
         await voice_stream.async_revoke(entry.entry_id)
     await async_remember_removed_panel(hass, entry)
-    await hass.async_add_executor_job(
-        delete_panel_backups, Path(hass.config.path(DOMAIN, "backups")), entry.entry_id
-    )
+    # Its backups stay a while, so they can be restored onto its replacement.
+    if (backups := async_get_panel_backups(hass)) is not None:
+        try:
+            await backups.async_mark_removed(entry.entry_id)
+        except Exception:
+            _LOGGER.warning(
+                "The removed panel's backups could not be marked", exc_info=True
+            )
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:
