@@ -134,6 +134,39 @@ async def test_hello_grants_offered_or_derived_source(
     assert "bluetooth" not in response["result"]
 
 
+@pytest.mark.parametrize(
+    ("offer", "granted"),
+    [
+        ({"version": 1, "source": "aa:bb:cc:dd:ee:01"}, "derived"),
+        ({"version": 1, "source": ""}, "derived"),
+        ({"version": 1, "source": 7}, "derived"),
+        (None, None),
+        ({"version": 1001}, None),
+        ({"version": True}, None),
+        ("v1", None),
+    ],
+)
+async def test_an_unusable_offer_never_costs_the_hello(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    offer: Any,
+    granted: str | None,
+) -> None:
+    """A bad source is replaced by the derived one; a bad offer is no offer."""
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    response = await _send(client, _hello(channels=[SWITCH, PROXY], bluetooth=offer))
+    assert response["success"], response
+    if granted is None:
+        assert "bluetooth" not in response["result"]
+    else:
+        assert response["result"]["bluetooth"] == {
+            "version": 1,
+            "source": derived_source(DID),
+        }
+
+
 async def test_derived_source_matches_the_contract_vector() -> None:
     """The contract's recipe, step by step, for a fixed identity."""
     import hashlib

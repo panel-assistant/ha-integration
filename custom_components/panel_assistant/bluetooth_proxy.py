@@ -4,7 +4,8 @@ A panel whose owner turned on its ``bluetooth_proxy`` switch sends the
 advertisements it hears in ``report_ble`` batches on its session. Each entry
 gets one remote scanner, registered on its first accepted batch; the
 ``bluetooth`` component is set up only then, so a fleet without the switch on
-never loads it.
+never loads it (its requirements are still installed with Panel Assistant's,
+as for every after-dependency).
 
 The scanner outlives sessions: a reconnect feeds the same one, and the
 scanner's own watchdog marks it idle in the gap. Turning the switch off and
@@ -58,7 +59,7 @@ def hello_grant(
     An offered address that another adapter or panel already owns is not
     granted: the derived source is, so the panel never shadows that adapter.
     """
-    if offer is None or offer["version"] != BLUETOOTH_VERSION:
+    if offer is None:
         return None
     for source in (offer.get("source"), derived_source(did)):
         if (
@@ -208,8 +209,8 @@ class BluetoothProxies:
 
         from .bluetooth_scanner import PanelScanner
 
-        device = dr.async_get(self._hass).async_get_device(
-            identifiers={(DOMAIN, session.entry_id)}
+        device = dr.async_get(self._hass).async_get_device_by_identifier(
+            (DOMAIN, session.entry_id), session.entry_id
         )
         scanner = PanelScanner(source)
         unregister = [

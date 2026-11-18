@@ -429,13 +429,23 @@ def _ble_raw(value: Any) -> bytes:
     return raw
 
 
-_bluetooth_offer: Final = vol.Schema(
-    {
-        vol.Required("version"): _strict_int(1, 1_000),
-        vol.Optional("source"): _bluetooth_mac,
-    },
-    extra=vol.REMOVE_EXTRA,
-)
+def _bluetooth_offer(value: Any) -> dict[str, Any] | None:
+    """Keep a v1 offer and its source when it is a usable MAC.
+
+    Anything else is no offer, and a bad source is dropped so the derived one
+    is granted: neither costs the panel its hello.
+    """
+    if not (
+        isinstance(value, dict)
+        and type(value.get("version")) is int
+        and value["version"] == 1
+    ):
+        return None
+    offer: dict[str, Any] = {"version": 1}
+    source = value.get("source")
+    if isinstance(source, str) and _BLUETOOTH_MAC.fullmatch(source) is not None:
+        offer["source"] = source
+    return offer
 
 
 def _shared_settings_offer(value: Any) -> dict[str, Any] | None:
