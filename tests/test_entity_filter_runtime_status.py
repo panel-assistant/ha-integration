@@ -6,6 +6,7 @@ this does not qualify production registration or runtime construction.
 
 import asyncio
 import threading
+from collections.abc import Iterator
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -46,10 +47,18 @@ class RuntimeSink:
 
 
 @pytest.fixture
-def runtime(native: Native) -> RuntimeSink:
+def runtime(native: Native) -> Iterator[RuntimeSink]:
     sink = RuntimeSink(native.session)
-    native.core.hass.data[DOMAIN]["entity_filter_runtime"] = sink
-    return sink
+    domain = native.core.hass.data[DOMAIN]
+    original = domain.get("entity_filter_runtime")
+    domain["entity_filter_runtime"] = sink
+    try:
+        yield sink
+    finally:
+        if original is None:
+            domain.pop("entity_filter_runtime", None)
+        else:
+            domain["entity_filter_runtime"] = original
 
 
 @pytest.mark.parametrize("read", [[], ["light.static"]])
@@ -83,12 +92,16 @@ async def test_admitted_native_status_wakes_with_fully_assigned_claim(
     assert datetime.fromisoformat(status["received_at"]).utcoffset() is not None
 
 
-async def test_native_status_without_runtime_remains_usable(native: Native) -> None:
-    assert "entity_filter_runtime" not in native.core.hass.data[DOMAIN]
-    response = await _send(native.client, _report(native.token))
-    assert response["success"] and response["result"]["accepted"] == 0
-    assert native.session.filter_status["applied"] == _applied()
-    assert "entity_filter_runtime" not in native.core.hass.data[DOMAIN]
+async def test_native_status_without_runtime_remains_usable(
+    native: Native, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as patch:
+        patch.delitem(native.core.hass.data[DOMAIN], "entity_filter_runtime")
+        assert "entity_filter_runtime" not in native.core.hass.data[DOMAIN]
+        response = await _send(native.client, _report(native.token))
+        assert response["success"] and response["result"]["accepted"] == 0
+        assert native.session.filter_status["applied"] == _applied()
+        assert "entity_filter_runtime" not in native.core.hass.data[DOMAIN]
 
 
 async def test_browser_and_native_without_applied_do_not_wake(
