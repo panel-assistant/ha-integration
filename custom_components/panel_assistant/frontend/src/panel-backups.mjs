@@ -1,0 +1,379 @@
+import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
+import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
+// All panels → Backups: what Panel Assistant keeps of each panel's settings, and the way back.
+// One card per panel: its last backup and why it was taken, its last check, the space its backups use,
+// Back up now, the kept backups (Download, Restore…, Delete), and on a panel still in Home Assistant a
+// restore from another panel's backup, for a replacement. A restore is two steps: the panel previews what
+// it would change, then the owner confirms. Read when the tab opens and after each action, never on a timer.
+// Panel text is only ever assigned as text, never markup.
+
+const PREFIX = 'panel_assistant/panel_backups';
+// Panel Assistant keeps a removed panel's backups this many days (REMOVED_PANEL_DAYS in panel_backup.py).
+export const REMOVED_PANEL_DAYS = 30;
+const DAY_MS = 86400000;
+const TRIGGERS = { scheduled: 'triggerScheduled', change: 'triggerChange', before_update: 'triggerBeforeUpdate', before_restore: 'triggerBeforeRestore', manual: 'triggerManual' };
+const CHECKS = { stored: 'checkStored', unchanged: 'checkUnchanged', failed: 'checkFailed' };
+
+export const BACKUPS_MARKUP = `<div id="all-backups" hidden>
+  <p id="pb-intro" class="note note-measure"></p>
+  <p id="pb-status" class="muted" role="status" aria-live="polite" hidden></p>
+  <div id="pb-panels" class="cards"></div>
+</div>`;
+
+const TEXT = { 'pb-intro': 'intro' };
+
+const time = value => { const at = Date.parse(value ?? ''); return Number.isNaN(at) ? null : at; };
+
+// A moment in the viewer's language and time zone; the year only when it is not this year.
+export function backupTime(value, language, options) {
+  const at = time(value);
+  if (at === null) return String(value ?? '');
+  const year = new Date(at).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {};
+  try { return new Intl.DateTimeFormat(language || undefined, options ?? { month: 'short', day: 'numeric', ...year, hour: 'numeric', minute: '2-digit' }).format(at); } catch { return new Date(at).toLocaleString(); }
+}
+
+// Bytes as the viewer's language writes them: B, kB or MB, one decimal at most.
+export function backupSize(bytes, language) {
+  const value = Number(bytes) || 0;
+  const [unit, amount] = value < 1000 ? ['byte', value] : value < 1e6 ? ['kilobyte', value / 1e3] : ['megabyte', value / 1e6];
+  try { return new Intl.NumberFormat(language || undefined, { style: 'unit', unit, maximumFractionDigits: 1 }).format(amount); } catch { return `${amount.toFixed(1)} ${unit}`; }
+}
+
+// The newest attempt that asked the panel for its settings: a backup kept, nothing changed, or a failure.
+export function lastCheck(log) {
+  return (Array.isArray(log) ? log : []).filter(row => CHECKS[row?.event] && time(row.at) !== null)
+    .reduce((newest, row) => (!newest || time(row.at) > time(newest.at) ? row : newest), null);
+}
+
+// When a removed panel's backups are deleted.
+export const removalDue = removedAt => { const at = time(removedAt); return at === null ? null : new Date(at + REMOVED_PANEL_DAYS * DAY_MS).toISOString(); };
+
+const newestFirst = snapshots => [...(Array.isArray(snapshots) ? snapshots : [])].sort((a, b) => (time(b.taken_at) ?? 0) - (time(a.taken_at) ?? 0));
+
+// The backups another panel's restore may start from: every other panel's, removed ones included, newest first.
+export function sourcesFor(panels, target) {
+  return panels.filter(panel => panel.entry_id !== target && panel.snapshots.length)
+    .map(panel => ({ panel, snapshots: newestFirst(panel.snapshots) }));
+}
+
+function validPanels(view) {
+  if (!Array.isArray(view?.panels)) return null;
+  return view.panels.filter(panel => panel && typeof panel.entry_id === 'string').map(panel => ({
+    entry_id: panel.entry_id, name: typeof panel.name === 'string' && panel.name ? panel.name : panel.entry_id,
+    removed_at: typeof panel.removed_at === 'string' ? panel.removed_at : null, stored_bytes: Number(panel.stored_bytes) || 0,
+    snapshots: newestFirst((Array.isArray(panel.snapshots) ? panel.snapshots : []).filter(s => s && typeof s.id === 'string')),
+    log: Array.isArray(panel.log) ? panel.log : [],
+  }));
+}
+
+function el(tag, attrs = {}, text) {
+  const element = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+const button = (text, kind, onClick) => {
+  const element = el('button', { class: kind ? `pbtn ${kind}` : 'pbtn', type: 'button' }, text);
+  element.addEventListener('click', onClick);
+  return element;
+};
+
+// The facts a restore preview reports (the panel's dry run), as plain lines; anything else it says is left out.
+export function previewLines(result, m) {
+  const lines = [];
+  if (!result || typeof result !== 'object') return lines;
+  const count = (key, value) => { if (Number.isInteger(value)) lines.push(formatFrontendMessage(m[key], { count: value })); };
+  count('previewSettings', result.config_keys);
+  if (result.profile_revisions > 0) count('previewProfiles', result.profile_revisions);
+  if (result.wake_words > 0) count('previewWakeWords', result.wake_words);
+  if (Number(result.companion_files) > 0 || (typeof result.companion_pkg === 'string' && result.companion_pkg)) lines.push(m.previewCompanion);
+  const list = value => (Array.isArray(value) ? value : []).map(String).filter(Boolean);
+  if (list(result.config_skipped).length) lines.push(formatFrontendMessage(m.previewSkipped, { items: list(result.config_skipped).join(', ') }));
+  for (const warning of list(result.config_warnings)) lines.push(warning);
+  if (result.profile_restart_required === true) lines.push(m.previewRestart);
+  if (result.state_unavailable === true) lines.push(m.previewStateUnavailable);
+  return lines;
+}
+
+export class PanelBackups {
+  #root; #host; #shown = false; #panels = null; #error = false; #request = 0;
+  // Per panel: the action under way or its result ({ kind, key, values }); the backups list left open;
+  // the backup chosen in its "from another panel" menu.
+  #status = new Map(); #open = new Set(); #choice = new Map();
+  // The one restore in progress: { target, source, snapshot, phase: previewing|preview|applying|started|error, lines, key, values }.
+  #restore = null;
+  #$ = id => this.#root.querySelector(`#${id}`);
+
+  constructor(root, host) { this.#root = root; this.#host = host; }
+
+  get #language() { const hass = this.#host.hass(); return hass?.locale?.language ?? hass?.language; }
+  get #m() { return frontendMessages('backups', this.#host.hass()?.language); }
+
+  show() { const opening = !this.#shown; this.#shown = true; if (opening) this.load(); this.render(); }
+  hide() { this.#shown = false; this.#request++; this.render(); }
+
+  async load() {
+    const hass = this.#host.hass();
+    if (!this.#shown || !hass?.callWS) return;
+    const request = ++this.#request;
+    try {
+      const panels = validPanels(await hass.callWS({ type: PREFIX }));
+      if (request !== this.#request) return;
+      this.#panels = panels ?? this.#panels;
+      this.#error = !panels;
+    } catch {
+      if (request !== this.#request) return;
+      this.#error = true;
+    }
+    this.render();
+  }
+
+  #panel(entryId) { return this.#panels?.find(panel => panel.entry_id === entryId); }
+  #say(entryId, kind, key, values = {}) { this.#status.set(entryId, { kind, key, values }); this.render(); }
+
+  async #backUp(entryId) {
+    this.#say(entryId, 'busy', 'backingUp');
+    try {
+      await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
+      this.#status.set(entryId, { kind: 'ok', key: 'backedUp', values: {} });
+    } catch {
+      this.#status.set(entryId, { kind: 'error', key: 'backUpFailed', values: {} });
+    }
+    await this.load();
+  }
+
+  async #delete(entryId, snapshot) {
+    const m = this.#m;
+    if (!window.confirm(formatFrontendMessage(m.deleteConfirm, { time: backupTime(snapshot.taken_at, this.#language) }))) return;
+    try {
+      await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, snapshot_id: snapshot.id });
+      this.#status.set(entryId, { kind: 'ok', key: 'deleted', values: {} });
+    } catch (error) {
+      this.#status.set(entryId, { kind: 'error', key: error?.code === 'panel_backup_not_found' ? 'notKept' : 'deleteFailed', values: {} });
+    }
+    await this.load();
+  }
+
+  async #download(entryId, snapshot) {
+    const hass = this.#host.hass();
+    try {
+      const response = await hass.fetchWithAuth(`/api/${PREFIX}/${encodeURIComponent(entryId)}/${encodeURIComponent(snapshot.id)}`);
+      if (!response.ok) throw Error(String(response.status));
+      const url = URL.createObjectURL(await response.blob());
+      const link = el('a', { href: url, download: `panel-backup-${snapshot.id}.zip` });
+      this.#root.append?.(link);
+      link.click();
+      link.remove?.();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      this.#say(entryId, 'error', 'downloadFailed');
+    }
+  }
+
+  // Step one: the target panel says what this backup would change. Nothing changes on the panel.
+  async #preview(target, source, snapshotId) {
+    const snapshot = this.#panel(source)?.snapshots.find(s => s.id === snapshotId);
+    if (!snapshot) return;
+    const restore = { target, source, snapshot, phase: 'previewing' };
+    this.#restore = restore;
+    this.render();
+    try {
+      const result = await this.#host.hass().callWS({ type: `${PREFIX}/restore`, entry_id: target, source_entry_id: source, snapshot_id: snapshot.id, dry_run: true });
+      if (this.#restore !== restore) return;
+      Object.assign(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
+    } catch (error) {
+      if (this.#restore !== restore) return;
+      Object.assign(restore, { phase: 'error', ...this.#failure(error) });
+    }
+    this.render();
+  }
+
+  // Step two, after the owner confirms: Panel Assistant keeps a "before restore" backup, then the panel restores.
+  async #apply() {
+    const restore = this.#restore;
+    if (restore?.phase !== 'preview') return;
+    restore.phase = 'applying';
+    this.render();
+    try {
+      await this.#host.hass().callWS({ type: `${PREFIX}/restore`, entry_id: restore.target, source_entry_id: restore.source, snapshot_id: restore.snapshot.id, dry_run: false });
+      if (this.#restore !== restore) return;
+      restore.phase = 'started';
+    } catch (error) {
+      if (this.#restore !== restore) return;
+      Object.assign(restore, { phase: 'error', ...this.#failure(error) });
+    }
+    await this.load();
+    this.render();
+  }
+
+  #failure(error) {
+    if (error?.code === 'panel_backup_not_found') return { key: 'notKept', values: {} };
+    if (error?.code === 'panel_backup_failed') return { key: 'restoreNotBackedUp', values: {} };
+    if (error?.code === 'panel_restore_failed' && error?.message) return { key: 'restoreRefused', values: { reason: error.message } };
+    return { key: 'restoreFailed', values: {} };
+  }
+
+  // Closing a restore also clears the menu it was chosen in, so the same backup can be chosen again.
+  #cancel() { if (this.#restore) this.#choice.delete(this.#restore.target); this.#restore = null; this.render(); }
+
+  render() {
+    setHidden(this.#$('all-backups'), !this.#shown);
+    if (!this.#shown) return;
+    const m = this.#m;
+    for (const [id, key] of Object.entries(TEXT)) setText(this.#$(id), m[key]);
+    const status = this.#$('pb-status');
+    const statusKey = this.#error ? 'loadFailed' : this.#panels === null ? 'loading' : this.#panels.length ? '' : 'noPanels';
+    setText(status, statusKey ? m[statusKey] : '');
+    setAttr(status, 'data-kind', this.#error ? 'error' : null);
+    setHidden(status, !statusKey);
+    const panels = this.#panels ?? [];
+    const language = this.#language;
+    keyedRows(this.#$('pb-panels'), panels, panel => panel.entry_id,
+      panel => JSON.stringify([panel, this.#status.get(panel.entry_id), this.#restore?.target === panel.entry_id ? this.#restore : null,
+        panel.removed_at ? null : sourcesFor(panels, panel.entry_id), this.#open.has(panel.entry_id), m.intro, language]),
+      panel => this.#card(panel, panels, m, language));
+  }
+
+  #card(panel, panels, m, language) {
+    const live = !panel.removed_at;
+    const card = el('section', { class: 'card', 'data-entry': panel.entry_id });
+    const title = el('h2', {}, panel.name);
+    if (!live) title.append(el('span', { class: 'pill' }, m.removed));
+    card.append(title);
+
+    // Summary: the newest backup and why it was taken, the last check, the space used; Back up now.
+    const newest = panel.snapshots[0];
+    const summary = el('div', { class: 'frow frow-action' });
+    const label = el('div', { class: 'flabel' });
+    label.append(el('span', {}, newest
+      ? formatFrontendMessage(m.lastBackup, { time: backupTime(newest.taken_at, language), reason: m[TRIGGERS[newest.trigger]] ?? newest.trigger })
+      : m.noBackups));
+    const check = lastCheck(panel.log);
+    if (live || check) {
+      label.append(el('small', {}, check
+        ? formatFrontendMessage(m[CHECKS[check.event]], { time: backupTime(check.at, language) })
+        : m.notChecked));
+    }
+    if (panel.snapshots.length) label.append(el('small', {}, formatFrontendMessage(m.spaceUsed, { size: backupSize(panel.stored_bytes, language) })));
+    if (!live) {
+      label.append(el('small', {}, formatFrontendMessage(m.removedNote, {
+        removed: backupTime(panel.removed_at, language, { dateStyle: 'medium' }), due: backupTime(removalDue(panel.removed_at), language, { dateStyle: 'medium' }),
+      })));
+    } else if (!newest) label.append(el('small', {}, m.whenBackedUp));
+    summary.append(label);
+    if (live) {
+      const control = el('div', { class: 'fctl' });
+      const busy = this.#status.get(panel.entry_id)?.kind === 'busy';
+      const backUp = button(m.backUpNow, '', () => { if (!busy) this.#backUp(panel.entry_id); });
+      backUp.disabled = busy;
+      control.append(backUp);
+      summary.append(control);
+    }
+    card.append(summary);
+    const said = this.#status.get(panel.entry_id);
+    if (said) {
+      const line = el('p', { class: 'muted', role: 'status', 'aria-live': 'polite', 'data-kind': said.kind }, formatFrontendMessage(m[said.key], said.values));
+      card.append(line);
+    }
+
+    // The kept backups, newest first, behind a disclosure so a fleet's cards stay short.
+    if (panel.snapshots.length) {
+      const list = el('details', { class: 'disclosure' });
+      list.open = this.#open.has(panel.entry_id);
+      list.addEventListener('toggle', () => { if (list.open) this.#open.add(panel.entry_id); else this.#open.delete(panel.entry_id); });
+      list.append(el('summary', {}, formatFrontendMessage(panel.snapshots.length === 1 ? m.backupsOne : m.backupsMany, { count: panel.snapshots.length })));
+      const rows = el('div', { class: 'fact-rows' });
+      for (const snapshot of panel.snapshots) {
+        rows.append(this.#snapshotRow(panel, snapshot, m, language));
+        // A restore of this panel's own backup is shown under the backup it restores.
+        const restore = this.#restore;
+        if (restore?.target === panel.entry_id && restore.source === panel.entry_id && restore.snapshot.id === snapshot.id) rows.append(this.#restoreBox(panel, m, language));
+      }
+      list.append(rows);
+      card.append(list);
+    }
+
+    // A replacement panel starts from another panel's backup, a removed panel's included.
+    const sources = live ? sourcesFor(panels, panel.entry_id) : [];
+    if (sources.length) {
+      const row = el('div', { class: 'frow frow-action' });
+      const id = `pb-source-${panel.entry_id}`;
+      const fieldLabel = el('div', { class: 'flabel' });
+      const name = el('span');
+      name.append(el('label', { for: id }, m.fromAnother));
+      fieldLabel.append(name, el('small', {}, m.fromAnotherHelp));
+      const control = el('div', { class: 'fctl' });
+      const menu = el('select', { id });
+      menu.append(el('option', { value: '' }, m.chooseBackup));
+      for (const { panel: source, snapshots } of sources) {
+        const group = el('optgroup', { label: source.removed_at ? formatFrontendMessage(m.removedPanelName, { panel: source.name }) : source.name });
+        for (const snapshot of snapshots) {
+          group.append(el('option', { value: `${source.entry_id}\n${snapshot.id}` },
+            `${backupTime(snapshot.taken_at, language)} · ${m[TRIGGERS[snapshot.trigger]] ?? snapshot.trigger}`));
+        }
+        menu.append(group);
+      }
+      menu.value = this.#choice.get(panel.entry_id) ?? '';
+      // Choosing a backup asks for its preview at once: a preview changes nothing on the panel.
+      menu.addEventListener('change', event => {
+        const value = String(event?.target?.value ?? menu.value ?? '');
+        if (value) this.#choice.set(panel.entry_id, value); else this.#choice.delete(panel.entry_id);
+        const [source, snapshotId] = value.split('\n');
+        if (source && snapshotId) this.#preview(panel.entry_id, source, snapshotId);
+        else if (this.#restore?.target === panel.entry_id && this.#restore.phase !== 'applying') this.#cancel();
+      });
+      control.append(menu);
+      row.append(fieldLabel, control);
+      card.append(row);
+    }
+
+    if (this.#restore?.target === panel.entry_id && this.#restore.source !== panel.entry_id) card.append(this.#restoreBox(panel, m, language));
+    return card;
+  }
+
+  #snapshotRow(panel, snapshot, m, language) {
+    const row = el('div', { class: 'frow frow-action', 'data-snapshot': snapshot.id });
+    const label = el('div', { class: 'flabel' });
+    label.append(el('span', {}, backupTime(snapshot.taken_at, language)));
+    const facts = [m[TRIGGERS[snapshot.trigger]] ?? snapshot.trigger];
+    if (Number.isInteger(snapshot.version_code)) facts.push(formatFrontendMessage(m.appBuild, { build: snapshot.version_code }));
+    facts.push(backupSize(snapshot.archive_size, language));
+    label.append(el('small', {}, facts.join(' · ')));
+    const control = el('div', { class: 'fctl' });
+    control.append(button(m.download, '', () => this.#download(panel.entry_id, snapshot)));
+    // A removed panel has nothing to restore onto; its backups are offered on other panels instead.
+    if (!panel.removed_at) control.append(button(m.restore, '', () => this.#preview(panel.entry_id, panel.entry_id, snapshot.id)));
+    control.append(button(m.delete, 'danger', () => this.#delete(panel.entry_id, snapshot)));
+    row.append(label, control);
+    return row;
+  }
+
+  #restoreBox(panel, m, language) {
+    const restore = this.#restore;
+    const source = this.#panel(restore.source);
+    const values = { panel: panel.name, source: source?.name ?? restore.source, time: backupTime(restore.snapshot.taken_at, language) };
+    const box = el('div', { class: 'notice', role: 'status', 'aria-live': 'polite', 'data-phase': restore.phase });
+    const text = el('div', { class: 'notice-text' });
+    const heading = restore.source === restore.target ? m.restoreTitle : m.restoreTitleOther;
+    text.append(el('div', { class: 'notice-title' }, formatFrontendMessage(heading, values)));
+    const detail = key => text.append(el('div', { class: 'notice-detail' }, formatFrontendMessage(m[key], { ...values, ...(restore.values ?? {}) })));
+    const action = el('div', { class: 'notice-action' });
+    if (restore.phase === 'previewing') detail('previewing');
+    else if (restore.phase === 'preview') {
+      for (const line of restore.lines.length ? restore.lines : [m.previewNothing]) text.append(el('div', {}, line));
+      detail('restoreSafety');
+      action.append(button(m.restoreNow, 'primary', () => this.#apply()), button(m.cancel, '', () => this.#cancel()));
+    } else if (restore.phase === 'applying') detail('restoring');
+    else if (restore.phase === 'started') {
+      detail('restoreStarted');
+      action.append(button(m.close, '', () => this.#cancel()));
+    } else {
+      detail(restore.key);
+      action.append(button(m.close, '', () => this.#cancel()));
+    }
+    box.append(text);
+    if (action.children.length) box.append(action);
+    return box;
+  }
+}

@@ -1,17 +1,18 @@
 import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
+import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
 // panel, with the same tab bar as a panel's pages: the app's .topbar component, sticky in #all, collapsing
 // to the same menu button when the tabs do not fit one line (tab-bar.mjs). The tabs cover shared settings,
-// entity-filter proposals and logs received over report_log.
+// entity-filter proposals, panel backups and logs received over report_log.
 // Panel text is only ever assigned as text, never markup.
 
 export const ALL = 'all';
-export const ALL_TABS = Object.freeze(['settings', 'entities', 'profiles', 'logs']);
+export const ALL_TABS = Object.freeze(['settings', 'entities', 'profiles', 'backups', 'logs']);
 // Panel Assistant keeps at most 500 records a panel; the view keeps what a fleet of ten holds.
 export const RECORD_CAP = 5000;
 // Rows drawn at once after filtering, newest first.
@@ -55,7 +56,7 @@ export const ALL_PANELS_CSS = `
 
 // Fixed markup only; every id is looked up once by the controller below.
 export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
-  <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-logs"></a></div></div>
+  <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
   <div id="all-settings" class="cards">
     <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
     <section class="card" id="search-card"><h2 id="search-card-title"></h2>
@@ -74,6 +75,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
     <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
   </div>
   ${PROFILES_MARKUP}
+  ${BACKUPS_MARKUP}
   <div id="all-logs" hidden>
     <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
     <section class="card"><h2 id="logs-title"></h2>
@@ -93,7 +95,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
 </section>`;
 
 const TEXT = {
-  'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
+  'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
   'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-help-title': 'logsCard',
   'desc-destination': 'descDestination', 'desc-host': 'descHost', 'desc-port': 'descPort', 'desc-also': 'descAlso',
@@ -156,7 +158,7 @@ export class AllPanels {
   // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
   // covers even records outside the display cap, without comparing different panels' clocks.
   #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
-  #entityFilter;
+  #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
   #bar; #fitted = null;
   // The background search for panels other integrations know: its own switch and status row.
@@ -169,6 +171,7 @@ export class AllPanels {
     this.#host = host;
     this.#entityFilter = new EntityFilter(root, host);
     this.#profiles = new ProfilesLibrary(root,host);
+    this.#backups = new PanelBackups(root, host);
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
       link.setAttribute('href', allTabPath(tab));
@@ -245,7 +248,7 @@ export class AllPanels {
     const opening = !this.#active;
     this.#active = true;
     // Settings and Logs read when they are opened: while another tab was shown, nothing kept them
-    // current. Profiles and Entity filter read on their own opening.
+    // current. Profiles, Entity filter and Backups read on their own opening.
     if ((opening || previous !== this.#tab) && (this.#tab === 'settings' || this.#tab === 'logs')) this.load();
     this.#syncSubscription();
     this.render();
@@ -256,6 +259,7 @@ export class AllPanels {
     this.#fitted = null;
     this.#entityFilter.hide();
     this.#profiles.hide();
+    this.#backups.hide();
     this.#endSubscription(true);
     this.render();
   }
@@ -274,6 +278,7 @@ export class AllPanels {
   async load() {
     if (!this.#active || !this.#host.hass()?.callWS) return;
     if (this.#tab === 'profiles') { await this.#profiles.load(); return; }
+    if (this.#tab === 'backups') { await this.#backups.load(); return; }
     // The search switch is shown, and so asked for, on the Settings tab alone.
     if (this.#tab === 'settings') await this.#loadSearch();
     await this.#loadPolicy();
@@ -284,6 +289,9 @@ export class AllPanels {
   panels(rows) {
     this.#profiles.panels(rows);
     if (!this.#active) return;
+    // A panel added, renamed or removed changes the Backups list (a removed panel's backups stay, marked removed).
+    const roster = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.title]));
+    if (roster !== this.#roster) { this.#roster = roster; if (this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
   }
 
@@ -489,6 +497,7 @@ export class AllPanels {
     if (this.#active && this.#tab === 'entities') this.#entityFilter.show();
     else this.#entityFilter.hide();
     if (this.#active && this.#tab === 'profiles') this.#profiles.show(); else this.#profiles.hide();
+    if (this.#active && this.#tab === 'backups') this.#backups.show(); else this.#backups.hide();
     if (!this.#active) return;
     // Rebuilding options keeps each select's value (fill), and follows the user's language.
     this.#fillOptions();
