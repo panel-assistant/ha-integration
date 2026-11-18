@@ -168,4 +168,7 @@ async def test_a_sweep_running_when_home_assistant_stops_schedules_nothing(
         sweep.stop()
         release.set()
         await running
-    assert sweep._cancel is None
+    rescheduled = sweep._cancel
+    if rescheduled is not None:
+        rescheduled()  # leave no timer behind, whatever the outcome
+    assert rescheduled is None
