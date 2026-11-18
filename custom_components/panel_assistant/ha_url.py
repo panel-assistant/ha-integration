@@ -130,7 +130,10 @@ async def async_offer_ha_url(hass: HomeAssistant, client: HaPaneldClient) -> str
         await _async_takes_certificates(hass, client),
     )
     try:
-        await client.async_hand_over_ha_url(ha_url, certificates)
+        if certificates is None:
+            await client.async_hand_over_ha_url(ha_url)
+        else:
+            await client.async_hand_over_ha_url(ha_url, certificates)
     except HaPaneldError:
         _LOGGER.debug("Panel did not accept the Home Assistant address %s", ha_url)
         return "handover_refused"
