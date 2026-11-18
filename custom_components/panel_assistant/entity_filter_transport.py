@@ -1,6 +1,5 @@
-"""Unregistered adapters for diagnostic dashboard observations.
+"""Diagnostic dashboard observations with explicit internal native selection.
 
-Command registration and the entity_filter capability grant remain deferred.
 These handlers delegate status and evidence admission to the common service.
 """
 
@@ -11,12 +10,13 @@ import re
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.components import websocket_api
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import (
     async_response,
     websocket_command,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .entity_filter_analyzer import is_entity_id
@@ -27,16 +27,55 @@ from .entity_filter_observations import (
     validate_applied,
 )
 from .transport_protocol import (
+    REASON_SUPERSEDED,
     _bounded_list,
     _pattern,
     _session_token,
     _strict_bool,
     _strict_int,
 )
+from .transport_sessions import async_get_sessions
 
+_DATA_NATIVE_ENTRIES = "entity_filter_native_entries"
+_DATA_NATIVE_REGISTERED = "entity_filter_native_registered"
 _MAX_INTEGER = (1 << 53) - 1
 _DASHBOARD = _pattern(re.compile(r"[a-z0-9_-]{1,64}"))
 _NONCE = _pattern(re.compile(r"[A-Za-z0-9_-]{1,128}"))
+
+
+@callback
+def async_setup_native_filter_transport(
+    hass: HomeAssistant, *, entry_ids: frozenset[str] = frozenset()
+) -> None:
+    """Select existing panels and register native diagnostic handlers once."""
+    selected = frozenset(entry_ids)
+    for entry_id in selected:
+        entry = hass.config_entries.async_get_entry(entry_id)
+        if entry is None or entry.domain != DOMAIN:
+            raise ValueError("Native filter selection requires existing panel entries")
+    data = hass.data.setdefault(DOMAIN, {})
+    previous = data.get(_DATA_NATIVE_ENTRIES, frozenset())
+    if selected == previous:
+        return
+    if selected and not data.get(_DATA_NATIVE_REGISTERED):
+        websocket_api.async_register_command(hass, ws_filter_context)
+        websocket_api.async_register_command(hass, ws_filter_report)
+        data[_DATA_NATIVE_REGISTERED] = True
+    data[_DATA_NATIVE_ENTRIES] = selected
+    sessions = async_get_sessions(hass)
+    for entry_id in sorted(previous ^ selected):
+        sessions.close_entry(entry_id, REASON_SUPERSEDED)
+
+
+@callback
+def native_filter_transport_selected(hass: HomeAssistant, entry_id: str) -> bool:
+    """Return whether this current panel entry was selected in this process."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return (
+        entry is not None
+        and entry.domain == DOMAIN
+        and entry_id in hass.data.get(DOMAIN, {}).get(_DATA_NATIVE_ENTRIES, frozenset())
+    )
 
 
 def _view(value: Any) -> str:
@@ -220,7 +259,7 @@ async def ws_browser_filter_report(
 async def ws_filter_context(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Begin a browser or native lease; registration remains deferred."""
+    """Begin a browser or native lease through the common operation."""
     documents: EntityFilterDocuments = hass.data[DOMAIN][DATA_DOCUMENTS]
     try:
         principal = documents.observations.principal(connection, msg.get("session"))

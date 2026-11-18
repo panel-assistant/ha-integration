@@ -10,10 +10,13 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.panel_assistant import transport, transport_sessions
+from custom_components.panel_assistant import transport_sessions
 from custom_components.panel_assistant.blob import BlobRegistry, async_get_blobs
 from custom_components.panel_assistant.entity_filter_delivery import (
     EntityFilterDelivery,
+)
+from custom_components.panel_assistant.entity_filter_transport import (
+    async_setup_native_filter_transport,
 )
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -38,14 +41,8 @@ async def native(
     entry: Any,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> Native:
-    # Production hello deliberately leaves this dormant capability ungranted.
-    monkeypatch.setattr(
-        transport,
-        "KNOWN_CAPABILITIES",
-        transport.KNOWN_CAPABILITIES | {"entity_filter"},
-    )
+    async_setup_native_filter_transport(hass, entry_ids=frozenset({entry.entry_id}))
     panel = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, [*MANAGED, "entity_filter"]
     )
