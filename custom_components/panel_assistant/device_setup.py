@@ -124,6 +124,22 @@ def async_withdraw_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
 
 
 @callback
+def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The owner chose to leave the panel as it is: forget what is owed.
+
+    Nothing is sent to the panel and nothing is retried; the next install or
+    update the owner starts owes the pass again. A pass already running sees
+    nothing owed at its next try and stops.
+    """
+    if CONF_DEVICE_SETUP_OWED in entry.data:
+        hass.config_entries.async_update_entry(
+            entry,
+            data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
+        )
+    ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
+
+
+@callback
 def async_start(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Run the pass an operation recorded as owed, once, with a bounded wait."""
     if CONF_DEVICE_SETUP_OWED not in entry.data or _running(hass, entry.entry_id):
@@ -302,6 +318,17 @@ async def async_admin_claim(
     return lines[0] == "active", lines[1].removeprefix("home:")
 
 
+# Why each entry's latest try did not finish, for the Repair's answer to Submit.
+_LAST_REASON: dict[str, str] = {}
+
+
+def _not_finished(entry: ConfigEntry, reason: str) -> dict[str, Any] | None:
+    """Say why one try of the pass did not finish; the caller decides what next."""
+    _LOGGER.info("Device setup on %s did not finish: %s", entry.title, reason)
+    _LAST_REASON[entry.entry_id] = reason
+    return None
+
+
 async def async_attempt(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -351,19 +378,27 @@ async def async_attempt(
         await coordinator.async_refresh()
     snapshot = coordinator.data
     health = None if snapshot is None else snapshot.health
-    if (
-        health is None
-        or not coordinator.last_update_success
-        or not health.setup_complete
-        or not coordinator.available
-        or not health.discovery_id
+    waiting = (
+        "the panel did not answer"
+        if health is None or not coordinator.last_update_success
+        else "the panel's own setup is not finished"
+        if not health.setup_complete
+        else "the panel is unavailable"
+        if not coordinator.available
+        else "the panel reports a different identity"
+        if not health.discovery_id
         or health.discovery_id != entry.unique_id
-        or health.package not in LAUNCH_COMPONENTS
         or coordinator.identity_mismatch
-        or hass.is_stopping
-        or not claim_panel_operation(hass, entry.entry_id)
-    ):
-        return None
+        else "the panel runs an app Panel Assistant does not manage"
+        if health.package not in LAUNCH_COMPONENTS
+        else "Home Assistant is stopping"
+        if hass.is_stopping
+        else "another operation is changing the panel"
+        if not claim_panel_operation(hass, entry.entry_id)
+        else None
+    )
+    if waiting is not None or health is None:
+        return _not_finished(entry, waiting or "the panel did not answer")
     package = health.package
     assert package is not None
     address = entry.data[CONF_ADDRESS]
@@ -384,15 +419,17 @@ async def async_attempt(
                     hass, coordinator.client.address, health, entry.unique_id
                 )
                 if pinned is None:
-                    return None
+                    return _not_finished(entry, "network ADB: no proved address")
                 if await manager.async_find_active(address, pinned.pinned.stored_value):
-                    return None
+                    return _not_finished(entry, "an install is running on the panel")
                 probe = await async_probe_install_target(
                     pinned.pinned, credential.signer
                 )
                 target = probe.adb_target(pinned.pinned)
                 if probe.state is not InstallTargetState.INSTALLED or target is None:
-                    return None
+                    return _not_finished(
+                        entry, f"network ADB: the panel answered {probe.state.value}"
+                    )
                 await async_revalidate_install_target(hass, pinned)
                 if (
                     hass.config_entries.async_get_entry(entry.entry_id) is not entry
@@ -402,19 +439,19 @@ async def async_attempt(
                         address, pinned.pinned.stored_value
                     )
                 ):
-                    return None
+                    return _not_finished(entry, "the panel changed while checked")
                 signer = credential.signer
             elif any(
                 not receipt.is_terminal
                 and address in (receipt.target.address, receipt.target.pinned_address)
                 for receipt in await manager.async_list()
             ):
-                return None
+                return _not_finished(entry, "an install of the panel is not finished")
             if (
                 hass.config_entries.async_get_entry(entry.entry_id) is not entry
                 or entry.data[CONF_ADDRESS] != address
             ):
-                return None
+                return _not_finished(entry, "the panel changed while checked")
             device = await adb._async_connect(target, signer, authorize=False)
             root = await _async_identity_root(device, target) in (
                 adb.AdbRootMode.ROOT_ADBD,
@@ -455,16 +492,17 @@ async def async_attempt(
         TimeoutError,
     ) as err:
         # Admin readback alone cannot finish a pass whose vendor I/O failed.
-        _LOGGER.debug("The device setup pass could not finish on %s", entry.title)
         if not approval and local_adb.approval_pending(err):
             raise SetupApprovalPending from err
-        return None
+        return _not_finished(entry, f"{type(err).__name__}: {err}")
     finally:
         try:
             await adb._async_close(device)
         finally:
             release_panel_operation(hass, entry.entry_id)
-    if not admin or hass.config_entries.async_get_entry(entry.entry_id) is not entry:
+    if not admin:
+        return _not_finished(entry, "Android did not read the device admin back")
+    if hass.config_entries.async_get_entry(entry.entry_id) is not entry:
         return None
     # A home-screen request still pending after the claim is not finished.
     await coordinator.async_refresh()
@@ -473,9 +511,12 @@ async def async_attempt(
         fresh is None
         or not coordinator.last_update_success
         or fresh.health.discovery_id != health.discovery_id
-        or fresh.health.home_pending
     ):
-        return None
+        return _not_finished(entry, "the panel did not answer after the claim")
+    if fresh.health.home_pending:
+        return _not_finished(
+            entry, "the panel still reports its home-screen request pending"
+        )
     return {
         "did": health.discovery_id,
         "package": package,
@@ -493,8 +534,30 @@ class DeviceSetupFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        # Core passes issue metadata here; only the next step accepts consent.
-        return await self.async_step_confirm_setup()
+        # Core passes issue metadata here; only a chosen option acts.
+        from .device import panel_display_name
+
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None or entry.domain != DOMAIN:
+            return await self.async_step_confirm_setup()
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["confirm_setup", "stop_asking"],
+            description_placeholders={
+                "panel": panel_display_name(self.hass, entry),
+                "learn_more_url": _learn_more_url(),
+            },
+        )
+
+    async def async_step_stop_asking(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Leave the panel as it is; nothing is sent to it."""
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None or entry.domain != DOMAIN:
+            return await self.async_step_confirm_setup()
+        async_stop_asking(self.hass, entry)
+        return self.async_create_entry(data={})
 
     async def async_step_confirm_setup(
         self, user_input: dict[str, Any] | None = None
@@ -509,13 +572,16 @@ class DeviceSetupFlow(RepairsFlow):
                 description_placeholders={"learn_more_url": _learn_more_url()},
             )
         errors: dict[str, str] = {}
+        reason = ""
         if user_input is not None:
             coordinator = _coordinator(entry)
             if _running(self.hass, self._entry_id) is not None:
                 errors["base"] = "panel_busy"
             elif coordinator is None:
                 errors["base"] = "panel_not_ready"
+                reason = "the panel is not loaded in Home Assistant"
             else:
+                _LAST_REASON.pop(entry.entry_id, None)
                 # The owner asked: a panel that wants approval on its screen
                 # for each shell is waited on.
                 record = await async_attempt(
@@ -533,12 +599,14 @@ class DeviceSetupFlow(RepairsFlow):
                         _async_finished(self.hass, entry, record, True)
                     return self.async_create_entry(data={})
                 errors["base"] = "panel_not_ready"
+                reason = _LAST_REASON.pop(entry.entry_id, "not recorded")
         return self.async_show_form(
             step_id="confirm_setup",
             data_schema=vol.Schema({}),
             description_placeholders={
                 "panel": panel_display_name(self.hass, entry),
                 "learn_more_url": _learn_more_url(),
+                "reason": reason,
             },
             errors=errors,
             last_step=True,

@@ -2019,13 +2019,21 @@
       "title": "Conclua a configuração de {panel}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Conclua a configuração do painel",
+            "description": "A instalação ou atualização de {panel} não conseguiu concluir a última etapa no painel. Essa etapa define o Panel Assistant como tela inicial se isso foi solicitado na configuração do próprio painel, permite que ele bloqueie a tela como administrador do dispositivo e aplica a configuração específica do modelo do painel. Nada mais será alterado em {panel} até você escolher.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Selecione **Concluir a configuração agora** para executar a etapa ou **Não perguntar novamente** para deixar {panel} como está. Não perguntar novamente não altera nada no painel; na próxima instalação ou atualização de {panel}, a etapa será executada novamente.\n\n[Saiba mais]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Concluir a configuração agora",
+              "stop_asking": "Não perguntar novamente"
+            }
+          },
           "confirm_setup": {
             "title": "Conclua a configuração de {panel}",
-            "description": "A instalação ou atualização de {panel} não conseguiu concluir a última etapa no painel. Essa etapa define o Panel Assistant como tela inicial se isso foi solicitado na configuração do próprio painel, permite que ele bloqueie a tela como administrador do dispositivo e aplica a configuração específica do modelo do painel. Nada mais será alterado em {panel} até você confirmar.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Verifique se {panel} está ligado e conectado.\n3. Selecione Enviar para executar a etapa agora. Se a tela de {panel} pedir permissão para o Home Assistant, permita ali.\n\n[Saiba mais]({learn_more_url})"
+            "description": "Isso executa agora a última etapa da instalação ou atualização em {panel}.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Verifique se {panel} está ligado e conectado.\n3. Selecione Enviar para executar a etapa agora. Se a tela de {panel} pedir permissão para o Home Assistant, permita ali.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} ainda não está pronto: não respondeu, a configuração do próprio painel não foi concluída ou a solicitação para se tornar a tela inicial não foi concluída. Verifique se o painel está ligado e se a configuração foi concluída e selecione Enviar novamente.",
+          "panel_not_ready": "{panel} ainda não está pronto: não respondeu, a configuração do próprio painel não foi concluída ou a solicitação para se tornar a tela inicial não foi concluída. Verifique se o painel está ligado e se a configuração foi concluída e selecione Enviar novamente.\n\nResultado da verificação: {reason}",
           "panel_busy": "Outra operação está usando {panel}. Selecione Enviar novamente quando ela terminar."
         },
         "abort": {

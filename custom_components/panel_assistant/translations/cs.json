@@ -2019,13 +2019,21 @@
       "title": "Dokončete nastavení panelu {panel}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Dokončete nastavení panelu",
+            "description": "Instalace nebo aktualizace panelu {panel} nemohla dokončit poslední krok na panelu. Tento krok nastaví Panel Assistant jako domovskou obrazovku, pokud to vyžadovalo vlastní nastavení panelu, umožní mu zamykat obrazovku jako správci zařízení a použije nastavení specifické pro model panelu. Dokud si nevyberete, na panelu {panel} se nic dalšího nezmění.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Vyberte **Dokončit nastavení nyní**, chcete-li krok provést, nebo **Přestat se ptát**, chcete-li panel {panel} ponechat beze změny. Volba Přestat se ptát na panelu nic nezmění; při příští instalaci nebo aktualizaci panelu {panel} se krok provede znovu.\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Dokončit nastavení nyní",
+              "stop_asking": "Přestat se ptát"
+            }
+          },
           "confirm_setup": {
             "title": "Dokončete nastavení panelu {panel}",
-            "description": "Instalace nebo aktualizace panelu {panel} nemohla dokončit poslední krok na panelu. Tento krok nastaví Panel Assistant jako domovskou obrazovku, pokud to vyžadovalo vlastní nastavení panelu, umožní mu zamykat obrazovku jako správci zařízení a použije nastavení specifické pro model panelu. Dokud akci nepotvrdíte, na panelu {panel} se nic dalšího nezmění.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Ujistěte se, že je panel {panel} zapnutý a připojený.\n3. Vyberte Odeslat a spusťte krok nyní. Pokud panel {panel} na své obrazovce požádá o povolení pro Home Assistant, udělte je tam.\n\n[Další informace]({learn_more_url})"
+            "description": "Tímto se nyní provede poslední krok instalace nebo aktualizace panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Ujistěte se, že je panel {panel} zapnutý a připojený.\n3. Vyberte Odeslat a spusťte krok nyní. Pokud panel {panel} na své obrazovce požádá o povolení pro Home Assistant, udělte je tam.\n\n[Další informace]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "Panel {panel} stále není připravený: neodpověděl, jeho vlastní nastavení není dokončené nebo nebyla dokončena žádost o nastavení jako domovské obrazovky. Zkontrolujte, že je panel zapnutý a jeho nastavení je dokončené, a poté znovu vyberte Odeslat.",
+          "panel_not_ready": "Panel {panel} stále není připravený: neodpověděl, jeho vlastní nastavení není dokončené nebo nebyla dokončena žádost o nastavení jako domovské obrazovky. Zkontrolujte, že je panel zapnutý a jeho nastavení je dokončené, a poté znovu vyberte Odeslat.\n\nCo kontrola zjistila: {reason}",
           "panel_busy": "Panel {panel} používá jiná operace. Až skončí, znovu vyberte Odeslat."
         },
         "abort": {

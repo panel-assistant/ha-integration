@@ -2019,13 +2019,21 @@
       "title": "Dokończ konfigurację {panel}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Dokończ konfigurację panelu",
+            "description": "Instalacja lub aktualizacja {panel} nie zdołała ukończyć ostatniego kroku na panelu. Ten krok ustawia Panel Assistant jako ekran główny, jeśli zażądano tego podczas konfiguracji panelu, pozwala mu blokować ekran jako administrator urządzenia i stosuje ustawienia właściwe dla modelu panelu. Dopóki nie dokonasz wyboru, nic więcej nie zostanie zmienione na {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [pomoc dotyczącą napraw]({learn_more_url}).\n2. Wybierz **Dokończ konfigurację teraz**, aby wykonać ten krok, lub **Nie pytaj ponownie**, aby pozostawić {panel} bez zmian. Opcja Nie pytaj ponownie nie zmienia niczego na panelu; podczas następnej instalacji lub aktualizacji {panel} ten krok zostanie wykonany ponownie.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Dokończ konfigurację teraz",
+              "stop_asking": "Nie pytaj ponownie"
+            }
+          },
           "confirm_setup": {
             "title": "Dokończ konfigurację {panel}",
-            "description": "Instalacja lub aktualizacja {panel} nie zdołała ukończyć ostatniego kroku na panelu. Ten krok ustawia Panel Assistant jako ekran główny, jeśli zażądano tego podczas konfiguracji panelu, pozwala mu blokować ekran jako administrator urządzenia i stosuje ustawienia właściwe dla modelu panelu. Do czasu potwierdzenia nic więcej nie zostanie zmienione na {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [pomoc dotyczącą napraw]({learn_more_url}).\n2. Upewnij się, że {panel} jest włączony i połączony.\n3. Wybierz Prześlij, aby wykonać ten krok teraz. Jeśli na ekranie {panel} pojawi się prośba o zezwolenie na dostęp Home Assistant, udziel go tam.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Spowoduje to wykonanie ostatniego kroku instalacji lub aktualizacji na {panel} teraz.\n\nAby rozwiązać problem:\n1. Przeczytaj [pomoc dotyczącą napraw]({learn_more_url}).\n2. Upewnij się, że {panel} jest włączony i połączony.\n3. Wybierz Prześlij, aby wykonać ten krok teraz. Jeśli na ekranie {panel} pojawi się prośba o zezwolenie na dostęp Home Assistant, udziel go tam.\n\n[Dowiedz się więcej]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} nadal nie jest gotowy: nie odpowiedział, jego konfiguracja nie została zakończona lub żądanie ustawienia go jako ekranu głównego nie zostało ukończone. Sprawdź, czy panel jest włączony i jego konfiguracja jest zakończona, a następnie ponownie wybierz Prześlij.",
+          "panel_not_ready": "{panel} nadal nie jest gotowy: nie odpowiedział, jego konfiguracja nie została zakończona lub żądanie ustawienia go jako ekranu głównego nie zostało ukończone. Sprawdź, czy panel jest włączony i jego konfiguracja jest zakończona, a następnie ponownie wybierz Prześlij.\n\nWynik sprawdzenia: {reason}",
           "panel_busy": "Inna operacja korzysta z {panel}. Gdy się zakończy, ponownie wybierz Prześlij."
         },
         "abort": {

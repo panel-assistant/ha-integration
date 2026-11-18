@@ -2019,13 +2019,21 @@
       "title": "Rond de configuratie van {panel} af",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Rond de configuratie van het paneel af",
+            "description": "De installatie of update van {panel} kon de laatste stap op het paneel niet afronden. Deze stap stelt Panel Assistant in als startscherm als de configuratie van het paneel daarom vroeg, geeft de app als apparaatbeheerder toestemming om het scherm te vergrendelen en past de modelspecifieke configuratie toe. Er wordt verder niets gewijzigd op {panel} totdat je een keuze maakt.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Selecteer **Configuratie nu afronden** om de stap uit te voeren, of **Niet meer vragen** om {panel} te laten zoals het is. Niet meer vragen wijzigt niets op het paneel; bij je volgende installatie of update van {panel} wordt de stap opnieuw uitgevoerd.\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Configuratie nu afronden",
+              "stop_asking": "Niet meer vragen"
+            }
+          },
           "confirm_setup": {
             "title": "Rond de configuratie van {panel} af",
-            "description": "De installatie of update van {panel} kon de laatste stap op het paneel niet afronden. Deze stap stelt Panel Assistant in als startscherm als de configuratie van het paneel daarom vroeg, geeft de app als apparaatbeheerder toestemming om het scherm te vergrendelen en past de modelspecifieke configuratie toe. Er wordt verder niets gewijzigd op {panel} totdat je bevestigt.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Zorg dat {panel} aanstaat en verbonden is.\n3. Selecteer Verzenden om de stap nu uit te voeren. Als {panel} op het scherm vraagt om Home Assistant toe te staan, geef daar dan toestemming.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit voert nu de laatste stap van de installatie of update uit op {panel}.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Zorg dat {panel} aanstaat en verbonden is.\n3. Selecteer Verzenden om de stap nu uit te voeren. Als {panel} op het scherm vraagt om Home Assistant toe te staan, geef daar dan toestemming.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} is nog niet gereed: het heeft niet geantwoord, de eigen configuratie is niet afgerond of het verzoek om het startscherm te worden is niet afgerond. Controleer of het paneel aanstaat en de configuratie is afgerond en selecteer daarna opnieuw Verzenden.",
+          "panel_not_ready": "{panel} is nog niet gereed: het heeft niet geantwoord, de eigen configuratie is niet afgerond of het verzoek om het startscherm te worden is niet afgerond. Controleer of het paneel aanstaat en de configuratie is afgerond en selecteer daarna opnieuw Verzenden.\n\nResultaat van de controle: {reason}",
           "panel_busy": "Een andere bewerking gebruikt {panel}. Selecteer opnieuw Verzenden wanneer die is afgerond."
         },
         "abort": {

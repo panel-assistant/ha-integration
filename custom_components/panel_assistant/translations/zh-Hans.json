@@ -2019,13 +2019,21 @@
       "title": "完成 {panel} 的设置",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "完成面板的设置",
+            "description": "安装或更新 {panel} 时，未能在面板上完成最后一步。此步骤会根据面板自身设置中的选择，将 Panel Assistant 设为主屏幕，授予其以设备管理员身份锁定屏幕的权限，并应用该面板型号所需的设置。在您作出选择前，不会对 {panel} 进行更多更改。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择**立即完成设置**以执行此步骤，或选择**不再询问**以保持 {panel} 的现状。“不再询问”不会更改面板上的任何内容；下次安装或更新 {panel} 时，会再次执行此步骤。\n\n[了解更多]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "立即完成设置",
+              "stop_asking": "不再询问"
+            }
+          },
           "confirm_setup": {
             "title": "完成 {panel} 的设置",
-            "description": "安装或更新 {panel} 时，未能在面板上完成最后一步。此步骤会根据面板自身设置中的选择，将 Panel Assistant 设为主屏幕，授予其以设备管理员身份锁定屏幕的权限，并应用该面板型号所需的设置。在您确认前，不会对 {panel} 进行更多更改。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并连接。\n3. 选择“提交”以立即执行此步骤。如果 {panel} 屏幕上出现允许 Home Assistant 的请求，请在面板上允许。\n\n[了解更多]({learn_more_url})"
+            "description": "这会立即在 {panel} 上执行安装或更新的最后一步。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并连接。\n3. 选择“提交”以立即执行此步骤。如果 {panel} 屏幕上出现允许 Home Assistant 的请求，请在面板上允许。\n\n[了解更多]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} 仍未准备就绪：面板未回应、自身设置尚未完成，或设为主屏幕的请求尚未完成。请检查面板是否已开机且已完成设置，然后再次选择“提交”。",
+          "panel_not_ready": "{panel} 仍未准备就绪：面板未回应、自身设置尚未完成，或设为主屏幕的请求尚未完成。请检查面板是否已开机且已完成设置，然后再次选择“提交”。\n\n检查结果：{reason}",
           "panel_busy": "另一个操作正在使用 {panel}。请在其完成后再次选择“提交”。"
         },
         "abort": {

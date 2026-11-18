@@ -2019,13 +2019,21 @@
       "title": "Einrichtung von {panel} abschließen",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Einrichtung des Panels abschließen",
+            "description": "Die Installation oder Aktualisierung von {panel} konnte den letzten Schritt auf dem Panel nicht abschließen. Dieser Schritt legt Panel Assistant als Startbildschirm fest, falls die eigene Einrichtung des Panels dies verlangt hat, erlaubt ihm als Geräteadministrator des Panels, den Bildschirm zu sperren, und wendet die modellspezifische Einrichtung an. Bis zu deiner Auswahl wird auf {panel} nichts weiter geändert.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle **Einrichtung jetzt abschließen**, um den Schritt auszuführen, oder **Nicht mehr fragen**, um {panel} so zu lassen, wie es ist. Nicht mehr fragen ändert nichts auf dem Panel; bei deiner nächsten Installation oder Aktualisierung von {panel} wird der Schritt erneut ausgeführt.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Einrichtung jetzt abschließen",
+              "stop_asking": "Nicht mehr fragen"
+            }
+          },
           "confirm_setup": {
             "title": "Einrichtung von {panel} abschließen",
-            "description": "Die Installation oder Aktualisierung von {panel} konnte den letzten Schritt auf dem Panel nicht abschließen. Dieser Schritt legt Panel Assistant als Startbildschirm fest, falls die eigene Einrichtung des Panels dies verlangt hat, erlaubt ihm als Geräteadministrator des Panels, den Bildschirm zu sperren, und wendet die modellspezifische Einrichtung an. Bis zu deiner Bestätigung wird auf {panel} nichts weiter geändert.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle Absenden, um den Schritt jetzt auszuführen. Wenn {panel} auf seinem Bildschirm um eine Erlaubnis für Home Assistant bittet, erteile sie dort.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Damit wird der letzte Schritt der Installation oder Aktualisierung jetzt auf {panel} ausgeführt.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle Absenden, um den Schritt jetzt auszuführen. Wenn {panel} auf seinem Bildschirm um eine Erlaubnis für Home Assistant bittet, erteile sie dort.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} ist noch nicht bereit: Es hat nicht geantwortet, seine eigene Einrichtung ist nicht abgeschlossen oder die Anfrage, es als Startbildschirm festzulegen, ist noch nicht abgeschlossen. Prüfe, ob das Panel eingeschaltet und seine Einrichtung abgeschlossen ist, und wähle dann erneut Absenden.",
+          "panel_not_ready": "{panel} ist noch nicht bereit: Es hat nicht geantwortet, seine eigene Einrichtung ist nicht abgeschlossen oder die Anfrage, es als Startbildschirm festzulegen, ist noch nicht abgeschlossen. Prüfe, ob das Panel eingeschaltet und seine Einrichtung abgeschlossen ist, und wähle dann erneut Absenden.\n\nErgebnis der Prüfung: {reason}",
           "panel_busy": "Ein anderer Vorgang verwendet {panel}. Wähle erneut Absenden, sobald er abgeschlossen ist."
         },
         "abort": {
