@@ -264,3 +264,19 @@ async def test_a_change_to_the_store_tells_open_sidebars(hass: HomeAssistant) ->
     await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
     await hass.async_block_till_done()
     assert "backups" in topics
+
+
+async def test_back_up_now_for_a_panel_that_is_not_set_up_keeps_nothing(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    """A removed panel listed for its kept backups cannot be backed up again."""
+    store, client = await _client(hass, hass_ws_client)
+    await store.async_add("gone", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    await store.async_mark_removed("gone", "Retired panel")
+
+    reply = await _call(
+        client, type="panel_assistant/panel_backups/back_up", entry_id="gone"
+    )
+
+    assert reply["error"]["code"] == "panel_backup_failed"
+    assert len(store.snapshots("gone")) == 1
