@@ -31,6 +31,7 @@ from .panel_backup import (
     PanelBackupStore,
     async_get_panel_backups,
 )
+from .session_carrier import SessionNotServedError
 
 _LOGGER = logging.getLogger(__name__)
 _ID = vol.All(str, vol.Length(min=1, max=128))
@@ -97,6 +98,13 @@ def ws_panel_backups(
                 "entry_id": entry_id,
                 "name": names.get(entry_id) or removed_name or entry_id,
                 "removed_at": removed_at,
+                "delete_after": store.delete_after(entry_id) if store else None,
+                "profile": next(
+                    (s.profile for s in store.snapshots(entry_id) if s.profile),
+                    None,
+                )
+                if store
+                else None,
                 "stored_bytes": store.stored_bytes(entry_id) if store else 0,
                 "snapshots": [
                     {
@@ -215,6 +223,13 @@ async def ws_restore(
             return
     try:
         result = await _restore_of(hass, entry_id)(archive, dry_run=dry_run)
+    except SessionNotServedError:
+        connection.send_error(
+            msg["id"],
+            "panel_not_connected",
+            "The panel needs to be connected to Panel Assistant to restore.",
+        )
+        return
     except Exception as err:  # the panel's own reason where it gave one
         _LOGGER.info("Restoring %s failed: %r", entry_id, err)
         connection.send_error(

@@ -83,8 +83,9 @@ SIGNAL_SIDEBAR: Final = f"{DOMAIN}_sidebar"
 SIDEBAR_SESSION: Final = "session"
 SIDEBAR_CATALOG: Final = "catalog"
 # What a sidebar tab shows that changes outside the panel list: the fleet log
-# policy, the known-panel search switch and the profile library.
-SIDEBAR_TOPICS: Final = frozenset({"logs", "search", "profiles"})
+# policy, the known-panel search switch, the profile library and the kept
+# panel backups.
+SIDEBAR_TOPICS: Final = frozenset({"logs", "search", "profiles", "backups"})
 
 
 @callback

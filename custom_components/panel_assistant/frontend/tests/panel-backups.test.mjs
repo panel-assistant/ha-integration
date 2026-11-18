@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markup, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
 import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
-import { backupTime, lastCheck, previewLines, removalDue, sourcesFor } from '../src/panel-backups.mjs';
+import { backupTime, lastCheck, previewLines, sourcesFor } from '../src/panel-backups.mjs';
 
 const M = frontendMessages('backups', 'en');
 const EVIL = '<b>Panel A</b>';
@@ -14,7 +14,7 @@ function list() {
       snapshots: [snap('s1', '2026-11-16T03:00:00Z'), snap('s2', '2026-11-18T09:30:00Z', 'change')],
       log: [{ at: '2026-11-18T09:30:00Z', event: 'stored', detail: 's2' }, { at: '2026-11-17T03:00:00Z', event: 'unchanged', detail: 's1' }] },
     { entry_id: 'two', name: 'Panel B', removed_at: null, stored_bytes: 0, snapshots: [], log: [] },
-    { entry_id: 'gone', name: 'Panel C', removed_at: '2026-11-10T12:00:00Z', stored_bytes: 50000, snapshots: [snap('old', '2026-11-09T03:00:00Z', 'before_update')], log: [] },
+    { entry_id: 'gone', name: 'Panel C', removed_at: '2026-11-10T12:00:00Z', delete_after: '2026-12-10T12:00:00Z', stored_bytes: 50000, snapshots: [snap('old', '2026-11-09T03:00:00Z', 'before_update')], log: [] },
   ] };
 }
 
@@ -57,7 +57,7 @@ test('the Backups tab lists each panel with its last backup, last check, space u
   assert.ok(texts(card($, 'two')).includes(M.noBackups) && texts(card($, 'two')).includes(M.whenBackedUp));
   const gone = card($, 'gone');
   assert.ok(texts(gone).includes(M.removed));
-  assert.ok(texts(gone).some(text => text.includes(backupTime(removalDue('2026-11-10T12:00:00Z'), 'en', { dateStyle: 'medium' }))));
+  assert.ok(texts(gone).some(text => text.includes(backupTime('2026-12-10T12:00:00Z', 'en', { dateStyle: 'medium' }))));
   assert.ok(!buttons(gone).some(b => b.textContent === M.backUpNow || b.textContent === M.restore));
   assert.ok(!markup.some(html => html.includes(EVIL)), 'panel text never reaches markup');
 });
@@ -187,4 +187,12 @@ test('a preview the panel cannot give says nothing was changed', async () => {
   assert.equal(box.getAttribute('data-phase'), 'error');
   assert.ok(texts(box).includes(M.previewFailed));
   assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+});
+
+
+test('a replacement is offered only backups taken on the same hardware, where both say', () => {
+  const panel = (entry_id, profile, ids = ['s']) => ({ entry_id, profile, snapshots: ids.map(id => ({ id, taken_at: '2026-11-01T00:00:00Z' })) });
+  const panels = [panel('new', 'sonoff-86'), panel('same', 'sonoff-86'), panel('other', 'tuya-tpa10'), panel('unknown', null)];
+  assert.deepEqual(sourcesFor(panels, 'new').map(s => s.panel.entry_id), ['same', 'unknown']);
+  assert.deepEqual(sourcesFor([panel('bare', null), ...panels], 'bare').map(s => s.panel.entry_id), ['new', 'same', 'other', 'unknown']);
 });

@@ -35,8 +35,20 @@ STATE = "hapaneld-config-vault/1\nsha256:abc\nS config ha_token value\n" * 40
 WAKE = json.dumps({"models": ["x" * 4000]})
 
 
-def _archive(created: str, *, state: str = STATE, wake: str | None = WAKE) -> bytes:
-    manifest = {"kind": "ha-paneld-backup", "schema": 19, "created": created}
+def _archive(
+    created: str,
+    *,
+    state: str = STATE,
+    wake: str | None = WAKE,
+    profile: str | None = None,
+) -> bytes:
+    manifest: dict[str, object] = {
+        "kind": "ha-paneld-backup",
+        "schema": 19,
+        "created": created,
+    }
+    if profile is not None:
+        manifest["owner_profile"] = {"id": profile, "revision": "1"}
     buffer = BytesIO()
     with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
         archive.writestr("manifest.json", json.dumps(manifest))

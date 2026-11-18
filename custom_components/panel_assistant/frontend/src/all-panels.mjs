@@ -303,6 +303,7 @@ export class AllPanels {
     if (topic === 'logs' && (this.#tab === 'settings' || this.#tab === 'logs')) this.#loadPolicy();
     else if (topic === 'search' && this.#tab === 'settings') this.#loadSearch();
     else if (topic === 'profiles' && this.#tab === 'profiles') this.#profiles.changed();
+    else if (topic === 'backups' && this.#tab === 'backups') this.#backups.load();
   }
 
   async #loadSearch() {

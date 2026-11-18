@@ -8,6 +8,7 @@ and a real restore first takes a "before restore" snapshot of the target.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -16,6 +17,7 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import panel_backup_ws
 from custom_components.panel_assistant.panel_backup import (
+    REMOVED_PANEL_DAYS,
     TRIGGER_BEFORE_RESTORE,
     TRIGGER_MANUAL,
     TRIGGER_SCHEDULED,
@@ -43,7 +45,9 @@ async def test_the_list_shows_each_panels_snapshots_and_size(
     hass: HomeAssistant, hass_ws_client: Any
 ) -> None:
     store, client = await _client(hass, hass_ws_client)
-    first = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    first = await store.async_add(
+        "one", _archive("1", profile="sonoff-86"), trigger=TRIGGER_SCHEDULED
+    )
     await store.async_add("gone", _archive("2"), trigger=TRIGGER_SCHEDULED)
     await store.async_mark_removed("gone", "Retired panel")
 
@@ -59,6 +63,15 @@ async def test_the_list_shows_each_panels_snapshots_and_size(
     assert panels["one"]["stored_bytes"] > 0
     assert panels["gone"]["name"] == "Retired panel"
     assert panels["gone"]["removed_at"] is not None
+    # One definition of the hold: the tab shows the date the store will use.
+    removed = datetime.fromisoformat(
+        panels["gone"]["removed_at"].replace("Z", "+00:00")
+    )
+    due = datetime.fromisoformat(panels["gone"]["delete_after"].replace("Z", "+00:00"))
+    assert due - removed == timedelta(days=REMOVED_PANEL_DAYS)
+    assert panels["one"]["delete_after"] is None
+    # The hardware profile the newest snapshot was taken under, for a replacement.
+    assert panels["one"]["profile"] == "sonoff-86"
 
 
 async def test_only_an_administrator_sees_or_changes_backups(
@@ -220,3 +233,34 @@ async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
 
     assert reply["error"]["code"] == "panel_backup_failed"
     restore.assert_not_awaited()
+
+
+async def test_a_restore_onto_a_panel_with_no_session_says_so(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+
+    reply = await _call(
+        client,
+        type="panel_assistant/panel_backups/restore",
+        entry_id="one",
+        source_entry_id="one",
+        snapshot_id=source.id,
+        dry_run=True,
+    )
+
+    assert reply["error"]["code"] == "panel_not_connected"
+
+
+async def test_a_change_to_the_store_tells_open_sidebars(hass: HomeAssistant) -> None:
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.panel_assistant.transport_sessions import SIGNAL_SIDEBAR
+
+    topics: list[str | None] = []
+    async_dispatcher_connect(hass, SIGNAL_SIDEBAR, lambda _e, t: topics.append(t))
+    store = await async_setup_panel_backups(hass)
+    await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    await hass.async_block_till_done()
+    assert "backups" in topics

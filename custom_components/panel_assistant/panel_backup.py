@@ -24,7 +24,7 @@ import logging
 import os
 import re
 import zlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
@@ -104,6 +104,7 @@ class PanelBackupSnapshot:
     new_entries: list[str] = field(default_factory=list)
     schema: int | None = None
     fingerprint: str | None = None
+    profile: str | None = None
 
     @classmethod
     def from_record(cls, record: dict[str, Any]) -> PanelBackupSnapshot:
@@ -119,6 +120,7 @@ class PanelBackupSnapshot:
             new_entries=list(record.get("new_entries", [])),
             schema=record.get("schema"),
             fingerprint=record.get("fingerprint"),
+            profile=record.get("profile"),
         )
 
     def as_record(self) -> dict[str, Any]:
@@ -134,6 +136,7 @@ class PanelBackupSnapshot:
             "new_entries": self.new_entries,
             "schema": self.schema,
             "fingerprint": self.fingerprint,
+            "profile": self.profile,
         }
 
 
@@ -172,14 +175,22 @@ def verify_panel_backup(data: bytes) -> tuple[int, str]:
     return len(names), sha256(data).hexdigest()
 
 
-def _split(data: bytes) -> tuple[list[tuple[str, bytes]], int | None]:
-    """The archive's entries in order, and its manifest schema; verified first."""
+def _split(
+    data: bytes,
+) -> tuple[list[tuple[str, bytes]], int | None, str | None]:
+    """The archive's entries in order, its schema and hardware profile; verified."""
     verify_panel_backup(data)
     with ZipFile(BytesIO(data)) as archive:
         entries = [(name, archive.read(name)) for name in archive.namelist()]
         manifest = json.loads(archive.read(_MANIFEST_ENTRY))
     schema = manifest.get("schema")
-    return entries, schema if isinstance(schema, int) else None
+    owner = manifest.get("owner_profile")
+    profile = owner.get("id") if isinstance(owner, dict) else None
+    return (
+        entries,
+        schema if isinstance(schema, int) else None,
+        profile if isinstance(profile, str) else None,
+    )
 
 
 def _parse_time(value: str) -> datetime:
@@ -247,6 +258,8 @@ class PanelBackupStore:
         self._configured = set(configured) if configured is not None else None
         self._panels: dict[str, dict[str, Any]] = {}
         self._lock = asyncio.Lock()
+        #: Called after every saved change, so open views can read it again.
+        self.on_change: Callable[[], None] | None = None
 
     # --- reading ------------------------------------------------------------
 
@@ -269,6 +282,13 @@ class PanelBackupStore:
 
     def panels(self) -> list[str]:
         return list(self._panels)
+
+    def delete_after(self, entry_id: str) -> str | None:
+        """When a removed panel's snapshots go; None for a panel still set up."""
+        removed_at = self._panels.get(entry_id, {}).get("removed_at")
+        if removed_at is None:
+            return None
+        return _stamp(_parse_time(removed_at) + timedelta(days=REMOVED_PANEL_DAYS))
 
     def removed(self, entry_id: str) -> tuple[str | None, str | None]:
         """When a removed panel was removed, and its name then; (None, None) if not."""
@@ -322,7 +342,7 @@ class PanelBackupStore:
                     newest = max(r["taken_at"] for r, _ in records)
                     panel["removed_at"] = newest
             if imported:
-                await self._store.async_save(self._data())
+                await self._async_save()
                 await self._hass.async_add_executor_job(
                     _remove_files,
                     [p for records in imported.values() for _, p in records],
@@ -348,7 +368,7 @@ class PanelBackupStore:
                 )
             except PanelBackupInvalidError:
                 self._append_log(panel, _stamp(now), "failed", "unreadable archive")
-                await self._store.async_save(self._data())
+                await self._async_save()
                 raise
             record, new_bytes, new_entries = written
             record["fingerprint"] = fingerprint
@@ -357,7 +377,7 @@ class PanelBackupStore:
                 (e["name"], e["sha256"]) for e in newest["entries"]
             ] == [(e["name"], e["sha256"]) for e in record["entries"]]:
                 self._append_log(panel, _stamp(now), "unchanged", newest["id"])
-                await self._store.async_save(self._data())
+                await self._async_save()
                 return replace(
                     PanelBackupSnapshot.from_record(newest), new_bytes=0, new_entries=[]
                 )
@@ -386,7 +406,7 @@ class PanelBackupStore:
             panel["removed_at"] = _stamp(dt_util.utcnow())
             # Its entry is gone, so its name is kept here for the replacement list.
             panel["name"] = name
-            await self._store.async_save(self._data())
+            await self._async_save()
 
     async def async_note(self, entry_id: str, event: str, detail: str = "") -> None:
         """Log an attempt that kept nothing (a check, a failure, an inclusion)."""
@@ -394,7 +414,7 @@ class PanelBackupStore:
             self._append_log(
                 self._panel(entry_id), _stamp(dt_util.utcnow()), event, detail
             )
-            await self._store.async_save(self._data())
+            await self._async_save()
 
     async def async_note_all(self, event: str, detail: str = "") -> None:
         """Log one event on every panel the store holds."""
@@ -402,7 +422,7 @@ class PanelBackupStore:
             at = _stamp(dt_util.utcnow())
             for panel in self._panels.values():
                 self._append_log(panel, at, event, detail)
-            await self._store.async_save(self._data())
+            await self._async_save()
 
     async def async_prune(self) -> None:
         """Apply retention and the removed-panel hold, and sweep loose objects."""
@@ -415,6 +435,11 @@ class PanelBackupStore:
             return
 
     # --- internals ----------------------------------------------------------
+
+    async def _async_save(self) -> None:
+        await self._store.async_save(self._data())
+        if self.on_change is not None:
+            self.on_change()
 
     def _data(self) -> dict[str, Any]:
         return {"panels": self._panels}
@@ -467,7 +492,7 @@ class PanelBackupStore:
                     self._append_log(panel, _stamp(now), "thinned", record["id"])
                 changed = True
         if changed or save:
-            await self._store.async_save(self._data())
+            await self._async_save()
         referenced = {
             entry["sha256"]
             for panel in self._panels.values()
@@ -483,7 +508,7 @@ class PanelBackupStore:
         self, data: bytes, taken_at: str, trigger: str, version_code: int | None
     ) -> tuple[dict[str, Any], int, list[str]]:
         """Write the archive's new entries as objects; return the snapshot record."""
-        entries, schema = _split(data)
+        entries, schema, profile = _split(data)
         new_bytes = 0
         new_entries: list[str] = []
         described = []
@@ -512,6 +537,7 @@ class PanelBackupStore:
             "archive_sha256": archive_sha,
             "entries": described,
             "schema": schema,
+            "profile": profile,
         }
         return record, new_bytes, new_entries
 
@@ -612,6 +638,9 @@ async def async_setup_panel_backups(hass: HomeAssistant) -> PanelBackupStore:
     store = PanelBackupStore(hass)
     await store.async_load()
     hass.data.setdefault(DOMAIN, {})[DATA_PANEL_BACKUPS] = store
+    from .transport_sessions import async_sidebar_changed
+
+    store.on_change = lambda: async_sidebar_changed(hass, "backups")
     if getattr(hass, "http", None) is not None:
         hass.http.register_view(PanelBackupDownloadView(store))
     return store

@@ -8,9 +8,6 @@ import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 // Panel text is only ever assigned as text, never markup.
 
 const PREFIX = 'panel_assistant/panel_backups';
-// Panel Assistant keeps a removed panel's backups this many days (REMOVED_PANEL_DAYS in panel_backup.py).
-export const REMOVED_PANEL_DAYS = 30;
-const DAY_MS = 86400000;
 const TRIGGERS = { scheduled: 'triggerScheduled', change: 'triggerChange', before_update: 'triggerBeforeUpdate', before_restore: 'triggerBeforeRestore', manual: 'triggerManual' };
 const CHECKS = { stored: 'checkStored', unchanged: 'checkUnchanged', failed: 'checkFailed' };
 
@@ -45,14 +42,15 @@ export function lastCheck(log) {
     .reduce((newest, row) => (!newest || time(row.at) > time(newest.at) ? row : newest), null);
 }
 
-// When a removed panel's backups are deleted.
-export const removalDue = removedAt => { const at = time(removedAt); return at === null ? null : new Date(at + REMOVED_PANEL_DAYS * DAY_MS).toISOString(); };
 
 const newestFirst = snapshots => [...(Array.isArray(snapshots) ? snapshots : [])].sort((a, b) => (time(b.taken_at) ?? 0) - (time(a.taken_at) ?? 0));
 
-// The backups another panel's restore may start from: every other panel's, removed ones included, newest first.
+// The backups another panel's restore may start from: every other panel's, removed ones included, newest
+// first. Where both panels name their hardware profile, only the same hardware is offered.
 export function sourcesFor(panels, target) {
-  return panels.filter(panel => panel.entry_id !== target && panel.snapshots.length)
+  const own = panels.find(panel => panel.entry_id === target)?.profile ?? null;
+  return panels.filter(panel => panel.entry_id !== target && panel.snapshots.length
+    && (own === null || panel.profile === null || panel.profile === own))
     .map(panel => ({ panel, snapshots: newestFirst(panel.snapshots) }));
 }
 
@@ -61,6 +59,8 @@ function validPanels(view) {
   return view.panels.filter(panel => panel && typeof panel.entry_id === 'string').map(panel => ({
     entry_id: panel.entry_id, name: typeof panel.name === 'string' && panel.name ? panel.name : panel.entry_id,
     removed_at: typeof panel.removed_at === 'string' ? panel.removed_at : null, stored_bytes: Number(panel.stored_bytes) || 0,
+    delete_after: typeof panel.delete_after === 'string' ? panel.delete_after : null,
+    profile: typeof panel.profile === 'string' && panel.profile ? panel.profile : null,
     snapshots: newestFirst((Array.isArray(panel.snapshots) ? panel.snapshots : []).filter(s => s && typeof s.id === 'string')),
     log: Array.isArray(panel.log) ? panel.log : [],
   }));
@@ -211,6 +211,7 @@ export class PanelBackups {
   #failure(error) {
     if (error?.code === 'panel_backup_not_found') return { key: 'notKept', values: {} };
     if (error?.code === 'panel_backup_failed') return { key: 'restoreNotBackedUp', values: {} };
+    if (error?.code === 'panel_not_connected') return { key: 'notConnected', values: {} };
     if (error?.code === 'panel_restore_failed' && error?.message) return { key: 'restoreRefused', values: { reason: error.message } };
     return { key: 'restoreFailed', values: {} };
   }
@@ -259,7 +260,7 @@ export class PanelBackups {
     if (panel.snapshots.length) label.append(el('small', {}, formatFrontendMessage(m.spaceUsed, { size: backupSize(panel.stored_bytes, language) })));
     if (!live) {
       label.append(el('small', {}, formatFrontendMessage(m.removedNote, {
-        removed: backupTime(panel.removed_at, language, { dateStyle: 'medium' }), due: backupTime(removalDue(panel.removed_at), language, { dateStyle: 'medium' }),
+        removed: backupTime(panel.removed_at, language, { dateStyle: 'medium' }), due: backupTime(panel.delete_after, language, { dateStyle: 'medium' }),
       })));
     } else if (!newest) label.append(el('small', {}, m.whenBackedUp));
     summary.append(label);

@@ -600,6 +600,7 @@
     "restoreNotBackedUp": "The panel could not be backed up first, so nothing was restored.",
     "restoreRefused": "The panel did not restore the backup: {reason}",
     "restoreFailed": "The restore could not be started. Nothing was changed.",
+    "notConnected": "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
     "previewFailed": "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
   }
 }
