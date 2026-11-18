@@ -1060,7 +1060,7 @@ async def test_valid_feed_update_failure_before_commit_creates_repair(
     monkeypatch.setattr(update_staging, "async_download_build", download)
     if failure == "stage":
 
-        async def refresh_feed_during_backup(*_args: object) -> None:
+        async def refresh_feed_during_backup(*_args: object, **_kwargs: object) -> None:
             entity._offer.feed.data = BuildFeed(
                 channel="maintainer",
                 builds=(replace(selected, version_code=103, apk_sha256="b" * 64),),

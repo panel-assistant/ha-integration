@@ -10,7 +10,7 @@ from time import monotonic
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import (
@@ -174,6 +174,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # it is connected.
         self._no_session_since: datetime | None = dt_util.utcnow()
         self._saved_account = SavedAccount(hass, lambda: self._no_session_since is None)
+        # Told of every poll without counting as a listener, which would
+        # start polling a panel that has no entities.
+        self._poll_observers: list[Callable[[], None]] = []
 
     @callback
     def async_update_listeners(self) -> None:
@@ -181,6 +184,20 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         super().async_update_listeners()
         if self._entry_id is not None:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
+        for observer in list(self._poll_observers):
+            observer()
+
+    @callback
+    def async_observe_polls(self, observer: Callable[[], None]) -> CALLBACK_TYPE:
+        """Call ``observer`` after each poll; returns its removal."""
+        self._poll_observers.append(observer)
+
+        @callback
+        def remove() -> None:
+            if observer in self._poll_observers:
+                self._poll_observers.remove(observer)
+
+        return remove
 
     @property
     def connected(self) -> bool:

@@ -131,7 +131,7 @@ async def async_sweep_panel_backups(hass: HomeAssistant) -> None:
                 version_code=target.code,
                 fingerprint=fingerprint,
             )
-        except Exception as err:  # recorded on the panel's log
+        except Exception as err:  # one panel's failure never stops the sweep
             _LOGGER.info("Scheduled backup of %s failed: %r", target.entry_id, err)
             await store.async_note(target.entry_id, "failed", type(err).__name__)
     await store.async_prune()

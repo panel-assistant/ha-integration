@@ -595,7 +595,7 @@ def _async_watch_backup_changes(
         status = data.status if data is not None else None
         watch.observe(status.backup_fingerprint if status is not None else None)
 
-    return coordinator.async_add_listener(updated)
+    return coordinator.async_observe_polls(updated)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:
