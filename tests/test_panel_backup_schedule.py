@@ -234,8 +234,11 @@ async def test_the_store_holds_still_from_pre_backup_to_post_backup(
     assert [s.id for s in store.snapshots("panel")] == [kept.id]
 
     await backup_platform.async_post_backup(hass)
+    done, _ = await asyncio.wait({removal, addition}, timeout=5)
+    store.release()  # whatever the outcome, leave nothing waiting behind
     await removal
     await addition
+    assert done == {removal, addition}
     assert store.snapshots("panel") == []
     assert len(store.snapshots("other")) == 1
 
@@ -255,6 +258,10 @@ async def test_a_hold_with_no_post_backup_ends_on_its_own(hass: HomeAssistant) -
     async_fire_time_changed(
         hass, dt_util.utcnow() + backup_platform.HOLD_LIMIT + timedelta(seconds=1)
     )
-    await hass.async_block_till_done()
-    assert addition.done()
+    # Not async_block_till_done: it would wait on the addition for ever.
+    done, _ = await asyncio.wait({addition}, timeout=5)
+    ended = addition in done
+    store.release()  # whatever the outcome, leave nothing waiting behind
+    await addition
+    assert ended
     assert len(store.snapshots("panel")) == 1
