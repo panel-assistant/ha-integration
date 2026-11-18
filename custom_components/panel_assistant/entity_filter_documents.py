@@ -20,6 +20,7 @@ from datetime import timedelta
 from typing import Any, cast
 from urllib.parse import urlsplit
 
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_PANELS_UPDATED
 from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -30,7 +31,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import entity_filter_evidence as evidence
-from .const import DOMAIN
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_analyzer import (
     MAX_ENTITY_IDS,
     async_analyze_dashboard,
@@ -49,6 +50,7 @@ from .lovelace_adapter import (
 DATA_DOCUMENTS = "entity_filter_documents"
 _DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
 _DATA_UNCONFIRMED_WRITE = "entity_filter_unconfirmed_write"
+_DATA_SEED_HANDLES = "entity_filter_seed_handles"
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
@@ -94,6 +96,51 @@ class PublishedReadFence:
     """An owner-local read fence, never permission or authority to serve."""
 
     documents: tuple[PublishedDocumentFence, ...]
+
+
+@dataclass(frozen=True)
+class SeedManualIntent:
+    """Native flags, including catalogue orphans and ambiguous both-flags rows."""
+
+    entity_id: str
+    pinned: bool
+    excluded: bool
+
+
+@dataclass(frozen=True)
+class SeedFindingGroup:
+    """Actual finding kind/view evidence, never a fingerprint inference."""
+
+    type: str
+    view: str
+
+
+@dataclass(frozen=True)
+class SeedPanelSnapshot:
+    """One captured native inventory and its actual accepted connection."""
+
+    entry_id: str
+    session: Any
+    token: str
+    connection: Any
+    user_id: str
+    home_dashboard: str
+    custody_hash: str
+    authority: str
+    stream: str
+    filtering_enabled: bool
+    automatic: bool
+    subscribed: tuple[str, ...]
+    manual: tuple[SeedManualIntent, ...]
+    acknowledgements: tuple[SeedFindingGroup, ...] = ()
+    history: str = "unknown"
+
+
+@dataclass(frozen=True)
+class SeedInventory:
+    """A complete target plus optional peers; omissions never prove no use."""
+
+    panels: tuple[SeedPanelSnapshot, ...]
 
 
 class ManualEditError(Exception):
@@ -266,6 +313,27 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
         and entries[old] != entries[new]
     ):
         return False
+    imported_exclusions = {
+        i
+        for row in doc.get("seeded", [])
+        if isinstance(row, dict)
+        for i in row["imported_exclusions"]
+    }
+    central_exclusion = (
+        any(
+            entity_id in doc["exclusions"]
+            and (entity_id not in imported_exclusions or entity_id in entries)
+            for entity_id in (old, new)
+        )
+        or new in entries
+    )
+    for row in doc.get("seeded", []):
+        if isinstance(row, dict):
+            for name in ("imported_pins", "imported_exclusions"):
+                moved = {new if i == old else i for i in row[name]}
+                if name == "imported_exclusions" and central_exclusion:
+                    moved.discard(new)
+                row[name] = sorted(moved)
     for field in ("pins", "exclusions"):
         doc[field] = sorted({new if item == old else item for item in doc[field]})
     if old in entries:
@@ -531,6 +599,214 @@ def _valid_finding_intent(doc: dict[str, Any]) -> bool:
     )
 
 
+def _seed_group_valid(kind: Any, view: Any) -> bool:
+    try:
+        return (
+            isinstance(kind, str)
+            and 1 <= len(kind.encode()) <= 128
+            and isinstance(view, str)
+            and len(view.encode()) <= 1024
+        )
+    except UnicodeError:
+        return False
+
+
+def _seed_id(value: Any) -> bool:
+    return isinstance(value, str) and 1 <= len(value) <= 128
+
+
+def _seed_digest(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
+
+
+def _valid_seeded(doc: dict[str, Any]) -> bool:
+    rows = doc.get("seeded", [])
+    groups = doc.get("imported_finding_acknowledgements", {})
+    restores = doc.get("imported_finding_restores", [])
+    if (
+        not isinstance(rows, list)
+        or len(rows) > 128
+        or not isinstance(groups, dict)
+        or len(groups) > MAX_ENTITY_IDS
+        or not isinstance(restores, list)
+        or len(restores) > MAX_ENTITY_IDS
+        or any(not _seed_digest(key) for key in restores)
+        or restores != sorted(set(restores))
+    ):
+        return False
+    seen = set()
+    for row in rows:
+        if isinstance(row, str):
+            if not _seed_id(row) or row in seen:
+                return False
+            seen.add(row)
+            continue
+        if (
+            not isinstance(row, dict)
+            or set(row)
+            != {
+                "entry_id",
+                "custody_hash",
+                "handover",
+                "at",
+                "history",
+                "manual",
+                "acknowledgements",
+                "imported_pins",
+                "imported_exclusions",
+            }
+            or not _seed_id(row["entry_id"])
+            or row["entry_id"] in seen
+            or not _seed_digest(row["custody_hash"])
+            or not _seed_digest(row["handover"])
+            or not _valid_date(row["at"])
+            or row["history"] not in ("never_served", "previously_served", "unknown")
+            or not isinstance(row["manual"], list)
+            or len(row["manual"]) > MAX_ENTITY_IDS
+            or not isinstance(row["acknowledgements"], list)
+            or len(row["acknowledgements"]) > MAX_ENTITY_IDS
+        ):
+            return False
+        seen.add(row["entry_id"])
+        manual_ids = set()
+        for intent in row["manual"]:
+            if (
+                not isinstance(intent, dict)
+                or set(intent) != {"entity_id", "pinned", "excluded"}
+                or not isinstance(intent["entity_id"], str)
+                or not is_entity_id(intent["entity_id"])
+                or intent["entity_id"] in manual_ids
+                or type(intent["pinned"]) is not bool
+                or type(intent["excluded"]) is not bool
+            ):
+                return False
+            manual_ids.add(intent["entity_id"])
+        group_keys = set()
+        for group in row["acknowledgements"]:
+            if (
+                not isinstance(group, dict)
+                or set(group) != {"type", "view"}
+                or not _seed_group_valid(group["type"], group["view"])
+                or _finding_group(group) in group_keys
+            ):
+                return False
+            group_keys.add(_finding_group(group))
+        for name in ("imported_pins", "imported_exclusions"):
+            ids = row[name]
+            if (
+                not isinstance(ids, list)
+                or len(ids) > MAX_ENTITY_IDS
+                or any(not isinstance(i, str) or not is_entity_id(i) for i in ids)
+                or ids != sorted(set(ids))
+            ):
+                return False
+    for key, group in groups.items():
+        if (
+            not isinstance(group, dict)
+            or set(group) != {"type", "view", "entry_id", "at"}
+            or not _seed_group_valid(group["type"], group["view"])
+            or key != _finding_group(group)
+            or not _seed_id(group["entry_id"])
+            or not _valid_date(group["at"])
+        ):
+            return False
+    try:
+        return (
+            len(
+                json.dumps(
+                    [rows, groups, restores], ensure_ascii=False, separators=(",", ":")
+                ).encode()
+            )
+            <= MAX_MANUAL_METADATA_BYTES
+        )
+    except UnicodeError, ValueError:
+        return False
+
+
+def _validate_seed_inventory(inventory: SeedInventory) -> None:
+    if (
+        type(inventory) is not SeedInventory
+        or type(inventory.panels) is not tuple
+        or not 1 <= len(inventory.panels) <= 128
+    ):
+        raise ManualEditError("invalid_seed")
+    seen = set()
+    count = byte_count = 0
+    for panel in inventory.panels:
+        if (
+            type(panel) is not SeedPanelSnapshot
+            or not _seed_id(panel.entry_id)
+            or panel.entry_id in seen
+            or not _seed_id(panel.user_id)
+            or not _seed_id(panel.token)
+            or not _dashboard_key(panel.home_dashboard)
+            or not _seed_digest(panel.custody_hash)
+            or panel.authority not in ("panel", "server", "manual")
+            or panel.stream not in ("filtered", "held", "unfiltered")
+            or panel.history not in ("never_served", "previously_served", "unknown")
+            or type(panel.filtering_enabled) is not bool
+            or type(panel.automatic) is not bool
+            or type(panel.subscribed) is not tuple
+            or len(panel.subscribed) > MAX_ENTITY_IDS
+            or any(
+                not isinstance(i, str) or not is_entity_id(i) for i in panel.subscribed
+            )
+            or len(set(panel.subscribed)) != len(panel.subscribed)
+            or type(panel.manual) is not tuple
+            or len(panel.manual) > MAX_ENTITY_IDS
+            or type(panel.acknowledgements) is not tuple
+            or len(panel.acknowledgements) > MAX_ENTITY_IDS
+        ):
+            raise ManualEditError("invalid_seed")
+        seen.add(panel.entry_id)
+        count += len(panel.subscribed) + len(panel.manual) + len(panel.acknowledgements)
+        if count > MAX_ENTITY_IDS:
+            raise ManualEditError("result_limit")
+        ids = set()
+        for intent in panel.manual:
+            if (
+                type(intent) is not SeedManualIntent
+                or not isinstance(intent.entity_id, str)
+                or not is_entity_id(intent.entity_id)
+                or intent.entity_id in ids
+                or type(intent.pinned) is not bool
+                or type(intent.excluded) is not bool
+            ):
+                raise ManualEditError("invalid_seed")
+            ids.add(intent.entity_id)
+        groups = set()
+        for group in panel.acknowledgements:
+            if (
+                type(group) is not SeedFindingGroup
+                or not _seed_group_valid(group.type, group.view)
+                or (group.type, group.view) in groups
+            ):
+                raise ManualEditError("invalid_seed")
+            groups.add((group.type, group.view))
+        try:
+            byte_count += sum(
+                len(value.encode())
+                for value in (
+                    panel.entry_id,
+                    panel.token,
+                    panel.user_id,
+                    panel.home_dashboard,
+                    panel.custody_hash,
+                    *panel.subscribed,
+                    *(intent.entity_id for intent in panel.manual),
+                    *(
+                        value
+                        for group in panel.acknowledgements
+                        for value in (group.type, group.view)
+                    ),
+                )
+            )
+        except UnicodeError as err:
+            raise ManualEditError("invalid_seed") from err
+        if byte_count > MAX_MANUAL_METADATA_BYTES:
+            raise ManualEditError("result_limit")
+
+
 def _effective(doc: dict[str, Any]) -> list[str]:
     return sorted(
         (set(doc["static"]) | set(doc["observed"]) | set(doc["pins"]))
@@ -603,6 +879,7 @@ def _valid(doc: Any, key: str) -> bool:
         and len(_effective(doc)) <= MAX_ENTITY_IDS
         and _valid_manual(doc)
         and _valid_finding_intent(doc)
+        and _valid_seeded(doc)
         and (
             "manual_conflict" not in doc
             or _valid_manual_conflict(doc["manual_conflict"])
@@ -1432,6 +1709,567 @@ class EntityFilterDocuments:
                 "skipped_excluded": len(source_pins & exclusions),
             }
 
+    async def _seed_admission(
+        self, dashboard: str, inventory: SeedInventory
+    ) -> tuple[Any, ...]:
+        """Authenticate supplied peers and independently determine peer coverage."""
+        from .transport_sessions import DATA_TRANSPORT, async_get_sessions
+
+        state = self.hass.data.get(DOMAIN, {})
+        if state.get(DATA_TRANSPORT) is None:
+            raise ManualEditError("inventory_changed")
+        sessions = async_get_sessions(self.hass)
+        homes: dict[str, tuple[Any, ...]] = {}
+        panel_rows = {
+            key: (value["home"], value.get("user_id"))
+            for key, value in self.panels.items()
+        }
+        scope_rows = tuple(
+            sorted((key, tuple(sorted(value))) for key, value in self.scopes.items())
+        )
+        scoped = dict(scope_rows)
+        from homeassistant.components.frontend import storage
+
+        for panel_id, (registered_home, registered_user) in panel_rows.items():
+            home = registered_home.strip("/")
+            user_store = system_store = None
+            user_default = system_default = None
+            if not home:
+                try:
+                    await self._subscribe_user(registered_user)
+                    user_store = self._users.get(registered_user or "")
+                    if user_store is not None:
+                        user_default = (
+                            cast(Any, user_store).data.get("core") or {}
+                        ).get("default_panel")
+                    home = user_default or ""
+                    if not home:
+                        system_store = await storage.async_system_store(self.hass)
+                        system_default = (system_store.data.get("core") or {}).get(
+                            "default_panel"
+                        )
+                        home = system_default or "lovelace"
+                except OSError, HomeAssistantError:
+                    # An unreadable home may belong to this dashboard. It can
+                    # never complete coverage or authenticate a supplied peer.
+                    homes[panel_id] = (
+                        None,
+                        user_store,
+                        user_default,
+                        system_store,
+                        system_default,
+                    )
+                    continue
+            homes[panel_id] = (
+                str(home).strip("/").split("/")[0],
+                user_store,
+                user_default,
+                system_store,
+                system_default,
+            )
+        relevant = {
+            panel_id
+            for panel_id in panel_rows.keys() | scoped.keys()
+            if dashboard in scoped.get(panel_id, ())
+            or homes.get(panel_id, (None,))[0] == dashboard
+            or (panel_id in homes and homes[panel_id][0] is None)
+        }
+        supplied = {p.entry_id for p in inventory.panels}
+        if not supplied <= relevant:
+            raise ManualEditError("inventory_changed")
+        complete = relevant == supplied and all(
+            row[0] is not None for row in homes.values()
+        )
+        admissions: list[tuple[Any, ...]] = []
+        for panel in inventory.panels:
+            entry = self.hass.config_entries.async_get_entry(panel.entry_id)
+            session = sessions.get(panel.entry_id)
+            if (
+                entry is None
+                or session is not panel.session
+                or sessions.for_request(panel.token, panel.connection) is not session
+                or session is None
+                or session.closed_at is not None
+                or session.token != panel.token
+                or session.connection is not panel.connection
+                or session.entry_id != panel.entry_id
+                or session.user_id != panel.user_id
+                or entry.data.get(CONF_TRANSPORT_USER_ID) != panel.user_id
+                or homes.get(panel.entry_id, (None,))[0] != panel.home_dashboard
+                or self.panels.get(panel.entry_id, {}).get("user_id") != panel.user_id
+            ):
+                raise ManualEditError("inventory_changed")
+            entry_data = dict(entry.data)
+            user = await self.hass.auth.async_get_user(panel.user_id)
+            ids = set(panel.subscribed) | {i.entity_id for i in panel.manual}
+            if (
+                user is None
+                or user.id != panel.user_id
+                or not user.is_active
+                or user.system_generated
+                or evidence.dashboard_metadata(self, user, dashboard) is None
+                or evidence.dashboard_metadata(self, user, panel.home_dashboard) is None
+                or any(not user.permissions.check_entity(i, POLICY_READ) for i in ids)
+            ):
+                raise ManualEditError("unauthorized")
+            admissions.append((panel, entry, entry_data, user, user.permissions, ids))
+        captured = (
+            sessions,
+            panel_rows,
+            homes,
+            scope_rows,
+            tuple(admissions),
+            complete,
+            tuple(sorted(relevant)),
+        )
+        if not self._seed_admission_current(dashboard, captured):
+            raise ManualEditError("inventory_changed")
+        return captured
+
+    def _seed_admission_current(
+        self, dashboard: str, captured: tuple[Any, ...]
+    ) -> bool:
+        from .transport_sessions import DATA_TRANSPORT
+
+        sessions, panels, homes, scopes, admissions, _complete, _relevant = captured
+        if (
+            self.hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is not sessions
+            or panels
+            != {
+                key: (value.get("home"), value.get("user_id"))
+                for key, value in self.panels.items()
+            }
+            or scopes
+            != tuple(
+                sorted(
+                    (key, tuple(sorted(value))) for key, value in self.scopes.items()
+                )
+            )
+        ):
+            return False
+        for panel_id, (
+            _,
+            user_store,
+            user_default,
+            system_store,
+            system_default,
+        ) in homes.items():
+            if (
+                user_store is not None
+                and (
+                    self._users.get(self.panels[panel_id].get("user_id") or "")
+                    is not user_store
+                    or (cast(Any, user_store).data.get("core") or {}).get(
+                        "default_panel"
+                    )
+                    != user_default
+                )
+            ) or (
+                system_store is not None
+                and (
+                    (system_store.data.get("core") or {}).get("default_panel")
+                    != system_default
+                )
+            ):
+                return False
+        for panel, entry, entry_data, user, permissions, ids in admissions:
+            session = panel.session
+            if (
+                entry is None
+                or sessions.get(panel.entry_id) is not session
+                or sessions.for_request(panel.token, panel.connection) is not session
+                or session.closed_at is not None
+                or session.token != panel.token
+                or session.connection is not panel.connection
+                or session.entry_id != panel.entry_id
+                or session.user_id != panel.user_id
+                or self.hass.config_entries.async_get_entry(panel.entry_id) is not entry
+                or dict(cast(Any, entry).data) != entry_data
+                or user.id != panel.user_id
+                or not user.is_active
+                or user.system_generated
+                or user.permissions != permissions
+                or evidence.dashboard_metadata(self, user, dashboard) is None
+                or evidence.dashboard_metadata(self, user, panel.home_dashboard) is None
+                or any(not user.permissions.check_entity(i, POLICY_READ) for i in ids)
+            ):
+                return False
+        return True
+
+    async def async_seed_panel(
+        self,
+        dashboard: str,
+        entry_id: str,
+        inventory: SeedInventory,
+        *,
+        incarnation: str,
+        edit_revision: int,
+        published_fence: PublishedReadFence,
+        authorize: Callable[[], Awaitable[bool]],
+    ) -> dict[str, Any]:
+        """Confirm one filtered native migration; never grant authority to serve."""
+        _validate_seed_inventory(inventory)
+        if (
+            not _dashboard_key(dashboard)
+            or not _seed_id(entry_id)
+            or not isinstance(incarnation, str)
+            or not incarnation
+            or type(edit_revision) is not int
+            or not 0 <= edit_revision <= _MAX_EDIT_REVISION
+            or not isinstance(published_fence, PublishedReadFence)
+            or dashboard not in {row.dashboard for row in published_fence.documents}
+            or not callable(authorize)
+        ):
+            raise ManualEditError("invalid_seed")
+        target = next((p for p in inventory.panels if p.entry_id == entry_id), None)
+        if target is None or target.home_dashboard != dashboard:
+            raise ManualEditError("invalid_seed")
+        if (
+            target.authority not in ("panel", "server")
+            or target.stream != "filtered"
+            or not target.filtering_enabled
+            or not target.automatic
+        ):
+            raise ManualEditError("not_commandable")
+        async with self.lock:
+            if (
+                self._stopped
+                or self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not self
+                or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
+                or "index" in self.unavailable
+                or self.hass.state in {CoreState.stopping, CoreState.final_write}
+            ):
+                raise ManualEditError("storage_error")
+            current = self.documents.get(dashboard)
+            try:
+                metadata = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if current is None or metadata is None:
+                raise ManualEditError("not_found")
+            if (
+                current["incarnation"] != incarnation
+                or metadata["identity"] != current["identity"]
+                or dashboard in self._retired_contexts
+            ):
+                raise ManualEditError("stale_incarnation")
+            if not _valid(current, dashboard):
+                raise ManualEditError("invalid_seed")
+            if current.get("edit_revision", 0) != edit_revision:
+                raise ManualEditError("conflict")
+            if any(
+                type(current.get(name)) is not int
+                or not 0 <= current[name] <= _MAX_EDIT_REVISION
+                for name in (
+                    "revision",
+                    "source_revision",
+                    "audit_generation",
+                    "report_day",
+                )
+            ):
+                raise ManualEditError("result_limit")
+            if not self.published_read_fence_current(published_fence):
+                raise ManualEditError("analysis_unavailable")
+            admission = await self._seed_admission(dashboard, inventory)
+            # A token can be reused by a replacement accepted session. Retain one
+            # owner-local nonce for each actual handle across service replacement.
+            handles = self.hass.data[DOMAIN].setdefault(_DATA_SEED_HANDLES, {})
+            sessions = admission[0]
+            for key in list(handles):
+                if sessions.get(key) is not handles[key][0]:
+                    handles.pop(key)
+            if entry_id not in handles:
+                if len(handles) >= 128:
+                    raise ManualEditError("result_limit")
+                handles[entry_id] = (
+                    target.session,
+                    target.connection,
+                    uuid.uuid4().hex,
+                )
+            elif handles[entry_id][1] is not target.connection:
+                raise ManualEditError("inventory_changed")
+            handover = _retired_digest(
+                b"pa-entity-filter-seed-handover-v1\0",
+                [
+                    handles[entry_id][2],
+                    target.token,
+                    target.custody_hash,
+                    target.authority,
+                    target.stream,
+                    target.filtering_enabled,
+                    target.automatic,
+                    target.history,
+                    sorted(target.subscribed),
+                    sorted((i.entity_id, i.pinned, i.excluded) for i in target.manual),
+                    sorted((g.type, g.view) for g in target.acknowledgements),
+                    admission[5:],
+                    sorted(
+                        (
+                            panel.entry_id,
+                            panel.home_dashboard,
+                            panel.custody_hash,
+                            panel.authority,
+                            panel.stream,
+                            panel.filtering_enabled,
+                            panel.automatic,
+                            panel.history,
+                            sorted(panel.subscribed),
+                            sorted(
+                                (intent.entity_id, intent.pinned, intent.excluded)
+                                for intent in panel.manual
+                            ),
+                            sorted(
+                                (group.type, group.view)
+                                for group in panel.acknowledgements
+                            ),
+                        )
+                        for panel in inventory.panels
+                    ),
+                ],
+            )
+            previous = next(
+                (
+                    row
+                    for row in current["seeded"]
+                    if (row if isinstance(row, str) else row["entry_id"]) == entry_id
+                ),
+                None,
+            )
+            changed = not isinstance(previous, dict) or previous["handover"] != handover
+            candidate = copy.deepcopy(current)
+            now = dt_util.utcnow().isoformat()
+            added_observed: set[str] = set()
+            added_pins: set[str] = set()
+            if changed:
+                # Seed membership is a distinct migration, not raw-evidence promotion.
+                added_observed = set(target.subscribed) - set(current["observed"])
+                for entity_id in sorted(added_observed):
+                    candidate["observed"][entity_id] = {
+                        "last_day": current["report_day"]
+                    }
+                pins, exclusions = set(candidate["pins"]), set(candidate["exclusions"])
+                entries = candidate.get("manual_entries", {})
+                inactive = candidate.setdefault("inactive_exclusions", {})
+                imported_exclusions = {
+                    i
+                    for row in current["seeded"]
+                    if isinstance(row, dict)
+                    for i in row["imported_exclusions"]
+                }
+                conflict_all = not admission[5] or any(
+                    p.entry_id != entry_id and p.stream != "filtered"
+                    for p in inventory.panels
+                )
+                conflicting = {
+                    i
+                    for p in inventory.panels
+                    if p.entry_id != entry_id
+                    for i in (
+                        *p.subscribed,
+                        *(m.entity_id for m in p.manual if m.pinned),
+                    )
+                }
+                # Later peers may contradict earlier imported exclusions.
+                for entity_id in exclusions & imported_exclusions - set(entries):
+                    if (
+                        conflict_all
+                        or entity_id in conflicting
+                        or entity_id in target.subscribed
+                        or any(
+                            m.entity_id == entity_id and m.pinned for m in target.manual
+                        )
+                    ):
+                        exclusions.remove(entity_id)
+                        inactive[entity_id] = {
+                            "reason": "panel_conflict",
+                            "source": entry_id,
+                            "at": now,
+                        }
+                prior_pins = (
+                    set(previous["imported_pins"])
+                    if isinstance(previous, dict)
+                    else set()
+                )
+                prior_exclusions = (
+                    set(previous["imported_exclusions"])
+                    if isinstance(previous, dict)
+                    else set()
+                )
+                for intent in target.manual:
+                    entity_id = intent.entity_id
+                    # Even explicit Automatic is retained as a central decision.
+                    if entity_id in entries:
+                        continue
+                    if intent.pinned and entity_id not in exclusions:
+                        if entity_id not in pins:
+                            added_pins.add(entity_id)
+                            prior_pins.add(entity_id)
+                        pins.add(entity_id)
+                    if intent.excluded:
+                        central_excluded = (
+                            entity_id in exclusions
+                            and entity_id not in imported_exclusions
+                        )
+                        if central_excluded:
+                            continue
+                        active = (
+                            target.history == "never_served"
+                            and previous is None
+                            and target.authority == "panel"
+                            and not conflict_all
+                            and entity_id not in conflicting
+                            and entity_id not in pins
+                        )
+                        if active:
+                            exclusions.add(entity_id)
+                            inactive.pop(entity_id, None)
+                            prior_exclusions.add(entity_id)
+                        else:
+                            if entity_id in imported_exclusions:
+                                exclusions.discard(entity_id)
+                            if entity_id not in exclusions:
+                                inactive.setdefault(
+                                    entity_id,
+                                    {
+                                        "reason": "panel_conflict"
+                                        if (
+                                            conflict_all
+                                            or entity_id in conflicting
+                                            or entity_id in pins
+                                        )
+                                        else "previously_served",
+                                        "source": entry_id,
+                                        "at": now,
+                                    },
+                                )
+                candidate["pins"], candidate["exclusions"] = (
+                    sorted(pins),
+                    sorted(exclusions),
+                )
+                groups = candidate.setdefault("imported_finding_acknowledgements", {})
+                restores = set(candidate.get("imported_finding_restores", []))
+                accepted_groups = {
+                    _finding_group(acceptance["finding"])
+                    for acceptance in candidate.get("finding_acceptances", {}).values()
+                }
+                for group in target.acknowledgements:
+                    row = {"type": group.type, "view": group.view}
+                    key = _finding_group(row)
+                    if (
+                        key not in restores | accepted_groups
+                        and key not in candidate.get("finding_acknowledgements", {})
+                    ):
+                        groups.setdefault(key, {**row, "entry_id": entry_id, "at": now})
+                record = {
+                    "entry_id": entry_id,
+                    "custody_hash": target.custody_hash,
+                    "handover": handover,
+                    "at": now,
+                    "history": target.history,
+                    "manual": [asdict(i) for i in target.manual],
+                    "acknowledgements": [asdict(g) for g in target.acknowledgements],
+                    "imported_pins": sorted(prior_pins),
+                    "imported_exclusions": sorted(prior_exclusions),
+                }
+                candidate["seeded"] = [
+                    row
+                    for row in candidate["seeded"]
+                    if (row if isinstance(row, str) else row["entry_id"]) != entry_id
+                ] + [record]
+                candidate["edit_revision"] = edit_revision + 1
+                before, after = _effective(current), _effective(candidate)
+                candidate["effective"] = after
+                if before != after:
+                    candidate["revision"] += 1
+                    candidate["last_change"] = {
+                        "reasons": ["panel_seed"],
+                        "added": sorted(set(after) - set(before)),
+                        "removed": sorted(set(before) - set(after)),
+                        "at": now,
+                    }
+                if (
+                    any(
+                        type(candidate.get(k)) is not int
+                        or not 0 <= candidate[k] <= _MAX_EDIT_REVISION
+                        for k in (
+                            "revision",
+                            "edit_revision",
+                            "source_revision",
+                            "audit_generation",
+                            "report_day",
+                        )
+                    )
+                    or len(candidate["observed"]) > MAX_ENTITY_IDS
+                    or not _valid(candidate, dashboard)
+                ):
+                    raise ManualEditError("result_limit")
+            if dashboard not in self._indexed:
+                try:
+                    await self._save_index()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+                if dashboard not in self._indexed:
+                    raise ManualEditError("storage_error")
+            final_admission = await self._seed_admission(dashboard, inventory)
+            if (
+                admission[:4] != final_admission[:4]
+                or admission[5] != final_admission[5]
+                or any(
+                    old[1:3] != new[1:3] or old[4] != new[4]
+                    for old, new in zip(admission[4], final_admission[4], strict=True)
+                )
+            ):
+                raise ManualEditError("inventory_changed")
+            if await authorize() is not True:
+                raise ManualEditError("unauthorized")
+            if (
+                self._stopped
+                or self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not self
+                or _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {})
+                or self.hass.state in {CoreState.stopping, CoreState.final_write}
+            ):
+                raise ManualEditError("storage_error")
+            try:
+                latest = dashboard_registry(self.hass).get(dashboard)
+            except AnalysisUnavailable as err:
+                raise ManualEditError("analysis_unavailable") from err
+            if (
+                latest is None
+                or latest["identity"] != current["identity"]
+                or dashboard in self._retired_contexts
+                or self.documents.get(dashboard) is not current
+            ):
+                raise ManualEditError("stale_incarnation")
+            if not self._seed_admission_current(dashboard, final_admission):
+                raise ManualEditError("inventory_changed")
+            if not self.published_read_fence_current(published_fence):
+                raise ManualEditError("analysis_unavailable")
+            if changed:
+                store = _ManualStore(
+                    self.hass, 1, storage_key(dashboard), atomic_writes=True
+                )
+                try:
+                    try:
+                        await store.async_save(candidate)
+                    finally:
+                        if store.confirmed is candidate:
+                            self.documents[dashboard] = candidate
+                            self._notify_documents()
+                except OSError as err:
+                    raise ManualEditError("storage_error") from err
+            return {
+                "dashboard": dashboard,
+                "entry_id": entry_id,
+                "incarnation": incarnation,
+                "edit_revision": candidate.get("edit_revision", 0),
+                "revision": candidate["revision"],
+                "changed": changed,
+                "seeded": True,
+                "added_observed": len(added_observed),
+                "added_pins": len(added_pins),
+                "inactive_exclusions": len(candidate.get("inactive_exclusions", {})),
+            }
+
     def _manual_fence(self, dashboard: str) -> tuple[str, int, int]:
         return (
             self._context_epoch,
@@ -1519,6 +2357,9 @@ class EntityFilterDocuments:
                 continue
             key = finding_id(finding)
             acknowledgement = acknowledgements.get(_finding_group(finding))
+            imported_acknowledgement = document.get(
+                "imported_finding_acknowledgements", {}
+            ).get(_finding_group(finding))
             acceptance = acceptances.get(key)
             row = {
                 k: finding.get(k)
@@ -1527,7 +2368,8 @@ class EntityFilterDocuments:
             row.update(
                 id=key,
                 present=key in current,
-                acknowledged=acknowledgement is not None,
+                acknowledged=acknowledgement is not None
+                or imported_acknowledgement is not None,
                 accepted=acceptance is not None
                 and _active_acceptance(document, acceptance),
                 acceptance_stale=acceptance is not None
@@ -1539,6 +2381,8 @@ class EntityFilterDocuments:
             ):
                 if decision is not None:
                     row[name] = {k: decision[k] for k in ("actor", "at")}
+            if acknowledgement is None and imported_acknowledgement is not None:
+                row["acknowledgement"] = {"actor": None, "at": None}
             token = self._finding_confirmation(document, key)
             if token is not None:
                 row["acceptance_confirmation"] = token
@@ -1790,9 +2634,26 @@ class EntityFilterDocuments:
                 }
                 changed = True
             elif action == "restore":
-                changed = group in acknowledgements or finding_id in acceptances
+                imported = candidate.get("imported_finding_acknowledgements", {})
+                imported_before = group in imported or any(
+                    isinstance(seed, dict)
+                    and any(
+                        _finding_group(g) == group for g in seed["acknowledgements"]
+                    )
+                    for seed in candidate["seeded"]
+                )
+                changed = (
+                    group in acknowledgements
+                    or finding_id in acceptances
+                    or group in imported
+                )
                 acknowledgements.pop(group, None)
                 acceptances.pop(finding_id, None)
+                imported.pop(group, None)
+                if changed or imported_before:
+                    restores = set(candidate.get("imported_finding_restores", []))
+                    changed |= group not in restores
+                    candidate["imported_finding_restores"] = sorted(restores | {group})
             elif action == "accept":
                 previous = acceptances.get(finding_id)
                 if previous is None or not _active_acceptance(current, previous):
