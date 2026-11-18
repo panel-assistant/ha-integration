@@ -73,6 +73,8 @@ class EntityFilterRuntime:
             entry.entry_id,
             prepare=prepare,
             additions=self._additions.setdefault(entry.entry_id, []),
+            entry=entry,
+            current=lambda: self._current(slot),
         )
         slot = _Entry(
             entry,

@@ -11,10 +11,11 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from time import monotonic
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
-from .entity_filter_delivery import FilterDeliveryResult
+from .entity_filter_delivery import FilterApplyOutcome, FilterDeliveryResult
 from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_handover import (
     PanelHandoverPreparation,
@@ -22,6 +23,7 @@ from .entity_filter_handover import (
     async_prepare_server_reconciliation,
 )
 from .entity_filter_reconciliation import PanelFilterReconciler
+from .repairs_entity_filter import EntityFilterConvergenceRepair
 
 ADDITIONS_DEBOUNCE = 20.0
 ADDITIONS_WINDOW = 600.0
@@ -38,10 +40,14 @@ class PanelFilterPublisher:
         *,
         prepare: Callable[[], Awaitable[PanelHandoverPreparation]] | None = None,
         additions: list[float] | None = None,
+        entry: ConfigEntry | None = None,
+        current: Callable[[], bool] | None = None,
     ) -> None:
         self._hass = hass
         self._entry_id = entry_id
-        self._reconciler = PanelFilterReconciler(hass, entry_id)
+        self._reconciler = PanelFilterReconciler(
+            hass, entry_id, on_apply_outcome=self._observe_apply
+        )
         self._prepare = prepare
         self._closed = False
         self._paused = False
@@ -59,6 +65,21 @@ class PanelFilterPublisher:
         self._additions = [] if additions is None else additions
         # Only current applied/pending and latest desired hashes are retained.
         self._known_ids: dict[str, frozenset[str]] = {}
+        self._repair = (
+            EntityFilterConvergenceRepair(
+                hass,
+                entry,
+                prepare=self._async_prepare,
+                current=current if current is not None else lambda: not self._closed,
+            )
+            if entry is not None and entry.entry_id == entry_id
+            else None
+        )
+
+    @callback
+    def _observe_apply(self, event: FilterApplyOutcome) -> None:
+        if self._repair is not None and not self._closed and not self._paused:
+            self._repair.outcome(event)
 
     @callback
     def start(self) -> None:
@@ -108,6 +129,8 @@ class PanelFilterPublisher:
         if self._closed:
             return FilterDeliveryResult("unavailable", "closed")
         self._paused = True
+        if self._repair is not None:
+            self._repair.clear()
         self._dirty = False
         self._preparation = None
         self._cancel_timer()
@@ -139,6 +162,8 @@ class PanelFilterPublisher:
         if self._closed:
             return
         self._closed = True
+        if self._repair is not None:
+            self._repair.close()
         self._dirty = False
         self._preparation = None
         self._cancel_timer()
@@ -155,6 +180,8 @@ class PanelFilterPublisher:
         """Stop and join the owned runner before its lifecycle is discarded."""
         tasks = [task for task in (self._task, self._release_task) if task is not None]
         self.close()
+        if self._repair is not None:
+            await self._repair.async_close()
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -168,6 +195,17 @@ class PanelFilterPublisher:
             max(0.0, when - monotonic()), self.notify
         )
 
+    async def _async_prepare(self) -> PanelHandoverPreparation:
+        if self._prepare is not None:
+            return await self._prepare()
+        preparation = await async_prepare_server_reconciliation(
+            self._hass, self._entry_id
+        )
+        if preparation.reason == "target_not_commandable" and self._handover_pending:
+            # Keep only handover intent, never an old preparation's authority.
+            return await async_prepare_panel_handover(self._hass, self._entry_id)
+        return preparation
+
     async def _async_run(self) -> FilterDeliveryResult:
         result = FilterDeliveryResult("unavailable", "closed")
         try:
@@ -177,21 +215,7 @@ class PanelFilterPublisher:
                 self._preparation = None
                 supplied = preparation is not None
                 if preparation is None:
-                    if self._prepare is None:
-                        preparation = await async_prepare_server_reconciliation(
-                            self._hass, self._entry_id
-                        )
-                        if (
-                            preparation.reason == "target_not_commandable"
-                            and self._handover_pending
-                        ):
-                            # Retry from a fresh bounded capture, keeping only the
-                            # handover intent across debounce or budget deferral.
-                            preparation = await async_prepare_panel_handover(
-                                self._hass, self._entry_id
-                            )
-                    else:
-                        preparation = await self._prepare()
+                    preparation = await self._async_prepare()
                 result = await self._async_publish(preparation)
                 if (
                     not supplied
@@ -217,12 +241,18 @@ class PanelFilterPublisher:
             or plan.filter_hash is None
             or applied is None
         ):
+            if self._repair is not None:
+                self._repair.unavailable(preparation.reason)
             return FilterDeliveryResult("unavailable", preparation.reason)
 
         if not await preparation.async_current():
+            if self._repair is not None:
+                self._repair.unavailable("identity_or_permission_changed")
             return FilterDeliveryResult(
                 "unavailable", "identity_or_permission_changed", plan.filter_hash
             )
+        if self._repair is not None:
+            self._repair.prepared(preparation)
         self._cancel_timer()
         self._handover_pending = applied["authority"] == "panel"
         digest = plan.filter_hash

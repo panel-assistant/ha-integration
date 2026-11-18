@@ -8,6 +8,7 @@ acceptance here records storage and pending state, not document registration.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from time import monotonic
@@ -32,6 +33,7 @@ from .transport_sessions import (
 INLINE_BYTES = 256 * 1024
 _APPLY = "entity_filter.apply"
 _RELEASE = "entity_filter.release"
+_LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,45 @@ class FilterDeliveryResult:
     reason: str | None = None
     filter_hash: str | None = None
     pending: bool | None = None
+
+
+@dataclass(frozen=True)
+class FilterApplyAttempt:
+    """Immutable custody of an offered apply, without current authorization."""
+
+    session: PanelSession
+    token: str
+    connection: Any
+    user_id: str
+    filter_hash: str
+    offered_at: float
+
+
+@dataclass(frozen=True)
+class FilterApplyOutcome:
+    """A failed wait or terminal answer belonging to one exact apply attempt."""
+
+    attempt: FilterApplyAttempt
+    result: FilterDeliveryResult
+
+
+def _apply_result(outcome: CommandOutcome, digest: str | None) -> FilterDeliveryResult:
+    if outcome.code == "unknown_command":
+        return FilterDeliveryResult("unavailable", "unknown_command", digest)
+    if outcome.outcome != OUTCOME_APPLIED:
+        return FilterDeliveryResult(
+            "unavailable", outcome.code or outcome.outcome, digest
+        )
+    result = outcome.result
+    if (
+        not isinstance(result, dict)
+        or set(result) != {"pending"}
+        or type(result["pending"]) is not bool
+    ):
+        return FilterDeliveryResult("unavailable", "invalid_result", digest)
+    return FilterDeliveryResult(
+        "applied", filter_hash=digest, pending=result["pending"]
+    )
 
 
 def _apply_payload(entity_ids: tuple[str, ...]) -> tuple[str, dict[str, Any], bytes]:
@@ -69,7 +110,13 @@ class EntityFilterDelivery:
     after emission. A changed intent can be attempted on this same session.
     """
 
-    def __init__(self, hass: HomeAssistant, session: PanelSession) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        session: PanelSession,
+        *,
+        on_apply_outcome: Callable[[FilterApplyOutcome], None] | None = None,
+    ) -> None:
         self._hass = hass
         self._session = session
         self._sessions = hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
@@ -82,6 +129,17 @@ class EntityFilterDelivery:
         self._last_key: tuple[str, str | None] | None = None
         self._offer_count = 0
         self._last_offered_at: float | None = None
+        self._on_apply_outcome = on_apply_outcome
+
+    def _observe_apply(
+        self, attempt: FilterApplyAttempt, result: FilterDeliveryResult
+    ) -> None:
+        if self._on_apply_outcome is not None:
+            try:
+                self._on_apply_outcome(FilterApplyOutcome(attempt, result))
+            except Exception:
+                # Facts-only observers cannot interrupt transport custody.
+                _LOGGER.exception("Filter apply outcome observer failed")
 
     @property
     def offer_count(self) -> int:
@@ -160,6 +218,7 @@ class EntityFilterDelivery:
         token = None
         blobs = None
         emitted = settled = False
+        offered: FilterApplyAttempt | None = None
         try:
             args: dict[str, Any] = {}
             if op == _APPLY:
@@ -206,6 +265,10 @@ class EntityFilterDelivery:
                 if outcome.code == "unknown_command":
                     self._unsupported = True
                 finish_attempt()
+                if offered is not None:
+                    self._observe_apply(
+                        offered, _apply_result(outcome, offered.filter_hash)
+                    )
 
             def finish_unanswered() -> None:
                 if not settled:
@@ -222,6 +285,15 @@ class EntityFilterDelivery:
             # conservatively charges it without claiming physical delivery.
             self._offer_count += 1
             self._last_offered_at = monotonic()
+            if op == _APPLY and digest is not None:
+                offered = FilterApplyAttempt(
+                    self._session,
+                    self._token,
+                    self._connection,
+                    self._user_id,
+                    digest,
+                    self._last_offered_at,
+                )
             outcome = await async_deliver(
                 self._hass,
                 self._session,
@@ -237,22 +309,25 @@ class EntityFilterDelivery:
                 return FilterDeliveryResult(
                     "unavailable", "identity_or_permission_changed", digest
                 )
-            if outcome.outcome != OUTCOME_APPLIED:
-                return FilterDeliveryResult(
-                    "unavailable", outcome.code or outcome.outcome, digest
-                )
-            result = outcome.result
-            if (
-                not isinstance(result, dict)
-                or set(result) != {"pending"}
-                or type(result["pending"]) is not bool
-            ):
-                return FilterDeliveryResult("unavailable", "invalid_result", digest)
-            return FilterDeliveryResult(
-                "applied", filter_hash=digest, pending=result["pending"]
-            )
+            # Release shares the existing strict result shape.
+            return _apply_result(outcome, digest)
         except HomeAssistantError:
             settled = self._session.closed_at is not None
+            if (
+                offered is not None
+                and not settled
+                and self._current(current)
+                and any(
+                    command.on_outcome is observe_outcome
+                    for command in self._session.late.values()
+                )
+            ):
+                # Only a real unanswered wait was moved to late custody. A
+                # pre-enqueue/send_message exception is not a panel refusal.
+                self._observe_apply(
+                    offered,
+                    FilterDeliveryResult("unavailable", "panel_unavailable", digest),
+                )
             return FilterDeliveryResult("unavailable", "panel_unavailable", digest)
         finally:
             if (not emitted or settled) and self._active is attempt:

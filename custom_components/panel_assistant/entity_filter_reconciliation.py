@@ -11,7 +11,11 @@ from collections.abc import Awaitable, Callable
 from homeassistant.core import HomeAssistant
 
 from .const import DOMAIN
-from .entity_filter_delivery import EntityFilterDelivery, FilterDeliveryResult
+from .entity_filter_delivery import (
+    EntityFilterDelivery,
+    FilterApplyOutcome,
+    FilterDeliveryResult,
+)
 from .entity_filter_handover import (
     PanelHandoverPreparation,
     async_apply_prepared_handover,
@@ -29,7 +33,13 @@ class PanelFilterReconciler:
     by its old adapter and the existing management transport.
     """
 
-    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        *,
+        on_apply_outcome: Callable[[FilterApplyOutcome], None] | None = None,
+    ) -> None:
         self._hass = hass
         self._entry_id = entry_id
         self._transport: EntityFilterDelivery | None = None
@@ -37,6 +47,7 @@ class PanelFilterReconciler:
         self._closed = False
         self._offer_count = 0
         self._last_offered_at: float | None = None
+        self._on_apply_outcome = on_apply_outcome
 
     @property
     def offer_count(self) -> int:
@@ -62,7 +73,9 @@ class PanelFilterReconciler:
         if self._transport is None or not self._transport.is_bound_to(session):
             if self._transport is not None:
                 self._transport.close()
-            self._transport = EntityFilterDelivery(self._hass, session)
+            self._transport = EntityFilterDelivery(
+                self._hass, session, on_apply_outcome=self._on_apply_outcome
+            )
         return self._transport
 
     async def async_reconcile(

@@ -1992,6 +1992,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} has not accepted its entity filter",
+      "description": "{panel} has refused or failed the same entity-filter update for at least 30 minutes. It keeps its existing set.\n\nOpen [entity settings]({entities_url}) for {panel} to review its filter and connection status."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} shows its dashboard without entity filtering",
       "description": "{panel} opened its dashboard with all entities because it could not finish preparing its entity filter in time. It keeps trying and returns to the filtered dashboard on its own.\n\nTo fix:\n1. Open [entity settings]({entities_url}) for {panel} to see what it is waiting for.\n2. If it asks for a decision or a new sign-in, follow its steps there."
