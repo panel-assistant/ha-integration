@@ -589,7 +589,7 @@ def _accept_hello(
     if (bluetooth := msg.get("bluetooth")) is not None:
         from .bluetooth_proxy import hello_grant
 
-        if (grant := hello_grant(bluetooth, did)) is not None:
+        if (grant := hello_grant(hass, entry.entry_id, bluetooth, did)) is not None:
             session.bluetooth_source = grant["source"]
     result: dict[str, Any] = {
         "protocol": high,

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -28,11 +29,16 @@ from .const import DOMAIN
 if TYPE_CHECKING:
     from .transport_sessions import PanelSession
 
+_LOGGER = logging.getLogger(__name__)
+
 CHANNEL: Final = "bluetooth_proxy"
 BLUETOOTH_VERSION: Final = 1
 DATA_BLUETOOTH_PROXIES: Final = f"{DOMAIN}_bluetooth_proxies"
 # What ``BluetoothAdapter.getAddress()`` returns to an ordinary app: never real.
 _HIDDEN_ADDRESS: Final = "02:00:00:00:00:00"
+# bluetooth's CONF_SOURCE_CONFIG_ENTRY_ID, spelled here so a hello never
+# imports the bluetooth package before a panel turns its proxy on.
+_CONF_SOURCE_CONFIG_ENTRY_ID: Final = "source_config_entry_id"
 
 
 def derived_source(did: str) -> str:
@@ -44,14 +50,51 @@ def derived_source(did: str) -> str:
     return ":".join(f"{byte:02X}" for byte in digest)
 
 
-def hello_grant(offer: dict[str, Any] | None, did: str) -> dict[str, Any] | None:
-    """Return the hello result's ``bluetooth`` object, or None for no grant."""
+def hello_grant(
+    hass: HomeAssistant, entry_id: str, offer: dict[str, Any] | None, did: str
+) -> dict[str, Any] | None:
+    """Return the hello result's ``bluetooth`` object, or None for no grant.
+
+    An offered address that another adapter or panel already owns is not
+    granted: the derived source is, so the panel never shadows that adapter.
+    """
     if offer is None or offer["version"] != BLUETOOTH_VERSION:
         return None
-    source = offer.get("source")
-    if source is None or source == _HIDDEN_ADDRESS:
-        source = derived_source(did)
-    return {"version": BLUETOOTH_VERSION, "source": source}
+    for source in (offer.get("source"), derived_source(did)):
+        if (
+            source is not None
+            and source != _HIDDEN_ADDRESS
+            and source_owner(hass, entry_id, source) is None
+        ):
+            return {"version": BLUETOOTH_VERSION, "source": source}
+    return None
+
+
+def source_owner(hass: HomeAssistant, entry_id: str, source: str) -> str | None:
+    """Name what other than this entry holds a Bluetooth source, or None.
+
+    A source is this entry's to register and remove only when no other panel
+    entry registered it, no scanner of anyone else is registered under it,
+    and no Bluetooth config entry for it belongs to anything but this entry.
+    """
+    proxies: BluetoothProxies | None = hass.data.get(DATA_BLUETOOTH_PROXIES)
+    if proxies is not None and (other := proxies.claimant(entry_id, source)):
+        return f"panel entry {other}"
+    if "bluetooth" in hass.config.components:
+        from homeassistant.components.bluetooth import async_scanner_by_source
+
+        scanner = async_scanner_by_source(hass, source)
+        if scanner is not None and (
+            proxies is None or scanner is not proxies.scanner(entry_id)
+        ):
+            return "a registered Bluetooth scanner"
+    for bluetooth_entry in hass.config_entries.async_entries("bluetooth"):
+        if (
+            bluetooth_entry.unique_id == source
+            and bluetooth_entry.data.get(_CONF_SOURCE_CONFIG_ENTRY_ID) != entry_id
+        ):
+            return f"Bluetooth config entry {bluetooth_entry.entry_id}"
+    return None
 
 
 def switch_on(session: PanelSession) -> bool:
@@ -97,6 +140,13 @@ class BluetoothProxies:
         self._sources: dict[str, set[str]] = {}
         self._lock = asyncio.Lock()
 
+    def claimant(self, entry_id: str, source: str) -> str | None:
+        """Return another panel entry that registered the source in this run."""
+        for other, sources in self._sources.items():
+            if other != entry_id and source in sources:
+                return other
+        return None
+
     def scanner(self, entry_id: str) -> Any:
         """Return the entry's registered scanner, if any."""
         proxy = self._proxies.get(entry_id)
@@ -122,6 +172,17 @@ class BluetoothProxies:
                 # The entry may have gone, or the switch turned off, while
                 # bluetooth loaded.
                 if not self._current(session):
+                    return
+                # Ownership is checked again: another adapter may have taken
+                # the granted source since the hello.
+                if (
+                    owner := source_owner(self._hass, session.entry_id, source)
+                ) is not None:
+                    _LOGGER.warning(
+                        "Bluetooth source %s is held by %s; the panel's batches are dropped",  # noqa: E501
+                        source,
+                        owner,
+                    )
                     return
                 proxy = self._register(session, source)
         from . import bluetooth_scanner
@@ -193,12 +254,14 @@ class BluetoothProxies:
             if bluetooth_entry.data.get(CONF_SOURCE_CONFIG_ENTRY_ID) == entry_id:
                 sources.add(bluetooth_entry.data[CONF_SOURCE])
         for source in sources:
-            async_remove_scanner(self._hass, source)
+            if source_owner(self._hass, entry_id, source) is None:
+                async_remove_scanner(self._hass, source)
 
     def _stop(self, entry_id: str, *, remove: bool) -> None:
         if (proxy := self._proxies.pop(entry_id, None)) is None:
             return
         proxy.stop()
+        # Ownership was checked when the live proxy registered this source.
         if remove:
             from homeassistant.components.bluetooth import async_remove_scanner
 

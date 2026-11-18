@@ -330,6 +330,145 @@ async def test_a_teardown_while_bluetooth_loads_wins(
     assert not _registered(hass, SOURCE)
 
 
+def _foreign_scanner(hass: HomeAssistant, source: str) -> Any:
+    """Register a scanner Panel Assistant does not own, as another integration would."""
+    from homeassistant.components.bluetooth import (
+        BaseHaRemoteScanner,
+        BluetoothScanningMode,
+        async_register_scanner,
+    )
+
+    scanner = BaseHaRemoteScanner(
+        source,
+        source,
+        None,
+        False,
+        requested_mode=BluetoothScanningMode.ACTIVE,
+        current_mode=BluetoothScanningMode.ACTIVE,
+    )
+    return scanner, async_register_scanner(hass, scanner)
+
+
+async def _switch_on_off_and_remove(
+    hass: HomeAssistant, entry: MockConfigEntry, client: Any, token: str
+) -> None:
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    await _switch(client, token, False)
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_a_source_another_adapter_holds_is_never_granted_or_removed(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """A live scanner or a Bluetooth entry of someone else keeps its source."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "bluetooth", {})
+    scanner, unregister = _foreign_scanner(hass, SOURCE)
+    held = "AA:BB:CC:DD:EE:02"
+    adapter_entry = MockConfigEntry(domain="bluetooth", unique_id=held, data={})
+    adapter_entry.add_to_hass(hass)
+
+    for offered in (SOURCE, held):
+        _, _, result = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, source=offered
+        )
+        assert result["bluetooth"]["source"] == derived_source(DID)
+
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _switch_on_off_and_remove(hass, entry, client, token)
+    assert async_scanner_by_source(hass, SOURCE) is scanner
+    assert hass.config_entries.async_get_entry(adapter_entry.entry_id) is not None
+    unregister()
+
+
+async def test_a_source_taken_after_the_hello_is_not_registered(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """A source granted free but taken before the first batch stays the taker's."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "bluetooth", {})
+    client, token, result = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    assert result["bluetooth"]["source"] == SOURCE
+    scanner, unregister = _foreign_scanner(hass, SOURCE)
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    assert async_get_bluetooth_proxies(hass).scanner(entry.entry_id) is None
+    await _switch_on_off_and_remove(hass, entry, client, token)
+    assert async_scanner_by_source(hass, SOURCE) is scanner
+    unregister()
+
+
+async def test_removal_spares_a_source_another_adapter_took_after_unload(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The panel's source, taken by another scanner while unloaded, survives removal."""
+    from homeassistant.components import bluetooth
+
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    scanner, unregister = _foreign_scanner(hass, SOURCE)
+    removed: list[str] = []
+    real_remove = bluetooth.async_remove_scanner
+
+    def recorded(hass: HomeAssistant, source: str) -> None:
+        removed.append(source)
+        real_remove(hass, source)
+
+    monkeypatch.setattr(bluetooth, "async_remove_scanner", recorded)
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert removed == []
+    assert async_scanner_by_source(hass, SOURCE) is scanner
+    unregister()
+
+
+async def test_two_panels_never_share_a_source(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """A second panel offering the first panel's address gets a derived one."""
+    from types import SimpleNamespace
+
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "bluetooth", {})
+    proxies = async_get_bluetooth_proxies(hass)
+    other = proxies._register(SimpleNamespace(entry_id="other-panel"), SOURCE)  # type: ignore[arg-type]
+
+    client, token, result = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    assert result["bluetooth"]["source"] == derived_source(DID)
+    await _switch_on_off_and_remove(hass, entry, client, token)
+    assert async_scanner_by_source(hass, SOURCE) is other.scanner
+    proxies.remove("other-panel")
+    assert not _registered(hass, SOURCE)
+
+
 async def _journey(
     hass: HomeAssistant,
     entry: MockConfigEntry,
