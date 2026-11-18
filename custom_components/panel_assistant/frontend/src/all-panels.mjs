@@ -291,7 +291,8 @@ export class AllPanels {
     if (!this.#active) return;
     // A panel added, renamed or removed changes the Backups list (a removed panel's backups stay, marked removed).
     const roster = JSON.stringify((Array.isArray(rows) ? rows : []).map(row => [row?.entry_id, row?.title]));
-    if (roster !== this.#roster) { this.#roster = roster; if (this.#tab === 'backups') this.#backups.load(); }
+    // The first list only seeds the comparison: opening the tab has just read the backups.
+    if (roster !== this.#roster) { const first = this.#roster === null; this.#roster = roster; if (!first && this.#tab === 'backups') this.#backups.load(); }
     if (this.#tab === 'settings' || this.#tab === 'logs') this.#loadPolicy();
   }
 

@@ -161,3 +161,30 @@ test('helpers: the last check, the restore sources and the preview lines', () =>
   assert.deepEqual(previewLines({ config_keys: 0, profile_restart_required: true, mystery: 'x' }, M), ['Settings to restore: 0', M.previewRestart]);
   assert.deepEqual(previewLines(null, M), []);
 });
+
+test('a restore being applied is never replaced by another preview, and its outcome still shows', async () => {
+  let finish;
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 1 } : new Promise(resolve => { finish = resolve; })) });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick();
+  hass.ws.length = 0;
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+  walk(card($, 'two')).find(e => e.tagName === 'select').fire('change', { target: { value: 'one\ns1' } });
+  await tick();
+  assert.equal(hass.ws.filter(m => m.type === 'panel_assistant/panel_backups/restore').length, 0, 'no second restore while one is applied');
+  finish({ status: 'started' });
+  await tick(); await tick();
+  assert.equal(walk(card($, 'one')).find(e => e.getAttribute('data-phase')).getAttribute('data-phase'), 'started');
+});
+
+test('a preview the panel cannot give says nothing was changed', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('The panel refused it.'), { code: 'panel_restore_failed' }); } });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+  await tick();
+  const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(box.getAttribute('data-phase'), 'error');
+  assert.ok(texts(box).includes(M.previewFailed));
+  assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+});

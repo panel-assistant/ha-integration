@@ -174,7 +174,8 @@ export class PanelBackups {
   // Step one: the target panel says what this backup would change. Nothing changes on the panel.
   async #preview(target, source, snapshotId) {
     const snapshot = this.#panel(source)?.snapshots.find(s => s.id === snapshotId);
-    if (!snapshot) return;
+    // A restore being applied is never replaced: its outcome is still to come.
+    if (!snapshot || this.#restore?.phase === 'applying') return;
     const restore = { target, source, snapshot, phase: 'previewing' };
     this.#restore = restore;
     this.render();
@@ -184,7 +185,7 @@ export class PanelBackups {
       Object.assign(restore, { phase: 'preview', lines: previewLines(result, this.#m) });
     } catch (error) {
       if (this.#restore !== restore) return;
-      Object.assign(restore, { phase: 'error', ...this.#failure(error) });
+      Object.assign(restore, { phase: 'error', ...(error?.code === 'panel_backup_not_found' ? { key: 'notKept', values: {} } : { key: 'previewFailed', values: {} }) });
     }
     this.render();
   }
@@ -361,7 +362,7 @@ export class PanelBackups {
     const action = el('div', { class: 'notice-action' });
     if (restore.phase === 'previewing') detail('previewing');
     else if (restore.phase === 'preview') {
-      for (const line of restore.lines.length ? restore.lines : [m.previewNothing]) text.append(el('div', {}, line));
+      for (const line of restore.lines.length ? restore.lines : [m.previewNoSummary]) text.append(el('div', {}, line));
       detail('restoreSafety');
       action.append(button(m.restoreNow, 'primary', () => this.#apply()), button(m.cancel, '', () => this.#cancel()));
     } else if (restore.phase === 'applying') detail('restoring');

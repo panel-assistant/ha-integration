@@ -451,7 +451,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -467,7 +467,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	cs: {
@@ -757,7 +758,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -773,7 +774,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	de: {
@@ -1063,7 +1065,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -1079,7 +1081,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	es: {
@@ -1369,7 +1372,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -1385,7 +1388,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	fr: {
@@ -1675,7 +1679,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -1691,7 +1695,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	it: {
@@ -1981,7 +1986,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -1997,7 +2002,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	nl: {
@@ -2287,7 +2293,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -2303,7 +2309,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	pl: {
@@ -2593,7 +2600,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -2609,7 +2616,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	"pt-BR": {
@@ -2899,7 +2907,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -2915,7 +2923,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	uk: {
@@ -3205,7 +3214,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -3221,7 +3230,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
 	"zh-Hans": {
@@ -3664,7 +3674,7 @@ var n = Object.freeze({
 			restoreTitle: "Restore {panel} to its backup from {time}?",
 			restoreTitleOther: "Restore {panel} from the backup of {source} from {time}?",
 			previewing: "Asking {panel} what this backup would change…",
-			previewNothing: "The panel reported nothing to change.",
+			previewNoSummary: "The panel gave no summary of what would change.",
 			previewSettings: "Settings to restore: {count}",
 			previewProfiles: "Panel profiles to restore: {count}",
 			previewWakeWords: "Wake words to restore: {count}",
@@ -3680,7 +3690,8 @@ var n = Object.freeze({
 			restoreStarted: "{panel} is restoring the backup now.",
 			restoreNotBackedUp: "The panel could not be backed up first, so nothing was restored.",
 			restoreRefused: "The panel did not restore the backup: {reason}",
-			restoreFailed: "The restore could not be started. Nothing was changed."
+			restoreFailed: "The restore could not be started. Nothing was changed.",
+			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	}
 }), r = n.en, i = Object.keys(n);
@@ -6002,7 +6013,7 @@ var ft = class {
 	}
 	async #v(e, t, n) {
 		let r = this.#p(t)?.snapshots.find((e) => e.id === n);
-		if (!r) return;
+		if (!r || this.#l?.phase === "applying") return;
 		let i = {
 			target: e,
 			source: t,
@@ -6027,7 +6038,13 @@ var ft = class {
 			if (this.#l !== i) return;
 			Object.assign(i, {
 				phase: "error",
-				...this.#b(e)
+				...e?.code === "panel_backup_not_found" ? {
+					key: "notKept",
+					values: {}
+				} : {
+					key: "previewFailed",
+					values: {}
+				}
 			});
 		}
 		this.render();
@@ -6184,7 +6201,7 @@ var ft = class {
 		}))), d = H("div", { class: "notice-action" });
 		if (r.phase === "previewing") u("previewing");
 		else if (r.phase === "preview") {
-			for (let e of r.lines.length ? r.lines : [t.previewNothing]) c.append(H("div", {}, e));
+			for (let e of r.lines.length ? r.lines : [t.previewNoSummary]) c.append(H("div", {}, e));
 			u("restoreSafety"), d.append(U(t.restoreNow, "primary", () => this.#y()), U(t.cancel, "", () => this.#x()));
 		} else r.phase === "applying" ? u("restoring") : r.phase === "started" ? (u("restoreStarted"), d.append(U(t.close, "", () => this.#x()))) : (u(r.key), d.append(U(t.close, "", () => this.#x())));
 		return o.append(c), d.children.length && o.append(d), o;
@@ -6503,7 +6520,11 @@ var At = class {
 	panels(e) {
 		if (this.#e.panels(e), !this.#i) return;
 		let t = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [e?.entry_id, e?.title]));
-		t !== this.#x && (this.#x = t, this.#r === "backups" && this.#b.load()), (this.#r === "settings" || this.#r === "logs") && this.#j();
+		if (t !== this.#x) {
+			let e = this.#x === null;
+			this.#x = t, !e && this.#r === "backups" && this.#b.load();
+		}
+		(this.#r === "settings" || this.#r === "logs") && this.#j();
 	}
 	changed(e) {
 		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#j() : e === "search" && this.#r === "settings" ? this.#A() : e === "profiles" && this.#r === "profiles" && this.#e.changed());
