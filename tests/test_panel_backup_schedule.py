@@ -104,22 +104,25 @@ async def test_the_sweep_keeps_each_panels_backup_and_logs_a_failure(
 
 async def test_the_pre_backup_hook_never_raises(hass: HomeAssistant) -> None:
     await async_setup_panel_backups(hass)
-    with patch.object(PanelBackupStore, "async_idle", side_effect=OSError("disk")):
+    with patch.object(PanelBackupStore, "async_hold", side_effect=OSError("disk")):
         await backup_platform.async_pre_backup(hass)
 
 
 async def test_the_pre_backup_hook_waits_a_bounded_time(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    await async_setup_panel_backups(hass)
+    """A write that will not finish costs Home Assistant's backup a bounded wait."""
+    store = await async_setup_panel_backups(hass)
     monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.05)
-
-    async def never() -> None:
-        await asyncio.Event().wait()
-
-    with patch.object(PanelBackupStore, "async_idle", side_effect=never):
+    await store._lock.acquire()  # a write in progress that never ends
+    try:
         async with asyncio.timeout(2):
             await backup_platform.async_pre_backup(hass)
+    finally:
+        store._lock.release()
+    # Nothing was held, so the post-backup call releases nothing.
+    await backup_platform.async_post_backup(hass)
+    assert not store._lock.locked()
 
 
 async def test_the_post_backup_hook_logs_the_inclusion(hass: HomeAssistant) -> None:
@@ -210,3 +213,48 @@ async def test_one_sweep_per_home_assistant_backup(
         await hass.async_block_till_done()
         assert swept.await_count == 2
         stop()
+
+
+async def test_the_store_holds_still_from_pre_backup_to_post_backup(
+    hass: HomeAssistant,
+) -> None:
+    """Home Assistant copies the index and the objects at different moments, so
+    nothing is added or removed between its pre-backup and post-backup calls."""
+    store = await async_setup_panel_backups(hass)
+    kept = await store.async_add("panel", _archive("1"), trigger=TRIGGER_SCHEDULED)
+
+    await backup_platform.async_pre_backup(hass)
+    removal = hass.async_create_task(store.async_delete("panel", kept.id))
+    addition = hass.async_create_task(
+        store.async_add("other", _archive("2"), trigger=TRIGGER_SCHEDULED)
+    )
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert not removal.done() and not addition.done()
+    assert [s.id for s in store.snapshots("panel")] == [kept.id]
+
+    await backup_platform.async_post_backup(hass)
+    await removal
+    await addition
+    assert store.snapshots("panel") == []
+    assert len(store.snapshots("other")) == 1
+
+
+async def test_a_hold_with_no_post_backup_ends_on_its_own(hass: HomeAssistant) -> None:
+    """A Home Assistant backup that never reports its end cannot stop backups."""
+    from homeassistant.util import dt as dt_util
+
+    store = await async_setup_panel_backups(hass)
+    await backup_platform.async_pre_backup(hass)
+    addition = hass.async_create_task(
+        store.async_add("panel", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    )
+    await asyncio.sleep(0)
+    assert not addition.done()
+
+    async_fire_time_changed(
+        hass, dt_util.utcnow() + backup_platform.HOLD_LIMIT + timedelta(seconds=1)
+    )
+    await hass.async_block_till_done()
+    assert addition.done()
+    assert len(store.snapshots("panel")) == 1

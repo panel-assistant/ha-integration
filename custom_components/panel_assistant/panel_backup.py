@@ -35,7 +35,8 @@ from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 from aiohttp import web
 from homeassistant.components.http.decorators import require_admin
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -260,6 +261,8 @@ class PanelBackupStore:
         self._lock = asyncio.Lock()
         #: Called after every saved change, so open views can read it again.
         self.on_change: Callable[[], None] | None = None
+        # Set while Home Assistant's backup copies the store (async_hold).
+        self._hold_cancel: CALLBACK_TYPE | None = None
 
     # --- reading ------------------------------------------------------------
 
@@ -429,10 +432,41 @@ class PanelBackupStore:
         async with self._lock:
             await self._async_prune_locked(save=True)
 
-    async def async_idle(self) -> None:
-        """Return once no change is in progress."""
-        async with self._lock:
+    async def async_hold(self, wait: float, limit: float) -> bool:
+        """Stop every change (and read) until ``release`` or ``limit`` seconds.
+
+        Waits at most ``wait`` seconds for a change in progress; False if it
+        did not finish in time, in which case nothing is held.
+        """
+        try:
+            async with asyncio.timeout(wait):
+                await self._lock.acquire()
+        except TimeoutError:
+            return False
+        self._release_hold()
+
+        @callback
+        def _limit_reached(_now: datetime) -> None:
+            _LOGGER.warning(
+                "Home Assistant's backup did not report its end; panel backups go on"
+            )
+            self.release()
+
+        self._hold_cancel = async_call_later(self._hass, limit, _limit_reached)
+        return True
+
+    @callback
+    def release(self) -> None:
+        """End a hold; a second call, or one with no hold, does nothing."""
+        if self._hold_cancel is None:
             return
+        self._release_hold()
+        self._lock.release()
+
+    def _release_hold(self) -> None:
+        if self._hold_cancel is not None:
+            self._hold_cancel()
+            self._hold_cancel = None
 
     # --- internals ----------------------------------------------------------
 
