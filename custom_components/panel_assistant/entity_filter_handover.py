@@ -1,0 +1,778 @@
+"""Dormant, bounded preparation of one panel's confirmed filter baseline."""
+
+from __future__ import annotations
+
+import asyncio
+import copy
+import hashlib
+import json
+import re
+from dataclasses import dataclass, replace
+from typing import Any, Literal, cast
+from urllib.parse import urlsplit
+
+from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import instance_id
+
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
+from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filter
+from .entity_filter_documents import (
+    DATA_DOCUMENTS,
+    SCOPE_LIMIT,
+    ManualEditError,
+    SeedInventory,
+    SeedManualIntent,
+    SeedPanelSnapshot,
+)
+from .entity_filter_evidence import dashboard_metadata
+from .entity_filter_observations import ObservationError, validate_applied
+from .entity_filter_shadow import filter_hash
+from .entity_filter_source import source_identity
+from .transport_sessions import (
+    DATA_TRANSPORT,
+    async_get_sessions,
+    async_manage,
+    session_manages,
+)
+
+COLLECTION_TIMEOUT = 20.0
+_PAGE_SIZE = 500
+_MAX_RESPONSE_BYTES = 192 * 1024
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_HEX16 = re.compile(r"[0-9a-f]{16}")
+_NATIVE_HASH = (
+    "DashboardConfigurationLint.revision/"
+    "EntityLearningProtocol.canonical+SHA-256-first-8-bytes"
+)
+_NATIVE_WHITESPACE = (
+    "\t\n\v\f\r\x1c\x1d\x1e\x1f\x20\xa0\u1680"
+    "\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+    "\u2028\u2029\u202f\u205f\u3000"
+)
+_SETTING_TYPES = {
+    "dashboard_entity_instance": "string",
+    "dashboard_entity_instance_origin": "string",
+    "dashboard_entity_instance_uuid": "string",
+    "dashboard_entity_dashboard_path": "string",
+    "dashboard_entity_filter_ids": "string",
+    "dashboard_entity_filter_enabled": "boolean",
+    "dashboard_entity_filter_instance": "string",
+    "dashboard_entity_learning_applied": "boolean",
+    "dashboard_entity_applied_instance": "string",
+    "dashboard_entity_overrides": "string",
+    "dashboard_entity_override_instance": "string",
+    "dashboard_entity_initial_activation_pending": "boolean",
+}
+
+
+@dataclass(frozen=True)
+class PanelHandoverPreparation:
+    """Confirmed preparation only; this result grants no dispatch authority."""
+
+    entry_id: str
+    status: Literal["prepared", "unavailable"]
+    reason: str | None
+    plan: PanelFilterPlan | None = None
+
+
+class _Unavailable(Exception):
+    """The original read cannot establish a complete, stable baseline."""
+
+
+@dataclass(frozen=True)
+class _Capture:
+    service: Any
+    sessions: Any
+    session: Any
+    token: str
+    connection: Any
+    user_id: str
+    entry_data: dict[str, Any]
+    panel: dict[str, Any]
+    scope: tuple[str, ...]
+    home: str
+    published: Any
+    document: dict[str, Any]
+    status: dict[str, Any]
+    instance: str
+    instance_uuid: str
+
+
+def _integer(value: Any, low: int, high: int = (1 << 63) - 1) -> bool:
+    return type(value) is int and low <= value <= high
+
+
+def _text(value: Any, maximum: int) -> str:
+    if not isinstance(value, str) or len(value.encode("utf-8")) > maximum:
+        raise _Unavailable("invalid_native_evidence")
+    return value
+
+
+def _path(value: Any) -> str:
+    text = _text(value, 4096)
+    if not text.strip() or any(ord(char) < 32 or ord(char) == 127 for char in text):
+        raise _Unavailable("invalid_native_custody")
+    return text
+
+
+def _ids(value: Any, maximum: int = MAX_ENTITY_IDS) -> tuple[str, ...]:
+    if (
+        not isinstance(value, list)
+        or len(value) > maximum
+        or any(type(item) is not str or not is_entity_id(item) for item in value)
+        or value != sorted(set(value))
+    ):
+        raise _Unavailable("invalid_native_evidence")
+    return tuple(value)
+
+
+def _stored_ids(value: str) -> tuple[str, ...]:
+    # Kotlin lineSequence recognizes CR/LF only; trim uses Char.isWhitespace.
+    # Keep that grammar separate from the already normalized receipt arrays.
+    lines = re.split(r"\r\n|\r|\n", value)
+    trimmed = [line.strip(_NATIVE_WHITESPACE) for line in lines]
+    return _ids(sorted({line for line in trimmed if line}))
+
+
+def _native_json(value: Any) -> str:
+    """Match Android JSONObject quoting used by the existing custody producer.
+
+    Evidence envelopes contain only strings, booleans, null and bounded integers.
+    The source is an exact string in this envelope, not reserialized parsed JSON.
+    Android quotes forward slashes, including those inside that source string.
+    """
+    return json.dumps(
+        value,
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).replace("/", "\\/")
+
+
+def _verify_hash(value: Any, algorithm: str, body: dict[str, Any]) -> None:
+    if (
+        not isinstance(value, dict)
+        or set(value) != {"algorithm", "sha256"}
+        or value["algorithm"] != algorithm
+        or not isinstance(value["sha256"], str)
+        or _HEX64.fullmatch(value["sha256"]) is None
+        or hashlib.sha256((algorithm + "\n" + _native_json(body)).encode()).hexdigest()
+        != value["sha256"]
+    ):
+        raise _Unavailable("native_evidence_hash_mismatch")
+
+
+def _unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise _Unavailable("invalid_native_source")
+        result[key] = value
+    return result
+
+
+def _source(raw: str) -> Any:
+    def invalid(_value: str) -> Any:
+        raise _Unavailable("invalid_native_source")
+
+    parsed = json.loads(raw, object_pairs_hook=_unique_pairs, parse_constant=invalid)
+    if not isinstance(parsed, dict):
+        raise _Unavailable("invalid_native_source")
+    return parsed
+
+
+def _status(session: Any, home: str) -> dict[str, Any]:
+    status = session.filter_status
+    if (
+        not isinstance(status, dict)
+        or set(status) != {"dashboard", "view", "applied", "received_at"}
+        or status["dashboard"] != home
+        or type(status["view"]) is not str
+        or len(status["view"]) > 255
+        or type(status["received_at"]) is not str
+        or not status["received_at"]
+    ):
+        raise _Unavailable("native_status_unavailable")
+    try:
+        validate_applied(status["applied"])
+    except ObservationError as err:
+        raise _Unavailable("native_status_unavailable") from err
+    return copy.deepcopy(status)
+
+
+def _home_setting(values: dict[str, Any], expected: str) -> None:
+    settings = values.get("settings")
+    if not isinstance(settings, dict) or settings.get("home_dashboard") != expected:
+        raise _Unavailable("native_home_changed")
+
+
+def _filter_status(value: dict[str, Any], capture: _Capture) -> tuple[bool, str]:
+    learning, runtime = value.get("learning"), value.get("runtime")
+    if (
+        not isinstance(learning, dict)
+        or not isinstance(runtime, dict)
+        or type(value.get("enabled")) is not bool
+        or learning.get("mode") not in {"automatic", "manual"}
+        or type(learning.get("requested_enabled")) is not bool
+        or learning.get("stream_mode") not in {"filtered", "unfiltered", "held"}
+    ):
+        raise _Unavailable("native_status_unavailable")
+    applied = capture.status["applied"]
+    if (
+        applied["authority"] not in {"panel", "server"}
+        or value["enabled"] is not True
+        or learning["mode"] != "automatic"
+        or learning["requested_enabled"] is not True
+        or learning["stream_mode"] != "filtered"
+        or applied["stream"] != "filtered"
+        or applied["pending"] is not None
+        or runtime.get("active") is not True
+        or learning.get("renderer_hold_released") is not False
+    ):
+        raise _Unavailable("target_not_commandable")
+    return True, "filtered"
+
+
+def _raw_settings(custody: dict[str, Any]) -> dict[str, str | None]:
+    raw = custody.get("raw_settings")
+    if not isinstance(raw, dict) or set(raw) != set(_SETTING_TYPES):
+        raise _Unavailable("invalid_native_custody")
+    values: dict[str, str | None] = {}
+    byte_count = 0
+    for key, kind in _SETTING_TYPES.items():
+        row = raw[key]
+        if row is None:
+            values[key] = None
+            continue
+        if (
+            not isinstance(row, dict)
+            or set(row) != {"value_type", "value_text", "updated_at"}
+            or row["value_type"] != kind
+            or not _integer(row["updated_at"], 0)
+        ):
+            raise _Unavailable("invalid_native_custody")
+        text = _text(row["value_text"], 65536)
+        if kind == "boolean" and text not in {"0", "1"}:
+            raise _Unavailable("invalid_native_custody")
+        byte_count += len(key.encode()) + len(kind.encode()) + len(text.encode())
+        values[key] = text
+    if byte_count > 65536:
+        raise _Unavailable("invalid_native_custody")
+    return values
+
+
+def _owner_instance(value: str | None) -> str:
+    if value is None:
+        return ""
+    length, separator, rest = value.partition(":")
+    if not separator or not length.isdecimal() or not 0 < int(length) <= len(rest):
+        return ""
+    return rest[: int(length)]
+
+
+def _manual(
+    custody: dict[str, Any], raw: dict[str, str | None]
+) -> tuple[SeedManualIntent, ...]:
+    rows, ignored = custody.get("manual"), custody.get("ignored")
+    if not isinstance(rows, list) or len(rows) > 10000:
+        raise _Unavailable("invalid_native_custody")
+    flags: dict[str, tuple[bool, bool]] = {}
+    previous = None
+    byte_count = 0
+    for row in rows:
+        if (
+            not isinstance(row, dict)
+            or set(row) != {"path", "entity_id", "pinned", "excluded"}
+            or type(row["entity_id"]) is not str
+            or not is_entity_id(row["entity_id"])
+            or type(row["pinned"]) is not bool
+            or type(row["excluded"]) is not bool
+            or not (row["pinned"] or row["excluded"])
+        ):
+            raise _Unavailable("invalid_native_custody")
+        key = (_path(row["path"]), _text(row["entity_id"], 255))
+        if previous is not None and key <= previous:
+            raise _Unavailable("invalid_native_custody")
+        previous = key
+        byte_count += len(key[0].encode()) + len(key[1].encode())
+        pinned, excluded = flags.get(row["entity_id"], (False, False))
+        flags[row["entity_id"]] = pinned or row["pinned"], excluded or row["excluded"]
+    if byte_count > 65536 or not isinstance(ignored, list) or len(ignored) > 128:
+        raise _Unavailable("invalid_native_custody")
+    previous = None
+    byte_count = 0
+    for row in ignored:
+        if (
+            not isinstance(row, dict)
+            or set(row) != {"path", "fingerprint", "ignored_at"}
+            or type(row["fingerprint"]) is not str
+            or _HEX16.fullmatch(row["fingerprint"]) is None
+            or not _integer(row["ignored_at"], 0)
+        ):
+            raise _Unavailable("invalid_native_custody")
+        key = (_path(row["path"]), row["fingerprint"])
+        if previous is not None and key <= previous:
+            raise _Unavailable("invalid_native_custody")
+        previous = key
+        byte_count += len(key[0].encode()) + len(key[1].encode())
+    if byte_count > 65536:
+        raise _Unavailable("invalid_native_custody")
+    # The backup-safe intent map is also complete instance-owned intent. Preserve
+    # an orphan there even when catalogue rows have not yet been reconciled.
+    overrides = raw["dashboard_entity_overrides"] or ""
+    effective: dict[str, str] = {}
+    for line in re.split(r"\r\n|\r|\n", overrides):
+        if not line or line[0] not in {"+", "-"}:
+            continue
+        entity_id = line[1:].strip(_NATIVE_WHITESPACE)
+        if entity_id:
+            effective[entity_id] = line[0]
+    for entity_id, marker in effective.items():
+        if not is_entity_id(entity_id):
+            raise _Unavailable("invalid_native_custody")
+        pinned, excluded = flags.get(entity_id, (False, False))
+        flags[entity_id] = pinned or marker == "+", excluded or marker == "-"
+    return tuple(
+        SeedManualIntent(entity_id, *flags[entity_id]) for entity_id in sorted(flags)
+    )
+
+
+def _evidence(
+    value: dict[str, Any], capture: _Capture, status: dict[str, Any]
+) -> tuple[tuple[str, ...], tuple[SeedManualIntent, ...]]:
+    if value.get("available") is not True:
+        raise _Unavailable("native_evidence_unavailable")
+    fields = {
+        "available",
+        "instance",
+        "path",
+        "source_json",
+        "source_utf8_sha256",
+        "native_config_hash",
+        "analyzer_policy_version",
+        "sync_generation",
+        "last_sync_at",
+        "static_ids",
+        "cohort",
+        "custody",
+        "custody_cohort",
+    }
+    if set(value) != fields or len(_native_json(value).encode()) > _MAX_RESPONSE_BYTES:
+        raise _Unavailable("invalid_native_evidence")
+    source = _text(value["source_json"], 128 * 1024)
+    if hashlib.sha256(source.encode()).hexdigest() != value["source_utf8_sha256"]:
+        raise _Unavailable("native_evidence_hash_mismatch")
+    identity = source_identity(_source(source))
+    binding = capture.document["source_binding"]
+    if identity is None or {"version": identity.version, "hash": identity.hash} != {
+        "version": binding["version"],
+        "hash": binding["hash"],
+    }:
+        raise _Unavailable("native_source_mismatch")
+    native_hash = value["native_config_hash"]
+    if (
+        not isinstance(native_hash, dict)
+        or set(native_hash) != {"algorithm", "value"}
+        or native_hash["algorithm"] != _NATIVE_HASH
+        or type(native_hash["value"]) is not str
+        or _HEX16.fullmatch(native_hash["value"]) is None
+        or not _integer(value["analyzer_policy_version"], 1, (1 << 31) - 1)
+        or not _integer(value["sync_generation"], 1)
+        or not _integer(value["last_sync_at"], 1)
+    ):
+        raise _Unavailable("invalid_native_evidence")
+    static = _ids(value["static_ids"], 10000)
+    if sum(len(entity_id.encode()) for entity_id in static) > 65536:
+        raise _Unavailable("invalid_native_evidence")
+    _verify_hash(
+        value["cohort"],
+        "native-dashboard-evidence-v1",
+        {
+            key: val
+            for key, val in value.items()
+            if key not in {"cohort", "custody", "custody_cohort"}
+        },
+    )
+    custody = value["custody"]
+    if (
+        not isinstance(custody, dict)
+        or set(custody)
+        != {"intent_scope", "raw_settings", "encoded_owner_match", "manual", "ignored"}
+        or custody["intent_scope"] != "ha_instance"
+    ):
+        raise _Unavailable("invalid_native_custody")
+    _verify_hash(
+        value["custody_cohort"],
+        "native-dashboard-custody-v1",
+        {
+            "cohort": value["cohort"],
+            "custody": custody,
+        },
+    )
+    raw = _raw_settings(custody)
+    path = "/" + capture.home
+    origin = urlsplit(raw["dashboard_entity_instance_origin"] or "")
+    if (
+        value["instance"] != capture.instance
+        or value["path"] != path
+        or raw["dashboard_entity_instance"] != capture.instance
+        or (raw["dashboard_entity_instance_uuid"] or "").lower()
+        != capture.instance_uuid.lower()
+        or raw["dashboard_entity_dashboard_path"] != path
+        or origin.scheme not in {"http", "https"}
+        or not origin.hostname
+        or origin.username is not None
+        or origin.password is not None
+        or origin.path not in {"", "/"}
+        or origin.query
+        or origin.fragment
+    ):
+        raise _Unavailable("native_binding_mismatch")
+    # Accessing port also rejects malformed ports in an otherwise parsed origin.
+    _ = origin.port
+    target = f"{len(capture.instance)}:{capture.instance}{path}"
+    matches = {
+        "override_instance": _owner_instance(raw["dashboard_entity_override_instance"])
+        == capture.instance,
+        "filter_target": raw["dashboard_entity_filter_instance"] == target,
+        "applied_target": raw["dashboard_entity_applied_instance"] == target,
+    }
+    if (
+        custody["encoded_owner_match"] != matches
+        or any(
+            type(flag) is not bool for flag in custody["encoded_owner_match"].values()
+        )
+        or not all(matches.values())
+        or raw["dashboard_entity_filter_enabled"] != "1"
+        or raw["dashboard_entity_learning_applied"] != "1"
+        or raw["dashboard_entity_initial_activation_pending"] not in {None, "0"}
+        or raw["dashboard_entity_filter_ids"] is None
+    ):
+        raise _Unavailable("native_binding_mismatch")
+    ids = _stored_ids(raw["dashboard_entity_filter_ids"] or "")
+    computed = filter_hash(ids)
+    applied = capture.status["applied"]
+    runtime, learning = status["runtime"], status["learning"]
+    if (
+        applied["hash"] != computed
+        or applied["count"] != len(ids)
+        or status.get("filter_hash") != computed
+        or not _integer(status.get("entity_count"), 0, MAX_ENTITY_IDS)
+        or status.get("entity_count") != len(ids)
+        or runtime.get("filterHash") != computed
+        or not _integer(runtime.get("entityCount"), 0, MAX_ENTITY_IDS)
+        or runtime.get("entityCount") != len(ids)
+        or learning.get("stream_filter_hash") != computed
+        or not _integer(learning.get("stream_entity_count"), 0, MAX_ENTITY_IDS)
+        or learning.get("stream_entity_count") != len(ids)
+    ):
+        raise _Unavailable("native_filter_mismatch")
+    return ids, _manual(custody, raw)
+
+
+async def _capture(hass: HomeAssistant, entry_id: str) -> _Capture:
+    state = hass.data.get(DOMAIN, {})
+    service = state.get(DATA_DOCUMENTS)
+    if service is None:
+        raise _Unavailable("documents_unavailable")
+    if state.get(DATA_TRANSPORT) is None:
+        raise _Unavailable("panel_unavailable")
+    sessions = async_get_sessions(hass)
+    session = sessions.get(entry_id)
+    if session is None or session.closed_at is not None or not session_manages(session):
+        raise _Unavailable("panel_unavailable")
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.data.get(CONF_TRANSPORT_USER_ID) != session.user_id:
+        raise _Unavailable("binding_unavailable")
+    user = await hass.auth.async_get_user(session.user_id)
+    if user is None or not user.is_active or user.system_generated:
+        raise _Unavailable("user_unavailable")
+    uuid = await instance_id.async_get(hass)
+    instance = hashlib.sha256(("ha-instance:" + uuid.lower()).encode()).hexdigest()[:16]
+    async with service.lock:
+        panel = copy.deepcopy(service.panels.get(entry_id))
+        scope = service.scopes.get(entry_id)
+        if (
+            not isinstance(panel, dict)
+            or panel.get("user_id") != session.user_id
+            or not isinstance(scope, list)
+            or not scope
+            or len(scope) > SCOPE_LIMIT
+            or any(type(key) is not str for key in scope)
+        ):
+            raise _Unavailable("scope_unavailable")
+        home = await service._home(panel)
+        keys = tuple(sorted(set(scope)))
+        if home not in keys or dashboard_metadata(service, user, home) is None:
+            raise _Unavailable("scope_unavailable")
+        published = service.capture_published_read_fence(keys)
+        if published is None:
+            raise _Unavailable("published_analysis_unavailable")
+        document = await service.async_get_document(home)
+        if document is None:
+            raise _Unavailable("document_unavailable")
+        capture = _Capture(
+            service,
+            sessions,
+            session,
+            session.token,
+            session.connection,
+            session.user_id,
+            copy.deepcopy(dict(entry.data)),
+            panel,
+            keys,
+            home,
+            published,
+            document,
+            _status(session, home),
+            instance,
+            uuid,
+        )
+        if not await _current(hass, entry_id, capture):
+            raise _Unavailable("identity_or_permission_changed")
+        return capture
+
+
+async def _current(
+    hass: HomeAssistant,
+    entry_id: str,
+    capture: _Capture,
+    permitted: set[str] | None = None,
+) -> bool:
+    """Revalidate the original capture; callers already hold the document lock."""
+    home = await capture.service._home(capture.panel)
+    user = await hass.auth.async_get_user(capture.user_id)
+    return (
+        user is not None
+        and home == capture.home
+        and _current_now(hass, entry_id, capture, user)
+        and all(
+            user.permissions.check_entity(entity_id, POLICY_READ)
+            for entity_id in permitted or ()
+        )
+    )
+
+
+def _current_now(
+    hass: HomeAssistant, entry_id: str, capture: _Capture, user: Any
+) -> bool:
+    """Check local ownership without opening another awaited freshness window."""
+    service, sessions, session = capture.service, capture.sessions, capture.session
+    entry = hass.config_entries.async_get_entry(entry_id)
+    return (
+        user is not None
+        and user.is_active
+        and not user.system_generated
+        and user.id == capture.user_id
+        and hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is service
+        and hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is sessions
+        and sessions.get(entry_id) is session
+        and sessions.for_request(capture.token, capture.connection) is session
+        and session.closed_at is None
+        and session.token == capture.token
+        and session.connection is capture.connection
+        and session.user_id == capture.user_id
+        and session_manages(session)
+        and entry is not None
+        and dict(entry.data) == capture.entry_data
+        and entry.data.get(CONF_TRANSPORT_USER_ID) == capture.user_id
+        and service.panels.get(entry_id) == capture.panel
+        and tuple(sorted(set(service.scopes.get(entry_id, ())))) == capture.scope
+        and session.filter_status == capture.status
+        and dashboard_metadata(service, user, capture.home) is not None
+        and service.published_read_fence_current(capture.published)
+    )
+
+
+async def _subscribed(hass: HomeAssistant, capture: _Capture) -> tuple[str, ...]:
+    ids: list[str] = []
+    total = None
+    while True:
+        page = await async_manage(
+            hass,
+            capture.session,
+            "dashboard.entities",
+            args={
+                "filter": "subscribed",
+                "offset": len(ids),
+                "limit": _PAGE_SIZE,
+                "sort": "entity_id",
+                "dir": "asc",
+            },
+        )
+        items, count = page.get("items"), page.get("total")
+        if (
+            not isinstance(items, list)
+            or len(items) > _PAGE_SIZE
+            or not _integer(count, 0, MAX_ENTITY_IDS)
+            or not _integer(page.get("offset"), 0, MAX_ENTITY_IDS)
+            or page.get("offset") != len(ids)
+            or page.get("stream_mode") != "filtered"
+            or (total is not None and count != total)
+            or any(
+                not isinstance(row, dict) or type(row.get("entity_id")) is not str
+                for row in items
+            )
+        ):
+            raise _Unavailable("invalid_subscribed_page")
+        total = cast(int, count)
+        ids.extend(row["entity_id"] for row in items)
+        _ids(ids)
+        if len(ids) > total or (not items and len(ids) != total):
+            raise _Unavailable("incomplete_subscribed_pages")
+        if len(ids) == total:
+            return tuple(ids)
+
+
+async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparation:
+    capture = await _capture(hass, entry_id)
+    session = capture.session
+    settings_before = await async_manage(hass, session, "config.values")
+    _home_setting(settings_before, capture.panel["home"])
+    before = await async_manage(hass, session, "dashboard.entity_filter")
+    _filter_status(before, capture)
+    evidence = await async_manage(
+        hass, session, "dashboard.entities.evidence", args={"custody": True}
+    )
+    subscribed, manual = _evidence(evidence, capture, before)
+    catalogue = await _subscribed(hass, capture)
+    if not set(catalogue).issubset(subscribed):
+        raise _Unavailable("native_filter_mismatch")
+    after_evidence = await async_manage(
+        hass, session, "dashboard.entities.evidence", args={"custody": True}
+    )
+    after = await async_manage(hass, session, "dashboard.entity_filter")
+    settings_after = await async_manage(hass, session, "config.values")
+    _home_setting(settings_after, capture.panel["home"])
+    _filter_status(after, capture)
+    _evidence(after_evidence, capture, after)
+    if evidence != after_evidence or before != after:
+        raise _Unavailable("native_inventory_changed")
+    snapshot = SeedPanelSnapshot(
+        entry_id=entry_id,
+        session=session,
+        token=capture.token,
+        connection=capture.connection,
+        user_id=capture.user_id,
+        home_dashboard=capture.home,
+        custody_hash=evidence["custody_cohort"]["sha256"],
+        authority=capture.status["applied"]["authority"],
+        stream="filtered",
+        filtering_enabled=True,
+        automatic=True,
+        subscribed=subscribed,
+        manual=manual,
+        acknowledgements=(),
+        history="unknown",
+    )
+
+    async def authorize() -> bool:
+        if not await _current(hass, entry_id, capture):
+            return False
+        # Index assurance and owner admission may have yielded since collection.
+        # Compare against the original receipts, never replace them with new ones.
+        final_settings = await async_manage(hass, session, "config.values")
+        _home_setting(final_settings, capture.panel["home"])
+        final_status = await async_manage(hass, session, "dashboard.entity_filter")
+        _filter_status(final_status, capture)
+        final_evidence = await async_manage(
+            hass, session, "dashboard.entities.evidence", args={"custody": True}
+        )
+        _evidence(final_evidence, capture, final_status)
+        if final_status != before or final_evidence != evidence:
+            return False
+        user = await hass.auth.async_get_user(capture.user_id)
+        if user is None:
+            return False
+        permitted = set(subscribed) | {intent.entity_id for intent in manual}
+        return _current_now(hass, entry_id, capture, user) and all(
+            user.permissions.check_entity(entity_id, POLICY_READ)
+            for entity_id in permitted
+        )
+
+    # The owner repeats admission inside its existing serialized confirmed save.
+    # All current custody has unknown history, so imported exclusions stay inactive.
+    seeded = await capture.service.async_seed_panel(
+        capture.home,
+        entry_id,
+        SeedInventory((snapshot,)),
+        incarnation=capture.document["incarnation"],
+        edit_revision=capture.document["edit_revision"],
+        published_fence=capture.published,
+        authorize=authorize,
+    )
+    # Only the confirmed seed's two counters may differ from the original fence.
+    # Planning must still describe this captured panel, source and session.
+    prepared_capture = replace(
+        capture,
+        published=replace(
+            capture.published,
+            documents=tuple(
+                replace(
+                    row,
+                    revision=seeded["revision"],
+                    edit_revision=seeded["edit_revision"],
+                )
+                if row.dashboard == capture.home
+                else row
+                for row in capture.published.documents
+            ),
+        ),
+    )
+    plan = await async_plan_panel_filter(
+        hass, entry_id, require_published_readiness=True
+    )
+    async with capture.service.lock:
+        if not await _current(
+            hass,
+            entry_id,
+            prepared_capture,
+            set(subscribed) | {intent.entity_id for intent in manual},
+        ):
+            return PanelHandoverPreparation(
+                entry_id, "unavailable", "identity_or_permission_changed"
+            )
+    if plan.status != "diagnostic":
+        return PanelHandoverPreparation(entry_id, "unavailable", plan.reason, plan)
+    if not set(subscribed).issubset(plan.entity_ids):
+        return PanelHandoverPreparation(
+            entry_id, "unavailable", "baseline_not_preserved", plan
+        )
+    return PanelHandoverPreparation(entry_id, "prepared", None, plan)
+
+
+async def async_prepare_panel_handover(
+    hass: HomeAssistant, entry_id: str
+) -> PanelHandoverPreparation:
+    """Confirm a bounded native baseline and return its fresh projected plan.
+
+    This dormant operation has no registration, dispatch or authority transition.
+    Current native custody cannot prove never-served history. Missing peer data
+    therefore supplies no active-exclusion evidence. Cancellation propagates, and
+    an owner-confirmed seed can remain stored if a later plan becomes unavailable.
+    """
+    try:
+        async with asyncio.timeout(COLLECTION_TIMEOUT):
+            return await _prepare(hass, entry_id)
+    except _Unavailable as err:
+        reason = str(err)
+    except ManualEditError as err:
+        reason = err.code
+    except TimeoutError:
+        reason = "preparation_timeout"
+    except HomeAssistantError:
+        reason = "native_read_failed"
+    except (
+        KeyError,
+        TypeError,
+        ValueError,
+        AttributeError,
+        RecursionError,
+        OverflowError,
+    ):
+        reason = "invalid_snapshot"
+    return PanelHandoverPreparation(entry_id, "unavailable", reason)
