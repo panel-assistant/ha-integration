@@ -2009,6 +2009,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} n’a pas accepté son filtre d’entités",
+      "description": "Depuis au moins 30 minutes, {panel} refuse la même mise à jour de son filtre d’entités ou ne parvient pas à l’appliquer. Il conserve sa sélection actuelle d’entités.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres des entités]({entities_url}) de {panel} et vérifiez l’état de son filtre et de sa connexion."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} affiche son tableau de bord sans filtrage des entités",
       "description": "{panel} a ouvert son tableau de bord avec toutes les entités, car il n’a pas pu préparer son filtre d’entités à temps. Il continue d’essayer et revient seul au tableau de bord filtré.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres des entités]({entities_url}) de {panel} pour voir ce qu’il attend.\n2. S’il demande une décision ou une nouvelle connexion, suivez les étapes indiquées."
@@ -2036,13 +2040,21 @@
       "title": "Terminez la configuration de {panel}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Terminez la configuration du panneau",
+            "description": "L’installation ou la mise à jour de {panel} n’a pas pu terminer sa dernière étape sur le panneau. Cette étape définit Panel Assistant comme écran d’accueil si la configuration du panneau l’a demandé, l’autorise à verrouiller l’écran en tant qu’administrateur de l’appareil et applique la configuration propre au modèle du panneau. Aucune autre modification ne sera apportée à {panel} tant que vous n’aurez pas fait votre choix.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Sélectionnez **Terminer la configuration maintenant** pour exécuter l’étape, ou **Ne plus demander** pour laisser {panel} tel quel. Ne plus demander ne modifie rien sur le panneau ; cette étape sera exécutée à nouveau lors de votre prochaine installation ou mise à jour de {panel}.\n\n[En savoir plus]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Terminer la configuration maintenant",
+              "stop_asking": "Ne plus demander"
+            }
+          },
           "confirm_setup": {
             "title": "Terminez la configuration de {panel}",
-            "description": "L’installation ou la mise à jour de {panel} n’a pas pu terminer sa dernière étape sur le panneau. Cette étape définit Panel Assistant comme écran d’accueil si la configuration du panneau l’a demandé, l’autorise à verrouiller l’écran en tant qu’administrateur de l’appareil et applique la configuration propre au modèle du panneau. Aucune autre modification ne sera apportée à {panel} sans votre confirmation.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Assurez-vous que {panel} est allumé et connecté.\n3. Sélectionnez Valider pour exécuter cette étape maintenant. Si {panel} vous demande sur son écran d’autoriser Home Assistant, acceptez sur le panneau.\n\n[En savoir plus]({learn_more_url})"
+            "description": "Cela exécute maintenant la dernière étape de l’installation ou de la mise à jour sur {panel}.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Assurez-vous que {panel} est allumé et connecté.\n3. Sélectionnez Valider pour exécuter cette étape maintenant. Si {panel} vous demande sur son écran d’autoriser Home Assistant, acceptez sur le panneau.\n\n[En savoir plus]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} n’est toujours pas prêt : il n’a pas répondu, sa configuration n’est pas terminée ou sa demande pour devenir l’écran d’accueil n’a pas abouti. Vérifiez que le panneau est allumé et que sa configuration est terminée, puis sélectionnez à nouveau Valider.",
+          "panel_not_ready": "{panel} n’est toujours pas prêt : il n’a pas répondu, sa configuration n’est pas terminée ou sa demande pour devenir l’écran d’accueil n’a pas abouti. Vérifiez que le panneau est allumé et que sa configuration est terminée, puis sélectionnez à nouveau Valider.\n\nRésultat de la vérification : {reason}",
           "panel_busy": "Une autre opération utilise {panel}. Sélectionnez à nouveau Valider lorsqu’elle sera terminée."
         },
         "abort": {

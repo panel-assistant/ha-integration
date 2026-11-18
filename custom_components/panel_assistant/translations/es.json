@@ -2009,6 +2009,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} no ha aceptado su filtro de entidades",
+      "description": "Desde hace al menos 30 minutos, {panel} rechaza la misma actualización del filtro de entidades o no puede aplicarla. Conserva su conjunto actual de entidades.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} y revisa el estado del filtro y de la conexión."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} muestra su panel de control sin filtrado de entidades",
       "description": "{panel} abrió su panel de control con todas las entidades porque no pudo terminar a tiempo de preparar su filtro de entidades. Sigue intentándolo y vuelve por sí solo al panel de control filtrado.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} para ver qué está esperando.\n2. Si pide una decisión o un nuevo inicio de sesión, sigue los pasos que indica."
@@ -2036,13 +2040,21 @@
       "title": "Termina de configurar {panel}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Termina de configurar el panel",
+            "description": "La instalación o actualización de {panel} no pudo completar su último paso en el panel. Este paso establece Panel Assistant como pantalla de inicio si la configuración del propio panel lo solicitó, le permite bloquear la pantalla como administrador del dispositivo y aplica la configuración específica del modelo del panel. No se cambiará nada más en {panel} hasta que elijas.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}).\n2. Selecciona **Terminar la configuración ahora** para ejecutar el paso o **No volver a preguntar** para dejar {panel} como está. No volver a preguntar no cambia nada en el panel; la próxima vez que instales o actualices {panel}, el paso se ejecutará de nuevo.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Terminar la configuración ahora",
+              "stop_asking": "No volver a preguntar"
+            }
+          },
           "confirm_setup": {
             "title": "Termina de configurar {panel}",
-            "description": "La instalación o actualización de {panel} no pudo completar su último paso en el panel. Este paso establece Panel Assistant como pantalla de inicio si la configuración del propio panel lo solicitó, le permite bloquear la pantalla como administrador del dispositivo y aplica la configuración específica del modelo del panel. No se cambiará nada más en {panel} hasta que confirmes.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}).\n2. Asegúrate de que {panel} está encendido y conectado.\n3. Selecciona Enviar para ejecutar este paso ahora. Si {panel} pide en su pantalla que autorices Home Assistant, hazlo allí.\n\n[Más información]({learn_more_url})"
+            "description": "Esto ejecutará ahora el último paso de la instalación o actualización en {panel}.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}).\n2. Asegúrate de que {panel} está encendido y conectado.\n3. Selecciona Enviar para ejecutar este paso ahora. Si {panel} pide en su pantalla que autorices Home Assistant, hazlo allí.\n\n[Más información]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} aún no está listo: no ha respondido, su configuración no ha terminado o su solicitud para convertirse en la pantalla de inicio no ha finalizado. Comprueba que el panel está encendido y que su configuración ha terminado; después, selecciona Enviar de nuevo.",
+          "panel_not_ready": "{panel} aún no está listo: no ha respondido, su configuración no ha terminado o su solicitud para convertirse en la pantalla de inicio no ha finalizado. Comprueba que el panel está encendido y que su configuración ha terminado; después, selecciona Enviar de nuevo.\n\nResultado de la comprobación: {reason}",
           "panel_busy": "Otra operación está usando {panel}. Selecciona Enviar de nuevo cuando haya terminado."
         },
         "abort": {

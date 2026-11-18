@@ -313,6 +313,7 @@
     "inactiveUnknown": "Inactive exclusion · details unavailable",
     "inactivePanelConflict": "Panel conflict",
     "inactivePreviouslyServed": "Previously served",
+    "inactiveUnverifiedImport": "Imported exclusion needs review",
     "inactiveConfirm": "Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.",
     "inactiveStaticImpact": "The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.",
     "inactiveSaved": "Exclusion activated and stored. Panel entity filters are unchanged.",

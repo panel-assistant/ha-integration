@@ -143,6 +143,42 @@ test('Cancel sends zero activation writes and current static confirmation sends 
   assert.doesNotMatch($('#ef-status').textContent, /applied|serving/i);
 });
 
+test('imported exclusions show review reason and retain intent until explicit confirmed activation', async () => {
+  const imported = intent({ reason: 'unverified_import' });
+  const current = host({ entities: [entity('light.kitchen', { static: true, pinned: true,
+    exclusion_confirmation: PROOF, inactive_exclusion: imported }),
+    entity('sensor.future', { candidate: true, inactive_exclusion: intent({ reason: 'invented' }) })] });
+  const unknown = structuredClone(current.get('lovelace').entities[1]);
+  const { $ } = await mount(current);
+  assert.ok(text(row($, 'light.kitchen')).includes('Imported exclusion needs review'));
+  assert.ok(text(row($, 'light.kitchen')).includes(new Date(AT).toLocaleString()));
+  assert.ok(usable(activate($, 'light.kitchen')));
+  assert.equal(usable(activate($)), false, 'unknown reasons remain unavailable');
+  assert.deepEqual(mode($, 'light.kitchen').children.map(option => option.value), ['automatic', 'pinned']);
+  assert.equal(calls(current, 'activate_exclusion').length, 0, 'reading imported intent never activates it');
+  const prompts = [];
+  window.confirm = message => { prompts.push(message); return false; };
+  click(activate($, 'light.kitchen')); await settle();
+  assert.equal(calls(current, 'activate_exclusion').length, 0);
+  assert.ok(prompts[0].includes('Imported exclusion needs review'));
+  assert.ok(prompts[0].includes('light.kitchen') && prompts[0].includes('lovelace'));
+  assert.ok(prompts[0].includes(new Date(AT).toLocaleString()));
+  assert.match(prompts[0], /configur|direct|static/i); assert.match(prompts[0], /pin/i);
+  choose(mode($, 'light.kitchen'), 'automatic'); await settle();
+  choose(mode($, 'light.kitchen'), 'pinned'); await settle();
+  assert.deepEqual(current.get('lovelace').entities[0].inactive_exclusion, imported);
+  assert.equal(current.get('lovelace').entities[0].excluded, false);
+  assert.equal(calls(current, 'activate_exclusion').length, 0);
+  window.confirm = () => true;
+  click(activate($, 'light.kitchen')); await settle();
+  assert.deepEqual(calls(current, 'activate_exclusion'), [{ type: DOCUMENT + 'activate_exclusion', dashboard: 'lovelace',
+    entity_id: 'light.kitchen', incarnation: CURRENT, edit_revision: 6, inactive_snapshot: TOKEN, exclusion_confirmation: PROOF }]);
+  assert.equal(mode($, 'light.kitchen').value, 'excluded');
+  assert.equal(activate($, 'light.kitchen'), undefined);
+  assert.equal($('#ef-status').getAttribute('data-kind'), 'ok');
+  assert.deepEqual(current.get('lovelace').entities[1], unknown, 'unrelated unknown intent is conserved');
+});
+
 test('malformed inactive authority and missing current static proof cannot authorize activation', async () => {
   for (const values of [{ inactive_exclusion: intent({ snapshot: 'bad' }) },
     { inactive_exclusion: intent({ reason: 'invented' }) }, { inactive_exclusion: intent({ at: 'not-a-date' }) },

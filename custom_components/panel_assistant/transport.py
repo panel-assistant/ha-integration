@@ -901,22 +901,25 @@ def ws_command_result(
         command.approval_pending = True
         if command.on_interim is not None:
             command.on_interim()
-    elif late:
-        # Too late for its service call; recorded above and nothing else.
-        del session.late[command_id]
-        command.settle()
     else:
-        del session.pending[command_id]
-        if not command.future.done():
-            command.future.set_result(
-                CommandOutcome(
-                    msg["outcome"],
-                    msg.get("code"),
-                    msg.get("result"),
-                    msg.get("status"),
-                    msg.get("headers"),
-                )
-            )
+        outcome = CommandOutcome(
+            msg["outcome"],
+            msg.get("code"),
+            msg.get("result"),
+            msg.get("status"),
+            msg.get("headers"),
+        )
+        if late:
+            del session.late[command_id]
+        else:
+            del session.pending[command_id]
+            if not command.future.done():
+                command.future.set_result(outcome)
+        observer, command.on_outcome = command.on_outcome, None
+        if observer is not None:
+            observer(outcome)
+        if late:
+            command.settle()
     connection.send_result(msg["id"])
 
 

@@ -2009,6 +2009,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} non ha accettato il filtro delle entità",
+      "description": "Da almeno 30 minuti, {panel} rifiuta lo stesso aggiornamento del filtro delle entità o non riesce ad applicarlo. Mantiene l’insieme di entità attuale.\n\nPer risolvere:\n1. Apri le [impostazioni delle entità]({entities_url}) di {panel} e controlla lo stato del filtro e della connessione."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} mostra la plancia senza filtro delle entità",
       "description": "{panel} ha aperto la plancia con tutte le entità perché non è riuscito a preparare in tempo il filtro delle entità. Continua a provare e torna da solo alla plancia filtrata.\n\nPer risolvere:\n1. Apri le [impostazioni delle entità]({entities_url}) di {panel} per vedere cosa sta aspettando.\n2. Se chiede una decisione o un nuovo accesso, segui i passaggi indicati."
@@ -2036,13 +2040,21 @@
       "title": "Completa la configurazione di {panel}",
       "fix_flow": {
         "step": {
+          "init": {
+            "title": "Completa la configurazione del pannello",
+            "description": "L'installazione o l'aggiornamento di {panel} non ha potuto completare l'ultimo passaggio sul pannello. Questo passaggio imposta Panel Assistant come schermata Home se richiesto dalla configurazione del pannello, gli consente di bloccare lo schermo come amministratore del dispositivo e applica la configurazione specifica del modello. Nessun’altra modifica verrà apportata a {panel} finché non scegli.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Seleziona **Completa la configurazione ora** per eseguire il passaggio oppure **Non chiedere più** per lasciare {panel} così com’è. Non chiedere più non modifica nulla sul pannello; alla prossima installazione o al prossimo aggiornamento di {panel}, il passaggio verrà eseguito di nuovo.\n\n[Scopri di più]({learn_more_url})",
+            "menu_options": {
+              "confirm_setup": "Completa la configurazione ora",
+              "stop_asking": "Non chiedere più"
+            }
+          },
           "confirm_setup": {
             "title": "Completa la configurazione di {panel}",
-            "description": "L'installazione o l'aggiornamento di {panel} non ha potuto completare l'ultimo passaggio sul pannello. Questo passaggio imposta Panel Assistant come schermata Home se richiesto dalla configurazione del pannello, gli consente di bloccare lo schermo come amministratore del dispositivo e applica la configurazione specifica del modello. Nessun'altra modifica verrà apportata a {panel} finché non confermi.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Assicurati che {panel} sia acceso e connesso.\n3. Seleziona Invia per eseguire ora il passaggio. Se sullo schermo di {panel} compare una richiesta di autorizzazione per Home Assistant, autorizzalo lì.\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo esegue ora l’ultimo passaggio dell’installazione o dell’aggiornamento su {panel}.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Assicurati che {panel} sia acceso e connesso.\n3. Seleziona Invia per eseguire ora il passaggio. Se sullo schermo di {panel} compare una richiesta di autorizzazione per Home Assistant, autorizzalo lì.\n\n[Scopri di più]({learn_more_url})"
           }
         },
         "error": {
-          "panel_not_ready": "{panel} non è ancora pronto: non ha risposto, la sua configurazione non è terminata oppure la richiesta di diventare la schermata Home non è stata completata. Verifica che il pannello sia acceso e che la configurazione sia terminata, poi seleziona nuovamente Invia.",
+          "panel_not_ready": "{panel} non è ancora pronto: non ha risposto, la sua configurazione non è terminata oppure la richiesta di diventare la schermata Home non è stata completata. Verifica che il pannello sia acceso e che la configurazione sia terminata, poi seleziona nuovamente Invia.\n\nEsito della verifica: {reason}",
           "panel_busy": "Un'altra operazione sta usando {panel}. Seleziona nuovamente Invia quando sarà terminata."
         },
         "abort": {
