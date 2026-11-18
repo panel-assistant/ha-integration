@@ -553,7 +553,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         from .entity_filter_runtime import async_get_filter_runtime
 
         if (filters := async_get_filter_runtime(hass)) is not None:
-            await filters.async_detach(entry.entry_id)
+            await filters.async_detach(entry.entry_id, entry=entry)
         async_remove_notify_target(hass, entry.entry_id)
         from .bluetooth_proxy import DATA_BLUETOOTH_PROXIES
 
@@ -575,7 +575,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .entity_filter_runtime import async_get_filter_runtime
 
     if (filters := async_get_filter_runtime(hass)) is not None:
-        await filters.async_detach(entry.entry_id, forget=True)
+        await filters.async_detach(entry.entry_id, forget=True, entry=entry)
     if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
         await documents.async_remove_panel(entry.entry_id)
     await async_delete_entry_issues(hass, entry.entry_id)

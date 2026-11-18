@@ -55,6 +55,7 @@ class EntityFilterRuntime:
     def __init__(self, hass: HomeAssistant, *, enabled: bool = False) -> None:
         self._hass = hass
         self._enabled = enabled
+        self._selected: frozenset[str] | None = None
         self._stopped = False
         self._entries: dict[str, _Entry] = {}
         self._closing: dict[str, asyncio.Task[None]] = {}
@@ -67,7 +68,11 @@ class EntityFilterRuntime:
     @callback
     def attach(self, entry: ConfigEntry) -> Callable[[], None]:
         """Attach once during setup; the returned cleanup is entry-specific."""
-        if not self._enabled or self._stopped:
+        if (
+            (not self._enabled and self._selected is None)
+            or self._stopped
+            or (self._selected is not None and entry.entry_id not in self._selected)
+        ):
             return lambda: None
         if (previous := self._entries.get(entry.entry_id)) is not None:
             if previous.entry is entry:
@@ -322,8 +327,9 @@ class EntityFilterRuntime:
 
     def _current(self, slot: _Entry) -> bool:
         return (
-            self._enabled
+            (self._enabled or self._selected is not None)
             and not self._stopped
+            and (self._selected is None or slot.entry.entry_id in self._selected)
             and self._entries.get(slot.entry.entry_id) is slot
             and self._hass.config_entries.async_get_entry(slot.entry.entry_id)
             is slot.entry
@@ -411,13 +417,33 @@ class EntityFilterRuntime:
                     "Could not notify closed filter entry %s", entry_id, exc_info=True
                 )
 
-    async def async_detach(self, entry_id: str, *, forget: bool = False) -> None:
+    async def async_detach(
+        self,
+        entry_id: str,
+        *,
+        forget: bool = False,
+        entry: ConfigEntry | None = None,
+    ) -> None:
         """Stop entry work and join it before unload/removal returns."""
-        if (slot := self._entries.get(entry_id)) is not None:
+        slot = self._entries.get(entry_id)
+        registered = self._hass.config_entries.async_get_entry(entry_id)
+        if entry is not None and (
+            entry.entry_id != entry_id
+            or (slot is not None and slot.entry is not entry)
+            or (registered is not None and registered is not entry)
+        ):
+            return
+        if slot is not None:
             self._detach(slot)
         if (closing := self._closing.get(entry_id)) is not None:
             await asyncio.shield(closing)
         if forget:
+            registered = self._hass.config_entries.async_get_entry(entry_id)
+            if entry is not None and (
+                entry_id in self._entries
+                or (registered is not None and registered is not entry)
+            ):
+                return
             self._additions.pop(entry_id, None)
 
     async def async_stop(self, event: Event | None = None) -> None:
@@ -462,4 +488,32 @@ def async_setup_filter_runtime(
     if owner is None:
         owner = EntityFilterRuntime(hass, enabled=enabled)
         domain[DATA_FILTER_RUNTIME] = owner
+    return owner
+
+
+@callback
+def async_select_filter_runtime(
+    hass: HomeAssistant, *, entry_ids: frozenset[str] = frozenset()
+) -> EntityFilterRuntime:
+    """Select existing panel entries on the current runtime without replacing it."""
+    owner = async_get_filter_runtime(hass)
+    if owner is None or owner._stopped:
+        raise RuntimeError("Filter runtime unavailable")
+    selected = frozenset(entry_ids)
+    entries: list[ConfigEntry] = []
+    for entry_id in selected:
+        entry = (
+            hass.config_entries.async_get_entry(entry_id)
+            if isinstance(entry_id, str)
+            else None
+        )
+        if entry is None or entry.domain != DOMAIN:
+            raise ValueError("Filter selection requires existing panel entries")
+        entries.append(entry)
+    owner._selected = selected
+    for slot in tuple(owner._entries.values()):
+        if slot.entry.entry_id not in selected:
+            owner._detach(slot)
+    for entry in entries:
+        owner.attach(entry)
     return owner
