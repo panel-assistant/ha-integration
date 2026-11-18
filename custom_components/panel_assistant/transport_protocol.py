@@ -71,8 +71,10 @@ CAPABILITY_NOTIFICATIONS: Final = "notifications_v2"
 # A panel that offers this may receive a same-HA ``image``, Companion-style
 # ``actions`` and ``timeout`` on an arrival, and answers taps with
 # ``notification_callback``; without it the arrival carries the text alone.
-# One capability: a released app already offers the 16 a hello may list.
+# One capability within the released app's sixteen ordinary offers.
 CAPABILITY_NOTIFICATION_RICH: Final = "notification_rich_v1"
+# Granted separately to explicitly selected native diagnostic panels.
+CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -173,7 +175,7 @@ ERR_BLUETOOTH_NOT_GRANTED: Final = "bluetooth_not_granted"
 # which with every other channel stays well under this.
 MAX_CHANNELS: Final = 256
 MAX_OBSERVATIONS: Final = MAX_CHANNELS
-MAX_CAPABILITIES: Final = 16
+MAX_CAPABILITIES: Final = 17
 MAX_UNSUPPORTED: Final = 128
 MAX_OPTIONS: Final = 64
 MAX_ATTRIBUTES: Final = 32

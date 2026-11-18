@@ -80,6 +80,7 @@ from .transport_binding import (
 )
 from .transport_protocol import (
     _VALUE_VALIDATORS,
+    CAPABILITY_ENTITY_FILTER,
     CAPABILITY_LOCAL_ADB_COMMANDS,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
@@ -520,6 +521,11 @@ def _accept_hello(
     # Every capability this integration implements that the panel offered.
     offered = frozenset(msg["capabilities"])
     capabilities = KNOWN_CAPABILITIES.intersection(offered)
+    if CAPABILITY_ENTITY_FILTER in offered and "management" in capabilities:
+        from .entity_filter_transport import native_filter_transport_selected
+
+        if native_filter_transport_selected(hass, entry.entry_id):
+            capabilities |= {CAPABILITY_ENTITY_FILTER}
     if "management" not in capabilities or not local_adb_allowed:
         capabilities -= {"local_adb"}
     if "local_adb" not in capabilities:
