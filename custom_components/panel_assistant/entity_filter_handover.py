@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field, replace
+from types import MappingProxyType
 from typing import Any, Literal, cast
 from urllib.parse import urlsplit
 
@@ -78,6 +79,24 @@ class PanelHandoverPreparation:
     reason: str | None
     plan: PanelFilterPlan | None = None
     _delivery: _PreparedDelivery | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def applied(self) -> MappingProxyType[str, Any] | None:
+        """Copy the captured flat native status for dormant scheduling decisions."""
+        if (
+            self.status != "prepared"
+            or self._delivery is None
+            or self.plan is not self._delivery.plan
+            or self.entry_id != self._delivery.plan.entry_id
+        ):
+            return None
+        return MappingProxyType(dict(self._delivery.capture.status["applied"]))
+
+    async def async_current(self) -> bool:
+        """Authorize this original preparation before reporting convergence."""
+        if self.applied is None or self._delivery is None:
+            return False
+        return await self._delivery.authorize()
 
 
 class _Unavailable(Exception):

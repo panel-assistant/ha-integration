@@ -1,0 +1,203 @@
+"""Dormant per-panel publication timing around confirmed reconciliation.
+
+Setup does not construct this owner. A future admitted caller supplies hello,
+report and scope wakes. Confirmed document changes can use ``start``. Native
+storage/pending acceptance does not establish renderer hydration.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from time import monotonic
+
+from homeassistant.core import HomeAssistant, callback
+
+from .const import DOMAIN
+from .entity_filter_delivery import FilterDeliveryResult
+from .entity_filter_documents import DATA_DOCUMENTS
+from .entity_filter_handover import (
+    PanelHandoverPreparation,
+    async_prepare_server_reconciliation,
+)
+from .entity_filter_reconciliation import PanelFilterReconciler
+
+ADDITIONS_DEBOUNCE = 20.0
+ADDITIONS_WINDOW = 600.0
+ADDITIONS_LIMIT = 2
+
+
+class PanelFilterPublisher:
+    """Coalesce current intent while retaining session and per-panel budgets."""
+
+    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        self._hass = hass
+        self._entry_id = entry_id
+        self._reconciler = PanelFilterReconciler(hass, entry_id)
+        self._closed = False
+        self._dirty = False
+        self._task: asyncio.Task[FilterDeliveryResult] | None = None
+        self._timer: asyncio.TimerHandle | None = None
+        self._unsubscribe: Callable[[], None] | None = None
+        self._preparation: PanelHandoverPreparation | None = None
+        self._scope: tuple[str, ...] | None = None
+        self._scope_changed = False
+        self._wanted: str | None = None
+        self._changed_at = 0.0
+        self._additions: list[float] = []
+        # Only current applied/pending and latest desired hashes are retained.
+        self._known_ids: dict[str, frozenset[str]] = {}
+
+    @callback
+    def start(self) -> None:
+        """Listen only to confirmed writes; explicit callers supply other wakes."""
+        if self._closed or self._unsubscribe is not None:
+            return
+        service = self._hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+        if service is None:
+            raise ValueError("Filter documents unavailable")
+        self._unsubscribe = service.async_subscribe_documents(self.notify, self.close)
+
+    @callback
+    def notify(self) -> None:
+        """Coalesce a current change without doing analysis on its callback."""
+        if self._closed:
+            return
+        self._dirty = True
+        if self._task is None:
+            self._task = self._hass.async_create_task(
+                self._async_run(),
+                f"filter publication {self._entry_id}",
+                eager_start=False,
+            )
+
+    async def async_update(
+        self, preparation: PanelHandoverPreparation | None = None
+    ) -> FilterDeliveryResult:
+        """Prepare current intent and offer it or schedule a fresh bounded retry."""
+        if self._closed:
+            return FilterDeliveryResult("unavailable", "closed")
+        if preparation is not None:
+            self._preparation = preparation
+        self.notify()
+        assert self._task is not None
+        # Caller loss does not cancel this lifecycle owner's transaction.
+        return await asyncio.shield(self._task)
+
+    @callback
+    def close(self) -> None:
+        """Stop wakes and retire delivery while preserving emitted custody."""
+        self._closed = True
+        self._dirty = False
+        self._preparation = None
+        self._cancel_timer()
+        if self._unsubscribe is not None:
+            self._unsubscribe()
+            self._unsubscribe = None
+        self._reconciler.close()
+        if self._task is not None:
+            self._task.cancel()
+
+    async def async_close(self) -> None:
+        """Stop and join the owned runner before its lifecycle is discarded."""
+        task = self._task
+        self.close()
+        if task is not None:
+            await asyncio.gather(task, return_exceptions=True)
+
+    def _cancel_timer(self) -> None:
+        if self._timer is not None:
+            self._timer.cancel()
+            self._timer = None
+
+    def _schedule(self, when: float) -> None:
+        self._timer = self._hass.loop.call_later(
+            max(0.0, when - monotonic()), self.notify
+        )
+
+    async def _async_run(self) -> FilterDeliveryResult:
+        result = FilterDeliveryResult("unavailable", "closed")
+        try:
+            while self._dirty and not self._closed:
+                self._dirty = False
+                self._cancel_timer()
+                preparation = self._preparation
+                self._preparation = None
+                if preparation is None:
+                    preparation = await async_prepare_server_reconciliation(
+                        self._hass, self._entry_id
+                    )
+                result = await self._async_publish(preparation)
+            return result
+        finally:
+            self._task = None
+
+    async def _async_publish(
+        self, preparation: PanelHandoverPreparation
+    ) -> FilterDeliveryResult:
+        if self._closed:
+            return FilterDeliveryResult("unavailable", "closed")
+        plan = preparation.plan
+        applied = preparation.applied
+        if (
+            preparation.entry_id != self._entry_id
+            or preparation.status != "prepared"
+            or plan is None
+            or plan.filter_hash is None
+            or applied is None
+        ):
+            return FilterDeliveryResult("unavailable", preparation.reason)
+
+        digest = plan.filter_hash
+        now = monotonic()
+        if self._scope is not None and self._scope != plan.scope:
+            self._scope_changed = True
+        self._scope = plan.scope
+        if self._wanted != digest:
+            self._wanted = digest
+            self._changed_at = now
+
+        retained = {applied["hash"], applied["pending"], digest}
+        self._known_ids = {
+            key: ids for key, ids in self._known_ids.items() if key in retained
+        }
+        wanted = frozenset(plan.entity_ids)
+        self._known_ids[digest] = wanted
+        if applied["authority"] == "server" and digest in (
+            applied["hash"],
+            applied["pending"],
+        ):
+            if not await preparation.async_current():
+                return FilterDeliveryResult(
+                    "unavailable", "identity_or_permission_changed", digest
+                )
+            self._scope_changed = False
+            return FilterDeliveryResult("already_sent", filter_hash=digest)
+
+        embodied = self._known_ids.get(applied["hash"])
+        additions = bool(wanted) and (embodied is None or not wanted.issubset(embodied))
+        # Equal sets under panel authority still require the existing apply.
+        authority_only = digest == applied["hash"]
+        no_set = applied["hash"] == "" and applied["count"] == 0
+        due = now
+        if additions and not (self._scope_changed or no_set or authority_only):
+            due = max(due, self._changed_at + ADDITIONS_DEBOUNCE)
+        self._additions = [
+            stamp for stamp in self._additions if stamp > now - ADDITIONS_WINDOW
+        ]
+        if additions and len(self._additions) >= ADDITIONS_LIMIT:
+            due = max(due, self._additions[0] + ADDITIONS_WINDOW)
+        if due > now:
+            self._schedule(due)
+            return FilterDeliveryResult("unavailable", "publication_deferred", digest)
+
+        before = self._reconciler.offer_count
+        try:
+            return await self._reconciler.async_reconcile(preparation)
+        finally:
+            if self._reconciler.offer_count != before:
+                offered_at = self._reconciler.last_offered_at
+                assert offered_at is not None
+                if additions:
+                    self._additions.append(offered_at)
+                self._scope_changed = False

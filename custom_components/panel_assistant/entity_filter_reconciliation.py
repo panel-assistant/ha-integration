@@ -33,6 +33,18 @@ class PanelFilterReconciler:
         self._transport: EntityFilterDelivery | None = None
         self._active = False
         self._closed = False
+        self._offer_count = 0
+        self._last_offered_at: float | None = None
+
+    @property
+    def offer_count(self) -> int:
+        """Count offers across accepted-session replacements."""
+        return self._offer_count
+
+    @property
+    def last_offered_at(self) -> float | None:
+        """Return the last offer time without establishing native acceptance."""
+        return self._last_offered_at
 
     def close(self) -> None:
         """Stop future work, preserving custody of any emitted command."""
@@ -58,6 +70,7 @@ class PanelFilterReconciler:
             self._transport = EntityFilterDelivery(self._hass, session)
 
         self._active = True
+        before = self._transport.offer_count
         try:
             if preparation is None:
                 preparation = await async_prepare_server_reconciliation(
@@ -71,4 +84,7 @@ class PanelFilterReconciler:
                 preparation, transport=self._transport
             )
         finally:
+            self._offer_count += self._transport.offer_count - before
+            if self._transport.offer_count != before:
+                self._last_offered_at = self._transport.last_offered_at
             self._active = False

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from time import monotonic
 from typing import Any, Literal
 
 from homeassistant.core import HomeAssistant
@@ -79,6 +80,18 @@ class EntityFilterDelivery:
         self._closed = False
         self._unsupported = False
         self._last_key: tuple[str, str | None] | None = None
+        self._offer_count = 0
+        self._last_offered_at: float | None = None
+
+    @property
+    def offer_count(self) -> int:
+        """Count conservative management offers, including uncertain outcomes."""
+        return self._offer_count
+
+    @property
+    def last_offered_at(self) -> float | None:
+        """Return the monotonic time of the last management offer."""
+        return self._last_offered_at
 
     def close(self) -> None:
         """Refuse further work without claiming cancellation of emitted work."""
@@ -205,6 +218,10 @@ class EntityFilterDelivery:
             # final owner/session check and enqueue have no yielding gap.
             self._last_key = key
             emitted = True
+            # This marker includes a send_message failure. Budget accounting
+            # conservatively charges it without claiming physical delivery.
+            self._offer_count += 1
+            self._last_offered_at = monotonic()
             outcome = await async_deliver(
                 self._hass,
                 self._session,
