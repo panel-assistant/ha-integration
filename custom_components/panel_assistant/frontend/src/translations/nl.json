@@ -34,6 +34,20 @@
     "pillRetrying": "Opnieuw proberen",
     "pillClosed": "Gesloten"
   },
+  "updateIndicator": {
+    "updateAvailable": "Panel Assistant {version} is available",
+    "updateInstalling": "Installing Panel Assistant {version}…",
+    "updateCurrent": "You have {version}.",
+    "updateNotes": "Release notes",
+    "updateInstall": "Install…",
+    "updateRestartTitle": "Restart Home Assistant to finish updating",
+    "updateRestartDetail": "{installed} is installed, but {loaded} keeps running until Home Assistant restarts.",
+    "updateRestart": "Restart…",
+    "updateRestartConfirm": "Restart Home Assistant now? It is unavailable while it restarts.",
+    "updateRestartNow": "Restart",
+    "updateCancel": "Cancel",
+    "updateRestartFailed": "Home Assistant did not restart: {error}"
+  },
   "haInstall": {
     "title": "Panel Assistant op een paneel installeren",
     "introduction": "Sluit het paneel met een USB-kabel aan op deze computer. Een nieuw venster zoekt het paneel en installeert de app.",

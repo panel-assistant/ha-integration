@@ -28,6 +28,9 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
+from custom_components.panel_assistant.repairs_restart import (
+    async_check_restart_needed,
+)
 from custom_components.panel_assistant.transport_protocol import CAPABILITY_MANAGEMENT
 from custom_components.panel_assistant.transport_sessions import (
     async_get_sessions,
@@ -311,6 +314,43 @@ async def test_a_profile_library_change_sends_the_profiles_notice(
     assigned = await other.receive_json()
     assert assigned["success"], assigned
     assert {"kind": "changed", "topic": "profiles"} in await _events(hass, client)
+
+
+LOADED = ("1.1.0", 2600)
+ON_DISK = ("1.1.0", 2650)
+PENDING = {
+    "loaded_version": "1.1.0",
+    "loaded_build": 2600,
+    "installed_version": "1.1.0",
+    "installed_build": 2650,
+}
+
+
+async def test_a_build_waiting_for_a_restart_is_pushed_once_and_cleared(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    """The title shows a copied-in build at once, and stops when it runs."""
+    client = await _subscribe(hass, hass_ws_client)
+    await _events(hass, client)
+
+    await async_check_restart_needed(hass, lambda: ON_DISK, loaded=LOADED)
+    assert await _events(hass, client) == [{"kind": "integration", "pending": PENDING}]
+    # The minute check reads the same files again: nothing new to say.
+    await async_check_restart_needed(hass, lambda: ON_DISK, loaded=LOADED)
+    assert await _events(hass, client) == []
+
+    await async_check_restart_needed(hass, lambda: LOADED, loaded=LOADED)
+    assert await _events(hass, client) == [{"kind": "integration", "pending": None}]
+
+
+async def test_a_sidebar_opened_while_a_restart_waits_is_told_after_the_list(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    await async_check_restart_needed(hass, lambda: ON_DISK, loaded=LOADED)
+    client = await _subscribe(hass, hass_ws_client)
+    events = await _events(hass, client)
+    assert [event["kind"] for event in events] == ["panels", "integration"]
+    assert events[1]["pending"] == PENDING
 
 
 async def test_unsubscribing_ends_the_pushes(

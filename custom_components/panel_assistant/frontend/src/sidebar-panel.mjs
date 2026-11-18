@@ -2,6 +2,7 @@ import { frontendMessages, frontendLocale, formatFrontendMessage } from './front
 import { TOKENS_CSS, COMPONENTS_CSS } from './tokens.mjs';
 import { appRem } from './page-base.mjs';
 import { BRAND_ICON, versionText } from './wizard-look.mjs';
+import { UPDATE_CSS, UPDATE_MARKUP, UpdateIndicator } from './update-indicator.mjs';
 import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, allTabPath } from './all-panels.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
@@ -104,6 +105,8 @@ export class PanelAssistantSidebar extends HTMLElement {
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
   #allTab = 'settings'; #allPanels;
+  // The title's update indicator (update-indicator.mjs).
+  #update;
   #onReady = () => this.#reconnected();
   #onFrameLoad = event => {
     const frame = this.shadowRoot.querySelector('#frame');
@@ -211,11 +214,11 @@ export class PanelAssistantSidebar extends HTMLElement {
       [data-narrow] #add{order:2}
       [data-narrow] #settings{order:3}
       [data-narrow] #github{order:4}
-      [data-narrow] #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}
+      [data-narrow] #backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:1}${UPDATE_CSS}
     </style><div class="root" id="root"><header>
       <button id="menu" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z"/></svg><span id="dot"></span></button>
       <img id="icon" src="${BRAND_ICON}" alt="">
-      <h1 id="title" data-message="title"></h1><span id="version"></span>
+      <h1 id="title" data-message="title"></h1><span id="version"></span>${UPDATE_MARKUP}
       <label id="picker"><span data-message="choosePanel"></span><select id="panels"></select></label>
       <button id="overflow" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"/></svg></button>
       <div id="backdrop"></div>
@@ -230,6 +233,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
+    this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version });
     this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab) });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
     const menu = root.querySelector('#menu');
@@ -304,6 +308,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     const dark = value?.themes?.darkMode;
     if (typeof dark === 'boolean') this.setAttribute?.('theme', dark ? 'dark' : 'light');
     if (!this.isConnected) return;
+    this.#update.refresh();
     this.#syncAlerts();
     if (previous?.connection !== value?.connection || previous?.user?.id !== value?.user?.id ||
       previous?.user?.is_admin !== value?.user?.is_admin) { this.#restart(); return; }
@@ -316,6 +321,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   set panel(value) {
     this.#panel = value;
     this.shadowRoot.querySelector('#version').textContent = versionText(value?.config, this.#hass?.language);
+    this.#update.refresh();
   }
   get route() { return this.#route; }
   set route(value) {
@@ -397,6 +403,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
+    this.#update.close();
     clearTimeout(this.#retry);
     this.#retry = null;
     this.#listGeneration++;
@@ -435,6 +442,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#retry = null;
     this.#endList(true);
     const generation = ++this.#listGeneration;
+    // A new subscription says nothing while no restart waits (embed.py ws_sidebar_updates).
+    this.#update.setPending(null);
     if (!this.#admin()) { this.#render(); return; }
     const connection = this.#hass.connection;
     const list = { connection, unsubscribe: null };
@@ -468,6 +477,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       if (this.#selected === ALL) this.#allPanels.changed(event.topic);
       return;
     }
+    if (event.kind === 'integration') { this.#update.setPending(event.pending); return; }
     if (event.kind !== 'panels') return;
     let panels;
     try {

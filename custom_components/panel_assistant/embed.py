@@ -54,6 +54,7 @@ from homeassistant.helpers.http import HomeAssistantView, current_request
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .device import panel_display_name
+from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
 from .transport_sessions import (
     SIDEBAR_SESSION,
@@ -467,9 +468,14 @@ def ws_sidebar_updates(
     restart: the rows can read the same then (a panel that still answers polls
     stays reachable), yet the sidebar must retry a refused open and reopen its
     page's subscriptions. A burst of changes is sent as one event.
+
+    An `integration` event carries the builds a Home Assistant restart would
+    swap (restart_pending()), sent when that changes; a subscription made while
+    none is pending gets none, so a sidebar treats a new subscription as none.
     """
     msg_id = msg["id"]
     sent: list[dict[str, Any]] | None = None
+    pending_sent: dict[str, Any] | None = None
     force = False
     notices: set[str] = set()
     handle: asyncio.Handle | None = None
@@ -486,7 +492,7 @@ def ws_sidebar_updates(
 
     @callback
     def flush() -> None:
-        nonlocal handle, sent, force
+        nonlocal handle, sent, force, pending_sent
         handle = None
         if connection.subscriptions.get(msg_id) is not close:
             close()
@@ -505,6 +511,11 @@ def ws_sidebar_updates(
                 event_message(msg_id, {"kind": "panels", "panels": rows})
             )
         force = False
+        if (pending := restart_pending(hass)) != pending_sent:
+            pending_sent = pending
+            connection.send_message(
+                event_message(msg_id, {"kind": "integration", "pending": pending})
+            )
         for topic in sorted(notices):
             connection.send_message(
                 event_message(msg_id, {"kind": "changed", "topic": topic})
@@ -540,10 +551,17 @@ def ws_sidebar_updates(
     unsubscribers.append(
         hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, device_changed)
     )
+    unsubscribers.append(
+        async_dispatcher_connect(hass, SIGNAL_RESTART_PENDING, schedule)
+    )
     connection.subscriptions[msg_id] = close
     connection.send_result(msg_id)
     sent = panel_rows(hass)
     connection.send_message(event_message(msg_id, {"kind": "panels", "panels": sent}))
+    if (pending_sent := restart_pending(hass)) is not None:
+        connection.send_message(
+            event_message(msg_id, {"kind": "integration", "pending": pending_sent})
+        )
 
 
 @require_admin

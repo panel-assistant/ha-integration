@@ -34,6 +34,20 @@
     "pillRetrying": "正在重试",
     "pillClosed": "已关闭"
   },
+  "updateIndicator": {
+    "updateAvailable": "Panel Assistant {version} is available",
+    "updateInstalling": "Installing Panel Assistant {version}…",
+    "updateCurrent": "You have {version}.",
+    "updateNotes": "Release notes",
+    "updateInstall": "Install…",
+    "updateRestartTitle": "Restart Home Assistant to finish updating",
+    "updateRestartDetail": "{installed} is installed, but {loaded} keeps running until Home Assistant restarts.",
+    "updateRestart": "Restart…",
+    "updateRestartConfirm": "Restart Home Assistant now? It is unavailable while it restarts.",
+    "updateRestartNow": "Restart",
+    "updateCancel": "Cancel",
+    "updateRestartFailed": "Home Assistant did not restart: {error}"
+  },
   "haInstall": {
     "title": "在面板上安装 Panel Assistant",
     "introduction": "用 USB 数据线将面板连接到此电脑。新窗口会查找面板并安装应用。",

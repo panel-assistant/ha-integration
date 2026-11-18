@@ -7,6 +7,7 @@ Each section is what Home Assistant shows in its update dialog: a short, friendl
 ## 1.1.0-rc1
 
 - **Panel logs resume after a Home Assistant restart.** Compatible panels can retain pending logs and replay them after reconnecting. Panel Assistant remembers accepted batches across restarts so a lost acknowledgement does not write those records again.
+- **The sidebar shows when Panel Assistant has an update.** An icon beside the version in the sidebar's title says when a new release is available, or when an installed update is waiting for Home Assistant to restart, with a button to install it or restart.
 
 ## 1.0.3 - 2026-11-13
 

@@ -34,6 +34,20 @@
     "pillRetrying": "Повторна спроба",
     "pillClosed": "Закрито"
   },
+  "updateIndicator": {
+    "updateAvailable": "Panel Assistant {version} is available",
+    "updateInstalling": "Installing Panel Assistant {version}…",
+    "updateCurrent": "You have {version}.",
+    "updateNotes": "Release notes",
+    "updateInstall": "Install…",
+    "updateRestartTitle": "Restart Home Assistant to finish updating",
+    "updateRestartDetail": "{installed} is installed, but {loaded} keeps running until Home Assistant restarts.",
+    "updateRestart": "Restart…",
+    "updateRestartConfirm": "Restart Home Assistant now? It is unavailable while it restarts.",
+    "updateRestartNow": "Restart",
+    "updateCancel": "Cancel",
+    "updateRestartFailed": "Home Assistant did not restart: {error}"
+  },
   "haInstall": {
     "title": "Встановити Panel Assistant на панель",
     "introduction": "Під’єднайте панель до цього комп’ютера кабелем USB. Нове вікно знайде її та встановить програму.",
