@@ -18,6 +18,7 @@ from custom_components.panel_assistant.ha_url import (
     async_offer_ha_url,
     async_panel_facing_url,
 )
+from custom_components.panel_assistant.status import PanelStatus
 
 
 class _FakePanel:
@@ -28,6 +29,9 @@ class _FakePanel:
         self.handed_over: list[str | None] = []
         self.hand_over_error: Exception | None = None
         self.state_reads = 0
+        self.status_reads = 0
+        self.features: frozenset[str] = frozenset()
+        self.certificates: list[str | None] = []
 
     async def async_get_setup_state(self) -> PanelSetupState:
         self.state_reads += 1
@@ -35,10 +39,17 @@ class _FakePanel:
             raise self._state
         return self._state
 
-    async def async_hand_over_ha_url(self, ha_url: str | None) -> None:
+    async def async_get_status(self) -> PanelStatus:
+        self.status_reads += 1
+        return PanelStatus(warning_count=0, capability_count=0, features=self.features)
+
+    async def async_hand_over_ha_url(
+        self, ha_url: str | None, certificates: str | None = None
+    ) -> None:
         if self.hand_over_error is not None:
             raise self.hand_over_error
         self.handed_over.append(ha_url)
+        self.certificates.append(certificates)
 
 
 async def _set_urls(

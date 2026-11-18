@@ -49,6 +49,7 @@ from .embed import (
 from .entry_issues import async_delete_entry_issues, async_reconcile_issues
 from .feed_coordinator import CONF_BUILD_FEED, DATA_BUILD_FEED, BuildFeedCoordinator
 from .foreign_ha import async_clear_foreign_ha_issue
+from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
 from .install_artifacts import register_feed_download_host
@@ -425,29 +426,6 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         )
     )
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
-    # A Home Assistant on its own certificate: the panel gets it at every start,
-    # over its own address, so a renewal applied by this restart strands none.
-    from .ha_certificate import (
-        async_check_renewal,
-        async_deliver_to_panel,
-    )
-
-    entry.async_create_background_task(
-        hass,
-        async_deliver_to_panel(hass, client),
-        f"{DOMAIN} {entry.title} certificate delivery",
-    )
-
-    async def _renewal_tick(_now) -> None:
-        await async_check_renewal(hass, [client])
-
-    from datetime import timedelta
-
-    from homeassistant.helpers.event import async_track_time_interval
-
-    entry.async_on_unload(
-        async_track_time_interval(hass, _renewal_tick, timedelta(minutes=10))
-    )
 
     def card() -> DeviceInfo:
         # When the sidebar can only say the panel is unreachable, the link
@@ -486,6 +464,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Home Assistant facts the panel is told: pushed when its device, the area
     # registry or the site changes (see ``ha_facts.py``).
     entry.async_on_unload(async_get_ha_facts(hass).attach(entry.entry_id))
+    # Home Assistant's own certificate, for a panel that takes it: over its
+    # session, checked by one timer for the whole installation.
+    entry.async_on_unload(async_get_ha_certificates(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
         if coordinator.connected:
