@@ -64,6 +64,7 @@ from .notifications import (
 )
 from .panel_backup import async_get_panel_backups, async_setup_panel_backups
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
+from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
 from .removed_panels import (
     async_forget_removed_panel,
@@ -183,6 +184,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # Before the commands exist, so no hello is answered without them.
     await async_load_removed_panels(hass)
     await async_setup_panel_backups(hass)
+    async_setup_panel_backup_ws(hass)
     # Once started, so Home Assistant's own backup schedule can be read.
     async_at_started(hass, async_setup_panel_backup_sweep)
     await async_setup_connection_info(hass)
@@ -626,7 +628,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Its backups stay a while, so they can be restored onto its replacement.
     if (backups := async_get_panel_backups(hass)) is not None:
         try:
-            await backups.async_mark_removed(entry.entry_id)
+            await backups.async_mark_removed(entry.entry_id, entry.title)
         except Exception:
             _LOGGER.warning(
                 "The removed panel's backups could not be marked", exc_info=True

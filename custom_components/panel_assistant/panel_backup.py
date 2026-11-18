@@ -270,6 +270,19 @@ class PanelBackupStore:
     def panels(self) -> list[str]:
         return list(self._panels)
 
+    def removed(self, entry_id: str) -> tuple[str | None, str | None]:
+        """When a removed panel was removed, and its name then; (None, None) if not."""
+        panel = self._panels.get(entry_id, {})
+        return panel.get("removed_at"), panel.get("name")
+
+    def stored_bytes(self, entry_id: str) -> int:
+        """Bytes on disk of the entries this panel's snapshots hold, each once."""
+        seen: dict[str, int] = {}
+        for record in self._panels.get(entry_id, {}).get("snapshots", []):
+            for entry in record["entries"]:
+                seen[entry["sha256"]] = entry["stored"]
+        return sum(seen.values())
+
     async def async_archive(self, entry_id: str, snapshot_id: str) -> bytes:
         """Rebuild the archive a snapshot holds, each entry re-checked first.
 
@@ -364,13 +377,15 @@ class PanelBackupStore:
             self._append_log(panel, _stamp(dt_util.utcnow()), "deleted", snapshot_id)
             await self._async_prune_locked(save=True)
 
-    async def async_mark_removed(self, entry_id: str) -> None:
+    async def async_mark_removed(self, entry_id: str, name: str | None = None) -> None:
         """Keep a removed panel's snapshots for REMOVED_PANEL_DAYS, then drop them."""
         async with self._lock:
             if entry_id not in self._panels:
                 return
             panel = self._panels[entry_id]
             panel["removed_at"] = _stamp(dt_util.utcnow())
+            # Its entry is gone, so its name is kept here for the replacement list.
+            panel["name"] = name
             await self._store.async_save(self._data())
 
     async def async_note(self, entry_id: str, event: str, detail: str = "") -> None:
