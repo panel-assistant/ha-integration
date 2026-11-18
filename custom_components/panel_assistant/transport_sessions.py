@@ -268,6 +268,8 @@ class PendingCommand:
     # Run once a command no longer waited for is finally answered, or can no
     # longer be (its session ended, or it was forgotten for a newer one).
     on_settled: Callable[[], None] | None = None
+    # Observe a terminal result synchronously, even after its waiter was cancelled.
+    on_outcome: Callable[[CommandOutcome], None] | None = None
 
     def settle(self) -> None:
         """Run ``on_settled`` once."""
@@ -476,6 +478,7 @@ class TransportSessions:
         for command in session.pending.values():
             if not command.future.done():
                 command.future.set_result(None)
+            command.settle()
         session.pending.clear()
         late = list(session.late.values())
         session.late.clear()
@@ -708,6 +711,7 @@ async def async_deliver(
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
     on_settled: Callable[[], None] | None = None,
+    on_outcome: Callable[[CommandOutcome], None] | None = None,
 ) -> CommandOutcome:
     """Send one event on a session once and wait for its final outcome.
 
@@ -715,12 +719,17 @@ async def async_deliver(
     window plus the original response budget after it arrived. The panel may
     poll expiry or start work just before expiry, then deliver its final answer.
     ``on_settled`` runs if the wait ends first and the command is kept: when its
-    final outcome arrives late, or never can.
+    final outcome arrives late, or never can. It also runs when the session ends
+    while waiting. ``on_outcome`` observes a terminal result before the waiter
+    resumes, including results delivered after cancellation.
     """
     if command_id is None:
         command_id = secrets.token_urlsafe(24)
     command = PendingCommand(
-        channel=label, future=hass.loop.create_future(), on_settled=on_settled
+        channel=label,
+        future=hass.loop.create_future(),
+        on_settled=on_settled,
+        on_outcome=on_outcome,
     )
     session.pending[command_id] = command
     session.count("sent")
