@@ -6,13 +6,12 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from pathlib import Path
 from time import monotonic
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, Platform
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
@@ -63,7 +62,9 @@ from .notifications import (
     async_remove_notify_target,
     async_setup_notification_callbacks,
 )
-from .panel_backup import delete_panel_backups
+from .panel_backup import async_get_panel_backups, async_setup_panel_backups
+from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
+from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
 from .removed_panels import (
     async_forget_removed_panel,
@@ -182,6 +183,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_reconcile_issues(hass)
     # Before the commands exist, so no hello is answered without them.
     await async_load_removed_panels(hass)
+    await async_setup_panel_backups(hass)
+    async_setup_panel_backup_ws(hass)
+    # Once started, so Home Assistant's own backup schedule can be read.
+    async_at_started(hass, async_setup_panel_backup_sweep)
     await async_setup_connection_info(hass)
     await async_setup_lifecycle(hass)
     await async_setup_voice_stream(hass)
@@ -413,6 +418,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         platforms=platforms,
     )
     await async_forget_removed_panel(hass, entry)
+    entry.async_on_unload(_async_watch_backup_changes(hass, entry, coordinator))
     # Sends nothing to the panel: an owed pass a restart interrupted waits
     # for the owner to confirm its Repair.
     async_reconcile_device_setup(hass, entry)
@@ -566,6 +572,34 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     return unloaded
 
 
+@callback
+def _async_watch_backup_changes(
+    hass: HomeAssistant,
+    entry: HaPaneldConfigEntry,
+    coordinator: HaPaneldDataUpdateCoordinator,
+) -> CALLBACK_TYPE:
+    """Back the panel up when what a restore would put back changes."""
+    from .session_carrier import SessionFirst
+
+    carrier = SessionFirst(hass, entry.entry_id, lambda: entry.runtime_data.client)
+
+    def code() -> int | None:
+        data = coordinator.data
+        return data.health.version_code if data is not None else None
+
+    watch = PanelBackupChangeWatch(
+        hass, entry.entry_id, lambda: carrier.async_backup_with_fingerprint(), code
+    )
+
+    @callback
+    def updated() -> None:
+        data = coordinator.data
+        status = data.status if data is not None else None
+        watch.observe(status.backup_fingerprint if status is not None else None)
+
+    return coordinator.async_observe_polls(updated)
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:
     """Withdraw a removed panel's request and issues, and forget its last session.
 
@@ -591,9 +625,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     if (voice_stream := async_get_voice_stream(hass)) is not None:
         await voice_stream.async_revoke(entry.entry_id)
     await async_remember_removed_panel(hass, entry)
-    await hass.async_add_executor_job(
-        delete_panel_backups, Path(hass.config.path(DOMAIN, "backups")), entry.entry_id
-    )
+    # Its backups stay a while, so they can be restored onto its replacement.
+    if (backups := async_get_panel_backups(hass)) is not None:
+        try:
+            await backups.async_mark_removed(entry.entry_id, entry.title)
+        except Exception:
+            _LOGGER.warning(
+                "The removed panel's backups could not be marked", exc_info=True
+            )
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> None:

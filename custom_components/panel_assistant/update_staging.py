@@ -281,11 +281,15 @@ class BuildDelivery:
     async def _async_backup_panel(self, hass: HomeAssistant) -> None:
         """Keep the existing verified backup gate for both install routes."""
         try:
+            data, fingerprint = await self._carrier(
+                hass
+            ).async_backup_with_fingerprint()
             await async_store_panel_backup(
                 hass,
                 self._entry_id,
                 self._installed_code(),
-                await self._carrier(hass).async_backup_panel(),
+                data,
+                fingerprint=fingerprint,
             )
         except UpdateApprovalRequiredError as err:
             raise _KeyedUpdateRefusalError(

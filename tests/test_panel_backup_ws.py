@@ -1,0 +1,282 @@
+"""The Backups tab: what each panel has kept, and the owner's actions on it.
+
+An administrator lists every panel's snapshots (removed panels included while
+they are held), backs a panel up now, deletes one snapshot, and restores a
+snapshot onto its own panel or onto a replacement. A restore first previews,
+and a real restore first takes a "before restore" snapshot of the target.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from typing import Any
+from unittest.mock import AsyncMock, patch
+
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+
+from custom_components.panel_assistant import panel_backup_ws
+from custom_components.panel_assistant.panel_backup import (
+    REMOVED_PANEL_DAYS,
+    TRIGGER_BEFORE_RESTORE,
+    TRIGGER_MANUAL,
+    TRIGGER_SCHEDULED,
+    async_setup_panel_backups,
+)
+from tests.backup_helpers import archive_entries
+
+from .test_panel_backup_store import _archive
+
+
+async def _client(hass: HomeAssistant, hass_ws_client: Any, token: str | None = None):
+    assert await async_setup_component(hass, "websocket_api", {})
+    store = await async_setup_panel_backups(hass)
+    panel_backup_ws.async_setup_panel_backup_ws(hass)
+    client = await (hass_ws_client(hass, token) if token else hass_ws_client(hass))
+    return store, client
+
+
+async def _call(client: Any, **message: Any) -> dict[str, Any]:
+    await client.send_json_auto_id(message)
+    return await client.receive_json()
+
+
+async def test_the_list_shows_each_panels_snapshots_and_size(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    first = await store.async_add(
+        "one", _archive("1", profile="sonoff-86"), trigger=TRIGGER_SCHEDULED
+    )
+    await store.async_add("gone", _archive("2"), trigger=TRIGGER_SCHEDULED)
+    await store.async_mark_removed("gone", "Retired panel")
+
+    with patch.object(panel_backup_ws, "_panel_names", return_value={"one": "Panel A"}):
+        reply = await _call(client, type="panel_assistant/panel_backups")
+
+    assert reply["success"], reply
+    panels = {p["entry_id"]: p for p in reply["result"]["panels"]}
+    assert panels["one"]["name"] == "Panel A"
+    assert panels["one"]["removed_at"] is None
+    assert [s["id"] for s in panels["one"]["snapshots"]] == [first.id]
+    assert panels["one"]["snapshots"][0]["trigger"] == TRIGGER_SCHEDULED
+    assert panels["one"]["stored_bytes"] > 0
+    assert panels["gone"]["name"] == "Retired panel"
+    assert panels["gone"]["removed_at"] is not None
+    # One definition of the hold: the tab shows the date the store will use.
+    removed = datetime.fromisoformat(
+        panels["gone"]["removed_at"].replace("Z", "+00:00")
+    )
+    due = datetime.fromisoformat(panels["gone"]["delete_after"].replace("Z", "+00:00"))
+    assert due - removed == timedelta(days=REMOVED_PANEL_DAYS)
+    assert panels["one"]["delete_after"] is None
+    # The hardware profile the newest snapshot was taken under, for a replacement.
+    assert panels["one"]["profile"] == "sonoff-86"
+
+
+async def test_only_an_administrator_sees_or_changes_backups(
+    hass: HomeAssistant, hass_ws_client: Any, hass_read_only_access_token: str
+) -> None:
+    _, client = await _client(hass, hass_ws_client, hass_read_only_access_token)
+    for message in (
+        {"type": "panel_assistant/panel_backups"},
+        {
+            "type": "panel_assistant/panel_backups/delete",
+            "entry_id": "x",
+            "snapshot_id": "y",
+        },
+    ):
+        reply = await _call(client, **message)
+        assert reply["success"] is False
+        assert reply["error"]["code"] == "unauthorized"
+
+
+async def test_back_up_now_keeps_a_manual_snapshot(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    taken = AsyncMock(return_value=(_archive("m"), None))
+
+    with patch.object(panel_backup_ws, "_backup_of", return_value=taken):
+        reply = await _call(
+            client, type="panel_assistant/panel_backups/back_up", entry_id="one"
+        )
+
+    assert reply["success"], reply
+    assert store.snapshots("one")[0].trigger == TRIGGER_MANUAL
+
+
+async def test_a_failed_back_up_now_says_why_and_keeps_nothing(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    taken = AsyncMock(side_effect=OSError("panel gone"))
+
+    with patch.object(panel_backup_ws, "_backup_of", return_value=taken):
+        reply = await _call(
+            client, type="panel_assistant/panel_backups/back_up", entry_id="one"
+        )
+
+    assert reply["success"] is False
+    assert reply["error"]["code"] == "panel_backup_failed"
+    assert store.snapshots("one") == []
+
+
+async def test_delete_removes_one_snapshot(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    snapshot = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+
+    reply = await _call(
+        client,
+        type="panel_assistant/panel_backups/delete",
+        entry_id="one",
+        snapshot_id=snapshot.id,
+    )
+    assert reply["success"], reply
+    assert store.snapshots("one") == []
+    missing = await _call(
+        client,
+        type="panel_assistant/panel_backups/delete",
+        entry_id="one",
+        snapshot_id=snapshot.id,
+    )
+    assert missing["error"]["code"] == "panel_backup_not_found"
+
+
+async def test_a_preview_changes_nothing_and_takes_no_snapshot(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    snapshot = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    restore = AsyncMock(return_value={"ok": True, "dry_run": True})
+    backup = AsyncMock()
+
+    with (
+        patch.object(panel_backup_ws, "_restore_of", return_value=restore),
+        patch.object(panel_backup_ws, "_backup_of", return_value=backup),
+    ):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id="one",
+            source_entry_id="one",
+            snapshot_id=snapshot.id,
+            dry_run=True,
+        )
+
+    assert reply["success"], reply
+    assert reply["result"] == {"ok": True, "dry_run": True}
+    backup.assert_not_awaited()
+    sent, kwargs = restore.await_args
+    assert archive_entries(sent[0]) == archive_entries(_archive("1"))
+    assert kwargs == {"dry_run": True}
+    assert len(store.snapshots("one")) == 1
+
+
+async def test_a_restore_onto_a_replacement_first_backs_the_target_up(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("old", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    await store.async_mark_removed("old", "Retired panel")
+    calls: list[str] = []
+    backup = AsyncMock(
+        side_effect=lambda: calls.append("backup") or (_archive("n"), None)
+    )
+
+    async def restore(data: bytes, *, dry_run: bool) -> dict[str, Any]:
+        calls.append("restore")
+        return {"status": "started"}
+
+    with (
+        patch.object(panel_backup_ws, "_restore_of", return_value=restore),
+        patch.object(panel_backup_ws, "_backup_of", return_value=backup),
+    ):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id="new",
+            source_entry_id="old",
+            snapshot_id=source.id,
+            dry_run=False,
+        )
+
+    assert reply["success"], reply
+    assert calls == ["backup", "restore"]
+    assert store.snapshots("new")[0].trigger == TRIGGER_BEFORE_RESTORE
+    assert store.log("new")[0]["event"] == "restored"
+
+
+async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    restore = AsyncMock()
+
+    with (
+        patch.object(panel_backup_ws, "_restore_of", return_value=restore),
+        patch.object(
+            panel_backup_ws, "_backup_of", return_value=AsyncMock(side_effect=OSError())
+        ),
+    ):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id="one",
+            source_entry_id="one",
+            snapshot_id=source.id,
+            dry_run=False,
+        )
+
+    assert reply["error"]["code"] == "panel_backup_failed"
+    restore.assert_not_awaited()
+
+
+async def test_a_restore_onto_a_panel_with_no_session_says_so(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+
+    reply = await _call(
+        client,
+        type="panel_assistant/panel_backups/restore",
+        entry_id="one",
+        source_entry_id="one",
+        snapshot_id=source.id,
+        dry_run=True,
+    )
+
+    assert reply["error"]["code"] == "panel_not_connected"
+
+
+async def test_a_change_to_the_store_tells_open_sidebars(hass: HomeAssistant) -> None:
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    from custom_components.panel_assistant.transport_sessions import SIGNAL_SIDEBAR
+
+    topics: list[str | None] = []
+    async_dispatcher_connect(hass, SIGNAL_SIDEBAR, lambda _e, t: topics.append(t))
+    store = await async_setup_panel_backups(hass)
+    await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    await hass.async_block_till_done()
+    assert "backups" in topics
+
+
+async def test_back_up_now_for_a_panel_that_is_not_set_up_keeps_nothing(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    """A removed panel listed for its kept backups cannot be backed up again."""
+    store, client = await _client(hass, hass_ws_client)
+    await store.async_add("gone", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    await store.async_mark_removed("gone", "Retired panel")
+
+    reply = await _call(
+        client, type="panel_assistant/panel_backups/back_up", entry_id="gone"
+    )
+
+    assert reply["error"]["code"] == "panel_backup_failed"
+    assert len(store.snapshots("gone")) == 1

@@ -57,7 +57,7 @@ from .const import (
     MAX_INSTALL_RESPONSE_BYTES,
     MAX_STATUS_RESPONSE_BYTES,
 )
-from .status import PanelStatus, parse_status_response
+from .status import PanelStatus, parse_backup_fingerprint, parse_status_response
 
 _LOGGER = logging.getLogger(__name__)
 _T = TypeVar("_T")
@@ -65,6 +65,7 @@ _T = TypeVar("_T")
 APK_TYPE: Final = "application/vnd.android.package-archive"
 OP_STATUS: Final = "status"
 OP_BACKUP: Final = "backup"
+OP_RESTORE: Final = "restore"
 OP_STAGE: Final = "install.apk"
 OP_COMMIT: Final = "install.apk.commit"
 OP_DISCARD: Final = "install.apk.discard"
@@ -99,6 +100,10 @@ class SessionNotServedError(CannotConnectError):
     No session grants management, or the panel's build does not serve the name
     over a session. HTTP may carry the same call.
     """
+
+
+class PanelRestoreRefusedError(HaPaneldError):
+    """The panel refused the archive; its reason, as the panel gave it."""
 
 
 class SessionUnansweredError(CannotConnectError):
@@ -168,6 +173,8 @@ class SessionCarrier:
         self._entry_id = entry_id
         # When set, only a session from the panel with this identity is asked.
         self._did = did
+        #: The fingerprint the panel reported for the last backup it sent.
+        self.backup_fingerprint: str | None = None
 
     def _managing_session(self) -> transport_sessions.PanelSession:
         """The entry's session, or the refusal that sends the call to HTTP."""
@@ -284,6 +291,7 @@ class SessionCarrier:
 
     async def async_backup_panel(self) -> bytes:
         """Have the panel upload its backup, and keep it only if it is the one named."""
+        self.backup_fingerprint = None
         # No transfer is opened for a session that cannot carry the request.
         self._managing_session()
         blobs = async_get_blobs(self._hass)
@@ -312,6 +320,7 @@ class SessionCarrier:
             ):
                 raise HaPaneldError
             data = received.result()
+            fingerprint = (outcome.result or {}).get("fingerprint")
             if (
                 reference.get("url") != f"{BLOB_PATH}{token}"
                 or reference.get("size") != len(data)
@@ -319,9 +328,36 @@ class SessionCarrier:
                 != await self._hass.async_add_executor_job(sha256_hex, data)
             ):
                 raise HaPaneldError
+            self.backup_fingerprint = parse_backup_fingerprint(
+                {"fingerprint": fingerprint}
+            )
             return data
         finally:
             blobs.discard(token)
+
+    async def async_restore_panel(
+        self, archive: bytes, *, dry_run: bool
+    ) -> dict[str, Any]:
+        """Have the panel fetch a kept archive and preview or apply it."""
+        self._managing_session()
+        blobs = async_get_blobs(self._hass)
+        token, reference = await blobs.async_download(
+            self._entry_id, archive, "application/zip"
+        )
+        try:
+            outcome = await self._request(
+                OP_RESTORE,
+                BACKUP_TIMEOUT_SECONDS,
+                {"blob": reference, "dry_run": "1" if dry_run else "0"},
+            )
+        finally:
+            blobs.discard(token)
+        if outcome.outcome == transport_protocol.OUTCOME_APPLIED and isinstance(
+            outcome.result, dict
+        ):
+            return outcome.result
+        error = _refusal(outcome.result, "error")
+        raise PanelRestoreRefusedError(error if isinstance(error, str) else "refused")
 
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Offer the exact verified bytes for the panel to fetch and inspect."""
@@ -427,6 +463,13 @@ class SessionFirst:
             self._session.async_backup_panel,
             lambda client: client.async_backup_panel(),
         )
+
+    async def async_backup_with_fingerprint(self) -> tuple[bytes, str | None]:
+        """The backup, with the fingerprint the panel reported for it, if any."""
+        data = await self.async_backup_panel()
+        if self.carried_by != CARRIED_BY_SESSION:
+            return data, None
+        return data, self._session.backup_fingerprint
 
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Hand the panel app bytes to inspect; a second stage only replaces it."""

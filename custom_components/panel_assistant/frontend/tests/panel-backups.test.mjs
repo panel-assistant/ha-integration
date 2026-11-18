@@ -1,0 +1,198 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { markup, tick, row, fakeHass, mount } from './fixtures/sidebar-harness.mjs';
+import { frontendMessages, formatFrontendMessage } from '../src/frontend-localization.mjs';
+import { backupTime, lastCheck, previewLines, sourcesFor } from '../src/panel-backups.mjs';
+
+const M = frontendMessages('backups', 'en');
+const EVIL = '<b>Panel A</b>';
+const snap = (id, taken_at, trigger = 'scheduled', changes = {}) => ({ id, taken_at, trigger, version_code: 1500, archive_size: 41200, new_bytes: 0, ...changes });
+
+function list() {
+  return { panels: [
+    { entry_id: 'one', name: EVIL, removed_at: null, stored_bytes: 1200000,
+      snapshots: [snap('s1', '2026-11-16T03:00:00Z'), snap('s2', '2026-11-18T09:30:00Z', 'change')],
+      log: [{ at: '2026-11-18T09:30:00Z', event: 'stored', detail: 's2' }, { at: '2026-11-17T03:00:00Z', event: 'unchanged', detail: 's1' }] },
+    { entry_id: 'two', name: 'Panel B', removed_at: null, stored_bytes: 0, snapshots: [], log: [] },
+    { entry_id: 'gone', name: 'Panel C', removed_at: '2026-11-10T12:00:00Z', delete_after: '2026-12-10T12:00:00Z', stored_bytes: 50000, snapshots: [snap('old', '2026-11-09T03:00:00Z', 'before_update')], log: [] },
+  ] };
+}
+
+// The harness has no selectors below the fixed markup; dynamic rows are walked through children.
+const walk = (element, out = []) => { out.push(element); for (const child of element.children ?? []) walk(child, out); return out; };
+const cards = $ => $('#pb-panels').children;
+const card = ($, entry) => cards($).find(c => c.getAttribute('data-entry') === entry);
+const buttons = element => walk(element).filter(e => e.tagName === 'button');
+const press = (element, text) => { const found = buttons(element).find(b => b.textContent === text); assert.ok(found, `no ${text} button`); found.fire('click'); };
+const texts = element => walk(element).map(e => e.textContent).filter(Boolean);
+
+async function open(handlers = {}) {
+  markup.length = 0;
+  const hass = fakeHass({ panels: [row('one', 'reachable', EVIL), row('two')] });
+  hass.handlers['panel_assistant/panel_backups'] = () => structuredClone(list());
+  Object.assign(hass.handlers, handlers);
+  const mounted = await mount(hass, false, '/all/backups');
+  await tick();
+  return { hass, ...mounted };
+}
+
+test('the Backups tab lists each panel with its last backup, last check, space used and its backups newest first', async () => {
+  const { $, hass } = await open();
+  assert.equal($('#tab-backups').getAttribute('class'), 'active');
+  assert.equal($('#tab-backups').getAttribute('href'), '/panel-assistant/all/backups');
+  assert.equal($('#all-backups').hidden, false);
+  assert.ok(hass.ws.some(m => m.type === 'panel_assistant/panel_backups'));
+  assert.deepEqual(cards($).map(c => c.getAttribute('data-entry')), ['one', 'two', 'gone']);
+  const one = card($, 'one');
+  const shown = texts(one);
+  assert.equal(shown[0], EVIL);
+  assert.ok(shown.includes(formatFrontendMessage(M.lastBackup, { time: backupTime('2026-11-18T09:30:00Z', 'en'), reason: M.triggerChange })));
+  assert.ok(shown.includes(formatFrontendMessage(M.checkStored, { time: backupTime('2026-11-18T09:30:00Z', 'en') })));
+  assert.ok(shown.some(text => text.startsWith('Its backups use 1.2')));
+  const rows = walk(one).filter(e => e.getAttribute('data-snapshot'));
+  assert.deepEqual(rows.map(r => r.getAttribute('data-snapshot')), ['s2', 's1']);
+  assert.deepEqual(buttons(rows[0]).map(b => b.textContent), [M.download, M.restore, M.delete]);
+  assert.equal(buttons(rows[0]).at(-1).getAttribute('class'), 'pbtn danger');
+  // An empty panel says when its first backup comes; a removed one is marked, says when it goes and offers no restore onto it.
+  assert.ok(texts(card($, 'two')).includes(M.noBackups) && texts(card($, 'two')).includes(M.whenBackedUp));
+  const gone = card($, 'gone');
+  assert.ok(texts(gone).includes(M.removed));
+  assert.ok(texts(gone).some(text => text.includes(backupTime('2026-12-10T12:00:00Z', 'en', { dateStyle: 'medium' }))));
+  assert.ok(!buttons(gone).some(b => b.textContent === M.backUpNow || b.textContent === M.restore));
+  assert.ok(!markup.some(html => html.includes(EVIL)), 'panel text never reaches markup');
+});
+
+test('Back up now asks Panel Assistant for a backup of that panel and reads the list again', async () => {
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/back_up': () => ({ snapshot_id: 'new' }) });
+  hass.ws.length = 0;
+  press(card($, 'two'), M.backUpNow);
+  await tick(); await tick();
+  assert.deepEqual(hass.ws.map(m => m.type), ['panel_assistant/panel_backups/back_up', 'panel_assistant/panel_backups']);
+  assert.equal(hass.ws[0].entry_id, 'two');
+  assert.ok(texts(card($, 'two')).includes(M.backedUp));
+});
+
+test('a restore previews what the panel would change, and only a confirmation applies it', async () => {
+  const preview = { ok: true, dry_run: true, config_keys: 42, config_warnings: [], config_skipped: ['screen_rotation'], profile_revisions: 1, profile_restart_required: false, wake_words: 0, state_unavailable: false };
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? preview : { status: 'started' }) });
+  hass.ws.length = 0;
+  const target = walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1');
+  press(target, M.restore);
+  await tick();
+  assert.deepEqual(hass.ws, [{ type: 'panel_assistant/panel_backups/restore', entry_id: 'one', source_entry_id: 'one', snapshot_id: 's1', dry_run: true }]);
+  const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(box.getAttribute('data-phase'), 'preview');
+  assert.ok(texts(box).includes('Settings to restore: 42'));
+  assert.ok(texts(box).some(text => text.includes('screen_rotation')));
+  press(box, M.restoreNow);
+  await tick(); await tick();
+  assert.deepEqual(hass.ws[1], { type: 'panel_assistant/panel_backups/restore', entry_id: 'one', source_entry_id: 'one', snapshot_id: 's1', dry_run: false });
+  const done = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(done.getAttribute('data-phase'), 'started');
+  assert.ok(texts(done).includes(formatFrontendMessage(M.restoreStarted, { panel: EVIL })));
+});
+
+test('a refused before-restore backup says nothing was restored', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => {
+    if (m.dry_run) return { config_keys: 3 };
+    throw Object.assign(Error('The panel could not be backed up first, so nothing was restored.'), { code: 'panel_backup_failed' });
+  } });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(box.getAttribute('data-phase'), 'error');
+  assert.ok(texts(box).includes(M.restoreNotBackedUp));
+});
+
+test('a replacement panel restores from another panel\'s backup chosen in a pop-up menu, removed panels included', async () => {
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/restore': () => ({ config_keys: 7 }) });
+  const two = card($, 'two');
+  assert.ok(!walk(two).some(e => e.tagName === 'input' && e.getAttribute('type') === 'radio'));
+  const menu = walk(two).find(e => e.tagName === 'select');
+  const groups = menu.children.filter(e => e.tagName === 'optgroup');
+  assert.deepEqual(groups.map(g => g.getAttribute('label')), [EVIL, formatFrontendMessage(M.removedPanelName, { panel: 'Panel C' })]);
+  assert.deepEqual(groups[0].children.map(o => o.getAttribute('value')), ['one\ns2', 'one\ns1']);
+  hass.ws.length = 0;
+  menu.fire('change', { target: { value: 'gone\nold' } });
+  await tick();
+  assert.deepEqual(hass.ws, [{ type: 'panel_assistant/panel_backups/restore', entry_id: 'two', source_entry_id: 'gone', snapshot_id: 'old', dry_run: true }]);
+  const box = walk(card($, 'two')).find(e => e.getAttribute('data-phase'));
+  assert.ok(texts(box).includes(formatFrontendMessage(M.restoreTitleOther, { panel: 'Panel B', source: 'Panel C', time: backupTime('2026-11-09T03:00:00Z', 'en') })));
+});
+
+test('Delete asks first and removes only that backup', async () => {
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/delete': () => ({}) });
+  const asked = [];
+  window.confirm = question => { asked.push(question); return asked.length > 1; };
+  const row = walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1');
+  hass.ws.length = 0;
+  press(row, M.delete);
+  await tick();
+  assert.equal(hass.ws.length, 0, 'declined: nothing is deleted');
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.delete);
+  await tick(); await tick();
+  assert.deepEqual(hass.ws[0], { type: 'panel_assistant/panel_backups/delete', entry_id: 'one', snapshot_id: 's1' });
+  assert.ok(asked[0].includes(backupTime('2026-11-16T03:00:00Z', 'en')));
+});
+
+test('Download fetches the kept archive with the signed-in user and saves it under the snapshot id', async () => {
+  const { $, hass } = await open();
+  const fetched = [];
+  const clicked = [];
+  hass.fetchWithAuth = async path => { fetched.push(path); return { ok: true, blob: async () => new Blob(['zip']) }; };
+  const createElement = document.createElement;
+  document.createElement = tag => { const element = createElement(tag); if (tag === 'a') element.click = () => clicked.push(element.getAttribute('download')); return element; };
+  try {
+    press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.download);
+    await tick(); await tick();
+  } finally { document.createElement = createElement; }
+  assert.deepEqual(fetched, ['/api/panel_assistant/panel_backups/one/s2']);
+  assert.deepEqual(clicked, ['panel-backup-s2.zip']);
+});
+
+test('helpers: the last check, the restore sources and the preview lines', () => {
+  assert.equal(lastCheck([{ at: '2026-11-18T01:00:00Z', event: 'deleted' }, { at: '2026-11-17T01:00:00Z', event: 'failed' }, { at: '2026-11-16T01:00:00Z', event: 'unchanged' }]).event, 'failed');
+  assert.equal(lastCheck([{ at: 'x', event: 'stored' }]), null);
+  const { panels } = list();
+  assert.deepEqual(sourcesFor(panels, 'two').map(s => s.panel.entry_id), ['one', 'gone']);
+  assert.deepEqual(sourcesFor(panels, 'one').map(s => s.panel.entry_id), ['gone']);
+  assert.deepEqual(previewLines({ config_keys: 0, profile_restart_required: true, mystery: 'x' }, M), ['Settings to restore: 0', M.previewRestart]);
+  assert.deepEqual(previewLines(null, M), []);
+});
+
+test('a restore being applied is never replaced by another preview, and its outcome still shows', async () => {
+  let finish;
+  const { $, hass } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 1 } : new Promise(resolve => { finish = resolve; })) });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick();
+  hass.ws.length = 0;
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+  walk(card($, 'two')).find(e => e.tagName === 'select').fire('change', { target: { value: 'one\ns1' } });
+  await tick();
+  assert.equal(hass.ws.filter(m => m.type === 'panel_assistant/panel_backups/restore').length, 0, 'no second restore while one is applied');
+  finish({ status: 'started' });
+  await tick(); await tick();
+  assert.equal(walk(card($, 'one')).find(e => e.getAttribute('data-phase')).getAttribute('data-phase'), 'started');
+});
+
+test('a preview the panel cannot give says nothing was changed', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': () => { throw Object.assign(Error('The panel refused it.'), { code: 'panel_restore_failed' }); } });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's1'), M.restore);
+  await tick();
+  const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(box.getAttribute('data-phase'), 'error');
+  assert.ok(texts(box).includes(M.previewFailed));
+  assert.ok(!buttons(box).some(b => b.textContent === M.restoreNow));
+});
+
+
+test('a replacement is offered only backups taken on the same hardware, where both say', () => {
+  const panel = (entry_id, profile, ids = ['s']) => ({ entry_id, profile, snapshots: ids.map(id => ({ id, taken_at: '2026-11-01T00:00:00Z' })) });
+  const panels = [panel('new', 'sonoff-86'), panel('same', 'sonoff-86'), panel('other', 'tuya-tpa10'), panel('unknown', null)];
+  assert.deepEqual(sourcesFor(panels, 'new').map(s => s.panel.entry_id), ['same', 'unknown']);
+  assert.deepEqual(sourcesFor([panel('bare', null), ...panels], 'bare').map(s => s.panel.entry_id), ['new', 'same', 'other', 'unknown']);
+});
