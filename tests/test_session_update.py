@@ -408,9 +408,23 @@ async def _refused(entity: HaPaneldUpdateEntity) -> HomeAssistantError:
 
 
 async def test_an_unreachable_panel_updates_over_its_session(
-    hass: HomeAssistant, offline: Any
+    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     entity, panel = offline
+    read_status = SessionCarrier.async_get_status
+    polled = False
+
+    async def status_with_poll(
+        carrier: SessionCarrier, *, home_proof: bool = False
+    ) -> Any:
+        nonlocal polled
+        status = await read_status(carrier, home_proof=home_proof)
+        if home_proof and not polled:
+            polled = True
+            await entity.coordinator.async_refresh()
+        return status
+
+    monkeypatch.setattr(SessionCarrier, "async_get_status", status_with_poll)
     assert entity.installed_version == "0.9.9"
     assert entity.latest_version == VERSION
 
@@ -420,8 +434,13 @@ async def test_an_unreachable_panel_updates_over_its_session(
     assert panel.fetched == APK
     assert panel.ops.index("backup") < panel.ops.index("install.apk")
     assert panel.ops.index("install.apk") < panel.ops.index("install.apk.commit")
-    # After the app, the bundled WebView step observes the provider over the session.
-    assert panel.ops[-2:] == ["status", "webview.observe"]
+    # Coordinator polls can follow HOME proof before the bundled WebView step.
+    meaningful_ops = [op for op in panel.ops if op != "snapshot"]
+    assert meaningful_ops[-2:] == ["status", "webview.observe"]
+    last_status = len(panel.ops) - 1 - panel.ops[::-1].index("status")
+    webview = panel.ops.index("webview.observe")
+    assert panel.ops.index("install.apk.commit") < last_status < webview
+    assert "snapshot" in panel.ops[last_status + 1 : webview]
     # The backup the panel uploaded is stored with its receipt.
     archives = [path for path in _backups(hass) if path.suffix == ".zip"]
     assert len(archives) == 1
