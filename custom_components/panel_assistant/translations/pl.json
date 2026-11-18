@@ -1992,6 +1992,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} nie zaakceptował swojego filtra encji",
+      "description": "Od co najmniej 30 minut {panel} odrzuca tę samą aktualizację filtra encji lub nie może jej zastosować. Zachowuje dotychczasowy zestaw encji.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia encji]({entities_url}) dla {panel} i sprawdź stan filtra oraz połączenia."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} pokazuje pulpit bez filtrowania encji",
       "description": "{panel} otworzył pulpit ze wszystkimi encjami, ponieważ nie zdążył przygotować filtra encji. Nadal próbuje i sam wróci do przefiltrowanego pulpitu.\n\nAby rozwiązać problem:\n1. Otwórz [ustawienia encji]({entities_url}) dla {panel}, aby zobaczyć, na co czeka.\n2. Jeśli prosi o decyzję lub ponowne zalogowanie, wykonaj podane tam kroki."

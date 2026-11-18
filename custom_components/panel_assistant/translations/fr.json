@@ -1992,6 +1992,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} n’a pas accepté son filtre d’entités",
+      "description": "Depuis au moins 30 minutes, {panel} refuse la même mise à jour de son filtre d’entités ou ne parvient pas à l’appliquer. Il conserve sa sélection actuelle d’entités.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres des entités]({entities_url}) de {panel} et vérifiez l’état de son filtre et de sa connexion."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} affiche son tableau de bord sans filtrage des entités",
       "description": "{panel} a ouvert son tableau de bord avec toutes les entités, car il n’a pas pu préparer son filtre d’entités à temps. Il continue d’essayer et revient seul au tableau de bord filtré.\n\nPour corriger le problème :\n1. Ouvrez les [paramètres des entités]({entities_url}) de {panel} pour voir ce qu’il attend.\n2. S’il demande une décision ou une nouvelle connexion, suivez les étapes indiquées."

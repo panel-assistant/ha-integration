@@ -1992,6 +1992,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} 尚未接受实体筛选器",
+      "description": "{panel} 拒绝了同一项实体筛选器更新，或无法应用该更新，这一情况已持续至少 30 分钟。它会保留现有实体集。\n\n解决方法：\n1. 打开 {panel} 的[实体设置]({entities_url})，检查其筛选器和连接状态。"
+    },
     "dashboard_unfiltered": {
       "title": "{panel} 正在显示未经实体筛选的仪表盘",
       "description": "{panel} 未能及时准备好实体筛选器，因此以全部实体打开了仪表盘。它会继续尝试，并自动回到筛选后的仪表盘。\n\n解决方法：\n1. 打开 {panel} 的[实体设置]({entities_url})，查看它在等待什么。\n2. 如果需要做出决定或重新登录，请按照其中的步骤操作。"

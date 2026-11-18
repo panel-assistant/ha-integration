@@ -1992,6 +1992,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} não aceitou seu filtro de entidades",
+      "description": "Há pelo menos 30 minutos, {panel} recusa a mesma atualização do filtro de entidades ou não consegue aplicá-la. Ele mantém o conjunto atual de entidades.\n\nPara corrigir:\n1. Abra as [configurações de entidades]({entities_url}) de {panel} e verifique o status do filtro e da conexão."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} mostra o dashboard sem filtragem de entidades",
       "description": "{panel} abriu o dashboard com todas as entidades porque não conseguiu preparar o filtro de entidades a tempo. Ele continua tentando e volta sozinho ao dashboard filtrado.\n\nPara corrigir:\n1. Abra as [configurações de entidades]({entities_url}) de {panel} para ver o que ele está esperando.\n2. Se pedir uma decisão ou um novo login, siga as etapas indicadas."

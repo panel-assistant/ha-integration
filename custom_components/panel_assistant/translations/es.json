@@ -1992,6 +1992,10 @@
         }
       }
     },
+    "entity_filter_not_converged": {
+      "title": "{panel} no ha aceptado su filtro de entidades",
+      "description": "Desde hace al menos 30 minutos, {panel} rechaza la misma actualización del filtro de entidades o no puede aplicarla. Conserva su conjunto actual de entidades.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} y revisa el estado del filtro y de la conexión."
+    },
     "dashboard_unfiltered": {
       "title": "{panel} muestra su panel de control sin filtrado de entidades",
       "description": "{panel} abrió su panel de control con todas las entidades porque no pudo terminar a tiempo de preparar su filtro de entidades. Sigue intentándolo y vuelve por sí solo al panel de control filtrado.\n\nPara solucionarlo:\n1. Abre la [configuración de entidades]({entities_url}) de {panel} para ver qué está esperando.\n2. Si pide una decisión o un nuevo inicio de sesión, sigue los pasos que indica."
