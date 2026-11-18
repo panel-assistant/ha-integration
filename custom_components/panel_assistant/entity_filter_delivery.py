@@ -127,6 +127,7 @@ class EntityFilterDelivery:
         self._closed = False
         self._unsupported = False
         self._last_key: tuple[str, str | None] | None = None
+        self._release_result: FilterDeliveryResult | None = None
         self._offer_count = 0
         self._last_offered_at: float | None = None
         self._on_apply_outcome = on_apply_outcome
@@ -174,6 +175,23 @@ class EntityFilterDelivery:
             and session_manages(session)
             and "entity_filter" in session.capabilities
             and current() is True
+        )
+
+    def can_resume(self, session: PanelSession) -> bool:
+        """Refuse an uncertain or retired command lifetime before resuming."""
+        return (
+            self.is_bound_to(session)
+            and self._current(lambda: True)
+            and self._active is None
+        )
+
+    def release_confirmed(self, session: PanelSession) -> bool:
+        """Identify a terminal accepted release on the current command lifetime."""
+        return (
+            self.can_resume(session)
+            and self._last_key == (_RELEASE, None)
+            and self._release_result is not None
+            and self._release_result.status == "applied"
         )
 
     async def async_apply(
@@ -265,6 +283,8 @@ class EntityFilterDelivery:
                 if outcome.code == "unknown_command":
                     self._unsupported = True
                 finish_attempt()
+                if op == _RELEASE:
+                    self._release_result = _apply_result(outcome, None)
                 if offered is not None:
                     self._observe_apply(
                         offered, _apply_result(outcome, offered.filter_hash)

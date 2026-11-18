@@ -24,6 +24,7 @@ from .entity_filter_handover import (
 )
 from .entity_filter_reconciliation import PanelFilterReconciler
 from .repairs_entity_filter import EntityFilterConvergenceRepair
+from .transport_sessions import PanelSession
 
 ADDITIONS_DEBOUNCE = 20.0
 ADDITIONS_WINDOW = 600.0
@@ -155,6 +156,27 @@ class PanelFilterPublisher:
         return await self._reconciler.async_release(
             current=current, authorize=authorize
         )
+
+    @callback
+    def can_resume(self, session: PanelSession) -> bool:
+        """Check retained release custody before a later filtering enable."""
+        return (
+            not self._closed
+            and (self._release_task is None or self._release_task.done())
+            and self._reconciler.can_resume(session)
+        )
+
+    def release_confirmed(self, session: PanelSession) -> bool:
+        """Require an actual accepted release for a suppressed repeated OFF."""
+        return self.can_resume(session) and self._reconciler.release_confirmed(session)
+
+    @callback
+    def resume(self, session: PanelSession) -> None:
+        """Wake fresh preparation after an owner-confirmed filtering enable."""
+        if self.can_resume(session):
+            self._paused = False
+            self._preparation = None
+            self.notify()
 
     @callback
     def close(self) -> None:

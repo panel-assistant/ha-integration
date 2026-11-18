@@ -27,7 +27,13 @@ from .entity_filter_handover import (
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_publication import PanelFilterPublisher
 from .transport_protocol import REASON_ENTRY_UNLOADED
-from .transport_sessions import DATA_TRANSPORT, session_manages, signal_session_changed
+from .transport_sessions import (
+    DATA_TRANSPORT,
+    CommandOutcome,
+    PanelSession,
+    session_manages,
+    signal_session_changed,
+)
 
 _LOGGER = logging.getLogger(__name__)
 DATA_FILTER_RUNTIME: Final = "entity_filter_runtime"
@@ -38,6 +44,9 @@ class _Entry:
     entry: ConfigEntry
     publisher: PanelFilterPublisher
     unsubscribe: Callable[[], None]
+    settings: asyncio.Task[None] | None = None
+    uncertain_settings: PanelSession | None = None
+    handover_required: bool = False
 
 
 class EntityFilterRuntime:
@@ -129,14 +138,187 @@ class EntityFilterRuntime:
             )
 
         async def authorized() -> bool:
-            if not current() or await authorize() is not True or not current():
+            if not current():
                 return False
             user = await self._hass.auth.async_get_user(user_id)
-            return current() and user is not None and user.is_active
+            return (
+                current()
+                and user is not None
+                and user.is_active
+                and await authorize() is True
+                and current()
+                and user.is_active
+            )
 
         if not await authorized():
             return FilterDeliveryResult("unavailable", "identity_or_permission_changed")
-        return await slot.publisher.async_release(current=current, authorize=authorized)
+        result = await slot.publisher.async_release(
+            current=current, authorize=authorized
+        )
+        if current() and (
+            result.status == "applied"
+            or (
+                result.status == "already_sent"
+                and slot.publisher.release_confirmed(session)
+            )
+        ):
+            slot.handover_required = True
+        return result
+
+    async def async_settings(
+        self,
+        session: PanelSession,
+        enabled: bool,
+        *,
+        authorize: Callable[[], Awaitable[bool]],
+        send: Callable[
+            [asyncio.Future[CommandOutcome | None]],
+            Awaitable[tuple[CommandOutcome, bytes | None]],
+        ],
+    ) -> tuple[CommandOutcome, bytes | None] | None:
+        """Serialize existing mode changes with this exact owner's publication."""
+        slot = self._entries.get(session.entry_id)
+        if (
+            slot is None
+            or not self._current(slot)
+            or "entity_filter" not in session.capabilities
+        ):
+            return None
+        if slot.settings is not None and not slot.settings.done():
+            return self._settings_refused("busy")
+        if slot.uncertain_settings is session:
+            return self._settings_refused("uncertain_settings")
+        sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
+        token, connection, user_id = session.token, session.connection, session.user_id
+        caller_present = True
+
+        def current() -> bool:
+            return (
+                self._current(slot)
+                and self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT) is sessions
+                and sessions is not None
+                and sessions.get(session.entry_id) is session
+                and sessions.for_request(token, connection) is session
+                and session.token == token
+                and session.connection is connection
+                and session.user_id == user_id
+                and slot.entry.data.get(CONF_TRANSPORT_USER_ID) == user_id
+                and session.closed_at is None
+                and session_manages(session)
+                and "entity_filter" in session.capabilities
+            )
+
+        async def authorized() -> bool:
+            if not caller_present or not current():
+                return False
+            user = await self._hass.auth.async_get_user(user_id)
+            return (
+                caller_present
+                and current()
+                and user is not None
+                and user.is_active
+                and await authorize() is True
+                and caller_present
+                and current()
+                and user.is_active
+            )
+
+        answer: asyncio.Future[tuple[CommandOutcome, bytes | None]] = (
+            self._hass.loop.create_future()
+        )
+        settled: asyncio.Future[CommandOutcome | None] = self._hass.loop.create_future()
+
+        def respond(value: tuple[CommandOutcome, bytes | None]) -> None:
+            if not answer.done():
+                answer.set_result(value)
+
+        async def run() -> None:
+            try:
+                if not await authorized():
+                    respond(self._settings_refused("identity_or_permission_changed"))
+                    return
+                # A release can finish after its original caller stopped waiting.
+                if slot.publisher.release_confirmed(session):
+                    slot.handover_required = True
+                if not enabled:
+                    released = await self.async_release(
+                        session.entry_id, authorize=authorized
+                    )
+                    if released.status != "applied" and not (
+                        released.status == "already_sent"
+                        and slot.publisher.release_confirmed(session)
+                    ):
+                        respond(
+                            self._settings_refused(
+                                released.reason or "release_unconfirmed"
+                            )
+                        )
+                        return
+                if (
+                    not slot.publisher.can_resume(session)
+                    or not await authorized()
+                    or not slot.publisher.can_resume(session)
+                ):
+                    respond(self._settings_refused("identity_or_permission_changed"))
+                    return
+                try:
+                    result = await send(settled)
+                except Exception as err:
+                    # The browser keeps its normal deadline. The owner remains
+                    # serialized while the panel can still answer this command.
+                    if not answer.done():
+                        answer.set_exception(err)
+                    terminal = await asyncio.shield(settled)
+                    if terminal is None:
+                        slot.uncertain_settings = session
+                        return
+                    result = (terminal, None)
+                if (
+                    enabled
+                    and self._settings_enabled(result[0])
+                    and await authorized()
+                    and slot.publisher.can_resume(session)
+                ):
+                    slot.publisher.resume(session)
+                respond(result)
+            except asyncio.CancelledError:
+                respond(self._settings_refused("entry_unavailable"))
+            except Exception as err:
+                if not answer.done():
+                    answer.set_exception(err)
+            finally:
+                if slot.settings is asyncio.current_task():
+                    slot.settings = None
+
+        task = self._hass.async_create_task(
+            run(), f"filter settings {session.entry_id}", eager_start=False
+        )
+        slot.settings = task
+        try:
+            return await asyncio.shield(answer)
+        except asyncio.CancelledError:
+            caller_present = False
+            answer.cancel()
+            raise
+
+    @staticmethod
+    def _settings_refused(reason: str) -> tuple[CommandOutcome, None]:
+        return CommandOutcome("refused", "invalid_value", {"reason": reason}), None
+
+    @staticmethod
+    def _settings_enabled(outcome: CommandOutcome) -> bool:
+        result = outcome.result
+        if outcome.outcome != "applied" or not isinstance(result, dict):
+            return False
+        settings = result.get("settings")
+        status = result.get("status")
+        return (
+            result.get("ok") is True
+            and isinstance(status, str)
+            and status in {"saved", "saved-apply-pending", "no-op"}
+            and isinstance(settings, dict)
+            and settings.get("dashboard_entity_learning") is True
+        )
 
     def _current(self, slot: _Entry) -> bool:
         return (
@@ -174,6 +356,10 @@ class EntityFilterRuntime:
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "target_not_commandable"
             )
+        if slot.handover_required and applied["authority"] != "panel":
+            return PanelHandoverPreparation(
+                entry_id, "unavailable", "native_handover_status_required"
+            )
         if applied["authority"] == "panel":
             prepared = await async_prepare_panel_handover(self._hass, entry_id)
         else:
@@ -184,6 +370,8 @@ class EntityFilterRuntime:
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "entry_unavailable"
             )
+        if prepared.status == "prepared":
+            slot.handover_required = False
         return prepared
 
     @callback
@@ -203,6 +391,8 @@ class EntityFilterRuntime:
                 if predecessor is not None:
                     await asyncio.shield(predecessor)
                 await slot.publisher.async_close()
+                if slot.settings is not None:
+                    await asyncio.shield(slot.settings)
             finally:
                 if self._closing.get(entry_id) is asyncio.current_task():
                     self._closing.pop(entry_id, None)

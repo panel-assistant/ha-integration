@@ -28,7 +28,7 @@ import re
 import secrets
 import time
 import zipfile
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import PurePosixPath
 from typing import Any, Final
 
@@ -47,6 +47,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .blob import BLOB_PATH, async_get_blobs
 from .const import DOMAIN
+from .entity_filter_runtime import async_get_filter_runtime
 from .transport_protocol import (
     CAPABILITY_UI_BUNDLE,
     CAPABILITY_UI_SUBSCRIBE,
@@ -191,6 +192,86 @@ async def async_manage(
     deadline_ms: int = DEFAULT_DEADLINE_MS,
     command_id: str | None = None,
     lent: tuple[str, ...] = (),
+    *,
+    authorize: Callable[[], Awaitable[bool]] | None = None,
+) -> tuple[CommandOutcome, bytes | None]:
+    """Order filtering mode changes before the existing relayed request."""
+    mode = args.get("dashboard_entity_learning")
+    enabled: bool | None = None
+    if type(mode) is bool:
+        enabled = mode
+    elif type(mode) is int and mode in (0, 1):
+        enabled = mode == 1
+    elif isinstance(mode, str):
+        normalized = mode.strip().lower()
+        if normalized in {"true", "1", "on", "yes"}:
+            enabled = True
+        elif normalized in {"false", "0", "off", "no"}:
+            enabled = False
+    owner = async_get_filter_runtime(hass)
+    if (
+        op == "settings"
+        and enabled is not None
+        and origin is not None
+        and authorize is not None
+        and owner is not None
+    ):
+        sent = False
+
+        async def send(
+            settled: asyncio.Future[CommandOutcome | None],
+        ) -> tuple[CommandOutcome, bytes | None]:
+            nonlocal sent
+            sent = True
+            try:
+                return await _async_manage(
+                    hass,
+                    session,
+                    op,
+                    args,
+                    origin,
+                    deadline_ms,
+                    command_id,
+                    lent,
+                    settled=settled,
+                )
+            except HomeAssistantError:
+                raise
+            except Exception:
+                if not settled.done():
+                    settled.set_result(None)
+                raise
+
+        try:
+            result = await owner.async_settings(
+                session, enabled, authorize=authorize, send=send
+            )
+        except BaseException:
+            if not sent:
+                for held in lent:
+                    async_get_blobs(hass).discard(held)
+            raise
+        if result is not None:
+            if not sent:
+                for held in lent:
+                    async_get_blobs(hass).discard(held)
+            return result
+    return await _async_manage(
+        hass, session, op, args, origin, deadline_ms, command_id, lent
+    )
+
+
+async def _async_manage(
+    hass: HomeAssistant,
+    session: PanelSession,
+    op: str,
+    args: dict[str, Any],
+    origin: dict[str, str] | None,
+    deadline_ms: int,
+    command_id: str | None,
+    lent: tuple[str, ...],
+    *,
+    settled: asyncio.Future[CommandOutcome | None] | None = None,
 ) -> tuple[CommandOutcome, bytes | None]:
     """Ask one ``manage`` request with a fresh upload slot, and return its answer.
 
@@ -202,6 +283,8 @@ async def async_manage(
     """
     blobs = async_get_blobs(hass)
     if async_get_sessions(hass).get(session.entry_id) is not session:
+        if settled is not None and not settled.done():
+            settled.set_result(None)
         for held in lent:
             blobs.discard(held)
         raise HomeAssistantError(
@@ -214,6 +297,12 @@ async def async_manage(
     def release() -> None:
         for held in (token, *lent):
             blobs.discard(held)
+        if settled is not None and not settled.done():
+            settled.set_result(None)
+
+    def outcome_received(outcome: CommandOutcome) -> None:
+        if settled is not None and not settled.done():
+            settled.set_result(outcome)
 
     fields: dict[str, Any] = {"op": op, "args": {**args, "blob_token": token}}
     if origin is not None:
@@ -230,6 +319,7 @@ async def async_manage(
             deadline_ms=deadline_ms,
             approval_seconds=APPROVAL_SECONDS if origin is not None else 0,
             on_settled=release,
+            on_outcome=outcome_received,
         )
         result = outcome.result
         reference = result.get("blob") if isinstance(result, dict) else None
@@ -289,8 +379,10 @@ class _ConnectionRelay:
     def __init__(self) -> None:
         self.id = secrets.token_urlsafe(16)
         self.tasks: set[asyncio.Task[Any]] = set()
+        self.closed = False
 
     def __call__(self) -> None:
+        self.closed = True
         for task in self.tasks:
             task.cancel()
 
@@ -300,6 +392,20 @@ def _connection_relay(connection: ActiveConnection) -> _ConnectionRelay:
     if not isinstance(relay, _ConnectionRelay):
         relay = connection.subscriptions[_CONNECTION_KEY] = _ConnectionRelay()
     return relay
+
+
+def _browser_authorizer(
+    hass: HomeAssistant, connection: ActiveConnection, relay: _ConnectionRelay
+) -> Callable[[], Awaitable[bool]]:
+    async def authorized() -> bool:
+        if relay.closed:
+            return False
+        user = await hass.auth.async_get_user(connection.user.id)
+        return (
+            not relay.closed and user is not None and user.is_active and user.is_admin
+        )
+
+    return authorized
 
 
 async def async_browser_manage(
@@ -329,6 +435,7 @@ async def async_browser_manage(
             op,
             args,
             {"user": connection.user.id, "connection": relay.id},
+            authorize=_browser_authorizer(hass, connection, relay),
         )
     finally:
         relay.tasks.discard(task)
@@ -468,6 +575,7 @@ async def _async_relay(
     session: PanelSession,
     request: dict[str, Any],
     origin: dict[str, str],
+    authorize: Callable[[], Awaitable[bool]],
 ) -> dict[str, Any]:
     """Send one page request to the panel and return its answer as a frame."""
     command_id = request["command_id"]
@@ -514,6 +622,7 @@ async def _async_relay(
         origin,
         deadline_ms,
         lent=() if sent is None else (sent,),
+        authorize=authorize,
     )
     if (
         request["op"] == OP_RELAYED_IMPORT
@@ -647,7 +756,13 @@ async def ws_ui(
     assert task is not None
     relay.tasks.add(task)
     try:
-        frame = await _async_relay(hass, session, request, origin)
+        frame = await _async_relay(
+            hass,
+            session,
+            request,
+            origin,
+            _browser_authorizer(hass, connection, relay),
+        )
     except HomeAssistantError:
         connection.send_error(
             msg["id"], ERR_PANEL_UNAVAILABLE, "The panel did not answer."
