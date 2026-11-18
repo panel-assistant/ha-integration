@@ -530,10 +530,9 @@ class PanelBackupStore:
             try:
                 data = path.read_bytes()
                 receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-                if (
-                    receipt.get("size") != len(data)
-                    or receipt.get("sha256") != sha256(data).hexdigest()
-                ):
+                # The digest covers the size; a file that is not the one its
+                # receipt names is never taken in.
+                if receipt.get("sha256") != sha256(data).hexdigest():
                     raise PanelBackupInvalidError
                 taken_at = _stamp(_parse_time(receipt["taken_at"]))
                 code = match["code"]
