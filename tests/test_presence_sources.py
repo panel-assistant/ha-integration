@@ -10,11 +10,13 @@ what its own account may read, and never its own device's sensors.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import deque
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -475,28 +477,157 @@ async def test_evidence_is_read_again_daily_however_busy_the_registry(
     hass_access_token: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # A day shortened to 90 s: a test panel that answers no polls would not
-    # keep its session for a whole day.
-    monkeypatch.setattr(ps, "EVIDENCE_MAX_AGE", timedelta(seconds=90))
+    # A day shortened to 25 s, inside one 30 s poll of a test panel that
+    # answers none, so its session outlives the "day".
+    monkeypatch.setattr(ps, "EVIDENCE_MAX_AGE", timedelta(seconds=25))
     await _kitchen(hass, freezer, hass_admin_user.id)
     presence = async_get_presence_sources(hass)
-    panel = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        [c for c in MANAGED if c != "management"],
+        presence={"version": 1},
     )
-    await _push(hass, panel)
+    await _settled(hass, lambda: presence.stats.recorder_reads == 1)
     assert presence.stats.recorder_reads == 1
 
     # Registry changes through the "day" re-work the result in memory only,
     # and never push the next read back.
-    for step in range(1, 5):
+    for step in range(1, 4):
         ar.async_get(hass).async_create(f"Room {step}")
-        freezer.tick(timedelta(seconds=20))
+        freezer.tick(timedelta(seconds=5))
         async_fire_time_changed(hass)
         await _settled(hass, lambda n=step: presence.stats.evaluations == 1 + n)
-    assert presence.stats.evaluations == 5
+    assert presence.stats.evaluations == 4
     assert presence.stats.recorder_reads == 1
 
     freezer.tick(timedelta(seconds=11))
     async_fire_time_changed(hass)
     await _settled(hass, lambda: presence.stats.recorder_reads == 2)
     assert presence.stats.recorder_reads == 2
+
+
+async def test_a_failed_read_is_retried_and_never_replaces_a_good_result(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A retry after 10 s and a "day" of 25 s, inside one 30 s poll of a test
+    # panel that answers none.
+    monkeypatch.setattr(ps, "RETRY_BASE", 10.0)
+    monkeypatch.setattr(ps, "EVIDENCE_MAX_AGE", timedelta(seconds=25))
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    presence = async_get_presence_sources(hass)
+    unmanaged = [c for c in MANAGED if c != "management"]
+    broken = patch(
+        "homeassistant.components.recorder.history.get_significant_states",
+        side_effect=OSError("database is locked"),
+    )
+
+    async def hello(held: str | None = None) -> dict[str, Any]:
+        panel = await _connect(
+            hass,
+            hass_ws_client,
+            hass_access_token,
+            unmanaged,
+            presence={"version": 1, "held": held},
+        )
+        stated: dict[str, Any] = panel.result["presence"]
+        return stated
+
+    # The first read fails: a panel is told, with no sources.
+    with broken:
+        await hello()
+        await _settled(hass, lambda: presence.stats.failures == 1)
+        failed = await hello()
+        # The second hello's own registry changes are worked out (and fail)
+        # here, so nothing but the retry is left to read later.
+        freezer.tick(timedelta(seconds=3))
+        async_fire_time_changed(hass)
+        await _settled(hass, lambda: presence.stats.failures == 2)
+    assert failed["failure"] == "history_transport"
+    assert failed["sources"] == []
+
+    # The retry, backed off to 20 s, reads by itself, and nothing reads
+    # before it; a panel then gets its sources.
+    freezer.tick(timedelta(seconds=17))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: False)
+    assert presence.stats.recorder_reads == 0
+    freezer.tick(timedelta(seconds=4))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: presence.stats.recorder_reads == 1)
+    good = await hello()
+    assert good["failure"] is None
+    assert [source["entity_id"] for source in good["sources"]] == [MOTION]
+
+    # A failed daily read keeps that result: a panel holding it is told it
+    # is current.
+    with broken:
+        freezer.tick(timedelta(seconds=26))
+        async_fire_time_changed(hass)
+        await _settled(hass, lambda: presence.stats.failures == 3)
+        again = await hello(good["digest"])
+    assert presence.stats.failures == 3
+    assert again == {"version": 1, "digest": good["digest"]}
+
+
+async def test_history_keeps_the_millisecond_home_assistant_recorded(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    now = dt_util.utcnow().replace(microsecond=0)
+    await _load(hass, hass_admin_user.id)
+    at = now - timedelta(minutes=10) + timedelta(milliseconds=201)
+    await _set(hass, freezer, at, MOTION, "on", {"device_class": "motion"})
+    freezer.move_to(now)
+    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    start = int((now - timedelta(minutes=20)).timestamp() * 1000)
+
+    read = await _read(
+        panel,
+        kind="presence_history",
+        entity_ids=[MOTION],
+        start=start,
+        end=int(now.timestamp() * 1000),
+    )
+
+    assert read["result"]["transitions"][MOTION] == [
+        [int(at.timestamp()) * 1000 + 201, "on"]
+    ]
+
+
+async def test_a_database_still_starting_is_waited_for_not_reported(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    presence = async_get_presence_sources(hass)
+    starting: asyncio.Future[bool] = hass.loop.create_future()
+    monkeypatch.setattr(recorder_mock, "async_db_ready", starting)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+    await _settled(hass, lambda: False)
+    assert presence.stats.failures == 0
+    assert presence.stats.recorder_reads == 0
+
+    starting.set_result(True)
+    result = await _push(hass, panel)
+
+    assert result["failure"] is None
+    assert [source["entity_id"] for source in result["sources"]] == [MOTION]

@@ -47,7 +47,14 @@ from homeassistant.components.websocket_api.decorators import (
     async_response,
     websocket_command,
 )
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    CoreState,
+    Event,
+    HomeAssistant,
+    State,
+    callback,
+)
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -198,6 +205,20 @@ def _recorder_ready(hass: HomeAssistant) -> bool:
     return ready.done() and not ready.cancelled() and ready.result() is True
 
 
+async def _async_recorder_ready(hass: HomeAssistant) -> bool:
+    """Whether the recorder can be read, waiting while its database starts.
+
+    A long migration at startup is waited out rather than reported to panels
+    as a failed read.
+    """
+    if DATA_INSTANCE not in hass.data:
+        return False
+    ready = get_instance(hass).async_db_ready
+    if not ready.done():
+        await asyncio.shield(ready)
+    return _recorder_ready(hass)
+
+
 def _window(now: datetime) -> tuple[int, int]:
     """The 7 days ending at the current minute, in epoch milliseconds."""
     end = int(now.timestamp() * 1000) // pe.MINUTE_MS * pe.MINUTE_MS
@@ -303,21 +324,18 @@ class PresenceSources:
             return None
         if request["sources"]:
             return ("chosen", *request["sources"])
-        area = self._area(session.entry_id, request["area"])
-        return ("area", area.id) if area is not None else None
+        area_id = self._area(session.entry_id, request["area"])
+        return ("area", area_id) if area_id is not None else None
 
-    def _area(self, entry_id: str, override: str | None) -> ar.AreaEntry | None:
+    def _area(self, entry_id: str, override: str | None) -> str | None:
         """The named Area when one matches, else the panel device's Area."""
-        areas = ar.async_get(self._hass)
         if override and override.casefold() != "null":
             wanted = override.casefold()
-            for area in areas.async_list_areas():
+            for area in ar.async_get(self._hass).async_list_areas():
                 if area.name.strip().casefold() == wanted:
-                    return area
+                    return area.id
         device = self._device(entry_id)
-        if device is None or not device.area_id:
-            return None
-        return areas.async_get_area(device.area_id)
+        return device.area_id if device is not None and device.area_id else None
 
     def _device(self, entry_id: str) -> dr.DeviceEntry | None:
         return dr.async_get(self._hass).async_get_device_by_identifier(
@@ -447,7 +465,7 @@ class PresenceSources:
 
         def area_name(area_id: str | None) -> str:
             area = areas.async_get_area(area_id) if area_id else None
-            return area.name if area is not None else ""
+            return area.name if area is not None else area_id or ""
 
         def row(state: State, entry: er.RegistryEntry | None) -> dict[str, Any]:
             return {
@@ -501,8 +519,8 @@ class PresenceSources:
     @callback
     def _evaluate(self, key: Key) -> None:
         """Work out one key, once at a time; a request while running reruns it."""
-        if not self._hass.is_running:
-            return  # Started re-projects every live key.
+        if self._hass.state is not CoreState.running:
+            return  # Started re-projects every live key, with every state set.
         if key in self._running:
             self._again.add(key)
             return
@@ -520,7 +538,8 @@ class PresenceSources:
                 if key not in self._again:
                     return
         finally:
-            del self._running[key]
+            if self._running.get(key) is asyncio.current_task():
+                del self._running[key]
 
     async def _async_evaluate_once(self, key: Key) -> None:
         if not any(session.presence_key == key for session in self._sessions()):
@@ -537,6 +556,8 @@ class PresenceSources:
         ]
         if stale:
             result.failure = await self._async_read_evidence(stale, now)
+            if not self._entries:
+                return  # Unloaded during the read.
         if result.failure is None:
             for source in result.sources:
                 evidence = self._evidence[source["entity_id"]][0]
@@ -565,7 +586,7 @@ class PresenceSources:
         self, entity_ids: list[str], now: datetime
     ) -> str | None:
         """Read and keep the evidence of ``entity_ids``; a failure code or None."""
-        if not _recorder_ready(self._hass):
+        if not await _async_recorder_ready(self._hass):
             self.stats.failures += 1
             return FAILURE_TRANSPORT
         start, end = _window(now)
@@ -668,7 +689,7 @@ class PresenceSources:
                 {
                     "entity_id": state.entity_id,
                     "name": _name(state),
-                    "area_name": area.name if area is not None else "",
+                    "area_name": area.name if area is not None else area_id or "",
                     "device_class": _device_class(state),
                     "platform": entry.platform.lower() if entry is not None else "",
                 }
@@ -725,7 +746,7 @@ class PresenceSources:
         return await asyncio.shield(task)
 
     async def _async_read_lux(self, entity_id: str, now: datetime) -> dict[str, Any]:
-        if not _recorder_ready(self._hass):
+        if not await _async_recorder_ready(self._hass):
             raise HomeAssistantError("history_unavailable")
         start, end = _window(now)
 
@@ -762,7 +783,7 @@ class PresenceSources:
         """The state changes the activity chart replays, read on demand."""
         if not entity_ids:
             return {"start": start, "end": end, "transitions": {}}
-        if not _recorder_ready(self._hass):
+        if not await _async_recorder_ready(self._hass):
             raise HomeAssistantError("history_unavailable")
 
         def job() -> tuple[dict[str, list[tuple[int, str]]], int, float]:
@@ -849,6 +870,10 @@ class PresenceSources:
             if self._debouncer is not None:
                 self._debouncer.async_shutdown()
                 self._debouncer = None
+            for task in self._running.values():
+                task.cancel()
+            self._running.clear()
+            self._again.clear()
             for key in tuple(self._timers):
                 self._drop(key)
             self._results.clear()
