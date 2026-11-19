@@ -80,7 +80,11 @@ async def async_list_dashboards(hass: HomeAssistant) -> list[dict[str, str]]:
 
 
 async def async_load_dashboard(
-    hass: HomeAssistant, dashboard: str | None, *, force: bool = False
+    hass: HomeAssistant,
+    dashboard: str | None,
+    *,
+    force: bool = False,
+    include_streamline: bool = True,
 ) -> LoadedDashboard:
     """Load without forcing a reload or generating an automatic dashboard."""
     try:
@@ -113,6 +117,8 @@ async def async_load_dashboard(
         # while encoding runs. The executor only receives this owned snapshot.
         snapshot = copy.deepcopy(config)
         loaded = await hass.async_add_executor_job(_bind_source, resolved, snapshot)
+        if not include_streamline:
+            return loaded
         if not await hass.async_add_executor_job(uses_streamline, snapshot):
             return loaded
         # External definitions belong to this analysis snapshot. They never alter
