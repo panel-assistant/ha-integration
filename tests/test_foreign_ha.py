@@ -18,6 +18,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_socket import socket_allow_hosts
 from yarl import URL
 
+from custom_components.panel_assistant import foreign_ha
 from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.foreign_ha import (
@@ -284,10 +285,20 @@ async def test_identity_probe_sends_no_credentials_and_does_not_follow_redirects
         panel_session.cookie_jar.update_cookies({"panel-cookie": "secret"}, URL(origin))
         hass.data.setdefault(DOMAIN, {})[DATA_INSTANCE_ID] = OWN_ID
         client = HaPaneldClient(panel_session, PanelAddress(host, server.port))
+        sessions: list[ClientSession] = []
 
-        for _ in range(2):
-            assert await async_connected_to_other_ha(hass, client) is not redirect
+        def created(*args: object, **kwargs: object) -> ClientSession:
+            sessions.append(create(*args, **kwargs))
+            return sessions[-1]
 
+        create = foreign_ha.async_create_clientsession
+        with patch.object(foreign_ha, "async_create_clientsession", created):
+            for _ in range(2):
+                assert await async_connected_to_other_ha(hass, client) is not redirect
+
+    # Core's sessions only warn when closed; an undetached probe session leaks.
+    assert len(sessions) == 2
+    assert all(session.closed for session in sessions)
     probes = [headers for _, path, headers in seen if path.endswith("/instance")]
     assert len(probes) == 2
     config_headers = [headers for _, path, headers in seen if path.endswith("/config")]
