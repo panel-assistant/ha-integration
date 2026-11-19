@@ -213,7 +213,7 @@ async def test_hello_grants_the_sidebar_relay_but_never_rest_retirement(
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
-    """The relay and an optional REST API are granted; REST closure and the old proof are not."""
+    """The relay and an optional REST API are granted; REST closure is not."""
     await _setup(hass, hass_read_only_user.id)
 
     panel = await _connect(
