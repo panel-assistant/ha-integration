@@ -1,8 +1,14 @@
 """Shared pytest fixtures for ha-paneld."""
 
-from collections.abc import Generator
+import asyncio.constants
+import linecache
+import traceback
+from collections.abc import Generator, Sequence
+from copy import deepcopy
+from functools import cache
 from pathlib import Path
 from shutil import copytree, ignore_patterns
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -18,6 +24,8 @@ from custom_components.panel_assistant import (
     browser_panel,
     config_flow,
     feed_coordinator,
+    profile_discovery_runtime,
+    profile_library,
     update_policy,
 )
 from custom_components.panel_assistant.client import (
@@ -25,6 +33,33 @@ from custom_components.panel_assistant.client import (
     PanelInstallStatus,
     PanelSetupState,
 )
+
+
+class _TracebackLinecache:
+    """linecache for the traceback module, minus the per-frame source mtime check.
+
+    Source files do not change while the suite runs, so re-stating every file
+    of every captured stack frame only costs time.
+    """
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(linecache, name)
+
+    @staticmethod
+    def checkcache(filename: str | None = None) -> None:
+        return None
+
+
+# Home Assistant's test plugin runs every test with the event loop in debug
+# mode, which catches loop calls from the wrong thread and coroutines never
+# awaited; that stays on. Its cost was the creation stack each future and task
+# records: asyncio's own handles stop at DEBUG_STACK_DEPTH frames, but CPython's
+# C futures call traceback.extract_stack() with no limit and took every frame
+# of pytest's deep stack (as do aiohttp's debug-mode sessions and responses).
+# They now keep the same innermost frames handles keep, so a "created at"
+# location reads as before.
+traceback.extract_stack.__defaults__ = (None, asyncio.constants.DEBUG_STACK_DEPTH)
+traceback.linecache = _TracebackLinecache()  # type: ignore[assignment]
 
 
 @pytest.fixture(autouse=True)
@@ -41,6 +76,57 @@ def _no_multicast_sockets(mock_async_zeroconf: object) -> Generator[None]:
         return_value=browser,
     ):
         yield
+
+
+_stock_profiles = cache(profile_library._stock)
+_real_document_rules = profile_discovery_runtime._document_rules
+
+
+def _rules_of(
+    documents: Sequence[dict[str, Any]],
+) -> tuple[list[profile_discovery_runtime.Rule], list[str]]:
+    """The real rules, parsed once per worker for each distinct set of documents.
+
+    The rules read only each document's label and YAML text, so those two are
+    the whole key; anything else goes to the real function unchanged.
+    """
+    if not all(isinstance(profile.get("yaml"), str) for profile in documents):
+        return _real_document_rules(documents)
+    key = tuple(
+        (
+            str(profile.get("display_name") or profile.get("key") or "Profile"),
+            profile["yaml"],
+        )
+        for profile in documents
+    )
+    return deepcopy(_cached_rules(key))
+
+
+@cache
+def _cached_rules(
+    documents: tuple[tuple[str, str], ...],
+) -> tuple[list[profile_discovery_runtime.Rule], list[str]]:
+    return _real_document_rules(
+        [{"display_name": label, "yaml": text} for label, text in documents]
+    )
+
+
+@pytest.fixture(autouse=True)
+def _stock_profiles_parsed_once(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Parse the shipped profiles and their discovery rules once per worker.
+
+    Every integration setup reads the same packaged YAML four times with the
+    pure-Python parser, which was a third of a loaded entry's setup. Each worker
+    still runs the real parser over the real files once and hands every test its
+    own copy, so a test that mutates what it gets cannot affect another. The
+    start-cost budget measures a real setup, so it parses every time.
+    """
+    if request.path.name == "test_startup_cost.py":
+        return
+    monkeypatch.setattr(profile_library, "_stock", lambda: deepcopy(_stock_profiles()))
+    monkeypatch.setattr(profile_discovery_runtime, "_document_rules", _rules_of)
 
 
 @pytest.fixture
