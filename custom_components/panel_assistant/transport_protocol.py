@@ -24,6 +24,7 @@ from yarl import URL
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
+from .presence_protocol import presence_offer
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
 COMMAND_REPORT_STATE: Final = f"{DOMAIN}/report_state"
@@ -521,6 +522,9 @@ HELLO_SCHEMA: Final = vol.Schema(
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,
         vol.Optional("managed_profiles"): _managed_profiles_offer,
+        # The panel's Auto sleep inputs; its presence asks for a presence
+        # result (see ``presence_sources.py``).
+        vol.Optional("presence"): presence_offer,
         vol.Optional("bluetooth"): _bluetooth_offer,
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,

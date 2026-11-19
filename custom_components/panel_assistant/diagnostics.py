@@ -50,8 +50,17 @@ async def async_get_config_entry_diagnostics(
         "entity_filter_shadow": await async_collect_shadow(hass, entry.entry_id),
         "device": _device(hass, entry),
         "restart_pending": restart_pending(hass),
+        "presence_sources": _presence(hass),
         "transport": transport,
     }
+
+
+def _presence(hass: HomeAssistant) -> dict[str, Any] | None:
+    """What working out presence and light history once has cost, fleet-wide."""
+    from .presence_sources import DATA_PRESENCE, PresenceSources
+
+    sources = hass.data.get(DOMAIN, {}).get(DATA_PRESENCE)
+    return sources.diagnostics() if isinstance(sources, PresenceSources) else None
 
 
 def _device(hass: HomeAssistant, entry: HaPaneldConfigEntry) -> dict[str, Any] | None:
