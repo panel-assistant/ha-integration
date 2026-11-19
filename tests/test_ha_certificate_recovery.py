@@ -43,7 +43,10 @@ from custom_components.panel_assistant.adb_credentials import (
     AdbCredential,
     AdbCredentialMissingError,
 )
-from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    HaPaneldClient,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.ha_certificate_recovery import (
     async_get_certificate_recovery,
@@ -56,6 +59,7 @@ from custom_components.panel_assistant.status import parse_status_response
 from tests.test_repair_links import assert_repair_links
 
 from .test_transport import (
+    _open,
     entry,  # noqa: F401
 )
 
@@ -75,11 +79,12 @@ REFUSED = '{"ok":false,"error":"ha-trusted-certificates-refused","message":"refu
 _DEVICE_STREAM = 77
 
 
-def _reported(features: list[str]) -> Any:
+def _reported(features: list[str], **extra: Any) -> Any:
     """What a signed-in panel reports on a Home Assistant it does not trust."""
     return parse_status_response(
         json.dumps(
             {
+                **extra,
                 "warnings": [],
                 "capabilities": [],
                 "features": features,
@@ -177,6 +182,14 @@ class FakePanel:
                 )
             else:
                 self._send(adb_constants.AUTH, adb_constants.AUTH_TOKEN, 0, b"u" * 20)
+        elif command == adb_constants.AUTH:
+            # An offered key: a person at the panel taps Allow.
+            self._send(
+                adb_constants.CNXN,
+                adb_constants.VERSION,
+                adb_constants.MAX_ADB_DATA,
+                b"device::panel\0",
+            )
         elif command == adb_constants.OPEN:
             if self.listening and data == b"tcp:8888\0":
                 self._send(adb_constants.OKAY, _DEVICE_STREAM, arg0)
@@ -341,6 +354,8 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
     monkeypatch: pytest.MonkeyPatch,
     served: list[list[str]],
     caplog: pytest.LogCaptureFixture,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
 ) -> None:
     """One settings write over a ``tcp:`` stream, which the panel sees as loopback.
 
@@ -412,9 +427,13 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
         }
         assert _issue(hass, entry).translation_key == "ha_certificate_untrusted"
 
-    # The panel takes it and reports no fault: the Repair goes.
-    await _polls(hass, freezer, 1)
+    # The panel takes it and connects: the Repair goes, and so does the episode.
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(client)
+    await hass.async_block_till_done()
     assert _issue(hass, entry) is None
+    await client.close()
+    await hass.async_block_till_done()
 
     # Refusing again later is a new episode: the panel lost the certificate,
     # so it is handed over again.
@@ -729,3 +748,53 @@ async def test_a_stream_closed_before_the_whole_request_is_not_a_delivery(
     assert _issue(hass, entry).translation_key == "ha_certificate_untrusted_owner"
     (warning,) = _logged(caplog, logging.WARNING)
     assert "no_answer_over_adb" in warning
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
+async def test_a_poll_that_cannot_tell_keeps_the_wait_and_the_warning(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """An unreadable status is not the panel connecting: nothing starts over."""
+    opened = _panel_at_socket(monkeypatch, None)
+
+    with _reporting(UNTRUSTED):
+        await _polls(hass, freezer, 6)
+    assert len(opened) == 1
+    with patch.object(
+        HaPaneldClient,
+        "async_get_status",
+        AsyncMock(side_effect=CannotConnectError),
+    ):
+        await _polls(hass, freezer, 1)
+    with _reporting(UNTRUSTED):
+        await _polls(hass, freezer, 5)
+
+    assert len(opened) == 1
+    assert len(_logged(caplog, logging.WARNING)) == 1
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
+async def test_adb_the_panel_app_keeps_off_is_named_as_such(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A panel whose own lease holds ADB off says so in its status."""
+    _panel_at_socket(monkeypatch, None)
+    held = _reported(
+        ["ha_trusted_certificates_v1"],
+        network_adb={"managed": True, "owner_switch_wait_s": 120},
+    )
+
+    with _reporting(held):
+        await _polls(hass, freezer, 6)
+
+    assert _issue(hass, entry).translation_key == "ha_certificate_untrusted_owner"
+    (warning,) = _logged(caplog, logging.WARNING)
+    assert "adb_kept_off" in warning

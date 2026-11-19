@@ -456,7 +456,9 @@ async def test_a_panel_refusing_the_certificate_is_told_so_and_nothing_else(
     assert not issue.is_fixable and not issue.is_persistent
     assert_repair_links(issue)
     strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
-    prefix = f"component.{DOMAIN}.issues.ha_certificate_untrusted."
+    # No feature stated, so Panel Assistant cannot hand the certificate over.
+    assert issue.translation_key == "ha_certificate_untrusted_owner"
+    prefix = f"component.{DOMAIN}.issues.{issue.translation_key}."
     text = "\n".join(
         strings[prefix + part].format(**issue.translation_placeholders)
         for part in ("title", "description")

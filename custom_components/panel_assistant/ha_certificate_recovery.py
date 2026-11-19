@@ -71,6 +71,7 @@ class RecoveryReason(StrEnum):
     NO_ADB_KEY = "no_adb_key"
     ADDRESS_UNKNOWN = "address_unknown"
     ADB_CLOSED = "adb_closed"
+    ADB_KEPT_OFF = "adb_kept_off"
     ADB_KEY_REFUSED = "adb_key_refused"
     NO_ANSWER = "no_answer_over_adb"
     PANEL_REFUSED = "panel_refused"
@@ -86,6 +87,11 @@ _REASON_TEXT: Final = {
     RecoveryReason.NO_ADB_KEY: "Home Assistant holds no ADB key",
     RecoveryReason.ADDRESS_UNKNOWN: "the panel's address could not be confirmed",
     RecoveryReason.ADB_CLOSED: "the panel's network ADB does not answer",
+    RecoveryReason.ADB_KEPT_OFF: (
+        "the panel app keeps network ADB off while this Home Assistant manages "
+        "it; its own Network ADB switch reopens it once the panel has been "
+        "without Home Assistant for a few minutes"
+    ),
     RecoveryReason.ADB_KEY_REFUSED: "the panel does not accept this Home "
     "Assistant's ADB key",
     RecoveryReason.NO_ANSWER: "the panel did not answer over ADB",
@@ -174,16 +180,22 @@ class CertificateRecovery:
 
     @callback
     def forget(self, entry_id: str) -> None:
-        """The panel connected or went: a later episode starts afresh."""
+        """The panel connected, or its entry went: a later episode starts afresh."""
         self._panels.pop(entry_id, None)
 
     @callback
     def consider(
         self, entry: ConfigEntry, coordinator: HaPaneldDataUpdateCoordinator
     ) -> None:
-        """Start an attempt for a panel that refuses the certificate, when due."""
-        if not coordinator.certificate_untrusted:
+        """Start an attempt for a panel that refuses the certificate, when due.
+
+        Only a session ends an episode: a poll that cannot tell, or a panel
+        between two of its own attempts, keeps what was delivered and the wait.
+        """
+        if coordinator.connected:
             self.forget(entry.entry_id)
+            return
+        if not coordinator.certificate_untrusted:
             return
         recovery = self._panels.setdefault(entry.entry_id, _Recovery())
         if not states_feature(self._hass, coordinator, entry.entry_id):
@@ -315,6 +327,10 @@ class CertificateRecovery:
                     if err.code is adb.InstallAdbErrorCode.AUTHORIZATION_REQUIRED:
                         return RecoveryReason.ADB_KEY_REFUSED
                     if err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE:
+                        # The panel's own report: its lease holds ADB off.
+                        status = coordinator.data.status
+                        if status is not None and status.network_adb_managed:
+                            return RecoveryReason.ADB_KEPT_OFF
                         return RecoveryReason.ADB_CLOSED
                     raise
                 answer = await adb.async_loopback_exchange(
