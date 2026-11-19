@@ -9,7 +9,6 @@ would hear.
 
 import asyncio
 import base64
-import contextlib
 import gc
 import math
 from array import array
@@ -223,6 +222,13 @@ class Wire:
         sending = self.client.send_json_auto_id(message)
         self._frames.add(message["id"])
         await sending
+
+    def closed(self) -> bool:
+        """Whether the server has closed the panel's Sendspin connection."""
+        return any(
+            (m.get("event") or {}).get("kind") == "sendspin_closed"
+            for m in self.timeline
+        )
 
     def first(self, predicate: Callable[[dict[str, Any]], bool]) -> int:
         """The timeline index of the first message ``predicate`` picks."""
@@ -1066,9 +1072,11 @@ async def test_a_player_breaking_the_protocol_is_refused(
     # The spec asks for lowercase, colon-separated form.
     speaker.device_info = DeviceInfo(mac_address="AA-BB-CC-DD-EE-FF")
     # Refused, the player's connect fails or stalls; either way it never joins.
-    with contextlib.suppress(Exception):
-        async with asyncio.timeout(1):
-            await speaker.connect(wire, panel.result[CAPABILITY])
+    connecting = asyncio.ensure_future(speaker.connect(wire, panel.result[CAPABILITY]))
+    # The refusal is complete once the server has closed the player's connection.
+    await _until(wire.closed, 10)
+    connecting.cancel()
+    await asyncio.gather(connecting, return_exceptions=True)
 
     voice_stream = async_get_voice_stream(hass)
     assert voice_stream is not None
@@ -1174,13 +1182,7 @@ async def test_a_closed_player_recovers_inside_the_same_session(
             await draining.wait()
     if server_closed:
         await client.connection.disconnect(retry_connection=False)
-        async with asyncio.timeout(1):
-            await _until(
-                lambda: any(
-                    (m.get("event") or {}).get("kind") == "sendspin_closed"
-                    for m in wire.timeline
-                )
-            )
+        await _until(wire.closed, 10)
         assert next(
             m["event"]
             for m in wire.timeline
