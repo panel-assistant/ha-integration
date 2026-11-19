@@ -67,15 +67,14 @@ from homeassistant.util import dt as dt_util
 
 from . import presence_evidence as pe
 from .const import DOMAIN
-from .transport_protocol import (
-    ERR_INVALID_VALUE,
-    ERR_SESSION_UNKNOWN,
+from .presence_protocol import (
     HA_READ_SCHEMA,
     MANAGE_PRESENCE_UPDATE,
     MAX_PRESENCE_HISTORY_MS,
     PRESENCE_SCHEMA,
     presence_offer,
 )
+from .transport_protocol import ERR_INVALID_VALUE, ERR_SESSION_UNKNOWN
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,

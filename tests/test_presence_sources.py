@@ -35,6 +35,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 
 from custom_components.panel_assistant import presence_evidence as pe
 from custom_components.panel_assistant import presence_sources as ps
+from custom_components.panel_assistant.presence_protocol import presence_offer
 from custom_components.panel_assistant.presence_sources import (
     async_get_presence_sources,
 )
@@ -631,3 +632,23 @@ async def test_a_database_still_starting_is_waited_for_not_reported(
 
     assert result["failure"] is None
     assert [source["entity_id"] for source in result["sources"]] == [MOTION]
+
+
+def test_an_unreadable_offer_field_never_costs_the_hello() -> None:
+    sources = [f"binary_sensor.room_{n:02d}" for n in range(20)]
+
+    assert presence_offer({"version": 2}) is None
+    assert presence_offer("presence") is None
+    assert presence_offer(
+        {
+            "version": 1,
+            "area": "Kitchen\x00",
+            "sources": [*sources, "sensor.light", 7, "binary_sensor.room_00"],
+            "held": "not-a-digest",
+        }
+    ) == {"area": None, "sources": tuple(sources[:16]), "held": None}
+    assert presence_offer({"version": 1, "area": "  Hall ", "held": "a" * 32}) == {
+        "area": "Hall",
+        "sources": (),
+        "held": "a" * 32,
+    }

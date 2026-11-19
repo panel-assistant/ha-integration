@@ -24,6 +24,7 @@ from yarl import URL
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
+from .presence_protocol import presence_offer
 
 COMMAND_HELLO: Final = f"{DOMAIN}/hello"
 COMMAND_REPORT_STATE: Final = f"{DOMAIN}/report_state"
@@ -32,11 +33,6 @@ COMMAND_COMMAND_RESULT: Final = f"{DOMAIN}/command_result"
 COMMAND_RESTART_NOTICE: Final = f"{DOMAIN}/restart_notice"
 COMMAND_UI_UPDATE: Final = f"{DOMAIN}/ui_update"
 COMMAND_NOTIFICATION_CALLBACK: Final = f"{DOMAIN}/notification_callback"
-# The panel restates its Auto sleep inputs mid-session (see ``presence_sources.py``).
-COMMAND_PRESENCE: Final = f"{DOMAIN}/presence"
-# A panel's on-demand read of what Panel Assistant works out from Home
-# Assistant: picker lists, a light sensor's minute rows, presence history.
-COMMAND_HA_READ: Final = f"{DOMAIN}/ha_read"
 
 CAPABILITY_STATE: Final = "state"
 CAPABILITY_EVENTS: Final = "events"
@@ -151,8 +147,6 @@ MANAGE_SETTINGS: Final = "settings"
 MANAGE_HA_AREA_REFRESH: Final = "ha_area.refresh"
 # Tells the panel its other changed Home Assistant facts, as ``args: {"ha": ...}``.
 MANAGE_HA_FACTS_UPDATE: Final = "ha_facts.update"
-# Tells the panel its changed presence result, as ``args: {"presence": ...}``.
-MANAGE_PRESENCE_UPDATE: Final = "presence.update"
 # The panel app's own boot id, uptime and HOME, read over its session so the
 # poll and the Shelly watch need no ADB while the panel is connected. An older
 # panel refuses the name.
@@ -474,54 +468,6 @@ def _shared_settings_offer(value: Any) -> dict[str, Any] | None:
         return {}
 
 
-_PRESENCE_SOURCE = re.compile(r"^binary_sensor\.[a-z0-9_]+$")
-_PRESENCE_DIGEST = re.compile(r"^[0-9a-f]{32}$")
-# The panel's own cap on chosen sources (``MAX_PRESENCE_HA_SOURCES``).
-MAX_PRESENCE_SOURCES: Final = 16
-
-
-def presence_offer(value: Any) -> dict[str, Any] | None:
-    """The panel's Auto sleep inputs, or None for no offer.
-
-    A field that is unreadable is left out rather than costing the hello:
-    an unreadable Area name or digest is none, unreadable source ids are
-    dropped, and sources past the panel's own cap are not read.
-    """
-    if not (
-        isinstance(value, dict)
-        and type(value.get("version")) is int
-        and value["version"] == 1
-    ):
-        return None
-    area = value.get("area")
-    if not (
-        isinstance(area, str)
-        and area.strip()
-        and len(area) <= MAX_STRING_LENGTH
-        and _CONTROL_CHARACTERS.search(area) is None
-    ):
-        area = None
-    raw = value.get("sources")
-    sources: list[str] = []
-    if isinstance(raw, list):
-        for item in raw[: MAX_PRESENCE_SOURCES * 4]:
-            if (
-                isinstance(item, str)
-                and len(item) <= MAX_STRING_LENGTH
-                and _PRESENCE_SOURCE.fullmatch(item)
-                and item not in sources
-            ):
-                sources.append(item)
-    held = value.get("held")
-    if not (isinstance(held, str) and _PRESENCE_DIGEST.fullmatch(held)):
-        held = None
-    return {
-        "area": area.strip() if area else None,
-        "sources": tuple(sorted(sources[:MAX_PRESENCE_SOURCES])),
-        "held": held,
-    }
-
-
 def _managed_profiles_offer(value: Any) -> dict[str, int] | None:
     """Keep only the managed-profile protocol version this build serves."""
     if (
@@ -658,41 +604,6 @@ NOTIFICATION_CALLBACK_SCHEMA: Final = vol.Schema(
         vol.Required("tap"): vol.All(_plain_string(64), vol.Length(min=1)),
         vol.Required("event"): vol.In(("action", "cleared")),
         vol.Optional("action"): vol.All(_plain_string(128), vol.Length(min=1)),
-    },
-    extra=vol.REMOVE_EXTRA,
-)
-
-PRESENCE_SCHEMA: Final = vol.Schema(
-    {
-        vol.Required("type"): COMMAND_PRESENCE,
-        vol.Required("session"): _session_token,
-        # Null stops: the panel no longer uses Home Assistant presence.
-        vol.Required("presence"): vol.Any(None, dict),
-    },
-    extra=vol.REMOVE_EXTRA,
-)
-
-HA_READ_KINDS: Final = (
-    "presence_sources",
-    "lux_sources",
-    "lux_history",
-    "presence_history",
-)
-# The activity chart's longest window, 48 h, plus its 1 h warm-up.
-MAX_PRESENCE_HISTORY_MS: Final = 49 * 3_600_000
-MAX_PRESENCE_HISTORY_SOURCES: Final = 64
-
-HA_READ_SCHEMA: Final = vol.Schema(
-    {
-        vol.Required("type"): COMMAND_HA_READ,
-        vol.Required("session"): _session_token,
-        vol.Required("kind"): vol.In(HA_READ_KINDS),
-        vol.Optional("entity_id"): _plain_string(MAX_STRING_LENGTH),
-        vol.Optional("entity_ids"): _bounded_list(
-            MAX_PRESENCE_HISTORY_SOURCES, _pattern(_PRESENCE_SOURCE)
-        ),
-        vol.Optional("start"): _strict_int(0, 2**53 - 1),
-        vol.Optional("end"): _strict_int(1, 2**53 - 1),
     },
     extra=vol.REMOVE_EXTRA,
 )
