@@ -272,7 +272,11 @@ class EntityFilterObservations:
             ):
                 raise AnalysisUnavailable("Required analysis unavailable")
             fence = self.documents.context_fence(dashboard)
-            loaded = await async_load_dashboard(self.documents.hass, dashboard)
+            # The lease binds the Core source, independent of external analysis
+            # definitions. Resolve those only in the normal analysis path.
+            loaded = await async_load_dashboard(
+                self.documents.hass, dashboard, include_streamline=False
+            )
             if (
                 loaded.source is None
                 or fence != self.documents.context_fence(dashboard)
