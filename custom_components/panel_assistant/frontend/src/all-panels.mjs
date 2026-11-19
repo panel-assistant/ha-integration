@@ -35,7 +35,9 @@ export const ALL_PANELS_CSS = `
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  .all #pr-assign-section .fctl>.pbtn,.all #pr-recovery-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
+  /* A field row's button may wrap its label; it then grows from the shared 34 px height instead of drawing
+     its second line below its box. */
+  .all #pr-assign-section .fctl>.pbtn,.all #pr-recovery-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box;height:auto;min-height:34px}
   /* The editor's actions share a phone's width two to a line: a long label wraps inside its button
      rather than running over the one beside it. */
   .all .profile-actions .pbtn{white-space:normal;height:auto;min-height:32px}

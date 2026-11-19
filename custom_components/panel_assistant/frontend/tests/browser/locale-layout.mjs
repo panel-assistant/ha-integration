@@ -64,7 +64,7 @@ function problems(laptop) {
   const label = r.querySelector('#pr-view-label').getBoundingClientRect();
   if (label.right > innerWidth + 1) out.push(`library filter label ends at ${Math.round(label.right)} past ${innerWidth}`);
   for (const id of ['pr-export']) { const b = r.querySelector(`#${id}`).getBoundingClientRect(); if (b.right > all.getBoundingClientRect().right + 1) out.push(`#${id} ends at ${Math.round(b.right)}`); }
-  const buttons = [...r.querySelectorAll('.profile-actions .pbtn')].filter(b => b.offsetWidth);
+  const buttons = [...r.querySelectorAll('#all-profiles .pbtn')].filter(b => b.offsetWidth);
   for (const button of buttons) {
     const box = button.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(button);
     const rects = [...range.getClientRects()];
