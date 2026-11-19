@@ -6305,12 +6305,25 @@ var K = Object.freeze([
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  .all #pr-assign-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box}
-  /* The library filter is a switch on the profile picker's own line. */
+  /* A field row's button may wrap its label; it then grows from the shared 34 px height instead of drawing
+     its second line below its box. */
+  .all #pr-assign-section .fctl>.pbtn,.all #pr-recovery-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box;height:auto;min-height:34px}
+  /* The editor's actions share a phone's width two to a line: a long label wraps inside its button
+     rather than running over the one beside it. */
+  .all .profile-actions .pbtn{white-space:normal;height:auto;min-height:32px}
+  /* A field row's menu starts at its own width, so when the label beside it leaves too little room the
+     menu moves below the label instead of cutting its choice. The library picker keeps its set width. */
+  .all #all-profiles .frow-field>.flabel:not(#pr-library-label)+.fctl{flex-basis:auto}
+  /* A fact longer than its line wraps with a hanging indent: its first line starts with the separator in
+     the clipped margin (tokens .fact-line), the lines after it start inside the line, not in that margin. */
+  .all .fact-line .fact{box-sizing:border-box;padding-left:1.1em;text-indent:-1.1em}
+  .all .fact-line .fact>*{text-indent:0}
+  /* The library filter is a switch on the profile picker's own line; on a line too short for its label
+     (a phone, a long translation, enlarged text) the label wraps beside the switch. */
   /* The picker's choices are long; it keeps a set width so the switch stays on its line. */
   .all #pr-library{max-width:24rem}
   .all #pr-library-label~.fctl{max-width:none}
-  .all .profile-filter{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;gap:8px;white-space:nowrap;cursor:pointer}
+  .all .profile-filter{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;align-items:center;gap:8px;cursor:pointer}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
   @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
