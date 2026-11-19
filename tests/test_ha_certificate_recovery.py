@@ -9,6 +9,7 @@ stream, so the real ADB handshake, stream and HTTP write all run.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import struct
@@ -653,9 +654,10 @@ async def test_without_every_precondition_adb_is_never_opened(
     credential: Any = AdbCredential(signer=signer, generation_id="g" * 64)
     if setup == "no_key":
         credential = AdbCredentialMissingError()
-    if setup == "unsafe_address":
-        # A name that now resolves off the LAN is not pinned, so not reached.
-        monkeypatch.setattr(
+    # A name that now resolves off the LAN is not pinned, so not reached. Set
+    # inside the test, so it is undone before the resolved fixture's own patch.
+    resolver = (
+        patch.object(
             install_network,
             "_async_resolve",
             AsyncMock(
@@ -664,9 +666,12 @@ async def test_without_every_precondition_adb_is_never_opened(
                 )
             ),
         )
+        if setup == "unsafe_address"
+        else contextlib.nullcontext()
+    )
     opened = _panel_at_socket(monkeypatch, FakePanel)
 
-    with _holding(credential), _reporting(status):
+    with resolver, _holding(credential), _reporting(status):
         await _polls(hass, freezer, 6)
 
     assert opened == []
