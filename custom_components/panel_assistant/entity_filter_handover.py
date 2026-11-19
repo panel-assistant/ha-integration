@@ -140,7 +140,7 @@ class _PreparedDelivery:
             and service.panels.get(self.plan.entry_id) == capture.panel
             and tuple(sorted(set(service.scopes.get(self.plan.entry_id, ()))))
             == capture.scope
-            and capture.session.filter_status == capture.status
+            and _reported_status_matches(capture.session.filter_status, capture.status)
             and all(
                 service.context_fence(row.dashboard) == row.context
                 and service.documents.get(row.dashboard, {}).get("revision")
@@ -260,6 +260,41 @@ def _status(session: Any, dashboards: tuple[str, ...]) -> dict[str, Any]:
     except ObservationError as err:
         raise _Unavailable("native_status_unavailable") from err
     return copy.deepcopy(status)
+
+
+def _reported_status_matches(current: Any, captured: dict[str, Any]) -> bool:
+    """Allow a fresh receipt of the same dashboard, view and applied facts."""
+    return (
+        isinstance(current, dict)
+        and current.keys() == captured.keys()
+        and isinstance(current.get("received_at"), str)
+        and bool(current["received_at"])
+        and all(
+            current[key] == value
+            for key, value in captured.items()
+            if key != "received_at"
+        )
+    )
+
+
+def _native_status_snapshot(value: dict[str, Any]) -> dict[str, Any]:
+    """Exclude cumulative traffic measurements from the native inventory fence."""
+    snapshot = copy.deepcopy(value)
+    runtime = snapshot.get("runtime")
+    traffic = runtime.get("traffic") if isinstance(runtime, dict) else None
+    if isinstance(traffic, dict):
+        for key in (
+            "batches",
+            "sampleMs",
+            "frames",
+            "frameChars",
+            "payloadBytes",
+            "entityUpdates",
+            "processingMicros",
+            "observerMicros",
+        ):
+            traffic.pop(key, None)
+    return snapshot
 
 
 def _home_setting(values: dict[str, Any], expected: str) -> None:
@@ -642,7 +677,7 @@ def _current_now(
         and entry.data.get(CONF_TRANSPORT_USER_ID) == capture.user_id
         and service.panels.get(entry_id) == capture.panel
         and tuple(sorted(set(service.scopes.get(entry_id, ())))) == capture.scope
-        and session.filter_status == capture.status
+        and _reported_status_matches(session.filter_status, capture.status)
         and all(
             dashboard_metadata(service, user, key) is not None for key in capture.scope
         )
@@ -712,7 +747,9 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
     _home_setting(settings_after, capture.panel["home"])
     _filter_status(after, capture)
     _evidence(after_evidence, capture, after)
-    if evidence != after_evidence or before != after:
+    if evidence != after_evidence or _native_status_snapshot(
+        before
+    ) != _native_status_snapshot(after):
         raise _Unavailable("native_inventory_changed")
     snapshot = SeedPanelSnapshot(
         entry_id=entry_id,
@@ -745,7 +782,10 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
             hass, session, "dashboard.entities.evidence", args={"custody": True}
         )
         _evidence(final_evidence, capture, final_status)
-        if final_status != before or final_evidence != evidence:
+        if (
+            _native_status_snapshot(final_status) != _native_status_snapshot(before)
+            or final_evidence != evidence
+        ):
             return False
         user = await hass.auth.async_get_user(capture.user_id)
         if user is None:
