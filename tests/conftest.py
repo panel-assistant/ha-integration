@@ -112,14 +112,19 @@ def _cached_rules(
 
 
 @pytest.fixture(autouse=True)
-def _stock_profiles_parsed_once(monkeypatch: pytest.MonkeyPatch) -> None:
+def _stock_profiles_parsed_once(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
     """Parse the shipped profiles and their discovery rules once per worker.
 
     Every integration setup reads the same packaged YAML four times with the
     pure-Python parser, which was a third of a loaded entry's setup. Each worker
     still runs the real parser over the real files once and hands every test its
-    own copy, so a test that mutates what it gets cannot affect another.
+    own copy, so a test that mutates what it gets cannot affect another. The
+    start-cost budget measures a real setup, so it parses every time.
     """
+    if request.path.name == "test_startup_cost.py":
+        return
     monkeypatch.setattr(profile_library, "_stock", lambda: deepcopy(_stock_profiles()))
     monkeypatch.setattr(profile_discovery_runtime, "_document_rules", _rules_of)
 
