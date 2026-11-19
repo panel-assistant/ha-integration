@@ -135,13 +135,6 @@ class BluetoothProxies:
         # Sources registered for an entry in this run, kept across unload so
         # a later removal finds them even when the entry is no longer loaded.
         self._sources: dict[str, set[str]] = {}
-        # Each registration of a source is removed from Home Assistant once:
-        # while its adapter entry is being removed, and after, until the
-        # source is registered again. A removal that raised is neither, so the
-        # next teardown tries again.
-        self._removing: set[str] = set()
-        self._removed: set[str] = set()
-        self._registrations: dict[str, int] = {}
         self._lock = asyncio.Lock()
 
     def claimant(self, entry_id: str, source: str) -> str | None:
@@ -226,8 +219,6 @@ class BluetoothProxies:
         )
         proxy = _Proxy(source, scanner, unregister, scanner.async_setup())
         self._proxies[session.entry_id] = proxy
-        self._removed.discard(source)
-        self._registrations[source] = self._registrations.get(source, 0) + 1
         self._sources.setdefault(session.entry_id, set()).add(source)
         return proxy
 
@@ -242,12 +233,11 @@ class BluetoothProxies:
 
         Called when the switch is observed off and when the panel is removed.
         """
-        # One attempt per source each teardown: the scanner's own source was
-        # just tried, so a refusal there waits for the next teardown.
-        tried = self._stop(entry_id, remove=True)
+        self._stop(entry_id, remove=True)
         sources = self._sources.pop(entry_id, set())
         if "bluetooth" not in self._hass.config.components:
             return
+        from homeassistant.components.bluetooth import async_remove_scanner
         from homeassistant.components.bluetooth.const import (
             CONF_SOURCE_CONFIG_ENTRY_ID,
         )
@@ -257,68 +247,13 @@ class BluetoothProxies:
         for bluetooth_entry in self._hass.config_entries.async_entries("bluetooth"):
             if bluetooth_entry.data.get(CONF_SOURCE_CONFIG_ENTRY_ID) == entry_id:
                 sources.add(bluetooth_entry.data[CONF_SOURCE])
-        for source in sources - {tried}:
+        for source in sources:
             if source_owner(self._hass, entry_id, source) is None:
-                self._remove_source(source)
+                async_remove_scanner(self._hass, source)
 
-    @callback
-    def _remove_source(self, source: str) -> None:
-        """Remove the source's scanner and adapter entry, at most once each time.
-
-        Home Assistant's own removal schedules the adapter entry's removal and
-        cannot tell that one is already under way, so a second teardown before
-        it finished removed the entry twice. The entry is removed here instead,
-        and the scanner's history once the entry is gone.
-        """
-        if source in self._removing or source in self._removed:
-            return
-        from homeassistant.components.bluetooth import async_remove_scanner
-
-        adapter = self._hass.config_entries.async_entry_for_domain_unique_id(
-            "bluetooth", source
-        )
-        if adapter is None:
-            self._removed.add(source)
-            async_remove_scanner(self._hass, source)
-            return
-        self._removing.add(source)
-        self._hass.async_create_task(
-            self._async_remove_adapter(
-                source, adapter.entry_id, self._registrations.get(source, 0)
-            ),
-            f"Removing {source} Bluetooth config entry",
-        )
-
-    async def _async_remove_adapter(
-        self, source: str, adapter_id: str, registration: int
-    ) -> None:
-        from homeassistant.components.bluetooth import async_remove_scanner
-        from homeassistant.config_entries import UnknownEntry
-
-        try:
-            await self._hass.config_entries.async_remove(adapter_id)
-        except UnknownEntry:
-            pass  # Removed by someone else meanwhile: gone all the same.
-        except Exception:
-            _LOGGER.exception(
-                "Bluetooth config entry for %s could not be removed; the next"
-                " removal of the panel's scanner tries again",
-                source,
-            )
-            return
-        finally:
-            self._removing.discard(source)
-        # Registered again while the entry was being removed: that
-        # registration is not removed by this one.
-        if self._registrations.get(source, 0) != registration:
-            return
-        self._removed.add(source)
-        async_remove_scanner(self._hass, source)
-
-    def _stop(self, entry_id: str, *, remove: bool) -> str | None:
-        """Stop the entry's scanner; return the source whose removal was tried."""
+    def _stop(self, entry_id: str, *, remove: bool) -> None:
         if (proxy := self._proxies.get(entry_id)) is None:
-            return None
+            return
         # Asked while the proxy is still recorded, so its own scanner counts
         # as the entry's. Home Assistant keys scanners by source alone, so
         # unregistering a scanner whose source another one has since taken
@@ -336,12 +271,12 @@ class BluetoothProxies:
                 proxy.source,
                 owner,
             )
-            return None
+            return
         proxy.unregister()
-        if not remove:
-            return None
-        self._remove_source(proxy.source)
-        return proxy.source
+        if remove:
+            from homeassistant.components.bluetooth import async_remove_scanner
+
+            async_remove_scanner(self._hass, proxy.source)
 
 
 @callback
