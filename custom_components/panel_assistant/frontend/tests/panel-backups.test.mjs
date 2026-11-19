@@ -196,3 +196,22 @@ test('a replacement is offered only backups taken on the same hardware, where bo
   assert.deepEqual(sourcesFor(panels, 'new').map(s => s.panel.entry_id), ['same', 'unknown']);
   assert.deepEqual(sourcesFor([panel('bare', null), ...panels], 'bare').map(s => s.panel.entry_id), ['new', 'same', 'other', 'unknown']);
 });
+
+test('a busy panel says so, at the preview and at the restore', async () => {
+  const busy = () => { throw Object.assign(Error('The panel is busy with another operation; nothing was changed.'), { code: 'panel_busy' }); };
+  const previewing = await open({ 'panel_assistant/panel_backups/restore': busy });
+  press(walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick(); await tick();
+  const preview = walk(card(previewing.$, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(preview.getAttribute('data-phase'), 'error');
+  assert.ok(texts(preview).includes(M.panelBusy));
+
+  const { $ } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? { config_keys: 3 } : busy()) });
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-snapshot') === 's2'), M.restore);
+  await tick();
+  press(walk(card($, 'one')).find(e => e.getAttribute('data-phase')), M.restoreNow);
+  await tick(); await tick();
+  const box = walk(card($, 'one')).find(e => e.getAttribute('data-phase'));
+  assert.equal(box.getAttribute('data-phase'), 'error');
+  assert.ok(texts(box).includes(M.panelBusy));
+});

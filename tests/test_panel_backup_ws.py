@@ -280,3 +280,28 @@ async def test_back_up_now_for_a_panel_that_is_not_set_up_keeps_nothing(
 
     assert reply["error"]["code"] == "panel_backup_failed"
     assert len(store.snapshots("gone")) == 1
+
+
+async def test_a_restore_refused_because_the_panel_is_busy_says_so(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    from custom_components.panel_assistant.client import UpdateBusyError
+
+    store, client = await _client(hass, hass_ws_client)
+    source = await store.async_add("one", _archive("1"), trigger=TRIGGER_SCHEDULED)
+
+    with patch.object(
+        panel_backup_ws,
+        "_restore_of",
+        return_value=AsyncMock(side_effect=UpdateBusyError),
+    ):
+        reply = await _call(
+            client,
+            type="panel_assistant/panel_backups/restore",
+            entry_id="one",
+            source_entry_id="one",
+            snapshot_id=source.id,
+            dry_run=True,
+        )
+
+    assert reply["error"]["code"] == "panel_busy"

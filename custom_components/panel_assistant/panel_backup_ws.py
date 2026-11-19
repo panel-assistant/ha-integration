@@ -22,6 +22,7 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant, callback
 
+from .client import UpdateBusyError
 from .const import DOMAIN
 from .panel_backup import (
     TRIGGER_BEFORE_RESTORE,
@@ -223,6 +224,13 @@ async def ws_restore(
             return
     try:
         result = await _restore_of(hass, entry_id)(archive, dry_run=dry_run)
+    except UpdateBusyError:
+        connection.send_error(
+            msg["id"],
+            "panel_busy",
+            "The panel is busy with another operation; nothing was changed.",
+        )
+        return
     except SessionNotServedError:
         connection.send_error(
             msg["id"],

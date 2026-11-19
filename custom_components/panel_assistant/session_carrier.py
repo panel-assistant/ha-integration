@@ -356,6 +356,9 @@ class SessionCarrier:
             outcome.result, dict
         ):
             return outcome.result
+        if _refusal(outcome.result, "status") == "busy":
+            # Another operation holds the panel; nothing was fetched or changed.
+            raise UpdateBusyError
         error = _refusal(outcome.result, "error")
         raise PanelRestoreRefusedError(error if isinstance(error, str) else "refused")
 
