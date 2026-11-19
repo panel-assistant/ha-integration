@@ -32,8 +32,11 @@ Where it goes:
   Core still serves, and the restart strands none of them.
 * **In the install handover**, together with ``ha_url`` in one POST to the
   panel's own address, because a panel being set up has no session yet. The
-  panel refuses the certificate in any other write to that address, so a bound
-  panel is never sent it there.
+  panel refuses the certificate in any other write to that address from the
+  network, so a bound panel is never sent it there.
+* **Over ADB, to the panel itself**, only for a bound panel that refuses the
+  certificate and so cannot open the session that would bring it (see
+  ``ha_certificate_recovery.py``).
 """
 
 from __future__ import annotations

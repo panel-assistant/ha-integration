@@ -125,6 +125,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "not_signed_in",
         "cannot_reach_home_assistant",
         "ha_certificate_untrusted",
+        "ha_certificate_untrusted_owner",
         "permissions_turned_off",
         "device_setup_unfinished",
     }

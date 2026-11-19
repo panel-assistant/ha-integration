@@ -1,11 +1,28 @@
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from typing import Literal, overload
 
+from .adb_message import AdbMessage
 from .auth.sign_pythonrsa import PythonRSASigner
+from .hidden_helpers import _AdbTransactionInfo
 from .transport.tcp_transport_async import TcpTransportAsync
+
+class _AdbIOManagerAsync:
+    async def send(self, msg: AdbMessage, adb_info: _AdbTransactionInfo) -> None: ...
+    async def read(
+        self,
+        expected_cmds: list[bytes],
+        adb_info: _AdbTransactionInfo,
+        allow_zeros: bool = ...,
+    ) -> tuple[bytes, int, int, bytes]: ...
 
 class AdbDeviceAsync:
     _maxdata: int
+    # The stream layer one raw stream needs (adb-shell has no public call that
+    # writes to a stream it opened).
+    _io_manager: _AdbIOManagerAsync
+    _local_id: int
+    _local_id_lock: asyncio.Lock
 
     def __init__(
         self,
