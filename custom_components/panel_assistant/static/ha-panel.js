@@ -469,6 +469,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -777,6 +778,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -1085,6 +1087,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -1393,6 +1396,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -1701,6 +1705,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -2009,6 +2014,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -2317,6 +2323,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -2625,6 +2632,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -2933,6 +2941,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -3241,6 +3250,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	},
@@ -3702,6 +3712,7 @@ var n = Object.freeze({
 			restoreRefused: "The panel did not restore the backup: {reason}",
 			restoreFailed: "The restore could not be started. Nothing was changed.",
 			notConnected: "The panel needs to be connected to Panel Assistant to restore. Nothing was changed.",
+			panelBusy: "The panel is busy with another operation, such as an update. Nothing was changed; try again when it finishes.",
 			previewFailed: "The panel could not preview this backup, so nothing was changed. It needs to be connected to Home Assistant."
 		}
 	}
@@ -5976,10 +5987,10 @@ var ct = class {
 				key: "backedUp",
 				values: {}
 			});
-		} catch {
+		} catch (t) {
 			this.#o.set(e, {
 				kind: "error",
-				key: "backUpFailed",
+				key: t?.code === "panel_busy" ? "panelBusy" : "backUpFailed",
 				values: {}
 			});
 		}
@@ -6052,6 +6063,9 @@ var ct = class {
 				...e?.code === "panel_backup_not_found" ? {
 					key: "notKept",
 					values: {}
+				} : e?.code === "panel_busy" ? {
+					key: "panelBusy",
+					values: {}
 				} : {
 					key: "previewFailed",
 					values: {}
@@ -6092,6 +6106,9 @@ var ct = class {
 			values: {}
 		} : e?.code === "panel_not_connected" ? {
 			key: "notConnected",
+			values: {}
+		} : e?.code === "panel_busy" ? {
+			key: "panelBusy",
 			values: {}
 		} : e?.code === "panel_restore_failed" && e?.message ? {
 			key: "restoreRefused",

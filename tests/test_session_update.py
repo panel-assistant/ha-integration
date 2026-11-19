@@ -111,6 +111,7 @@ class FakePanel:
         self.answers: dict[str, Callable[[dict[str, Any]], Any]] = {}
         self.backup = _backup()
         self.backup_fingerprint = "f" * 64
+        self.restore_answer: tuple[str, str | None, Any] = ("applied", None, {})
         self.status = dict(_STATUS)
         # Requests the panel first asks its owner to approve on its screen; the
         # owner then approves, and the request runs.
@@ -208,6 +209,8 @@ class FakePanel:
         elif op == "status":
             assert args == {"home_proof": True}
             answer = ("applied", None, {**self.status, "home_ui": _HOME})
+        elif op == "restore":
+            answer = self.restore_answer
         elif op == "backup":
             assert args["allow_plaintext"] == "1"
             assert args["include_companion"] == "false"
@@ -886,3 +889,18 @@ async def test_a_streamed_upload_past_the_cap_is_refused(
 
     assert answer.status == 413
     assert isinstance(received.exception(), BlobTransferError)
+
+
+async def test_a_busy_panel_refuses_a_restore_as_busy(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """The panel answers {status: busy} while another operation holds it."""
+    from custom_components.panel_assistant.client import UpdateBusyError
+    from custom_components.panel_assistant.session_carrier import SessionCarrier
+
+    entity, panel = offline
+    panel.restore_answer = ("refused", "failed", {"status": "busy"})
+    with pytest.raises(UpdateBusyError):
+        await SessionCarrier(hass, entity._entry_id).async_restore_panel(
+            panel.backup, dry_run=True
+        )
