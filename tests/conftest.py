@@ -1,5 +1,8 @@
 """Shared pytest fixtures for ha-paneld."""
 
+import asyncio.constants
+import linecache
+import traceback
 from collections.abc import Generator, Sequence
 from copy import deepcopy
 from functools import cache
@@ -30,6 +33,33 @@ from custom_components.panel_assistant.client import (
     PanelInstallStatus,
     PanelSetupState,
 )
+
+
+class _TracebackLinecache:
+    """linecache for the traceback module, minus the per-frame source mtime check.
+
+    Source files do not change while the suite runs, so re-stating every file
+    of every captured stack frame only costs time.
+    """
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(linecache, name)
+
+    @staticmethod
+    def checkcache(filename: str | None = None) -> None:
+        return None
+
+
+# Home Assistant's test plugin runs every test with the event loop in debug
+# mode, which catches loop calls from the wrong thread and coroutines never
+# awaited; that stays on. Its cost was the creation stack each future and task
+# records: asyncio's own handles stop at DEBUG_STACK_DEPTH frames, but CPython's
+# C futures call traceback.extract_stack() with no limit and took every frame
+# of pytest's deep stack (as do aiohttp's debug-mode sessions and responses).
+# They now keep the same innermost frames handles keep, so a "created at"
+# location reads as before.
+traceback.extract_stack.__defaults__ = (None, asyncio.constants.DEBUG_STACK_DEPTH)
+traceback.linecache = _TracebackLinecache()  # type: ignore[assignment]
 
 
 @pytest.fixture(autouse=True)
