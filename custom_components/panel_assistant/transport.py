@@ -619,6 +619,11 @@ def _accept_hello(
     from .ha_facts import async_get_ha_facts
 
     result["ha"] = async_get_ha_facts(hass).hello(session, connection.user)
+    from .presence_sources import async_get_presence_sources
+
+    presence = async_get_presence_sources(hass)
+    if (stated := presence.hello(session, msg.get("presence"))) is not None:
+        result["presence"] = stated
     if (count := hass.data[DOMAIN][DATA_LIFECYCLE].entity_count()) is not None:
         result["expected_entity_count"] = count
     if session.bluetooth_source is not None:
@@ -670,6 +675,7 @@ def _accept_hello(
     from .shared_settings import async_get_shared_settings
 
     async_get_shared_settings(hass).converge(session)
+    presence.converge(session)
     from .profile_convergence import async_get_profile_convergence
 
     if (profiles := async_get_profile_convergence(hass)) is not None:

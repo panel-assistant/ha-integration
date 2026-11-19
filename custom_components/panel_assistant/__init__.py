@@ -66,6 +66,10 @@ from .panel_backup import async_get_panel_backups, async_setup_panel_backups
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
+from .presence_sources import (
+    async_get_presence_sources,
+    async_setup_presence_commands,
+)
 from .removed_panels import (
     async_forget_removed_panel,
     async_load_removed_panels,
@@ -199,6 +203,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_filter_runtime(hass)
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
+    async_setup_presence_commands(hass)
     async_setup_voice(hass)
     await async_setup_voice_commands(hass)
     async_setup_embed(hass)
@@ -472,6 +477,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Home Assistant facts the panel is told: pushed when its device, the area
     # registry or the site changes (see ``ha_facts.py``).
     entry.async_on_unload(async_get_ha_facts(hass).attach(entry.entry_id))
+    # Presence sources and light history worked out once for every panel
+    # (see ``presence_sources.py``).
+    entry.async_on_unload(async_get_presence_sources(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
         if coordinator.connected:

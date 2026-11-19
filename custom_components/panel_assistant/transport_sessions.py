@@ -244,6 +244,14 @@ class PanelSession:
     ha_facts_sent: dict[str, Any] = field(default_factory=dict, repr=False)
     ha_facts_in_flight: set[str] = field(default_factory=set, repr=False)
     ha_facts_update_disabled: bool = False
+    # The panel's Auto sleep inputs (None: it asks for no presence result),
+    # the result it is computed under, the digest it was last sent, whether a
+    # push is being sent, and whether the app refused ``presence.update``.
+    presence_request: dict[str, Any] | None = field(default=None, repr=False)
+    presence_key: tuple[str, ...] | None = field(default=None, repr=False)
+    presence_sent: str | None = field(default=None, repr=False)
+    presence_in_flight: bool = field(default=False, repr=False)
+    presence_update_disabled: bool = False
 
     def count(self, name: str) -> None:
         """Count one command fact for diagnostics."""
