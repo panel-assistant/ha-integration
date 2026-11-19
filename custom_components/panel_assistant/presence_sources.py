@@ -404,6 +404,7 @@ class PresenceSources:
 
     async def _async_send(self, session: PanelSession) -> None:
         """Send what changed until the panel holds the current result."""
+        request = session.presence_request
         try:
             while not session.presence_update_disabled:
                 if async_get_sessions(self._hass).get(session.entry_id) is not session:
@@ -432,7 +433,11 @@ class PresenceSources:
                         MANAGE_PRESENCE_UPDATE,
                         err,
                     )
-                    return
+                    if session.presence_request is request:
+                        return
+                    # Restated while this was sent: the refusal was of the old
+                    # request's result, so the new one goes now.
+                    request = session.presence_request
         finally:
             session.presence_in_flight = False
 
@@ -953,9 +958,14 @@ async def ws_ha_read(
         if (
             start is None
             or end is None
-            or not start < end <= now_ms + pe.MINUTE_MS
+            or not start < end
             or end - start > MAX_PRESENCE_HISTORY_MS
         ):
+            raise vol.Invalid("invalid window")
+        # A panel clock ahead of Home Assistant's asks for a future it cannot
+        # have; read up to now rather than refuse.
+        end = min(end, now_ms)
+        if start >= end:
             raise vol.Invalid("invalid window")
         ids = sorted({eid for eid in msg.get("entity_ids", []) if _readable(user, eid)})
         connection.send_result(

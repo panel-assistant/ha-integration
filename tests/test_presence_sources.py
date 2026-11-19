@@ -82,6 +82,8 @@ async def _push(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
     while True:
         queued = _queued(panel)
         message = queued.popleft() if queued else await _receive(panel.client)
+        if message.get("type") != "event":
+            continue  # The answer to an earlier reply.
         event: dict[str, Any] = message["event"]
         assert event["kind"] == "manage", event
         outcome = "applied" if event["op"] == "presence.update" else "refused"
@@ -377,14 +379,13 @@ async def test_chosen_sources_name_the_missing_and_restate_mid_session(
 
 
 async def _read_command(panel: Panel, presence: Any) -> dict[str, Any]:
-    await panel.client.send_json_auto_id(
-        {
-            "type": "panel_assistant/presence",
-            "session": panel.token,
-            "presence": presence,
-        }
-    )
-    while (reply := await _receive(panel.client))["type"] != "result":
+    command = {
+        "type": "panel_assistant/presence",
+        "session": panel.token,
+        "presence": presence,
+    }
+    await panel.client.send_json_auto_id(command)
+    while (reply := await _receive(panel.client)).get("id") != command["id"]:
         _queued(panel).append(reply)
     return reply
 
@@ -465,8 +466,19 @@ async def test_reads_refuse_another_connection_and_a_long_window(
         end=end,
     )
 
+    # A panel clock five minutes ahead reads up to Home Assistant's now.
+    ahead = await _read(
+        panel,
+        kind="presence_history",
+        entity_ids=[MOTION],
+        start=end - 3_600_000,
+        end=end + 300_000,
+    )
+
     assert refused["error"]["code"] == "session_unknown"
     assert too_long["error"]["code"] == "invalid_value"
+    assert ahead["success"], ahead
+    assert ahead["result"]["end"] < end + 300_000
 
 
 async def test_evidence_is_read_again_daily_however_busy_the_registry(
@@ -652,3 +664,36 @@ def test_an_unreadable_offer_field_never_costs_the_hello() -> None:
         "sources": (),
         "held": "a" * 32,
     }
+
+
+async def test_a_request_restated_while_its_old_result_is_refused_is_sent(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+    # The Area result is on its way when the owner chooses a source instead.
+    while True:
+        message = await _receive(panel.client)
+        if message.get("type") != "event":
+            continue
+        event = message["event"]
+        if event["op"] == "presence.update":
+            break
+        await panel.reply(event, "refused", code="unknown_command")
+    assert event["args"]["presence"]["mode"] == "area"
+    reply = await _read_command(panel, {"version": 1, "sources": [MOTION]})
+    assert reply["success"], reply
+    # The panel refuses the old request's result; the new one follows.
+    await panel.reply(event, "refused", code="invalid_value")
+
+    chosen = await _push(hass, panel)
+
+    assert chosen["mode"] == "chosen"
+    assert [source["entity_id"] for source in chosen["sources"]] == [MOTION]
