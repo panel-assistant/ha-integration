@@ -75,6 +75,11 @@ CAPABILITY_NOTIFICATIONS: Final = "notifications_v2"
 CAPABILITY_NOTIFICATION_RICH: Final = "notification_rich_v1"
 # Granted separately to explicitly selected native diagnostic panels.
 CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
+# A panel that offers this may switch its REST API off for every caller but
+# itself and the address its session to this Home Assistant connected to, unless
+# its owner turns the API on. Panel Assistant reaches the panel over the session
+# and makes its HTTP fallback calls from that address, so it grants this.
+CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -95,6 +100,7 @@ KNOWN_CAPABILITIES: Final = frozenset(
         CAPABILITY_UNKNOWN_STATE,
         CAPABILITY_NOTIFICATIONS,
         CAPABILITY_NOTIFICATION_RICH,
+        CAPABILITY_REST_API_OPTIONAL,
     }
 )
 # Session end reasons sent in a ``session_closed`` event.
