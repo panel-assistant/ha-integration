@@ -3183,16 +3183,28 @@ class EntityFilterDocuments:
             self._running_ticks[panel_id] = (session.token, now)
 
     async def async_report_dashboard(self, panel_id: str, dashboard: str) -> None:
-        if (
-            dashboard not in dashboard_registry(self.hass)
-            or panel_id not in self.panels
-        ):
+        registry = dashboard_registry(self.hass)
+        if dashboard not in registry or panel_id not in self.panels:
             return
         self._update_running()
         self.panels[panel_id]["reported"][dashboard] = self.panels[panel_id][
             "running_seconds"
         ]
-        self.schedule("reported_dashboard")
+        # Re-reporting an already covered storage dashboard changes accounting,
+        # not its source or scope. YAML reports still force the actual reread.
+        accounting_only = (
+            dashboard in self.scopes.get(panel_id, ())
+            and registry[dashboard]["mode"] != "yaml"
+            and not any(
+                key in self.scopes.get(entry_id, ())
+                and panel.get("running_seconds", 0.0) - date >= 30 * 86400
+                for entry_id, panel in self.panels.items()
+                for key, date in panel.get("reported", {}).items()
+            )
+        )
+        self.schedule(
+            "reported_accounting" if accounting_only else "reported_dashboard"
+        )
 
     async def async_report_browser(self, dashboard: str) -> None:
         """Reserve a browser-only document without static analysis."""
@@ -3308,12 +3320,15 @@ class EntityFilterDocuments:
             if self._timer is not None:
                 self._timer.cancel()
                 self._timer = None
-            previous_analyses, self._published_analyses = self._published_analyses, {}
-            self._pending_analyses.clear()
             reasons = sorted(self._reasons | ({reason} if reason else set())) or [
                 "refresh"
             ]
             self._reasons.clear()
+            if reasons == ["reported_accounting"]:
+                await self._save_index()
+                return
+            previous_analyses, self._published_analyses = self._published_analyses, {}
+            self._pending_analyses.clear()
             try:
                 registry = dashboard_registry(self.hass)
             except AnalysisUnavailable:
@@ -3467,7 +3482,11 @@ class EntityFilterDocuments:
             try:
                 current_registry = dashboard_registry(self.hass)
             except AnalysisUnavailable:
+                # An observed metadata outage must permanently stale old read
+                # tokens, even when the next retry obtains identical inputs.
+                self._fence_context()
                 current_registry = None
+            diagnostic_keys: set[str] | None = None
             if (
                 self._context_epoch != owner_epoch
                 or current_registry != registry
@@ -3487,21 +3506,63 @@ class EntityFilterDocuments:
                     for key, captured in source_fences.items()
                 )
             ):
-                # Nothing prepared is published using a new token. Keep all
-                # captured event work and let a fresh original load retry it.
-                self._reasons.update(reasons)
+                # Preserve existing first-load/YAML diagnostic visibility, but
+                # never associate these results with a fresh publication token.
+                # A forced Core YAML load emits its own lovelace_updated event;
+                # replaying that force on every stale retry would never settle.
+                diagnostic_keys = {
+                    key
+                    for key in loaded
+                    if current_registry is not None
+                    and self._context_epoch == owner_epoch
+                    and self._refresh_panel_inputs() == panel_inputs
+                    and self.browsers == browser_inputs
+                    and "default_dashboard" not in self._reasons
+                    and "index" not in self.unavailable
+                    and current_registry.get(key, {}).get("identity")
+                    == registry[key]["identity"]
+                    and current_registry.get(key, {}).get("mode")
+                    == registry[key]["mode"]
+                    and self._manual_mutation_epochs.get(key, 0)
+                    == manual_captures[key][2]
+                    and self.context_fence(key)[2:] == source_fences[key][2:]
+                    and (
+                        self.documents.get(key, {}).get("incarnation"),
+                        self.documents.get(key, {}).get("edit_revision", 0),
+                    )
+                    == edit_captures[key]
+                    and (
+                        not analysis_documents[key]
+                        or (
+                            registry[key]["mode"] == "yaml"
+                            and any(
+                                r in reasons
+                                for r in ("yaml_reread", "reported_dashboard")
+                            )
+                        )
+                    )
+                }
+                self._reasons.update(
+                    set(reasons) - {"yaml_reread", "reported_dashboard"}
+                    if diagnostic_keys
+                    else reasons
+                )
                 self._candidate_changes.update(candidate_changes)
                 self._revived_aliases.update(revived_aliases)
                 self._audit_invalidated |= audit_invalidated
-                self._pending_analyses.difference_update(source_fences)
                 self.schedule("refresh")
-                return
+                if not diagnostic_keys:
+                    self._pending_analyses.difference_update(source_fences)
+                    return
             publications: dict[str, tuple[Any, ...]] = {}
             for key in failed:
                 self._fence_context(key)
                 self.unavailable[key] = "analysis_unavailable"
-            self.scopes = scopes
-            for key, date in list(self.browsers.items()):
+            if diagnostic_keys is None:
+                self.scopes = scopes
+            for key, date in (
+                list(self.browsers.items()) if diagnostic_keys is None else ()
+            ):
                 if (
                     key not in registry
                     or (now - cast(Any, dt_util.parse_datetime(date))).days >= 30
@@ -3531,7 +3592,9 @@ class EntityFilterDocuments:
                             await Store[dict[str, Any]](
                                 self.hass, 1, storage_key(key)
                             ).async_remove()
-            for key, current in tuple(self.documents.items()):
+            for key, current in (
+                tuple(self.documents.items()) if diagnostic_keys is None else ()
+            ):
                 if (
                     key not in wanted
                     and key not in self.browsers
@@ -3553,7 +3616,9 @@ class EntityFilterDocuments:
                     if self.documents.get(key, {}).get("incarnation") == incarnation
                 }
             ):
-                if key in self.invalid:
+                if key in self.invalid or (
+                    diagnostic_keys is not None and key not in diagnostic_keys
+                ):
                     continue
                 current = self.documents.get(key) or _new(key, registry[key])
                 rename_scope = (key, current["incarnation"])
@@ -3831,7 +3896,8 @@ class EntityFilterDocuments:
                     continue
                 captured = source_fences.get(key)
                 if (
-                    captured is not None
+                    diagnostic_keys is None
+                    and captured is not None
                     and captured == self.context_fence(key)
                     and doc["analysis_available"]
                     and key not in self.unavailable
