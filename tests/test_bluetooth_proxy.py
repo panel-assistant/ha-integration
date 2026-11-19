@@ -646,3 +646,148 @@ async def test_panel_removal_removes_the_scanner(
         for e in hass.config_entries.async_entries("bluetooth")
         if e.unique_id == SOURCE
     ]
+
+
+class _Removals:
+    """Every scanner removal and every Bluetooth entry removal, as they end.
+
+    ``hold`` keeps the next Bluetooth entry removal waiting until released, so
+    a second teardown can run while the first is still removing the entry.
+    """
+
+    def __init__(self, hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+        import homeassistant.components.bluetooth as bluetooth
+        from homeassistant.exceptions import HomeAssistantError
+
+        self.scanners: list[str] = []
+        self.entries: list[tuple[str | None, str]] = []
+        self.hold: asyncio.Event | None = None
+        self.fail_next = False
+        remove_scanner = bluetooth.async_remove_scanner
+        remove_entry = hass.config_entries.async_remove
+
+        def scanner(hass: HomeAssistant, source: str) -> None:
+            self.scanners.append(source)
+            remove_scanner(hass, source)
+
+        async def entry(entry_id: str) -> dict[str, Any]:
+            found = hass.config_entries.async_get_entry(entry_id)
+            if found is None or found.domain != "bluetooth":
+                return await remove_entry(entry_id)
+            unique_id = found.unique_id
+            if (hold := self.hold) is not None:
+                self.hold = None
+                await hold.wait()
+            if self.fail_next:
+                self.fail_next = False
+                self.entries.append((unique_id, "HomeAssistantError"))
+                raise HomeAssistantError("removal refused")
+            try:
+                result = await remove_entry(entry_id)
+            except Exception as err:
+                self.entries.append((unique_id, type(err).__name__))
+                raise
+            self.entries.append((unique_id, "removed"))
+            return result
+
+        monkeypatch.setattr(bluetooth, "async_remove_scanner", scanner)
+        monkeypatch.setattr(hass.config_entries, "async_remove", entry)
+
+
+def _adapter_entry(hass: HomeAssistant, source: str) -> Any:
+    return hass.config_entries.async_entry_for_domain_unique_id("bluetooth", source)
+
+
+async def _registered_on(
+    hass: HomeAssistant, client: Any, token: str, entry: MockConfigEntry
+) -> None:
+    await _switch(client, token, True)
+    assert (await _send(client, _batch(token)))["result"] == {}
+    await hass.async_block_till_done()
+    assert _registered(hass, SOURCE)
+    adapter = _adapter_entry(hass, SOURCE)
+    assert adapter is not None
+    assert adapter.data["source_config_entry_id"] == entry.entry_id
+
+
+async def test_switch_off_then_panel_removal_removes_the_scanner_once(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A removal already under way makes every later teardown a no-op."""
+    removals = _Removals(hass, monkeypatch)
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _registered_on(hass, client, token, entry)
+
+    removals.hold = release = asyncio.Event()
+    await _switch(client, token, False)
+    # The panel goes while its adapter entry is still being removed.
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    async_get_bluetooth_proxies(hass).remove(entry.entry_id)
+    release.set()
+    await hass.async_block_till_done()
+
+    assert removals.entries == [(SOURCE, "removed")]
+    assert removals.scanners == [SOURCE]
+    assert _adapter_entry(hass, SOURCE) is None
+    assert not _registered(hass, SOURCE)
+
+
+async def test_a_refused_removal_is_retried_by_the_next_teardown(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A removal that raised leaves the source to the next removal, once."""
+    removals = _Removals(hass, monkeypatch)
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    await _registered_on(hass, client, token, entry)
+
+    removals.fail_next = True
+    await _switch(client, token, False)
+    await hass.async_block_till_done()
+    assert removals.entries == [(SOURCE, "HomeAssistantError")]
+    assert _adapter_entry(hass, SOURCE) is not None
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    async_get_bluetooth_proxies(hass).remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert removals.entries == [(SOURCE, "HomeAssistantError"), (SOURCE, "removed")]
+    assert removals.scanners == [SOURCE]
+    assert _adapter_entry(hass, SOURCE) is None
+
+
+async def test_a_source_registered_again_is_removed_again(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each registration of a source is removed exactly once."""
+    removals = _Removals(hass, monkeypatch)
+    client, token, _ = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, source=SOURCE
+    )
+    for removed in (1, 2):
+        await _registered_on(hass, client, token, entry)
+        await _switch(client, token, False)
+        await hass.async_block_till_done()
+        assert removals.entries == [(SOURCE, "removed")] * removed
+        assert removals.scanners == [SOURCE] * removed
+        assert _adapter_entry(hass, SOURCE) is None
+        assert not _registered(hass, SOURCE)
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert removals.scanners == [SOURCE] * 2
