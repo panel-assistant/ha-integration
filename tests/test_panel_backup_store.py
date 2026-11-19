@@ -372,6 +372,7 @@ async def test_a_backup_being_read_is_never_pruned_from_under_it(
     """Retention waits for a rebuild in progress, so a download never breaks."""
     import asyncio
     import threading
+    import time
 
     from custom_components.panel_assistant import panel_backup
 
@@ -395,11 +396,15 @@ async def test_a_backup_being_read_is_never_pruned_from_under_it(
         archive = hass.async_create_task(store.async_archive("entry", older.id))
         await hass.async_add_executor_job(entered.wait, 5)
         prune = hass.async_create_task(store.async_prune())
-        for _ in range(5):
-            await asyncio.sleep(0)
+        # Give retention a real second to finish while the read is paused (the
+        # loop clock is frozen here, so wait in a thread): it must still be
+        # waiting when the read resumes.
+        await hass.async_add_executor_job(time.sleep, 1)
+        pruned_during_read = prune.done()
         release.set()
-        data = await archive
-        await prune
+        data, _ = await asyncio.gather(archive, prune, return_exceptions=True)
 
+    assert not pruned_during_read
+    assert isinstance(data, bytes)
     assert _entries(data) == _entries(_archive("1"))
     assert [s.id for s in store.snapshots("entry")] != [older.id]
