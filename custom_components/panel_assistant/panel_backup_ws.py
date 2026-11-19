@@ -75,6 +75,15 @@ def _restore_of(hass: HomeAssistant, entry_id: str) -> _Restore:
     return SessionCarrier(hass, entry_id).async_restore_panel
 
 
+def _send_busy(connection: ActiveConnection, msg_id: int) -> None:
+    """Another operation holds the panel; nothing was changed."""
+    connection.send_error(
+        msg_id,
+        "panel_busy",
+        "The panel is busy with another operation; nothing was changed.",
+    )
+
+
 def _store(hass: HomeAssistant) -> PanelBackupStore:
     store = async_get_panel_backups(hass)
     if store is None:
@@ -147,6 +156,9 @@ async def ws_back_up_now(
             version_code=_version_code(hass, entry_id),
             fingerprint=fingerprint,
         )
+    except UpdateBusyError:
+        _send_busy(connection, msg["id"])
+        return
     except Exception as err:  # the owner is told; nothing was kept
         _LOGGER.info("Backing up %s failed: %r", entry_id, err)
         connection.send_error(
@@ -214,6 +226,9 @@ async def ws_restore(
                 version_code=_version_code(hass, entry_id),
                 fingerprint=fingerprint,
             )
+        except UpdateBusyError:
+            _send_busy(connection, msg["id"])
+            return
         except Exception as err:  # refused: nothing has changed on the panel
             _LOGGER.info("Backing up %s before a restore failed: %r", entry_id, err)
             connection.send_error(
@@ -225,11 +240,7 @@ async def ws_restore(
     try:
         result = await _restore_of(hass, entry_id)(archive, dry_run=dry_run)
     except UpdateBusyError:
-        connection.send_error(
-            msg["id"],
-            "panel_busy",
-            "The panel is busy with another operation; nothing was changed.",
-        )
+        _send_busy(connection, msg["id"])
         return
     except SessionNotServedError:
         connection.send_error(

@@ -137,8 +137,8 @@ export class PanelBackups {
     try {
       await this.#host.hass().callWS({ type: `${PREFIX}/back_up`, entry_id: entryId });
       this.#status.set(entryId, { kind: 'ok', key: 'backedUp', values: {} });
-    } catch {
-      this.#status.set(entryId, { kind: 'error', key: 'backUpFailed', values: {} });
+    } catch (error) {
+      this.#status.set(entryId, { kind: 'error', key: error?.code === 'panel_busy' ? 'panelBusy' : 'backUpFailed', values: {} });
     }
     await this.load();
   }

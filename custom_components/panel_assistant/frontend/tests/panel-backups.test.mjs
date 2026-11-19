@@ -215,3 +215,10 @@ test('a busy panel says so, at the preview and at the restore', async () => {
   assert.equal(box.getAttribute('data-phase'), 'error');
   assert.ok(texts(box).includes(M.panelBusy));
 });
+
+test('Back up now on a busy panel says it is busy', async () => {
+  const { $ } = await open({ 'panel_assistant/panel_backups/back_up': () => { throw Object.assign(Error('busy'), { code: 'panel_busy' }); } });
+  press(card($, 'one'), M.backUpNow);
+  await tick(); await tick(); await tick();
+  assert.ok(texts(card($, 'one')).includes(M.panelBusy));
+});

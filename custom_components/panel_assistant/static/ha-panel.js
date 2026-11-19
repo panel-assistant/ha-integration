@@ -5987,10 +5987,10 @@ var ct = class {
 				key: "backedUp",
 				values: {}
 			});
-		} catch {
+		} catch (t) {
 			this.#o.set(e, {
 				kind: "error",
-				key: "backUpFailed",
+				key: t?.code === "panel_busy" ? "panelBusy" : "backUpFailed",
 				values: {}
 			});
 		}
