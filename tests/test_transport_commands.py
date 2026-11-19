@@ -213,18 +213,30 @@ async def test_hello_grants_the_sidebar_relay_but_never_rest_retirement(
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
-    """The relay's capabilities are granted; REST closure and the old proof are not."""
+    """The relay and an optional REST API are granted; REST closure is not."""
     await _setup(hass, hass_read_only_user.id)
 
     panel = await _connect(
         hass,
         hass_ws_client,
         hass_read_only_access_token,
-        ["state", "ui_subscribe", "ui_bundle", "rest_retired", "embed_proof"],
+        [
+            "state",
+            "ui_subscribe",
+            "ui_bundle",
+            "rest_retired",
+            "rest_api_optional",
+            "embed_proof",
+        ],
         sync=False,
     )
 
-    assert panel.result["capabilities"] == ["state", "ui_bundle", "ui_subscribe"]
+    assert panel.result["capabilities"] == [
+        "rest_api_optional",
+        "state",
+        "ui_bundle",
+        "ui_subscribe",
+    ]
     assert "embed" not in panel.result
 
 
