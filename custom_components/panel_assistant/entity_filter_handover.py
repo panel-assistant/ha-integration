@@ -137,7 +137,8 @@ class _PreparedDelivery:
         service = capture.service
         return (
             self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is service
-            and service.panels.get(self.plan.entry_id) == capture.panel
+            and _panel_binding(service.panels.get(self.plan.entry_id))
+            == _panel_binding(capture.panel)
             and tuple(sorted(set(service.scopes.get(self.plan.entry_id, ()))))
             == capture.scope
             and _reported_status_matches(capture.session.filter_status, capture.status)
@@ -161,6 +162,17 @@ class _PreparedDelivery:
 
 def _integer(value: Any, low: int, high: int = (1 << 63) - 1) -> bool:
     return type(value) is int and low <= value <= high
+
+
+def _panel_binding(panel: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Keep scope inputs stable while routine reports advance their accounting."""
+    if panel is None:
+        return None
+    return {
+        key: value
+        for key, value in panel.items()
+        if key not in {"reported", "running_seconds"}
+    }
 
 
 def _text(value: Any, maximum: int) -> str:
@@ -675,7 +687,8 @@ def _current_now(
         and entry is not None
         and dict(entry.data) == capture.entry_data
         and entry.data.get(CONF_TRANSPORT_USER_ID) == capture.user_id
-        and service.panels.get(entry_id) == capture.panel
+        and _panel_binding(service.panels.get(entry_id))
+        == _panel_binding(capture.panel)
         and tuple(sorted(set(service.scopes.get(entry_id, ())))) == capture.scope
         and _reported_status_matches(session.filter_status, capture.status)
         and all(
