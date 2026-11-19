@@ -697,3 +697,98 @@ async def test_a_request_restated_while_its_old_result_is_refused_is_sent(
 
     assert chosen["mode"] == "chosen"
     assert [source["entity_id"] for source in chosen["sources"]] == [MOTION]
+
+
+async def test_a_key_reusing_older_evidence_refreshes_when_that_evidence_is_due(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A "day" of 25 s, inside one 30 s poll of a test panel that answers none.
+    monkeypatch.setattr(ps, "EVIDENCE_MAX_AGE", timedelta(seconds=25))
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    presence = async_get_presence_sources(hass)
+    unmanaged = [c for c in MANAGED if c != "management"]
+    await _connect(
+        hass, hass_ws_client, hass_access_token, unmanaged, presence={"version": 1}
+    )
+    await _settled(hass, lambda: presence.stats.recorder_reads == 1)
+
+    # 15 s later the panel chooses the same sensor: a new key, whose evidence
+    # is the Area key's, already 15 s old.
+    freezer.tick(timedelta(seconds=15))
+    async_fire_time_changed(hass)
+    await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        unmanaged,
+        presence={"version": 1, "sources": [MOTION]},
+    )
+    await _settled(hass, lambda: presence.stats.evaluations >= 2)
+    assert presence.stats.recorder_reads == 1
+
+    # It is read again when that evidence is a "day" old, not a day after
+    # the new key first used it.
+    freezer.tick(timedelta(seconds=11))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: presence.stats.recorder_reads == 2)
+    assert presence.stats.recorder_reads == 2
+
+
+async def test_a_source_back_from_a_restart_is_selected_at_once(
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+) -> None:
+    await _kitchen(hass, freezer, hass_admin_user.id)
+    presence = async_get_presence_sources(hass)
+    attributes = {"device_class": "motion", "friendly_name": "Kitchen motion"}
+    # Still starting up when the panel connects: known, but not yet on or off.
+    hass.states.async_set(MOTION, "unknown", attributes)
+    panel = await _connect(
+        hass, hass_ws_client, hass_access_token, MANAGED, presence={"version": 1}
+    )
+    first = await _push(hass, panel)
+    assert [s["available"] for s in first["sources"]] == [False]
+    # Let the registry changes of the panel's own hello be worked out first,
+    # so only the sensor's return is left to start another evaluation.
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: False)
+
+    hass.states.async_set(MOTION, "off", attributes)
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    back = await _push(hass, panel)
+
+    assert [s["available"] for s in back["sources"]] == [True]
+    assert presence.stats.recorder_reads == 1
+
+    # A sensor that joins the Area while still starting is followed too.
+    door = {"device_class": "motion", "friendly_name": "Door"}
+    _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, "hall", "door"))
+    hass.states.async_set(DOOR_MOTION, "unavailable", door)
+    er.async_get(hass).async_update_entity(DOOR_MOTION, area_id=back["area"]["id"])
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    joined = await _push(hass, panel)
+    assert [(s["entity_id"], s["available"]) for s in joined["sources"]] == [
+        (DOOR_MOTION, False),
+        (MOTION, True),
+    ]
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    await _settled(hass, lambda: False)
+    hass.states.async_set(DOOR_MOTION, "off", door)
+    freezer.tick(timedelta(seconds=3))
+    async_fire_time_changed(hass)
+    ready = await _push(hass, panel)
+    assert [s["available"] for s in ready["sources"]] == [True, True]

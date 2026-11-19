@@ -60,7 +60,11 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.debounce import Debouncer
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import (
+    EventStateChangedData,
+    async_call_later,
+    async_track_state_change_event,
+)
 from homeassistant.helpers.recorder import DATA_INSTANCE, get_instance
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
@@ -275,6 +279,11 @@ class PresenceSources:
         self._running: dict[Key, asyncio.Task[None]] = {}
         self._again: set[Key] = set()
         self._timers: dict[Key, CALLBACK_TYPE] = {}
+        # The sources whose availability a result states, followed so a
+        # sensor that comes back (or goes) after a restart is worked out
+        # again at once rather than at the next daily refresh.
+        self._followed: frozenset[str] = frozenset()
+        self._unfollow: CALLBACK_TYPE | None = None
         self._backoff: dict[Key, float] = {}
         self._lux: dict[str, tuple[datetime, dict[str, Any]]] = {}
         self._lux_running: dict[str, asyncio.Task[dict[str, Any]]] = {}
@@ -567,10 +576,19 @@ class PresenceSources:
                 evidence = self._evidence[source["entity_id"]][0]
                 source["behaviour"] = evidence.behaviour
                 source["suggested_lease_ms"] = evidence.suggested_lease_ms
-            if self._backoff.pop(key, None) is not None or key not in self._timers:
-                # Never pushed back by a later re-projection, so evidence
-                # is refreshed daily however often the registry changes.
-                self._schedule(key, EVIDENCE_MAX_AGE.total_seconds())
+            # Due when the oldest evidence this key uses turns a day old,
+            # which may be sooner for a key reusing another key's read. Set
+            # from the evidence, not from now, so registry changes, however
+            # frequent, never push the refresh back.
+            due = (
+                min(
+                    (self._evidence[entity_id][1] for entity_id in ids),
+                    default=now,
+                )
+                + EVIDENCE_MAX_AGE
+            )
+            self._backoff.pop(key, None)
+            self._schedule(key, max((due - now).total_seconds(), 0.0))
             self._results[key] = result
         else:
             delay = self._backoff.get(key, RETRY_BASE / 2) * 2
@@ -582,9 +600,41 @@ class PresenceSources:
                 return
             result.sources = []
             self._results[key] = result
+        self._follow()
         for session in self._sessions():
             if session.presence_key == key:
                 self._send(session)
+
+    @callback
+    def _follow(self) -> None:
+        """Follow the state of every source and missing choice a result names."""
+        ids = frozenset(
+            entity_id
+            for result in self._results.values()
+            for entity_id in (
+                *(source["entity_id"] for source in result.sources),
+                *result.missing,
+            )
+        )
+        if ids == self._followed:
+            return
+        if self._unfollow is not None:
+            self._unfollow()
+            self._unfollow = None
+        self._followed = ids
+        if ids:
+            self._unfollow = async_track_state_change_event(
+                self._hass, sorted(ids), self._availability_changed
+            )
+
+    @callback
+    def _availability_changed(self, event: Event[EventStateChangedData]) -> None:
+        def available(state: State | None) -> bool:
+            return state is not None and state.state in (pe.ON, pe.OFF)
+
+        old, new = event.data["old_state"], event.data["new_state"]
+        if available(old) != available(new) and self._debouncer is not None:
+            self._debouncer.async_schedule_call()
 
     async def _async_read_evidence(
         self, entity_ids: list[str], now: datetime
@@ -650,6 +700,7 @@ class PresenceSources:
         self._backoff.pop(key, None)
         if (cancel := self._timers.pop(key, None)) is not None:
             cancel()
+        self._follow()
 
     @callback
     def reproject(self) -> None:
@@ -883,6 +934,7 @@ class PresenceSources:
             self._results.clear()
             self._evidence.clear()
             self._lux.clear()
+            self._follow()
 
         return detach
 
