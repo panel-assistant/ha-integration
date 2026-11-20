@@ -290,13 +290,17 @@ async def test_clear_applied_assignment_restores_supplied_following(
             result["result"].update(ok=False, error="profile-incompatible")
             return result
         native.receipt.update(ref=ref, state="applied")
+        bundled = any(
+            summary["ref"] == ref and summary["origin"] == "bundled"
+            for summary in native.status["profiles"]
+        )
         native.status["catalog_revision"] += 1
         native.status["activation"]["generation"] += 1
         native.status.update(
             selection={"mode": "pinned", "ref": ref},
             active={
                 "ref": ref,
-                "origin": "bundled" if profile is stock else "imported",
+                "origin": "bundled" if bundled else "imported",
                 "compatible": True,
             },
         )
@@ -489,6 +493,13 @@ async def test_clear_applied_assignment_restores_supplied_following(
     monkeypatch.setattr(profile_library, "_stock", lambda: [newer])
     restored = ProfileLibrary(hass)
     await restored.async_load()
+    if clear_when == "native-auto-generic":
+        # Generic can advance only once the native app bundles the new bytes.
+        native.status["profiles"].append(
+            {**catalog(newer)["profiles"][0], "matches_this_device": False}
+        )
+        native.status["automatic_ref"] = newer["ref"]
+        native.status["catalog_revision"] += 1
     worker = ProfileConvergence(hass, restored)
     try:
         await worker.async_start()
