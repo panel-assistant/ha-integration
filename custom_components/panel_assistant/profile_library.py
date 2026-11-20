@@ -32,6 +32,7 @@ MAX_REVISIONS = 128
 MAX_PER_ID = 16
 MAX_LIBRARY_BYTES = 4 * 1024 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
+_INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
 
 
 def _profile(document: str, source: str) -> dict[str, Any]:
@@ -119,6 +120,27 @@ def _catalog_shown(catalog: Any) -> Any:
         activation.get("state") if isinstance(activation, dict) else None,
         catalog.get("selection"),
     )
+
+
+def _healthy_bundled_ref(catalog: dict[str, Any]) -> dict[str, Any] | None:
+    activation = catalog.get("activation")
+    active = catalog.get("active")
+    if (
+        isinstance(activation, dict)
+        and activation.get("state") == "active"
+        and isinstance(active, dict)
+        and active.get("origin") == "bundled"
+        and active.get("compatible") is True
+        and isinstance(ref := active.get("ref"), dict)
+        and any(
+            p.get("ref") == ref
+            and p.get("origin") == "bundled"
+            and p.get("compatible") is True
+            for p in catalog.get("profiles", [])
+        )
+    ):
+        return ref
+    return None
 
 
 class ProfileLibrary:
@@ -391,13 +413,14 @@ class ProfileLibrary:
             | {a["target"] for a in assignments if a["scope"] == "panel"}
         ):
             previous = intents.get(entry_id, {})
+            catalog = catalogs.get(entry_id, {})
             released = bool(
                 cleared_prefix
                 and previous.get("identity", "").startswith(cleared_prefix)
             )
             desired = self._resolve(
                 entry_id,
-                catalogs.get(entry_id, {}),
+                catalog,
                 assignments,
                 heads,
                 members,
@@ -461,8 +484,28 @@ class ProfileLibrary:
                     # The panel may have completed the explicit apply while HA
                     # was offline. Keep its token for the next fresh native read.
                     intents[entry_id]["released_intent"] = {
-                        key: previous[key] for key in ("intent_id", "sequence", "ref")
+                        key: previous[key] for key in _INTENT_RECEIPT_FIELDS
                     }
+                applied = previous.get("applied_intent")
+                if applied is None and previous.get("state") == "applied":
+                    applied = {key: previous[key] for key in _INTENT_RECEIPT_FIELDS}
+                if applied is not None:
+                    intents[entry_id]["applied_intent"] = applied
+            # A pinned catalogue no longer exposes the result of native Auto.
+            # Keep the verified type so overlapping matches can return to it.
+            if desired["source"] == "supplied":
+                supplied_type = profile["ref"]["id"]
+            elif (
+                catalog.get("selection") == {"mode": "auto"}
+                and (active_ref := _healthy_bundled_ref(catalog)) is not None
+            ):
+                supplied_type = active_ref.get("id")
+            elif previous.get("source") == "supplied":
+                supplied_type = previous["ref"]["id"]
+            else:
+                supplied_type = previous.get("supplied_type")
+            if supplied_type is not None:
+                intents[entry_id]["supplied_type"] = supplied_type
             if desired.get("supplied_pin_ref") is not None and (
                 intents[entry_id].get("supplied_pin_ref") is None
                 or desired["supplied_pin_ref"] == profile["ref"]
@@ -679,21 +722,35 @@ class ProfileLibrary:
                 _migration_ref(intent["applied_ref"])
             if intent.get("source") not in {None, "supplied", "type", "panel"}:
                 raise ValueError("Invalid profile following source.")
+            if (supplied_type := intent.get("supplied_type")) is not None and (
+                not isinstance(supplied_type, str)
+                or _ID.fullmatch(supplied_type) is None
+            ):
+                raise ValueError("Invalid previously resolved supplied type.")
             if intent.get("supplied_pin_ref") is not None:
                 _migration_ref(intent["supplied_pin_ref"])
                 if intent.get("source") != "supplied":
                     raise ValueError("Invalid supplied profile ownership.")
-            if (released := intent.get("released_intent")) is not None:
+            for field in ("released_intent", "applied_intent"):
+                token = intent.get(field)
+                if token is None:
+                    continue
                 if (
-                    intent.get("source") != "supplied"
-                    or not isinstance(released, dict)
-                    or not isinstance(released.get("intent_id"), str)
-                    or re.fullmatch(r"[a-f0-9]{64}", released["intent_id"]) is None
-                    or type(released.get("sequence")) is not int
-                    or not 1 <= released["sequence"] < intent["sequence"]
+                    not isinstance(token, dict)
+                    or not isinstance(token.get("intent_id"), str)
+                    or re.fullmatch(r"[a-f0-9]{64}", token["intent_id"]) is None
+                    or type(token.get("sequence")) is not int
+                    or not 1 <= token["sequence"] <= intent["sequence"]
+                    or (
+                        field == "released_intent"
+                        and (
+                            intent.get("source") != "supplied"
+                            or token["sequence"] == intent["sequence"]
+                        )
+                    )
                 ):
-                    raise ValueError("Invalid released profile intent.")
-                _migration_ref(released.get("ref"))
+                    raise ValueError("Invalid prior profile intent.")
+                _migration_ref(token.get("ref"))
             result = intent.get("result")
             if result is None and intent["state"] != "pending":
                 raise ValueError("Missing managed profile result.")
@@ -969,17 +1026,24 @@ class ProfileLibrary:
         if not overrides and candidates and len(types) > 1:
             return {"state": "ambiguous", "types": sorted(types), "candidates": []}
         if not candidates and types:
-            active = catalog.get("active")
+            previous = self._intents.get(entry_id, {})
+            selection = catalog.get("selection", {})
+            managed_pin = (
+                previous.get("source") == "supplied"
+                and previous.get("supplied_pin_ref") is not None
+                and selection == {"mode": "pinned", "ref": previous["supplied_pin_ref"]}
+            )
             # Native selection already resolves overlapping family/model
             # matchers. Reuse that choice only for implicit supplied following;
             # the health, provenance and selection checks below still apply.
-            active_ref = active.get("ref") if isinstance(active, dict) else None
-            active_type = active_ref.get("id") if isinstance(active_ref, dict) else None
-            profile_type = next(iter(types)) if len(types) == 1 else active_type
-            selection = catalog.get("selection", {})
-            activation = catalog.get("activation")
-            activation = activation if isinstance(activation, dict) else {}
-            previous = self._intents.get(entry_id, {})
+            active_ref = _healthy_bundled_ref(catalog)
+            active_type = active_ref.get("id") if active_ref is not None else None
+            if len(types) == 1:
+                profile_type = next(iter(types))
+            elif (released or managed_pin) and selection != {"mode": "auto"}:
+                profile_type = previous.get("supplied_type") or active_type
+            else:
+                profile_type = active_type
             supplied = next(
                 (
                     p
@@ -991,29 +1055,11 @@ class ProfileLibrary:
             current_stock_pin = (
                 supplied is not None
                 and selection == {"mode": "pinned", "ref": supplied["ref"]}
-                and isinstance(active, dict)
-                and active.get("ref") == supplied["ref"]
+                and active_ref == supplied["ref"]
             )
             native_auto = (
-                (selection == {"mode": "auto"} or current_stock_pin)
-                and activation.get("state") == "active"
-                and isinstance(active, dict)
-                and active.get("origin") == "bundled"
-                and active.get("compatible") is True
-                and isinstance(active.get("ref"), dict)
-                and active["ref"].get("id") == profile_type
-                and any(
-                    p.get("ref") == active.get("ref")
-                    and p.get("origin") == "bundled"
-                    and p.get("compatible") is True
-                    for p in catalog.get("profiles", [])
-                )
-            )
-            managed_pin = (
-                previous.get("source") == "supplied"
-                and previous.get("supplied_pin_ref") is not None
-                and selection == {"mode": "pinned", "ref": previous["supplied_pin_ref"]}
-            )
+                selection == {"mode": "auto"} or current_stock_pin
+            ) and active_type == profile_type
             if supplied is not None and (native_auto or managed_pin or released):
                 return {
                     "state": "assigned",
@@ -1129,20 +1175,21 @@ class ProfileLibrary:
                 or receipt.get("state") not in {"pending", "applying", "applied"}
             ):
                 return
-            owner = current
-            if receipt.get("intent_id") != current["intent_id"]:
-                owner = current.get("released_intent")
-            if (
-                owner is None
-                or any(
-                    receipt.get(k) != owner[k] for k in ("intent_id", "sequence", "ref")
+            released = current.get("released_intent")
+            if not any(
+                token is not None
+                and all(receipt.get(k) == token[k] for k in _INTENT_RECEIPT_FIELDS)
+                for token in (
+                    current,
+                    released,
+                    current.get("applied_intent") if released is not None else None,
                 )
-                or catalog.get("selection") != {"mode": "pinned", "ref": owner["ref"]}
-                or current.get("supplied_pin_ref") == owner["ref"]
-            ):
+            ) or catalog.get("selection") != {"mode": "pinned", "ref": receipt["ref"]}:
+                return
+            if current.get("supplied_pin_ref") == receipt["ref"]:
                 return
             intents = deepcopy(self._intents)
-            intents[entry_id]["supplied_pin_ref"] = deepcopy(owner["ref"])
+            intents[entry_id]["supplied_pin_ref"] = deepcopy(receipt["ref"])
             intents[entry_id].pop("released_intent", None)
             await self._commit(
                 self._custom,
@@ -1215,6 +1262,12 @@ class ProfileLibrary:
                 state=result["state"],
                 applied_ref=deepcopy(result.get("applied_ref")),
             )
+            if result["state"] == "applied" or (
+                current["state"] == "applied" and "applied_intent" not in current
+            ):
+                intents[entry_id]["applied_intent"] = {
+                    key: current[key] for key in _INTENT_RECEIPT_FIELDS
+                }
             receipt = result.get("receipt")
             if (
                 current.get("source") == "supplied"

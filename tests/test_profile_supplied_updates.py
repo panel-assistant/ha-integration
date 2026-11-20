@@ -38,10 +38,10 @@ async def stop_setup_worker(hass: HomeAssistant) -> None:
         await worker.async_stop()
 
 
-def supplied(profiles: ProfileLibrary) -> dict[str, Any]:
-    stock = next(
-        p for p in profiles.view()["profiles"] if p["ref"]["id"] == "nspanel-pro"
-    )
+def supplied(
+    profiles: ProfileLibrary, profile_id: str = "nspanel-pro"
+) -> dict[str, Any]:
+    stock = next(p for p in profiles.view()["profiles"] if p["ref"]["id"] == profile_id)
     return profiles.get(stock["key"])
 
 
@@ -193,13 +193,18 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
 
 
 @pytest.mark.parametrize(
-    ("scope", "clear_when"),
+    ("scope", "clear_when", "stock_id", "overlap_id"),
     [
-        ("panel", "online"),
-        ("type", "online"),
-        ("type", "offline"),
-        ("panel", "local-selection"),
-        ("panel", "different-receipt"),
+        ("panel", "online", "nspanel-pro", None),
+        ("type", "online", "nspanel-pro", None),
+        ("type", "offline", "nspanel-pro", None),
+        ("panel", "local-selection", "nspanel-pro", None),
+        ("panel", "different-receipt", "nspanel-pro", None),
+        ("panel", "offline", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "online", "shelly-wall-display-xl", "shelly-wall-display-v2"),
+        ("panel", "unknown-auto", "meta-portal-10-gen2", "meta-portal"),
+        ("type", "superseded", "nspanel-pro", None),
+        ("panel", "superseded-foreign", "nspanel-pro", None),
     ],
 )
 async def test_clear_applied_assignment_restores_supplied_following(
@@ -216,12 +221,25 @@ async def test_clear_applied_assignment_restores_supplied_following(
     session_panels: list[SessionPanel],
     scope: str,
     clear_when: str,
+    stock_id: str,
+    overlap_id: str | None,
 ) -> None:
     await stop_setup_worker(hass)
     profiles = await async_get_profile_library(hass)
-    stock = supplied(profiles)
+    stock = supplied(profiles, stock_id)
     native.status = catalog(stock)
+    if overlap_id is not None:
+        # Both assets match on Portal omni and Shelly blake. The real native
+        # branch priorities choose the active stock record before the override.
+        overlap = supplied(profiles, overlap_id)
+        native.status["profiles"].insert(0, catalog(overlap)["profiles"][0])
     custom = (await _save(admin))["profile"]
+    if clear_when == "unknown-auto":
+        other_ref = {"id": "local-custom", "revision": "c" * 64}
+        native.status.update(
+            selection={"mode": "pinned", "ref": other_ref},
+            active={"ref": other_ref, "origin": "imported", "compatible": True},
+        )
     newer = _profile(stock["yaml"] + "\n# Next distribution revision\n", "stock")
     native_profiles = {p["yaml"]: p for p in (stock, custom, newer)}
 
@@ -263,7 +281,9 @@ async def test_clear_applied_assignment_restores_supplied_following(
     try:
         await worker.async_start()
         await hass.async_block_till_done(wait_background_tasks=True)
-        assert profiles.convergence(entry.entry_id)["state"] == "current"
+        assert profiles.convergence(entry.entry_id)["state"] == (
+            "unassigned" if clear_when == "unknown-auto" else "current"
+        )
         await assign(custom["key"])
         assert profiles.convergence(entry.entry_id)["state"] == "applied"
         assert native.status["selection"] == {"mode": "pinned", "ref": custom["ref"]}
@@ -280,24 +300,32 @@ async def test_clear_applied_assignment_restores_supplied_following(
             native.status["catalog_revision"] += 1
             native.status["selection"]["ref"] = local_ref
             native.status["active"]["ref"] = local_ref
-        if clear_when == "different-receipt":
-            # The same YAML may be pinned by an operation we did not issue.
-            assert native.receipt is not None
-            native.receipt["intent_id"] = "f" * 64
-        if clear_when == "offline":
+        offline = clear_when in {"offline", "superseded", "superseded-foreign"}
+        if offline:
             await live.ws.close()
             await hass.async_block_till_done(wait_background_tasks=True)
             assert profiles.convergence(entry.entry_id)["state"] == "offline"
+        if clear_when.startswith("superseded"):
+            successor = (
+                await _ok(
+                    admin,
+                    "save",
+                    yaml=YAML.replace("1.0.0", "1.0.1"),
+                    edit_key=custom["key"],
+                    expected_generation=(await _ok(admin, "list"))["generation"],
+                )
+            )["profile"]
+            assert (
+                profiles.convergence(entry.entry_id)["desired_ref"] == successor["ref"]
+            )
+            assert native.status["selection"]["ref"] == custom["ref"]
+        if clear_when in {"different-receipt", "superseded-foreign"}:
+            # The same YAML may be pinned by an operation we did not issue.
+            assert native.receipt is not None
+            native.receipt["intent_id"] = "f" * 64
 
         await assign(None)
-        if clear_when in {"different-receipt", "local-selection"}:
-            assert native.status["selection"]["ref"] == (
-                local_ref if clear_when == "local-selection" else custom["ref"]
-            )
-            assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
-            assert [a["body"] for a in native.applies] == [custom["yaml"]]
-            return
-        if clear_when == "offline":
+        if offline:
             assert native.status["selection"]["ref"] == custom["ref"]
             assert profiles.convergence(entry.entry_id)["state"] == "offline"
             unsubscribe()
@@ -320,6 +348,18 @@ async def test_clear_applied_assignment_restores_supplied_following(
             native.serve(reconnected)
             reconnected.answers["profiles.managed_apply"] = apply
             await hass.async_block_till_done(wait_background_tasks=True)
+        if clear_when in {
+            "different-receipt",
+            "local-selection",
+            "superseded-foreign",
+            "unknown-auto",
+        }:
+            assert native.status["selection"]["ref"] == (
+                local_ref if clear_when == "local-selection" else custom["ref"]
+            )
+            assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
+            assert [a["body"] for a in native.applies] == [custom["yaml"]]
+            return
         assert native.status["selection"]["ref"] == stock["ref"]
         status = profiles.convergence(entry.entry_id)
         assert status["state"] == "applied"
