@@ -83,13 +83,28 @@ async def test_interrupted_restore_is_raised_kept_on_failed_read_and_cleared(
     raised = issue()
     assert raised is not None
     assert raised.severity is ir.IssueSeverity.WARNING
-    assert not raised.is_fixable and not raised.is_persistent
+    assert not raised.is_fixable and raised.is_persistent
+    assert raised.to_json()["is_persistent"]
     assert raised.translation_key == "panel_restore_interrupted"
     assert set(raised.translation_placeholders or {}) == {
         "panel",
         "install_url",
         "learn_more_url",
     }
+
+    # A Repair from the earlier integration was written as nonpersistent.
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        is_persistent=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="panel_restore_interrupted",
+    )
+    answer["body"] = _body({"running": False, "component": "Backup"})
+    await coordinator.async_refresh()
+    assert issue().is_persistent
 
     answer["body"] = None
     await coordinator.async_refresh()

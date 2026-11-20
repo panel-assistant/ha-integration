@@ -38,7 +38,10 @@ def async_reconcile_restore_status(
     if not operation.restore_interrupted:
         if operation.restore_recovered:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
-        return
+            return
+        recorded = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        if recorded is None or recorded.is_persistent:
+            return
     from .device import panel_display_name, sidebar_url
 
     url = help_url("repair", issue=ISSUE_RESTORE_INTERRUPTED)
@@ -47,7 +50,7 @@ def async_reconcile_restore_status(
         DOMAIN,
         issue_id,
         is_fixable=False,
-        is_persistent=False,
+        is_persistent=True,
         severity=ir.IssueSeverity.WARNING,
         translation_key=ISSUE_RESTORE_INTERRUPTED,
         learn_more_url=url,
