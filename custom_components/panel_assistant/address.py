@@ -2,16 +2,16 @@
 
 The stored address is where Home Assistant polls the panel. Its authenticated
 session supplies peer and interface addresses to try when the panel moves.
-Availability and permission to replace the stored address remain separate:
-a candidate is adopted only after a health read proves the same identity.
-A refused candidate leaves the stored address alone.
+An accepted health read proves which panel supplied the address. A managing
+session can supply that read itself. The HTTP fallback proves each candidate
+at its outbound endpoint.
 """
 
 from __future__ import annotations
 
 import asyncio
 import ipaddress
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -25,7 +25,10 @@ from .client import (
     PanelHealth,
     normalize_address,
 )
-from .const import DOMAIN, help_url
+from .const import DEFAULT_PORT, DOMAIN, help_url
+
+if TYPE_CHECKING:
+    from .transport_sessions import PanelSession
 
 # The panel is connected, but the stored address does not answer and the
 # session offers no other address to try (it came from the stored one, or
@@ -92,6 +95,33 @@ def session_candidates(
     if listener != stored:
         return (listener, *candidates)
     return candidates
+
+
+def managed_endpoint(session: PanelSession, stored: PanelAddress) -> PanelAddress:
+    """Choose an endpoint from the managing panel's current hello.
+
+    Keep a host still reported on a multihomed panel. A configured forwarding
+    port can differ from the panel's own listener. The socket peer is a hint
+    only when the panel supplied no interface addresses.
+    """
+    reported, remote, port = session.addresses, session.remote, session.http_port
+    if stored.host in reported:
+        return PanelAddress(stored.host, port or stored.port)
+    if (port is not None and stored.port not in (DEFAULT_PORT, port)) or (
+        reported and stored.host == remote
+    ):
+        return stored
+    if stored.host == remote:
+        return PanelAddress(stored.host, port or stored.port)
+    for candidate in session_candidates(
+        None if reported else remote, stored, reported, port
+    ):
+        if candidate.host == stored.host:
+            continue
+        address = ipaddress.ip_address(candidate.host)
+        if not (address.is_loopback or address.is_link_local):
+            return candidate
+    return stored
 
 
 async def async_probe_addresses(

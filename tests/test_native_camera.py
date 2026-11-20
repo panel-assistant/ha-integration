@@ -4,9 +4,11 @@ import asyncio
 import logging
 import sys
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, PropertyMock, patch
 
 import pytest
+from aiohttp import ClientSession
+from aiohttp.web_request import BaseRequest
 from homeassistant.components.camera import (
     Camera,
     CameraEntityFeature,
@@ -22,9 +24,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 
+from .test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel
+from .test_management import _connect as _connect_managed
 from .test_native import DESCRIPTORS, _hello, _native_entries, _report, _session, _sync
 from .test_native import native as native
-from .test_transport import DID, WsClientFactory, _send
+from .test_transport import DID, HELLO, WsClientFactory, _receive, _send
 
 CAMERA = next(item for item in DESCRIPTORS if item["channel"] == "camera_enabled") | {
     "platform": "camera",
@@ -57,6 +61,78 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
     assert response["success"]
     assert response["result"]["rejected"] == []
     await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("hello", "peer", "host", "expected"),
+    [
+        pytest.param(
+            {"addresses": ["192.0.2.42"], "http_port": 8890},
+            "192.0.2.1",
+            "192.0.2.42",
+            "192.0.2.42:8890",
+            id="hello",
+        ),
+        pytest.param({}, "192.0.2.42", "192.0.2.42", "192.0.2.42", id="peer"),
+        pytest.param(
+            {"addresses": ["fd00::42"]},
+            "192.0.2.1",
+            "[fd00::42]",
+            "[fd00::42]",
+            id="ipv6",
+        ),
+    ],
+)
+async def test_camera_follows_a_managing_panel_to_its_new_address(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    hello: dict[str, Any],
+    peer: str,
+    host: str,
+    expected: str,
+) -> None:
+    """The camera follows the accepted installation without outbound HTTP."""
+    panel = await _connect_managed(
+        hass, hass_ws_client, hass_read_only_access_token, MANAGED, channels=[CAMERA]
+    )
+    await _sync(hass, panel.client, panel.token, [CAMERA])
+    camera_entry = _native_entries(hass, native.entry_id)[f"{DID}_camera"]
+    camera = hass.data["camera"].get_entity(camera_entry.entity_id)
+    await _on(hass, panel.client, panel.token, True)
+    assert await camera.stream_source() == "rtsp://panel.local:8554/live"
+    await panel.client.close()
+    await hass.async_block_till_done()
+
+    assert native.runtime_data.coordinator.reachable
+    # Only replace the local test socket's peer as seen by Core's WS server.
+    with patch.object(
+        BaseRequest, "remote", new_callable=PropertyMock, return_value=peer
+    ):
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+    with patch.object(
+        ClientSession, "_request", AsyncMock(side_effect=AssertionError)
+    ) as outbound:
+        await client.send_json_auto_id(
+            {**HELLO, "capabilities": MANAGED, "channels": [CAMERA], **hello}
+        )
+        reply = await _receive(client)
+        assert reply["success"]
+        panel = Panel(client, reply)
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        response = await panel.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert response["success"]
+        await _sync(hass, panel.client, panel.token, [CAMERA])
+        await _on(hass, panel.client, panel.token, True)
+        outbound.assert_not_called()
+
+    assert await camera.stream_source() == f"rtsp://{host}:8554/live"
+    assert native.data[CONF_ADDRESS] == expected
+    assert native.runtime_data.client.address.stored_value == expected
 
 
 async def test_camera_off_is_available_and_refuses_media_then_fetches_fresh_stills(

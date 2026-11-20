@@ -26,6 +26,8 @@ from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
 from .test_availability import _load
+from .test_management import HEALTH_LINE, MANAGED, STATUS_BODY
+from .test_management import _connect as _connect_managed
 from .test_transport import DID, HEALTH, STATUS, WsClientFactory, _hello, _send
 
 FORWARDED = "203.0.113.7:18888"
@@ -88,6 +90,41 @@ async def _refresh(hass: HomeAssistant, entry: Any) -> None:
     await hass.async_block_till_done()
     assert coordinator.last_update_success
     assert coordinator.available
+
+
+async def test_managed_hello_keeps_the_forwarded_endpoint(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """A different on-panel port leaves the configured forward in place."""
+    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=FORWARDED)
+    health = AsyncMock(side_effect=AssertionError)
+    status = AsyncMock(side_effect=AssertionError)
+    with patch.multiple(
+        HaPaneldClient, async_get_health=health, async_get_status=status
+    ):
+        panel = await _connect_managed(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            MANAGED,
+            http_port=8888,
+            addresses=[REPORTED],
+        )
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        await panel.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        await hass.async_block_till_done()
+
+    assert entry.runtime_data.coordinator.last_update_success
+    assert entry.data[CONF_ADDRESS] == FORWARDED
+    assert entry.runtime_data.client.address.stored_value == FORWARDED
+    health.assert_not_awaited()
+    status.assert_not_awaited()
 
 
 async def test_working_forwarded_port_raises_no_address_repair(

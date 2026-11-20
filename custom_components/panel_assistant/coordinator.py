@@ -30,6 +30,7 @@ from .address import (
     async_delete_address_issue,
     async_probe_addresses,
     async_raise_address_issue,
+    managed_endpoint,
     session_candidates,
 )
 from .client import (
@@ -299,9 +300,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     def async_follow_session(self) -> Callable[[], None]:
         """Re-answer availability when the panel's session opens or closes.
 
-        A session that opens while the stored address is failing is the moment
-        the address can be repaired, so a poll is asked for at once rather than
-        at the next interval.
+        A new session can repair a failing or changed address, so ask for
+        its snapshot at once when it can do either.
         """
         assert self._entry_id is not None
         entry_id = self._entry_id
@@ -343,6 +343,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 or (
                     session.http_port is not None
                     and session.http_port != self.client.address.port
+                )
+                or (
+                    session_manages(session)
+                    and managed_endpoint(session, self.client.address)
+                    != self.client.address
                 )
             ):
                 # Send the hello reply before asking this session to manage.
@@ -433,6 +438,25 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 # A working session needs no inbound route. A previous failure's
                 # address Repair is no longer actionable while this route works.
                 if entry is not None and probe_current():
+                    if (
+                        is_installation(entry)
+                        and snapshot.health.installation_identity
+                        and snapshot.health.discovery_id == session.did
+                    ):
+                        endpoint = managed_endpoint(session, address)
+                        if endpoint != address:
+                            data = {**entry.data, CONF_ADDRESS: endpoint.stored_value}
+                            self.hass.config_entries.async_update_entry(
+                                entry, data=data
+                            )
+                            # Recovery jobs below need the new endpoint this poll.
+                            self.client.address = endpoint
+                            self.client.health_peer = None
+                            self.reachable = False
+                            _LOGGER.info(
+                                "%s is now polled at its session-reported endpoint",
+                                entry.title,
+                            )
                     async_delete_address_issue(self.hass, entry.entry_id)
             if (
                 isinstance(health, PanelHealth)

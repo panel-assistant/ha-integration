@@ -368,16 +368,24 @@ async def test_a_rejected_snapshot_health_cannot_use_the_address_probe(
     """A deadline is recoverable; corrupt or different-panel health stays refused."""
     entry = await _load(hass, hass_read_only_user.id)
     coordinator = entry.runtime_data.coordinator
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+    original = entry.data[CONF_ADDRESS]
     with _http_answers():
-        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        panel = await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            MANAGED,
+            addresses=["192.0.2.42"],
+            http_port=8890,
+        )
         request = await panel.manage()
         await panel.answer(
             request, "applied", result={"health": health_line, "status": STATUS_BODY}
         )
-        await refresh
+        await hass.async_block_till_done()
 
     assert not coordinator.last_update_success
+    assert entry.data[CONF_ADDRESS] == original
 
 
 async def _probe_answering_after(
