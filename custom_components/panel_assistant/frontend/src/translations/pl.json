@@ -58,7 +58,7 @@
     "choose": "Zalecana wersja",
     "otherVersions": "Wybierz inną wersję",
     "testing": "wersja testowa",
-    "devBuild": "kompilacja deweloperska",
+    "devBuild": "dev",
     "retry": "Spróbuj ponownie",
     "start": "Kontynuuj",
     "cancel": "Anuluj",

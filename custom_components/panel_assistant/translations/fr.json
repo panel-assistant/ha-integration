@@ -19,7 +19,7 @@
         "title": "Configurer un panneau",
         "description": "Ajoutez un panneau de votre réseau ou installez Panel Assistant sur un panneau branché à cet ordinateur.",
         "menu_options": {
-          "add_panel": "Ajouter un panneau de votre réseau",
+          "add_panel": "Ajouter un panneau du réseau",
           "install_usb": "Installer par USB sur cet ordinateur"
         },
         "menu_option_descriptions": {
@@ -55,11 +55,11 @@
         }
       },
       "found_unconfigured": {
-        "title": "Terminer la configuration de ce panneau",
+        "title": "Finir de configurer le panneau",
         "description": "L'application Panel Assistant {version} est installée à l'adresse {address}, mais sa configuration n'est pas terminée et elle n'est pas encore connectée à Home Assistant. Home Assistant peut ouvrir l'assistant de configuration du panneau et connecter le panneau dès que la configuration est terminée.",
         "menu_options": {
-          "panel_setup": "Ouvrir l'assistant de configuration",
-          "connect_found": "Ignorer la configuration et connecter maintenant",
+          "panel_setup": "Ouvrir l’assistant de config.",
+          "connect_found": "Connexion directe sans config.",
           "add_panel": "Utiliser une autre adresse"
         },
         "menu_option_descriptions": {
@@ -2041,10 +2041,10 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Terminez la configuration du panneau",
-            "description": "L’installation ou la mise à jour de {panel} n’a pas pu terminer sa dernière étape sur le panneau. Cette étape définit Panel Assistant comme écran d’accueil si la configuration du panneau l’a demandé, l’autorise à verrouiller l’écran en tant qu’administrateur de l’appareil et applique la configuration propre au modèle du panneau. Aucune autre modification ne sera apportée à {panel} tant que vous n’aurez pas fait votre choix.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Sélectionnez **Terminer la configuration maintenant** pour exécuter l’étape, ou **Ne plus demander** pour laisser {panel} tel quel. Ne plus demander ne modifie rien sur le panneau ; cette étape sera exécutée à nouveau lors de votre prochaine installation ou mise à jour de {panel}.\n\n[En savoir plus]({learn_more_url})",
+            "title": "Finir de configurer le panneau",
+            "description": "L’installation ou la mise à jour de {panel} n’a pas pu terminer sa dernière étape sur le panneau. Cette étape définit Panel Assistant comme écran d’accueil si la configuration du panneau l’a demandé, l’autorise à verrouiller l’écran en tant qu’administrateur de l’appareil et applique la configuration propre au modèle du panneau. Aucune autre modification ne sera apportée à {panel} tant que vous n’aurez pas fait votre choix.\n\nPour corriger le problème :\n1. Lisez [l’aide sur les réparations]({learn_more_url}).\n2. Sélectionnez **Finir la config. maintenant** pour exécuter l’étape, ou **Ne plus demander** pour laisser {panel} tel quel. Ne plus demander ne modifie rien sur le panneau ; cette étape sera exécutée à nouveau lors de votre prochaine installation ou mise à jour de {panel}.\n\n[En savoir plus]({learn_more_url})",
             "menu_options": {
-              "confirm_setup": "Terminer la configuration maintenant",
+              "confirm_setup": "Finir la config. maintenant",
               "stop_asking": "Ne plus demander"
             }
           },
@@ -2081,7 +2081,7 @@
           "authorize_adb": "Autoriser les mises à jour",
           "updates": "Mises à jour du panneau",
           "remove_app": "Retirer de ce panneau",
-          "owner_report": "Rapport matériel du propriétaire",
+          "owner_report": "Rapport matériel (propriétaire)",
           "voice": "Voix"
         },
         "menu_option_descriptions": {
@@ -2089,7 +2089,7 @@
         }
       },
       "onboarding": {
-        "title": "Terminer la configuration de ce panneau",
+        "title": "Finir de configurer le panneau",
         "description": "Ouvrez la [page de configuration du panneau]({setup_url}). Elle s'ouvre dans un nouvel onglet ; ouvrez-la depuis un appareil situé sur le même réseau que le panneau. Terminez-y les étapes, puis revenez ici et cliquez sur Terminé.",
         "submit": "Terminé"
       },
@@ -2112,7 +2112,7 @@
         "description": "Panel Assistant restaure l'écran d'accueil du panneau ainsi que les applications et réglages du fabricant qu'il a modifiés, puis se désinstalle et supprime ce panneau de Home Assistant. Ses réglages sur le panneau sont supprimés.\n\nSur certains panneaux et versions de firmware, le retirer ne laisse plus aucun moyen de revenir aux Paramètres Android ni au débogage réseau ; l'application ne pourrait alors être réinstallée qu'en ouvrant le panneau. Lisez [ce que le retrait peut faire à ce panneau]({risks_url}) avant de sélectionner Valider."
       },
       "owner_report": {
-        "title": "Rapport matériel du propriétaire",
+        "title": "Rapport matériel (propriétaire)",
         "description": "Ouvrez un [rapport GitHub prérempli]({issue_url}), vérifiez les informations de l’appareil et indiquez les tests réellement effectués avant de l’envoyer. Le profil est initialement inconnu et tous les tests sont non effectués. Seules des informations en cache non identifiantes sont incluses. Rien n’est publié avant votre envoi sur GitHub. Créer ce brouillon ne contacte ni ne modifie le panneau.",
         "submit": "Terminé"
       },

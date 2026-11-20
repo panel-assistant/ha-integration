@@ -163,7 +163,7 @@ async def test_native_status_and_exception_translations(
             "zh-Hans": "连接到 Home Assistant",
             "nl": "Verbind met Home Assistant",
             "pl": "Połącz z Home Assistant",
-            "uk": "Підключити до Home Assistant",
+            "uk": "З’єднати з Home Assistant",  # noqa: RUF001 -- genuine Ukrainian
         }[language]
     )
     sensor = HaPaneldStatusSensor(

@@ -55,10 +55,10 @@
         }
       },
       "found_unconfigured": {
-        "title": "Termina de configurar este panel",
+        "title": "Acaba de configurar el panel",
         "description": "La app Panel Assistant {version} está instalada en {address}, pero su configuración no ha terminado y aún no está conectada a Home Assistant. Home Assistant puede abrir el asistente de configuración del panel y conectarlo en cuanto termine la configuración.",
         "menu_options": {
-          "panel_setup": "Abrir el asistente de configuración",
+          "panel_setup": "Abrir asistente de ajuste",
           "connect_found": "Omitir la configuración y conectar ahora",
           "add_panel": "Usar otra dirección"
         },
@@ -2042,9 +2042,9 @@
         "step": {
           "init": {
             "title": "Termina de configurar el panel",
-            "description": "La instalación o actualización de {panel} no pudo completar su último paso en el panel. Este paso establece Panel Assistant como pantalla de inicio si la configuración del propio panel lo solicitó, le permite bloquear la pantalla como administrador del dispositivo y aplica la configuración específica del modelo del panel. No se cambiará nada más en {panel} hasta que elijas.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}).\n2. Selecciona **Terminar la configuración ahora** para ejecutar el paso o **No volver a preguntar** para dejar {panel} como está. No volver a preguntar no cambia nada en el panel; la próxima vez que instales o actualices {panel}, el paso se ejecutará de nuevo.\n\n[Más información]({learn_more_url})",
+            "description": "La instalación o actualización de {panel} no pudo completar su último paso en el panel. Este paso establece Panel Assistant como pantalla de inicio si la configuración del propio panel lo solicitó, le permite bloquear la pantalla como administrador del dispositivo y aplica la configuración específica del modelo del panel. No se cambiará nada más en {panel} hasta que elijas.\n\nPara solucionarlo:\n1. Lee [la ayuda de Reparaciones]({learn_more_url}).\n2. Selecciona **Completar los ajustes ya** para ejecutar el paso o **No volver a preguntar** para dejar {panel} como está. No volver a preguntar no cambia nada en el panel; la próxima vez que instales o actualices {panel}, el paso se ejecutará de nuevo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
-              "confirm_setup": "Terminar la configuración ahora",
+              "confirm_setup": "Completar los ajustes ya",
               "stop_asking": "No volver a preguntar"
             }
           },
@@ -2081,7 +2081,7 @@
           "authorize_adb": "Permitir actualizaciones",
           "updates": "Actualizaciones del panel",
           "remove_app": "Quitar de este panel",
-          "owner_report": "Informe de hardware del propietario",
+          "owner_report": "Informe de hardware (dueño)",
           "voice": "Voz"
         },
         "menu_option_descriptions": {
@@ -2112,7 +2112,7 @@
         "description": "Panel Assistant restablece la pantalla de inicio del panel y las apps y ajustes del fabricante que había cambiado; después se desinstala y elimina este panel de Home Assistant. Se eliminan sus ajustes en el panel.\n\nEn algunos paneles y versiones de firmware, quitarlo no deja forma de volver a los Ajustes de Android ni a la depuración por red, así que la app no podría volver a instalarse sin abrir el panel. Lee [lo que puede provocar quitarlo en este panel]({risks_url}) antes de seleccionar Enviar."
       },
       "owner_report": {
-        "title": "Informe de hardware del propietario",
+        "title": "Informe de hardware (dueño)",
         "description": "Abre un [informe de GitHub precompletado]({issue_url}), revisa los datos del dispositivo y edita las pruebas que realmente realizaste antes de enviarlo. Los datos del perfil comienzan como desconocidos y todas las pruebas como no realizadas. Solo se incluyen datos almacenados que no identifican el dispositivo. Nada se publica hasta que lo envíes en GitHub. Crear el borrador no contacta ni modifica el panel.",
         "submit": "Listo"
       },

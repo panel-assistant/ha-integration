@@ -55,11 +55,11 @@
         }
       },
       "found_unconfigured": {
-        "title": "Dokončit nastavení tohoto panelu",
+        "title": "Dokončit nastavení panelu",
         "description": "Aplikace Panel Assistant {version} je nainstalovaná na adrese {address}, ale její nastavení není dokončeno a zatím není připojená k Home Assistant. Home Assistant může otevřít průvodce nastavením panelu a připojit panel, jakmile bude nastavení hotové.",
         "menu_options": {
           "panel_setup": "Otevřít průvodce nastavením",
-          "connect_found": "Přeskočit nastavení a připojit nyní",
+          "connect_found": "Připojit hned bez nastavení",
           "add_panel": "Použít jinou adresu"
         },
         "menu_option_descriptions": {
@@ -2089,7 +2089,7 @@
         }
       },
       "onboarding": {
-        "title": "Dokončit nastavení tohoto panelu",
+        "title": "Dokončit nastavení panelu",
         "description": "Otevřete [stránku nastavení panelu]({setup_url}). Otevře se na nové kartě; otevřete ji ze zařízení ve stejné síti jako panel. Dokončete tam jednotlivé kroky, vraťte se a zvolte Hotovo.",
         "submit": "Hotovo"
       },
