@@ -1910,7 +1910,7 @@ class EntityFilterDocuments:
         published_fence: PublishedReadFence,
         authorize: Callable[[], Awaitable[bool]],
     ) -> dict[str, Any]:
-        """Confirm one filtered native migration; never grant authority to serve."""
+        """Confirm native manual intent and an optional filtered baseline."""
         _validate_seed_inventory(inventory)
         if (
             not _dashboard_key(dashboard)
@@ -1927,9 +1927,13 @@ class EntityFilterDocuments:
         target = next((p for p in inventory.panels if p.entry_id == entry_id), None)
         if target is None or target.home_dashboard != dashboard:
             raise ManualEditError("invalid_seed")
+        # A first unfiltered target may preserve manual intent, never observations.
         if (
             target.authority not in ("panel", "server")
-            or target.stream != "filtered"
+            or (
+                target.stream != "filtered"
+                and (target.authority != "panel" or target.subscribed)
+            )
             or not target.filtering_enabled
             or not target.automatic
         ):

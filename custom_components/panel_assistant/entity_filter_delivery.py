@@ -85,17 +85,31 @@ def _apply_result(outcome: CommandOutcome, digest: str | None) -> FilterDelivery
     )
 
 
-def _apply_payload(entity_ids: tuple[str, ...]) -> tuple[str, dict[str, Any], bytes]:
+def _apply_payload(
+    entity_ids: tuple[str, ...], first_set_target: tuple[str, str, str] | None = None
+) -> tuple[str, dict[str, Any], bytes]:
     """Normalize and encode potentially large sets outside the event loop."""
     if any(not isinstance(entity_id, str) for entity_id in entity_ids):
         raise ValueError("invalid_entity_ids")
     normalized = sorted({value.strip() for value in entity_ids if value.strip()})
     digest = filter_hash(normalized)
-    args = {"hash": digest, "entity_ids": normalized}
-    encoded = json.dumps(args, separators=(",", ":")).encode()
+    args: dict[str, Any] = {"hash": digest, "entity_ids": normalized}
+    if first_set_target is not None:
+        instance, path, custody_hash = first_set_target
+        args["first_set_target"] = {
+            "instance": instance,
+            "path": path,
+            "custody_hash": custody_hash,
+        }
+    # Android JSONObject escapes '/' when admitting the complete inline object.
+    encoded = json.dumps(args, separators=(",", ":")).replace("/", "\\/").encode()
     if len(encoded) <= INLINE_BYTES:
         return digest, args, b""
-    return digest, {}, json.dumps(normalized, separators=(",", ":")).encode()
+    return (
+        digest,
+        {key: value for key, value in args.items() if key == "first_set_target"},
+        json.dumps(normalized, separators=(",", ":")).encode(),
+    )
 
 
 class EntityFilterDelivery:
@@ -126,7 +140,9 @@ class EntityFilterDelivery:
         self._active: object | None = None
         self._closed = False
         self._unsupported = False
-        self._last_key: tuple[str, str | None] | None = None
+        self._last_key: tuple[str, str | None, tuple[str, str, str] | None] | None = (
+            None
+        )
         self._release_result: FilterDeliveryResult | None = None
         self._offer_count = 0
         self._last_offered_at: float | None = None
@@ -189,7 +205,7 @@ class EntityFilterDelivery:
         """Identify a terminal accepted release on the current command lifetime."""
         return (
             self.can_resume(session)
-            and self._last_key == (_RELEASE, None)
+            and self._last_key == (_RELEASE, None, None)
             and self._release_result is not None
             and self._release_result.status == "applied"
         )
@@ -200,11 +216,14 @@ class EntityFilterDelivery:
         *,
         current: Callable[[], bool],
         authorize: Callable[[], Awaitable[bool]] | None = None,
+        first_set_target: tuple[str, str, str] | None = None,
     ) -> FilterDeliveryResult:
         """Offer one bounded set; cancellation leaves emitted-command custody."""
         if isinstance(entity_ids, str | bytes) or len(entity_ids) > MAX_ENTITY_IDS:
             return FilterDeliveryResult("unavailable", "invalid_entity_ids")
-        return await self._send(_APPLY, tuple(entity_ids), current, authorize)
+        return await self._send(
+            _APPLY, tuple(entity_ids), current, authorize, first_set_target
+        )
 
     async def async_release(
         self,
@@ -221,6 +240,7 @@ class EntityFilterDelivery:
         entity_ids: tuple[str, ...],
         current: Callable[[], bool],
         authorize: Callable[[], Awaitable[bool]] | None,
+        first_set_target: tuple[str, str, str] | None = None,
     ) -> FilterDeliveryResult:
         if self._closed:
             return FilterDeliveryResult("unavailable", "closed")
@@ -242,7 +262,7 @@ class EntityFilterDelivery:
             if op == _APPLY:
                 try:
                     digest, args, data = await self._hass.async_add_executor_job(
-                        _apply_payload, entity_ids
+                        _apply_payload, entity_ids, first_set_target
                     )
                 except ValueError:
                     return FilterDeliveryResult("unavailable", "invalid_entity_ids")
@@ -255,9 +275,9 @@ class EntityFilterDelivery:
                     token, reference = await blobs.async_download(
                         self._session.entry_id, data, "application/json"
                     )
-                    args = {"hash": digest, "blob": reference}
+                    args = {"hash": digest, "blob": reference, **args}
 
-            key = (op, digest)
+            key = (op, digest, first_set_target)
             if not self._current(current):
                 return FilterDeliveryResult(
                     "unavailable", "identity_or_permission_changed", digest
