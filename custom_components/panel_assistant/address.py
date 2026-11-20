@@ -131,7 +131,7 @@ def managed_endpoint(
     for candidate in sorted(
         candidates, key=lambda candidate: candidate.host != peer_ip
     ):
-        if candidate.host == stored_ip:
+        if candidate.host == stored.host:
             continue
         address = ipaddress.ip_address(candidate.host)
         if not (address.is_loopback or address.is_link_local):
