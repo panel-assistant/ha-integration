@@ -82,6 +82,7 @@ from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_ENTITY_FILTER,
     CAPABILITY_LOCAL_ADB_COMMANDS,
+    CAPABILITY_VOICE,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
     ERR_BLUETOOTH_NOT_GRANTED,
@@ -628,6 +629,9 @@ def _accept_hello(
         result["expected_entity_count"] = count
     if session.bluetooth_source is not None:
         result["bluetooth"] = {"version": 1, "source": session.bluetooth_source}
+    if CAPABILITY_VOICE in capabilities:
+        # An optional result field keeps legacy hello capability limits intact.
+        result["voice_run_pipeline"] = True
     if CAPABILITY_VOICE_STREAM_SESSION in capabilities:
         assert voice_stream is not None and stream_client_id is not None
         session.voice_stream_client_id = stream_client_id

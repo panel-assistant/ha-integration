@@ -10,7 +10,9 @@ Three requests and one event kind carry it, all on the panel's session:
 - ``voice_configuration``: the panel reports its wake words, which are active,
   and the pipeline each one runs. Sent after hello and whenever they change.
 - ``voice_run``: a subscription for one conversation turn. Its result names a
-  binary handler; each binary frame is that handler's byte then PCM, and a
+  binary handler. An optional ``pipeline_id`` selects a saved Assist pipeline
+  or ``preferred`` for Home Assistant's preferred pipeline; a continued turn
+  repeats its selection. Each binary frame is that handler's byte then PCM, and a
   frame of only that byte ends the audio. Its events tell the panel to stop
   listening (``listen_end``), what speech-to-text heard (``transcript``, its
   ``text``), the reply as the agent writes it (``reply``, its ``text`` so far
@@ -103,6 +105,8 @@ EVENT_VOICE_COLORS: Final = "voice_colors"
 
 ERR_VOICE_UNAVAILABLE: Final = "voice_unavailable"
 ERR_VOICE_STREAM_UNAVAILABLE: Final = "voice_stream_unavailable"
+ERR_PIPELINE_NOT_FOUND: Final = "pipeline_not_found"
+PREFERRED_PIPELINE: Final = "preferred"
 
 MAX_WAKE_WORDS: Final = 32
 # A turn whose audio stops arriving without its end frame ends here, so a
@@ -257,9 +261,10 @@ VOICE_RUN_SCHEMA: Final = vol.Schema(
         # The wake word that started this turn; null when it continues a
         # conversation or follows an announcement.
         vol.Optional("wake_word_id", default=None): vol.Any(None, _code),
-        # A later turn of the same conversation: the wake word still names the
-        # pipeline, but nobody said it again.
+        # A later turn of the same conversation repeats its pipeline selection
+        # or wake word ID without speaking the wake phrase again.
         vol.Optional("continued", default=False): bool,
+        vol.Optional("pipeline_id"): vol.All(_plain_string(64), vol.Match(r"\s*\S")),
     },
     extra=vol.REMOVE_EXTRA,
 )
@@ -395,6 +400,7 @@ class VoiceRun:
     wake_word_id: str | None
     continued: bool
     audio: asyncio.Queue[bytes | None]
+    pipeline_id: str | None = None
 
     @callback
     def send(self, event: dict[str, Any]) -> None:
@@ -480,6 +486,16 @@ def ws_voice_run(
             msg["id"], ERR_VOICE_UNAVAILABLE, "The satellite has no entry."
         )
         return
+    pipeline_id = msg.get("pipeline_id")
+    if (
+        pipeline_id is not None
+        and pipeline_id != PREFERRED_PIPELINE
+        and not satellite.has_pipeline(pipeline_id)
+    ):
+        connection.send_error(
+            msg["id"], ERR_PIPELINE_NOT_FOUND, "No such Assist pipeline."
+        )
+        return
     audio: asyncio.Queue[bytes | None] = asyncio.Queue(MAX_QUEUED_FRAMES)
 
     @callback
@@ -510,7 +526,14 @@ def ws_voice_run(
             registered = False
             unregister_handler()
 
-    run = VoiceRun(connection, msg["id"], msg["wake_word_id"], msg["continued"], audio)
+    run = VoiceRun(
+        connection,
+        msg["id"],
+        msg["wake_word_id"],
+        msg["continued"],
+        audio,
+        pipeline_id=pipeline_id,
+    )
     task = entry.async_create_background_task(
         hass, satellite.async_run(run), f"{satellite.entity_id}_voice_run"
     )

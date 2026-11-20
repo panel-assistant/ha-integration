@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
+from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
 from homeassistant.components.assist_satellite.const import DATA_COMPONENT
 from homeassistant.components.assist_satellite.entity import AssistSatelliteAnnouncement
 from homeassistant.core import HomeAssistant
@@ -234,6 +235,7 @@ async def test_a_panel_that_offers_no_voice_has_no_satellite(
     panel = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, ["state", "events"]
     )
+    assert "voice_run_pipeline" not in panel.result
     refused = await panel.configure()
     assert refused["error"]["code"] == "voice_unavailable"
     await hass.async_block_till_done()
@@ -373,6 +375,94 @@ async def _turn_events(panel: Panel, run_id: int) -> list[dict[str, Any]]:
         events.append(message["event"])
         if message["event"]["kind"] == "end":
             return events
+
+
+@pytest.mark.parametrize("selection", ["named", "preferred"])
+async def test_a_dashboard_turn_uses_the_requested_assist_pipeline(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    selection: str,
+) -> None:
+    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token)
+    await hass.async_block_till_done()
+
+    preferred = async_get_pipeline(hass)
+    fields = preferred.to_json()
+    del fields["id"]
+    admin = await hass_ws_client(hass)
+    created = await _send(
+        admin, {**fields, "type": "assist_pipeline/pipeline/create", "name": "Other"}
+    )
+    assert created["success"], created
+    other = created["result"]["id"]
+    if selection == "named":
+        requested, expected, fallback = other, other, preferred.id
+    else:
+        requested, expected, fallback = "preferred", preferred.id, other
+    assert (await panel.configure(pipelines={"okay_nabu": fallback}))["success"]
+    await hass.async_block_till_done()
+
+    pipeline = FakePipeline()
+    with patch(
+        "homeassistant.components.assist_satellite.entity.async_pipeline_from_audio_stream",
+        pipeline,
+    ):
+        for continued in (False, True):
+            run_id, handler = await _run(
+                panel, None, pipeline_id=requested, continued=continued
+            )
+            await panel.client.send_bytes(bytes([handler]))
+            await _turn_events(panel, run_id)
+            played = await panel.send(
+                {"type": "panel_assistant/voice_played", "session": panel.token}
+            )
+            assert played["success"], played
+
+    assert [
+        async_get_pipeline(hass, call["pipeline_id"]).id for call in pipeline.calls
+    ] == [
+        expected,
+        expected,
+    ]
+    assert all(call["wake_word_phrase"] is None for call in pipeline.calls)
+    assert panel.result["voice_run_pipeline"] is True
+
+
+@pytest.mark.parametrize(
+    ("pipeline_id", "error"),
+    [
+        ("missing-assistant", "pipeline_not_found"),
+        ("p" * 65, "invalid_format"),
+        (" ", "invalid_format"),
+        ("bad\nselector", "invalid_format"),
+        (None, "invalid_format"),
+    ],
+)
+async def test_an_invalid_dashboard_pipeline_is_refused_before_allocating_audio(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+    pipeline: FakePipeline,
+    pipeline_id: str | None,
+    error: str,
+) -> None:
+    panel, _entity_id = await _ready(
+        hass, hass_ws_client, hass_read_only_access_token, entry
+    )
+    response = await panel.send(
+        {
+            "type": "panel_assistant/voice_run",
+            "session": panel.token,
+            "pipeline_id": pipeline_id,
+        }
+    )
+    assert response["success"] is False, response
+    assert response["error"]["code"] == error
+    assert not _connection_of(hass, entry).binary_handlers
+    assert pipeline.calls == []
 
 
 async def test_a_wake_word_turn_streams_to_the_pipeline_the_panel_named(

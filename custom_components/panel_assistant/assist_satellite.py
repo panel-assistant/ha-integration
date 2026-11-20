@@ -58,6 +58,7 @@ from .voice import (
     EVENT_VOICE_ANNOUNCE,
     EVENT_VOICE_COLORS,
     OUTCOME_STOPPED,
+    PREFERRED_PIPELINE,
     VoiceConfiguration,
     VoiceRun,
     panel_url,
@@ -355,12 +356,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
 
     @callback
     def _resolve_pipeline(self) -> str | None:
-        """Return the pipeline the panel named for this turn's wake word.
+        """Return the requested pipeline or the one mapped to the wake word.
 
-        With no wake word (an announcement, or a conversation Home Assistant
-        started), the first active wake word's pipeline speaks. A pipeline the
-        panel names that no longer exists falls back to the preferred one.
+        With neither selection nor wake word, the first active wake word's
+        pipeline speaks. A wake word's missing pipeline falls back to preferred.
         """
+        if self._run is not None and (pipeline_id := self._run.pipeline_id) is not None:
+            return None if pipeline_id == PREFERRED_PIPELINE else pipeline_id
         voice = self._voice
         if voice is None:
             return None
@@ -368,6 +370,13 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         if wake_word_id is None and voice.active:
             wake_word_id = voice.active[0]
         return self._pipeline_of(wake_word_id, warn=True)
+
+    @callback
+    def has_pipeline(self, pipeline_id: str) -> bool:
+        """Return whether Home Assistant has this saved Assist pipeline."""
+        return any(
+            pipeline.id == pipeline_id for pipeline in async_get_pipelines(self.hass)
+        )
 
     @callback
     def _pipeline_of(
@@ -380,7 +389,7 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         )
         if not pipeline_id:
             return None
-        if any(p.id == pipeline_id for p in async_get_pipelines(self.hass)):
+        if self.has_pipeline(pipeline_id):
             return pipeline_id
         if warn:
             _LOGGER.warning(
