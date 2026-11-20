@@ -1,10 +1,8 @@
 """Tell the owner when the panel app was stopped part way through a restore.
 
 Android kills the app whenever an app-op or permission changes, which a
-restore can trigger. The app then reports the restore as interrupted until
-the next destructive operation. Only the owner can restore the backup again,
-from the panel's own page, so this Repair says so and clears itself once the
-panel stops reporting it.
+restore can trigger. The app reports the interruption until another restore
+completes. The Repair clears when the panel stops reporting it.
 """
 
 from homeassistant.config_entries import ConfigEntry

@@ -585,7 +585,7 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
     ):
         message = ""
     result = document.get("result")
-    interrupted = (
+    interrupted = document.get("restore_interrupted") is True or (
         not running and isinstance(result, dict) and result.get("interrupted") is True
     )
     return PanelInstallStatus(

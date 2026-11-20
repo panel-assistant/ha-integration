@@ -99,6 +99,12 @@ async def test_interrupted_restore_is_raised_kept_on_failed_read_and_cleared(
     await coordinator.async_refresh()
     assert issue() is not None
 
+    answer["body"] = _body(
+        {"running": True, "component": "Backup", "restore_interrupted": True}
+    )
+    await coordinator.async_refresh()
+    assert issue() is not None
+
     answer["body"] = _body(PLAIN)
     await coordinator.async_refresh()
     assert issue() is None

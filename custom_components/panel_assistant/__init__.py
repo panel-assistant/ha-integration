@@ -596,7 +596,11 @@ def _async_watch_backup_changes(
         return data.health.version_code if data is not None else None
 
     watch = PanelBackupChangeWatch(
-        hass, entry.entry_id, lambda: carrier.async_backup_with_fingerprint(), code
+        hass,
+        entry.entry_id,
+        lambda: carrier.async_backup_with_fingerprint(),
+        code,
+        carrier.async_get_panel_install_status,
     )
 
     @callback

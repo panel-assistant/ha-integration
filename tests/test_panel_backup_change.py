@@ -12,10 +12,15 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import panel_backup_sweep
+from custom_components.panel_assistant.client import (
+    HaPaneldClient,
+    parse_panel_install_status,
+)
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_CHANGE,
     TRIGGER_SCHEDULED,
@@ -31,6 +36,9 @@ from .test_panel_backup_store import _archive
 
 A = "a" * 64
 B = "b" * 64
+COMPLETED = parse_panel_install_status(
+    b'{"running":false,"component":"Restore","result":{"status":"succeeded"}}'
+)
 
 
 def _status(fingerprint: object) -> str:
@@ -61,7 +69,9 @@ async def _watch(
 ) -> tuple[PanelBackupChangeWatch, AsyncMock]:
     store = await async_setup_panel_backups(hass)
     backup = AsyncMock(return_value=(_archive(fingerprint[:1]), fingerprint))
-    watch = PanelBackupChangeWatch(hass, "panel", backup, lambda: 2650)
+    watch = PanelBackupChangeWatch(
+        hass, "panel", backup, lambda: 2650, AsyncMock(return_value=COMPLETED)
+    )
     assert store is not None
     return watch, backup
 
@@ -154,7 +164,14 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     status = parse_status_response(_status(A))
     taken = AsyncMock(return_value=(_archive("x"), A))
 
-    with patch.object(SessionFirst, "async_backup_with_fingerprint", taken):
+    with (
+        patch.object(
+            HaPaneldClient,
+            "async_get_panel_install_status",
+            AsyncMock(return_value=COMPLETED),
+        ),
+        patch.object(SessionFirst, "async_backup_with_fingerprint", taken),
+    ):
         for _ in range(2):
             coordinator.async_set_updated_data(
                 PanelSnapshot(
@@ -174,3 +191,74 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
         2650,
     )
     taken.assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("interrupted", "during_capture"),
+    [
+        pytest.param(
+            b'{"running":false,"component":"Restore","result":{"interrupted":true}}',
+            False,
+            id="legacy",
+        ),
+        pytest.param(
+            b'{"running":true,"component":"Backup","restore_interrupted":true}',
+            False,
+            id="another-operation",
+        ),
+        pytest.param(
+            b'{"running":false,"component":"Backup","restore_interrupted":true}',
+            True,
+            id="during-capture",
+        ),
+    ],
+)
+async def test_an_interrupted_restore_cannot_become_the_newest_change_backup(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    interrupted: bytes,
+    during_capture: bool,
+) -> None:
+    from custom_components.panel_assistant.coordinator import PanelSnapshot
+    from custom_components.panel_assistant.session_carrier import SessionFirst
+
+    from .test_upgrade_repairs import CURRENT, _entry, _set_up
+
+    entry = _entry(hass, hass_read_only_user.id)
+    await _set_up(hass, entry, CURRENT)
+    coordinator = entry.runtime_data.coordinator
+    store = panel_backup_sweep.async_get_panel_backups(hass)
+    assert store is not None
+    await store.async_add(
+        entry.entry_id, _archive("a"), trigger=TRIGGER_SCHEDULED, fingerprint=A
+    )
+    taken = AsyncMock(return_value=(_archive("b"), B))
+    interruption = parse_panel_install_status(interrupted)
+    operation = AsyncMock(return_value=interruption)
+    if during_capture:
+        operation.side_effect = [COMPLETED, interruption, COMPLETED, COMPLETED]
+
+    async def poll() -> None:
+        coordinator.async_set_updated_data(
+            PanelSnapshot(
+                health=CURRENT,
+                status=parse_status_response(_status(B)),
+                status_error=None,
+            )
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    with (
+        patch.object(HaPaneldClient, "async_get_panel_install_status", operation),
+        patch.object(SessionFirst, "async_backup_with_fingerprint", taken),
+    ):
+        await poll()
+        await poll()
+        assert taken.await_count == int(during_capture)
+        assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+
+        operation.return_value = COMPLETED
+        await poll()
+        await poll()
+        assert taken.await_count == int(during_capture) + 1
+        assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [B, A]
