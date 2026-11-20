@@ -6,7 +6,8 @@ import asyncio
 import json
 import logging
 import re
-from dataclasses import asdict, dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field, replace
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any, NoReturn
 from urllib.parse import urlsplit
@@ -14,10 +15,12 @@ from urllib.parse import urlsplit
 from aiohttp import (
     ClientConnectorError,
     ClientError,
+    ClientRequest,
     ClientResponse,
     ClientSession,
     ClientTimeout,
 )
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from yarl import URL
 
 from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
@@ -48,6 +51,9 @@ from .release import (
 )
 
 if TYPE_CHECKING:
+    from aiohttp.connector import Connection
+    from homeassistant.core import HomeAssistant
+
     from .status import PanelStatus
 
 _CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}$")
@@ -290,12 +296,15 @@ class PanelHealth:
     # heard by the app from its own Android. Absent from builds before 1.0.3
     # and whenever the panel's network ADB is not announced.
     adb_serial: str | None = None
+    http_peer: tuple[str, str] | None = field(default=None, compare=False, repr=False)
 
     def as_dict(
         self,
     ) -> dict[str, str | bool | int | tuple[int, int] | tuple[str, str, int] | None]:
         """Return a serializable diagnostics representation."""
-        return asdict(self)
+        result = asdict(self)
+        result.pop("http_peer")
+        return result
 
 
 @dataclass(frozen=True, slots=True)
@@ -699,15 +708,50 @@ def parse_staged_apk(body: bytes) -> StagedApk:
     return StagedApk(token=token, package=package, version=version, signer=signer)
 
 
+class _HealthPeerRequest(ClientRequest):
+    """Keep the actual health socket peer on its own response."""
+
+    async def send(self, conn: Connection) -> ClientResponse:
+        transport = conn.transport
+        peer = (
+            transport.get_extra_info("peername")
+            if transport is not None and self.url.path == HEALTH_PATH
+            else None
+        )
+        response = await super().send(conn)
+        if isinstance(peer, tuple) and peer and isinstance(peer[0], str):
+            response._panel_health_peer = peer[0]  # type: ignore[attr-defined]
+        return response
+
+
+def async_panel_clientsession(hass: HomeAssistant) -> ClientSession:
+    """Create a tracked entry session over Home Assistant's shared connector."""
+    return async_create_clientsession(
+        hass, connector_owner=False, request_class=_HealthPeerRequest
+    )
+
+
 class HaPaneldClient:
     """Bounded client for one ha-paneld panel's stable control-plane contracts."""
 
     def __init__(self, session: ClientSession, address: PanelAddress) -> None:
         """Initialize the client with Home Assistant's shared web session."""
         self._session = session
-        self.address = address
+        self._address = address
+        self.address_revision = 0
         self.health_peer: tuple[str, str] | None = None
-        self._health_response_peer: tuple[str, str] | None = None
+
+    @property
+    def address(self) -> PanelAddress:
+        """Return the current outbound endpoint."""
+        return self._address
+
+    @address.setter
+    def address(self, address: PanelAddress) -> None:
+        if address != self._address:
+            self._address = address
+            self.address_revision += 1
+            self.health_peer = None
 
     @property
     def health_url(self) -> URL:
@@ -724,7 +768,13 @@ class HaPaneldClient:
         """Return the panel-owned component-operation status endpoint."""
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
 
-    async def _async_get_bounded(self, url: URL, maximum_bytes: int) -> bytes:
+    async def _async_get_bounded(
+        self,
+        url: URL,
+        maximum_bytes: int,
+        *,
+        on_peer: Callable[[str], None] | None = None,
+    ) -> bytes:
         started = False
         try:
             async with self._session.get(
@@ -740,25 +790,10 @@ class HaPaneldClient:
                             response.status, await _refusal_reason(response)
                         )
                     raise CannotConnectError
-                if url == self.health_url:
-                    connection = response.connection
-                    transport = connection.transport if connection is not None else None
-                    if transport is None:
-                        # aiohttp releases a fully buffered short response before
-                        # entering this context; its response protocol still owns
-                        # the actual socket, unlike a fresh DNS lookup.
-                        protocol = getattr(response, "_protocol", None)
-                        transport = getattr(protocol, "transport", None)
-                    peer = (
-                        transport.get_extra_info("peername")
-                        if transport is not None
-                        else None
-                    )
-                    self._health_response_peer = (
-                        (str(url), peer[0])
-                        if isinstance(peer, tuple) and isinstance(peer[0], str)
-                        else None
-                    )
+                if on_peer is not None and isinstance(
+                    peer := getattr(response, "_panel_health_peer", None), str
+                ):
+                    on_peer(peer)
                 chunks: list[bytes] = []
                 size = 0
                 async for chunk in response.content.iter_chunked(maximum_bytes + 1):
@@ -811,12 +846,22 @@ class HaPaneldClient:
     async def async_get_health(self) -> PanelHealth:
         """Fetch and parse the bounded health response."""
         self.health_peer = None
-        self._health_response_peer = None
-        body = await self._async_get_bounded(self.health_url, MAX_HEALTH_RESPONSE_BYTES)
+        url = self.health_url
+        revision = self.address_revision
+        peer: tuple[str, str] | None = None
+
+        def remember_peer(ip: str) -> None:
+            nonlocal peer
+            peer = (str(url), ip)
+
+        body = await self._async_get_bounded(
+            url, MAX_HEALTH_RESPONSE_BYTES, on_peer=remember_peer
+        )
         try:
             health = parse_health_response(body.decode("utf-8"))
-            self.health_peer = self._health_response_peer
-            return health
+            if self.address_revision == revision:
+                self.health_peer = peer
+            return replace(health, http_peer=peer) if peer is not None else health
         except UnicodeDecodeError as err:
             raise InvalidResponseError from err
 

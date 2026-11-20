@@ -175,9 +175,9 @@ class PanelSession:
     opened_at: datetime
     # The address the panel's connection came from, as Home Assistant saw it:
     # the peer of the WebSocket, or the forwarded address behind a trusted
-    # proxy. It is where the panel can be reached only once a health read
-    # there has proved the same identity, which the coordinator does before
-    # adopting it. Never shown: an address identifies a network.
+    # proxy. The coordinator checks the installation identity before adopting
+    # a session address and verifies outbound reachability separately when a
+    # job needs it. Never shown: an address identifies a network.
     remote: str | None = field(default=None, repr=False)
     addresses: tuple[str, ...] = field(default=(), repr=False)
     http_port: int | None = field(default=None, repr=False)

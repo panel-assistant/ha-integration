@@ -1,12 +1,15 @@
 """Standard camera behaviour through a real panel transport session."""
 
 import asyncio
+import dataclasses
 import logging
 import sys
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, PropertyMock, patch
 
 import pytest
+from aiohttp import ClientSession
+from aiohttp.web_request import BaseRequest
 from homeassistant.components.camera import (
     Camera,
     CameraEntityFeature,
@@ -20,11 +23,26 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.address import MANAGED_DIRECT_ENDPOINT
+from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 
-from .test_native import DESCRIPTORS, _hello, _native_entries, _report, _session, _sync
+from .test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel, _http_blocked
+from .test_management import _connect as _connect_managed
+from .test_native import (
+    DESCRIPTORS,
+    _hello,
+    _native_entries,
+    _report,
+    _session,
+    _sync,
+    panel_patches,
+)
 from .test_native import native as native
-from .test_transport import DID, WsClientFactory, _send
+from .test_transport import DID, HEALTH, HELLO, WsClientFactory, _receive, _send
 
 CAMERA = next(item for item in DESCRIPTORS if item["channel"] == "camera_enabled") | {
     "platform": "camera",
@@ -57,6 +75,271 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
     assert response["success"]
     assert response["result"]["rejected"] == []
     await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("original", "hello", "peer", "host", "expected", "old_http_peer", "reproof_peer"),
+    [
+        pytest.param(
+            "192.0.2.24",
+            {"addresses": ["192.0.2.42"], "http_port": 8890},
+            "192.0.2.1",
+            "192.0.2.42",
+            "192.0.2.42:8890",
+            None,
+            None,
+            id="hello",
+        ),
+        pytest.param(
+            "192.0.2.24",
+            {},
+            "192.0.2.42",
+            "192.0.2.42",
+            "192.0.2.42",
+            None,
+            None,
+            id="peer",
+        ),
+        pytest.param(
+            "192.0.2.24",
+            {"addresses": ["fd00::42"]},
+            "192.0.2.1",
+            "[fd00::42]",
+            "[fd00::42]",
+            None,
+            None,
+            id="ipv6",
+        ),
+        pytest.param(
+            "192.0.2.24:8890",
+            {"addresses": ["192.0.2.42"], "http_port": 8888},
+            "192.0.2.42",
+            "192.0.2.42",
+            "192.0.2.42",
+            None,
+            None,
+            id="direct-custom-port-after-reload",
+        ),
+        pytest.param(
+            "panel.local",
+            {"addresses": ["192.0.2.42"], "http_port": 8888},
+            "192.0.2.42",
+            "192.0.2.42",
+            "192.0.2.42",
+            None,
+            None,
+            id="legacy-with-failed-route",
+        ),
+        pytest.param(
+            "panel.local",
+            {"addresses": ["192.0.2.42"], "http_port": 8888},
+            "192.0.2.42",
+            "192.0.2.42",
+            "192.0.2.42",
+            "::ffff:192.0.2.24",
+            "192.0.2.24",
+            id="corroborated-hostname",
+        ),
+        pytest.param(
+            "panel.local",
+            {"addresses": ["192.0.2.42"], "http_port": 8888},
+            "192.0.2.42",
+            "panel.local",
+            "panel.local",
+            "::ffff:192.0.2.24",
+            "198.51.100.70",
+            id="hostname-reproof-through-forward",
+        ),
+        pytest.param(
+            "192.0.2.24",
+            {"http_port": 8890},
+            "::ffff:192.0.2.24",
+            "192.0.2.24",
+            "192.0.2.24:8890",
+            None,
+            None,
+            id="mapped-peer-port-change",
+        ),
+        pytest.param(
+            "10.20.0.4",
+            {"addresses": ["192.168.1.8", "10.20.0.5"]},
+            "10.20.0.5",
+            "10.20.0.5",
+            "10.20.0.5",
+            None,
+            None,
+            id="corroborated-peer",
+        ),
+    ],
+)
+async def test_camera_follows_a_managing_panel_to_its_new_address(
+    hass: HomeAssistant,
+    native: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    original: str,
+    hello: dict[str, Any],
+    peer: str,
+    host: str,
+    expected: str,
+    old_http_peer: str | None,
+    reproof_peer: str | None,
+) -> None:
+    """The camera follows the accepted installation without outbound HTTP."""
+    accepted_peer = old_http_peer
+
+    async def get_health(client: HaPaneldClient) -> Any:
+        if accepted_peer is None:
+            return HEALTH
+        client.health_peer = (str(client.health_url), accepted_peer)
+        return dataclasses.replace(HEALTH, http_peer=client.health_peer)
+
+    if native.data[CONF_ADDRESS] != original or old_http_peer is not None:
+        assert await hass.config_entries.async_unload(native.entry_id)
+        hass.config_entries.async_update_entry(
+            native, data={**native.data, CONF_ADDRESS: original}
+        )
+
+        with (
+            panel_patches(),
+            patch.object(HaPaneldClient, "async_get_health", get_health),
+        ):
+            assert await hass.config_entries.async_setup(native.entry_id)
+            await hass.async_block_till_done()
+    coordinator = native.runtime_data.coordinator
+    old_host, _, old_port = original.partition(":")
+    legacy = old_host == "panel.local" and old_http_peer is None
+    initial = (
+        {}
+        if legacy
+        else {
+            "addresses": ["192.0.2.24" if old_http_peer else old_host],
+            "http_port": int(old_port or 8888),
+        }
+    )
+    panel = await _connect_managed(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        MANAGED,
+        channels=[CAMERA],
+        **initial,
+    )
+    if initial:
+        # The second accepted snapshot at the same listener must retain the alias.
+        for _ in range(2 if old_http_peer else 1):
+            refresh = asyncio.ensure_future(coordinator.async_refresh())
+            request = await panel.manage()
+            assert request["op"] == "snapshot"
+            response = await panel.answer(
+                request,
+                "applied",
+                result={"health": HEALTH_LINE, "status": STATUS_BODY},
+            )
+            assert response["success"]
+            await refresh
+            assert coordinator.last_update_success
+            assert native.data[CONF_ADDRESS] == original
+    if old_http_peer is not None:
+        # A hello with no interface list still comes from the known old IP.
+        with patch.object(
+            BaseRequest, "remote", new_callable=PropertyMock, return_value="192.0.2.24"
+        ):
+            panel = await _connect_managed(
+                hass,
+                hass_ws_client,
+                hass_read_only_access_token,
+                MANAGED,
+                channels=[CAMERA],
+                http_port=8888,
+            )
+        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        response = await panel.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert response["success"]
+        await refresh
+        assert native.data[CONF_ADDRESS] == original
+        diagnostics = await async_get_config_entry_diagnostics(hass, native)
+    await _sync(hass, panel.client, panel.token, [CAMERA])
+    camera_entry = _native_entries(hass, native.entry_id)[f"{DID}_camera"]
+    camera = hass.data["camera"].get_entity(camera_entry.entity_id)
+    await _on(hass, panel.client, panel.token, True)
+    assert await camera.stream_source() == f"rtsp://{old_host}:8554/live"
+    await panel.client.close()
+    await hass.async_block_till_done()
+
+    if reproof_peer is not None:
+        accepted_peer = reproof_peer
+        with (
+            panel_patches(),
+            patch.object(HaPaneldClient, "async_get_health", get_health),
+        ):
+            await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        # Missing metadata in a later health response conveys no peer change.
+        accepted_peer = None
+        with (
+            panel_patches(),
+            patch.object(HaPaneldClient, "async_get_health", get_health),
+        ):
+            await coordinator.async_refresh()
+        assert coordinator.last_update_success
+    if old_port:
+        with panel_patches():
+            assert await hass.config_entries.async_reload(native.entry_id)
+            await hass.async_block_till_done()
+        assert native.runtime_data.coordinator is not coordinator
+        coordinator = native.runtime_data.coordinator
+    if legacy:
+        with _http_blocked():
+            await coordinator.async_refresh()
+        assert coordinator.reachable is False
+    else:
+        assert coordinator.reachable is True
+    # Only replace the local test socket's peer as seen by Core's WS server.
+    with patch.object(
+        BaseRequest, "remote", new_callable=PropertyMock, return_value=peer
+    ):
+        client = await hass_ws_client(hass, hass_read_only_access_token)
+    with patch.object(
+        ClientSession, "_request", AsyncMock(side_effect=AssertionError)
+    ) as outbound:
+        await client.send_json_auto_id(
+            {**HELLO, "capabilities": MANAGED, "channels": [CAMERA], **hello}
+        )
+        reply = await _receive(client)
+        assert reply["success"]
+        panel = Panel(client, reply)
+        refresh = asyncio.ensure_future(coordinator.async_request_refresh())
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        response = await panel.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert response["success"]
+        await refresh
+        await _sync(hass, panel.client, panel.token, [CAMERA])
+        await _on(hass, panel.client, panel.token, True)
+        outbound.assert_not_called()
+
+    camera = hass.data["camera"].get_entity(camera_entry.entity_id)
+    assert await camera.stream_source() == f"rtsp://{host}:8554/live"
+    assert native.data[CONF_ADDRESS] == expected
+    assert native.runtime_data.client.address.stored_value == expected
+    if old_http_peer is not None:
+        assert diagnostics["entry"][MANAGED_DIRECT_ENDPOINT] == "**REDACTED**"
+    status_entity = next(
+        entity
+        for entity in er.async_get(hass).entities.values()
+        if entity.config_entry_id == native.entry_id
+        and entity.translation_key == "status"
+    )
+    status = hass.states.get(status_entity.entity_id)
+    assert status.state == "online"
+    assert status.attributes["reachable"] is (True if expected == original else None)
 
 
 async def test_camera_off_is_available_and_refuses_media_then_fetches_fresh_stills(

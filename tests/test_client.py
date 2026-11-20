@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from aiohttp import ClientConnectionError
+from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.client import (
     CannotConnectError,
@@ -1157,20 +1158,31 @@ def test_the_health_line_carries_the_build_number_beside_the_version() -> None:
         parse_health_response(f"{base} vc=904 vc=905\n")
 
 
-async def test_health_read_remembers_the_actual_http_peer(socket_enabled: None) -> None:
+@pytest.mark.parametrize("close_after_reply", [False, True])
+async def test_health_read_remembers_the_actual_http_peer(
+    hass: HomeAssistant, socket_enabled: None, close_after_reply: bool
+) -> None:
     """A completed short HTTP response still supplies legacy hostname evidence."""
-    from aiohttp import ClientSession, web
+    from aiohttp import web
     from aiohttp.test_utils import TestServer
 
+    from custom_components.panel_assistant.client import async_panel_clientsession
+
     async def health(request: web.Request) -> web.Response:
-        return web.Response(body=HEALTH_FIXTURE.read_bytes())
+        response = web.Response(body=HEALTH_FIXTURE.read_bytes())
+        if close_after_reply:
+            response.force_close()
+        return response
 
     app = web.Application()
     app.router.add_get("/api/v1/health", health)
-    async with TestServer(app, host="127.0.0.1") as server, ClientSession() as session:
+    async with TestServer(app, host="127.0.0.1") as server:
+        session = async_panel_clientsession(hass)
         client = HaPaneldClient(session, normalize_address(f"127.0.0.1:{server.port}"))
-        await client.async_get_health()
-        assert client.health_peer == (str(client.health_url), "127.0.0.1")
+        health = await client.async_get_health()
+        assert health.http_peer == (str(client.health_url), "127.0.0.1")
+        assert client.health_peer == health.http_peer
+        assert "http_peer" not in health.as_dict()
 
 
 @pytest.mark.parametrize(
