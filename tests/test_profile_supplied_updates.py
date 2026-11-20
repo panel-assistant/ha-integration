@@ -2,11 +2,13 @@
 
 # ruff: noqa: F401, F811 -- shared HA and authenticated native-session fixtures.
 
+import asyncio
 from copy import deepcopy
 from typing import Any
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -18,9 +20,13 @@ from custom_components.panel_assistant.profile_convergence import (
     async_get_profile_convergence,
 )
 from custom_components.panel_assistant.profile_library import ProfileLibrary, _profile
-from custom_components.panel_assistant.transport_sessions import async_get_sessions
+from custom_components.panel_assistant.transport_sessions import (
+    async_get_sessions,
+    signal_session_changed,
+)
 
-from .test_device_profiles import YAML, library
+from .test_device_profiles import YAML, _ok, _save, admin, library
+from .test_embed import HELLO, WsClientFactory, _connect_panel
 from .test_profile_convergence import (
     NativeProfiles,
     SessionPanel,
@@ -37,10 +43,10 @@ async def stop_setup_worker(hass: HomeAssistant) -> None:
         await worker.async_stop()
 
 
-def supplied(profiles: ProfileLibrary) -> dict[str, Any]:
-    stock = next(
-        p for p in profiles.view()["profiles"] if p["ref"]["id"] == "nspanel-pro"
-    )
+def supplied(
+    profiles: ProfileLibrary, profile_id: str = "nspanel-pro"
+) -> dict[str, Any]:
+    stock = next(p for p in profiles.view()["profiles"] if p["ref"]["id"] == profile_id)
     return profiles.get(stock["key"])
 
 
@@ -189,6 +195,677 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
     intent = await profiles.async_follow_intent(entry.entry_id, observed)
     assert intent["source"] == "panel"
     assert intent["ref"] == stock["ref"]
+
+
+@pytest.mark.parametrize(
+    ("scope", "clear_when", "stock_id", "overlap_id"),
+    [
+        ("panel", "online", "nspanel-pro", None),
+        ("type", "online", "nspanel-pro", None),
+        ("type", "offline", "nspanel-pro", None),
+        ("panel", "local-selection", "nspanel-pro", None),
+        ("panel", "local-reselect-during-retry", "nspanel-pro", None),
+        ("panel", "same-activation-retry", "nspanel-pro", None),
+        ("panel", "foreign-same-pin-during-retry", "nspanel-pro", None),
+        ("panel", "different-receipt", "nspanel-pro", None),
+        ("panel", "offline", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "online", "shelly-wall-display-xl", "shelly-wall-display-v2"),
+        ("panel", "unknown-auto", "meta-portal-10-gen2", "meta-portal"),
+        ("type", "superseded", "nspanel-pro", None),
+        ("panel", "superseded-foreign", "nspanel-pro", None),
+        ("panel", "rejected", "nspanel-pro", None),
+        ("panel", "rejected-reselected", "nspanel-pro", None),
+        ("panel", "native-auto-status", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "native-auto-generic", "generic", "meta-portal"),
+        ("panel", "native-auto-invalid", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "native-auto-unavailable", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto-legacy", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto-local", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto-foreign", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "legacy-bundled-override", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "in-flight-clear", "nspanel-pro", None),
+        ("panel", "in-flight-clear-reload", "nspanel-pro", None),
+        ("panel", "pending-first-superseded", "nspanel-pro", None),
+        ("panel", "pending-rollback", "nspanel-pro", None),
+        ("panel", "pending-rollback-local", "nspanel-pro", None),
+        ("panel", "pending-rollback-then-rejected", "nspanel-pro", None),
+        ("panel", "pending-rollback-then-rejected-local", "nspanel-pro", None),
+        ("panel", "stock-rollback", "nspanel-pro", None),
+        ("panel", "stock-rollback-immediate", "nspanel-pro", None),
+        ("panel", "stock-rejected", "nspanel-pro", None),
+        ("panel", "stock-rollback-local", "nspanel-pro", None),
+        ("panel", "stock-rollback-wrong-sequence", "nspanel-pro", None),
+        ("panel", "stock-rollback-wrong-generation", "nspanel-pro", None),
+    ],
+)
+async def test_clear_applied_assignment_restores_supplied_following(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    native: NativeProfiles,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    scope: str,
+    clear_when: str,
+    stock_id: str,
+    overlap_id: str | None,
+) -> None:
+    await stop_setup_worker(hass)
+    profiles = await async_get_profile_library(hass)
+    stock = supplied(profiles, stock_id)
+    native.status = catalog(stock)
+    native.status["activation"]["generation"] = 7
+    if clear_when == "native-auto-generic":
+        # Native device matchers tie and the native Auto resolver falls back
+        # to Generic, which is bundled but does not have a device matcher.
+        native.status["profiles"][0]["matches_this_device"] = False
+        gen2 = supplied(profiles, "meta-portal-10-gen2")
+        native.status["profiles"].insert(0, catalog(gen2)["profiles"][0])
+    if overlap_id is not None:
+        # Both assets match on Portal omni and Shelly blake. The real native
+        # branch priorities choose the active stock record before the override.
+        overlap = supplied(profiles, overlap_id)
+        native.status["profiles"].insert(0, catalog(overlap)["profiles"][0])
+    custom = (
+        supplied(profiles, overlap_id)
+        if clear_when == "legacy-bundled-override" and overlap_id is not None
+        else (await _save(admin))["profile"]
+    )
+    in_flight_clear = clear_when.startswith("in-flight-clear")
+    pending_rollback = clear_when.startswith("pending-rollback")
+    pending_first = clear_when == "pending-first-superseded"
+    stock_failure = clear_when.startswith("stock-")
+    entered = asyncio.Event()
+    release_apply = asyncio.Event()
+    apply_committed = asyncio.Event()
+    deferred_auto = clear_when.startswith("deferred-auto")
+    pinned_at_start = (
+        deferred_auto
+        or clear_when.startswith("native-auto")
+        or in_flight_clear
+        or clear_when in {"unknown-auto", "legacy-bundled-override"}
+    )
+    if pinned_at_start:
+        other_ref = {"id": "local-custom", "revision": "c" * 64}
+        native.status.update(
+            selection={"mode": "pinned", "ref": other_ref},
+            active={"ref": other_ref, "origin": "imported", "compatible": True},
+        )
+    newer = _profile(stock["yaml"] + "\n# Next distribution revision\n", "stock")
+    successor_yaml = YAML.replace("1.0.0", "1.0.1")
+    rejected = _profile(successor_yaml, "custom")
+    after_rollback = clear_when.startswith("pending-rollback-then-rejected")
+    later_rejected_yaml = YAML.replace("1.0.0", "1.0.2")
+    later_rejected = _profile(later_rejected_yaml, "custom")
+    native_profiles = {
+        p["yaml"]: p for p in (stock, custom, newer, rejected, later_rejected)
+    }
+
+    stock_attempts = 0
+    retry_clear = clear_when in {
+        "local-reselect-during-retry",
+        "same-activation-retry",
+        "foreign-same-pin-during-retry",
+    }
+
+    async def apply(event: dict[str, Any]) -> dict[str, Any]:
+        nonlocal stock_attempts
+        args = deepcopy(event["args"])
+        assert args["expected_catalog_revision"] == native.status["catalog_revision"]
+        if args["body"] == stock["yaml"]:
+            stock_attempts += 1
+            if retry_clear and stock_attempts == 1:
+                if clear_when == "foreign-same-pin-during-retry":
+                    # A different controller requested the exact selected pin.
+                    # Native persists its applied receipt without reactivating.
+                    native.receipt = {
+                        "assignment_id": f"{'f' * 32}:{entry.entry_id}",
+                        "intent_id": "f" * 64,
+                        "sequence": args["sequence"] + 1,
+                        "ref": custom["ref"],
+                        "state": "applied",
+                    }
+                    result = native.result()
+                    result["result"].update(ok=False, error="stale-intent")
+                    return result
+                native.status["catalog_revision"] += 1
+                if clear_when == "local-reselect-during-retry":
+                    # A local selection away and back retains the same ref but
+                    # changes the activation generation.
+                    native.status["catalog_revision"] += 2
+                    native.status["activation"]["generation"] += 2
+                    assert native.receipt is not None
+                    native.receipt.update(
+                        state="rolled_back", error="activation-superseded"
+                    )
+                result = native.result()
+                result["result"].update(ok=False, error="catalog-stale")
+                return result
+        if native.status["activation"]["state"] == "pending":
+            result = native.result()
+            result["result"].update(ok=False, error="activation-in-progress")
+            return result
+        native.applies.append(args)
+        profile = native_profiles[args["body"]]
+        ref = profile["ref"]
+        if in_flight_clear and profile is custom:
+            entered.set()
+            await release_apply.wait()
+        native.receipt = {
+            k: args[k] for k in ("assignment_id", "intent_id", "sequence")
+        }
+        if profile is stock and clear_when == "stock-rollback-immediate":
+            # Native can abort the managed restart and roll back before replying.
+            native.status["catalog_revision"] += 2
+            native.status["activation"]["generation"] += 1
+            native.status["activation"]["state"] = "rolled_back"
+            native.receipt.update(
+                ref=ref, state="rolled_back", error="activation-rolled-back"
+            )
+            return native.result()
+        if (
+            (profile is rejected and pending_rollback)
+            or (pending_first and profile is custom)
+            or (profile is stock and clear_when.startswith("stock-rollback"))
+        ):
+            native.receipt.update(ref=ref, state="pending")
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["generation"] += 1
+            native.status["activation"]["state"] = "pending"
+            native.status["selection"] = {"mode": "pinned", "ref": ref}
+            return native.result()
+        if (
+            profile is later_rejected
+            or profile is rejected
+            or (profile is stock and clear_when == "stock-rejected")
+        ):
+            native.receipt.update(
+                ref=ref, state="rejected", error="profile-incompatible"
+            )
+            result = native.result()
+            result["result"].update(ok=False, error="profile-incompatible")
+            return result
+        native.receipt.update(ref=ref, state="applied")
+        bundled = any(
+            summary["ref"] == ref and summary["origin"] == "bundled"
+            for summary in native.status["profiles"]
+        )
+        native.status["catalog_revision"] += 1
+        native.status["activation"]["generation"] += 1
+        native.status["activation"]["state"] = "active"
+        native.status.update(
+            selection={"mode": "pinned", "ref": ref},
+            active={
+                "ref": ref,
+                "origin": "bundled" if bundled else "imported",
+                "compatible": True,
+            },
+        )
+        if in_flight_clear and profile is custom:
+            apply_committed.set()
+        return native.result()
+
+    async def assign(key: str | None, *, settle: bool = True) -> None:
+        await _ok(
+            admin,
+            "assign",
+            scope=scope,
+            target=entry.entry_id if scope == "panel" else stock["ref"]["id"],
+            key=key,
+            expected_generation=(await _ok(admin, "list"))["generation"],
+        )
+        if settle:
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    live.answers["profiles.managed_apply"] = apply
+    if stock_failure or after_rollback:
+
+        async def read_catalog(event: dict[str, Any]) -> dict[str, Any]:
+            return {"outcome": "applied", "result": deepcopy(native.status)}
+
+        live.answers["profiles"] = read_catalog
+    worker = ProfileConvergence(hass, profiles)
+    unsubscribe = profiles.async_listen(worker.changed)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert profiles.convergence(entry.entry_id)["state"] == (
+            "unassigned" if pinned_at_start else "current"
+        )
+        await assign(custom["key"], settle=not in_flight_clear)
+        if in_flight_clear:
+            async with asyncio.timeout(5):
+                await entered.wait()
+            updated = await _ok(
+                admin,
+                "save",
+                yaml=successor_yaml,
+                edit_key=custom["key"],
+                expected_generation=(await _ok(admin, "list"))["generation"],
+            )
+            assert (
+                profiles.convergence(entry.entry_id)["desired_ref"]
+                == updated["profile"]["ref"]
+            )
+            await assign(None, settle=False)
+            assert profiles.convergence(entry.entry_id)["source"] == "supplied"
+            if clear_when == "in-flight-clear-reload":
+                # Simulate HA stopping after native receipt custody transferred
+                # to the relay, before HA could consume the apply reply.
+                unsubscribe()
+                await worker.async_stop()
+            release_apply.set()
+            if clear_when == "in-flight-clear-reload":
+                async with asyncio.timeout(5):
+                    await apply_committed.wait()
+                profiles = ProfileLibrary(hass)
+                await profiles.async_load()
+                worker = ProfileConvergence(hass, profiles)
+                unsubscribe = profiles.async_listen(worker.changed)
+                await worker.async_start()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert [a["body"] for a in native.applies] == [
+                custom["yaml"],
+                stock["yaml"],
+            ]
+            assert native.status["selection"]["ref"] == stock["ref"]
+            assert profiles.convergence(entry.entry_id)["source"] == "supplied"
+            return
+        if pending_first:
+            assert profiles.convergence(entry.entry_id)["state"] == "pending"
+            updated = await _ok(
+                admin,
+                "save",
+                yaml=successor_yaml,
+                edit_key=custom["key"],
+                expected_generation=(await _ok(admin, "list"))["generation"],
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert (
+                profiles.convergence(entry.entry_id)["desired_ref"]
+                == updated["profile"]["ref"]
+            )
+            await assign(None)
+            assert native.status["selection"]["ref"] == custom["ref"]
+            # Native restarted successfully while the newer owner edit was
+            # waiting. The persisted native receipt still belongs to v1.
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["state"] = "active"
+            native.status["active"] = {
+                "ref": custom["ref"],
+                "origin": "imported",
+                "compatible": True,
+            }
+            assert native.receipt is not None
+            native.receipt["state"] = "applied"
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert [a["body"] for a in native.applies] == [
+                custom["yaml"],
+                stock["yaml"],
+            ]
+            assert native.status["selection"]["ref"] == stock["ref"]
+            return
+        assert profiles.convergence(entry.entry_id)["state"] == "applied"
+        assert native.status["selection"] == {"mode": "pinned", "ref": custom["ref"]}
+        if scope == "panel":
+            # Exercise both an already-refreshed catalogue and a clear before
+            # the worker has observed the new native pin.
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+        if clear_when == "local-selection":
+            # A different local pin chosen after the managed apply must survive
+            # clearing PA's old assignment, even before PA sees the new pin.
+            local_ref = {"id": "local-custom", "revision": "c" * 64}
+            native.status["catalog_revision"] += 1
+            native.status["selection"]["ref"] = local_ref
+            native.status["active"]["ref"] = local_ref
+        offline = clear_when in {"offline", "superseded", "superseded-foreign"}
+        if offline:
+            disconnected = asyncio.Event()
+
+            @callback
+            def observe_disconnect() -> None:
+                if async_get_sessions(hass).get(entry.entry_id) is None:
+                    disconnected.set()
+
+            unobserve = async_dispatcher_connect(
+                hass, signal_session_changed(entry.entry_id), observe_disconnect
+            )
+            try:
+                assert live.task is not None
+                live.task.cancel()
+                await live.ws.close()
+                async with asyncio.timeout(5):
+                    await disconnected.wait()
+            finally:
+                unobserve()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(entry.entry_id)["state"] == "offline"
+        reject_successor = clear_when.startswith("rejected")
+        if clear_when.startswith("superseded") or reject_successor or pending_rollback:
+            successor = (
+                await _ok(
+                    admin,
+                    "save",
+                    yaml=successor_yaml,
+                    edit_key=custom["key"],
+                    expected_generation=(await _ok(admin, "list"))["generation"],
+                )
+            )["profile"]
+            assert (
+                profiles.convergence(entry.entry_id)["desired_ref"] == successor["ref"]
+            )
+            if pending_rollback:
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert native.status["selection"]["ref"] == successor["ref"]
+                assert native.status["active"]["ref"] == custom["ref"]
+                assert native.receipt["state"] == "pending"
+            else:
+                assert native.status["selection"]["ref"] == custom["ref"]
+            if reject_successor:
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert profiles.convergence(entry.entry_id)["state"] == "rejected"
+                assert native.receipt["state"] == "rejected"
+        if after_rollback:
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["state"] = "rolled_back"
+            native.status["selection"] = {"mode": "pinned", "ref": custom["ref"]}
+            assert native.receipt is not None
+            native.receipt.update(state="rolled_back", error="activation-rolled-back")
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(entry.entry_id)["state"] == "rolled_back"
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            pending_rollback = False
+            if clear_when.endswith("-local"):
+                native.status["catalog_revision"] += 2
+                native.status["activation"]["generation"] += 2
+                native.status["activation"]["state"] = "active"
+            await _ok(
+                admin,
+                "save",
+                yaml=later_rejected_yaml,
+                edit_key=successor["key"],
+                expected_generation=(await _ok(admin, "list"))["generation"],
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(entry.entry_id)["state"] == "rejected"
+            assert native.receipt["state"] == "rejected"
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert native.status["active"]["ref"] == custom["ref"]
+        if clear_when == "rejected-reselected":
+            # The owner locally selected different bytes and then pinned v1 again.
+            native.status["activation"]["generation"] += 2
+            native.status["catalog_revision"] += 2
+        if clear_when.startswith("native-auto"):
+            native.status["automatic_ref"] = {
+                "native-auto-invalid": {**stock["ref"], "revision": "f" * 64},
+                "native-auto-unavailable": None,
+            }.get(clear_when, stock["ref"])
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        if clear_when in {"different-receipt", "superseded-foreign"}:
+            # The same YAML may be pinned by an operation we did not issue.
+            assert native.receipt is not None
+            native.receipt["intent_id"] = "f" * 64
+
+        if clear_when == "deferred-auto-legacy":
+            # An earlier HA build persisted the applied result and pinned
+            # catalogue without recording prior intent or native Auto data.
+            unsubscribe()
+            await worker.async_stop()
+            saved = await profiles.store.async_load()
+            assert saved is not None
+            previous = saved["managed"]["intents"][entry.entry_id]
+            previous.pop("applied_intent")
+            previous.pop("supplied_type", None)
+            saved["managed"].pop("deferred_clears")
+            await profiles.store.async_save(saved)
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+
+        await assign(None)
+        if after_rollback:
+            observed = await _ok(admin, "desired", entry_id=entry.entry_id)
+            if clear_when.endswith("-local"):
+                assert observed["convergence"]["state"] == "unassigned"
+                assert native.status["selection"]["ref"] == custom["ref"]
+                assert [a["body"] for a in native.applies] == [
+                    custom["yaml"],
+                    successor_yaml,
+                    later_rejected_yaml,
+                ]
+            else:
+                assert observed["convergence"]["source"] == "supplied", observed[
+                    "convergence"
+                ]
+                assert observed["convergence"]["applied_ref"] == stock["ref"]
+                assert native.status["selection"]["ref"] == stock["ref"]
+                assert [a["body"] for a in native.applies] == [
+                    custom["yaml"],
+                    successor_yaml,
+                    later_rejected_yaml,
+                    stock["yaml"],
+                ]
+            return
+        if stock_failure:
+            if (
+                clear_when.startswith("stock-rollback")
+                and clear_when != "stock-rollback-immediate"
+            ):
+                assert native.status["selection"]["ref"] == stock["ref"]
+                assert profiles.convergence(entry.entry_id)["state"] == "pending"
+                # Read the native pending pin, then reload PA before it sees the
+                # terminal receipt for the stock write's failed activation.
+                worker.changed()
+                await hass.async_block_till_done(wait_background_tasks=True)
+                unsubscribe()
+                await worker.async_stop()
+                native.status["catalog_revision"] += 1
+                native.status["activation"]["state"] = "rolled_back"
+                native.status["selection"] = {"mode": "pinned", "ref": custom["ref"]}
+                assert native.receipt is not None
+                native.receipt.update(
+                    state="rolled_back", error="activation-rolled-back"
+                )
+                if clear_when == "stock-rollback-wrong-sequence":
+                    native.receipt["sequence"] += 1
+                if clear_when == "stock-rollback-wrong-generation":
+                    native.status["activation"]["generation"] += 1
+                profiles = ProfileLibrary(hass)
+                await profiles.async_load()
+                hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+                worker = ProfileConvergence(hass, profiles)
+                unsubscribe = profiles.async_listen(worker.changed)
+                await worker.async_start()
+                await hass.async_block_till_done(wait_background_tasks=True)
+
+            profile_state = await _ok(admin, "desired", entry_id=entry.entry_id)
+            status = profile_state["convergence"]
+            if clear_when in {
+                "stock-rollback-wrong-sequence",
+                "stock-rollback-wrong-generation",
+            }:
+                assert status["state"] == "unassigned"
+            else:
+                assert status["state"] == (
+                    "rejected" if clear_when == "stock-rejected" else "rolled_back"
+                )
+                assert profile_state["state"] == "assigned"
+                assert status["source"] == "supplied"
+                assert status["desired_ref"] == stock["ref"]
+                assert status["applied_ref"] == custom["ref"]
+                assert (await _ok(admin, "list"))["assignments"] == []
+            if clear_when == "stock-rollback-local":
+                # A later local away/back can keep the same selected ref;
+                # the old rollback receipt must not own the new activation.
+                native.status["catalog_revision"] += 2
+                native.status["activation"]["state"] = "active"
+                native.status["activation"]["generation"] += 2
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            fresh = (await _ok(admin, "desired", entry_id=entry.entry_id))[
+                "convergence"
+            ]
+            if clear_when == "stock-rollback-local":
+                assert fresh["state"] == "unassigned"
+            else:
+                assert fresh == status
+            assert profiles.get(custom["key"])["ref"] == custom["ref"]
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert stock_attempts == 1
+            assert [a["body"] for a in native.applies] == [
+                custom["yaml"],
+                stock["yaml"],
+            ]
+            return
+        if retry_clear:
+            assert stock_attempts == 1
+            assert native.status["selection"]["ref"] == custom["ref"]
+            # Recover the retry from durable state, as after an HA restart.
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            await worker.async_start()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            if clear_when != "same-activation-retry":
+                assert stock_attempts == 1
+                assert native.status["selection"]["ref"] == custom["ref"]
+                assert [a["body"] for a in native.applies] == [custom["yaml"]]
+                return
+            assert stock_attempts == 2
+        if pending_rollback:
+            assert native.status["selection"]["ref"] == rejected["ref"]
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["state"] = "rolled_back"
+            native.status["selection"] = {"mode": "pinned", "ref": custom["ref"]}
+            native.receipt.update(state="rolled_back", error="activation-rolled-back")
+            if clear_when == "pending-rollback-local":
+                native.status["catalog_revision"] += 2
+                native.status["activation"].update(
+                    state="active",
+                    generation=native.status["activation"]["generation"] + 2,
+                )
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        if deferred_auto:
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            if clear_when == "deferred-auto-local":
+                native.status["activation"]["generation"] += 2
+            if clear_when == "deferred-auto-foreign":
+                assert native.receipt is not None
+                native.receipt["intent_id"] = "f" * 64
+            native.status["catalog_revision"] += 2
+            native.status["automatic_ref"] = stock["ref"]
+            await worker.async_start()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        if offline:
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert profiles.convergence(entry.entry_id)["state"] == "offline"
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            await worker.async_start()
+            reconnected = await _connect_panel(
+                hass,
+                hass_ws_client,
+                hass_client,
+                session_panels,
+                entry,
+                hass_read_only_user.id,
+                hass_read_only_access_token,
+                {**HELLO, "managed_profiles": {"version": 1}},
+            )
+            native.serve(reconnected)
+            reconnected.answers["profiles.managed_apply"] = apply
+            await hass.async_block_till_done(wait_background_tasks=True)
+        if clear_when in {
+            "different-receipt",
+            "local-selection",
+            "superseded-foreign",
+            "unknown-auto",
+            "rejected-reselected",
+            "deferred-auto-local",
+            "deferred-auto-foreign",
+            "native-auto-invalid",
+            "native-auto-unavailable",
+            "legacy-bundled-override",
+            "pending-rollback-local",
+        }:
+            assert native.status["selection"]["ref"] == (
+                local_ref if clear_when == "local-selection" else custom["ref"]
+            )
+            assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
+            attempted = (
+                [custom["yaml"], successor_yaml]
+                if reject_successor or pending_rollback
+                else [custom["yaml"]]
+            )
+            assert [a["body"] for a in native.applies] == attempted
+            return
+        assert native.status["selection"]["ref"] == stock["ref"]
+        status = profiles.convergence(entry.entry_id)
+        assert status["state"] == "applied"
+        assert status["source"] == "supplied"
+        assert status["desired_ref"] == status["applied_ref"] == stock["ref"]
+    finally:
+        unsubscribe()
+        await worker.async_stop()
+
+    monkeypatch.setattr(profile_library, "_stock", lambda: [newer])
+    restored = ProfileLibrary(hass)
+    await restored.async_load()
+    if clear_when == "native-auto-generic":
+        # Generic can advance only once the native app bundles the new bytes.
+        native.status["profiles"].append(
+            {**catalog(newer)["profiles"][0], "matches_this_device": False}
+        )
+        native.status["automatic_ref"] = newer["ref"]
+        native.status["catalog_revision"] += 1
+    worker = ProfileConvergence(hass, restored)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert restored.convergence(entry.entry_id)["applied_ref"] == newer["ref"]
+        assert native.status["selection"]["ref"] == newer["ref"]
+        assert [a["body"] for a in native.applies] == [
+            custom["yaml"],
+            *([successor_yaml] if reject_successor or pending_rollback else []),
+            stock["yaml"],
+            newer["yaml"],
+        ]
+    finally:
+        await worker.async_stop()
 
 
 async def test_older_native_has_supplied_target_and_unsupported_status_without_mutation(

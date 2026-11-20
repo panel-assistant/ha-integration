@@ -57,8 +57,8 @@ class ProfileIntentLibrary(Protocol):
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> None:
-        """Recover a native-committed selection before advancing desired state."""
+    ) -> bool | None:
+        """Recover a settled native selection or signal a pending cleared intent."""
 
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
@@ -245,9 +245,8 @@ class ProfileConvergence:
         entry_id: str,
         session: PanelSession,
         intent: dict[str, Any],
-        catalog: dict[str, Any],
     ) -> bool:
-        current = await self._library.async_follow_intent(entry_id, catalog)
+        current = await self._library.async_follow_intent(entry_id, None)
         if current is None:
             return False
         if _identity(current) != _identity(intent):
@@ -263,6 +262,7 @@ class ProfileConvergence:
         *,
         data: dict[str, Any] | None = None,
         error: str | None = None,
+        dispatched: bool = False,
     ) -> None:
         current = await self._library.async_follow_intent(entry_id, None)
         if current is None or _identity(current) != _identity(intent):
@@ -296,6 +296,16 @@ class ProfileConvergence:
             result["receipt"] = deepcopy(data["receipt"])
         if error:
             result["error"] = error[:256]
+        if dispatched:
+            result["dispatched"] = True
+        if state == "applied" and data is not None:
+            status = data.get("status")
+            activation = status.get("activation") if isinstance(status, dict) else None
+            generation = (
+                activation.get("generation") if isinstance(activation, dict) else None
+            )
+            if type(generation) is int and generation >= 0:
+                result["activation_generation"] = generation
         await self._library.async_follow_result(entry_id, intent["intent_id"], result)
 
     async def _observe(
@@ -383,10 +393,15 @@ class ProfileConvergence:
             # only at the same revision, so eligibility, recovered ownership
             # and the native write fence describe one catalogue snapshot.
             catalog = {**catalog, **status, "profiles": catalog["profiles"]}
+            if async_get_sessions(self._hass).get(entry_id) is not session:
+                return
             if catalog["selection"].get("mode") == "pinned":
-                await self._library.async_follow_recover(
+                waiting = await self._library.async_follow_recover(
                     entry_id, catalog, _receipt(data.get("receipt"))
                 )
+                if waiting:
+                    self._retry(entry_id)
+                    return
         intent = await self._library.async_follow_intent(entry_id, catalog)
         if intent is None:
             return
@@ -396,7 +411,7 @@ class ProfileConvergence:
             )
             return
         assert data is not None
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         supplied = intent.get("source") == "supplied"
         supplied_current = supplied and _healthy_ref(data) == intent["ref"]
@@ -441,7 +456,7 @@ class ProfileConvergence:
                 self._again.add(entry_id)
                 return
             intent = updated
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         args = {
             "assignment_id": intent["assignment_id"],
@@ -452,15 +467,22 @@ class ProfileConvergence:
         status = data.get("status")
         if isinstance(status, dict) and type(status.get("catalog_revision")) is int:
             args["expected_catalog_revision"] = status["catalog_revision"]
-        await self._result(intent, entry_id, "pending", data=data)
+        await self._result(intent, entry_id, "pending", data=data, dispatched=True)
         # Result persistence awaited storage; check desired and session once more
         # immediately before native effects. Native performs its own final fence.
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         reply = await self._json(session, "profiles.managed_apply", args)
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         if await self._observe(entry_id, intent, reply):
+            if (
+                intent.get("source") == "supplied"
+                and reply["receipt"]["state"] == "rolled_back"
+            ):
+                # A cancelled native restart may roll back before the apply
+                # replies. Reconcile against a fresh catalogue and status.
+                self._again.add(entry_id)
             return
         error = reply.get("error")
         if reply.get("ok") is False and isinstance(error, str):
