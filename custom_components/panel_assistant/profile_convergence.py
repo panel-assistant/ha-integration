@@ -447,6 +447,13 @@ class ProfileConvergence:
         if not await self._current(entry_id, session, intent):
             return
         if await self._observe(entry_id, intent, reply):
+            if (
+                intent.get("source") == "supplied"
+                and reply["receipt"]["state"] == "rolled_back"
+            ):
+                # A cancelled native restart may roll back before the apply
+                # replies. Reconcile against a fresh catalogue and status.
+                self._again.add(entry_id)
             return
         error = reply.get("error")
         if reply.get("ok") is False and isinstance(error, str):

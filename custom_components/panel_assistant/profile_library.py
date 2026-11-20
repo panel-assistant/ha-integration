@@ -1367,10 +1367,52 @@ class ProfileLibrary:
                 _matches_receipt(receipt, released)
                 or (
                     _matches_receipt(receipt, dispatched)
-                    and not _matches_receipt(receipt, current)
+                    and (
+                        owner.get("source") == "supplied"
+                        or not _matches_receipt(receipt, current)
+                    )
                 )
             ):
+                # Preserve the running pin until native either activates
+                # the stock revision or rolls back to the prior pin.
                 return True
+            elif (
+                state == "rolled_back"
+                and current is not None
+                and current.get("source") == "supplied"
+                and _matches_receipt(receipt, current)
+                and (
+                    running := _owned_pin_ref(
+                        catalog,
+                        receipt,
+                        None,
+                        dispatched,
+                        {
+                            "ref": current.get("supplied_pin_ref"),
+                            "activation_generation": current.get(
+                                "supplied_pin_generation"
+                            ),
+                        },
+                    )
+                )
+                is not None
+            ):
+                # Settle the exact dispatch before generic catalogue resolution
+                # can drop the intent at the incremented native generation.
+                intents = deepcopy(self._intents)
+                intents[entry_id].update(
+                    state=state,
+                    applied_ref=deepcopy(running),
+                    supplied_pin_generation=generation,
+                    result={
+                        "state": state,
+                        "sequence": current["sequence"],
+                        "desired_ref": deepcopy(current["ref"]),
+                        "applied_ref": deepcopy(running),
+                        "receipt": deepcopy(receipt),
+                        "error": receipt["error"],
+                    },
+                )
             elif deferred is None and owner.get("source") != "supplied":
                 # A successor can replace the sole native receipt. Remember
                 # the confirmed earlier dispatch before sending that successor.
