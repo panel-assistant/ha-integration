@@ -229,6 +229,8 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
         ("panel", "pending-first-superseded", "nspanel-pro", None),
         ("panel", "pending-rollback", "nspanel-pro", None),
         ("panel", "pending-rollback-local", "nspanel-pro", None),
+        ("panel", "pending-rollback-then-rejected", "nspanel-pro", None),
+        ("panel", "pending-rollback-then-rejected-local", "nspanel-pro", None),
         ("panel", "stock-rollback", "nspanel-pro", None),
         ("panel", "stock-rollback-immediate", "nspanel-pro", None),
         ("panel", "stock-rejected", "nspanel-pro", None),
@@ -298,7 +300,12 @@ async def test_clear_applied_assignment_restores_supplied_following(
     newer = _profile(stock["yaml"] + "\n# Next distribution revision\n", "stock")
     successor_yaml = YAML.replace("1.0.0", "1.0.1")
     rejected = _profile(successor_yaml, "custom")
-    native_profiles = {p["yaml"]: p for p in (stock, custom, newer, rejected)}
+    after_rollback = clear_when.startswith("pending-rollback-then-rejected")
+    later_rejected_yaml = YAML.replace("1.0.0", "1.0.2")
+    later_rejected = _profile(later_rejected_yaml, "custom")
+    native_profiles = {
+        p["yaml"]: p for p in (stock, custom, newer, rejected, later_rejected)
+    }
 
     stock_attempts = 0
     retry_clear = clear_when in {
@@ -373,7 +380,11 @@ async def test_clear_applied_assignment_restores_supplied_following(
             native.status["activation"]["state"] = "pending"
             native.status["selection"] = {"mode": "pinned", "ref": ref}
             return native.result()
-        if profile is rejected or (profile is stock and clear_when == "stock-rejected"):
+        if (
+            profile is later_rejected
+            or profile is rejected
+            or (profile is stock and clear_when == "stock-rejected")
+        ):
             native.receipt.update(
                 ref=ref, state="rejected", error="profile-incompatible"
             )
@@ -413,7 +424,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
             await hass.async_block_till_done(wait_background_tasks=True)
 
     live.answers["profiles.managed_apply"] = apply
-    if stock_failure:
+    if stock_failure or after_rollback:
 
         async def read_catalog(event: dict[str, Any]) -> dict[str, Any]:
             return {"outcome": "applied", "result": deepcopy(native.status)}
@@ -563,6 +574,39 @@ async def test_clear_applied_assignment_restores_supplied_following(
                 await hass.async_block_till_done(wait_background_tasks=True)
                 assert profiles.convergence(entry.entry_id)["state"] == "rejected"
                 assert native.receipt["state"] == "rejected"
+        if after_rollback:
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["state"] = "rolled_back"
+            native.status["selection"] = {"mode": "pinned", "ref": custom["ref"]}
+            assert native.receipt is not None
+            native.receipt.update(state="rolled_back", error="activation-rolled-back")
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(entry.entry_id)["state"] == "rolled_back"
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            pending_rollback = False
+            if clear_when.endswith("-local"):
+                native.status["catalog_revision"] += 2
+                native.status["activation"]["generation"] += 2
+                native.status["activation"]["state"] = "active"
+            await _ok(
+                admin,
+                "save",
+                yaml=later_rejected_yaml,
+                edit_key=successor["key"],
+                expected_generation=(await _ok(admin, "list"))["generation"],
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(entry.entry_id)["state"] == "rejected"
+            assert native.receipt["state"] == "rejected"
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert native.status["active"]["ref"] == custom["ref"]
         if clear_when == "rejected-reselected":
             # The owner locally selected different bytes and then pinned v1 again.
             native.status["activation"]["generation"] += 2
@@ -598,6 +642,29 @@ async def test_clear_applied_assignment_restores_supplied_following(
             unsubscribe = profiles.async_listen(worker.changed)
 
         await assign(None)
+        if after_rollback:
+            observed = await _ok(admin, "desired", entry_id=entry.entry_id)
+            if clear_when.endswith("-local"):
+                assert observed["convergence"]["state"] == "unassigned"
+                assert native.status["selection"]["ref"] == custom["ref"]
+                assert [a["body"] for a in native.applies] == [
+                    custom["yaml"],
+                    successor_yaml,
+                    later_rejected_yaml,
+                ]
+            else:
+                assert observed["convergence"]["source"] == "supplied", observed[
+                    "convergence"
+                ]
+                assert observed["convergence"]["applied_ref"] == stock["ref"]
+                assert native.status["selection"]["ref"] == stock["ref"]
+                assert [a["body"] for a in native.applies] == [
+                    custom["yaml"],
+                    successor_yaml,
+                    later_rejected_yaml,
+                    stock["yaml"],
+                ]
+            return
         if stock_failure:
             if (
                 clear_when.startswith("stock-rollback")

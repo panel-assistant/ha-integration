@@ -187,11 +187,7 @@ def _owned_pin_ref(
     active = catalog.get("active")
     generation = applied.get("activation_generation") if applied is not None else None
     observed_generation = _activation_generation(catalog)
-    unchanged = (
-        generation is not None
-        and observed_generation == generation
-        and activation.get("state") == "active"
-    )
+    same_generation = generation is not None and observed_generation == generation
     state = receipt.get("state")
     if state in {"rejected", "rolled_back"}:
         # A failed successor may replace the old receipt. It owns the rollback
@@ -208,7 +204,8 @@ def _owned_pin_ref(
             and receipt.get("intent_id") == released["intent_id"]
             and receipt.get("sequence") == released["sequence"]
             and receipt.get("ref") in (None, released["ref"])
-            and unchanged
+            and same_generation
+            and activation.get("state") in {"active", "rolled_back"}
         )
         if (
             not (rejected if state == "rejected" else rolled_back)
@@ -229,7 +226,7 @@ def _owned_pin_ref(
             or (
                 _matches_receipt(receipt, applied)
                 and generation is not None
-                and not unchanged
+                and not same_generation
             )
         ):
             return None
@@ -1416,16 +1413,30 @@ class ProfileLibrary:
             elif deferred is None and owner.get("source") != "supplied":
                 # A successor can replace the sole native receipt. Remember
                 # the confirmed earlier dispatch before sending that successor.
-                if (
-                    dispatched is None
-                    or state != "applied"
-                    or generation is None
-                    or _matches_receipt(receipt, current)
-                    or _owned_pin_ref(catalog, receipt, dispatched, None, None) is None
-                ):
+                if dispatched is None or generation is None:
                     return False
-                confirmed = {**dispatched, "activation_generation": generation}
-                if owner.get("applied_intent") == confirmed:
+                prior = owner.get("applied_intent")
+                if (
+                    state == "rolled_back"
+                    and prior is not None
+                    and _owned_pin_ref(catalog, receipt, None, dispatched, prior)
+                    is not None
+                ):
+                    # The rollback restored the exact proven prior pin at a
+                    # new generation. A following rejection can replace this
+                    # receipt without changing the pin or generation again.
+                    running_intent = prior
+                elif (
+                    state == "applied"
+                    and not _matches_receipt(receipt, current)
+                    and _owned_pin_ref(catalog, receipt, dispatched, None, None)
+                    is not None
+                ):
+                    running_intent = dispatched
+                else:
+                    return False
+                confirmed = {**running_intent, "activation_generation": generation}
+                if prior == confirmed:
                     return False
                 intents = deepcopy(self._intents)
                 intents[entry_id]["applied_intent"] = confirmed
