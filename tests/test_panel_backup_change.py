@@ -139,7 +139,9 @@ async def test_the_sweep_moves_no_bytes_for_an_unchanged_panel(
     assert len(store.snapshots("panel")) == 1
 
 
-@pytest.mark.parametrize("first", ["interrupted", "legacy", "offline", "ready"])
+@pytest.mark.parametrize(
+    "first", ["interrupted", "legacy", "offline", "ready", "failed"]
+)
 async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     hass: HomeAssistant,
     hass_read_only_user: Any,
@@ -180,7 +182,9 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
 
     async def refuse(_args: Any) -> list[tuple[str, str, dict[str, str] | None]]:
         if first == "legacy":
-            return [("refused", "not_served", None)]
+            return [("refused", "unknown_command", None)]
+        if first == "failed":
+            return [("refused", "failed", {"error": "backup-capture-failed"})]
         return [("refused", "failed", {"error": "restore-interrupted"})]
 
     http = AsyncMock(return_value=_archive("wrong"))
@@ -190,11 +194,17 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
             assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
         await panel.connect()
         try:
-            if first in ("interrupted", "legacy"):
+            if first in ("interrupted", "legacy", "failed"):
                 panel.answers["backup.automatic"] = refuse
                 await poll_twice()
                 assert "backup.automatic" in panel.ops
                 assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+                failures = [
+                    event["event"]
+                    for event in store.log(entry.entry_id)
+                    if event["event"] == "failed"
+                ]
+                assert failures == (["failed"] if first == "failed" else [])
                 del panel.answers["backup.automatic"]
 
             await poll_twice()
