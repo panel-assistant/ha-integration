@@ -23,6 +23,7 @@ from typing import Any, Final, Protocol, TypeVar
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 
 from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
@@ -52,6 +53,7 @@ from .client import (
 from .const import (
     APK_STAGE_TIMEOUT_SECONDS,
     BACKUP_TIMEOUT_SECONDS,
+    DOMAIN,
     MAX_BACKUP_BYTES,
     MAX_HEALTH_RESPONSE_BYTES,
     MAX_INSTALL_RESPONSE_BYTES,
@@ -65,6 +67,7 @@ _T = TypeVar("_T")
 APK_TYPE: Final = "application/vnd.android.package-archive"
 OP_STATUS: Final = "status"
 OP_BACKUP: Final = "backup"
+OP_AUTOMATIC_BACKUP: Final = "backup.automatic"
 OP_RESTORE: Final = "restore"
 OP_STAGE: Final = "install.apk"
 OP_COMMIT: Final = "install.apk.commit"
@@ -104,6 +107,10 @@ class SessionNotServedError(CannotConnectError):
 
 class PanelRestoreRefusedError(HaPaneldError):
     """The panel refused the archive; its reason, as the panel gave it."""
+
+
+class SessionUnknownCommandError(SessionNotServedError):
+    """The managing session explicitly did not recognize the operation."""
 
 
 class SessionUnansweredError(CannotConnectError):
@@ -203,8 +210,9 @@ class SessionCarrier:
         *,
         approval_seconds: float = 0,
         wait_for_approval: bool = True,
+        session: transport_sessions.PanelSession | None = None,
     ) -> transport_sessions.CommandOutcome:
-        session = self._managing_session()
+        session = self._managing_session() if session is None else session
         try:
             outcome = await transport_sessions.async_manage_outcome(
                 self._hass,
@@ -222,9 +230,9 @@ class SessionCarrier:
             # the session ended, so the panel may have acted on it.
             raise SessionUnansweredError from err
         if outcome.outcome == transport_protocol.OUTCOME_REFUSED:
-            if outcome.code == _NOT_SERVED or (
-                outcome.code == _NOT_COMMANDABLE and outcome.result is None
-            ):
+            if outcome.code == _NOT_SERVED:
+                raise SessionUnknownCommandError
+            if outcome.code == _NOT_COMMANDABLE and outcome.result is None:
                 raise SessionNotServedError
             # Each caller maps the HTTP error body it carries.
             return outcome
@@ -232,9 +240,13 @@ class SessionCarrier:
             raise SessionUnansweredError
         return outcome
 
-    async def _read(self, op: str) -> Any:
+    async def _read(
+        self, op: str, *, session: transport_sessions.PanelSession | None = None
+    ) -> Any:
         """One read's result; a refusal reads as HTTP's 4xx does."""
-        outcome = await self._request(op, transport_protocol.MANAGE_TIMEOUT, {})
+        outcome = await self._request(
+            op, transport_protocol.MANAGE_TIMEOUT, {}, session=session
+        )
         if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
             raise RequestRefusedError(outcome.status or 400, outcome.code or "")
         return outcome.result
@@ -285,12 +297,18 @@ class SessionCarrier:
             raise HandBackRefusedError.from_not_handed(result)
         return handed
 
-    async def async_get_status(self, *, home_proof: bool = False) -> PanelStatus:
+    async def async_get_status(
+        self,
+        *,
+        home_proof: bool = False,
+        session: transport_sessions.PanelSession | None = None,
+    ) -> PanelStatus:
         """Read the status body, with the bound HTTP applies before parsing."""
         outcome = await self._request(
             OP_STATUS,
             transport_protocol.MANAGE_TIMEOUT,
             {"home_proof": True} if home_proof else {},
+            session=session,
         )
         if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
             raise UpdateRejectedError
@@ -301,27 +319,155 @@ class SessionCarrier:
 
     async def async_backup_panel(self, *, unattended: bool = False) -> bytes:
         """Have the panel upload its backup, and keep it only if it is the one named."""
-        self.backup_fingerprint = None
-        # No transfer is opened for a session that cannot carry the request.
         session = self._managing_session()
         if unattended and not session.backup_approval_free:
             raise SessionNotServedError
+        result = await self._async_backup(
+            OP_BACKUP,
+            approval_seconds=0 if unattended else APPROVAL_SECONDS,
+            wait_for_approval=not unattended,
+            session=session,
+        )
+        assert result is not None
+        return result
+
+    async def async_automatic_backup_with_fingerprint(
+        self,
+    ) -> tuple[bytes, str | None] | None:
+        """Require the authenticated panel to check restore custody as it captures."""
+        # A watch installed while the panel was offline can predate DID adoption.
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        runtime = getattr(entry, "runtime_data", None)
+        if entry is None or runtime is None:
+            return None
+        try:
+            session = self._managing_session()
+            if entry.unique_id != session.did:
+                return None
+            try:
+                data = await self._async_backup(
+                    OP_AUTOMATIC_BACKUP,
+                    approval_seconds=0,
+                    wait_for_approval=False,
+                    session=session,
+                )
+            except SessionUnknownCommandError:
+                data = await self._async_legacy_change_backup(session)
+            if (
+                data is None
+                or self._managing_session() is not session
+                or self._hass.config_entries.async_get_entry(self._entry_id)
+                is not entry
+                or getattr(entry, "runtime_data", None) is not runtime
+                or entry.unique_id != session.did
+            ):
+                return None
+        except SessionNotServedError:
+            return None
+        return data, self.backup_fingerprint
+
+    async def _async_legacy_change_backup(
+        self, session: transport_sessions.PanelSession
+    ) -> bytes | None:
+        # The native fingerprint and approval-free session backup shipped together.
+        # Resolve neither the capability nor the backup through another connection.
+        try:
+            status = await self.async_get_status(home_proof=True, session=session)
+            if (
+                status.backup_fingerprint is None
+                or not await self._async_legacy_restore_clear(session)
+            ):
+                return None
+            data = await self._async_backup(
+                OP_BACKUP, approval_seconds=0, wait_for_approval=False, session=session
+            )
+            if (
+                self.backup_fingerprint is None
+                or not await self._async_legacy_restore_clear(session)
+            ):
+                return None
+            return data
+        except (
+            CannotConnectError,
+            InvalidResponseError,
+            UpdateRejectedError,
+            UpdateBusyError,
+        ):
+            return None
+
+    async def _async_legacy_restore_clear(
+        self, session: transport_sessions.PanelSession
+    ) -> bool:
+        from .repairs_restore import async_reconcile_restore_status, restore_issue_id
+
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        runtime = getattr(entry, "runtime_data", None)
+        if entry is None or runtime is None or entry.unique_id != session.did:
+            return False
+        entry_data = entry.data
+        async with runtime.update_coordinator.restore_status_order.sample():
+            if self._managing_session() is not session:
+                return False
+            operation = parse_panel_install_status(
+                _compact(
+                    await self._read(OP_INSTALL_STATUS, session=session),
+                    MAX_INSTALL_RESPONSE_BYTES,
+                )
+            )
+            if (
+                self._managing_session() is not session
+                or self._hass.config_entries.async_get_entry(self._entry_id)
+                is not entry
+                or getattr(entry, "runtime_data", None) is not runtime
+                or entry.unique_id != session.did
+                or entry.data is not entry_data
+            ):
+                return False
+            async_reconcile_restore_status(self._hass, entry, operation)
+            return (
+                not operation.running
+                and operation.legacy_restore_status
+                and not operation.restore_interrupted
+                and ir.async_get(self._hass).async_get_issue(
+                    DOMAIN, restore_issue_id(self._entry_id)
+                )
+                is None
+            )
+
+    async def _async_backup(
+        self,
+        op: str,
+        *,
+        approval_seconds: float,
+        wait_for_approval: bool,
+        session: transport_sessions.PanelSession | None = None,
+    ) -> bytes | None:
+        self.backup_fingerprint = None
+        # No transfer is opened for a session that cannot carry the request.
+        session = self._managing_session() if session is None else session
         blobs = async_get_blobs(self._hass)
         token, received = blobs.upload(self._entry_id, MAX_BACKUP_BYTES)
         try:
             outcome = await self._request(
-                OP_BACKUP,
+                op,
                 BACKUP_TIMEOUT_SECONDS,
                 {
                     "allow_plaintext": "1",
                     "include_companion": "false",
                     "blob_token": token,
                 },
-                approval_seconds=0 if unattended else APPROVAL_SECONDS,
-                wait_for_approval=not unattended,
+                approval_seconds=approval_seconds,
+                wait_for_approval=wait_for_approval,
+                session=session,
             )
             if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
-                if _refusal(outcome.result, "error") == "busy":
+                error = _refusal(outcome.result, "error")
+                if op == OP_AUTOMATIC_BACKUP and error in (
+                    "restore-interrupted",
+                    "restore-custody-unavailable",
+                ):
+                    return None
+                if error == "busy":
                     raise UpdateBusyError
                 raise HaPaneldError
             reference = _refusal(outcome.result, "blob")

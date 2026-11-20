@@ -593,25 +593,24 @@ def _async_watch_backup_changes(
     """Back the panel up when what a restore would put back changes."""
     from .session_carrier import SessionCarrier
 
-    carrier = SessionCarrier(hass, entry.entry_id)
+    carrier = SessionCarrier(hass, entry.entry_id, did=entry.unique_id)
 
     def code() -> int | None:
         data = coordinator.data
         return data.health.version_code if data is not None else None
 
     watch = PanelBackupChangeWatch(
-        hass, entry.entry_id, carrier.async_unattended_backup, code
+        hass,
+        entry.entry_id,
+        carrier.async_automatic_backup_with_fingerprint,
+        code,
     )
 
     @callback
     def updated() -> None:
         data = coordinator.data
         status = data.status if data is not None else None
-        watch.observe(
-            status.backup_fingerprint
-            if status is not None and carrier.supports_unattended_backup
-            else None
-        )
+        watch.observe(status.backup_fingerprint if status is not None else None)
 
     return coordinator.async_observe_polls(updated)
 

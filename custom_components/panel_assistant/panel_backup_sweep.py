@@ -220,7 +220,7 @@ class PanelBackupChangeWatch:
         self,
         hass: HomeAssistant,
         entry_id: str,
-        backup: _Backup,
+        backup: Callable[[], Awaitable[tuple[bytes, str | None] | None]],
         code: Callable[[], int | None],
     ) -> None:
         self._hass = hass
@@ -262,7 +262,11 @@ class PanelBackupChangeWatch:
         try:
             if store is None:
                 return
-            data, fingerprint = await self._backup()
+            captured = await self._backup()
+            if captured is None:
+                self._seen = None
+                return
+            data, fingerprint = captured
             await store.async_add(
                 self._entry_id,
                 data,

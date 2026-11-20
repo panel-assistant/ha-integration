@@ -221,7 +221,7 @@ class FakePanel:
             answer = ("applied", None, {**self.status, "home_ui": _HOME})
         elif op == "restore":
             answer = self.restore_answer
-        elif op == "backup":
+        elif op in ("backup", "backup.automatic"):
             assert args["allow_plaintext"] == "1"
             assert args["include_companion"] == "false"
             url = f"/api/panel_assistant/blob/{args['blob_token']}"
@@ -679,7 +679,8 @@ async def test_settings_changes_are_backed_up_over_the_proved_session(
     assert snapshot.trigger == TRIGGER_CHANGE
     assert snapshot.fingerprint == panel.backup_fingerprint
     assert entries == archive_entries(panel.backup)
-    assert panel.ops.count("backup") == 1
+    assert panel.ops.count("backup.automatic") == 1
+    assert "backup" not in panel.ops
     assert panel.http_calls == []
 
 
