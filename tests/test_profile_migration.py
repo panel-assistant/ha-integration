@@ -5,13 +5,20 @@
 import asyncio
 import hashlib
 from copy import deepcopy
+from dataclasses import replace
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.device_profiles import async_get_profile_library
+from custom_components.panel_assistant.profile_convergence import ProfileConvergence
 
 from .test_device_profiles import (  # noqa: F401
     YAML,
@@ -21,14 +28,20 @@ from .test_device_profiles import (  # noqa: F401
     library,
 )
 from .test_embed import (  # noqa: F401
+    HEALTH,
+    HELLO,
     SessionPanel,
     WsClientFactory,
     _connect_panel,
+    _load_entry,
     entry,
     live,
     panel,
     session_panels,
 )
+from .test_profile_convergence import NativeProfiles
+from .test_profile_convergence import live as managed_live  # noqa: F401
+from .test_profile_convergence import native as native
 
 
 def _ref(document: str = YAML, profile_id: str = "owner-test") -> dict[str, str]:
@@ -101,6 +114,102 @@ def _assert_read_only(live: SessionPanel) -> None:
     assert all(
         event.get("op") in {"profiles", "profiles.revision"} for event in live.events
     )
+
+
+@pytest.mark.parametrize("peer_auto", [False, True], ids=["custom-pin", "auto"])
+async def test_capture_assigns_only_the_captured_panel(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    managed_live: SessionPanel,
+    native: NativeProfiles,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    peer_auto: bool,
+) -> None:
+    profiles = await async_get_profile_library(hass)
+    stock_ref = next(
+        p["ref"] for p in profiles.view()["profiles"] if p["ref"]["id"] == "nspanel-pro"
+    )
+    bundled = _summary(ref=stock_ref, origin="bundled", matches_this_device=True)
+
+    def serve_inventory(
+        session: SessionPanel, endpoint: NativeProfiles, brightness: int | None
+    ) -> None:
+        endpoint.serve(session)
+        if brightness is None:
+            endpoint.status = _catalog(bundled, active=bundled)
+        else:
+            body = YAML + f"setting_defaults:\n  brightness: {brightness}\n"
+            local = _summary(
+                body,
+                active=True,
+                selected=True,
+                effective_configuration={"version": 1, "sha256": f"{brightness:064x}"},
+            )
+            endpoint.status = _catalog(
+                bundled,
+                local,
+                active=local,
+                selection={"mode": "pinned", "ref": local["ref"]},
+            )
+            _answer(session, endpoint.status, {local["ref"]["revision"]: body})
+
+    serve_inventory(managed_live, native, 30)
+    captured = await _migrate(admin, entry)
+    assert captured["migration"]["complete"]
+    captured_ref = captured["migration"]["snapshot"]["active"]["ref"]
+
+    peer_did = "e" * 64
+    peer = MockConfigEntry(
+        domain=DOMAIN, title="Same-model peer", data={CONF_ADDRESS: "127.0.0.1:1"}
+    )
+    peer.add_to_hass(hass)
+    with patch(
+        "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+        AsyncMock(return_value=replace(HEALTH, panel_id="peer", discovery_id=peer_did)),
+    ):
+        await _load_entry(hass, peer)
+    peer_session = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        peer,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        HELLO | {"did": peer_did, "managed_profiles": {"version": 1}},
+    )
+    peer_native = NativeProfiles()
+    serve_inventory(peer_session, peer_native, None if peer_auto else 80)
+    peer_ref = peer_native.status["active"]["ref"]
+
+    worker = ProfileConvergence(hass, profiles)
+    unsubscribe = profiles.async_listen(worker.changed)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert profiles.convergence(entry.entry_id)["desired_ref"] == captured_ref
+        assert peer_native.status_entered.is_set()
+        assert [request["body"] for request in peer_native.applies] == []
+        status = profiles.convergence(peer.entry_id)
+        if peer_auto:
+            assert status["state"] == "current"
+            assert status["source"] == "supplied"
+            assert status["desired_ref"] == peer_ref
+        else:
+            assert status["state"] == "unassigned"
+            captured_peer = await _migrate(admin, peer)
+            assert captured_peer["migration"]["complete"]
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(peer.entry_id)["desired_ref"] == peer_ref
+            assert profiles.convergence(entry.entry_id)["desired_ref"] == captured_ref
+    finally:
+        unsubscribe()
+        await worker.async_stop()
 
 
 @pytest.mark.parametrize("fingerprint", [None, {"version": 1, "sha256": "b" * 64}])
