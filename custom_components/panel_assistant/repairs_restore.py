@@ -24,19 +24,20 @@ def restore_issue_id(entry_id: str) -> str:
 def async_reconcile_restore_issue(
     hass: HomeAssistant, entry: ConfigEntry, snapshot: PanelUpdateSnapshot | None
 ) -> None:
-    """Raise or clear the issue from a successful read; a failed read keeps it."""
-    if snapshot is None or snapshot.error is not None or snapshot.operation is None:
-        return
-    async_reconcile_restore_status(hass, entry, snapshot.operation)
+    """Keep recorded custody visible even when the panel is unavailable."""
+    operation = (
+        snapshot.operation if snapshot is not None and snapshot.error is None else None
+    )
+    async_reconcile_restore_status(hass, entry, operation)
 
 
 def async_reconcile_restore_status(
-    hass: HomeAssistant, entry: ConfigEntry, operation: PanelInstallStatus
+    hass: HomeAssistant, entry: ConfigEntry, operation: PanelInstallStatus | None
 ) -> None:
-    """Reconcile an operation read whose panel identity has already been admitted."""
+    """Apply an admitted status or promote an existing pre-upgrade Repair."""
     issue_id = restore_issue_id(entry.entry_id)
-    if not operation.restore_interrupted:
-        if operation.restore_recovered:
+    if operation is None or not operation.restore_interrupted:
+        if operation is not None and operation.restore_recovered:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
             return
         recorded = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)

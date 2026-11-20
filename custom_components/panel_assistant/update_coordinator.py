@@ -24,7 +24,7 @@ from .client import (
 )
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 from .identity import accept_health
-from .session_carrier import SessionFirst
+from .session_carrier import CARRIED_BY_SESSION, SessionFirst
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +37,9 @@ class _RestoreOwner:
     address: PanelAddress
     data: object = field(repr=False)
     identity: str | None
+    session: transport_sessions.PanelSession | None = field(
+        default=None, repr=False, compare=False
+    )
 
     def current(self, hass: HomeAssistant, client: HaPaneldClient) -> bool:
         """Even moving away and back retires the old entry data/address objects."""
@@ -79,6 +82,7 @@ class PanelUpdateSnapshot:
     _restore_session: transport_sessions.PanelSession | None = field(
         default=None, repr=False, compare=False
     )
+    _restore_via_session: bool = field(default=False, repr=False, compare=False)
     _restore_sequence: int = field(default=0, repr=False, compare=False)
 
 
@@ -126,8 +130,10 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
             return None
         return snapshot
 
-    async def _async_restore_owner(self, entry_id: str) -> _RestoreOwner | None:
-        """Admit fresh health without making progress depend on its success."""
+    async def _async_restore_owner(
+        self, entry_id: str, *, http_only: bool = False
+    ) -> _RestoreOwner | None:
+        """Admit fresh health and record the connection that supplied it."""
         entry = self.hass.config_entries.async_get_entry(entry_id)
         if entry is None:
             return None
@@ -135,15 +141,22 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
         runtime = getattr(entry, "runtime_data", None)
         if runtime is not None and runtime.update_coordinator is not self:
             return None
+        panel = self.client if http_only else self._panel()
+        session = self._restore_session()
         try:
-            health = await self._panel().async_get_health()
+            health = await panel.async_get_health()
         except HaPaneldError:
             return None
         except Exception:  # A failed identity proof must not fail entry setup.
             _LOGGER.debug("Health for the restore Repair owner failed", exc_info=True)
             return None
+        via_session = (
+            isinstance(panel, SessionFirst) and panel.carried_by == CARRIED_BY_SESSION
+        )
         if (
             not owner.current(self.hass, self.client)
+            or (session is not None and session is not self._restore_session())
+            or (session is not None and health.discovery_id != session.did)
             or getattr(entry, "runtime_data", None) is not runtime
             or not health.installation_identity
             or health.discovery_id is None
@@ -151,7 +164,13 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
         ):
             return None
         # Admission may adopt an installation identity; bind its accepted state.
-        return _RestoreOwner(entry, self.client.address, entry.data, entry.unique_id)
+        return _RestoreOwner(
+            entry,
+            self.client.address,
+            entry.data,
+            entry.unique_id,
+            session=session if via_session else None,
+        )
 
     async def _async_update_data(self) -> PanelUpdateSnapshot:
         """Keep progress separate from the identity proof required by Repairs."""
@@ -164,6 +183,22 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
             owner, snapshot = await asyncio.gather(
                 self._async_restore_owner(self._entry_id), self._async_operation()
             )
+            if owner is not None and snapshot.operation is not None:
+                status_session = (
+                    snapshot._restore_session if snapshot._restore_via_session else None
+                )
+                if (
+                    snapshot._restore_via_session
+                    and owner.session is not status_session
+                ):
+                    owner = None
+                elif status_session is None and owner.session is not None:
+                    # Native health cannot identify the HTTP status endpoint.
+                    owner = (
+                        await self._async_restore_owner(self._entry_id, http_only=True)
+                        if owner.current(self.hass, self.client)
+                        else None
+                    )
             return replace(snapshot, _restore_owner=owner, _restore_sequence=sequence)
 
     def _restore_session(self) -> transport_sessions.PanelSession | None:
@@ -174,12 +209,19 @@ class PanelUpdateCoordinator(DataUpdateCoordinator[PanelUpdateSnapshot]):
     async def _async_operation(self) -> PanelUpdateSnapshot:
         """Keep an unavailable local progress endpoint out of normal entry setup."""
         session = self._restore_session()
+        panel = self._panel()
         try:
-            operation = await self._panel().async_get_panel_install_status()
+            operation = await panel.async_get_panel_install_status()
         except CannotConnectError:
             return PanelUpdateSnapshot(operation=None, error="unavailable")
         except InvalidResponseError:
             return PanelUpdateSnapshot(operation=None, error="invalid_response")
         return PanelUpdateSnapshot(
-            operation=operation, error=None, _restore_session=session
+            operation=operation,
+            error=None,
+            _restore_session=session,
+            _restore_via_session=(
+                isinstance(panel, SessionFirst)
+                and panel.carried_by == CARRIED_BY_SESSION
+            ),
         )
