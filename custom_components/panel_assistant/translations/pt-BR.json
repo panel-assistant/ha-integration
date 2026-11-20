@@ -19,7 +19,7 @@
         "title": "Configurar um painel",
         "description": "Adicione um painel na sua rede ou instale o Panel Assistant em um painel conectado a este computador.",
         "menu_options": {
-          "add_panel": "Adicionar um painel na sua rede",
+          "add_panel": "Adicionar painel da sua rede",
           "install_usb": "Instalar via USB neste computador"
         },
         "menu_option_descriptions": {
@@ -55,11 +55,11 @@
         }
       },
       "found_unconfigured": {
-        "title": "Concluir a configuração deste painel",
+        "title": "Concluir o ajuste do painel",
         "description": "O aplicativo Panel Assistant {version} está instalado em {address}, mas sua configuração não foi concluída e ele ainda não está conectado ao Home Assistant. O Home Assistant pode abrir o assistente de configuração do painel e conectar o painel assim que a configuração for concluída.",
         "menu_options": {
-          "panel_setup": "Abrir o assistente de configuração",
-          "connect_found": "Pular a configuração e conectar agora",
+          "panel_setup": "Abrir assistente de ajustes",
+          "connect_found": "Conectar já sem configurar",
           "add_panel": "Usar outro endereço"
         },
         "menu_option_descriptions": {
@@ -2041,7 +2041,7 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Conclua a configuração do painel",
+            "title": "Concluir o ajuste do painel",
             "description": "A instalação ou atualização de {panel} não conseguiu concluir a última etapa no painel. Essa etapa define o Panel Assistant como tela inicial se isso foi solicitado na configuração do próprio painel, permite que ele bloqueie a tela como administrador do dispositivo e aplica a configuração específica do modelo do painel. Nada mais será alterado em {panel} até você escolher.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Selecione **Concluir a configuração agora** para executar a etapa ou **Não perguntar novamente** para deixar {panel} como está. Não perguntar novamente não altera nada no painel; na próxima instalação ou atualização de {panel}, a etapa será executada novamente.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Concluir a configuração agora",
@@ -2081,7 +2081,7 @@
           "authorize_adb": "Permitir atualizações",
           "updates": "Atualizações do painel",
           "remove_app": "Remover deste painel",
-          "owner_report": "Relato de hardware do proprietário",
+          "owner_report": "Relato de hardware (dono)",
           "voice": "Voz"
         },
         "menu_option_descriptions": {
@@ -2112,7 +2112,7 @@
         "description": "O Panel Assistant restaura a tela inicial do painel e os aplicativos e configurações do fabricante que alterou; depois, ele se desinstala e exclui este painel do Home Assistant. Suas configurações no painel são excluídas.\n\nEm alguns painéis e versões de firmware, a remoção deixa você sem acesso às Configurações do Android ou à depuração pela rede, impedindo a reinstalação do aplicativo sem abrir o painel. Leia [o que a remoção pode causar neste painel]({risks_url}) antes de selecionar Enviar."
       },
       "owner_report": {
-        "title": "Relato de hardware do proprietário",
+        "title": "Relato de hardware (dono)",
         "description": "Abra um [relato pré-preenchido no GitHub]({issue_url}), confira os dados do dispositivo e edite os testes realmente realizados antes de enviar. Os dados do perfil começam como desconhecidos e todos os testes como não realizados. Apenas dados em cache que não identificam o dispositivo são incluídos. Nada é publicado até você enviar o relato no GitHub. Criar o rascunho não contata nem altera o painel.",
         "submit": "Concluído"
       },

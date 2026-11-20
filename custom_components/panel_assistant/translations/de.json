@@ -55,11 +55,11 @@
         }
       },
       "found_unconfigured": {
-        "title": "Einrichtung dieses Panels abschließen",
+        "title": "Panel-Einrichtung beenden",
         "description": "Die App Panel Assistant {version} ist unter {address} installiert, aber ihre Einrichtung ist nicht abgeschlossen und sie ist noch nicht mit Home Assistant verbunden. Home Assistant kann den Einrichtungsassistenten des Panels öffnen und das Panel verbinden, sobald die Einrichtung fertig ist.",
         "menu_options": {
           "panel_setup": "Einrichtungsassistent öffnen",
-          "connect_found": "Einrichtung überspringen und jetzt verbinden",
+          "connect_found": "Jetzt ohne Einrichtung verbinden",
           "add_panel": "Andere Adresse verwenden"
         },
         "menu_option_descriptions": {
@@ -67,7 +67,7 @@
         }
       },
       "panel_setup": {
-        "title": "Einrichtung des Panels abschließen",
+        "title": "Panel-Einrichtung abschließen",
         "description": "Schließe die Einrichtung des Panels auf der [Einrichtungsseite]({setup_url}) ab und wähle dann OK, um das Panel mit Home Assistant zu verbinden."
       },
       "choose_version": {
@@ -2041,7 +2041,7 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Einrichtung des Panels abschließen",
+            "title": "Panel-Einrichtung abschließen",
             "description": "Die Installation oder Aktualisierung von {panel} konnte den letzten Schritt auf dem Panel nicht abschließen. Dieser Schritt legt Panel Assistant als Startbildschirm fest, falls die eigene Einrichtung des Panels dies verlangt hat, erlaubt ihm als Geräteadministrator des Panels, den Bildschirm zu sperren, und wendet die modellspezifische Einrichtung an. Bis zu deiner Auswahl wird auf {panel} nichts weiter geändert.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Wähle **Einrichtung jetzt abschließen**, um den Schritt auszuführen, oder **Nicht mehr fragen**, um {panel} so zu lassen, wie es ist. Nicht mehr fragen ändert nichts auf dem Panel; bei deiner nächsten Installation oder Aktualisierung von {panel} wird der Schritt erneut ausgeführt.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Einrichtung jetzt abschließen",
@@ -2081,7 +2081,7 @@
           "authorize_adb": "Updates erlauben",
           "updates": "Panel-Updates",
           "remove_app": "Von diesem Panel entfernen",
-          "owner_report": "Hardwarebericht des Besitzers",
+          "owner_report": "Hardwarebericht für Besitzer",
           "voice": "Sprachsteuerung"
         },
         "menu_option_descriptions": {
@@ -2089,7 +2089,7 @@
         }
       },
       "onboarding": {
-        "title": "Einrichtung dieses Panels abschließen",
+        "title": "Panel-Einrichtung beenden",
         "description": "Öffne die [Einrichtungsseite des Panels]({setup_url}). Sie öffnet sich in einem neuen Tab; öffne sie auf einem Gerät im selben Netzwerk wie das Panel. Schließe dort die Schritte ab, komm dann zurück und wähle „Fertig“.",
         "submit": "Fertig"
       },
@@ -2112,7 +2112,7 @@
         "description": "Panel Assistant stellt den Startbildschirm des Panels sowie die Hersteller-Apps und Einstellungen wieder her, die es geändert hat, deinstalliert sich dann selbst und löscht dieses Panel aus Home Assistant. Seine Einstellungen auf dem Panel werden gelöscht.\n\nAuf manchen Panels und Firmware-Versionen gibt es nach dem Entfernen keinen Weg mehr zurück zu den Android-Einstellungen oder zum Debugging über das Netzwerk, sodass die App nicht erneut installiert werden kann, ohne das Panel zu öffnen. Lies, [was das Entfernen bei diesem Panel bewirken kann]({risks_url}), bevor du „OK“ wählst."
       },
       "owner_report": {
-        "title": "Hardwarebericht des Besitzers",
+        "title": "Hardwarebericht für Besitzer",
         "description": "Öffne einen [vorausgefüllten GitHub-Bericht]({issue_url}), prüfe die Geräteangaben und trage vor dem Absenden die tatsächlich durchgeführten Tests ein. Profildetails sind zunächst unbekannt und alle Tests ungetestet. Enthalten sind nur nicht identifizierende, zwischengespeicherte Angaben. Erst dein Absenden auf GitHub veröffentlicht den Bericht. Dieser Entwurf kontaktiert oder verändert das Panel nicht.",
         "submit": "Fertig"
       },

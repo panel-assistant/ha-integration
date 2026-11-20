@@ -19,7 +19,7 @@
         "title": "Configura un pannello",
         "description": "Aggiungi un pannello della tua rete o installa Panel Assistant su un pannello collegato a questo computer.",
         "menu_options": {
-          "add_panel": "Aggiungi un pannello della tua rete",
+          "add_panel": "Aggiungi un pannello in rete",
           "install_usb": "Installa tramite USB su questo computer"
         },
         "menu_option_descriptions": {
@@ -55,11 +55,11 @@
         }
       },
       "found_unconfigured": {
-        "title": "Completa la configurazione di questo pannello",
+        "title": "Completa il setup del pannello",
         "description": "L'app Panel Assistant {version} è installata all'indirizzo {address}, ma la sua configurazione non è completa e non è ancora collegata a Home Assistant. Home Assistant può aprire la procedura guidata di configurazione del pannello e collegarlo non appena la configurazione è completa.",
         "menu_options": {
           "panel_setup": "Apri la procedura guidata",
-          "connect_found": "Salta la configurazione e collega ora",
+          "connect_found": "Collega ora senza setup",
           "add_panel": "Usa un altro indirizzo"
         },
         "menu_option_descriptions": {
@@ -67,7 +67,7 @@
         }
       },
       "panel_setup": {
-        "title": "Completa la configurazione del pannello",
+        "title": "Completa il setup del pannello",
         "description": "Completa la [pagina di configurazione]({setup_url}) del pannello, poi seleziona Invia per collegare il pannello a Home Assistant."
       },
       "choose_version": {
@@ -110,7 +110,7 @@
         "description": "Il pannello {address} può essere sottoposto a ulteriori controlli e la versione {version} ({tag}, SHA-256 {sha256}) è stata autenticata. Questa versione non include un descrittore di installazione firmato, pertanto Home Assistant non creerà credenziali ADB, non scaricherà l'APK e non modificherà il pannello. Invia per scegliere un'altra versione."
       },
       "install_result": {
-        "title": "Completa la configurazione del pannello",
+        "title": "Completa il setup del pannello",
         "description": "Panel Assistant {version} è stato installato all'indirizzo {address}.\n\nSeleziona Invia per ripetere solo i controlli finali in sola lettura dell'identità e dello stato di funzionamento. Nessun passaggio dell'installazione verrà ripetuto.\n\nDopo che Home Assistant avrà aggiunto il dispositivo, segui il link alla configurazione nel browser nella finestra Aggiungi da un computer che può raggiungere il pannello sulla rete locale. Se richiesto, autorizza ADB sul pannello."
       },
       "install_unfinished": {
@@ -2041,10 +2041,10 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Completa la configurazione del pannello",
-            "description": "L'installazione o l'aggiornamento di {panel} non ha potuto completare l'ultimo passaggio sul pannello. Questo passaggio imposta Panel Assistant come schermata Home se richiesto dalla configurazione del pannello, gli consente di bloccare lo schermo come amministratore del dispositivo e applica la configurazione specifica del modello. Nessun’altra modifica verrà apportata a {panel} finché non scegli.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Seleziona **Completa la configurazione ora** per eseguire il passaggio oppure **Non chiedere più** per lasciare {panel} così com’è. Non chiedere più non modifica nulla sul pannello; alla prossima installazione o al prossimo aggiornamento di {panel}, il passaggio verrà eseguito di nuovo.\n\n[Scopri di più]({learn_more_url})",
+            "title": "Completa il setup del pannello",
+            "description": "L'installazione o l'aggiornamento di {panel} non ha potuto completare l'ultimo passaggio sul pannello. Questo passaggio imposta Panel Assistant come schermata Home se richiesto dalla configurazione del pannello, gli consente di bloccare lo schermo come amministratore del dispositivo e applica la configurazione specifica del modello. Nessun’altra modifica verrà apportata a {panel} finché non scegli.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Seleziona **Completa il setup ora** per eseguire il passaggio oppure **Non chiedere più** per lasciare {panel} così com’è. Non chiedere più non modifica nulla sul pannello; alla prossima installazione o al prossimo aggiornamento di {panel}, il passaggio verrà eseguito di nuovo.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
-              "confirm_setup": "Completa la configurazione ora",
+              "confirm_setup": "Completa il setup ora",
               "stop_asking": "Non chiedere più"
             }
           },
@@ -2081,7 +2081,7 @@
           "authorize_adb": "Consenti aggiornamenti",
           "updates": "Aggiornamenti del pannello",
           "remove_app": "Rimuovi da questo pannello",
-          "owner_report": "Rapporto hardware del proprietario",
+          "owner_report": "Report hardware (proprietario)",
           "voice": "Voce"
         },
         "menu_option_descriptions": {
@@ -2089,7 +2089,7 @@
         }
       },
       "onboarding": {
-        "title": "Completa la configurazione di questo pannello",
+        "title": "Completa il setup del pannello",
         "description": "Apri la [pagina di configurazione del pannello]({setup_url}). Si apre in una nuova scheda; aprila da un dispositivo sulla stessa rete del pannello. Completa lì i passaggi, poi torna qui e premi Fatto.",
         "submit": "Fatto"
       },
@@ -2112,7 +2112,7 @@
         "description": "Panel Assistant ripristina la schermata iniziale del pannello e le app e impostazioni del produttore che aveva modificato, poi si disinstalla ed elimina questo pannello da Home Assistant. Le sue impostazioni sul pannello vengono eliminate.\n\nSu alcuni pannelli e versioni firmware, la rimozione non lascia alcun modo di tornare alle Impostazioni di Android o al debug di rete, quindi l'app non potrebbe essere reinstallata senza aprire il pannello. Leggi [cosa può comportare la rimozione per questo pannello]({risks_url}) prima di selezionare Invia."
       },
       "owner_report": {
-        "title": "Rapporto hardware del proprietario",
+        "title": "Report hardware (proprietario)",
         "description": "Apri un [rapporto GitHub precompilato]({issue_url}), controlla i dati del dispositivo e indica i test effettivamente eseguiti prima di inviarlo. Il profilo inizialmente è sconosciuto e tutti i test sono non eseguiti. Sono inclusi solo dati memorizzati che non identificano il dispositivo. Nulla viene pubblicato finché non invii il rapporto su GitHub. Creare la bozza non contatta né modifica il pannello.",
         "submit": "Fine"
       },

@@ -55,7 +55,7 @@
         }
       },
       "found_unconfigured": {
-        "title": "Dokończ konfigurację tego panelu",
+        "title": "Dokończ konfigurację panelu",
         "description": "Aplikacja Panel Assistant {version} jest zainstalowana pod adresem {address}, ale jej konfiguracja nie jest ukończona i nie jest jeszcze połączona z Home Assistant. Home Assistant może otworzyć kreator konfiguracji panelu i połączyć panel, gdy tylko konfiguracja zostanie ukończona.",
         "menu_options": {
           "panel_setup": "Otwórz kreator konfiguracji",
@@ -1095,7 +1095,7 @@
             "description": "Instalacja lub aktualizacja nie została ukończona.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1138,7 +1138,7 @@
             "description": "Home Assistant nie mógł połączyć się z panelem, aby zainstalować Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Jeśli na panelu pojawi się prośba, zatwierdź dostęp dla Home Assistant, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1181,7 +1181,7 @@
             "description": "Nie udało się zainstalować Panel Assistant, ponieważ panel nie przeszedł kontroli bezpieczeństwa.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i usuń przyczynę nieudanej kontroli bezpieczeństwa przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1224,7 +1224,7 @@
             "description": "Nie zainstalowano Panel Assistant, ponieważ odrzucono wydanie lub wynik kontroli przygotowania do instalacji.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Sprawdź wybrane wydanie i połączenie, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1267,7 +1267,7 @@
             "description": "Home Assistant nie mógł ukończyć przesyłania lub instalowania Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Przywróć połączenie panelu, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1310,7 +1310,7 @@
             "description": "Android odrzucił instalację Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i rozwiąż błąd systemu Android przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1353,7 +1353,7 @@
             "description": "Panel Assistant jest zainstalowany, ale nie uruchomił się.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Otwórz Panel Assistant na panelu, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1396,7 +1396,7 @@
             "description": "Panel Assistant uruchomił się, ale Home Assistant nie mógł potwierdzić jego prawidłowego działania.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Otwórz Panel Assistant na panelu i przywróć połączenie, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1439,7 +1439,7 @@
             "description": "Home Assistant nie może ustalić, czy instalacja zmieniła stan panelu.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i sprawdź panel przed kolejną próbą. Nie instaluj ponownie, nie odinstalowuj ani nie resetuj panelu, dopóki jego stan jest nieznany.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1482,7 +1482,7 @@
             "description": "Kolejna instalacja jest zablokowana, dopóki Home Assistant nie będzie mógł zweryfikować panelu.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i przywróć możliwość weryfikacji panelu przed kolejną próbą. Nie instaluj ponownie ani nie resetuj aplikacji.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1525,7 +1525,7 @@
             "description": "Panel Assistant jest zainstalowany na panelu, ale Home Assistant nie mógł się z nim połączyć na porcie 8888.\n\nAby rozwiązać problem:\n1. Zezwól w regułach zapory lub sieci VLAN na połączenia Home Assistant z panelem na porcie 8888 ([pomoc]({repair_url})).\n2. Dodaj panel ponownie z tym samym adresem, a następnie wybierz tutaj **Wyczyść błąd**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1569,7 +1569,7 @@
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1633,11 +1633,11 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**.\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla pomocy technicznej** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**.\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla wsparcia** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1701,11 +1701,11 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Aplikacja panelu jest zainstalowana, ale aktualizacja jej WebView (silnika przeglądarki) nie została ukończona.\n\n{webview_guidance}\n\nAby naprawić:\n1. Postępuj zgodnie z [poradnikiem aktualizacji WebView dla swojego modelu]({webview_guide_url}).\n2. Wybierz **Raport dla pomocy technicznej**, aby sprawdzić zapisaną przyczynę z panelu przed ponowieniem próby.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Aplikacja panelu jest zainstalowana, ale aktualizacja jej WebView (silnika przeglądarki) nie została ukończona.\n\n{webview_guidance}\n\nAby naprawić:\n1. Postępuj zgodnie z [poradnikiem aktualizacji WebView dla swojego modelu]({webview_guide_url}).\n2. Wybierz **Raport dla wsparcia**, aby sprawdzić zapisaną przyczynę z panelu przed ponowieniem próby.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1771,7 +1771,7 @@
             "description": "Ponowna próba nie została ukończona, więc zapisany błąd i raport pozostają dostępne.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i sprawdź zgłoszoną przyczynę przed kolejną próbą. Wyczyszczenie tego błędu nie zezwala na instalację.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -1852,7 +1852,7 @@
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
-              "support_report": "Raport dla pomocy technicznej",
+              "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
           },
@@ -2089,7 +2089,7 @@
         }
       },
       "onboarding": {
-        "title": "Dokończ konfigurację tego panelu",
+        "title": "Dokończ konfigurację panelu",
         "description": "Otwórz [stronę konfiguracji panelu]({setup_url}). Otworzy się w nowej karcie; otwórz ją na urządzeniu w tej samej sieci co panel. Dokończ tam kroki, wróć tutaj i kliknij Gotowe.",
         "submit": "Gotowe"
       },

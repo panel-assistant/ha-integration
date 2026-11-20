@@ -141,18 +141,21 @@ test('installer destination changes invalidate selection and non-admin users nev
   assert.equal(calls, 2);
   assert.equal(f.element('start').disabled, true);
 });
-test('dev builds are labelled by name, PA channel defaults, and an explicit build keeps its exact tag', async () => {
+test('the dev build menu uses compact names and keeps the full selection and exact tag', async () => {
   const feed = { tag: 'build-772', prerelease: true, name: '0.9.7-rc4 build 772' };
-  const f = fixture(async () => response([stable, rc, feed]));
+  const successor = { tag: 'build-772-successor', prerelease: true, name: '0.9.7-rc4 build 772 (Panel Assistant)' };
+  const f = fixture(async () => response([stable, rc, feed, successor]));
   await tick();
   assert.deepEqual(options(f).map(option => option.textContent),
-    [HA_INSTALL_MESSAGES.choose, '1.2.3', '1.2.4-rc1 (test version)', '0.9.7-rc4 build 772 (dev build)']);
-  assert.deepEqual(options(f).map(option => option.value), ['', stable.tag, rc.tag, feed.tag]);
+    [HA_INSTALL_MESSAGES.choose, '1.2.3', '1.2.4-rc1 (test version)', '0.9.7-rc4 #772 (dev build)',
+      '0.9.7-rc4 build 772 (Panel Assistant) (dev build)']);
+  assert.deepEqual(options(f).map(option => option.value), ['', stable.tag, rc.tag, feed.tag, successor.tag]);
   assert.equal(selected(f), '');
   let opened;
   globalThis.window = { crypto: webcrypto, location: { origin: 'http://ha.example' }, addEventListener() {}, removeEventListener() {}, open(url) { opened = new URL(url); return { closed: false }; } };
   choose(f, feed.tag);
   f.element('release').listeners.change();
+  assert.equal(f.element('selected-release-version').textContent, feed.name);
   f.element('start').listeners.click();
   assert.equal(new URLSearchParams(opened.hash.slice(1)).get('rc'), feed.tag);
   f.panel.disconnectedCallback();
@@ -162,7 +165,7 @@ test('compatible feed-only catalogue retains PA channel default and exact build 
   const f = fixture(async () => response([{ tag: 'build-772', prerelease: true, name: '0.9.7-rc4 build 772' }]));
   await tick();
   assert.deepEqual(options(f).map(option => option.textContent),
-    [HA_INSTALL_MESSAGES.choose, '0.9.7-rc4 build 772 (dev build)']);
+    [HA_INSTALL_MESSAGES.choose, '0.9.7-rc4 #772 (dev build)']);
   assert.equal(selected(f), '');
   assert.equal(f.element('start').disabled, false);
 });

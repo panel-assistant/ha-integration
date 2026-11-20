@@ -141,7 +141,10 @@ export class HaPaneldUsbInstallPanel extends HTMLElement {
       options[0].textContent = this.#messages.choose;
       for (const [index, release] of this.#releases.entries()) {
         const note = release.name ? this.#messages.devBuild : release.prerelease ? this.#messages.testing : '';
-        options[index + 1].textContent = `${release.name ?? release.tag.replace(/^v/, '')}${note ? ` (${note})` : ''}`;
+        // Use a compact build number in the one-line menu. Keep the full catalogue
+        // name in the summary and leave names with additional qualifiers intact.
+        const name = release.name?.replace(/^(\S+) build ([1-9]\d*)$/, '$1 #$2') ?? release.tag.replace(/^v/, '');
+        options[index + 1].textContent = `${name}${note ? ` (${note})` : ''}`;
       }
     }
     const allowed = this.#hass?.user?.is_admin === true;

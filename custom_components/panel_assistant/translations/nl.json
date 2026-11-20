@@ -19,7 +19,7 @@
         "title": "Een paneel instellen",
         "description": "Voeg een paneel op je netwerk toe, of installeer Panel Assistant op een paneel dat op deze computer is aangesloten.",
         "menu_options": {
-          "add_panel": "Een paneel op je netwerk toevoegen",
+          "add_panel": "Voeg netwerkpaneel toe",
           "install_usb": "Via USB op deze computer installeren"
         },
         "menu_option_descriptions": {
@@ -55,11 +55,11 @@
         }
       },
       "found_unconfigured": {
-        "title": "Rond de installatie van dit paneel af",
+        "title": "Voltooi de paneelinstallatie",
         "description": "De app Panel Assistant {version} is geïnstalleerd op {address}, maar de installatie is nog niet voltooid en het paneel is nog niet verbonden met Home Assistant. Home Assistant kan de installatiewizard van het paneel openen en het paneel verbinden zodra de installatie klaar is.",
         "menu_options": {
           "panel_setup": "De installatiewizard openen",
-          "connect_found": "Installatie overslaan en nu verbinden",
+          "connect_found": "Nu verbinden zonder setup",
           "add_panel": "Een ander adres gebruiken"
         },
         "menu_option_descriptions": {
@@ -118,7 +118,7 @@
         "description": "Home Assistant is al begonnen met het installeren van Panel Assistant {version} op dit paneel, op {existing_address}, en die installatie is nog niet voltooid.\n\nJe kunt die installatie voortzetten of annuleren en opnieuw beginnen op {address}.",
         "menu_options": {
           "resume_install": "Die installatie voortzetten",
-          "cancel_install": "Annuleren en opnieuw beginnen"
+          "cancel_install": "Annuleer en begin opnieuw"
         },
         "menu_option_descriptions": {
           "cancel_install": "Er wordt niets van het paneel verwijderd. Als de app al geïnstalleerd is, blijft deze staan en bekijkt Home Assistant het paneel opnieuw."
@@ -2041,7 +2041,7 @@
       "fix_flow": {
         "step": {
           "init": {
-            "title": "Rond de configuratie van het paneel af",
+            "title": "Voltooi de paneelconfiguratie",
             "description": "De installatie of update van {panel} kon de laatste stap op het paneel niet afronden. Deze stap stelt Panel Assistant in als startscherm als de configuratie van het paneel daarom vroeg, geeft de app als apparaatbeheerder toestemming om het scherm te vergrendelen en past de modelspecifieke configuratie toe. Er wordt verder niets gewijzigd op {panel} totdat je een keuze maakt.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Selecteer **Configuratie nu afronden** om de stap uit te voeren, of **Niet meer vragen** om {panel} te laten zoals het is. Niet meer vragen wijzigt niets op het paneel; bij je volgende installatie of update van {panel} wordt de stap opnieuw uitgevoerd.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Configuratie nu afronden",
@@ -2081,7 +2081,7 @@
           "authorize_adb": "Updates toestaan",
           "updates": "Paneelupdates",
           "remove_app": "Van dit paneel verwijderen",
-          "owner_report": "Hardwarerapport van de eigenaar",
+          "owner_report": "Hardwarerapport (eigenaar)",
           "voice": "Spraak"
         },
         "menu_option_descriptions": {
@@ -2089,7 +2089,7 @@
         }
       },
       "onboarding": {
-        "title": "Rond de installatie van dit paneel af",
+        "title": "Voltooi de paneelinstallatie",
         "description": "Open de [installatiepagina van het paneel]({setup_url}). Die opent in een nieuw tabblad; open die vanaf een apparaat op hetzelfde netwerk als het paneel. Rond daar de stappen af, kom dan terug en klik op Klaar.",
         "submit": "Klaar"
       },
@@ -2112,7 +2112,7 @@
         "description": "Panel Assistant zet het startscherm van het paneel en de fabrikantapps en -instellingen die het had gewijzigd terug, verwijdert daarna zichzelf en verwijdert dit paneel uit Home Assistant. De instellingen van Panel Assistant op het paneel worden gewist.\n\nOp sommige panelen en firmwareversies is er daarna geen weg meer terug naar de Android-instellingen of naar debuggen via het netwerk, zodat de app niet opnieuw kan worden geïnstalleerd zonder het paneel open te maken. Lees [wat het weghalen met dit paneel kan doen]({risks_url}) voordat je op ‘Verzenden’ klikt."
       },
       "owner_report": {
-        "title": "Hardwarerapport van de eigenaar",
+        "title": "Hardwarerapport (eigenaar)",
         "description": "Open een [vooraf ingevuld GitHub-rapport]({issue_url}), controleer de apparaatgegevens en vul vóór het verzenden de daadwerkelijk uitgevoerde tests in. Profielgegevens beginnen als onbekend en alle tests als niet getest. Alleen niet-identificerende gegevens uit de cache zijn opgenomen. Er wordt pas iets gepubliceerd wanneer je het rapport op GitHub indient. Deze conceptversie maakt geen verbinding met het paneel en wijzigt het niet.",
         "submit": "Gereed"
       },
