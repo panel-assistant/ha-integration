@@ -262,6 +262,7 @@ class ProfileConvergence:
         *,
         data: dict[str, Any] | None = None,
         error: str | None = None,
+        dispatched: bool = False,
     ) -> None:
         current = await self._library.async_follow_intent(entry_id, None)
         if current is None or _identity(current) != _identity(intent):
@@ -290,6 +291,8 @@ class ProfileConvergence:
             result["receipt"] = deepcopy(data["receipt"])
         if error:
             result["error"] = error[:256]
+        if dispatched:
+            result["dispatched"] = True
         if state == "applied" and data is not None:
             status = data.get("status")
             activation = status.get("activation") if isinstance(status, dict) else None
@@ -379,6 +382,8 @@ class ProfileConvergence:
             # only at the same revision, so eligibility, recovered ownership
             # and the native write fence describe one catalogue snapshot.
             catalog = {**catalog, **status, "profiles": catalog["profiles"]}
+            if async_get_sessions(self._hass).get(entry_id) is not session:
+                return
             if catalog["selection"].get("mode") == "pinned":
                 waiting = await self._library.async_follow_recover(
                     entry_id, catalog, _receipt(data.get("receipt"))
@@ -433,7 +438,7 @@ class ProfileConvergence:
         status = data.get("status")
         if isinstance(status, dict) and type(status.get("catalog_revision")) is int:
             args["expected_catalog_revision"] = status["catalog_revision"]
-        await self._result(intent, entry_id, "pending", data=data)
+        await self._result(intent, entry_id, "pending", data=data, dispatched=True)
         # Result persistence awaited storage; check desired and session once more
         # immediately before native effects. Native performs its own final fence.
         if not await self._current(entry_id, session, intent):
