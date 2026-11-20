@@ -162,6 +162,12 @@ def _validate_prior_intent(token: Any, sequence: int) -> None:
     _migration_ref(token.get("ref"))
 
 
+def _matches_receipt(receipt: dict[str, Any], token: dict[str, Any] | None) -> bool:
+    return token is not None and all(
+        receipt.get(key) == token[key] for key in _INTENT_RECEIPT_FIELDS
+    )
+
+
 def _owned_pin_ref(
     catalog: dict[str, Any],
     receipt: dict[str, Any],
@@ -169,41 +175,53 @@ def _owned_pin_ref(
     released: dict[str, Any] | None,
     applied: dict[str, Any] | None,
 ) -> dict[str, Any] | None:
-    def matches(token: dict[str, Any] | None) -> bool:
-        return token is not None and all(
-            receipt.get(key) == token[key] for key in _INTENT_RECEIPT_FIELDS
-        )
-
     activation = catalog.get("activation")
+    if not isinstance(activation, dict):
+        return None
     active = catalog.get("active")
     generation = applied.get("activation_generation") if applied is not None else None
+    observed_generation = activation.get("generation")
     unchanged = (
         generation is not None
-        and isinstance(activation, dict)
+        and type(observed_generation) is int
+        and observed_generation == generation
         and activation.get("state") == "active"
-        and type(activation.get("generation")) is int
-        and activation["generation"] == generation
     )
     state = receipt.get("state")
-    if state == "rejected":
-        # A failed successor can replace the prior receipt without changing
-        # selection. Prove that the earlier applied pin still owns its epoch.
+    if state in {"rejected", "rolled_back"}:
+        # A failed successor may replace the old receipt. It owns the rollback
+        # only if no intervening native activation changed the prior selection.
+        rolled_back = (
+            _matches_receipt(receipt, released)
+            and receipt.get("error") == "activation-rolled-back"
+            and generation is not None
+            and type(observed_generation) is int
+            and observed_generation == generation + 1
+            and activation.get("state") == "rolled_back"
+        )
+        rejected = (
+            released is not None
+            and receipt.get("intent_id") == released["intent_id"]
+            and receipt.get("sequence") == released["sequence"]
+            and receipt.get("ref") in (None, released["ref"])
+            and unchanged
+        )
         if (
-            released is None
+            not (rejected if state == "rejected" else rolled_back)
             or applied is None
-            or receipt.get("intent_id") != released["intent_id"]
-            or receipt.get("sequence") != released["sequence"]
-            or receipt.get("ref") not in (None, released["ref"])
-            or not unchanged
             or not isinstance(active, dict)
             or active.get("ref") != applied["ref"]
         ):
             return None
         ref = applied["ref"]
-    elif state in {"pending", "applying", "applied"} and (
-        matches(current) or matches(released) or matches(applied)
+    elif state in {"pending", "applying", "applied"} and any(
+        _matches_receipt(receipt, token) for token in (current, released, applied)
     ):
-        if matches(applied) and generation is not None and not unchanged:
+        if (
+            _matches_receipt(receipt, applied)
+            and generation is not None
+            and not unchanged
+        ):
             return None
         ref = receipt["ref"]
     else:
@@ -493,6 +511,11 @@ class ProfileLibrary:
                 cleared_prefix
                 and previous.get("identity", "").startswith(cleared_prefix)
             )
+            retired = (
+                {key: previous[key] for key in _INTENT_RECEIPT_FIELDS}
+                if released
+                else previous.get("released_intent")
+            )
             desired = self._resolve(
                 entry_id,
                 catalog,
@@ -513,11 +536,9 @@ class ProfileLibrary:
                 # native commit that happened before HA saved its receipt.
                 continue
             if desired["state"] != "assigned":
-                if released and desired["state"] == "ambiguous":
+                if retired is not None and entry_id in catalogs:
                     deferred_clears[entry_id] = {
-                        "released_intent": {
-                            key: previous[key] for key in _INTENT_RECEIPT_FIELDS
-                        },
+                        "released_intent": retired,
                         "applied_intent": previous.get("applied_intent"),
                     }
                 elif entry_id == resolve_entry and catalog.get("selection") == {
@@ -567,12 +588,10 @@ class ProfileLibrary:
                         else {}
                     ),
                 }
-                if released and desired["source"] == "supplied":
-                    # The panel may have completed the explicit apply while HA
-                    # was offline. Keep its token for the next fresh native read.
-                    intents[entry_id]["released_intent"] = {
-                        key: previous[key] for key in _INTENT_RECEIPT_FIELDS
-                    }
+                if retired is not None and desired["source"] == "supplied":
+                    # The panel may commit the explicit apply before HA can
+                    # observe it. Keep that token across desired revisions.
+                    intents[entry_id]["released_intent"] = retired
                 applied = previous.get("applied_intent")
                 if applied is None and previous.get("state") == "applied":
                     applied = {key: previous[key] for key in _INTENT_RECEIPT_FIELDS}
@@ -582,15 +601,11 @@ class ProfileLibrary:
                 intents[entry_id]["supplied_pin_ref"] = deepcopy(restore_pin)
             # Older pinned catalogues omit the result of native Auto.
             # Keep the verified type so overlapping matches can return to it.
-            if desired["source"] == "supplied":
-                supplied_type = profile["ref"]["id"]
-            elif (
+            if (
                 catalog.get("selection") == {"mode": "auto"}
                 and (active_ref := _healthy_bundled_ref(catalog)) is not None
             ):
                 supplied_type = active_ref.get("id")
-            elif previous.get("source") == "supplied":
-                supplied_type = previous["ref"]["id"]
             else:
                 supplied_type = previous.get("supplied_type")
             if supplied_type is not None:
@@ -1152,9 +1167,11 @@ class ProfileLibrary:
             elif len(types) == 1:
                 profile_type = next(iter(types))
             elif (released or managed_pin) and selection != {"mode": "auto"}:
-                profile_type = previous.get("supplied_type") or active_type
-            else:
+                profile_type = previous.get("supplied_type")
+            elif selection == {"mode": "auto"}:
                 profile_type = active_type
+            else:
+                profile_type = None
             supplied = next(
                 (
                     p
@@ -1274,8 +1291,8 @@ class ProfileLibrary:
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> None:
-        """Recover a native-committed pin before advancing its old desired token."""
+    ) -> bool | None:
+        """Recover a settled pin or defer while a cleared intent still activates."""
         async with self._lock:
             current = self._intents.get(entry_id)
             deferred = self._deferred_clears.get(entry_id)
@@ -1290,6 +1307,10 @@ class ProfileLibrary:
             assert owner is not None
             released = owner.get("released_intent")
             applied = owner.get("applied_intent") if released is not None else None
+            if receipt.get("state") in {"pending", "applying"} and _matches_receipt(
+                receipt, released
+            ):
+                return True
             ref = _owned_pin_ref(catalog, receipt, current, released, applied)
             if ref is None or owner.get("supplied_pin_ref") == ref:
                 return

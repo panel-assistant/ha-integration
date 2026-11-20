@@ -220,6 +220,10 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
         ("panel", "deferred-auto-legacy", "meta-portal-10-gen2", "meta-portal"),
         ("panel", "deferred-auto-local", "meta-portal-10-gen2", "meta-portal"),
         ("panel", "deferred-auto-foreign", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "legacy-bundled-override", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "in-flight-clear", "nspanel-pro", None),
+        ("panel", "pending-rollback", "nspanel-pro", None),
+        ("panel", "pending-rollback-local", "nspanel-pro", None),
     ],
 )
 async def test_clear_applied_assignment_restores_supplied_following(
@@ -255,12 +259,20 @@ async def test_clear_applied_assignment_restores_supplied_following(
         # branch priorities choose the active stock record before the override.
         overlap = supplied(profiles, overlap_id)
         native.status["profiles"].insert(0, catalog(overlap)["profiles"][0])
-    custom = (await _save(admin))["profile"]
+    custom = (
+        supplied(profiles, overlap_id)
+        if clear_when == "legacy-bundled-override" and overlap_id is not None
+        else (await _save(admin))["profile"]
+    )
+    in_flight_clear = clear_when == "in-flight-clear"
+    pending_rollback = clear_when.startswith("pending-rollback")
+    entered = asyncio.Event()
+    release_apply = asyncio.Event()
     deferred_auto = clear_when.startswith("deferred-auto")
     pinned_at_start = (
         deferred_auto
         or clear_when.startswith("native-auto")
-        or clear_when == "unknown-auto"
+        or clear_when in {"unknown-auto", "legacy-bundled-override", "in-flight-clear"}
     )
     if pinned_at_start:
         other_ref = {"id": "local-custom", "revision": "c" * 64}
@@ -276,12 +288,26 @@ async def test_clear_applied_assignment_restores_supplied_following(
     async def apply(event: dict[str, Any]) -> dict[str, Any]:
         args = deepcopy(event["args"])
         assert args["expected_catalog_revision"] == native.status["catalog_revision"]
+        if native.status["activation"]["state"] == "pending":
+            result = native.result()
+            result["result"].update(ok=False, error="activation-in-progress")
+            return result
         native.applies.append(args)
         profile = native_profiles[args["body"]]
         ref = profile["ref"]
+        if in_flight_clear and profile is custom:
+            entered.set()
+            await release_apply.wait()
         native.receipt = {
             k: args[k] for k in ("assignment_id", "intent_id", "sequence")
         }
+        if profile is rejected and pending_rollback:
+            native.receipt.update(ref=ref, state="pending")
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["generation"] += 1
+            native.status["activation"]["state"] = "pending"
+            native.status["selection"] = {"mode": "pinned", "ref": ref}
+            return native.result()
         if profile is rejected:
             native.receipt.update(
                 ref=ref, state="rejected", error="profile-incompatible"
@@ -296,6 +322,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
         )
         native.status["catalog_revision"] += 1
         native.status["activation"]["generation"] += 1
+        native.status["activation"]["state"] = "active"
         native.status.update(
             selection={"mode": "pinned", "ref": ref},
             active={
@@ -306,7 +333,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
         )
         return native.result()
 
-    async def assign(key: str | None) -> None:
+    async def assign(key: str | None, *, settle: bool = True) -> None:
         await _ok(
             admin,
             "assign",
@@ -315,7 +342,8 @@ async def test_clear_applied_assignment_restores_supplied_following(
             key=key,
             expected_generation=(await _ok(admin, "list"))["generation"],
         )
-        await hass.async_block_till_done(wait_background_tasks=True)
+        if settle:
+            await hass.async_block_till_done(wait_background_tasks=True)
 
     live.answers["profiles.managed_apply"] = apply
     worker = ProfileConvergence(hass, profiles)
@@ -326,7 +354,21 @@ async def test_clear_applied_assignment_restores_supplied_following(
         assert profiles.convergence(entry.entry_id)["state"] == (
             "unassigned" if pinned_at_start else "current"
         )
-        await assign(custom["key"])
+        await assign(custom["key"], settle=not in_flight_clear)
+        if in_flight_clear:
+            async with asyncio.timeout(5):
+                await entered.wait()
+            await assign(None, settle=False)
+            assert profiles.convergence(entry.entry_id)["source"] == "supplied"
+            release_apply.set()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert [a["body"] for a in native.applies] == [
+                custom["yaml"],
+                stock["yaml"],
+            ]
+            assert native.status["selection"]["ref"] == stock["ref"]
+            assert profiles.convergence(entry.entry_id)["source"] == "supplied"
+            return
         assert profiles.convergence(entry.entry_id)["state"] == "applied"
         assert native.status["selection"] == {"mode": "pinned", "ref": custom["ref"]}
         if scope == "panel":
@@ -365,7 +407,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
             await hass.async_block_till_done(wait_background_tasks=True)
             assert profiles.convergence(entry.entry_id)["state"] == "offline"
         reject_successor = clear_when.startswith("rejected")
-        if clear_when.startswith("superseded") or reject_successor:
+        if clear_when.startswith("superseded") or reject_successor or pending_rollback:
             successor = (
                 await _ok(
                     admin,
@@ -378,7 +420,13 @@ async def test_clear_applied_assignment_restores_supplied_following(
             assert (
                 profiles.convergence(entry.entry_id)["desired_ref"] == successor["ref"]
             )
-            assert native.status["selection"]["ref"] == custom["ref"]
+            if pending_rollback:
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert native.status["selection"]["ref"] == successor["ref"]
+                assert native.status["active"]["ref"] == custom["ref"]
+                assert native.receipt["state"] == "pending"
+            else:
+                assert native.status["selection"]["ref"] == custom["ref"]
             if reject_successor:
                 await hass.async_block_till_done(wait_background_tasks=True)
                 assert profiles.convergence(entry.entry_id)["state"] == "rejected"
@@ -418,6 +466,20 @@ async def test_clear_applied_assignment_restores_supplied_following(
             unsubscribe = profiles.async_listen(worker.changed)
 
         await assign(None)
+        if pending_rollback:
+            assert native.status["selection"]["ref"] == rejected["ref"]
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["state"] = "rolled_back"
+            native.status["selection"] = {"mode": "pinned", "ref": custom["ref"]}
+            native.receipt.update(state="rolled_back", error="activation-rolled-back")
+            if clear_when == "pending-rollback-local":
+                native.status["catalog_revision"] += 2
+                native.status["activation"].update(
+                    state="active",
+                    generation=native.status["activation"]["generation"] + 2,
+                )
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
         if deferred_auto:
             assert native.status["selection"]["ref"] == custom["ref"]
             assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
@@ -469,6 +531,8 @@ async def test_clear_applied_assignment_restores_supplied_following(
             "deferred-auto-foreign",
             "native-auto-invalid",
             "native-auto-unavailable",
+            "legacy-bundled-override",
+            "pending-rollback-local",
         }:
             assert native.status["selection"]["ref"] == (
                 local_ref if clear_when == "local-selection" else custom["ref"]
@@ -476,7 +540,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
             assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
             attempted = (
                 [custom["yaml"], successor_yaml]
-                if reject_successor
+                if reject_successor or pending_rollback
                 else [custom["yaml"]]
             )
             assert [a["body"] for a in native.applies] == attempted
@@ -508,7 +572,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
         assert native.status["selection"]["ref"] == newer["ref"]
         assert [a["body"] for a in native.applies] == [
             custom["yaml"],
-            *([successor_yaml] if reject_successor else []),
+            *([successor_yaml] if reject_successor or pending_rollback else []),
             stock["yaml"],
             newer["yaml"],
         ]

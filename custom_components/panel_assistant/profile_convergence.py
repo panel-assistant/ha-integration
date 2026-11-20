@@ -57,8 +57,8 @@ class ProfileIntentLibrary(Protocol):
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> None:
-        """Recover a native-committed selection before advancing desired state."""
+    ) -> bool | None:
+        """Recover a settled native selection or signal a pending cleared intent."""
 
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
@@ -245,9 +245,8 @@ class ProfileConvergence:
         entry_id: str,
         session: PanelSession,
         intent: dict[str, Any],
-        catalog: dict[str, Any],
     ) -> bool:
-        current = await self._library.async_follow_intent(entry_id, catalog)
+        current = await self._library.async_follow_intent(entry_id, None)
         if current is None:
             return False
         if _identity(current) != _identity(intent):
@@ -381,9 +380,12 @@ class ProfileConvergence:
             # and the native write fence describe one catalogue snapshot.
             catalog = {**catalog, **status, "profiles": catalog["profiles"]}
             if catalog["selection"].get("mode") == "pinned":
-                await self._library.async_follow_recover(
+                waiting = await self._library.async_follow_recover(
                     entry_id, catalog, _receipt(data.get("receipt"))
                 )
+                if waiting:
+                    self._retry(entry_id)
+                    return
         intent = await self._library.async_follow_intent(entry_id, catalog)
         if intent is None:
             return
@@ -396,7 +398,7 @@ class ProfileConvergence:
         if isinstance(previous, dict) and previous.get("state") in TERMINAL_STATES:
             return
         assert data is not None
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         if await self._observe(entry_id, intent, data):
             return
@@ -420,7 +422,7 @@ class ProfileConvergence:
                 self._again.add(entry_id)
                 return
             intent = updated
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         args = {
             "assignment_id": intent["assignment_id"],
@@ -434,10 +436,10 @@ class ProfileConvergence:
         await self._result(intent, entry_id, "pending", data=data)
         # Result persistence awaited storage; check desired and session once more
         # immediately before native effects. Native performs its own final fence.
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         reply = await self._json(session, "profiles.managed_apply", args)
-        if not await self._current(entry_id, session, intent, catalog):
+        if not await self._current(entry_id, session, intent):
             return
         if await self._observe(entry_id, intent, reply):
             return
