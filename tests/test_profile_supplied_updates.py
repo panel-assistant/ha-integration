@@ -20,7 +20,8 @@ from custom_components.panel_assistant.profile_convergence import (
 from custom_components.panel_assistant.profile_library import ProfileLibrary, _profile
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
-from .test_device_profiles import YAML, library
+from .test_device_profiles import YAML, _ok, _save, admin, library
+from .test_embed import HELLO, WsClientFactory, _connect_panel
 from .test_profile_convergence import (
     NativeProfiles,
     SessionPanel,
@@ -189,6 +190,161 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
     intent = await profiles.async_follow_intent(entry.entry_id, observed)
     assert intent["source"] == "panel"
     assert intent["ref"] == stock["ref"]
+
+
+@pytest.mark.parametrize(
+    ("scope", "clear_when"),
+    [
+        ("panel", "online"),
+        ("type", "online"),
+        ("type", "offline"),
+        ("panel", "local-selection"),
+        ("panel", "different-receipt"),
+    ],
+)
+async def test_clear_applied_assignment_restores_supplied_following(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    native: NativeProfiles,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    scope: str,
+    clear_when: str,
+) -> None:
+    await stop_setup_worker(hass)
+    profiles = await async_get_profile_library(hass)
+    stock = supplied(profiles)
+    native.status = catalog(stock)
+    custom = (await _save(admin))["profile"]
+    newer = _profile(stock["yaml"] + "\n# Next distribution revision\n", "stock")
+    native_profiles = {p["yaml"]: p for p in (stock, custom, newer)}
+
+    async def apply(event: dict[str, Any]) -> dict[str, Any]:
+        args = deepcopy(event["args"])
+        assert args["expected_catalog_revision"] == native.status["catalog_revision"]
+        native.applies.append(args)
+        profile = native_profiles[args["body"]]
+        ref = profile["ref"]
+        native.receipt = {
+            k: args[k] for k in ("assignment_id", "intent_id", "sequence")
+        }
+        native.receipt.update(ref=ref, state="applied")
+        native.status["catalog_revision"] += 1
+        native.status.update(
+            selection={"mode": "pinned", "ref": ref},
+            active={
+                "ref": ref,
+                "origin": "bundled" if profile is stock else "imported",
+                "compatible": True,
+            },
+        )
+        return native.result()
+
+    async def assign(key: str | None) -> None:
+        await _ok(
+            admin,
+            "assign",
+            scope=scope,
+            target=entry.entry_id if scope == "panel" else stock["ref"]["id"],
+            key=key,
+            expected_generation=(await _ok(admin, "list"))["generation"],
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    live.answers["profiles.managed_apply"] = apply
+    worker = ProfileConvergence(hass, profiles)
+    unsubscribe = profiles.async_listen(worker.changed)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert profiles.convergence(entry.entry_id)["state"] == "current"
+        await assign(custom["key"])
+        assert profiles.convergence(entry.entry_id)["state"] == "applied"
+        assert native.status["selection"] == {"mode": "pinned", "ref": custom["ref"]}
+        if scope == "panel":
+            # Exercise both an already-refreshed catalogue and a clear before
+            # the worker has observed the new native pin.
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+        if clear_when == "local-selection":
+            # A different local pin chosen after the managed apply must survive
+            # clearing PA's old assignment, even before PA sees the new pin.
+            local_ref = {"id": "local-custom", "revision": "c" * 64}
+            native.status["catalog_revision"] += 1
+            native.status["selection"]["ref"] = local_ref
+            native.status["active"]["ref"] = local_ref
+        if clear_when == "different-receipt":
+            # The same YAML may be pinned by an operation we did not issue.
+            assert native.receipt is not None
+            native.receipt["intent_id"] = "f" * 64
+        if clear_when == "offline":
+            await live.ws.close()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert profiles.convergence(entry.entry_id)["state"] == "offline"
+
+        await assign(None)
+        if clear_when in {"different-receipt", "local-selection"}:
+            assert native.status["selection"]["ref"] == (
+                local_ref if clear_when == "local-selection" else custom["ref"]
+            )
+            assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
+            assert [a["body"] for a in native.applies] == [custom["yaml"]]
+            return
+        if clear_when == "offline":
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert profiles.convergence(entry.entry_id)["state"] == "offline"
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            await worker.async_start()
+            reconnected = await _connect_panel(
+                hass,
+                hass_ws_client,
+                hass_client,
+                session_panels,
+                entry,
+                hass_read_only_user.id,
+                hass_read_only_access_token,
+                {**HELLO, "managed_profiles": {"version": 1}},
+            )
+            native.serve(reconnected)
+            reconnected.answers["profiles.managed_apply"] = apply
+            await hass.async_block_till_done(wait_background_tasks=True)
+        assert native.status["selection"]["ref"] == stock["ref"]
+        status = profiles.convergence(entry.entry_id)
+        assert status["state"] == "applied"
+        assert status["source"] == "supplied"
+        assert status["desired_ref"] == status["applied_ref"] == stock["ref"]
+    finally:
+        unsubscribe()
+        await worker.async_stop()
+
+    monkeypatch.setattr(profile_library, "_stock", lambda: [newer])
+    restored = ProfileLibrary(hass)
+    await restored.async_load()
+    worker = ProfileConvergence(hass, restored)
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert restored.convergence(entry.entry_id)["applied_ref"] == newer["ref"]
+        assert native.status["selection"]["ref"] == newer["ref"]
+        assert [a["body"] for a in native.applies] == [
+            custom["yaml"],
+            stock["yaml"],
+            newer["yaml"],
+        ]
+    finally:
+        await worker.async_stop()
 
 
 async def test_older_native_has_supplied_target_and_unsupported_status_without_mutation(

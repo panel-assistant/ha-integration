@@ -363,6 +363,7 @@ class ProfileLibrary:
         effective: dict[str, dict[str, Any]] | None = None,
         intents: dict[str, dict[str, Any]] | None = None,
         catalogs: dict[str, dict[str, Any]] | None = None,
+        cleared_assignment: tuple[str, str] | None = None,
         resolve_entry: str | None = None,
         advance: bool = True,
         notify: bool = True,
@@ -380,12 +381,20 @@ class ProfileLibrary:
         sequence = max(
             (self._sequence, *(intent["sequence"] for intent in intents.values()))
         )
+        cleared_prefix = (
+            ":".join((*cleared_assignment, "")) if cleared_assignment else ""
+        )
         # The desired revision and every known follower change in the same write.
         for entry_id in (
             set(catalogs)
             | set(intents)
             | {a["target"] for a in assignments if a["scope"] == "panel"}
         ):
+            previous = intents.get(entry_id, {})
+            released = bool(
+                cleared_prefix
+                and previous.get("identity", "").startswith(cleared_prefix)
+            )
             desired = self._resolve(
                 entry_id,
                 catalogs.get(entry_id, {}),
@@ -394,8 +403,8 @@ class ProfileLibrary:
                 members,
                 custom,
                 retained,
+                released=released,
             )
-            previous = intents.get(entry_id, {})
             if (
                 previous.get("source") == "supplied"
                 and entry_id != resolve_entry
@@ -448,6 +457,12 @@ class ProfileLibrary:
                         else {}
                     ),
                 }
+                if released and desired["source"] == "supplied":
+                    # The panel may have completed the explicit apply while HA
+                    # was offline. Keep its token for the next fresh native read.
+                    intents[entry_id]["released_intent"] = {
+                        key: previous[key] for key in ("intent_id", "sequence", "ref")
+                    }
             if desired.get("supplied_pin_ref") is not None and (
                 intents[entry_id].get("supplied_pin_ref") is None
                 or desired["supplied_pin_ref"] == profile["ref"]
@@ -668,6 +683,17 @@ class ProfileLibrary:
                 _migration_ref(intent["supplied_pin_ref"])
                 if intent.get("source") != "supplied":
                     raise ValueError("Invalid supplied profile ownership.")
+            if (released := intent.get("released_intent")) is not None:
+                if (
+                    intent.get("source") != "supplied"
+                    or not isinstance(released, dict)
+                    or not isinstance(released.get("intent_id"), str)
+                    or re.fullmatch(r"[a-f0-9]{64}", released["intent_id"]) is None
+                    or type(released.get("sequence")) is not int
+                    or not 1 <= released["sequence"] < intent["sequence"]
+                ):
+                    raise ValueError("Invalid released profile intent.")
+                _migration_ref(released.get("ref"))
             result = intent.get("result")
             if result is None and intent["state"] != "pending":
                 raise ValueError("Missing managed profile result.")
@@ -890,6 +916,7 @@ class ProfileLibrary:
                     self._recovery,
                     assignments,
                     self._migrations,
+                    cleared_assignment=(scope, target) if key is None else None,
                 )
             return self.view()
 
@@ -916,6 +943,8 @@ class ProfileLibrary:
         members: dict[str, str],
         custom: list[dict[str, Any]],
         retained: list[dict[str, Any]],
+        *,
+        released: bool = False,
     ) -> dict[str, Any]:
         overrides = [
             a for a in assignments if a["scope"] == "panel" and a["target"] == entry_id
@@ -985,7 +1014,7 @@ class ProfileLibrary:
                 and previous.get("supplied_pin_ref") is not None
                 and selection == {"mode": "pinned", "ref": previous["supplied_pin_ref"]}
             )
-            if supplied is not None and (native_auto or managed_pin):
+            if supplied is not None and (native_auto or managed_pin or released):
                 return {
                     "state": "assigned",
                     "source": "supplied",
@@ -1096,17 +1125,25 @@ class ProfileLibrary:
                 or current is None
                 or current.get("source") != "supplied"
                 or not isinstance(receipt, dict)
-                or any(
-                    receipt.get(key) != current[key]
-                    for key in ("assignment_id", "intent_id", "sequence", "ref")
-                )
+                or receipt.get("assignment_id") != current["assignment_id"]
                 or receipt.get("state") not in {"pending", "applying", "applied"}
-                or catalog.get("selection") != {"mode": "pinned", "ref": current["ref"]}
-                or current.get("supplied_pin_ref") == current["ref"]
+            ):
+                return
+            owner = current
+            if receipt.get("intent_id") != current["intent_id"]:
+                owner = current.get("released_intent")
+            if (
+                owner is None
+                or any(
+                    receipt.get(k) != owner[k] for k in ("intent_id", "sequence", "ref")
+                )
+                or catalog.get("selection") != {"mode": "pinned", "ref": owner["ref"]}
+                or current.get("supplied_pin_ref") == owner["ref"]
             ):
                 return
             intents = deepcopy(self._intents)
-            intents[entry_id]["supplied_pin_ref"] = deepcopy(current["ref"])
+            intents[entry_id]["supplied_pin_ref"] = deepcopy(owner["ref"])
+            intents[entry_id].pop("released_intent", None)
             await self._commit(
                 self._custom,
                 self._retained,
@@ -1189,6 +1226,7 @@ class ProfileLibrary:
                 and receipt.get("state") in {"pending", "applying", "applied"}
             ):
                 intents[entry_id]["supplied_pin_ref"] = deepcopy(current["ref"])
+                intents[entry_id].pop("released_intent", None)
             await self._commit(
                 self._custom,
                 self._retained,
