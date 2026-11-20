@@ -1166,12 +1166,20 @@ class ProfileLibrary:
                 profile_type = automatic_type
             elif len(types) == 1:
                 profile_type = next(iter(types))
-            elif (released or managed_pin) and selection != {"mode": "auto"}:
-                profile_type = previous.get("supplied_type")
             elif selection == {"mode": "auto"}:
                 profile_type = active_type
+            elif (
+                released
+                or previous.get("released_intent") is not None
+                or entry_id in self._deferred_clears
+            ):
+                # The active pin can itself be the cleared override. Only
+                # independently observed Auto identifies the default here.
+                profile_type = previous.get("supplied_type")
+            elif managed_pin:
+                profile_type = previous["ref"]["id"]
             else:
-                profile_type = None
+                profile_type = active_type
             supplied = next(
                 (
                     p
