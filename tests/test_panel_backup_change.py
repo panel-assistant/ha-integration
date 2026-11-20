@@ -7,6 +7,7 @@ most once an hour, and a check that finds nothing changed moves no bytes.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -140,7 +141,23 @@ async def test_the_sweep_moves_no_bytes_for_an_unchanged_panel(
 
 
 @pytest.mark.parametrize(
-    "first", ["interrupted", "legacy", "offline", "ready", "failed"]
+    "first",
+    [
+        "interrupted",
+        "legacy",
+        "legacy-interrupted",
+        "legacy-ambiguous",
+        "legacy-no-fingerprint",
+        "legacy-running",
+        "legacy-postflight",
+        "legacy-unknown-custody",
+        "legacy-turnover-before",
+        "legacy-turnover-after",
+        "custody-unavailable",
+        "offline",
+        "ready",
+        "failed",
+    ],
 )
 async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     hass: HomeAssistant,
@@ -154,7 +171,7 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
 
     from custom_components.panel_assistant.coordinator import PanelSnapshot
 
-    from .test_session_update import FakePanel
+    from .test_session_update import NEW, OLD, FakePanel
     from .test_upgrade_repairs import CURRENT, _entry, _set_up
 
     entry = _entry(hass, hass_read_only_user.id)
@@ -167,13 +184,15 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     panel = FakePanel(hass, hass_ws_client, hass_client, hass_read_only_access_token)
     panel.backup = _archive("b")
     panel.backup_fingerprint = B
+    panel.status = {**panel.status, "backup": {"fingerprint": B}}
     status = parse_status_response(_status(B))
+    version_code = 2706 if first.startswith("legacy") else 2650
 
     async def poll_twice() -> None:
         for _ in range(2):
             entry.runtime_data.coordinator.async_set_updated_data(
                 PanelSnapshot(
-                    health=replace(CURRENT, version_code=2650),
+                    health=replace(CURRENT, version_code=version_code),
                     status=status,
                     status_error=None,
                 )
@@ -181,20 +200,128 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
             await hass.async_block_till_done(wait_background_tasks=True)
 
     async def refuse(_args: Any) -> list[tuple[str, str, dict[str, str] | None]]:
-        if first == "legacy":
+        if first.startswith("legacy"):
             return [("refused", "unknown_command", None)]
         if first == "failed":
             return [("refused", "failed", {"error": "backup-capture-failed"})]
-        return [("refused", "failed", {"error": "restore-interrupted"})]
+        error = (
+            "restore-custody-unavailable"
+            if first == "custody-unavailable"
+            else "restore-interrupted"
+        )
+        return [("refused", "failed", {"error": error})]
 
+    successor = FakePanel(
+        hass, hass_ws_client, hass_client, hass_read_only_access_token
+    )
+    successor.backup = panel.backup
+    successor.backup_fingerprint = B
     http = AsyncMock(return_value=_archive("wrong"))
     with patch.object(HaPaneldClient, "async_backup_panel", http):
         if first == "offline":
             await poll_twice()
             assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
-        await panel.connect()
+        await panel.connect(
+            ("1.1.0", "1.1.0", 2706) if first.startswith("legacy") else OLD
+        )
+        successor_connected = False
         try:
-            if first in ("interrupted", "legacy", "failed"):
+            if first.startswith("legacy-turnover"):
+                successor.http = panel.http
+                replacement_socket = await hass_ws_client(
+                    hass, hass_read_only_access_token
+                )
+                panel.answers["backup.automatic"] = refuse
+                reads = 0
+                at_turnover = asyncio.Event()
+                turned_over = asyncio.Event()
+
+                async def install_status(_args: Any) -> list[Any]:
+                    nonlocal reads
+                    reads += 1
+                    if reads == (1 if first.endswith("before") else 2):
+                        at_turnover.set()
+                        await turned_over.wait()
+                    return [("applied", None, dict(panel.install))]
+
+                panel.answers["install.status"] = install_status
+                with patch.object(
+                    successor, "_ws_client", AsyncMock(return_value=replacement_socket)
+                ):
+                    polls = asyncio.create_task(poll_twice())
+                    try:
+                        async with asyncio.timeout(5):
+                            await at_turnover.wait()
+                            await successor.connect(NEW)
+                            successor_connected = True
+                    finally:
+                        turned_over.set()
+                        await polls
+                assert ("backup" in panel.ops) == first.endswith("after")
+                assert "backup" not in successor.ops
+                assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+                await poll_twice()
+                assert "backup.automatic" in successor.ops
+                assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [
+                    B,
+                    A,
+                ]
+                http.assert_not_awaited()
+                return
+
+            if first.startswith("legacy"):
+                panel.answers["backup.automatic"] = refuse
+                if first == "legacy-interrupted":
+                    panel.install = {
+                        "running": False,
+                        "component": "Restore",
+                        "result": {"status": "partial", "interrupted": True},
+                    }
+                elif first == "legacy-ambiguous":
+                    panel.install = {"component": "Restore"}
+                elif first == "legacy-no-fingerprint":
+                    panel.status = {**panel.status, "backup": {"fingerprint": "bad"}}
+                elif first == "legacy-running":
+                    panel.install = {"running": True, "component": "Restore"}
+                elif first == "legacy-unknown-custody":
+                    panel.install = {
+                        "running": False,
+                        "component": "",
+                        "restore_interrupted": None,
+                    }
+                elif first == "legacy-postflight":
+                    status_reads = 0
+
+                    async def uncertain_after_capture(_args: Any) -> list[Any]:
+                        nonlocal status_reads
+                        status_reads += 1
+                        status = (
+                            dict(panel.install)
+                            if status_reads == 1
+                            else {"component": "Restore"}
+                        )
+                        return [("applied", None, status)]
+
+                    panel.answers["install.status"] = uncertain_after_capture
+                if first != "legacy":
+                    await poll_twice()
+                    assert ("backup" in panel.ops) == (first == "legacy-postflight")
+                    assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [
+                        A
+                    ]
+                    if first == "legacy-interrupted":
+                        panel.install = {"running": False, "component": "Backup"}
+                        await poll_twice()
+                        assert "backup" not in panel.ops
+                    if first == "legacy-postflight":
+                        del panel.answers["install.status"]
+                    panel.status = {**panel.status, "backup": {"fingerprint": B}}
+                    panel.install = {
+                        "running": False,
+                        "component": "Restore",
+                        "result": {"status": "succeeded"},
+                    }
+            if first in ("interrupted", "custody-unavailable", "failed"):
                 panel.answers["backup.automatic"] = refuse
                 await poll_twice()
                 assert "backup.automatic" in panel.ops
@@ -209,10 +336,15 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
 
             await poll_twice()
             assert "backup.automatic" in panel.ops
-            assert "backup" not in panel.ops
+            assert ("backup" in panel.ops) == first.startswith("legacy")
             assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [B, A]
             snapshot = store.snapshots(entry.entry_id)[0]
-            assert (snapshot.trigger, snapshot.version_code) == (TRIGGER_CHANGE, 2650)
+            assert (snapshot.trigger, snapshot.version_code) == (
+                TRIGGER_CHANGE,
+                version_code,
+            )
             http.assert_not_awaited()
         finally:
+            if successor_connected:
+                await successor.close()
             await panel.close()

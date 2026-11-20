@@ -42,7 +42,7 @@ INTERRUPTED = {
         },
     },
 }
-PLAIN = {"running": False, "component": "", "message": ""}
+PLAIN = {"running": False, "component": "", "message": "", "restore_interrupted": False}
 
 
 @pytest.fixture(autouse=True)
@@ -104,6 +104,19 @@ async def test_interrupted_restore_is_raised_kept_on_failed_read_and_cleared(
     )
     await coordinator.async_refresh()
     assert issue() is not None
+
+    for legacy_or_unavailable in (
+        {"running": False, "component": "Backup"},
+        {
+            "running": False,
+            "component": "Restore",
+            "restore_interrupted": None,
+            "result": {"status": "succeeded"},
+        },
+    ):
+        answer["body"] = _body(legacy_or_unavailable)
+        await coordinator.async_refresh()
+        assert issue() is not None
 
     answer["body"] = _body(PLAIN)
     await coordinator.async_refresh()

@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
+from .client import PanelInstallStatus
 from .const import DOMAIN, help_url
 from .update_coordinator import PanelUpdateSnapshot
 
@@ -26,9 +27,17 @@ def async_reconcile_restore_issue(
     """Raise or clear the issue from a successful read; a failed read keeps it."""
     if snapshot is None or snapshot.error is not None or snapshot.operation is None:
         return
+    async_reconcile_restore_status(hass, entry, snapshot.operation)
+
+
+def async_reconcile_restore_status(
+    hass: HomeAssistant, entry: ConfigEntry, operation: PanelInstallStatus
+) -> None:
+    """Reconcile an operation read whose panel identity has already been admitted."""
     issue_id = restore_issue_id(entry.entry_id)
-    if not snapshot.operation.restore_interrupted:
-        ir.async_delete_issue(hass, DOMAIN, issue_id)
+    if not operation.restore_interrupted:
+        if operation.restore_recovered:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
     from .device import panel_display_name, sidebar_url
 
