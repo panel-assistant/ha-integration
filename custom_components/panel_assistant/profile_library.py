@@ -1334,8 +1334,8 @@ class ProfileLibrary:
             migrations = deepcopy(self._migrations)
             snapshot = inventory["snapshot"]
             entry_id = snapshot["entry_id"]
-            # Adopt only a settled, fully captured working custom profile. Exact
-            # originals stay in the migration receipt even when grouped together.
+            # Adopt a settled, fully captured custom profile for this panel only.
+            # Shared type defaults require an explicit assignment.
             active = snapshot.get("active")
             if (
                 inventory["complete"]
@@ -1348,51 +1348,19 @@ class ProfileLibrary:
                 active_profile = next(
                     (p for p in custom.values() if p["ref"] == active["ref"]), None
                 )
-                if active_profile is not None:
+                if active_profile is not None and not any(
+                    a["scope"] == "panel" and a["target"] == entry_id
+                    for a in assignments
+                ):
                     logical = members[active_profile["key"]]
-                    panel_assignment = next(
-                        (
-                            a
-                            for a in assignments
-                            if a["scope"] == "panel" and a["target"] == entry_id
-                        ),
-                        None,
+                    assignments.append(
+                        {
+                            "scope": "panel",
+                            "target": entry_id,
+                            "key": heads[logical],
+                            "profile_id": logical,
+                        }
                     )
-                    types = {
-                        p["ref"]["id"]
-                        for p in snapshot.get("profiles", [])
-                        if p.get("origin") == "bundled"
-                        and p.get("compatible") is True
-                        and p.get("matches_this_device") is True
-                    }
-                    scope, target = "panel", entry_id
-                    if len(types) == 1:
-                        panel_type = next(iter(types))
-                        type_assignment = next(
-                            (
-                                a
-                                for a in assignments
-                                if a["scope"] == "type" and a["target"] == panel_type
-                            ),
-                            None,
-                        )
-                        if (
-                            type_assignment is None
-                            or members.get(type_assignment["key"]) == logical
-                        ):
-                            scope, target = "type", panel_type
-                    if panel_assignment is None and not any(
-                        a["scope"] == scope and a["target"] == target
-                        for a in assignments
-                    ):
-                        assignments.append(
-                            {
-                                "scope": scope,
-                                "target": target,
-                                "key": heads[logical],
-                                "profile_id": logical,
-                            }
-                        )
             receipt = {
                 "snapshot": snapshot,
                 "keys": keys,
