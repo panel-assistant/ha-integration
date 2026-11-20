@@ -587,23 +587,27 @@ def _async_watch_backup_changes(
     coordinator: HaPaneldDataUpdateCoordinator,
 ) -> CALLBACK_TYPE:
     """Back the panel up when what a restore would put back changes."""
-    from .session_carrier import SessionFirst
+    from .session_carrier import SessionCarrier
 
-    carrier = SessionFirst(hass, entry.entry_id, lambda: entry.runtime_data.client)
+    carrier = SessionCarrier(hass, entry.entry_id)
 
     def code() -> int | None:
         data = coordinator.data
         return data.health.version_code if data is not None else None
 
     watch = PanelBackupChangeWatch(
-        hass, entry.entry_id, lambda: carrier.async_backup_with_fingerprint(), code
+        hass, entry.entry_id, carrier.async_unattended_backup, code
     )
 
     @callback
     def updated() -> None:
         data = coordinator.data
         status = data.status if data is not None else None
-        watch.observe(status.backup_fingerprint if status is not None else None)
+        watch.observe(
+            status.backup_fingerprint
+            if status is not None and carrier.supports_unattended_backup
+            else None
+        )
 
     return coordinator.async_observe_polls(updated)
 

@@ -418,6 +418,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Automatic backups need a connected panel app that can back up without approval. Back up now may ask for approval on the panel.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -727,6 +728,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Automatické zálohy vyžadují připojenou aplikaci panelu, která umí zálohovat bez schválení. Ruční záloha může vyžadovat schválení na panelu.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -1036,6 +1038,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Automatische Sicherungen erfordern eine verbundene Panel-App, die ohne Bestätigung sichern kann. Eine manuelle Sicherung kann eine Bestätigung am Panel erfordern.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -1345,6 +1348,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Las copias de seguridad automáticas requieren que la aplicación del panel esté conectada y pueda hacer copias sin aprobación. Una copia manual puede requerir aprobación en el panel.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -1654,6 +1658,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Les sauvegardes automatiques nécessitent une application de panneau connectée capable de sauvegarder sans confirmation. Une sauvegarde manuelle peut demander une confirmation sur le panneau.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -1963,6 +1968,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "I backup automatici richiedono che l’app del pannello sia connessa e possa eseguire backup senza approvazione. Un backup manuale può richiedere l’approvazione sul pannello.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -2272,6 +2278,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Automatische back-ups vereisen een verbonden paneelapp die zonder goedkeuring back-ups kan maken. Een handmatige back-up kan om goedkeuring op het paneel vragen.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -2581,6 +2588,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Automatyczne kopie zapasowe wymagają połączonej aplikacji panelu, która może tworzyć kopie bez zatwierdzenia. Ręczne wykonanie kopii może wymagać zatwierdzenia na panelu.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -2890,6 +2898,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Os backups automáticos precisam de um aplicativo de painel conectado que possa fazer backups sem aprovação. Um backup manual pode pedir aprovação no painel.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -3199,6 +3208,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "Для автоматичного резервного копіювання потрібен підключений застосунок панелі, який може створювати копії без підтвердження. Резервне копіювання вручну може потребувати підтвердження на панелі.",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -3661,6 +3671,7 @@ var n = Object.freeze({
 			removedPanelName: "{panel} (removed)",
 			lastBackup: "Last backup {time} · {reason}",
 			noBackups: "No backups yet",
+			automaticBackupsUnavailable: "自动备份要求面板应用已连接，并且支持无需批准的备份。手动备份可能需要在面板上批准。",
 			whenBackedUp: "The first backup is taken at the next daily check, or now with Back up now.",
 			checkStored: "Last check {time}: settings had changed, so a backup was kept",
 			checkUnchanged: "Last check {time}: nothing had changed",
@@ -5896,7 +5907,8 @@ function ot(e) {
 		delete_after: typeof e.delete_after == "string" ? e.delete_after : null,
 		profile: typeof e.profile == "string" && e.profile ? e.profile : null,
 		snapshots: it((Array.isArray(e.snapshots) ? e.snapshots : []).filter((e) => e && typeof e.id == "string")),
-		log: Array.isArray(e.log) ? e.log : []
+		log: Array.isArray(e.log) ? e.log : [],
+		automatic_backups_available: e.automatic_backups_available !== !1
 	})) : null;
 }
 function W(e, t = {}, n) {
@@ -6150,7 +6162,7 @@ var ct = class {
 			reason: n[Qe[c.trigger]] ?? c.trigger
 		}) : n.noBackups));
 		let d = rt(e.log);
-		if ((i || d) && u.append(W("small", {}, d ? s(n[$e[d.event]], { time: U(d.at, r) }) : n.notChecked)), e.snapshots.length && u.append(W("small", {}, s(n.spaceUsed, { size: nt(e.stored_bytes, r) }))), i ? c || u.append(W("small", {}, n.whenBackedUp)) : u.append(W("small", {}, s(n.removedNote, {
+		if ((i || d) && u.append(W("small", {}, d ? s(n[$e[d.event]], { time: U(d.at, r) }) : n.notChecked)), e.snapshots.length && u.append(W("small", {}, s(n.spaceUsed, { size: nt(e.stored_bytes, r) }))), i ? e.automatic_backups_available ? c || u.append(W("small", {}, n.whenBackedUp)) : u.append(W("small", {}, n.automaticBackupsUnavailable)) : u.append(W("small", {}, s(n.removedNote, {
 			removed: U(e.removed_at, r, { dateStyle: "medium" }),
 			due: U(e.delete_after, r, { dateStyle: "medium" })
 		}))), l.append(u), i) {

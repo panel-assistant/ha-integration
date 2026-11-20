@@ -63,6 +63,7 @@ function validPanels(view) {
     profile: typeof panel.profile === 'string' && panel.profile ? panel.profile : null,
     snapshots: newestFirst((Array.isArray(panel.snapshots) ? panel.snapshots : []).filter(s => s && typeof s.id === 'string')),
     log: Array.isArray(panel.log) ? panel.log : [],
+    automatic_backups_available: panel.automatic_backups_available !== false,
   }));
 }
 
@@ -263,6 +264,8 @@ export class PanelBackups {
       label.append(el('small', {}, formatFrontendMessage(m.removedNote, {
         removed: backupTime(panel.removed_at, language, { dateStyle: 'medium' }), due: backupTime(panel.delete_after, language, { dateStyle: 'medium' }),
       })));
+    } else if (!panel.automatic_backups_available) {
+      label.append(el('small', {}, m.automaticBackupsUnavailable));
     } else if (!newest) label.append(el('small', {}, m.whenBackedUp));
     summary.append(label);
     if (live) {

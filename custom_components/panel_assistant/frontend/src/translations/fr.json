@@ -550,6 +550,7 @@
     "removedPanelName": "{panel} (removed)",
     "lastBackup": "Last backup {time} · {reason}",
     "noBackups": "No backups yet",
+    "automaticBackupsUnavailable": "Les sauvegardes automatiques nécessitent une application de panneau connectée capable de sauvegarder sans confirmation. Une sauvegarde manuelle peut demander une confirmation sur le panneau.",
     "whenBackedUp": "The first backup is taken at the next daily check, or now with Back up now.",
     "checkStored": "Last check {time}: settings had changed, so a backup was kept",
     "checkUnchanged": "Last check {time}: nothing had changed",
