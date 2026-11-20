@@ -317,25 +317,39 @@ class SessionCarrier:
         self,
     ) -> tuple[bytes, str | None] | None:
         """Require the authenticated panel to check restore custody as it captures."""
+        # A watch installed while the panel was offline can predate DID adoption.
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        runtime = getattr(entry, "runtime_data", None)
+        if entry is None or runtime is None:
+            return None
         try:
             session = self._managing_session()
+            if entry.unique_id != session.did:
+                return None
             try:
                 data = await self._async_backup(
                     OP_AUTOMATIC_BACKUP, approval_seconds=0, session=session
                 )
             except SessionUnknownCommandError:
                 data = await self._async_legacy_change_backup(session)
+            if (
+                data is None
+                or self._managing_session() is not session
+                or self._hass.config_entries.async_get_entry(self._entry_id)
+                is not entry
+                or getattr(entry, "runtime_data", None) is not runtime
+                or entry.unique_id != session.did
+            ):
+                return None
         except SessionNotServedError:
             return None
-        return (data, self.backup_fingerprint) if data is not None else None
+        return data, self.backup_fingerprint
 
     async def _async_legacy_change_backup(
         self, session: transport_sessions.PanelSession
     ) -> bytes | None:
         # The native fingerprint and approval-free session backup shipped together.
         # Resolve neither the capability nor the backup through another connection.
-        if self._did is None:
-            return None
         try:
             status = await self.async_get_status(home_proof=True, session=session)
             if (

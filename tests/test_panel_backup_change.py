@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import panel_backup_sweep
-from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_CHANGE,
@@ -148,6 +148,10 @@ async def test_the_sweep_moves_no_bytes_for_an_unchanged_panel(
     [
         "interrupted",
         "legacy",
+        "legacy-late",
+        "legacy-late-changed-did",
+        "ready-late",
+        "ready-late-changed-did",
         "legacy-interrupted",
         "legacy-ambiguous",
         "legacy-no-fingerprint",
@@ -170,15 +174,26 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     hass_read_only_access_token: str,
     first: str,
 ) -> None:
-    from dataclasses import replace
-
     from custom_components.panel_assistant.coordinator import PanelSnapshot
 
     from .test_session_update import NEW, OLD, FakePanel
-    from .test_upgrade_repairs import CURRENT, _entry, _set_up
+    from .test_upgrade_repairs import CURRENT, _entry, _panel, _set_up
 
     entry = _entry(hass, hass_read_only_user.id)
-    await _set_up(hass, entry, CURRENT)
+    if "-late" in first:
+        hass.config_entries.async_update_entry(
+            entry, unique_id=None, data={**entry.data, "installation_identity": False}
+        )
+        await _set_up(hass, entry, CannotConnectError("offline during setup"))
+        loaded = entry.runtime_data
+        assert entry.unique_id is None
+        with _panel(CURRENT):
+            await loaded.coordinator.async_refresh()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        assert entry.unique_id == CURRENT.discovery_id
+        assert entry.runtime_data is loaded
+    else:
+        await _set_up(hass, entry, CURRENT)
     store = panel_backup_sweep.async_get_panel_backups(hass)
     assert store is not None
     await store.async_add(
@@ -272,6 +287,47 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
                 http.assert_not_awaited()
                 return
 
+            if first == "ready-late-changed-did":
+
+                def change_did_after_upload(
+                    reference: dict[str, Any],
+                ) -> dict[str, Any]:
+                    hass.config_entries.async_update_entry(
+                        entry, unique_id="other-panel"
+                    )
+                    return reference
+
+                panel.backup_reference = change_did_after_upload
+                await poll_twice()
+                assert entry.unique_id == "other-panel"
+                assert entry.runtime_data is loaded
+                assert "backup.automatic" in panel.ops
+                assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+                http.assert_not_awaited()
+                return
+
+            if first == "legacy-late-changed-did":
+                panel.answers["backup.automatic"] = refuse
+                reads = 0
+
+                async def change_did(_args: Any) -> list[Any]:
+                    nonlocal reads
+                    reads += 1
+                    if reads == 2:
+                        hass.config_entries.async_update_entry(
+                            entry, unique_id="other-panel"
+                        )
+                    return [("applied", None, panel.install)]
+
+                panel.answers["install.status"] = change_did
+                await poll_twice()
+                assert entry.unique_id == "other-panel"
+                assert entry.runtime_data is loaded
+                assert "backup" in panel.ops
+                assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+                http.assert_not_awaited()
+                return
+
             if first.startswith("legacy"):
                 panel.answers["backup.automatic"] = refuse
                 if first == "legacy-interrupted":
@@ -306,7 +362,7 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
                         return [("applied", None, status)]
 
                     panel.answers["install.status"] = uncertain_after_capture
-                if first != "legacy":
+                if first not in ("legacy", "legacy-late"):
                     await poll_twice()
                     assert ("backup" in panel.ops) == (first == "legacy-postflight")
                     assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [
