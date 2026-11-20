@@ -2,11 +2,13 @@
 
 # ruff: noqa: F401, F811 -- shared HA and authenticated native-session fixtures.
 
+import asyncio
 from copy import deepcopy
 from typing import Any
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -18,7 +20,10 @@ from custom_components.panel_assistant.profile_convergence import (
     async_get_profile_convergence,
 )
 from custom_components.panel_assistant.profile_library import ProfileLibrary, _profile
-from custom_components.panel_assistant.transport_sessions import async_get_sessions
+from custom_components.panel_assistant.transport_sessions import (
+    async_get_sessions,
+    signal_session_changed,
+)
 
 from .test_device_profiles import YAML, _ok, _save, admin, library
 from .test_embed import HELLO, WsClientFactory, _connect_panel
@@ -205,6 +210,16 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
         ("panel", "unknown-auto", "meta-portal-10-gen2", "meta-portal"),
         ("type", "superseded", "nspanel-pro", None),
         ("panel", "superseded-foreign", "nspanel-pro", None),
+        ("panel", "rejected", "nspanel-pro", None),
+        ("panel", "rejected-reselected", "nspanel-pro", None),
+        ("panel", "native-auto-status", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "native-auto-generic", "generic", "meta-portal"),
+        ("panel", "native-auto-invalid", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "native-auto-unavailable", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto-legacy", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto-local", "meta-portal-10-gen2", "meta-portal"),
+        ("panel", "deferred-auto-foreign", "meta-portal-10-gen2", "meta-portal"),
     ],
 )
 async def test_clear_applied_assignment_restores_supplied_following(
@@ -228,20 +243,35 @@ async def test_clear_applied_assignment_restores_supplied_following(
     profiles = await async_get_profile_library(hass)
     stock = supplied(profiles, stock_id)
     native.status = catalog(stock)
+    native.status["activation"]["generation"] = 7
+    if clear_when == "native-auto-generic":
+        # Native device matchers tie and the native Auto resolver falls back
+        # to Generic, which is bundled but does not have a device matcher.
+        native.status["profiles"][0]["matches_this_device"] = False
+        gen2 = supplied(profiles, "meta-portal-10-gen2")
+        native.status["profiles"].insert(0, catalog(gen2)["profiles"][0])
     if overlap_id is not None:
         # Both assets match on Portal omni and Shelly blake. The real native
         # branch priorities choose the active stock record before the override.
         overlap = supplied(profiles, overlap_id)
         native.status["profiles"].insert(0, catalog(overlap)["profiles"][0])
     custom = (await _save(admin))["profile"]
-    if clear_when == "unknown-auto":
+    deferred_auto = clear_when.startswith("deferred-auto")
+    pinned_at_start = (
+        deferred_auto
+        or clear_when.startswith("native-auto")
+        or clear_when == "unknown-auto"
+    )
+    if pinned_at_start:
         other_ref = {"id": "local-custom", "revision": "c" * 64}
         native.status.update(
             selection={"mode": "pinned", "ref": other_ref},
             active={"ref": other_ref, "origin": "imported", "compatible": True},
         )
     newer = _profile(stock["yaml"] + "\n# Next distribution revision\n", "stock")
-    native_profiles = {p["yaml"]: p for p in (stock, custom, newer)}
+    successor_yaml = YAML.replace("1.0.0", "1.0.1")
+    rejected = _profile(successor_yaml, "custom")
+    native_profiles = {p["yaml"]: p for p in (stock, custom, newer, rejected)}
 
     async def apply(event: dict[str, Any]) -> dict[str, Any]:
         args = deepcopy(event["args"])
@@ -252,8 +282,16 @@ async def test_clear_applied_assignment_restores_supplied_following(
         native.receipt = {
             k: args[k] for k in ("assignment_id", "intent_id", "sequence")
         }
+        if profile is rejected:
+            native.receipt.update(
+                ref=ref, state="rejected", error="profile-incompatible"
+            )
+            result = native.result()
+            result["result"].update(ok=False, error="profile-incompatible")
+            return result
         native.receipt.update(ref=ref, state="applied")
         native.status["catalog_revision"] += 1
+        native.status["activation"]["generation"] += 1
         native.status.update(
             selection={"mode": "pinned", "ref": ref},
             active={
@@ -282,7 +320,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
         await worker.async_start()
         await hass.async_block_till_done(wait_background_tasks=True)
         assert profiles.convergence(entry.entry_id)["state"] == (
-            "unassigned" if clear_when == "unknown-auto" else "current"
+            "unassigned" if pinned_at_start else "current"
         )
         await assign(custom["key"])
         assert profiles.convergence(entry.entry_id)["state"] == "applied"
@@ -302,15 +340,33 @@ async def test_clear_applied_assignment_restores_supplied_following(
             native.status["active"]["ref"] = local_ref
         offline = clear_when in {"offline", "superseded", "superseded-foreign"}
         if offline:
-            await live.ws.close()
+            disconnected = asyncio.Event()
+
+            @callback
+            def observe_disconnect() -> None:
+                if async_get_sessions(hass).get(entry.entry_id) is None:
+                    disconnected.set()
+
+            unobserve = async_dispatcher_connect(
+                hass, signal_session_changed(entry.entry_id), observe_disconnect
+            )
+            try:
+                assert live.task is not None
+                live.task.cancel()
+                await live.ws.close()
+                async with asyncio.timeout(5):
+                    await disconnected.wait()
+            finally:
+                unobserve()
             await hass.async_block_till_done(wait_background_tasks=True)
             assert profiles.convergence(entry.entry_id)["state"] == "offline"
-        if clear_when.startswith("superseded"):
+        reject_successor = clear_when.startswith("rejected")
+        if clear_when.startswith("superseded") or reject_successor:
             successor = (
                 await _ok(
                     admin,
                     "save",
-                    yaml=YAML.replace("1.0.0", "1.0.1"),
+                    yaml=successor_yaml,
                     edit_key=custom["key"],
                     expected_generation=(await _ok(admin, "list"))["generation"],
                 )
@@ -319,12 +375,63 @@ async def test_clear_applied_assignment_restores_supplied_following(
                 profiles.convergence(entry.entry_id)["desired_ref"] == successor["ref"]
             )
             assert native.status["selection"]["ref"] == custom["ref"]
+            if reject_successor:
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert profiles.convergence(entry.entry_id)["state"] == "rejected"
+                assert native.receipt["state"] == "rejected"
+        if clear_when == "rejected-reselected":
+            # The owner locally selected different bytes and then pinned v1 again.
+            native.status["activation"]["generation"] += 2
+            native.status["catalog_revision"] += 2
+        if clear_when.startswith("native-auto"):
+            native.status["automatic_ref"] = {
+                "native-auto-invalid": {**stock["ref"], "revision": "f" * 64},
+                "native-auto-unavailable": None,
+            }.get(clear_when, stock["ref"])
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
         if clear_when in {"different-receipt", "superseded-foreign"}:
             # The same YAML may be pinned by an operation we did not issue.
             assert native.receipt is not None
             native.receipt["intent_id"] = "f" * 64
 
+        if clear_when == "deferred-auto-legacy":
+            # An earlier HA build persisted the applied result and pinned
+            # catalogue without recording prior intent or native Auto data.
+            unsubscribe()
+            await worker.async_stop()
+            saved = await profiles.store.async_load()
+            assert saved is not None
+            previous = saved["managed"]["intents"][entry.entry_id]
+            previous.pop("applied_intent")
+            previous.pop("supplied_type", None)
+            saved["managed"].pop("deferred_clears")
+            await profiles.store.async_save(saved)
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            hass.data[DOMAIN][profile_library.DATA_PROFILES] = profiles
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+
         await assign(None)
+        if deferred_auto:
+            assert native.status["selection"]["ref"] == custom["ref"]
+            assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
+            unsubscribe()
+            await worker.async_stop()
+            profiles = ProfileLibrary(hass)
+            await profiles.async_load()
+            worker = ProfileConvergence(hass, profiles)
+            unsubscribe = profiles.async_listen(worker.changed)
+            if clear_when == "deferred-auto-local":
+                native.status["activation"]["generation"] += 2
+            if clear_when == "deferred-auto-foreign":
+                assert native.receipt is not None
+                native.receipt["intent_id"] = "f" * 64
+            native.status["catalog_revision"] += 2
+            native.status["automatic_ref"] = stock["ref"]
+            await worker.async_start()
+            await hass.async_block_till_done(wait_background_tasks=True)
         if offline:
             assert native.status["selection"]["ref"] == custom["ref"]
             assert profiles.convergence(entry.entry_id)["state"] == "offline"
@@ -353,12 +460,22 @@ async def test_clear_applied_assignment_restores_supplied_following(
             "local-selection",
             "superseded-foreign",
             "unknown-auto",
+            "rejected-reselected",
+            "deferred-auto-local",
+            "deferred-auto-foreign",
+            "native-auto-invalid",
+            "native-auto-unavailable",
         }:
             assert native.status["selection"]["ref"] == (
                 local_ref if clear_when == "local-selection" else custom["ref"]
             )
             assert profiles.convergence(entry.entry_id)["state"] == "unassigned"
-            assert [a["body"] for a in native.applies] == [custom["yaml"]]
+            attempted = (
+                [custom["yaml"], successor_yaml]
+                if reject_successor
+                else [custom["yaml"]]
+            )
+            assert [a["body"] for a in native.applies] == attempted
             return
         assert native.status["selection"]["ref"] == stock["ref"]
         status = profiles.convergence(entry.entry_id)
@@ -380,6 +497,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
         assert native.status["selection"]["ref"] == newer["ref"]
         assert [a["body"] for a in native.applies] == [
             custom["yaml"],
+            *([successor_yaml] if reject_successor else []),
             stock["yaml"],
             newer["yaml"],
         ]

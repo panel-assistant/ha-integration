@@ -143,6 +143,74 @@ def _healthy_bundled_ref(catalog: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def _validate_prior_intent(token: Any, sequence: int) -> None:
+    if (
+        not isinstance(token, dict)
+        or not isinstance(token.get("intent_id"), str)
+        or re.fullmatch(r"[a-f0-9]{64}", token["intent_id"]) is None
+        or type(token.get("sequence")) is not int
+        or not 1 <= token["sequence"] <= sequence
+        or (
+            "activation_generation" in token
+            and (
+                type(token["activation_generation"]) is not int
+                or token["activation_generation"] < 0
+            )
+        )
+    ):
+        raise ValueError("Invalid prior profile intent.")
+    _migration_ref(token.get("ref"))
+
+
+def _owned_pin_ref(
+    catalog: dict[str, Any],
+    receipt: dict[str, Any],
+    current: dict[str, Any] | None,
+    released: dict[str, Any] | None,
+    applied: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    def matches(token: dict[str, Any] | None) -> bool:
+        return token is not None and all(
+            receipt.get(key) == token[key] for key in _INTENT_RECEIPT_FIELDS
+        )
+
+    activation = catalog.get("activation")
+    active = catalog.get("active")
+    generation = applied.get("activation_generation") if applied is not None else None
+    unchanged = (
+        generation is not None
+        and isinstance(activation, dict)
+        and activation.get("state") == "active"
+        and type(activation.get("generation")) is int
+        and activation["generation"] == generation
+    )
+    state = receipt.get("state")
+    if state == "rejected":
+        # A failed successor can replace the prior receipt without changing
+        # selection. Prove that the earlier applied pin still owns its epoch.
+        if (
+            released is None
+            or applied is None
+            or receipt.get("intent_id") != released["intent_id"]
+            or receipt.get("sequence") != released["sequence"]
+            or receipt.get("ref") not in (None, released["ref"])
+            or not unchanged
+            or not isinstance(active, dict)
+            or active.get("ref") != applied["ref"]
+        ):
+            return None
+        ref = applied["ref"]
+    elif state in {"pending", "applying", "applied"} and (
+        matches(current) or matches(released) or matches(applied)
+    ):
+        if matches(applied) and generation is not None and not unchanged:
+            return None
+        ref = receipt["ref"]
+    else:
+        return None
+    return ref if catalog.get("selection") == {"mode": "pinned", "ref": ref} else None
+
+
 class ProfileLibrary:
     """Keep exact YAML revisions; publish changes only after durable storage."""
 
@@ -170,6 +238,7 @@ class ProfileLibrary:
         self._effective: dict[str, dict[str, Any]] = {}
         self._intents: dict[str, dict[str, Any]] = {}
         self._catalogs: dict[str, dict[str, Any]] = {}
+        self._deferred_clears: dict[str, dict[str, Any]] = {}
         self._sequence = 0
         self._listeners: list[Callable[[], None]] = []
 
@@ -212,6 +281,7 @@ class ProfileLibrary:
             effective = deepcopy(managed.get("effective", {}))
             intents = deepcopy(managed.get("intents", {}))
             catalogs = deepcopy(managed.get("catalogs", {}))
+            deferred_clears = deepcopy(managed.get("deferred_clears", {}))
             sequence = managed.get("sequence", 0)
             if "sequence" not in managed and isinstance(intents, dict):
                 # Existing libraries predate the durable high-water mark.
@@ -246,7 +316,9 @@ class ProfileLibrary:
                 effective=effective,
                 assignments=assignments,
                 sequence=sequence,
+                deferred_clears=deferred_clears,
             )
+            self._deferred_clears = deferred_clears
             self._custom, self._retained, self._recovery = profiles, retained, recovery
             self._assignments, self._migrations = assignments, migrations
             self._installation = installation
@@ -387,6 +459,7 @@ class ProfileLibrary:
         catalogs: dict[str, dict[str, Any]] | None = None,
         cleared_assignment: tuple[str, str] | None = None,
         resolve_entry: str | None = None,
+        recovered_pin: dict[str, Any] | None = None,
         advance: bool = True,
         notify: bool = True,
     ) -> None:
@@ -398,6 +471,7 @@ class ProfileLibrary:
         effective = deepcopy(self._effective if effective is None else effective)
         intents = deepcopy(self._intents if intents is None else intents)
         catalogs = deepcopy(self._catalogs if catalogs is None else catalogs)
+        deferred_clears = deepcopy(self._deferred_clears)
         # Keep one durable high-water mark even after all assignments/intents
         # disappear. Native sequences are monotonic per panel and allow gaps.
         sequence = max(
@@ -414,6 +488,7 @@ class ProfileLibrary:
         ):
             previous = intents.get(entry_id, {})
             catalog = catalogs.get(entry_id, {})
+            restore_pin = recovered_pin if entry_id == resolve_entry else None
             released = bool(
                 cleared_prefix
                 and previous.get("identity", "").startswith(cleared_prefix)
@@ -426,7 +501,7 @@ class ProfileLibrary:
                 members,
                 custom,
                 retained,
-                released=released,
+                released=released or restore_pin is not None,
             )
             if (
                 previous.get("source") == "supplied"
@@ -438,8 +513,20 @@ class ProfileLibrary:
                 # native commit that happened before HA saved its receipt.
                 continue
             if desired["state"] != "assigned":
+                if released and desired["state"] == "ambiguous":
+                    deferred_clears[entry_id] = {
+                        "released_intent": {
+                            key: previous[key] for key in _INTENT_RECEIPT_FIELDS
+                        },
+                        "applied_intent": previous.get("applied_intent"),
+                    }
+                elif entry_id == resolve_entry and catalog.get("selection") == {
+                    "mode": "auto"
+                }:
+                    deferred_clears.pop(entry_id, None)
                 intents.pop(entry_id, None)
                 continue
+            deferred_clears.pop(entry_id, None)
             profile = desired["profile"]
             if desired["assignment"]["scope"] == "supplied" and not any(
                 p["key"] == profile["key"] for p in retained
@@ -491,7 +578,9 @@ class ProfileLibrary:
                     applied = {key: previous[key] for key in _INTENT_RECEIPT_FIELDS}
                 if applied is not None:
                     intents[entry_id]["applied_intent"] = applied
-            # A pinned catalogue no longer exposes the result of native Auto.
+            if restore_pin is not None and desired["source"] == "supplied":
+                intents[entry_id]["supplied_pin_ref"] = deepcopy(restore_pin)
+            # Older pinned catalogues omit the result of native Auto.
             # Keep the verified type so overlapping matches can return to it.
             if desired["source"] == "supplied":
                 supplied_type = profile["ref"]["id"]
@@ -525,6 +614,7 @@ class ProfileLibrary:
             effective=effective,
             assignments=assignments,
             sequence=sequence,
+            deferred_clears=deferred_clears,
         )
         generation = self.generation + int(advance)
         saved = {
@@ -541,6 +631,7 @@ class ProfileLibrary:
                 "effective": effective,
                 "intents": intents,
                 "catalogs": catalogs,
+                "deferred_clears": deferred_clears,
                 "sequence": sequence,
             },
         }
@@ -551,6 +642,7 @@ class ProfileLibrary:
         self._assignments, self._migrations = assignments, migrations
         self._heads, self._members, self._effective = heads, members, effective
         self._intents, self._catalogs = intents, catalogs
+        self._deferred_clears = deferred_clears
         self._sequence = sequence
         self.generation = generation
         from .transport_sessions import async_get_sessions, async_sidebar_changed
@@ -591,11 +683,12 @@ class ProfileLibrary:
         effective: dict[str, dict[str, Any]],
         assignments: list[dict[str, str]],
         sequence: int,
+        deferred_clears: dict[str, dict[str, Any]],
     ) -> None:
         profiles = {p["key"]: p for p in (*custom, *retained, *self._stock)}
         keys = set(profiles)
         custom_keys = {p["key"] for p in custom}
-        mappings = (heads, members, effective, intents, catalogs)
+        mappings = (heads, members, effective, intents, catalogs, deferred_clears)
         if any(not isinstance(value, dict) for value in mappings):
             raise ValueError("Invalid managed profile state.")
         if (
@@ -623,6 +716,7 @@ class ProfileLibrary:
             or any(key not in custom_keys for key in effective)
             or len(catalogs) > 64
             or len(intents) > 64
+            or len(deferred_clears) > 64
             or len(
                 json.dumps(
                     {
@@ -631,6 +725,7 @@ class ProfileLibrary:
                         "effective": effective,
                         "intents": intents,
                         "catalogs": catalogs,
+                        "deferred_clears": deferred_clears,
                     }
                 ).encode()
             )
@@ -680,6 +775,17 @@ class ProfileLibrary:
                 ):
                     raise ValueError("Invalid cached profile summary.")
                 _migration_ref(summary.get("ref"))
+        for entry_id, proof in deferred_clears.items():
+            if (
+                entry_id not in catalogs
+                or entry_id in intents
+                or not isinstance(proof, dict)
+                or set(proof) != {"released_intent", "applied_intent"}
+            ):
+                raise ValueError("Invalid deferred profile clear.")
+            _validate_prior_intent(proof["released_intent"], sequence)
+            if proof["applied_intent"] is not None:
+                _validate_prior_intent(proof["applied_intent"], sequence)
         states = {
             "pending",
             "offline",
@@ -735,22 +841,12 @@ class ProfileLibrary:
                 token = intent.get(field)
                 if token is None:
                     continue
-                if (
-                    not isinstance(token, dict)
-                    or not isinstance(token.get("intent_id"), str)
-                    or re.fullmatch(r"[a-f0-9]{64}", token["intent_id"]) is None
-                    or type(token.get("sequence")) is not int
-                    or not 1 <= token["sequence"] <= intent["sequence"]
-                    or (
-                        field == "released_intent"
-                        and (
-                            intent.get("source") != "supplied"
-                            or token["sequence"] == intent["sequence"]
-                        )
-                    )
+                _validate_prior_intent(token, intent["sequence"])
+                if field == "released_intent" and (
+                    intent.get("source") != "supplied"
+                    or token["sequence"] == intent["sequence"]
                 ):
                     raise ValueError("Invalid prior profile intent.")
-                _migration_ref(token.get("ref"))
             result = intent.get("result")
             if result is None and intent["state"] != "pending":
                 raise ValueError("Missing managed profile result.")
@@ -1025,7 +1121,7 @@ class ProfileLibrary:
         ]
         if not overrides and candidates and len(types) > 1:
             return {"state": "ambiguous", "types": sorted(types), "candidates": []}
-        if not candidates and types:
+        if not candidates and types and catalog.get("automatic_ref", {}) is not None:
             previous = self._intents.get(entry_id, {})
             selection = catalog.get("selection", {})
             managed_pin = (
@@ -1038,7 +1134,24 @@ class ProfileLibrary:
             # the health, provenance and selection checks below still apply.
             active_ref = _healthy_bundled_ref(catalog)
             active_type = active_ref.get("id") if active_ref is not None else None
-            if len(types) == 1:
+            automatic_ref = catalog.get("automatic_ref")
+            automatic_type = (
+                automatic_ref.get("id") if isinstance(automatic_ref, dict) else None
+            )
+            native_automatic = (
+                isinstance(automatic_type, str)
+                and (automatic_type in types or automatic_type == "generic")
+                and any(
+                    p.get("ref") == automatic_ref
+                    and p.get("origin") == "bundled"
+                    and p.get("compatible") is True
+                    for p in catalog.get("profiles", [])
+                )
+            )
+            profile_type: str | None
+            if native_automatic:
+                profile_type = automatic_type
+            elif len(types) == 1:
                 profile_type = next(iter(types))
             elif (released or managed_pin) and selection != {"mode": "auto"}:
                 profile_type = previous.get("supplied_type") or active_type
@@ -1048,7 +1161,8 @@ class ProfileLibrary:
                 (
                     p
                     for p in self._stock
-                    if p["ref"]["id"] == profile_type and profile_type in types
+                    if p["ref"]["id"] == profile_type
+                    and (profile_type in types or native_automatic)
                 ),
                 None,
             )
@@ -1166,30 +1280,49 @@ class ProfileLibrary:
         """Recover a native-committed pin before advancing its old desired token."""
         async with self._lock:
             current = self._intents.get(entry_id)
+            deferred = self._deferred_clears.get(entry_id)
             if (
                 self._load_error
-                or current is None
-                or current.get("source") != "supplied"
+                or (deferred is None and (current or {}).get("source") != "supplied")
                 or not isinstance(receipt, dict)
-                or receipt.get("assignment_id") != current["assignment_id"]
-                or receipt.get("state") not in {"pending", "applying", "applied"}
+                or receipt.get("assignment_id") != f"{self._installation}:{entry_id}"
             ):
                 return
-            released = current.get("released_intent")
-            if not any(
-                token is not None
-                and all(receipt.get(k) == token[k] for k in _INTENT_RECEIPT_FIELDS)
-                for token in (
-                    current,
-                    released,
-                    current.get("applied_intent") if released is not None else None,
-                )
-            ) or catalog.get("selection") != {"mode": "pinned", "ref": receipt["ref"]}:
+            owner = deferred if deferred is not None else current
+            assert owner is not None
+            released = owner.get("released_intent")
+            applied = owner.get("applied_intent") if released is not None else None
+            ref = _owned_pin_ref(catalog, receipt, current, released, applied)
+            if ref is None or owner.get("supplied_pin_ref") == ref:
                 return
-            if current.get("supplied_pin_ref") == receipt["ref"]:
+            if deferred is not None:
+                desired = self._resolve(
+                    entry_id,
+                    catalog,
+                    self._assignments,
+                    self._heads,
+                    self._members,
+                    self._custom,
+                    self._retained,
+                    released=True,
+                )
+                if desired.get("source") != "supplied":
+                    return
+                await self._commit(
+                    self._custom,
+                    self._retained,
+                    self._recovery,
+                    self._assignments,
+                    self._migrations,
+                    catalogs={**self._catalogs, entry_id: catalog},
+                    resolve_entry=entry_id,
+                    recovered_pin=ref,
+                    advance=False,
+                    notify=False,
+                )
                 return
             intents = deepcopy(self._intents)
-            intents[entry_id]["supplied_pin_ref"] = deepcopy(receipt["ref"])
+            intents[entry_id]["supplied_pin_ref"] = deepcopy(ref)
             intents[entry_id].pop("released_intent", None)
             await self._commit(
                 self._custom,
@@ -1254,7 +1387,13 @@ class ProfileLibrary:
                 "error",
             }:
                 raise ValueError("Invalid profile application result.")
-            if current.get("result") == result:
+            result = dict(result)
+            generation = result.pop("activation_generation", None)
+            previous_applied = current.get("applied_intent", {})
+            if current.get("result") == result and (
+                generation is None
+                or generation == previous_applied.get("activation_generation")
+            ):
                 return True
             intents = deepcopy(self._intents)
             intents[entry_id].update(
@@ -1265,9 +1404,14 @@ class ProfileLibrary:
             if result["state"] == "applied" or (
                 current["state"] == "applied" and "applied_intent" not in current
             ):
-                intents[entry_id]["applied_intent"] = {
-                    key: current[key] for key in _INTENT_RECEIPT_FIELDS
-                }
+                applied = {key: current[key] for key in _INTENT_RECEIPT_FIELDS}
+                if generation is not None:
+                    applied["activation_generation"] = generation
+                elif all(
+                    previous_applied.get(key) == value for key, value in applied.items()
+                ):
+                    applied = previous_applied
+                intents[entry_id]["applied_intent"] = applied
             receipt = result.get("receipt")
             if (
                 current.get("source") == "supplied"

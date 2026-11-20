@@ -287,6 +287,14 @@ class ProfileConvergence:
             "desired_ref": deepcopy(intent["ref"]),
             "applied_ref": deepcopy(applied_ref),
         }
+        if state == "applied" and data is not None:
+            status = data.get("status")
+            activation = status.get("activation") if isinstance(status, dict) else None
+            generation = (
+                activation.get("generation") if isinstance(activation, dict) else None
+            )
+            if type(generation) is int and generation >= 0:
+                result["activation_generation"] = generation
         if data is not None and isinstance(data.get("receipt"), dict):
             result["receipt"] = deepcopy(data["receipt"])
         if error:
