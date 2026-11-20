@@ -206,6 +206,7 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
         ("panel", "local-selection", "nspanel-pro", None),
         ("panel", "local-reselect-during-retry", "nspanel-pro", None),
         ("panel", "same-activation-retry", "nspanel-pro", None),
+        ("panel", "foreign-same-pin-during-retry", "nspanel-pro", None),
         ("panel", "different-receipt", "nspanel-pro", None),
         ("panel", "offline", "meta-portal-10-gen2", "meta-portal"),
         ("panel", "online", "shelly-wall-display-xl", "shelly-wall-display-v2"),
@@ -225,6 +226,7 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
         ("panel", "legacy-bundled-override", "meta-portal-10-gen2", "meta-portal"),
         ("panel", "in-flight-clear", "nspanel-pro", None),
         ("panel", "in-flight-clear-reload", "nspanel-pro", None),
+        ("panel", "pending-first-superseded", "nspanel-pro", None),
         ("panel", "pending-rollback", "nspanel-pro", None),
         ("panel", "pending-rollback-local", "nspanel-pro", None),
     ],
@@ -269,6 +271,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
     )
     in_flight_clear = clear_when.startswith("in-flight-clear")
     pending_rollback = clear_when.startswith("pending-rollback")
+    pending_first = clear_when == "pending-first-superseded"
     entered = asyncio.Event()
     release_apply = asyncio.Event()
     apply_committed = asyncio.Event()
@@ -291,7 +294,11 @@ async def test_clear_applied_assignment_restores_supplied_following(
     native_profiles = {p["yaml"]: p for p in (stock, custom, newer, rejected)}
 
     stock_attempts = 0
-    retry_clear = clear_when in {"local-reselect-during-retry", "same-activation-retry"}
+    retry_clear = clear_when in {
+        "local-reselect-during-retry",
+        "same-activation-retry",
+        "foreign-same-pin-during-retry",
+    }
 
     async def apply(event: dict[str, Any]) -> dict[str, Any]:
         nonlocal stock_attempts
@@ -300,6 +307,19 @@ async def test_clear_applied_assignment_restores_supplied_following(
         if args["body"] == stock["yaml"]:
             stock_attempts += 1
             if retry_clear and stock_attempts == 1:
+                if clear_when == "foreign-same-pin-during-retry":
+                    # A different controller requested the exact selected pin.
+                    # Native persists its applied receipt without reactivating.
+                    native.receipt = {
+                        "assignment_id": f"{'f' * 32}:{entry.entry_id}",
+                        "intent_id": "f" * 64,
+                        "sequence": args["sequence"] + 1,
+                        "ref": custom["ref"],
+                        "state": "applied",
+                    }
+                    result = native.result()
+                    result["result"].update(ok=False, error="stale-intent")
+                    return result
                 native.status["catalog_revision"] += 1
                 if clear_when == "local-reselect-during-retry":
                     # A local selection away and back retains the same ref but
@@ -326,7 +346,9 @@ async def test_clear_applied_assignment_restores_supplied_following(
         native.receipt = {
             k: args[k] for k in ("assignment_id", "intent_id", "sequence")
         }
-        if profile is rejected and pending_rollback:
+        if (profile is rejected and pending_rollback) or (
+            pending_first and profile is custom
+        ):
             native.receipt.update(ref=ref, state="pending")
             native.status["catalog_revision"] += 1
             native.status["activation"]["generation"] += 1
@@ -419,6 +441,41 @@ async def test_clear_applied_assignment_restores_supplied_following(
             ]
             assert native.status["selection"]["ref"] == stock["ref"]
             assert profiles.convergence(entry.entry_id)["source"] == "supplied"
+            return
+        if pending_first:
+            assert profiles.convergence(entry.entry_id)["state"] == "pending"
+            updated = await _ok(
+                admin,
+                "save",
+                yaml=successor_yaml,
+                edit_key=custom["key"],
+                expected_generation=(await _ok(admin, "list"))["generation"],
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert (
+                profiles.convergence(entry.entry_id)["desired_ref"]
+                == updated["profile"]["ref"]
+            )
+            await assign(None)
+            assert native.status["selection"]["ref"] == custom["ref"]
+            # Native restarted successfully while the newer owner edit was
+            # waiting. The persisted native receipt still belongs to v1.
+            native.status["catalog_revision"] += 1
+            native.status["activation"]["state"] = "active"
+            native.status["active"] = {
+                "ref": custom["ref"],
+                "origin": "imported",
+                "compatible": True,
+            }
+            assert native.receipt is not None
+            native.receipt["state"] = "applied"
+            worker.changed()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert [a["body"] for a in native.applies] == [
+                custom["yaml"],
+                stock["yaml"],
+            ]
+            assert native.status["selection"]["ref"] == stock["ref"]
             return
         assert profiles.convergence(entry.entry_id)["state"] == "applied"
         assert native.status["selection"] == {"mode": "pinned", "ref": custom["ref"]}
@@ -529,7 +586,7 @@ async def test_clear_applied_assignment_restores_supplied_following(
             unsubscribe = profiles.async_listen(worker.changed)
             await worker.async_start()
             await hass.async_block_till_done(wait_background_tasks=True)
-            if clear_when == "local-reselect-during-retry":
+            if clear_when != "same-activation-retry":
                 assert stock_attempts == 1
                 assert native.status["selection"]["ref"] == custom["ref"]
                 assert [a["body"] for a in native.applies] == [custom["yaml"]]

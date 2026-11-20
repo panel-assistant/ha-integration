@@ -1335,96 +1335,93 @@ class ProfileLibrary:
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
     ) -> bool:
-        """Recover a settled pin or defer while a cleared intent still activates."""
+        """Reconcile pending dispatches and ownership against native status."""
         async with self._lock:
             current = self._intents.get(entry_id)
             deferred = self._deferred_clears.get(entry_id)
-            if (
-                self._load_error
-                or not isinstance(receipt, dict)
-                or receipt.get("assignment_id") != f"{self._installation}:{entry_id}"
-            ):
-                return False
             owner = deferred if deferred is not None else current
-            if owner is None:
+            if self._load_error or owner is None or not isinstance(receipt, dict):
                 return False
+
             generation = _activation_generation(catalog)
-            if deferred is None and owner.get("source") != "supplied":
-                # An explicit edit may supersede a command while its native
-                # reply is lost. Remember its confirmed activation before the
-                # next dispatch can replace the only native receipt.
-                dispatched = owner.get("dispatched_intent")
-                if (
-                    dispatched is not None
-                    and receipt.get("state") == "applied"
-                    and not _matches_receipt(receipt, current)
-                    and generation is not None
-                    and _owned_pin_ref(catalog, receipt, dispatched, None, None)
-                ):
-                    applied = {**dispatched, "activation_generation": generation}
-                    if owner.get("applied_intent") != applied:
-                        intents = deepcopy(self._intents)
-                        intents[entry_id]["applied_intent"] = applied
-                        await self._commit(
-                            self._custom,
-                            self._retained,
-                            self._recovery,
-                            self._assignments,
-                            self._migrations,
-                            intents=intents,
-                            advance=False,
-                            notify=False,
-                        )
-                return False
+            state = receipt.get("state")
+            dispatched = owner.get("dispatched_intent")
             released = owner.get("released_intent")
-            applied = owner.get("applied_intent") if released is not None else None
-            if receipt.get("state") in {"pending", "applying"} and _matches_receipt(
-                receipt, released
+            recovered_pin: dict[str, Any] | None = None
+            intents = None
+            if receipt.get("assignment_id") != f"{self._installation}:{entry_id}":
+                pin = owner.get("supplied_pin_ref")
+                if (
+                    pin is None
+                    or state != "applied"
+                    or receipt.get("ref") != pin
+                    or _owned_pin_ref(catalog, receipt, receipt, None, None) != pin
+                ):
+                    return False
+                # A foreign controller can adopt the exact same pin without
+                # incrementing the native activation generation.
+                intents = deepcopy(self._intents)
+                intents[entry_id].pop("supplied_pin_ref", None)
+                intents[entry_id].pop("supplied_pin_generation", None)
+            elif state in {"pending", "applying"} and (
+                _matches_receipt(receipt, released)
+                or (
+                    _matches_receipt(receipt, dispatched)
+                    and not _matches_receipt(receipt, current)
+                )
             ):
                 return True
-            ref = _owned_pin_ref(catalog, receipt, current, released, applied)
-            if (
-                ref is None
-                or (released is not None and generation is None)
-                or (
-                    owner.get("supplied_pin_ref") == ref
-                    and owner.get("supplied_pin_generation") == generation
-                )
-            ):
-                return False
-            if deferred is not None:
-                desired = self._resolve(
-                    entry_id,
-                    catalog,
-                    self._assignments,
-                    self._heads,
-                    self._members,
-                    self._custom,
-                    self._retained,
-                    released=True,
-                )
-                if desired.get("source") != "supplied":
+            elif deferred is None and owner.get("source") != "supplied":
+                # A successor can replace the sole native receipt. Remember
+                # the confirmed earlier dispatch before sending that successor.
+                if (
+                    dispatched is None
+                    or state != "applied"
+                    or generation is None
+                    or _matches_receipt(receipt, current)
+                    or _owned_pin_ref(catalog, receipt, dispatched, None, None) is None
+                ):
                     return False
-                await self._commit(
-                    self._custom,
-                    self._retained,
-                    self._recovery,
-                    self._assignments,
-                    self._migrations,
-                    catalogs={**self._catalogs, entry_id: catalog},
-                    resolve_entry=entry_id,
-                    recovered_pin=ref,
-                    advance=False,
-                    notify=False,
-                )
-                return False
-            intents = deepcopy(self._intents)
-            intents[entry_id].update(
-                supplied_pin_ref=deepcopy(ref),
-                supplied_pin_generation=generation,
-            )
-            if receipt.get("state") == "applied" and _matches_receipt(receipt, current):
-                intents[entry_id].pop("released_intent", None)
+                confirmed = {**dispatched, "activation_generation": generation}
+                if owner.get("applied_intent") == confirmed:
+                    return False
+                intents = deepcopy(self._intents)
+                intents[entry_id]["applied_intent"] = confirmed
+            else:
+                applied = owner.get("applied_intent") if released is not None else None
+                ref = _owned_pin_ref(catalog, receipt, current, released, applied)
+                if (
+                    ref is None
+                    or (released is not None and generation is None)
+                    or (
+                        owner.get("supplied_pin_ref") == ref
+                        and owner.get("supplied_pin_generation") == generation
+                    )
+                ):
+                    return False
+                if deferred is not None:
+                    desired = self._resolve(
+                        entry_id,
+                        catalog,
+                        self._assignments,
+                        self._heads,
+                        self._members,
+                        self._custom,
+                        self._retained,
+                        released=True,
+                    )
+                    if desired.get("source") != "supplied":
+                        return False
+                    recovered_pin = ref
+                else:
+                    intents = deepcopy(self._intents)
+                    intents[entry_id].update(
+                        supplied_pin_ref=deepcopy(ref),
+                        supplied_pin_generation=generation,
+                    )
+                    if state == "applied" and _matches_receipt(receipt, current):
+                        intents[entry_id].pop("released_intent", None)
+
             await self._commit(
                 self._custom,
                 self._retained,
@@ -1432,6 +1429,13 @@ class ProfileLibrary:
                 self._assignments,
                 self._migrations,
                 intents=intents,
+                catalogs=(
+                    {**self._catalogs, entry_id: catalog}
+                    if recovered_pin is not None
+                    else None
+                ),
+                resolve_entry=entry_id if recovered_pin is not None else None,
+                recovered_pin=recovered_pin,
                 advance=False,
                 notify=False,
             )
