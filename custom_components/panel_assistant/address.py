@@ -37,6 +37,7 @@ ISSUE_PANEL_ADDRESS_UNREACHABLE: Final = "panel_address_unreachable"
 # The panel is connected from another address, but a health read there did
 # not answer as this panel, so the stored address was left alone.
 ISSUE_PANEL_ADDRESS_UNVERIFIED: Final = "panel_address_unverified"
+MANAGED_DIRECT_ENDPOINT: Final = "managed_direct_endpoint"
 
 
 def address_issue_id(entry_id: str) -> str:
@@ -101,7 +102,7 @@ def managed_endpoint(
     session: PanelSession,
     stored: PanelAddress,
     *,
-    known_direct: bool,
+    direct_host: str | None,
     address_answered: bool,
 ) -> PanelAddress:
     """Choose an endpoint from the managing panel's current hello.
@@ -111,9 +112,9 @@ def managed_endpoint(
     working outbound proof can be replaced from the hello alone.
     """
     reported, remote, port = session.addresses, session.remote, session.http_port
-    if address_answered and not known_direct:
+    if address_answered and direct_host is None:
         return stored
-    if stored.host in reported:
+    if stored.host in reported or direct_host in reported:
         return PanelAddress(stored.host, port or stored.port)
     if reported and stored.host == remote:
         return stored
@@ -130,6 +131,21 @@ def managed_endpoint(
         if not (address.is_loopback or address.is_link_local):
             return candidate
     return stored
+
+
+def corroborated_listener(
+    session: PanelSession, endpoint: PanelAddress, *hints: str | None
+) -> str | None:
+    """Return the reported interface serving this endpoint at its listener port."""
+    if endpoint.port != session.http_port:
+        return None
+    for host in (endpoint.host, *hints):
+        if host in session.addresses:
+            return host
+        candidate = session_candidate(host, endpoint)
+        if candidate is not None and candidate.host in session.addresses:
+            return candidate.host
+    return None
 
 
 async def async_probe_addresses(

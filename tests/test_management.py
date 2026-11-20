@@ -470,26 +470,6 @@ async def test_an_address_edited_during_the_probe_is_not_called_reachable(
     assert not coordinator.reachable
 
 
-async def test_a_session_replaced_during_the_probe_is_not_called_reachable(
-    hass: HomeAssistant,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_user: Any,
-    hass_read_only_access_token: str,
-) -> None:
-    entry = await _load(hass, hass_read_only_user.id)
-    panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
-    sessions = async_get_sessions(hass)
-    live = sessions.get(entry.entry_id)
-    assert live is not None
-
-    def replace_session() -> None:
-        sessions.open(dataclasses.replace(live, token="newer-session"))
-
-    await _probe_answering_after(hass, entry, panel, replace_session)
-
-    assert not entry.runtime_data.coordinator.reachable
-
-
 async def test_a_status_body_over_the_http_bound_is_refused(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

@@ -27,9 +27,11 @@ from homeassistant.util import dt as dt_util
 from .address import (
     ISSUE_PANEL_ADDRESS_UNREACHABLE,
     ISSUE_PANEL_ADDRESS_UNVERIFIED,
+    MANAGED_DIRECT_ENDPOINT,
     async_delete_address_issue,
     async_probe_addresses,
     async_raise_address_issue,
+    corroborated_listener,
     managed_endpoint,
     session_candidates,
 )
@@ -76,7 +78,6 @@ from .update_policy import prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
 # A bound installation reported the stored custom endpoint as its own listener.
-_MANAGED_DIRECT_ENDPOINT = "managed_direct_endpoint"
 # Refused senders are hints, not sessions. Repeated hellos replace only their
 # own hint, and a bound account cannot grow an unreachable entry's memory forever.
 _MAX_REFUSED_HELLOS = 16
@@ -161,7 +162,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # id, None when the app cannot say).
         self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
-        self.reachable: bool | None = True
+        self._reachability: tuple[int, bool | None] = (self._address_revision, True)
+        self._verified_http_peer: tuple[int, str, str] | None = None
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
         # panel that moved while disconnected is still looked for there.
@@ -207,6 +209,21 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     def connected(self) -> bool:
         """Return whether the panel holds an open session with Home Assistant."""
         return self._session() is not None
+
+    @property
+    def _address_revision(self) -> int:
+        # Clients with a fixed endpoint have no address transitions.
+        return getattr(self.client, "address_revision", 0)
+
+    @property
+    def reachable(self) -> bool | None:
+        """Return the outbound proof for the current endpoint revision."""
+        revision, proof = self._reachability
+        return proof if revision == self._address_revision else None
+
+    @reachable.setter
+    def reachable(self, proof: bool | None) -> None:
+        self._reachability = self._address_revision, proof
 
     @property
     def available(self) -> bool:
@@ -394,18 +411,85 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 f"{DOMAIN} poll after a refused hello",
             )
 
+    def _known_direct_host(
+        self, session: PanelSession, entry: ConfigEntry | None
+    ) -> str | None:
+        direct = entry.data.get(MANAGED_DIRECT_ENDPOINT) if entry is not None else None
+        if (
+            isinstance(direct, dict)
+            and direct.get("did") == session.did
+            and direct.get(CONF_ADDRESS) == self.client.address.stored_value
+            and isinstance(listener := direct.get("listener"), str)
+        ):
+            return listener
+        return None
+
     def _session_endpoint(self, session: PanelSession) -> PanelAddress:
-        entry = self._entry()
-        address = self.client.address
-        known_direct = entry is not None and entry.data.get(
-            _MANAGED_DIRECT_ENDPOINT
-        ) == {"did": session.did, CONF_ADDRESS: address.stored_value}
         return managed_endpoint(
             session,
-            address,
-            known_direct=known_direct,
+            self.client.address,
+            direct_host=self._known_direct_host(session, self._entry()),
             address_answered=self.reachable is True,
         )
+
+    def _remember_http_peer(self, health: PanelHealth) -> None:
+        self._verified_http_peer = None
+        if (
+            health.installation_identity
+            and health.discovery_id is not None
+            and (peer := health.http_peer) is not None
+            and peer[0] == str(self.client.health_url)
+        ):
+            self._verified_http_peer = (
+                self._address_revision,
+                health.discovery_id,
+                peer[1],
+            )
+
+    def _follow_managed_address(
+        self, session: PanelSession, entry: ConfigEntry
+    ) -> None:
+        address = self.client.address
+        direct_host = self._known_direct_host(session, entry)
+        endpoint = managed_endpoint(
+            session,
+            address,
+            direct_host=direct_host,
+            address_answered=self.reachable is True,
+        )
+        hints: tuple[str | None, ...] = ()
+        if endpoint.host == address.host:
+            peer = self._verified_http_peer
+            hints = (
+                direct_host,
+                peer[2]
+                if (
+                    self.reachable is True
+                    and peer is not None
+                    and peer[:2] == (self._address_revision, session.did)
+                )
+                else None,
+            )
+        listener = corroborated_listener(session, endpoint, *hints)
+        data = dict(entry.data)
+        if listener is not None:
+            data[MANAGED_DIRECT_ENDPOINT] = {
+                "did": session.did,
+                CONF_ADDRESS: endpoint.stored_value,
+                "listener": listener,
+            }
+        elif endpoint != address or direct_host is None:
+            data.pop(MANAGED_DIRECT_ENDPOINT, None)
+        if endpoint != address:
+            data[CONF_ADDRESS] = endpoint.stored_value
+        if data != entry.data:
+            self.hass.config_entries.async_update_entry(entry, data=data)
+        if endpoint != address:
+            # Consumers of this poll need the new endpoint before listeners run.
+            self.client.address = endpoint
+            _LOGGER.info(
+                "%s is now polled at its session-reported endpoint", entry.title
+            )
 
     async def _async_update_data(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
@@ -416,19 +500,19 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             # cycle compares the facts with those the session was last sent.
             async_get_ha_facts(self.hass).refresh(session)
             entry = self._entry()
-            address = self.client.address
+            revision = self._address_revision
             stored_value = entry.data[CONF_ADDRESS] if entry is not None else None
 
             def probe_current(
                 session: PanelSession = session,
                 entry: ConfigEntry | None = entry,
-                address: PanelAddress = address,
+                revision: int = revision,
                 stored_value: str | None = stored_value,
             ) -> bool:
                 return (
                     self._session() is session
                     and self._entry() is entry
-                    and self.client.address == address
+                    and self._address_revision == revision
                     and (
                         entry is None
                         or (
@@ -466,11 +550,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     health = await self._async_probe_address(session, withheld)
                 except Exception as probe_err:
                     health = probe_err
-                self.reachable = (
-                    isinstance(health, PanelHealth)
-                    if self._session() is session
-                    else None
-                )
+                replacement = self._session()
+                if replacement is not session:
+                    session = replacement
+                    continue
+                if isinstance(health, PanelHealth) or probe_current():
+                    self.reachable = isinstance(health, PanelHealth)
             else:
                 replacement = self._session()
                 if replacement is not session and session_manages(replacement):
@@ -484,35 +569,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                         and snapshot.health.installation_identity
                         and snapshot.health.discovery_id == session.did
                     ):
-                        endpoint = self._session_endpoint(session)
-                        direct = {
-                            "did": session.did,
-                            CONF_ADDRESS: endpoint.stored_value,
-                        }
-                        data = dict(entry.data)
-                        if (
-                            endpoint.host in session.addresses
-                            and endpoint.port == session.http_port
-                        ):
-                            data[_MANAGED_DIRECT_ENDPOINT] = direct
-                        elif data.get(_MANAGED_DIRECT_ENDPOINT) != direct:
-                            data.pop(_MANAGED_DIRECT_ENDPOINT, None)
-                        moved = endpoint != address
-                        if moved:
-                            data[CONF_ADDRESS] = endpoint.stored_value
-                        if data != entry.data:
-                            self.hass.config_entries.async_update_entry(
-                                entry, data=data
-                            )
-                        if moved:
-                            # Recovery jobs below need the new endpoint this poll.
-                            self.client.address = endpoint
-                            self.client.health_peer = None
-                            self.reachable = None
-                            _LOGGER.info(
-                                "%s is now polled at its session-reported endpoint",
-                                entry.title,
-                            )
+                        self._follow_managed_address(session, entry)
                     async_delete_address_issue(self.hass, entry.entry_id)
             if (
                 isinstance(health, PanelHealth)
@@ -557,7 +614,6 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             await self._async_recover_address(report=False)
         self.reachable = False
         snapshot = await self._async_poll_address()
-        self.reachable = True
         if self._awaiting_session() and (entry := self._entry()) is not None:
             await self._saved_account.async_read(
                 self.client, entry.title, snapshot.status
@@ -701,10 +757,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if session is None:
             self.reachable = False
             return False
-        address = self.client.address
+        revision = self._address_revision
         health = await self._async_probe_address(session, [])
         if self._session() is not session or (
-            health is None and self.client.address != address
+            health is None and self._address_revision != revision
         ):
             return False
         self.reachable = isinstance(health, PanelHealth)
@@ -720,7 +776,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         an answering session never needs this proof.
         """
         entry = self._entry()
-        address = self.client.address
+        revision = self._address_revision
         stored_value = entry.data[CONF_ADDRESS] if entry is not None else None
 
         def retired() -> bool:
@@ -728,8 +784,14 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             # session during the read leaves this answer no authority.
             return (
                 self._entry() is not entry
-                or self.client.address != address
-                or (entry is not None and entry.data[CONF_ADDRESS] != stored_value)
+                or self._address_revision != revision
+                or (
+                    entry is not None
+                    and (
+                        entry.data[CONF_ADDRESS] != stored_value
+                        or entry.unique_id != session.did
+                    )
+                )
                 or self._session() is not session
             )
 
@@ -745,6 +807,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             health = await self._async_recover_address(withheld=withheld)
             if health is None:
                 return None
+        self._remember_http_peer(health)
         if self._entry_id is not None:
             async_delete_address_issue(self.hass, self._entry_id)
         self._refused_hellos.clear()
@@ -757,7 +820,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         every supported panel offers management.
         """
         entry = self._entry()
-        address = self.client.address
+        revision = self._address_revision
         stored_value = entry.data[CONF_ADDRESS] if entry is not None else None
         try:
             health = await self.client.async_get_health()
@@ -774,7 +837,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             # while it is in flight. Its answer has no authority at the new address.
             if (
                 self._entry() is not entry
-                or self.client.address != address
+                or self._address_revision != revision
                 or (entry is not None and entry.data[CONF_ADDRESS] != stored_value)
             ):
                 self.client.health_peer = None
@@ -788,9 +851,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             )
+        self.reachable = True
+        self._remember_http_peer(health)
         self.identity_mismatch = False
         self._refused_hellos.clear()
-        status_address = self.client.address
+        status_revision = self._address_revision
         status_entry_address = entry.data[CONF_ADDRESS] if entry is not None else None
         status_identity = entry.unique_id if entry is not None else None
         if self._entry_id is not None:
@@ -815,7 +880,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # retires the observation before it can clear a commissioning warning.
         if (
             self._entry() is not entry
-            or self.client.address != status_address
+            or self._address_revision != status_revision
             or (
                 entry is not None
                 and (
@@ -926,6 +991,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 for remote, addresses in self._refused_hellos.values()
             ]
         stored = self.client.address
+        revision = self._address_revision
         stored_value = entry.data[CONF_ADDRESS]
         candidates = tuple(
             dict.fromkeys(
@@ -961,18 +1027,17 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if (
             self._session() is not session
             or self._entry() is not entry
-            or self.client.address != stored
+            or self._address_revision != revision
             or entry.data[CONF_ADDRESS] != stored_value
             or not is_installation(entry)
             or (session is not None and entry.unique_id != session.did)
         ):
             return None
-        # The entry is the one record of the address. Its update listener
-        # moves the running client, before this returns, so the status read
-        # that follows already goes to the adopted address.
+        # Keep the running client aligned before the next read.
         self.hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_ADDRESS: candidate.stored_value}
         )
+        self.client.address = candidate
         _LOGGER.info(
             "%s is now polled at its verified session-reported endpoint",
             entry.title,

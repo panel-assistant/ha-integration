@@ -1169,8 +1169,10 @@ async def test_health_read_remembers_the_actual_http_peer(socket_enabled: None) 
     app.router.add_get("/api/v1/health", health)
     async with TestServer(app, host="127.0.0.1") as server, ClientSession() as session:
         client = HaPaneldClient(session, normalize_address(f"127.0.0.1:{server.port}"))
-        await client.async_get_health()
-        assert client.health_peer == (str(client.health_url), "127.0.0.1")
+        health = await client.async_get_health()
+        assert health.http_peer == (str(client.health_url), "127.0.0.1")
+        assert client.health_peer == health.http_peer
+        assert "http_peer" not in health.as_dict()
 
 
 @pytest.mark.parametrize(
