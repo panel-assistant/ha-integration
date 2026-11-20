@@ -20,10 +20,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .client import (
     HaPaneldClient,
     HaPaneldError,
-    InvalidAddressError,
     PanelAddress,
     PanelHealth,
-    normalize_address,
 )
 from .const import DOMAIN, help_url
 
@@ -45,14 +43,9 @@ def address_issue_id(entry_id: str) -> str:
     return f"panel_address_{entry_id}"
 
 
-def session_candidate(remote: str | None, stored: PanelAddress) -> PanelAddress | None:
-    """Return the address a session's peer suggests polling, if it is one.
-
-    The caller supplies the listener port. A peer that is not a usable literal
-    address (a proxy hostname, a scoped link-local address) or that is a public one
-    yields nothing, so nothing is ever adopted outside the networks a panel
-    lives on; a panel reached over a tailnet or carrier-grade NAT is on one.
-    """
+def _peer_ip(
+    remote: str | None,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     if remote is None:
         return None
     try:
@@ -60,22 +53,32 @@ def session_candidate(remote: str | None, stored: PanelAddress) -> PanelAddress 
     except ValueError:
         return None
     if isinstance(parsed, ipaddress.IPv6Address):
-        if parsed.ipv4_mapped is not None:
-            parsed = parsed.ipv4_mapped
-        elif parsed.scope_id is not None:
-            # A link-local address is only meaningful on the interface it was
-            # seen on, which a URL cannot name.
+        if parsed.scope_id is not None:
             return None
-    if parsed.is_global or parsed.is_multicast or parsed.is_unspecified:
+        if parsed.ipv4_mapped is not None:
+            return parsed.ipv4_mapped
+    return parsed
+
+
+def canonical_peer(remote: str | None) -> str | None:
+    """Compare socket and advertised peers in their canonical IP form."""
+    peer = _peer_ip(remote)
+    return str(peer) if peer is not None else None
+
+
+def session_candidate(remote: str | None, stored: PanelAddress) -> PanelAddress | None:
+    """Suggest a non-public polling endpoint other than the current one."""
+    parsed = _peer_ip(remote)
+    if (
+        parsed is None
+        or parsed.is_global
+        or parsed.is_multicast
+        or parsed.is_unspecified
+    ):
         return None
-    host = f"[{parsed}]" if isinstance(parsed, ipaddress.IPv6Address) else str(parsed)
-    try:
-        candidate = normalize_address(f"{host}:{stored.port}")
-    except InvalidAddressError:
+    if parsed == _peer_ip(stored.host):
         return None
-    if candidate == stored:
-        return None
-    return candidate
+    return PanelAddress(str(parsed), stored.port)
 
 
 def session_candidates(
@@ -114,17 +117,21 @@ def managed_endpoint(
     reported, remote, port = session.addresses, session.remote, session.http_port
     if address_answered and direct_host is None:
         return stored
-    if stored.host in reported or direct_host in reported:
+    stored_ip = canonical_peer(stored.host)
+    interfaces = {canonical_peer(host) for host in reported} - {None}
+    if stored_ip in interfaces or direct_host in interfaces:
         return PanelAddress(stored.host, port or stored.port)
-    peer = session_candidate(remote, PanelAddress(stored.host, port or stored.port))
-    same_peer = stored.host == remote or (peer is not None and peer.host == direct_host)
+    peer_ip = canonical_peer(remote)
+    same_peer = peer_ip is not None and peer_ip in (stored_ip, direct_host)
     if same_peer:
         return stored if reported else PanelAddress(stored.host, port or stored.port)
     candidates = session_candidates(
         None if reported else remote, stored, reported, port
     )
-    for candidate in sorted(candidates, key=lambda candidate: candidate != peer):
-        if candidate.host == stored.host:
+    for candidate in sorted(
+        candidates, key=lambda candidate: candidate.host != peer_ip
+    ):
+        if candidate.host == stored_ip:
             continue
         address = ipaddress.ip_address(candidate.host)
         if not (address.is_loopback or address.is_link_local):
@@ -141,19 +148,22 @@ def corroborated_listener(
     """Return the reported interface serving this endpoint at its listener port."""
     if endpoint.port != session.http_port:
         return None
-    for host in (endpoint.host, direct_host, http_peer):
-        if host in session.addresses:
+    interfaces = {canonical_peer(host) for host in session.addresses} - {None}
+    hosts = (
+        (http_peer,)
+        if http_peer is not None
+        else (canonical_peer(endpoint.host), direct_host)
+    )
+    for host in hosts:
+        if host in interfaces:
             return host
-        candidate = session_candidate(host, endpoint)
-        if candidate is not None and candidate.host in session.addresses:
-            return candidate.host
     # A peer-only hello can carry the port of a listener already corroborated.
-    if not session.addresses and direct_host is not None:
-        peer = session_candidate(session.remote, endpoint)
-        if session.remote == direct_host or (
-            peer is not None and peer.host == direct_host
-        ):
-            return direct_host
+    if (
+        not session.addresses
+        and (http_peer is None or http_peer == direct_host)
+        and canonical_peer(session.remote) == direct_host
+    ):
+        return direct_host
     return None
 
 

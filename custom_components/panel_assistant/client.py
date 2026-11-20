@@ -15,10 +15,12 @@ from urllib.parse import urlsplit
 from aiohttp import (
     ClientConnectorError,
     ClientError,
+    ClientRequest,
     ClientResponse,
     ClientSession,
     ClientTimeout,
 )
+from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from yarl import URL
 
 from .app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
@@ -49,6 +51,9 @@ from .release import (
 )
 
 if TYPE_CHECKING:
+    from aiohttp.connector import Connection
+    from homeassistant.core import HomeAssistant
+
     from .status import PanelStatus
 
 _CONFIG_HASH_PATTERN = re.compile(r"^[0-9a-f]{8}$")
@@ -703,6 +708,29 @@ def parse_staged_apk(body: bytes) -> StagedApk:
     return StagedApk(token=token, package=package, version=version, signer=signer)
 
 
+class _HealthPeerRequest(ClientRequest):
+    """Keep the actual health socket peer on its own response."""
+
+    async def send(self, conn: Connection) -> ClientResponse:
+        transport = conn.transport
+        peer = (
+            transport.get_extra_info("peername")
+            if transport is not None and self.url.path == HEALTH_PATH
+            else None
+        )
+        response = await super().send(conn)
+        if isinstance(peer, tuple) and peer and isinstance(peer[0], str):
+            response._panel_health_peer = peer[0]  # type: ignore[attr-defined]
+        return response
+
+
+def async_panel_clientsession(hass: HomeAssistant) -> ClientSession:
+    """Create a tracked entry session over Home Assistant's shared connector."""
+    return async_create_clientsession(
+        hass, connector_owner=False, request_class=_HealthPeerRequest
+    )
+
+
 class HaPaneldClient:
     """Bounded client for one ha-paneld panel's stable control-plane contracts."""
 
@@ -762,22 +790,10 @@ class HaPaneldClient:
                             response.status, await _refusal_reason(response)
                         )
                     raise CannotConnectError
-                if on_peer is not None:
-                    connection = response.connection
-                    transport = connection.transport if connection is not None else None
-                    if transport is None:
-                        # aiohttp releases a fully buffered short response before
-                        # entering this context; its response protocol still owns
-                        # the actual socket, unlike a fresh DNS lookup.
-                        protocol = getattr(response, "_protocol", None)
-                        transport = getattr(protocol, "transport", None)
-                    peer = (
-                        transport.get_extra_info("peername")
-                        if transport is not None
-                        else None
-                    )
-                    if isinstance(peer, tuple) and isinstance(peer[0], str):
-                        on_peer(peer[0])
+                if on_peer is not None and isinstance(
+                    peer := getattr(response, "_panel_health_peer", None), str
+                ):
+                    on_peer(peer)
                 chunks: list[bytes] = []
                 size = 0
                 async for chunk in response.content.iter_chunked(maximum_bytes + 1):

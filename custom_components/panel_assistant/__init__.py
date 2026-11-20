@@ -15,7 +15,6 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
@@ -26,7 +25,12 @@ from .blob import async_get_blobs
 from .browser_delivery import async_register_browser_delivery
 from .browser_panel import async_register_browser_panel
 from .build_feed import BuildFeedError, normalize_feed_url
-from .client import HaPaneldClient, PanelHealth, normalize_address
+from .client import (
+    HaPaneldClient,
+    PanelHealth,
+    async_panel_clientsession,
+    normalize_address,
+)
 from .const import CONF_AUTHORITY, CONF_DEVICE_SETUP, DEVICE_SETUP_ADOPT, DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import (
@@ -372,7 +376,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .identity import reconcile_identity
 
     address = normalize_address(entry.data[CONF_ADDRESS])
-    client = HaPaneldClient(async_get_clientsession(hass), address)
+    client = HaPaneldClient(async_panel_clientsession(hass), address)
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
     update_coordinator = PanelUpdateCoordinator(hass, client, entry.entry_id)
     # A stored address that does not answer is no reason to refuse the entry.

@@ -31,6 +31,7 @@ from .address import (
     async_delete_address_issue,
     async_probe_addresses,
     async_raise_address_issue,
+    canonical_peer,
     corroborated_listener,
     managed_endpoint,
     session_candidates,
@@ -411,46 +412,52 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 f"{DOMAIN} poll after a refused hello",
             )
 
-    def _known_direct_host(
-        self, session: PanelSession, entry: ConfigEntry | None
-    ) -> str | None:
+    def _known_direct_host(self, entry: ConfigEntry | None, did: str) -> str | None:
         direct = entry.data.get(MANAGED_DIRECT_ENDPOINT) if entry is not None else None
         if (
             isinstance(direct, dict)
-            and direct.get("did") == session.did
+            and direct.get("did") == did
             and direct.get(CONF_ADDRESS) == self.client.address.stored_value
             and isinstance(listener := direct.get("listener"), str)
         ):
-            return listener
+            return canonical_peer(listener)
         return None
 
     def _session_endpoint(self, session: PanelSession) -> PanelAddress:
         return managed_endpoint(
             session,
             self.client.address,
-            direct_host=self._known_direct_host(session, self._entry()),
+            direct_host=self._known_direct_host(self._entry(), session.did),
             address_answered=self.reachable is True,
         )
 
     def _remember_http_peer(self, health: PanelHealth) -> None:
-        self._verified_http_peer = None
+        # A response without a socket observation supplies no new peer facts.
         if (
             health.installation_identity
             and health.discovery_id is not None
             and (peer := health.http_peer) is not None
             and peer[0] == str(self.client.health_url)
+            and (peer_ip := canonical_peer(peer[1])) is not None
         ):
             self._verified_http_peer = (
                 self._address_revision,
                 health.discovery_id,
-                peer[1],
+                peer_ip,
             )
+            entry = self._entry()
+            known = self._known_direct_host(entry, health.discovery_id)
+            if entry is not None and known is not None and known != peer_ip:
+                # New accepted evidence can disprove an earlier direct route.
+                data = dict(entry.data)
+                del data[MANAGED_DIRECT_ENDPOINT]
+                self.hass.config_entries.async_update_entry(entry, data=data)
 
     def _follow_managed_address(
         self, session: PanelSession, entry: ConfigEntry
     ) -> None:
         address = self.client.address
-        direct_host = self._known_direct_host(session, entry)
+        direct_host = self._known_direct_host(entry, session.did)
         endpoint = managed_endpoint(
             session,
             address,
