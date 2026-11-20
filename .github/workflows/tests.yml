@@ -53,7 +53,8 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
-      max-parallel: 4
+      # Run the twelve shards in two waves when capacity permits.
+      max-parallel: 6
       matrix:
         # Six disjoint round-robin shards keep every test while shortening each
         # job. Bound concurrent environments so splitting does not add contention.
