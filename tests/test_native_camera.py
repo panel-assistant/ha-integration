@@ -24,7 +24,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 
-from .test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel
+from .test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel, _http_blocked
 from .test_management import _connect as _connect_managed
 from .test_native import (
     DESCRIPTORS,
@@ -75,7 +75,7 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
     ("original", "hello", "peer", "host", "expected"),
     [
         pytest.param(
-            "panel.local",
+            "192.0.2.24",
             {"addresses": ["192.0.2.42"], "http_port": 8890},
             "192.0.2.1",
             "192.0.2.42",
@@ -83,10 +83,10 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
             id="hello",
         ),
         pytest.param(
-            "panel.local", {}, "192.0.2.42", "192.0.2.42", "192.0.2.42", id="peer"
+            "192.0.2.24", {}, "192.0.2.42", "192.0.2.42", "192.0.2.42", id="peer"
         ),
         pytest.param(
-            "panel.local",
+            "192.0.2.24",
             {"addresses": ["fd00::42"]},
             "192.0.2.1",
             "[fd00::42]",
@@ -100,6 +100,14 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
             "192.0.2.42",
             "192.0.2.42",
             id="direct-custom-port-after-reload",
+        ),
+        pytest.param(
+            "panel.local",
+            {"addresses": ["192.0.2.42"], "http_port": 8888},
+            "192.0.2.42",
+            "192.0.2.42",
+            "192.0.2.42",
+            id="legacy-with-failed-route",
         ),
         pytest.param(
             "10.20.0.4",
@@ -133,7 +141,10 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
             await hass.async_block_till_done()
     coordinator = native.runtime_data.coordinator
     old_host, _, old_port = original.partition(":")
-    initial = {"addresses": [old_host], "http_port": int(old_port)} if old_port else {}
+    legacy = old_host == "panel.local"
+    initial = (
+        {} if legacy else {"addresses": [old_host], "http_port": int(old_port or 8888)}
+    )
     panel = await _connect_managed(
         hass,
         hass_ws_client,
@@ -160,13 +171,18 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
     await panel.client.close()
     await hass.async_block_till_done()
 
-    if initial:
+    if old_port:
         with panel_patches():
             assert await hass.config_entries.async_reload(native.entry_id)
             await hass.async_block_till_done()
         assert native.runtime_data.coordinator is not coordinator
         coordinator = native.runtime_data.coordinator
-    assert coordinator.reachable
+    if legacy:
+        with _http_blocked():
+            await coordinator.async_refresh()
+        assert coordinator.reachable is False
+    else:
+        assert coordinator.reachable is True
     # Only replace the local test socket's peer as seen by Core's WS server.
     with patch.object(
         BaseRequest, "remote", new_callable=PropertyMock, return_value=peer
@@ -195,6 +211,15 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
     assert await camera.stream_source() == f"rtsp://{host}:8554/live"
     assert native.data[CONF_ADDRESS] == expected
     assert native.runtime_data.client.address.stored_value == expected
+    status_entity = next(
+        entity
+        for entity in er.async_get(hass).entities.values()
+        if entity.config_entry_id == native.entry_id
+        and entity.translation_key == "status"
+    )
+    status = hass.states.get(status_entity.entity_id)
+    assert status.state == "online"
+    assert status.attributes["reachable"] is None
 
 
 async def test_camera_off_is_available_and_refuses_media_then_fetches_fresh_stills(

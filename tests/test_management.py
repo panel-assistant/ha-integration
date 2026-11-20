@@ -185,6 +185,43 @@ async def test_a_session_read_that_fails_never_falls_back_to_http_data(
     assert coordinator.available
 
 
+async def test_a_replacement_during_snapshot_keeps_polling_over_management(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """The new connection answers the poll and a late old reply stays retired."""
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+    old = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+    health = AsyncMock(side_effect=CannotConnectError)
+    with _http_answers(health):
+        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        old_request = await old.manage()
+        assert old_request["op"] == "snapshot"
+        new = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
+        request = await asyncio.wait_for(new.manage(), timeout=1)
+        assert request["op"] == "snapshot"
+        reply = await new.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert reply["success"], reply
+        await refresh
+    health.assert_not_awaited()
+    assert coordinator.last_update_success
+    assert hass.states.get(STATUS_ENTITY).attributes["build"] == "2000"
+    previous = coordinator.data
+    assert (await _receive(old.client))["event"]["kind"] == "session_closed"
+    late = await old.answer(
+        old_request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+    )
+    assert not late["success"]
+    await hass.async_block_till_done()
+    assert coordinator.last_update_success
+    assert coordinator.data is previous
+
+
 @pytest.mark.parametrize("address_answers", [True, False])
 async def test_snapshot_timeouts_preserve_only_verified_http_health(
     hass: HomeAssistant,
@@ -230,7 +267,7 @@ async def test_snapshot_timeouts_preserve_only_verified_http_health(
     status.assert_not_awaited()
 
 
-@pytest.mark.parametrize("retired_by", ["address", "identity", "session", "repair"])
+@pytest.mark.parametrize("retired_by", ["address", "identity", "repair"])
 async def test_a_snapshot_timeout_cannot_publish_a_retired_health_probe(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
@@ -268,18 +305,13 @@ async def test_a_snapshot_timeout_cannot_publish_a_retired_health_probe(
     with _http_answers(health_read if retired_by == "repair" else None):
         refresh = asyncio.ensure_future(coordinator.async_refresh())
         await panel.manage()
-        # The concurrent HTTP read has completed before the snapshot deadline.
+        # The snapshot deadline has yet to initiate an outbound read.
         if retired_by == "address":
             hass.config_entries.async_update_entry(
                 entry, data={**entry.data, CONF_ADDRESS: "192.168.1.77"}
             )
         elif retired_by == "identity":
             hass.config_entries.async_update_entry(entry, unique_id="b" * 64)
-        elif retired_by == "session":
-            sessions = async_get_sessions(hass)
-            live = sessions.get(entry.entry_id)
-            assert live is not None
-            sessions.open(dataclasses.replace(live, token="newer-session"))
         await refresh
 
     assert not coordinator.last_update_success
@@ -509,38 +541,6 @@ async def test_a_panel_without_management_is_still_polled_over_http(
     )
     assert response["type"] == "result", response
     assert response["success"], response
-
-
-async def test_a_request_on_a_superseded_session_fails_and_its_late_answer_is_ignored(
-    hass: HomeAssistant,
-    hass_ws_client: WsClientFactory,
-    hass_read_only_user: Any,
-    hass_read_only_access_token: str,
-) -> None:
-    entry: MockConfigEntry = await _load(hass, hass_read_only_user.id)
-    coordinator = entry.runtime_data.coordinator
-    first = await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
-    with _http_answers():
-        refresh = asyncio.ensure_future(coordinator.async_refresh())
-        request = await first.manage()
-        # The panel reconnects before answering: the old session's request fails.
-        await _connect(hass, hass_ws_client, hass_read_only_access_token, MANAGED)
-        await refresh
-    previous = coordinator.data
-
-    await first.client.send_json_auto_id(
-        {
-            "type": "panel_assistant/command_result",
-            "session": first.token,
-            "command_id": request["command_id"],
-            "outcome": "applied",
-            "result": {"health": HEALTH_LINE, "status": STATUS_BODY},
-        }
-    )
-    await hass.async_block_till_done()
-
-    assert not coordinator.last_update_success
-    assert coordinator.data is previous
 
 
 @pytest.mark.parametrize(

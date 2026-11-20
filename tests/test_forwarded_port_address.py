@@ -8,10 +8,12 @@ never answer from Home Assistant are not tried on every poll.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, PropertyMock, patch
 
 import pytest
+from aiohttp.web_request import BaseRequest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
@@ -92,18 +94,34 @@ async def _refresh(hass: HomeAssistant, entry: Any) -> None:
     assert coordinator.available
 
 
+@pytest.mark.parametrize(
+    ("forwarded", "peer"),
+    [
+        pytest.param(FORWARDED, "127.0.0.1", id="custom-port"),
+        pytest.param(LISTENER, "127.0.0.1", id="same-port"),
+        pytest.param(LISTENER, REPORTED, id="same-port-corroborated-peer"),
+    ],
+)
 async def test_managed_hello_keeps_the_forwarded_endpoint(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
+    forwarded: str,
+    peer: str,
 ) -> None:
-    """A different on-panel port leaves the configured forward in place."""
-    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=FORWARDED)
+    """An authenticated hello can keep a working forward at either port."""
+    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=forwarded)
     health = AsyncMock(side_effect=AssertionError)
     status = AsyncMock(side_effect=AssertionError)
-    with patch.multiple(
-        HaPaneldClient, async_get_health=health, async_get_status=status
+    coordinator = entry.runtime_data.coordinator
+    with (
+        patch.multiple(
+            HaPaneldClient, async_get_health=health, async_get_status=status
+        ),
+        patch.object(
+            BaseRequest, "remote", new_callable=PropertyMock, return_value=peer
+        ),
     ):
         panel = await _connect_managed(
             hass,
@@ -113,16 +131,18 @@ async def test_managed_hello_keeps_the_forwarded_endpoint(
             http_port=8888,
             addresses=[REPORTED],
         )
+        refresh = asyncio.ensure_future(coordinator.async_request_refresh())
         request = await panel.manage()
         assert request["op"] == "snapshot"
         await panel.answer(
             request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
         )
+        await refresh
         await hass.async_block_till_done()
 
     assert entry.runtime_data.coordinator.last_update_success
-    assert entry.data[CONF_ADDRESS] == FORWARDED
-    assert entry.runtime_data.client.address.stored_value == FORWARDED
+    assert entry.data[CONF_ADDRESS] == forwarded
+    assert entry.runtime_data.client.address.stored_value == forwarded
     health.assert_not_awaited()
     status.assert_not_awaited()
 

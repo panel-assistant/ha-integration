@@ -73,7 +73,7 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self) -> str:
-        """Return whether the panel answers polls, or only holds its session."""
+        """Return the panel state and surface any known outbound failure."""
         if (notice := self.coordinator.restart_notice) is not None:
             return f"restarting_{notice.reason}"
         if (
@@ -88,7 +88,7 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             return "cannot_reach_home_assistant"
         if self.coordinator.not_signed_in:
             return "not_signed_in"
-        return "online" if self.coordinator.reachable else "connected"
+        return "connected" if self.coordinator.reachable is False else "online"
 
     @property
     def available(self) -> bool:

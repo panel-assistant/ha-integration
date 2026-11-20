@@ -44,7 +44,6 @@ from .client import (
 )
 from .const import (
     CONF_DEVICE_SETUP,
-    DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_STATUS_RESPONSE_BYTES,
@@ -125,8 +124,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     stored address over HTTP. `last_update_success` says the latest snapshot
     was read, by either carrier; `reachable` says the stored address answered
     when it was last asked, which is what the HTTP fallback and the ADB route
-    need. The address is asked only after a session read fails or by a job that
-    needs it.
+    need. It is unknown after the address changes over a managing session. The
+    address is asked only after a session read fails or by a job that needs it.
     Whether the panel is available is `available`, which also counts the
     panel's own session, since a panel talking to Home Assistant is connected
     whatever the poll says. A failed poll while the
@@ -162,7 +161,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # id, None when the app cannot say).
         self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
-        self.reachable = True
+        self.reachable: bool | None = True
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
         # panel that moved while disconnected is still looked for there.
@@ -401,12 +400,17 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         known_direct = entry is not None and entry.data.get(
             _MANAGED_DIRECT_ENDPOINT
         ) == {"did": session.did, CONF_ADDRESS: address.stored_value}
-        return managed_endpoint(session, address, known_direct=known_direct)
+        return managed_endpoint(
+            session,
+            address,
+            known_direct=known_direct,
+            address_answered=self.reachable is True,
+        )
 
     async def _async_update_data(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
         session = self._session()
-        if session_manages(session):
+        while session_manages(session):
             assert session is not None
             # Noticing a changed pipeline needs no listener of its own: each
             # cycle compares the facts with those the session was last sent.
@@ -415,7 +419,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             address = self.client.address
             stored_value = entry.data[CONF_ADDRESS] if entry is not None else None
 
-            def probe_current() -> bool:
+            def probe_current(
+                session: PanelSession = session,
+                entry: ConfigEntry | None = entry,
+                address: PanelAddress = address,
+                stored_value: str | None = stored_value,
+            ) -> bool:
                 return (
                     self._session() is session
                     and self._entry() is entry
@@ -435,17 +444,38 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             withheld: list[tuple[str, str]] = []
             health: PanelHealth | BaseException | None = None
             snapshot: PanelSnapshot | BaseException
+            session_unavailable = False
             try:
                 snapshot = await self._async_read_session(session)
             except Exception as err:
                 snapshot = err
+                session_unavailable = (
+                    isinstance(err, UpdateFailed)
+                    and isinstance(err.__cause__, HomeAssistantError)
+                    and err.__cause__.translation_key == ERR_PANEL_UNAVAILABLE
+                )
+                replacement = self._session()
+                if replacement is not session:
+                    if replacement is None and not session_unavailable:
+                        raise
+                    # A retired connection can't require an outbound fallback.
+                    session = replacement
+                    continue
                 # Only a failed session read needs the outbound fallback.
                 try:
                     health = await self._async_probe_address(session, withheld)
                 except Exception as probe_err:
                     health = probe_err
-                self.reachable = isinstance(health, PanelHealth)
+                self.reachable = (
+                    isinstance(health, PanelHealth)
+                    if self._session() is session
+                    else None
+                )
             else:
+                replacement = self._session()
+                if replacement is not session and session_manages(replacement):
+                    session = replacement
+                    continue
                 # A working session needs no inbound route. A previous failure's
                 # address Repair is no longer actionable while this route works.
                 if entry is not None and probe_current():
@@ -461,8 +491,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                         }
                         data = dict(entry.data)
                         if (
-                            endpoint.port != DEFAULT_PORT
-                            and endpoint.host in session.addresses
+                            endpoint.host in session.addresses
                             and endpoint.port == session.http_port
                         ):
                             data[_MANAGED_DIRECT_ENDPOINT] = direct
@@ -479,7 +508,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                             # Recovery jobs below need the new endpoint this poll.
                             self.client.address = endpoint
                             self.client.health_peer = None
-                            self.reachable = False
+                            self.reachable = None
                             _LOGGER.info(
                                 "%s is now polled at its session-reported endpoint",
                                 entry.title,
@@ -487,9 +516,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     async_delete_address_issue(self.hass, entry.entry_id)
             if (
                 isinstance(health, PanelHealth)
-                and isinstance(snapshot, UpdateFailed)
-                and isinstance(snapshot.__cause__, HomeAssistantError)
-                and snapshot.__cause__.translation_key == ERR_PANEL_UNAVAILABLE
+                and session_unavailable
                 and probe_current()
                 and (entry is None or accept_health(self.hass, entry, health))
             ):
@@ -501,24 +528,20 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     snapshot = PanelSnapshot(
                         health=health, status=None, status_error="unavailable"
                     )
-            if not (
-                isinstance(snapshot, UpdateFailed)
-                and isinstance(snapshot.__cause__, HomeAssistantError)
-                and snapshot.__cause__.translation_key == ERR_PANEL_UNAVAILABLE
-                and not session_manages(self._session())
-            ):
-                for outcome in (health, snapshot):
-                    if isinstance(outcome, BaseException):
-                        raise outcome
-                assert isinstance(snapshot, PanelSnapshot)
-                if withheld and entry is not None and probe_current():
-                    self._report(entry, *withheld[-1])
-                self._vendor_recovery.observe(snapshot)
-                await self._async_keep_recovery(snapshot.health)
-                return snapshot
-            # The session ended before its reads returned: its failure says
-            # nothing about the panel. Finish over HTTP, as for a panel
-            # without a session.
+            if session_unavailable and not session_manages(self._session()):
+                # If the panel disconnected during the outbound fallback, poll
+                # it as we do a panel without management on the next path.
+                session = self._session()
+                break
+            for outcome in (health, snapshot):
+                if isinstance(outcome, BaseException):
+                    raise outcome
+            assert isinstance(snapshot, PanelSnapshot)
+            if withheld and entry is not None and probe_current():
+                self._report(entry, *withheld[-1])
+            self._vendor_recovery.observe(snapshot)
+            await self._async_keep_recovery(snapshot.health)
+            return snapshot
         if (
             session is not None
             and session.http_port is not None
@@ -678,7 +701,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if session is None:
             self.reachable = False
             return False
+        address = self.client.address
         health = await self._async_probe_address(session, [])
+        if self._session() is not session or (
+            health is None and self.client.address != address
+        ):
+            return False
         self.reachable = isinstance(health, PanelHealth)
         return self.reachable
 

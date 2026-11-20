@@ -25,7 +25,7 @@ from .client import (
     PanelHealth,
     normalize_address,
 )
-from .const import DEFAULT_PORT, DOMAIN, help_url
+from .const import DOMAIN, help_url
 
 if TYPE_CHECKING:
     from .transport_sessions import PanelSession
@@ -98,22 +98,24 @@ def session_candidates(
 
 
 def managed_endpoint(
-    session: PanelSession, stored: PanelAddress, *, known_direct: bool
+    session: PanelSession,
+    stored: PanelAddress,
+    *,
+    known_direct: bool,
+    address_answered: bool,
 ) -> PanelAddress:
     """Choose an endpoint from the managing panel's current hello.
 
-    Keep a host still reported on a multihomed panel. A configured forwarding
-    port can differ from the panel's own listener. Prefer the socket peer when
-    it matches a reported interface or is the only hint supplied.
+    An answering endpoint may be a forward, even at the panel's listener
+    port. Only a previously identified direct listener or an endpoint without
+    working outbound proof can be replaced from the hello alone.
     """
     reported, remote, port = session.addresses, session.remote, session.http_port
+    if address_answered and not known_direct:
+        return stored
     if stored.host in reported:
         return PanelAddress(stored.host, port or stored.port)
-    if (
-        not known_direct
-        and port is not None
-        and stored.port not in (DEFAULT_PORT, port)
-    ) or (reported and stored.host == remote):
+    if reported and stored.host == remote:
         return stored
     if stored.host == remote:
         return PanelAddress(stored.host, port or stored.port)
