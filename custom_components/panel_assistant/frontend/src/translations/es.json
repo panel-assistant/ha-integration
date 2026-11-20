@@ -550,6 +550,7 @@
     "removedPanelName": "{panel} (removed)",
     "lastBackup": "Last backup {time} · {reason}",
     "noBackups": "No backups yet",
+    "automaticBackupsUnavailable": "Las copias de seguridad automáticas requieren que la aplicación del panel esté conectada y pueda hacer copias sin aprobación. Una copia manual puede requerir aprobación en el panel.",
     "whenBackedUp": "The first backup is taken at the next daily check, or now with Back up now.",
     "checkStored": "Last check {time}: settings had changed, so a backup was kept",
     "checkUnchanged": "Last check {time}: nothing had changed",

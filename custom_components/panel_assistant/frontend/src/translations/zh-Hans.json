@@ -550,6 +550,7 @@
     "removedPanelName": "{panel} (removed)",
     "lastBackup": "Last backup {time} · {reason}",
     "noBackups": "No backups yet",
+    "automaticBackupsUnavailable": "自动备份要求面板应用已连接，并且支持无需批准的备份。手动备份可能需要在面板上批准。",
     "whenBackedUp": "The first backup is taken at the next daily check, or now with Back up now.",
     "checkStored": "Last check {time}: settings had changed, so a backup was kept",
     "checkUnchanged": "Last check {time}: nothing had changed",

@@ -218,6 +218,8 @@ class PanelSession:
     bluetooth_source: str | None = None
     # One bounded native filter status, diagnostic only and live-session scoped.
     filter_status: dict[str, Any] | None = None
+    # This session has reported the fingerprint introduced with approval-free backup.
+    backup_approval_free: bool = False
     app_package: str = PACKAGE_ID
     # Commands sent and still waited for, by command ID.
     pending: dict[str, PendingCommand] = field(default_factory=dict)
@@ -546,6 +548,8 @@ class TransportSessions:
             voice_stream := async_get_voice_stream(self._hass)
         ):
             voice_stream.detach(session.token)
+        if session.backup_approval_free:
+            async_sidebar_changed(self._hass, "backups")
         return True
 
     def _hold(self, session: PanelSession) -> None:

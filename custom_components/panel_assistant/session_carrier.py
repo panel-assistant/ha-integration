@@ -187,6 +187,14 @@ class SessionCarrier:
             raise SessionNotServedError
         return session
 
+    @property
+    def supports_unattended_backup(self) -> bool:
+        """Whether the current session has proved it can back up without approval."""
+        try:
+            return self._managing_session().backup_approval_free
+        except SessionNotServedError:
+            return False
+
     async def _request(
         self,
         op: str,
@@ -194,6 +202,7 @@ class SessionCarrier:
         args: dict[str, Any],
         *,
         approval_seconds: float = 0,
+        wait_for_approval: bool = True,
     ) -> transport_sessions.CommandOutcome:
         session = self._managing_session()
         try:
@@ -204,6 +213,7 @@ class SessionCarrier:
                 wait_seconds,
                 args=args,
                 approval_seconds=approval_seconds,
+                wait_for_approval=wait_for_approval,
             )
         except HomeAssistantError as err:
             if err.translation_key == transport_protocol.ERR_APPROVAL_PENDING:
@@ -289,11 +299,13 @@ class SessionCarrier:
             raise InvalidResponseError
         return parse_status_response(body)
 
-    async def async_backup_panel(self) -> bytes:
+    async def async_backup_panel(self, *, unattended: bool = False) -> bytes:
         """Have the panel upload its backup, and keep it only if it is the one named."""
         self.backup_fingerprint = None
         # No transfer is opened for a session that cannot carry the request.
-        self._managing_session()
+        session = self._managing_session()
+        if unattended and not session.backup_approval_free:
+            raise SessionNotServedError
         blobs = async_get_blobs(self._hass)
         token, received = blobs.upload(self._entry_id, MAX_BACKUP_BYTES)
         try:
@@ -305,7 +317,8 @@ class SessionCarrier:
                     "include_companion": "false",
                     "blob_token": token,
                 },
-                approval_seconds=APPROVAL_SECONDS,
+                approval_seconds=0 if unattended else APPROVAL_SECONDS,
+                wait_for_approval=not unattended,
             )
             if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
                 if _refusal(outcome.result, "error") == "busy":
@@ -334,6 +347,11 @@ class SessionCarrier:
             return data
         finally:
             blobs.discard(token)
+
+    async def async_unattended_backup(self) -> tuple[bytes, str | None]:
+        """Back up over the proved session only, with the fingerprint it supplies."""
+        data = await self.async_backup_panel(unattended=True)
+        return data, self.backup_fingerprint
 
     async def async_restore_panel(
         self, archive: bytes, *, dry_run: bool

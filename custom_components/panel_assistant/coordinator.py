@@ -66,6 +66,7 @@ from .transport_sessions import (
     RestartNotice,
     async_get_sessions,
     async_manage,
+    async_sidebar_changed,
     session_available,
     session_manages,
     signal_session_changed,
@@ -600,6 +601,15 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             )
         self.identity_mismatch = False
+        # The fingerprint debuted with approval-free backup on the session.
+        # Once proved, a failed fingerprint read does not change the route.
+        if (
+            status.backup_fingerprint is not None
+            and not session.backup_approval_free
+            and self._session() is session
+        ):
+            session.backup_approval_free = True
+            async_sidebar_changed(self.hass, "backups")
         await self._async_clear_update_failure(
             health, webview_completed=_webview_done(status)
         )

@@ -42,6 +42,14 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
+from custom_components.panel_assistant.panel_backup import (
+    TRIGGER_CHANGE,
+    TRIGGER_MANUAL,
+    TRIGGER_SCHEDULED,
+)
+from custom_components.panel_assistant.panel_backup_sweep import (
+    async_sweep_panel_backups,
+)
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
@@ -69,6 +77,8 @@ from .test_lan_staged_update import (  # noqa: F401
     trust,
 )
 from .test_management import MANAGED, STATUS_BODY, _http_blocked
+from .test_panel_backup_store import _archive
+from .test_panel_backup_ws import _call
 from .test_transport import DID, HEALTH, HELLO
 from .test_webview import observation
 
@@ -570,6 +580,107 @@ async def test_an_oversize_status_is_refused_before_parsing(
 
 
 # --- refusals and errors ----------------------------------------------------------
+
+
+async def test_nightly_backup_never_asks_a_legacy_panel_for_approval(
+    hass: HomeAssistant,
+    offline: Any,
+    hass_ws_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entity, panel = offline
+    await panel.close()
+    await panel.connect(("1.0.3", "1000", 770))
+    await entity.coordinator.async_refresh()
+
+    async def pending(_args: dict[str, Any]) -> list[Answer]:
+        return [("pending_approval", None, None)]
+
+    panel.answers["backup"] = pending
+    monkeypatch.setattr(session_carrier, "BACKUP_TIMEOUT_SECONDS", 0.1)
+    monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 0.1)
+    for _ in range(2):
+        await async_sweep_panel_backups(hass)
+    assert "backup" not in panel.ops
+    assert panel.http_calls == []
+    assert await kept_backups(hass, entity._entry_id) == []
+
+    admin = await hass_ws_client(hass)
+    listing = await _call(admin, type="panel_assistant/panel_backups")
+    assert listing["result"]["panels"][0]["automatic_backups_available"] is False
+
+    del panel.answers["backup"]
+    panel.approve_first.add("backup")
+    monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 5)
+    reply = await _call(
+        admin, type="panel_assistant/panel_backups/back_up", entry_id=entity._entry_id
+    )
+    assert reply["success"], reply
+    assert panel.ops.count("backup") == 1
+    [(snapshot, _)] = await kept_backups(hass, entity._entry_id)
+    assert snapshot.trigger == TRIGGER_MANUAL
+
+
+async def test_nightly_backup_requires_proof_from_the_session_that_will_receive_it(
+    hass: HomeAssistant, offline: Any, hass_ws_client: Any
+) -> None:
+    entity, panel = offline
+    await panel.close()
+    await panel.connect(("1.1.0", "2000", 780))
+    # The connection itself requests a poll. Let it finish before advertising
+    # the digest, so the change watch has only one fingerprint observation.
+    await hass.async_block_till_done()
+    panel.status["backup"] = {"fingerprint": panel.backup_fingerprint}
+    await entity.coordinator.async_refresh()
+
+    admin = await hass_ws_client(hass)
+    listing = await _call(admin, type="panel_assistant/panel_backups")
+    assert listing["result"]["panels"][0]["automatic_backups_available"] is True
+
+    async def refused(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "unknown_command", None)]
+
+    panel.answers["backup"] = refused
+    await async_sweep_panel_backups(hass)
+    assert panel.ops.count("backup") == 1
+    assert panel.http_calls == []
+    assert await kept_backups(hass, entity._entry_id) == []
+
+    del panel.answers["backup"]
+    await async_sweep_panel_backups(hass)
+    [(snapshot, entries)] = await kept_backups(hass, entity._entry_id)
+    assert snapshot.trigger == TRIGGER_SCHEDULED
+    assert entries == archive_entries(panel.backup)
+    assert panel.ops.count("backup") == 2
+
+    # A fresh legacy session cannot use the previous session's status as proof.
+    await panel.close()
+    del panel.status["backup"]
+    await panel.connect(("1.0.3", "1000", 770))
+    assert entity.coordinator.data.status.backup_fingerprint == panel.backup_fingerprint
+    await async_sweep_panel_backups(hass)
+    assert panel.ops.count("backup") == 2
+    assert panel.http_calls == []
+
+
+async def test_settings_changes_are_backed_up_over_the_proved_session(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    entity, panel = offline
+    await panel.close()
+    panel.backup = _archive("1")
+    panel.status["backup"] = {"fingerprint": panel.backup_fingerprint}
+    await panel.connect(("1.1.0", "2000", 780))
+    for _ in range(2):
+        await entity.coordinator.async_refresh()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    [(snapshot, entries)] = await kept_backups(hass, entity._entry_id)
+    assert snapshot.trigger == TRIGGER_CHANGE
+    assert snapshot.fingerprint == panel.backup_fingerprint
+    assert entries == archive_entries(panel.backup)
+    assert panel.ops.count("backup") == 1
+    assert panel.http_calls == []
 
 
 async def test_a_backup_that_is_not_the_one_named_is_refused_and_not_stored(

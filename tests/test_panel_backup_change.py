@@ -137,14 +137,14 @@ async def test_the_sweep_moves_no_bytes_for_an_unchanged_panel(
     assert len(store.snapshots("panel")) == 1
 
 
-async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
+async def test_a_status_fingerprint_over_http_does_not_trigger_a_backup(
     hass: HomeAssistant, hass_read_only_user: Any
 ) -> None:
-    """Through the entry's own coordinator, not the watch alone."""
+    """HTTP can report a fingerprint but still ask for approval to back up."""
     from dataclasses import replace
 
+    from custom_components.panel_assistant.client import HaPaneldClient
     from custom_components.panel_assistant.coordinator import PanelSnapshot
-    from custom_components.panel_assistant.session_carrier import SessionFirst
 
     from .test_upgrade_repairs import CURRENT, _entry, _set_up
 
@@ -154,7 +154,7 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
     status = parse_status_response(_status(A))
     taken = AsyncMock(return_value=(_archive("x"), A))
 
-    with patch.object(SessionFirst, "async_backup_with_fingerprint", taken):
+    with patch.object(HaPaneldClient, "async_backup_panel", taken):
         for _ in range(2):
             coordinator.async_set_updated_data(
                 PanelSnapshot(
@@ -167,10 +167,5 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
 
     store = panel_backup_sweep.async_get_panel_backups(hass)
     assert store is not None
-    snapshot = store.snapshots(entry.entry_id)[0]
-    assert (snapshot.trigger, snapshot.fingerprint, snapshot.version_code) == (
-        TRIGGER_CHANGE,
-        A,
-        2650,
-    )
-    taken.assert_awaited_once()
+    assert store.snapshots(entry.entry_id) == []
+    taken.assert_not_awaited()

@@ -32,7 +32,7 @@ from .panel_backup import (
     PanelBackupStore,
     async_get_panel_backups,
 )
-from .session_carrier import SessionNotServedError
+from .session_carrier import SessionCarrier, SessionNotServedError
 
 _LOGGER = logging.getLogger(__name__)
 _ID = vol.All(str, vol.Length(min=1, max=128))
@@ -70,8 +70,6 @@ def _backup_of(hass: HomeAssistant, entry_id: str) -> _Backup:
 
 def _restore_of(hass: HomeAssistant, entry_id: str) -> _Restore:
     """The target panel's restore, over its own session only."""
-    from .session_carrier import SessionCarrier
-
     return SessionCarrier(hass, entry_id).async_restore_panel
 
 
@@ -116,6 +114,9 @@ def ws_panel_backups(
                 if store
                 else None,
                 "stored_bytes": store.stored_bytes(entry_id) if store else 0,
+                "automatic_backups_available": SessionCarrier(
+                    hass, entry_id
+                ).supports_unattended_backup,
                 "snapshots": [
                     {
                         "id": s.id,

@@ -1,8 +1,8 @@
-"""Take every panel's backup once a day, before Home Assistant backs up.
+"""Take approval-free panel backups once a day, before Home Assistant backs up.
 
 The sweep runs ``SWEEP_LEAD`` before Home Assistant's next scheduled automatic
 backup, read from the backup integration's own "next scheduled automatic
-backup" sensor, so the copy Home Assistant takes holds each panel as it is
+backup" sensor, so Home Assistant's copy holds each eligible panel as it is
 that day. With no backup scheduled it runs at ``FALLBACK_HOUR`` local time.
 An archive identical to the panel's newest snapshot adds nothing to the store.
 """
@@ -13,7 +13,7 @@ import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, Final
+from typing import Final
 from zoneinfo import ZoneInfo
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -83,35 +83,30 @@ def next_home_assistant_backup(hass: HomeAssistant) -> datetime | None:
     return dt_util.parse_datetime(state.state)
 
 
-def _client_of(runtime: Any) -> Callable[[], Any]:
-    """The entry's HTTP client, read at each call: its address can move."""
-    return lambda: runtime.client
-
-
 def _sweep_targets(hass: HomeAssistant) -> list[_Target]:
-    """Every set-up panel, through its session first and its address second."""
-    from .session_carrier import SessionFirst
+    """Set-up panels whose sessions can back up without approval."""
+    from .session_carrier import SessionCarrier
 
     targets = []
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         runtime = getattr(entry, "runtime_data", None)
         if runtime is None:
             continue
-        carrier = SessionFirst(hass, entry.entry_id, _client_of(runtime))
+        carrier = SessionCarrier(hass, entry.entry_id)
+        if not carrier.supports_unattended_backup:
+            continue
         data = runtime.coordinator.data
         code = data.health.version_code if data is not None else None
         status = data.status if data is not None else None
         fingerprint = status.backup_fingerprint if status is not None else None
         targets.append(
-            _Target(
-                entry.entry_id, carrier.async_backup_with_fingerprint, code, fingerprint
-            )
+            _Target(entry.entry_id, carrier.async_unattended_backup, code, fingerprint)
         )
     return targets
 
 
 async def async_sweep_panel_backups(hass: HomeAssistant) -> None:
-    """Back up each panel in turn; one panel's failure is logged, never fatal."""
+    """Back up eligible panels in turn and log failures independently."""
     if (store := async_get_panel_backups(hass)) is None:
         return
     for target in _sweep_targets(hass):

@@ -72,6 +72,26 @@ test('Back up now asks Panel Assistant for a backup of that panel and reads the 
   assert.ok(texts(card($, 'two')).includes(M.backedUp));
 });
 
+test('a panel without automatic backups shows one explanation and still offers Back up now', async () => {
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => {
+      const view = list();
+      view.panels[0].automatic_backups_available = true;
+      view.panels[1].automatic_backups_available = false;
+      return view;
+    },
+    'panel_assistant/panel_backups/back_up': () => ({ snapshot_id: 'new' }),
+  });
+  const note = 'Automatic backups need a connected panel app that can back up without approval. Back up now may ask for approval on the panel.';
+  assert.equal(texts(card($, 'two')).filter(text => text === note).length, 1);
+  assert.ok(!texts(card($, 'two')).includes(M.whenBackedUp));
+  assert.ok(!texts(card($, 'one')).includes(note));
+  assert.ok(!texts(card($, 'gone')).includes(note));
+  press(card($, 'two'), M.backUpNow);
+  await tick();
+  assert.ok(hass.ws.some(msg => msg.type === 'panel_assistant/panel_backups/back_up' && msg.entry_id === 'two'));
+});
+
 test('a restore previews what the panel would change, and only a confirmation applies it', async () => {
   const preview = { ok: true, dry_run: true, config_keys: 42, config_warnings: [], config_skipped: ['screen_rotation'], profile_revisions: 1, profile_restart_required: false, wake_words: 0, state_unavailable: false };
   const { $, hass } = await open({ 'panel_assistant/panel_backups/restore': m => (m.dry_run ? preview : { status: 'started' }) });
