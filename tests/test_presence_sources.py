@@ -303,7 +303,9 @@ async def test_a_registry_change_reads_only_the_new_sensor(
     # A new sensor moved into the Area is read, alone.
     _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, "hall", "door"))
     hass.states.async_set(DOOR_MOTION, "off", {"device_class": "motion"})
-    er.async_get(hass).async_update_entity(DOOR_MOTION, area_id=kitchen.id)
+    er.async_get(hass).async_update_entity(
+        DOOR_MOTION, name="Door motion", area_id=kitchen.id
+    )
     freezer.tick(timedelta(seconds=3))
     added = await _push(hass, panel)
     assert [source["entity_id"] for source in added["sources"]] == [
@@ -776,7 +778,9 @@ async def test_a_source_back_from_a_restart_is_selected_at_once(
     door = {"device_class": "motion", "friendly_name": "Door"}
     _sensor(hass, DOOR_MOTION, "zha", _motion_device(hass, "hall", "door"))
     hass.states.async_set(DOOR_MOTION, "unavailable", door)
-    er.async_get(hass).async_update_entity(DOOR_MOTION, area_id=back["area"]["id"])
+    er.async_get(hass).async_update_entity(
+        DOOR_MOTION, name=door["friendly_name"], area_id=back["area"]["id"]
+    )
     freezer.tick(timedelta(seconds=3))
     async_fire_time_changed(hass)
     joined = await _push(hass, panel)

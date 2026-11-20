@@ -186,6 +186,7 @@ def test_manifest_and_hacs_versions_match_repository_policy() -> None:
         "dependencies": [
             "http",
             "media_source",
+            "network",
             "notify",
             "panel_custom",
             "persistent_notification",
