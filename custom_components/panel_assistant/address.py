@@ -97,25 +97,31 @@ def session_candidates(
     return candidates
 
 
-def managed_endpoint(session: PanelSession, stored: PanelAddress) -> PanelAddress:
+def managed_endpoint(
+    session: PanelSession, stored: PanelAddress, direct: PanelAddress | None
+) -> PanelAddress:
     """Choose an endpoint from the managing panel's current hello.
 
     Keep a host still reported on a multihomed panel. A configured forwarding
-    port can differ from the panel's own listener. The socket peer is a hint
-    only when the panel supplied no interface addresses.
+    port can differ from the panel's own listener. Prefer the socket peer when
+    it matches a reported interface or is the only hint supplied.
     """
     reported, remote, port = session.addresses, session.remote, session.http_port
     if stored.host in reported:
         return PanelAddress(stored.host, port or stored.port)
-    if (port is not None and stored.port not in (DEFAULT_PORT, port)) or (
-        reported and stored.host == remote
-    ):
+    if (
+        stored != direct
+        and port is not None
+        and stored.port not in (DEFAULT_PORT, port)
+    ) or (reported and stored.host == remote):
         return stored
     if stored.host == remote:
         return PanelAddress(stored.host, port or stored.port)
-    for candidate in session_candidates(
+    candidates = session_candidates(
         None if reported else remote, stored, reported, port
-    ):
+    )
+    peer = session_candidate(remote, PanelAddress(stored.host, port or stored.port))
+    for candidate in sorted(candidates, key=lambda candidate: candidate != peer):
         if candidate.host == stored.host:
             continue
         address = ipaddress.ip_address(candidate.host)

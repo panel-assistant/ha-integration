@@ -38,6 +38,7 @@ from .client import (
     HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
+    PanelAddress,
     PanelHealth,
     parse_health_response,
 )
@@ -159,6 +160,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self.reachable = True
+        # The stored endpoint matched an accepted managing hello's interface
+        # and listener. It can change both host and port without being mistaken
+        # for a configured forward on the next session.
+        self._managed_direct_address: PanelAddress | None = None
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
         # panel that moved while disconnected is still looked for there.
@@ -346,7 +351,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 )
                 or (
                     session_manages(session)
-                    and managed_endpoint(session, self.client.address)
+                    and managed_endpoint(
+                        session, self.client.address, self._managed_direct_address
+                    )
                     != self.client.address
                 )
             ):
@@ -443,7 +450,16 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                         and snapshot.health.installation_identity
                         and snapshot.health.discovery_id == session.did
                     ):
-                        endpoint = managed_endpoint(session, address)
+                        endpoint = managed_endpoint(
+                            session, address, self._managed_direct_address
+                        )
+                        if (
+                            endpoint.host in session.addresses
+                            and endpoint.port == session.http_port
+                        ):
+                            self._managed_direct_address = endpoint
+                        elif endpoint != self._managed_direct_address:
+                            self._managed_direct_address = None
                         if endpoint != address:
                             data = {**entry.data, CONF_ADDRESS: endpoint.stored_value}
                             self.hass.config_entries.async_update_entry(

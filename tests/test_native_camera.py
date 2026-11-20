@@ -26,7 +26,15 @@ from custom_components.panel_assistant.const import DOMAIN
 
 from .test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel
 from .test_management import _connect as _connect_managed
-from .test_native import DESCRIPTORS, _hello, _native_entries, _report, _session, _sync
+from .test_native import (
+    DESCRIPTORS,
+    _hello,
+    _native_entries,
+    _report,
+    _session,
+    _setup,
+    _sync,
+)
 from .test_native import native as native
 from .test_transport import DID, HELLO, WsClientFactory, _receive, _send
 
@@ -64,48 +72,88 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
 
 
 @pytest.mark.parametrize(
-    ("hello", "peer", "host", "expected"),
+    ("original", "hello", "peer", "host", "expected"),
     [
         pytest.param(
+            "panel.local",
             {"addresses": ["192.0.2.42"], "http_port": 8890},
             "192.0.2.1",
             "192.0.2.42",
             "192.0.2.42:8890",
             id="hello",
         ),
-        pytest.param({}, "192.0.2.42", "192.0.2.42", "192.0.2.42", id="peer"),
         pytest.param(
+            "panel.local", {}, "192.0.2.42", "192.0.2.42", "192.0.2.42", id="peer"
+        ),
+        pytest.param(
+            "panel.local",
             {"addresses": ["fd00::42"]},
             "192.0.2.1",
             "[fd00::42]",
             "[fd00::42]",
             id="ipv6",
         ),
+        pytest.param(
+            "192.0.2.24:8890",
+            {"addresses": ["192.0.2.42"], "http_port": 8888},
+            "192.0.2.42",
+            "192.0.2.42",
+            "192.0.2.42",
+            id="direct-custom-port",
+        ),
+        pytest.param(
+            "10.20.0.4",
+            {"addresses": ["192.168.1.8", "10.20.0.5"]},
+            "10.20.0.5",
+            "10.20.0.5",
+            "10.20.0.5",
+            id="corroborated-peer",
+        ),
     ],
 )
 async def test_camera_follows_a_managing_panel_to_its_new_address(
     hass: HomeAssistant,
-    native: MockConfigEntry,
     hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
     hass_read_only_access_token: str,
+    original: str,
     hello: dict[str, Any],
     peer: str,
     host: str,
     expected: str,
 ) -> None:
     """The camera follows the accepted installation without outbound HTTP."""
+    native = await _setup(hass, hass_read_only_user.id, address=original)
+    coordinator = native.runtime_data.coordinator
+    old_host, _, old_port = original.partition(":")
+    initial = {"addresses": [old_host], "http_port": int(old_port)} if old_port else {}
     panel = await _connect_managed(
-        hass, hass_ws_client, hass_read_only_access_token, MANAGED, channels=[CAMERA]
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        MANAGED,
+        channels=[CAMERA],
+        **initial,
     )
+    if initial:
+        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        response = await panel.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert response["success"]
+        await refresh
+        assert coordinator.last_update_success
     await _sync(hass, panel.client, panel.token, [CAMERA])
     camera_entry = _native_entries(hass, native.entry_id)[f"{DID}_camera"]
     camera = hass.data["camera"].get_entity(camera_entry.entity_id)
     await _on(hass, panel.client, panel.token, True)
-    assert await camera.stream_source() == "rtsp://panel.local:8554/live"
+    assert await camera.stream_source() == f"rtsp://{old_host}:8554/live"
     await panel.client.close()
     await hass.async_block_till_done()
 
-    assert native.runtime_data.coordinator.reachable
+    assert coordinator.reachable
     # Only replace the local test socket's peer as seen by Core's WS server.
     with patch.object(
         BaseRequest, "remote", new_callable=PropertyMock, return_value=peer
