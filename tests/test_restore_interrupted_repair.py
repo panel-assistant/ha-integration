@@ -122,7 +122,9 @@ async def test_interrupted_restore_is_raised_kept_on_failed_read_and_cleared(
     await coordinator.async_refresh()
     assert issue() is None
 
-    answer["body"] = _body(INTERRUPTED)
+    answer["body"] = _body(
+        {"running": True, "component": "Backup", "restore_interrupted": True}
+    )
     await coordinator.async_refresh()
     assert issue() is not None
     assert await hass.config_entries.async_remove(entry.entry_id)
