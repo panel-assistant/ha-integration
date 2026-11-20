@@ -457,20 +457,23 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             direct_host=direct_host,
             address_answered=self.reachable is True,
         )
-        hints: tuple[str | None, ...] = ()
-        if endpoint.host == address.host:
-            peer = self._verified_http_peer
-            hints = (
-                direct_host,
-                peer[2]
-                if (
-                    self.reachable is True
-                    and peer is not None
-                    and peer[:2] == (self._address_revision, session.did)
-                )
-                else None,
+        peer = self._verified_http_peer
+        http_peer = (
+            peer[2]
+            if (
+                endpoint.host == address.host
+                and self.reachable is True
+                and peer is not None
+                and peer[:2] == (self._address_revision, session.did)
             )
-        listener = corroborated_listener(session, endpoint, *hints)
+            else None
+        )
+        listener = corroborated_listener(
+            session,
+            endpoint,
+            direct_host if endpoint.host == address.host else None,
+            http_peer,
+        )
         data = dict(entry.data)
         if listener is not None:
             data[MANAGED_DIRECT_ENDPOINT] = {

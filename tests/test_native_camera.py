@@ -205,6 +205,27 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
             assert coordinator.last_update_success
             assert native.data[CONF_ADDRESS] == original
     if old_http_peer is not None:
+        # A hello with no interface list still comes from the known old IP.
+        with patch.object(
+            BaseRequest, "remote", new_callable=PropertyMock, return_value="192.0.2.24"
+        ):
+            panel = await _connect_managed(
+                hass,
+                hass_ws_client,
+                hass_read_only_access_token,
+                MANAGED,
+                channels=[CAMERA],
+                http_port=8888,
+            )
+        refresh = asyncio.ensure_future(coordinator.async_refresh())
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        response = await panel.answer(
+            request, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        assert response["success"]
+        await refresh
+        assert native.data[CONF_ADDRESS] == original
         diagnostics = await async_get_config_entry_diagnostics(hass, native)
     await _sync(hass, panel.client, panel.token, [CAMERA])
     camera_entry = _native_entries(hass, native.entry_id)[f"{DID}_camera"]

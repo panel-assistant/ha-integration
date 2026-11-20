@@ -116,14 +116,13 @@ def managed_endpoint(
         return stored
     if stored.host in reported or direct_host in reported:
         return PanelAddress(stored.host, port or stored.port)
-    if reported and stored.host == remote:
-        return stored
-    if stored.host == remote:
-        return PanelAddress(stored.host, port or stored.port)
+    peer = session_candidate(remote, PanelAddress(stored.host, port or stored.port))
+    same_peer = stored.host == remote or (peer is not None and peer.host == direct_host)
+    if same_peer:
+        return stored if reported else PanelAddress(stored.host, port or stored.port)
     candidates = session_candidates(
         None if reported else remote, stored, reported, port
     )
-    peer = session_candidate(remote, PanelAddress(stored.host, port or stored.port))
     for candidate in sorted(candidates, key=lambda candidate: candidate != peer):
         if candidate.host == stored.host:
             continue
@@ -134,17 +133,27 @@ def managed_endpoint(
 
 
 def corroborated_listener(
-    session: PanelSession, endpoint: PanelAddress, *hints: str | None
+    session: PanelSession,
+    endpoint: PanelAddress,
+    direct_host: str | None,
+    http_peer: str | None,
 ) -> str | None:
     """Return the reported interface serving this endpoint at its listener port."""
     if endpoint.port != session.http_port:
         return None
-    for host in (endpoint.host, *hints):
+    for host in (endpoint.host, direct_host, http_peer):
         if host in session.addresses:
             return host
         candidate = session_candidate(host, endpoint)
         if candidate is not None and candidate.host in session.addresses:
             return candidate.host
+    # A peer-only hello can carry the port of a listener already corroborated.
+    if not session.addresses and direct_host is not None:
+        peer = session_candidate(session.remote, endpoint)
+        if session.remote == direct_host or (
+            peer is not None and peer.host == direct_host
+        ):
+            return direct_host
     return None
 
 
