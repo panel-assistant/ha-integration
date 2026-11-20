@@ -9,7 +9,7 @@ export const APP_REM_PX = 16;
 
 // Rewrites every rem length as pixels at the app's base, so the shared rules size the same in any document.
 export function appRem(css) {
-  return css.replace(/(?<![\w.#])(\d*\.?\d+)rem\b/g, (_, n) => `${+(Number(n) * APP_REM_PX).toFixed(4)}px`);
+  return css.replace(/(^|[^\w.#])(\d*\.?\d+)rem\b/g, (_, prefix, n) => `${prefix}${+(Number(n) * APP_REM_PX).toFixed(4)}px`);
 }
 
 // What the app's <body> gives its content and a shadow root otherwise takes from Home Assistant: the

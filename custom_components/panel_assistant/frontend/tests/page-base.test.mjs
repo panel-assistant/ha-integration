@@ -13,6 +13,8 @@ test('a rem length becomes the pixels it computes to in the app document', () =>
   assert.equal(APP_REM_PX, 16);
   assert.equal(appRem('.nav a{font-size:.95rem;margin:-0.5rem 1rem 1.25rem}'), '.nav a{font-size:15.2px;margin:-8px 16px 20px}');
   assert.equal(appRem('a{width:calc(100% - 2rem)}@media (max-width:40rem){b{gap:.625rem}}'), 'a{width:calc(100% - 32px)}@media (max-width:640px){b{gap:10px}}');
+  assert.equal(appRem('1rem,.5rem'), '16px,8px');
+  assert.equal(appRem('.25rem,#25rem,x25rem,.size25rem,1.25remix'), '4px,#25rem,x25rem,.size25rem,1.25remix');
 });
 
 test('the derivation is exact for every rem length in the shared CSS', () => {
