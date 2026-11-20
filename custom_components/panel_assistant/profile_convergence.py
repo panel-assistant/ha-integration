@@ -268,10 +268,11 @@ class ProfileConvergence:
         if current is None or _identity(current) != _identity(intent):
             return
         previous = current.get("result")
+        previous_state = previous.get("state") if isinstance(previous, dict) else None
         if (
             state not in TERMINAL_STATES
-            and isinstance(previous, dict)
-            and previous.get("state") in TERMINAL_STATES
+            and previous_state in TERMINAL_STATES
+            and (previous_state, state) != ("rejected", "current")
         ):
             return
         applied_ref = _healthy_ref(data) if data else None
@@ -287,7 +288,11 @@ class ProfileConvergence:
             "desired_ref": deepcopy(intent["ref"]),
             "applied_ref": deepcopy(applied_ref),
         }
-        if data is not None and isinstance(data.get("receipt"), dict):
+        if (
+            state != "current"
+            and data is not None
+            and isinstance(data.get("receipt"), dict)
+        ):
             result["receipt"] = deepcopy(data["receipt"])
         if error:
             result["error"] = error[:256]
@@ -309,7 +314,13 @@ class ProfileConvergence:
         if state in TERMINAL_STATES:
             # These native rejections guarantee selection never committed.
             # A fresh sequence can resume safely after a transport/process loss.
-            if state == "rejected" and receipt.get("error") in TRANSIENT_ERRORS:
+            if state == "rejected" and (
+                receipt.get("error") in TRANSIENT_ERRORS
+                or (
+                    intent.get("source") == "supplied"
+                    and _healthy_ref(data) == intent["ref"]
+                )
+            ):
                 return False
             await self._result(
                 intent, entry_id, state, data=data, error=receipt.get("error")
@@ -384,19 +395,37 @@ class ProfileConvergence:
                 intent, entry_id, "unsupported", data={"status": catalog}
             )
             return
-        previous = intent.get("result")
-        if isinstance(previous, dict) and previous.get("state") in TERMINAL_STATES:
-            return
         assert data is not None
         if not await self._current(entry_id, session, intent, catalog):
             return
-        if await self._observe(entry_id, intent, data):
+        supplied = intent.get("source") == "supplied"
+        supplied_current = supplied and _healthy_ref(data) == intent["ref"]
+        previous = intent.get("result")
+        previous_state = previous.get("state") if isinstance(previous, dict) else None
+        if previous_state in TERMINAL_STATES:
+            if previous_state != "rejected" or not supplied_current:
+                return
+        elif await self._observe(entry_id, intent, data):
             return
-        if intent.get("source") == "supplied" and _healthy_ref(data) == intent["ref"]:
+        if supplied_current:
             # Native Auto already runs these exact healthy bytes. Enrol for
             # future changes without pinning it or restarting unchanged panels.
             await self._result(intent, entry_id, "current", data=data)
             self._failures.pop(entry_id, None)
+            return
+        if (
+            supplied
+            and intent["ref"]["id"] == "generic"
+            and not any(
+                profile.get("ref") == intent["ref"]
+                and profile.get("origin") == "bundled"
+                and profile.get("compatible") is True
+                for profile in catalog["profiles"]
+            )
+        ):
+            # Only the app can supply trusted fallback bytes. Observe the next
+            # app session instead of asking it to import a different fallback.
+            await self._result(intent, entry_id, "unsupported", data=data)
             return
         receipt = _receipt(data.get("receipt"))
         if receipt is not None and receipt["sequence"] >= intent["sequence"]:
