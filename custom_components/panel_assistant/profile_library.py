@@ -1291,7 +1291,7 @@ class ProfileLibrary:
 
     async def async_follow_recover(
         self, entry_id: str, catalog: dict[str, Any], receipt: dict[str, Any] | None
-    ) -> bool | None:
+    ) -> bool:
         """Recover a settled pin or defer while a cleared intent still activates."""
         async with self._lock:
             current = self._intents.get(entry_id)
@@ -1302,7 +1302,7 @@ class ProfileLibrary:
                 or not isinstance(receipt, dict)
                 or receipt.get("assignment_id") != f"{self._installation}:{entry_id}"
             ):
-                return
+                return False
             owner = deferred if deferred is not None else current
             assert owner is not None
             released = owner.get("released_intent")
@@ -1313,7 +1313,7 @@ class ProfileLibrary:
                 return True
             ref = _owned_pin_ref(catalog, receipt, current, released, applied)
             if ref is None or owner.get("supplied_pin_ref") == ref:
-                return
+                return False
             if deferred is not None:
                 desired = self._resolve(
                     entry_id,
@@ -1326,7 +1326,7 @@ class ProfileLibrary:
                     released=True,
                 )
                 if desired.get("source") != "supplied":
-                    return
+                    return False
                 await self._commit(
                     self._custom,
                     self._retained,
@@ -1339,7 +1339,7 @@ class ProfileLibrary:
                     advance=False,
                     notify=False,
                 )
-                return
+                return False
             intents = deepcopy(self._intents)
             intents[entry_id]["supplied_pin_ref"] = deepcopy(ref)
             intents[entry_id].pop("released_intent", None)
@@ -1353,6 +1353,7 @@ class ProfileLibrary:
                 advance=False,
                 notify=False,
             )
+            return False
 
     async def async_follow_sequence(
         self, entry_id: str, intent_id: str, minimum: int
