@@ -8,6 +8,7 @@ most once an hour, and a check that finds nothing changed moves no bytes.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -16,9 +17,11 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.panel_assistant import panel_backup_sweep
 from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_CHANGE,
     TRIGGER_SCHEDULED,
@@ -348,3 +351,211 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
             if successor_connected:
                 await successor.close()
             await panel.close()
+
+
+@pytest.mark.parametrize(
+    ("first_interrupted", "newer"),
+    [
+        (False, "settled"),
+        (True, "settled"),
+        (False, "pending"),
+        (True, "pending"),
+        (False, "replacement"),
+        (True, "replacement"),
+        (True, "ambiguous"),
+    ],
+)
+async def test_mounted_legacy_restore_observations_out_of_order(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_access_token: str,
+    first_interrupted: bool,
+    newer: str,
+) -> None:
+    from custom_components.panel_assistant import transport_sessions
+    from custom_components.panel_assistant.coordinator import PanelSnapshot
+    from custom_components.panel_assistant.repairs_restore import restore_issue_id
+    from custom_components.panel_assistant.session_carrier import SessionCarrier
+
+    from .test_session_update import FakePanel
+    from .test_upgrade_repairs import CURRENT, _entry, _set_up
+
+    entry = _entry(hass, hass_read_only_user.id)
+    await _set_up(hass, entry, CURRENT)
+    store = panel_backup_sweep.async_get_panel_backups(hass)
+    assert store is not None
+    await store.async_add(
+        entry.entry_id, _archive("a"), trigger=TRIGGER_SCHEDULED, fingerprint=A
+    )
+    panel = FakePanel(hass, hass_ws_client, hass_client, hass_read_only_access_token)
+    panel.backup = _archive("b")
+    panel.backup_fingerprint = B
+    panel.status = {**panel.status, "backup": {"fingerprint": B}}
+    successful = {
+        "running": False,
+        "component": "Restore",
+        "result": {"status": "succeeded"},
+    }
+    interrupted = {
+        "running": False,
+        "component": "Restore",
+        "result": {"status": "partial", "interrupted": True},
+    }
+    superseded = {"running": False, "component": "Backup"}
+    latest = successful if first_interrupted else interrupted
+    attempted_preflight = asyncio.Event()
+    newer_dispatched = asyncio.Event()
+    release_newer = asyncio.Event()
+    hold_next_read = False
+    source = panel
+    wire_status_reads = 0
+
+    async def refuse(_args: Any) -> list[Any]:
+        return [("refused", "unknown_command", None)]
+
+    async def status(_args: Any) -> list[Any]:
+        nonlocal hold_next_read
+        if hold_next_read:
+            hold_next_read = False
+            newer_dispatched.set()
+            await release_newer.wait()
+        if "backup" in source.ops:
+            return [("applied", None, superseded)]
+        return [("applied", None, source.install)]
+
+    real_manage = transport_sessions.async_manage_outcome
+    real_preflight = SessionCarrier._async_legacy_restore_clear
+
+    async def count_reads(hass, session, op, *args, **kwargs):
+        nonlocal wire_status_reads
+        if op == "install.status":
+            wire_status_reads += 1
+        return await real_manage(hass, session, op, *args, **kwargs)
+
+    async def mark_preflight(carrier: SessionCarrier, session) -> bool:
+        attempted_preflight.set()
+        return await real_preflight(carrier, session)
+
+    async def poll_twice() -> None:
+        for _ in range(2):
+            entry.runtime_data.coordinator.async_set_updated_data(
+                PanelSnapshot(
+                    health=replace(CURRENT, version_code=2706),
+                    status=parse_status_response(_status(B)),
+                    status_error=None,
+                )
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    def issue() -> ir.IssueEntry | None:
+        return ir.async_get(hass).async_get_issue(
+            DOMAIN, restore_issue_id(entry.entry_id)
+        )
+
+    successor = None
+    await panel.connect(("1.1.0", "1.1.0", 2706))
+    try:
+        panel.answers["backup.automatic"] = refuse
+        panel.answers["install.status"] = status
+        update = entry.runtime_data.update_coordinator
+        panel.install = latest
+        await update.async_refresh()
+        starting_issue = issue()
+        assert (starting_issue is not None) is not first_interrupted
+        panel.install = interrupted if first_interrupted else successful
+        read = asyncio.Event()
+        health_admitted = asyncio.Event()
+        unlock = asyncio.Event()
+        real_operation = update._async_operation
+        real_owner = update._async_restore_owner
+
+        async def signal_read():
+            captured = await real_operation()
+            assert captured.operation is not None, captured
+            assert captured.operation.restore_interrupted is first_interrupted, captured
+            read.set()
+            return captured
+
+        async def delay_owner(entry_id):
+            admitted = await real_owner(entry_id)
+            assert admitted is not None
+            health_admitted.set()
+            await unlock.wait()
+            return admitted
+
+        with (
+            patch.object(update, "_async_operation", signal_read),
+            patch.object(update, "_async_restore_owner", delay_owner),
+            patch.object(transport_sessions, "async_manage_outcome", count_reads),
+            patch.object(SessionCarrier, "_async_legacy_restore_clear", mark_preflight),
+        ):
+            refreshing = asyncio.create_task(update.async_refresh())
+            try:
+                async with asyncio.timeout(8):
+                    await read.wait()
+                    await health_admitted.wait()
+                    if newer == "replacement":
+                        successor = FakePanel(
+                            hass,
+                            hass_ws_client,
+                            hass_client,
+                            hass_read_only_access_token,
+                        )
+                        successor.backup = panel.backup
+                        successor.backup_fingerprint = panel.backup_fingerprint
+                        successor.status = panel.status
+                        successor.install = latest
+                        successor.answers["backup.automatic"] = refuse
+                        successor.answers["install.status"] = status
+                        source = successor
+                        await successor.connect(("1.1.0", "1.1.0", 2706))
+                        unlock.set()
+                        await refreshing
+                        assert issue() is starting_issue
+                        await poll_twice()
+                    else:
+                        panel.install = superseded if newer == "ambiguous" else latest
+                        hold_next_read = newer == "pending"
+                        status_count = wire_status_reads
+                        polling = asyncio.create_task(poll_twice())
+                        try:
+                            await attempted_preflight.wait()
+                            # A legacy check cannot send a newer install-status
+                            # request before the earlier owner's Repair admission.
+                            assert wire_status_reads == status_count
+                            assert "backup" not in panel.ops
+                            assert issue() is starting_issue
+                            unlock.set()
+                            await refreshing
+                            if newer == "pending":
+                                await newer_dispatched.wait()
+                                assert (issue() is not None) is first_interrupted
+                                assert "backup" not in panel.ops
+                                assert [
+                                    s.fingerprint
+                                    for s in store.snapshots(entry.entry_id)
+                                ] == [A]
+                        finally:
+                            unlock.set()
+                            release_newer.set()
+                            await polling
+            finally:
+                unlock.set()
+                await refreshing
+        recovered = first_interrupted and newer != "ambiguous"
+        assert (issue() is None) is recovered
+        assert ("backup" in source.ops) is recovered
+        assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == (
+            [B, A] if recovered else [A]
+        )
+        if not recovered:
+            # A separate operation on a legacy panel can supersede install.status.
+            source.install = superseded
+            await poll_twice()
+            assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+    finally:
+        if successor is not None:
+            await successor.close()
+        await panel.close()

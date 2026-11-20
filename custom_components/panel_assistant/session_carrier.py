@@ -365,29 +365,39 @@ class SessionCarrier:
     ) -> bool:
         from .repairs_restore import async_reconcile_restore_status, restore_issue_id
 
-        operation = parse_panel_install_status(
-            _compact(
-                await self._read(OP_INSTALL_STATUS, session=session),
-                MAX_INSTALL_RESPONSE_BYTES,
-            )
-        )
         entry = self._hass.config_entries.async_get_entry(self._entry_id)
-        if (
-            self._managing_session() is not session
-            or entry is None
-            or entry.unique_id != session.did
-        ):
+        runtime = getattr(entry, "runtime_data", None)
+        if entry is None or runtime is None or entry.unique_id != session.did:
             return False
-        async_reconcile_restore_status(self._hass, entry, operation)
-        return (
-            not operation.running
-            and operation.legacy_restore_status
-            and not operation.restore_interrupted
-            and ir.async_get(self._hass).async_get_issue(
-                DOMAIN, restore_issue_id(self._entry_id)
+        entry_data = entry.data
+        async with runtime.update_coordinator.restore_status_order.sample():
+            if self._managing_session() is not session:
+                return False
+            operation = parse_panel_install_status(
+                _compact(
+                    await self._read(OP_INSTALL_STATUS, session=session),
+                    MAX_INSTALL_RESPONSE_BYTES,
+                )
             )
-            is None
-        )
+            if (
+                self._managing_session() is not session
+                or self._hass.config_entries.async_get_entry(self._entry_id)
+                is not entry
+                or getattr(entry, "runtime_data", None) is not runtime
+                or entry.unique_id != session.did
+                or entry.data is not entry_data
+            ):
+                return False
+            async_reconcile_restore_status(self._hass, entry, operation)
+            return (
+                not operation.running
+                and operation.legacy_restore_status
+                and not operation.restore_interrupted
+                and ir.async_get(self._hass).async_get_issue(
+                    DOMAIN, restore_issue_id(self._entry_id)
+                )
+                is None
+            )
 
     async def _async_backup(
         self,
