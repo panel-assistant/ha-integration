@@ -98,7 +98,7 @@ def session_candidates(
 
 
 def managed_endpoint(
-    session: PanelSession, stored: PanelAddress, direct: PanelAddress | None
+    session: PanelSession, stored: PanelAddress, *, known_direct: bool
 ) -> PanelAddress:
     """Choose an endpoint from the managing panel's current hello.
 
@@ -110,7 +110,7 @@ def managed_endpoint(
     if stored.host in reported:
         return PanelAddress(stored.host, port or stored.port)
     if (
-        stored != direct
+        not known_direct
         and port is not None
         and stored.port not in (DEFAULT_PORT, port)
     ) or (reported and stored.host == remote):

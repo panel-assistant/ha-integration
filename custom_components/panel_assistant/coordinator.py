@@ -44,6 +44,7 @@ from .client import (
 )
 from .const import (
     CONF_DEVICE_SETUP,
+    DEFAULT_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_STATUS_RESPONSE_BYTES,
@@ -75,6 +76,8 @@ from .transport_sessions import (
 from .update_policy import prereleases_allowed
 
 _LOGGER = logging.getLogger(__name__)
+# A bound installation reported the stored custom endpoint as its own listener.
+_MANAGED_DIRECT_ENDPOINT = "managed_direct_endpoint"
 # Refused senders are hints, not sessions. Repeated hellos replace only their
 # own hint, and a bound account cannot grow an unreachable entry's memory forever.
 _MAX_REFUSED_HELLOS = 16
@@ -160,10 +163,6 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self.reachable = True
-        # The stored endpoint matched an accepted managing hello's interface
-        # and listener. It can change both host and port without being mistaken
-        # for a configured forward on the next session.
-        self._managed_direct_address: PanelAddress | None = None
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
         # panel that moved while disconnected is still looked for there.
@@ -351,10 +350,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 )
                 or (
                     session_manages(session)
-                    and managed_endpoint(
-                        session, self.client.address, self._managed_direct_address
-                    )
-                    != self.client.address
+                    and self._session_endpoint(session) != self.client.address
                 )
             ):
                 # Send the hello reply before asking this session to manage.
@@ -398,6 +394,14 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 self.async_request_refresh(),
                 f"{DOMAIN} poll after a refused hello",
             )
+
+    def _session_endpoint(self, session: PanelSession) -> PanelAddress:
+        entry = self._entry()
+        address = self.client.address
+        known_direct = entry is not None and entry.data.get(
+            _MANAGED_DIRECT_ENDPOINT
+        ) == {"did": session.did, CONF_ADDRESS: address.stored_value}
+        return managed_endpoint(session, address, known_direct=known_direct)
 
     async def _async_update_data(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
@@ -450,21 +454,28 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                         and snapshot.health.installation_identity
                         and snapshot.health.discovery_id == session.did
                     ):
-                        endpoint = managed_endpoint(
-                            session, address, self._managed_direct_address
-                        )
+                        endpoint = self._session_endpoint(session)
+                        direct = {
+                            "did": session.did,
+                            CONF_ADDRESS: endpoint.stored_value,
+                        }
+                        data = dict(entry.data)
                         if (
-                            endpoint.host in session.addresses
+                            endpoint.port != DEFAULT_PORT
+                            and endpoint.host in session.addresses
                             and endpoint.port == session.http_port
                         ):
-                            self._managed_direct_address = endpoint
-                        elif endpoint != self._managed_direct_address:
-                            self._managed_direct_address = None
-                        if endpoint != address:
-                            data = {**entry.data, CONF_ADDRESS: endpoint.stored_value}
+                            data[_MANAGED_DIRECT_ENDPOINT] = direct
+                        elif data.get(_MANAGED_DIRECT_ENDPOINT) != direct:
+                            data.pop(_MANAGED_DIRECT_ENDPOINT, None)
+                        moved = endpoint != address
+                        if moved:
+                            data[CONF_ADDRESS] = endpoint.stored_value
+                        if data != entry.data:
                             self.hass.config_entries.async_update_entry(
                                 entry, data=data
                             )
+                        if moved:
                             # Recovery jobs below need the new endpoint this poll.
                             self.client.address = endpoint
                             self.client.health_peer = None

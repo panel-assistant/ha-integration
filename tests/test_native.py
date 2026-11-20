@@ -175,18 +175,14 @@ def panel_patches() -> Iterator[None]:
 
 
 async def _setup(
-    hass: HomeAssistant,
-    user_id: str,
-    options: dict[str, Any] | None = None,
-    *,
-    address: str = "panel.local",
+    hass: HomeAssistant, user_id: str, options: dict[str, Any] | None = None
 ) -> MockConfigEntry:
     """Set up an entry an administrator bound to the panel's account."""
     config_entry = MockConfigEntry(
         domain=DOMAIN,
         title="alpha",
         data={
-            CONF_ADDRESS: address,
+            CONF_ADDRESS: "panel.local",
             CONF_TRANSPORT_USER_ID: user_id,
             "installation_identity": True,
         },

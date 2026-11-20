@@ -32,8 +32,8 @@ from .test_native import (
     _native_entries,
     _report,
     _session,
-    _setup,
     _sync,
+    panel_patches,
 )
 from .test_native import native as native
 from .test_transport import DID, HELLO, WsClientFactory, _receive, _send
@@ -99,7 +99,7 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
             "192.0.2.42",
             "192.0.2.42",
             "192.0.2.42",
-            id="direct-custom-port",
+            id="direct-custom-port-after-reload",
         ),
         pytest.param(
             "10.20.0.4",
@@ -113,8 +113,8 @@ async def _on(hass: HomeAssistant, client: Any, token: str, value: bool) -> None
 )
 async def test_camera_follows_a_managing_panel_to_its_new_address(
     hass: HomeAssistant,
+    native: MockConfigEntry,
     hass_ws_client: WsClientFactory,
-    hass_read_only_user: Any,
     hass_read_only_access_token: str,
     original: str,
     hello: dict[str, Any],
@@ -123,7 +123,12 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
     expected: str,
 ) -> None:
     """The camera follows the accepted installation without outbound HTTP."""
-    native = await _setup(hass, hass_read_only_user.id, address=original)
+    if native.data[CONF_ADDRESS] != original:
+        with panel_patches():
+            hass.config_entries.async_update_entry(
+                native, data={**native.data, CONF_ADDRESS: original}
+            )
+            await hass.async_block_till_done()
     coordinator = native.runtime_data.coordinator
     old_host, _, old_port = original.partition(":")
     initial = {"addresses": [old_host], "http_port": int(old_port)} if old_port else {}
@@ -153,6 +158,12 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
     await panel.client.close()
     await hass.async_block_till_done()
 
+    if initial:
+        with panel_patches():
+            assert await hass.config_entries.async_reload(native.entry_id)
+            await hass.async_block_till_done()
+        assert native.runtime_data.coordinator is not coordinator
+        coordinator = native.runtime_data.coordinator
     assert coordinator.reachable
     # Only replace the local test socket's peer as seen by Core's WS server.
     with patch.object(
@@ -178,6 +189,7 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
         await _on(hass, panel.client, panel.token, True)
         outbound.assert_not_called()
 
+    camera = hass.data["camera"].get_entity(camera_entry.entity_id)
     assert await camera.stream_source() == f"rtsp://{host}:8554/live"
     assert native.data[CONF_ADDRESS] == expected
     assert native.runtime_data.client.address.stored_value == expected
