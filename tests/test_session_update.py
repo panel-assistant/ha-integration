@@ -211,7 +211,7 @@ class FakePanel:
             answer = ("applied", None, {**self.status, "home_ui": _HOME})
         elif op == "restore":
             answer = self.restore_answer
-        elif op == "backup":
+        elif op in ("backup", "backup.automatic"):
             assert args["allow_plaintext"] == "1"
             assert args["include_companion"] == "false"
             url = f"/api/panel_assistant/blob/{args['blob_token']}"

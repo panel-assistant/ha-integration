@@ -65,6 +65,7 @@ _T = TypeVar("_T")
 APK_TYPE: Final = "application/vnd.android.package-archive"
 OP_STATUS: Final = "status"
 OP_BACKUP: Final = "backup"
+OP_AUTOMATIC_BACKUP: Final = "backup.automatic"
 OP_RESTORE: Final = "restore"
 OP_STAGE: Final = "install.apk"
 OP_COMMIT: Final = "install.apk.commit"
@@ -291,6 +292,21 @@ class SessionCarrier:
 
     async def async_backup_panel(self) -> bytes:
         """Have the panel upload its backup, and keep it only if it is the one named."""
+        result = await self._async_backup(OP_BACKUP, approval_seconds=APPROVAL_SECONDS)
+        assert result is not None
+        return result
+
+    async def async_automatic_backup_with_fingerprint(
+        self,
+    ) -> tuple[bytes, str | None] | None:
+        """Require the authenticated panel to check restore custody as it captures."""
+        try:
+            data = await self._async_backup(OP_AUTOMATIC_BACKUP, approval_seconds=0)
+        except SessionNotServedError:
+            return None
+        return (data, self.backup_fingerprint) if data is not None else None
+
+    async def _async_backup(self, op: str, *, approval_seconds: float) -> bytes | None:
         self.backup_fingerprint = None
         # No transfer is opened for a session that cannot carry the request.
         self._managing_session()
@@ -298,17 +314,20 @@ class SessionCarrier:
         token, received = blobs.upload(self._entry_id, MAX_BACKUP_BYTES)
         try:
             outcome = await self._request(
-                OP_BACKUP,
+                op,
                 BACKUP_TIMEOUT_SECONDS,
                 {
                     "allow_plaintext": "1",
                     "include_companion": "false",
                     "blob_token": token,
                 },
-                approval_seconds=APPROVAL_SECONDS,
+                approval_seconds=approval_seconds,
             )
             if outcome.outcome != transport_protocol.OUTCOME_APPLIED:
-                if _refusal(outcome.result, "error") == "busy":
+                error = _refusal(outcome.result, "error")
+                if op == OP_AUTOMATIC_BACKUP and error == "restore-interrupted":
+                    return None
+                if error == "busy":
                     raise UpdateBusyError
                 raise HaPaneldError
             reference = _refusal(outcome.result, "blob")

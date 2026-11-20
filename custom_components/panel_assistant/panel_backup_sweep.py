@@ -31,7 +31,6 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.util import dt as dt_util
 
-from .client import PanelInstallStatus
 from .const import DOMAIN
 from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED, async_get_panel_backups
 
@@ -226,15 +225,13 @@ class PanelBackupChangeWatch:
         self,
         hass: HomeAssistant,
         entry_id: str,
-        backup: _Backup,
+        backup: Callable[[], Awaitable[tuple[bytes, str | None] | None]],
         code: Callable[[], int | None],
-        operation: Callable[[], Awaitable[PanelInstallStatus]],
     ) -> None:
         self._hass = hass
         self._entry_id = entry_id
         self._backup = backup
         self._code = code
-        self._operation = operation
         self._seen: str | None = None
         self._running = False
 
@@ -270,14 +267,11 @@ class PanelBackupChangeWatch:
         try:
             if store is None:
                 return
-            if (await self._operation()).restore_interrupted:
+            captured = await self._backup()
+            if captured is None:
                 self._seen = None
                 return
-            data, fingerprint = await self._backup()
-            # The panel may have restarted since the preflight read.
-            if (await self._operation()).restore_interrupted:
-                self._seen = None
-                return
+            data, fingerprint = captured
             await store.async_add(
                 self._entry_id,
                 data,

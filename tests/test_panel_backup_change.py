@@ -17,10 +17,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import panel_backup_sweep
-from custom_components.panel_assistant.client import (
-    HaPaneldClient,
-    parse_panel_install_status,
-)
+from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_CHANGE,
     TRIGGER_SCHEDULED,
@@ -36,9 +33,6 @@ from .test_panel_backup_store import _archive
 
 A = "a" * 64
 B = "b" * 64
-COMPLETED = parse_panel_install_status(
-    b'{"running":false,"component":"Restore","result":{"status":"succeeded"}}'
-)
 
 
 def _status(fingerprint: object) -> str:
@@ -69,9 +63,7 @@ async def _watch(
 ) -> tuple[PanelBackupChangeWatch, AsyncMock]:
     store = await async_setup_panel_backups(hass)
     backup = AsyncMock(return_value=(_archive(fingerprint[:1]), fingerprint))
-    watch = PanelBackupChangeWatch(
-        hass, "panel", backup, lambda: 2650, AsyncMock(return_value=COMPLETED)
-    )
+    watch = PanelBackupChangeWatch(hass, "panel", backup, lambda: 2650)
     assert store is not None
     return watch, backup
 
@@ -147,33 +139,37 @@ async def test_the_sweep_moves_no_bytes_for_an_unchanged_panel(
     assert len(store.snapshots("panel")) == 1
 
 
+@pytest.mark.parametrize("first", ["interrupted", "legacy", "offline", "ready"])
 async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
-    hass: HomeAssistant, hass_read_only_user: Any
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_access_token: str,
+    first: str,
 ) -> None:
-    """Through the entry's own coordinator, not the watch alone."""
     from dataclasses import replace
 
     from custom_components.panel_assistant.coordinator import PanelSnapshot
-    from custom_components.panel_assistant.session_carrier import SessionFirst
 
+    from .test_session_update import FakePanel
     from .test_upgrade_repairs import CURRENT, _entry, _set_up
 
     entry = _entry(hass, hass_read_only_user.id)
     await _set_up(hass, entry, CURRENT)
-    coordinator = entry.runtime_data.coordinator
-    status = parse_status_response(_status(A))
-    taken = AsyncMock(return_value=(_archive("x"), A))
+    store = panel_backup_sweep.async_get_panel_backups(hass)
+    assert store is not None
+    await store.async_add(
+        entry.entry_id, _archive("a"), trigger=TRIGGER_SCHEDULED, fingerprint=A
+    )
+    panel = FakePanel(hass, hass_ws_client, hass_client, hass_read_only_access_token)
+    panel.backup = _archive("b")
+    panel.backup_fingerprint = B
+    status = parse_status_response(_status(B))
 
-    with (
-        patch.object(
-            HaPaneldClient,
-            "async_get_panel_install_status",
-            AsyncMock(return_value=COMPLETED),
-        ),
-        patch.object(SessionFirst, "async_backup_with_fingerprint", taken),
-    ):
+    async def poll_twice() -> None:
         for _ in range(2):
-            coordinator.async_set_updated_data(
+            entry.runtime_data.coordinator.async_set_updated_data(
                 PanelSnapshot(
                     health=replace(CURRENT, version_code=2650),
                     status=status,
@@ -182,83 +178,31 @@ async def test_a_set_up_panel_is_backed_up_when_its_fingerprint_changes(
             )
             await hass.async_block_till_done(wait_background_tasks=True)
 
-    store = panel_backup_sweep.async_get_panel_backups(hass)
-    assert store is not None
-    snapshot = store.snapshots(entry.entry_id)[0]
-    assert (snapshot.trigger, snapshot.fingerprint, snapshot.version_code) == (
-        TRIGGER_CHANGE,
-        A,
-        2650,
-    )
-    taken.assert_awaited_once()
+    async def refuse(_args: Any) -> list[tuple[str, str, dict[str, str] | None]]:
+        if first == "legacy":
+            return [("refused", "not_served", None)]
+        return [("refused", "failed", {"error": "restore-interrupted"})]
 
+    http = AsyncMock(return_value=_archive("wrong"))
+    with patch.object(HaPaneldClient, "async_backup_panel", http):
+        if first == "offline":
+            await poll_twice()
+            assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+        await panel.connect()
+        try:
+            if first in ("interrupted", "legacy"):
+                panel.answers["backup.automatic"] = refuse
+                await poll_twice()
+                assert "backup.automatic" in panel.ops
+                assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
+                del panel.answers["backup.automatic"]
 
-@pytest.mark.parametrize(
-    ("interrupted", "during_capture"),
-    [
-        pytest.param(
-            b'{"running":false,"component":"Restore","result":{"interrupted":true}}',
-            False,
-            id="legacy",
-        ),
-        pytest.param(
-            b'{"running":true,"component":"Backup","restore_interrupted":true}',
-            False,
-            id="another-operation",
-        ),
-        pytest.param(
-            b'{"running":false,"component":"Backup","restore_interrupted":true}',
-            True,
-            id="during-capture",
-        ),
-    ],
-)
-async def test_an_interrupted_restore_cannot_become_the_newest_change_backup(
-    hass: HomeAssistant,
-    hass_read_only_user: Any,
-    interrupted: bytes,
-    during_capture: bool,
-) -> None:
-    from custom_components.panel_assistant.coordinator import PanelSnapshot
-    from custom_components.panel_assistant.session_carrier import SessionFirst
-
-    from .test_upgrade_repairs import CURRENT, _entry, _set_up
-
-    entry = _entry(hass, hass_read_only_user.id)
-    await _set_up(hass, entry, CURRENT)
-    coordinator = entry.runtime_data.coordinator
-    store = panel_backup_sweep.async_get_panel_backups(hass)
-    assert store is not None
-    await store.async_add(
-        entry.entry_id, _archive("a"), trigger=TRIGGER_SCHEDULED, fingerprint=A
-    )
-    taken = AsyncMock(return_value=(_archive("b"), B))
-    interruption = parse_panel_install_status(interrupted)
-    operation = AsyncMock(return_value=interruption)
-    if during_capture:
-        operation.side_effect = [COMPLETED, interruption, COMPLETED, COMPLETED]
-
-    async def poll() -> None:
-        coordinator.async_set_updated_data(
-            PanelSnapshot(
-                health=CURRENT,
-                status=parse_status_response(_status(B)),
-                status_error=None,
-            )
-        )
-        await hass.async_block_till_done(wait_background_tasks=True)
-
-    with (
-        patch.object(HaPaneldClient, "async_get_panel_install_status", operation),
-        patch.object(SessionFirst, "async_backup_with_fingerprint", taken),
-    ):
-        await poll()
-        await poll()
-        assert taken.await_count == int(during_capture)
-        assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [A]
-
-        operation.return_value = COMPLETED
-        await poll()
-        await poll()
-        assert taken.await_count == int(during_capture) + 1
-        assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [B, A]
+            await poll_twice()
+            assert "backup.automatic" in panel.ops
+            assert "backup" not in panel.ops
+            assert [s.fingerprint for s in store.snapshots(entry.entry_id)] == [B, A]
+            snapshot = store.snapshots(entry.entry_id)[0]
+            assert (snapshot.trigger, snapshot.version_code) == (TRIGGER_CHANGE, 2650)
+            http.assert_not_awaited()
+        finally:
+            await panel.close()
