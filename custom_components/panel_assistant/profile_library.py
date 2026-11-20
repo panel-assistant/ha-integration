@@ -318,13 +318,13 @@ class ProfileLibrary:
                 sequence=sequence,
                 deferred_clears=deferred_clears,
             )
-            self._deferred_clears = deferred_clears
             self._custom, self._retained, self._recovery = profiles, retained, recovery
             self._assignments, self._migrations = assignments, migrations
             self._installation = installation
             self._heads, self._members, self._effective = heads, members, effective
             self._intents, self._catalogs = intents, catalogs
             self._sequence = sequence
+            self._deferred_clears = deferred_clears
             self.generation = generation
         except ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError:
             self._load_error = True
@@ -716,7 +716,6 @@ class ProfileLibrary:
             or any(key not in custom_keys for key in effective)
             or len(catalogs) > 64
             or len(intents) > 64
-            or len(deferred_clears) > 64
             or len(
                 json.dumps(
                     {
@@ -725,7 +724,6 @@ class ProfileLibrary:
                         "effective": effective,
                         "intents": intents,
                         "catalogs": catalogs,
-                        "deferred_clears": deferred_clears,
                     }
                 ).encode()
             )
