@@ -214,6 +214,9 @@ async def test_full_seventeen_capability_offer_and_eighteen_item_refusal(
         client, _hello(capabilities=[*_NATIVE_OFFER, "future_capability"])
     )
     assert response["error"]["code"] == "invalid_format"
+    # Setup can queue another analysis after the core fixture refreshes.
+    await core.hass.async_block_till_done()
+    await core.service.async_refresh()
     response = await _send(client, _context(result["session"]))
     assert response["success"], response
 
