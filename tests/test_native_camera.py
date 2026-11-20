@@ -124,10 +124,12 @@ async def test_camera_follows_a_managing_panel_to_its_new_address(
 ) -> None:
     """The camera follows the accepted installation without outbound HTTP."""
     if native.data[CONF_ADDRESS] != original:
+        assert await hass.config_entries.async_unload(native.entry_id)
+        hass.config_entries.async_update_entry(
+            native, data={**native.data, CONF_ADDRESS: original}
+        )
         with panel_patches():
-            hass.config_entries.async_update_entry(
-                native, data={**native.data, CONF_ADDRESS: original}
-            )
+            assert await hass.config_entries.async_setup(native.entry_id)
             await hass.async_block_till_done()
     coordinator = native.runtime_data.coordinator
     old_host, _, old_port = original.partition(":")
