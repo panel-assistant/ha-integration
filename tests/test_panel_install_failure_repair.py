@@ -1,6 +1,7 @@
 """A panel-owned APK failure gives the owner a reason they can act on."""
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -19,15 +20,21 @@ from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import repairs
+from custom_components.panel_assistant import repairs, update_staging
 from custom_components.panel_assistant.build_feed import feed_release_artifact
-from custom_components.panel_assistant.client import parse_panel_install_status
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    PanelInstallStatus,
+    parse_panel_install_status,
+)
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
 from custom_components.panel_assistant.repairs_failure import (
     async_restore_update_failure,
     async_support_report,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
+from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
 
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
@@ -43,15 +50,11 @@ from .test_update_terminal_results import update_clock  # noqa: F401
 from .test_webview_recovery_guidance import _retry
 
 
-@pytest.mark.usefixtures("delivery")
-async def test_storage_failure_reaches_repair_report_and_verified_retry(
+async def _register_update(
     hass: HomeAssistant,
-    hass_client: Any,
-    repairs_ready: None,  # noqa: F811 - request the imported pytest fixture
-    added: list[Any],  # noqa: F811 - request the imported pytest fixture
-    monkeypatch: pytest.MonkeyPatch,
-    update_clock: SimpleNamespace,  # noqa: F811 - request the imported pytest fixture
-) -> None:
+    entity: HaPaneldUpdateEntity,
+    registered: list[Any],
+) -> str:
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id="entry-id",
@@ -59,7 +62,6 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
         data={CONF_ADDRESS: "panel.local"},
     )
     entry.add_to_hass(hass)
-    entity, client = _entity(hass)
     assert await async_setup_component(hass, UPDATE_DOMAIN, {})
     entity._attr_unique_id = update_unique_id(entry.entry_id)
     entity.async_write_ha_state = Entity.async_write_ha_state.__get__(entity)
@@ -76,9 +78,23 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     component._platforms[(DOMAIN, None, entry.entry_id)] = platform
     platform.config_entry = entry
     await platform.async_add_entities([entity])
-    added.append(entity)
+    registered.append(entity)
     entity_id = entity.entity_id
     assert entity_id is not None
+    return entity_id
+
+
+@pytest.mark.usefixtures("delivery")
+async def test_storage_failure_reaches_repair_report_and_verified_retry(
+    hass: HomeAssistant,
+    hass_client: Any,
+    repairs_ready: None,  # noqa: F811 - request the imported pytest fixture
+    added: list[Any],  # noqa: F811 - request the imported pytest fixture
+    monkeypatch: pytest.MonkeyPatch,
+    update_clock: SimpleNamespace,  # noqa: F811 - request the imported pytest fixture
+) -> None:
+    entity, client = _entity(hass)
+    entity_id = await _register_update(hass, entity, added)
     monkeypatch.setattr(
         repairs,
         "async_resolve_install_choice",
@@ -113,14 +129,14 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     adb_install.assert_not_awaited()
     client.async_commit_apk.assert_awaited_once()
 
-    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issue_id = panel_failure_issue_id("update:entry-id")
     issues = ir.async_get(hass)
     issue = issues.async_get_issue(DOMAIN, issue_id)
     assert issue is not None
     assert issue.translation_key == "installer_failure_update_panel"
     # Startup can find the saved report before the registry has flushed the issue.
     ir.async_delete_issue(hass, DOMAIN, issue_id)
-    await async_restore_update_failure(hass, entry.entry_id)
+    await async_restore_update_failure(hass, "entry-id")
     restored = issues.async_get_issue(DOMAIN, issue_id)
     assert restored is not None and restored.translation_key == issue.translation_key
 
@@ -327,3 +343,159 @@ async def test_unknown_helper_reply_waits_for_verified_target(
     assert update_clock.seconds >= 2
     adb_install.assert_not_awaited()
     client.async_commit_apk.assert_awaited_once()
+
+
+@pytest.mark.usefixtures("delivery")
+@pytest.mark.parametrize(
+    "after_relaunch",
+    [
+        None,
+        "old_build",
+        "wrong_package",
+        "wrong_code",
+        "home_pending",
+        "verified",
+        "new_ambiguity",
+        "definite_failure",
+    ],
+    ids=[
+        "offline",
+        "late-relaunch",
+        "wrong-package",
+        "wrong-code",
+        "home-pending",
+        "verified",
+        "new-ambiguity",
+        "definite-failure",
+    ],
+)
+async def test_staged_ambiguity_survives_health_loss(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
+    added: list[Any],  # noqa: F811 - request the imported pytest fixture
+    update_clock: SimpleNamespace,  # noqa: F811 - request the imported pytest fixture
+    after_relaunch: str | None,
+) -> None:
+    """Keep the helper result if the app drops it before proving completion."""
+    entity, client = _entity(hass)
+    entity_id = await _register_update(hass, entity, added)
+    sessions = async_get_sessions(hass)
+    request.addfinalizer(lambda: sessions.clear_restart_notice("entry-id"))
+    coordinator = entity.coordinator
+    coordinator.reachable = True
+    before = coordinator.data
+    message = "install outcome unknown: daemon disconnected after staging"
+    operation = parse_panel_install_status(
+        json.dumps(
+            {
+                "running": False,
+                "component": "APK",
+                "message": message,
+                "presentation": {
+                    "code": "install-retryable-failure",
+                    "params": {"component": "apk", "install_reason": "unknown_reply"},
+                },
+            }
+        ).encode()
+    )
+    message_after_relaunch, reason_after_relaunch = {
+        "new_ambiguity": (
+            "install outcome unknown: installer restart",
+            "unknown_reply",
+        ),
+        "definite_failure": ("install failed: insufficient free storage", "no_space"),
+    }.get(after_relaunch, (message, "unknown_reply"))
+    relaunched = False
+    observed_ambiguity = False
+
+    async def read_install_status() -> PanelInstallStatus:
+        nonlocal observed_ambiguity
+        if relaunched and after_relaunch in ("new_ambiguity", "definite_failure"):
+            return replace(
+                operation,
+                message=message_after_relaunch,
+                install_reason=reason_after_relaunch,
+            )
+        if client.async_commit_apk.await_count != 1 or relaunched:
+            return PanelInstallStatus(running=False, component="")
+        if update_clock.seconds >= 2:
+            raise CannotConnectError
+        observed_ambiguity = True
+        return operation
+
+    async def refresh() -> None:
+        available = update_clock.seconds < 2 or relaunched
+        coordinator.reachable = coordinator.last_update_success = available
+        if not relaunched or after_relaunch in (
+            "old_build",
+            "new_ambiguity",
+            "definite_failure",
+        ):
+            return
+        coordinator.data = replace(
+            before,
+            health=replace(
+                before.health,
+                build="2000",
+                version_code=771 if after_relaunch == "wrong_code" else 772,
+                package=(
+                    "com.example.foreign"
+                    if after_relaunch == "wrong_package"
+                    else before.health.package
+                ),
+            ),
+        )
+
+    async def try_relaunch(*_args: Any) -> bool:
+        nonlocal relaunched
+        # The recovery route is unavailable until the full first wait expires.
+        relaunched = after_relaunch is not None and update_clock.seconds >= 240
+        return relaunched
+
+    relaunch = AsyncMock(side_effect=try_relaunch)
+    monkeypatch.setattr(update_staging, "async_relaunch_stopped_app", relaunch)
+    client.async_get_panel_install_status.side_effect = read_install_status
+    coordinator.async_request_refresh = AsyncMock(side_effect=refresh)
+    entity._update_coordinator.async_request_refresh = AsyncMock()
+    if after_relaunch == "home_pending":
+        client.async_get_status.return_value = replace(
+            client.async_get_status.return_value, home_ui={"state": "waiting"}
+        )
+
+    issue_id = panel_failure_issue_id("update:entry-id")
+    issues = ir.async_get(hass)
+
+    async def install() -> None:
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+
+    if after_relaunch == "verified":
+        await install()
+        assert entity.installed_version == "0.9.7-rc4 build 772"
+        assert issues.async_get_issue(DOMAIN, issue_id) is None
+    else:
+        with pytest.raises(HomeAssistantError, match=message_after_relaunch) as error:
+            await install()
+        assert error.value.translation_key == "update_failed_on_panel"
+        issue = issues.async_get_issue(DOMAIN, issue_id)
+        assert issue is not None
+        assert issue.translation_key == "installer_failure_update_panel"
+        report = await async_support_report(hass, issue_id)
+        assert f".install_reason: {reason_after_relaunch}" in report
+        assert message_after_relaunch in report
+
+    assert observed_ambiguity
+    assert relaunched == (after_relaunch is not None)
+    assert relaunch.await_count == 2
+    client.async_commit_apk.assert_awaited_once()
+
+    if after_relaunch is None:
+        # A second delivery with an empty operation slot owns its own result.
+        coordinator.async_request_refresh = AsyncMock()
+        coordinator.reachable = coordinator.last_update_success = True
+        with pytest.raises(HomeAssistantError) as error:
+            await install()
+        assert error.value.translation_key == "update_not_complete"
+        assert client.async_commit_apk.await_count == 2

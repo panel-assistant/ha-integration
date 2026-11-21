@@ -39,6 +39,7 @@ from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
     UPDATE_LOGGER,
     PanelInstallFailureError,
+    PanelInstallOutcomeUnknownError,
     _update_error,
     refusal_error,
 )
@@ -514,8 +515,8 @@ class UpdateProgress:
             build=artifact.tag,
             code=build.version_code if build else None,
         )
-        if coordinator.available and unknown_result is not None:
+        if unknown_result is not None:
             entry = hass.config_entries.async_get_entry(self._entry_id)
             panel_name = panel_display_name(hass, entry) if entry else "This panel"
-            raise PanelInstallFailureError(panel_name, "unknown_reply", unknown_result)
+            raise PanelInstallOutcomeUnknownError(panel_name, unknown_result)
         raise _update_error("update_not_complete", "The panel update did not complete")

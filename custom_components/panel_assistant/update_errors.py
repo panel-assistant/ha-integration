@@ -81,6 +81,13 @@ class PanelInstallFailureError(_KeyedUpdateRefusalError):
         self.install_reason = reason
 
 
+class PanelInstallOutcomeUnknownError(PanelInstallFailureError):
+    """Completion timed out after the panel reported an ambiguous APK result."""
+
+    def __init__(self, panel: str, message: str) -> None:
+        super().__init__(panel, "unknown_reply", message)
+
+
 def _update_error(translation_key: str, fallback: str) -> HomeAssistantError:
     """Return a localized update-action error with a useful log fallback."""
     return HomeAssistantError(

@@ -53,6 +53,7 @@ from .repairs_permission import turned_off_reporter
 from .session_carrier import CARRIED_BY_SESSION, SessionFirst
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
+    PanelInstallOutcomeUnknownError,
     _KeyedUpdateRefusalError,
     _update_error,
     _UpdateRefusalError,
@@ -479,16 +480,25 @@ class BuildDelivery:
         try:
             proven = await wait()
         except HomeAssistantError as err:
-            if (
+            if self._coordinator.available or (
                 err.translation_key != "update_not_complete"
-                # A panel that answers, over HTTP or its own session, has its app.
-                or self._coordinator.available
+                and not isinstance(err, PanelInstallOutcomeUnknownError)
             ):
+                # A panel that answers, over HTTP or its own session, has its app.
                 raise
             if not await relaunch() and not self._coordinator.available:
                 raise
             # Independent recovery can outlast the app's own restart. A panel
             # that returned meanwhile still has to prove this exact build.
-            proven = await wait()
+            try:
+                proven = await wait()
+            except HomeAssistantError as later:
+                # The restarted app may have lost the install status. Keep the
+                # earlier explanation unless the new watch has its own.
+                if later.translation_key == "update_not_complete" and isinstance(
+                    err, PanelInstallOutcomeUnknownError
+                ):
+                    raise err from None
+                raise
         if proven is not None:
             self._record_code(*proven)
