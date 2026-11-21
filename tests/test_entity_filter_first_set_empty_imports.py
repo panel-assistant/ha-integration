@@ -130,7 +130,9 @@ async def test_unrecorded_legacy_pin_requires_current_native_owner(
         )
         target_pins = sorted([old, new]) if owner_state == "reused-spelling" else [new]
         assert target_row["imported_pins"] == target_pins
-        target_row.pop("pin_ownership_version")
+        # Reload a genuine pre-marker row, retaining its exact raw and imports.
+        target_row.pop("pin_ownership_version", None)
+        target_row.pop("pin_ownership_unresolved", None)
         if owner_state != "authoritative-empty":
             owner_row.pop("pin_ownership_version")
         # Supported old-format Stores recorded only the first importer. An
