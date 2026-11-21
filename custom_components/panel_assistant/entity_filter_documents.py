@@ -1838,6 +1838,12 @@ class EntityFilterDocuments:
             entry_data = dict(entry.data)
             user = await self.hass.auth.async_get_user(panel.user_id)
             ids = set(panel.subscribed) | {i.entity_id for i in panel.manual}
+            aliases = self.documents.get(dashboard, {}).get("renames", {})
+            # Raw custody stays intact, but a retained registry rename also
+            # requires permission for the current pin destination.
+            ids.update(
+                aliases.get(i.entity_id, i.entity_id) for i in panel.manual if i.pinned
+            )
             if (
                 user is None
                 or user.id != panel.user_id
@@ -2091,6 +2097,11 @@ class EntityFilterDocuments:
                 entries = candidate.get("manual_entries", {})
                 inactive = candidate.setdefault("inactive_exclusions", {})
                 aliases = current.get("renames", {})
+                incoming_pins = {
+                    aliases.get(intent.entity_id, intent.entity_id)
+                    for intent in target.manual
+                    if intent.pinned and intent.entity_id not in entries
+                } - set(entries)
                 imported_pins = {
                     aliases.get(i, i)
                     for row in current["seeded"]
@@ -2129,7 +2140,11 @@ class EntityFilterDocuments:
                     if p.entry_id != entry_id
                     for i in (
                         *p.subscribed,
-                        *(m.entity_id for m in p.manual if m.pinned),
+                        *(
+                            aliases.get(m.entity_id, m.entity_id)
+                            for m in p.manual
+                            if m.pinned
+                        ),
                     )
                 }
                 # Later peers may contradict earlier imported exclusions.
@@ -2138,9 +2153,7 @@ class EntityFilterDocuments:
                         conflict_all
                         or entity_id in conflicting
                         or entity_id in target.subscribed
-                        or any(
-                            m.entity_id == entity_id and m.pinned for m in target.manual
-                        )
+                        or entity_id in incoming_pins
                     ):
                         exclusions.remove(entity_id)
                         inactive[entity_id] = {
@@ -2161,13 +2174,7 @@ class EntityFilterDocuments:
                 if target.stream != "filtered":
                     # A refused first offer did not transfer local intent. Replace
                     # only this target's contribution from its fresh custody.
-                    fresh_pins = {
-                        intent.entity_id
-                        for intent in target.manual
-                        if intent.pinned
-                        and intent.entity_id not in entries
-                        and intent.entity_id not in exclusions
-                    }
+                    fresh_pins = incoming_pins - exclusions
                     other_pins = {
                         aliases.get(entity_id, entity_id)
                         for row in current["seeded"]
@@ -2186,15 +2193,20 @@ class EntityFilterDocuments:
                     # Even explicit Automatic is retained as a central decision.
                     if entity_id in entries:
                         continue
-                    if intent.pinned and entity_id not in exclusions:
-                        if entity_id not in pins:
-                            added_pins.add(entity_id)
+                    pin_id = aliases.get(entity_id, entity_id)
+                    if (
+                        intent.pinned
+                        and pin_id in incoming_pins
+                        and pin_id not in exclusions
+                    ):
+                        if pin_id not in pins:
+                            added_pins.add(pin_id)
                         # Record shared imported ownership even when another
                         # peer added the pin first. Unattributed existing pins
                         # remain central/legacy membership, not our contribution.
-                        if entity_id not in pins or entity_id in imported_pins:
-                            prior_pins.add(entity_id)
-                        pins.add(entity_id)
+                        if pin_id not in pins or pin_id in imported_pins:
+                            prior_pins.add(pin_id)
+                        pins.add(pin_id)
                     if intent.excluded:
                         central_excluded = (
                             entity_id in exclusions
@@ -2209,6 +2221,7 @@ class EntityFilterDocuments:
                             and not conflict_all
                             and entity_id not in conflicting
                             and entity_id not in pins
+                            and entity_id not in incoming_pins
                         )
                         if active:
                             exclusions.add(entity_id)
@@ -2226,6 +2239,7 @@ class EntityFilterDocuments:
                                             conflict_all
                                             or entity_id in conflicting
                                             or entity_id in pins
+                                            or entity_id in incoming_pins
                                         )
                                         else (
                                             "previously_served"

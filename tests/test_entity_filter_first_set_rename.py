@@ -260,9 +260,15 @@ async def test_central_collision_clears_older_alias_import_before_withdrawal(
         await _settle(hass)
         legacy = await _confirmed(peer)
         assert legacy["renames"][alias] == new
-        assert any(alias in row["imported_pins"] for row in legacy["seeded"])
         peer.service.async_stop()
         await hass.async_block_till_done()
+        # Older saved seeds could retain alias ownership. Construct that stored
+        # migration input explicitly; fresh imports now record the destination.
+        for row in legacy["seeded"]:
+            if row["entry_id"] == other.entry.entry_id:
+                assert row["manual"][0]["entity_id"] == alias
+                row["imported_pins"] = [alias]
+        assert any(alias in row["imported_pins"] for row in legacy["seeded"])
         legacy["pins"] = sorted({*legacy["pins"], old})
         legacy["effective"] = sorted({*legacy["static"], *legacy["pins"]})
         await Store(hass, 1, documents.storage_key("lovelace")).async_save(legacy)
