@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import ANY, AsyncMock, MagicMock, call
 
@@ -12,7 +13,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.panel_assistant import config_flow, update
+from custom_components.panel_assistant import adb_credentials, config_flow, update
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
@@ -26,9 +27,26 @@ from custom_components.panel_assistant.transport_sessions import (
     PanelSession,
     async_get_sessions,
 )
+from tests.test_adb_credentials import _write_store
 from tests.test_update_adb_route import route as route
 
 _UNAUTHORIZED = InstallTargetProbe(state=InstallTargetState.ADB_UNAUTHORIZED)
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir):
+    return hass_tmp_config_dir
+
+
+@pytest.fixture
+async def adb_key_path(hass):
+    path = Path(hass.config.path(".storage", adb_credentials._STORE_KEY))
+
+    def seed_key():
+        _write_store(path, adb_credentials._generate_credential())
+
+    await hass.async_add_executor_job(seed_key)
+    return path
 
 
 @pytest.fixture
@@ -246,7 +264,7 @@ async def _allow_updates(hass, entry):
 
 @pytest.mark.parametrize("authorization", ["once", "remembered", "old_address"])
 async def test_connected_adb_authorization_clears_repair_for_current_panel(
-    route_with_repair, hass, monkeypatch, authorization
+    route_with_repair, hass, monkeypatch, authorization, adb_key_path
 ):
     route, entry, issue = route_with_repair
     entry.runtime_data = SimpleNamespace(coordinator=route.entity.coordinator)
@@ -260,11 +278,7 @@ async def test_connected_adb_authorization_clears_repair_for_current_panel(
     route.probe_target.assert_not_awaited()
     route.client.async_get_health.assert_not_awaited()
 
-    monkeypatch.setattr(
-        config_flow,
-        "async_get_adb_signer",
-        AsyncMock(return_value=route.credential.signer),
-    )
+    credential = await adb_credentials.async_get_adb_credential(hass)
 
     async def probe_target(address, signer, *, authorize=False, **kwargs):
         if not authorize:
@@ -291,20 +305,69 @@ async def test_connected_adb_authorization_clears_repair_for_current_panel(
     assert probe.await_args_list == [
         call(
             route.pinned.pinned,
-            route.credential.signer,
+            ANY,
             authorize=True,
             approval_seconds=ANY,
         ),
-        call(route.pinned.pinned, route.credential.signer),
+        call(route.pinned.pinned, ANY),
     ]
+    assert all(
+        args.args[1].GetPublicKey() == credential.signer.GetPublicKey()
+        for args in probe.await_args_list
+    )
     assert (issue() is None) == (authorization == "remembered")
+
+
+@pytest.mark.parametrize("key_change", ["unchanged", "removed", "replaced"])
+async def test_allow_updates_requires_current_credential_generation(
+    route_with_repair, hass, monkeypatch, key_change, adb_key_path
+):
+    route, entry, issue = route_with_repair
+    entry.runtime_data = SimpleNamespace(coordinator=route.entity.coordinator)
+    original = await adb_credentials.async_get_adb_credential(hass)
+    replacement = adb_key_path.with_name("replacement_adb_key")
+
+    def replace_key():
+        _write_store(replacement, adb_credentials._generate_credential())
+        replacement.replace(adb_key_path)
+
+    async def probe_target(address, signer, *, authorize=False, **kwargs):
+        assert signer.GetPublicKey() == original.signer.GetPublicKey()
+        if not authorize:
+            # The panel completes its remembered-key proof with the original
+            # signer even if the durable Home Assistant key changes in flight.
+            if key_change == "removed":
+                await hass.async_add_executor_job(adb_key_path.unlink)
+            elif key_change == "replaced":
+                await hass.async_add_executor_job(replace_key)
+        return route.probe
+
+    probe = AsyncMock(side_effect=probe_target)
+    reload = AsyncMock(return_value=True)
+    monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
+    monkeypatch.setattr(hass.config_entries, "async_reload", reload)
+
+    result = await _allow_updates(hass, entry)
+
+    assert probe.await_args_list == [
+        call(route.pinned.pinned, ANY, authorize=True, approval_seconds=ANY),
+        call(route.pinned.pinned, ANY),
+    ]
+    if key_change == "unchanged":
+        assert result["type"] == "create_entry"
+        assert issue() is None
+        reload.assert_awaited_once_with(entry.entry_id)
+    else:
+        assert issue() is not None
+        assert result["errors"] == {"base": "adb_credential_error"}
+        reload.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
     "session_change", ["reconnect", "reconnect_then_disconnect", "stays_disconnected"]
 )
 async def test_disconnected_route_result_cannot_restore_repair_after_allow_updates(
-    route_with_repair, hass, monkeypatch, session_change
+    route_with_repair, hass, monkeypatch, session_change, adb_key_path
 ):
     route, entry, issue = route_with_repair
     coordinator = route.entity.coordinator
@@ -315,11 +378,6 @@ async def test_disconnected_route_result_cannot_restore_repair_after_allow_updat
     sessions.close(session, "disconnected")
     reconnected = replace(session, token="session-two")
 
-    monkeypatch.setattr(
-        config_flow,
-        "async_get_adb_signer",
-        AsyncMock(return_value=route.credential.signer),
-    )
     monkeypatch.setattr(
         config_flow, "async_probe_install_target", AsyncMock(return_value=route.probe)
     )

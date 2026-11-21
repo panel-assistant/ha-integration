@@ -296,7 +296,7 @@ async def test_allowing_updates_names_the_lease_instead_of_turning_adb_on(
         AsyncMock(return_value=SimpleNamespace(pinned=pinned)),
     )
     monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
-    monkeypatch.setattr(config_flow, "async_get_adb_signer", AsyncMock())
+    monkeypatch.setattr(config_flow, "async_get_adb_credential", AsyncMock())
     monkeypatch.setattr(
         config_flow,
         "async_wait_for_adb_allow",

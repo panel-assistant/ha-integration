@@ -2428,9 +2428,13 @@ async def async_authorize_existing_panel_adb(
         if target is None:
             return "panel_identity_changed"
         await async_revalidate_install_target(hass, target)
-        signer = await async_get_adb_signer(hass)
-        probe = await async_wait_for_adb_allow(target.pinned, signer)
+        credential = await async_get_adb_credential(hass)
+        probe = await async_wait_for_adb_allow(target.pinned, credential.signer)
         await async_revalidate_install_target(hass, target)
+        if probe.state is InstallTargetState.INSTALLED:
+            durable = await async_get_durable_adb_credential(hass)
+            if durable.generation_id != credential.generation_id:
+                return "adb_credential_error"
     except InstallNetworkError as err:
         return _install_network_error(err)
     except CannotConnectError, InvalidResponseError:
