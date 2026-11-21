@@ -24,6 +24,7 @@ from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filte
 from .entity_filter_documents import (
     DATA_DOCUMENTS,
     SCOPE_LIMIT,
+    LegacyPinOwnershipError,
     ManualEditError,
     SeedInventory,
     SeedManualIntent,
@@ -1089,6 +1090,25 @@ async def async_prepare_server_reconciliation(
     return await _bounded_preparation(hass, entry_id, server_reconciliation=True)
 
 
+async def _prepare_with_owner_refresh(
+    hass: HomeAssistant, entry_id: str
+) -> PanelHandoverPreparation:
+    """Refresh ambiguous peer custody once before recapturing the first offer."""
+    try:
+        return await _prepare(hass, entry_id)
+    except LegacyPinOwnershipError as err:
+        owners = err.owner_entry_ids
+        if not owners or entry_id in owners:
+            raise _Unavailable(err.code) from err
+        for owner in owners:
+            refreshed = await _prepare(hass, owner)
+            if refreshed.status != "prepared":
+                raise _Unavailable(err.code) from err
+    # Every peer prepare repeats the existing native inventory and authorization
+    # fences. Recapture the target after those confirmed writes changed its basis.
+    return await _prepare(hass, entry_id)
+
+
 async def _bounded_preparation(
     hass: HomeAssistant, entry_id: str, *, server_reconciliation: bool = False
 ) -> PanelHandoverPreparation:
@@ -1096,7 +1116,7 @@ async def _bounded_preparation(
         async with asyncio.timeout(COLLECTION_TIMEOUT):
             if server_reconciliation:
                 return await _prepare_server_reconciliation(hass, entry_id)
-            return await _prepare(hass, entry_id)
+            return await _prepare_with_owner_refresh(hass, entry_id)
     except _Unavailable as err:
         reason = str(err)
     except ManualEditError as err:

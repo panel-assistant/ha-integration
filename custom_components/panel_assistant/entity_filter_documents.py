@@ -153,6 +153,14 @@ class ManualEditError(Exception):
         self.code = code
 
 
+class LegacyPinOwnershipError(ManualEditError):
+    """Require fresh custody from unresolved legacy pin owners."""
+
+    def __init__(self, owner_entry_ids: tuple[str, ...]) -> None:
+        super().__init__("legacy_pin_ownership")
+        self.owner_entry_ids = owner_entry_ids
+
+
 def _retired_digest(domain: bytes, value: Any) -> str:
     try:
         raw = json.dumps(
@@ -301,7 +309,7 @@ def _manual_intent(
 
 def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) -> bool:
     """Recover legacy raw claims only while canonical ownership agrees."""
-    if "pin_ownership_version" in row:
+    if "pin_ownership_version" in row or row.get("pin_ownership_unresolved") is True:
         return False
     raw_pins = {
         aliases.get(intent["entity_id"], intent["entity_id"])
@@ -334,8 +342,12 @@ def _finalize_renamed_pin_ownership(
                 if intent["pinned"]
                 and aliases.get(intent["entity_id"], intent["entity_id"]) in known_pins
             )
+            row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
+            row.pop("pin_ownership_unresolved", None)
+        else:
+            row.pop("pin_ownership_version", None)
+            row["pin_ownership_unresolved"] = True
         row["imported_pins"] = sorted(owned)
-        row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
 
 
 def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
@@ -719,7 +731,7 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
             continue
         if (
             not isinstance(row, dict)
-            or set(row) - {"pin_ownership_version"}
+            or set(row) - {"pin_ownership_version", "pin_ownership_unresolved"}
             != {
                 "entry_id",
                 "custody_hash",
@@ -736,6 +748,13 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
                 and (
                     type(row["pin_ownership_version"]) is not int
                     or row["pin_ownership_version"] != _PIN_OWNERSHIP_VERSION
+                )
+            )
+            or (
+                "pin_ownership_unresolved" in row
+                and (
+                    row["pin_ownership_unresolved"] is not True
+                    or "pin_ownership_version" in row
                 )
             )
             or not _seed_id(row["entry_id"])
@@ -1986,6 +2005,24 @@ class EntityFilterDocuments:
                 return False
         return True
 
+    def seed_pin_owners_needing_custody(
+        self, dashboard: str, entry_id: str
+    ) -> tuple[str, ...]:
+        """Return unresolved peers from the caller-held owner snapshot."""
+        document = self.documents[dashboard]
+        aliases = document.get("renames", {})
+        return tuple(
+            sorted(
+                row["entry_id"]
+                for row in document["seeded"]
+                if isinstance(row, dict)
+                and row["entry_id"] != entry_id
+                and "pin_ownership_version" not in row
+                and any(intent["pinned"] for intent in row["manual"])
+                and not _legacy_pin_claims_consistent(row, aliases)
+            )
+        )
+
     async def async_seed_panel(
         self,
         dashboard: str,
@@ -2134,6 +2171,35 @@ class EntityFilterDocuments:
                 or previous["handover"] != handover
                 or previous.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
             )
+            if changed and target.stream != "filtered" and isinstance(previous, dict):
+                aliases = current.get("renames", {})
+                entries = current.get("manual_entries", {})
+                incoming = {
+                    aliases.get(intent.entity_id, intent.entity_id)
+                    for intent in target.manual
+                    if intent.pinned and intent.entity_id not in entries
+                } - set(entries)
+                other_pins = {
+                    aliases.get(entity_id, entity_id)
+                    for row in current["seeded"]
+                    if isinstance(row, dict) and row["entry_id"] != entry_id
+                    for entity_id in row["imported_pins"]
+                }
+                withdrawing = (
+                    {
+                        aliases.get(entity_id, entity_id)
+                        for entity_id in previous["imported_pins"]
+                    }
+                    - incoming
+                    - set(entries)
+                    - other_pins
+                ) & set(current["pins"])
+                if withdrawing and (
+                    owners := self.seed_pin_owners_needing_custody(dashboard, entry_id)
+                ):
+                    # No historical pairing can distinguish an old shared pin
+                    # from a reused raw spelling. Refresh its owner first.
+                    raise LegacyPinOwnershipError(owners)
             candidate = copy.deepcopy(current)
             now = dt_util.utcnow().isoformat()
             added_observed: set[str] = set()
