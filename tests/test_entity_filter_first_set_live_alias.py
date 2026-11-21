@@ -25,9 +25,11 @@ from tests.test_entity_filter_handover import (
     _document_and_store,
     _unicode_config,
 )
+from tests.test_entity_filter_handover_delivery import _quiet
 from tests.test_entity_filter_seed import _other_peer, _replacement
-from tests.test_management import HEALTH_LINE, STATUS_BODY
-from tests.test_transport import WsClientFactory
+from tests.test_entity_filter_shadow_transport import ShadowPeer
+from tests.test_management import HEALTH_LINE, MANAGED, STATUS_BODY, Panel
+from tests.test_transport import DID, HELLO, OTHER_DID, WsClientFactory, _send
 
 entry = first.entry
 forced_socket_cleanup = first.forced_socket_cleanup
@@ -41,7 +43,11 @@ pytestmark = pytest.mark.parametrize("runtime_owner", [False], indirect=True)
 
 
 async def _select_filtered_owner(
-    target: HandoverPeer, owner: HandoverPeer, before: dict[str, Any]
+    target: HandoverPeer,
+    owner: HandoverPeer,
+    before: dict[str, Any],
+    *,
+    refresh_owner: bool = True,
 ) -> list[dict[str, Any]]:
     """Refresh A through its actual filtered receipt while selecting only B."""
     first_read = len(owner.requests)
@@ -63,7 +69,12 @@ async def _select_filtered_owner(
                     current = waiting.pop(request)
                     event = request.result()
                     if event["op"] == "snapshot":
-                        result = {"health": HEALTH_LINE, "status": STATUS_BODY}
+                        result = {
+                            "health": HEALTH_LINE.replace(
+                                DID, str(current.entry.unique_id)
+                            ),
+                            "status": STATUS_BODY,
+                        }
                     elif event["op"] == "entity_filter.apply":
                         assert current is target, (
                             "Owner refresh must never apply A's plan"
@@ -73,6 +84,7 @@ async def _select_filtered_owner(
                     else:
                         current.requests.append(event)
                         if current is owner and not owner_read:
+                            assert refresh_owner, "Recorded peer needs no owner refresh"
                             document, disk = await _document_and_store(owner)
                             assert document == disk == before
                             owner_read = True
@@ -90,20 +102,29 @@ async def _select_filtered_owner(
         for request in waiting:
             request.cancel()
         await asyncio.gather(*waiting, return_exceptions=True)
-    assert owner_read
+    assert owner_read == refresh_owner
     evidence_reads = [
         row
         for row in owner.requests[first_read:]
         if row["op"] == "dashboard.entities.evidence"
     ]
-    assert len(evidence_reads) >= 2
+    assert len(evidence_reads) >= 2 if refresh_owner else not evidence_reads
     assert all(row["args"] == {"custody": True} for row in evidence_reads)
     return offers
 
 
 @pytest.mark.parametrize(
     "history",
-    ["live", "expired", "mixed", "pruned-after-load", "same-filtered-custody"],
+    [
+        "live",
+        "expired",
+        "mixed",
+        "pruned-after-load",
+        "same-filtered-custody",
+        "recorded-filtered-custody",
+        "recorded-owner-reconnect",
+        "recorded-owner-denied-canonical",
+    ],
 )
 async def test_live_legacy_alias_and_expired_native_custody(
     first_set_peer: HandoverPeer,
@@ -179,20 +200,34 @@ async def test_live_legacy_alias_and_expired_native_custody(
             hass.states.async_set(old, "different entity")
             await _settle(hass)
 
-        if history in {"expired", "same-filtered-custody"}:
+        expired = history in {
+            "expired",
+            "same-filtered-custody",
+            "recorded-filtered-custody",
+            "recorded-owner-reconnect",
+            "recorded-owner-denied-canonical",
+        }
+        if expired:
             await reuse()
         legacy, disk = await _document_and_store(target)
         assert legacy == disk
         owner_row = next(
             r for r in legacy["seeded"] if r["entry_id"] == owner.entry.entry_id
         )
-        owner_row.pop("pin_ownership_version")
-        owner_row["imported_pins"] = []
+        recorded = history in {
+            "recorded-filtered-custody",
+            "recorded-owner-reconnect",
+            "recorded-owner-denied-canonical",
+        }
+        if recorded:
+            assert owner_row["pin_ownership_version"] == 1
+            assert owner_row["imported_pins"] == [new]
+        else:
+            owner_row.pop("pin_ownership_version")
+            owner_row["imported_pins"] = []
         original_manual = deepcopy(owner_row["manual"])
         assert owner_row["custody_hash"] == original_custody["custody_cohort"]["sha256"]
-        assert legacy["renames"].get(old) == (
-            None if history in {"expired", "same-filtered-custody"} else new
-        )
+        assert legacy["renames"].get(old) == (None if expired else new)
         if history == "pruned-after-load":
             # Load the retained proof while stopped, then reuse OLD before the
             # first refresh can validate it. The prior alias must be pruned.
@@ -214,10 +249,92 @@ async def test_live_legacy_alias_and_expired_native_custody(
         before, disk = await _document_and_store(target)
         assert before == disk
         assert owner.evidence == original_custody
+        reconnect = history in {
+            "recorded-owner-reconnect",
+            "recorded-owner-denied-canonical",
+        }
+        if reconnect:
+            original_session = async_get_sessions(hass).get(owner.entry.entry_id)
+            client = await hass_ws_client(hass, hass_read_only_access_token)
+            hello = await _send(
+                client, {**HELLO, "did": OTHER_DID, "capabilities": MANAGED}
+            )
+            assert hello["success"], hello
+            replacement_owner = HandoverPeer(
+                ShadowPeer(Panel(client, hello), owner.entry, owner.service),
+                await instance_id.async_get(hass),
+            )
+            for name in (
+                "evidence",
+                "status",
+                "applied",
+                "subscribed",
+                "home",
+                "page_size",
+            ):
+                setattr(replacement_owner, name, deepcopy(getattr(owner, name)))
+            owner = replacement_owner
+            session = async_get_sessions(hass).get(owner.entry.entry_id)
+            assert session is not None and session is not original_session
+            session.capabilities |= {"entity_filter"}  # Fixture-only native grant.
+            await owner.report_applied()
+            if history == "recorded-owner-denied-canonical":
+                hass_read_only_user.mock_policy(
+                    {
+                        "entities": {
+                            "entity_ids": {
+                                "light.first": True,
+                                "light.second": True,
+                                old: True,
+                                new: False,
+                            }
+                        }
+                    }
+                )
+            offers = await _select_filtered_owner(
+                owner, target, before, refresh_owner=False
+            )
+            current, disk = await _document_and_store(owner)
+            assert current == disk
+            if history == "recorded-owner-denied-canonical":
+                assert offers == [] and current == before
+                assert owner.evidence == original_custody
+                await target.panel.client.close()
+                await owner.panel.client.close()
+                await hass.async_block_till_done()
+                replacement = await _replacement(hass, target.service)
+                assert await replacement.async_get_document("lovelace") == {
+                    **current,
+                    "analysis_available": False,
+                }
+                return
+            assert all(old not in offer["entity_ids"] for offer in offers)
+            assert current["pins"] == [new]
+            assert next(
+                row
+                for row in current["seeded"]
+                if row["entry_id"] == owner.entry.entry_id
+            )["imported_pins"] == [new]
+            assert owner.evidence == original_custody
+            before = current
         await first._first_native_status(target, "held")
         _withdraw(target)
         if history == "same-filtered-custody":
             offers = await _select_filtered_owner(target, owner, before)
+        elif recorded:
+            offers = await rework._selected_offers(target)
+            if reconnect:
+                # Switching the selected runtime from A to B explicitly
+                # detaches A and closes its accepted management session.
+                async with asyncio.timeout(5):
+                    closed = await owner.panel.client.receive_json()
+                assert closed["event"] == {
+                    "kind": "session_closed",
+                    "reason": "entry_unloaded",
+                }, closed
+                assert async_get_sessions(hass).get(owner.entry.entry_id) is None
+            else:
+                await _quiet(owner.panel.client)
         else:
             await other.panel.client.close()
             await hass.async_block_till_done()
@@ -225,7 +342,7 @@ async def test_live_legacy_alias_and_expired_native_custody(
         after, disk = await _document_and_store(target)
         assert after == disk
         assert owner.evidence == original_custody
-        if history == "live":
+        if history == "live" or recorded:
             assert len(offers) == 1, (
                 "A retained genuine shared pin needs its first static offer"
             )
@@ -245,6 +362,12 @@ async def test_live_legacy_alias_and_expired_native_custody(
                 "applied": owner.applied,
             }
             assert old not in after["pins"]
+            if recorded:
+                assert next(
+                    r for r in after["seeded"] if r["entry_id"] == owner.entry.entry_id
+                ) == next(
+                    r for r in before["seeded"] if r["entry_id"] == owner.entry.entry_id
+                )
         else:
             assert offers == [] and after == before
         assert (
@@ -261,4 +384,5 @@ async def test_live_legacy_alias_and_expired_native_custody(
             "analysis_available": False,
         }
     finally:
+        await owner.panel.client.close()
         await other.panel.client.close()

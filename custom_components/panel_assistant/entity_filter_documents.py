@@ -324,6 +324,20 @@ def _legacy_pin_claims_consistent(
     )
 
 
+def _retained_seed_pins(
+    row: Any, panel: SeedPanelSnapshot, aliases: dict[str, str]
+) -> set[str] | None:
+    """Keep canonical ownership when an authoritative receipt is repeated."""
+    if (
+        isinstance(row, dict)
+        and row.get("pin_ownership_version") == _PIN_OWNERSHIP_VERSION
+        and row["custody_hash"] == panel.custody_hash
+        and row["manual"] == [asdict(intent) for intent in panel.manual]
+    ):
+        return {aliases.get(i, i) for i in row["imported_pins"]}
+    return None
+
+
 def _finalize_renamed_pin_ownership(
     doc: dict[str, Any], aliases: dict[str, str], legacy_rows: dict[str, bool]
 ) -> None:
@@ -1916,6 +1930,16 @@ class EntityFilterDocuments:
             ids.update(
                 aliases.get(i.entity_id, i.entity_id) for i in panel.manual if i.pinned
             )
+            previous = next(
+                (
+                    row
+                    for row in self.documents.get(dashboard, {}).get("seeded", [])
+                    if isinstance(row, dict) and row["entry_id"] == panel.entry_id
+                ),
+                None,
+            )
+            if (retained := _retained_seed_pins(previous, panel, aliases)) is not None:
+                ids.update(retained)
             if (
                 user is None
                 or user.id != panel.user_id
@@ -2183,19 +2207,24 @@ class EntityFilterDocuments:
                 # Repeating the same custody cannot resolve which entity an
                 # unbound historical pin named before its spelling was reused.
                 raise LegacyPinOwnershipError((entry_id,))
+            aliases = current.get("renames", {})
+            entries = current.get("manual_entries", {})
+            retained_pins = _retained_seed_pins(previous, target, aliases)
+            incoming_pins = (
+                retained_pins
+                if retained_pins is not None
+                else {
+                    aliases.get(intent.entity_id, intent.entity_id)
+                    for intent in target.manual
+                    if intent.pinned and intent.entity_id not in entries
+                }
+            ) - set(entries)
             changed = (
                 not isinstance(previous, dict)
                 or previous["handover"] != handover
                 or previous.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
             )
             if changed and target.stream != "filtered" and isinstance(previous, dict):
-                aliases = current.get("renames", {})
-                entries = current.get("manual_entries", {})
-                incoming = {
-                    aliases.get(intent.entity_id, intent.entity_id)
-                    for intent in target.manual
-                    if intent.pinned and intent.entity_id not in entries
-                } - set(entries)
                 other_pins = {
                     aliases.get(entity_id, entity_id)
                     for row in current["seeded"]
@@ -2207,7 +2236,7 @@ class EntityFilterDocuments:
                         aliases.get(entity_id, entity_id)
                         for entity_id in previous["imported_pins"]
                     }
-                    - incoming
+                    - incoming_pins
                     - set(entries)
                     - other_pins
                 ) & set(current["pins"])
@@ -2232,11 +2261,6 @@ class EntityFilterDocuments:
                 entries = candidate.get("manual_entries", {})
                 inactive = candidate.setdefault("inactive_exclusions", {})
                 aliases = current.get("renames", {})
-                incoming_pins = {
-                    aliases.get(intent.entity_id, intent.entity_id)
-                    for intent in target.manual
-                    if intent.pinned and intent.entity_id not in entries
-                } - set(entries)
                 imported_pins = {
                     aliases.get(i, i)
                     for row in current["seeded"]
@@ -2321,6 +2345,10 @@ class EntityFilterDocuments:
                         prior_pins - fresh_pins - set(entries) - other_pins
                     )
                     prior_pins.intersection_update(fresh_pins)
+                if retained_pins is not None:
+                    prior_pins.intersection_update(incoming_pins - exclusions)
+                    added_pins.update(prior_pins - pins)
+                    pins.update(prior_pins)
                 for intent in target.manual:
                     entity_id = intent.entity_id
                     # Even explicit Automatic is retained as a central decision.
@@ -2328,7 +2356,8 @@ class EntityFilterDocuments:
                         continue
                     pin_id = aliases.get(entity_id, entity_id)
                     if (
-                        intent.pinned
+                        retained_pins is None
+                        and intent.pinned
                         and pin_id in incoming_pins
                         and pin_id not in exclusions
                     ):

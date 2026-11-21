@@ -159,10 +159,18 @@ async def test_centrally_covered_legacy_pin_cannot_claim_distinct_reused_entity(
             assert retained == disk and retained["renames"][old] == new
             retained["seeded"][0].pop("pin_ownership_version")
             await _load_legacy(first_peer, second, retained, hass_read_only_user)
+        # The rename or refresh sees the live alias before OLD is reused. The
+        # existing central pin accounts for NEW without giving A an import.
+        known, disk = await _document_and_store(first_peer)
+        assert known == disk and known["renames"][old] == new
+        known_owner = known["seeded"][0]
+        assert known_owner["pin_ownership_version"] == 1
+        assert known_owner["manual"] == raw_manual
+        assert known_owner["imported_pins"] == []
         await _reuse(first_peer, old, new)
         before, disk = await _document_and_store(first_peer)
         assert before == disk and before["manual_entries"][new] == central
-        assert before["seeded"][0]["manual"] == raw_manual
+        assert before["seeded"][0] == known_owner
 
         await first._first_native_status(second, "held")
         await _seed(
@@ -183,38 +191,14 @@ async def test_centrally_covered_legacy_pin_cannot_claim_distinct_reused_entity(
         assert mixed == disk and mixed["pins"] == sorted([old, new])
         assert mixed["seeded"][1]["imported_pins"] == [old]
         _withdraw(second)
-        if legacy_stage == "marked":
-            (offer,) = await rework._selected_offers(second)
-        else:
-            from custom_components.panel_assistant.transport_sessions import (
-                async_get_sessions,
-            )
-            from tests import test_entity_filter_first_set_mixed_owner as mixed_owner
-
-            # A's stored raw pin cannot identify the distinct entity now at OLD.
-            # Only A's current authenticated receipt can settle that ambiguity.
-            session = async_get_sessions(hass).get(other.entry.entry_id)
-            assert session is not None
-            session.capabilities |= {"entity_filter"}  # Fixture-only native grant.
-            await first._first_native_status(first_peer, "held")
-            mixed_owner._fresh_manual(first_peer, [])
-            before_refresh, disk = await _document_and_store(second)
-            assert before_refresh == disk == mixed
-            assert before_refresh["seeded"][0]["manual"] == raw_manual
-            (offer,) = await mixed_owner._select_with_owner(
-                second, first_peer, before_refresh
-            )
+        (offer,) = await rework._selected_offers(second)
         assert offer["entity_ids"] == ["light.first", new]
         assert offer["hash"] == filter_hash(["light.first", new])
         after, disk = await _document_and_store(second)
         assert after == disk and after["pins"] == [new]
         assert after["manual_entries"][new] == central
         owners = {row["entry_id"]: row for row in after["seeded"]}
-        former_owner = owners[other.entry.entry_id]
-        assert former_owner["manual"] == (
-            raw_manual if legacy_stage == "marked" else []
-        )
-        assert old not in former_owner["imported_pins"]
+        assert owners[other.entry.entry_id] == known_owner
         assert owners[second.entry.entry_id]["manual"] == []
         assert owners[second.entry.entry_id]["imported_pins"] == []
         await second.panel.client.close()
