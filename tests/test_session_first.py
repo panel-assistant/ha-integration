@@ -26,10 +26,12 @@ from custom_components.panel_assistant.client import (
     PanelInstallStatus,
     parse_health_response,
 )
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_errors import _UpdateRefusalError
+from tests.backup_helpers import kept_backups
 
 from .test_lan_staged_update import (  # noqa: F401
     APK,
@@ -259,13 +261,17 @@ async def test_a_backup_the_owner_approves_goes_on_in_one_go(
 
     assert panel.ops.count("backup") == 1
     client.async_backup_panel.assert_not_awaited()
+    assert len(await kept_backups(hass, entity._entry_id)) == 1
     assert entity.installed_version == VERSION
 
 
-async def test_a_backup_waiting_for_approval_asks_for_it(
-    hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
+async def test_unapproved_session_backup_warns_and_update_continues(
+    hass: HomeAssistant,
+    offline: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_ws_client: Any,
 ) -> None:
-    """An approval never given is the panel's answer: HTTP is not asked instead."""
+    """An unanswered backup approval warns without retrying the capture over HTTP."""
     entity, panel = offline
     client = _answering_address(entity, panel)
     monkeypatch.setattr(session_carrier, "BACKUP_TIMEOUT_SECONDS", 0.2)
@@ -276,12 +282,22 @@ async def test_a_backup_waiting_for_approval_asks_for_it(
 
     panel.answers["backup"] = pending
 
-    error = await _refused(entity)
+    await _install(entity)
 
-    assert isinstance(error, _UpdateRefusalError)
-    assert error.translation_key == "update_approval_required"
+    assert panel.ops.count("backup") == 1
+    assert panel.ops.index("backup") < panel.ops.index("install.apk")
     client.async_backup_panel.assert_not_awaited()
-    assert "install.apk" not in panel.ops
+    assert "install.apk.commit" in panel.ops
+    assert entity.installed_version == VERSION
+    assert await kept_backups(hass, entity._entry_id) == []
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id({"type": "persistent_notification/get"})
+    notices = (await admin.receive_json())["result"]
+    assert any(
+        notice["notification_id"] == f"{DOMAIN}_update_backup_failed_{entity._entry_id}"
+        and "recovery" in notice["message"].lower()
+        for notice in notices
+    )
 
 
 async def test_an_unreadable_session_answer_is_asked_again_over_http(

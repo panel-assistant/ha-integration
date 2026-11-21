@@ -1,6 +1,6 @@
 """Home Assistant sending a signed build to a panel: over the LAN, or over ADB.
 
-Each delivery backs the panel up first, fetches and verifies the exact build,
+Each delivery attempts a panel backup first, fetches and verifies the exact build,
 stages it on the panel or replaces the installed package over authorized ADB,
 re-admits it immediately before the command that changes the panel, and then
 waits for the panel to return on that build.
@@ -16,6 +16,7 @@ from functools import partial
 from pathlib import Path
 from tempfile import mkstemp
 
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -39,13 +40,14 @@ from .client import (
     UpdateRejectedError,
     UploadDisabledError,
 )
+from .const import DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .install_adb import (
     async_launch_installed_app,
     async_preflight_install,
     async_update_installed_apk,
 )
-from .panel_backup import PanelBackupInvalidError, async_store_panel_backup
+from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_permission import turned_off_reporter
 from .session_carrier import CARRIED_BY_SESSION, SessionFirst
@@ -153,7 +155,7 @@ class BuildDelivery:
         *,
         apk: bytes | None = None,
     ) -> None:
-        """Back up, verify, upload and commit one signed build, then prove it."""
+        """Attempt a backup, then deliver and prove one signed build."""
         if self._coordinator.identity_mismatch:
             raise _update_error("update_unavailable", "The panel identity has changed")
         if not self._offer.allowed(artifact):
@@ -278,8 +280,8 @@ class BuildDelivery:
             )
             await self.async_deliver_adb(hass, artifact, *adb, apk=apk)
 
-    async def _async_backup_panel(self, hass: HomeAssistant) -> None:
-        """Keep the existing verified backup gate for both install routes."""
+    async def _async_backup_panel(self, hass: HomeAssistant) -> bool:
+        """Attempt a verified backup and report whether the panel replied busy."""
         try:
             data, fingerprint = await self._carrier(
                 hass
@@ -291,22 +293,21 @@ class BuildDelivery:
                 data,
                 fingerprint=fingerprint,
             )
-        except UpdateApprovalRequiredError as err:
-            raise _KeyedUpdateRefusalError(
-                "update_approval_required",
-                "Approve this update on the panel, then try again",
-            ) from err
-        except PanelBackupInvalidError as err:
-            # The archive was unreadable, so nothing here is a backup. Refuse
-            # the upgrade rather than replace the app that still holds the
-            # only copy of this panel's settings.
-            raise _KeyedUpdateRefusalError(
-                "panel_backup_failed", "The panel could not be backed up first"
-            ) from err
-        except (HaPaneldError, OSError) as err:
-            raise _KeyedUpdateRefusalError(
-                "panel_backup_failed", "The panel could not be backed up first"
-            ) from err
+        except Exception as err:
+            panel = self._panel_name()
+            message = (
+                f"Panel Assistant could not save a pre-update backup for {panel}. "
+                "If the update fails, recovery will be limited without a fresh backup."
+            )
+            _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
+            persistent_notification.async_create(
+                hass,
+                message,
+                title="Pre-update backup failed",
+                notification_id=f"{DOMAIN}_update_backup_failed_{self._entry_id}",
+            )
+            return isinstance(err, UpdateBusyError)
+        return False
 
     async def async_deliver_adb(
         self,
@@ -334,7 +335,12 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
-        await self._async_backup_panel(hass)
+        backup_busy = await self._async_backup_panel(hass)
+        if backup_busy:
+            # An active Configure operation is invisible to install status.
+            raise _update_error(
+                "update_busy", "The panel is busy with another operation"
+            )
         if apk is None:
             try:
                 apk = await async_download_build(
@@ -362,6 +368,21 @@ class BuildDelivery:
                 "update_unavailable",
                 "The requested Panel Assistant update is unavailable",
             )
+
+        async def admit_install() -> None:
+            # Backup approval can fail before the panel checks for an active
+            # operation. Check again before replacing the package over ADB.
+            try:
+                status = await self._carrier(hass).async_get_panel_install_status()
+            except HaPaneldError:
+                pass
+            else:
+                if status.running:
+                    raise _update_error(
+                        "update_busy", "The panel is busy with another operation"
+                    )
+            await self._offer.async_admit(artifact)
+
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
                 outcome = await async_update_installed_apk(
@@ -369,7 +390,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
-                    before_install=lambda: self._offer.async_admit(artifact),
+                    before_install=admit_install,
                 )
         except InstallAdbError as err:
             raise _update_error(

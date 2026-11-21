@@ -1,4 +1,4 @@
-"""Observable refusals of the authorized ADB update route."""
+"""Observable outcomes of the authorized ADB update route."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from zipfile import ZipFile
 
 import pytest
 from adb_shell.exceptions import DeviceAuthError
+from homeassistant.components import persistent_notification
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -41,7 +42,15 @@ from custom_components.panel_assistant.app_identity import (
     PACKAGE_ID,
 )
 from custom_components.panel_assistant.build_feed import BuildFeed, FeedBuild
-from custom_components.panel_assistant.client import PanelHealth, normalize_address
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    HaPaneldError,
+    PanelHealth,
+    PanelInstallStatus,
+    UpdateApprovalRequiredError,
+    UpdateBusyError,
+    normalize_address,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.coordinator import (
     HaPaneldDataUpdateCoordinator,
@@ -107,6 +116,9 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     client = SimpleNamespace(
         address=address,
         async_backup_panel=AsyncMock(return_value=_backup()),
+        async_get_panel_install_status=AsyncMock(
+            return_value=PanelInstallStatus(running=False, component="")
+        ),
         async_stage_apk=AsyncMock(),
         async_commit_apk=AsyncMock(),
     )
@@ -668,6 +680,183 @@ async def test_an_adb_update_keeps_file_work_off_the_event_loop(
     assert guard.on_loop == []
 
 
+@pytest.mark.parametrize(
+    ("capture_error", "operation", "blocked"),
+    [
+        pytest.param(CannotConnectError, None, False, id="unreachable"),
+        pytest.param(
+            CannotConnectError,
+            PanelInstallStatus(running=False, component="Backup"),
+            False,
+            id="unreachable-idle",
+        ),
+        pytest.param(
+            CannotConnectError,
+            PanelInstallStatus(running=True, component="Restore"),
+            True,
+            id="unreachable-restore",
+        ),
+        pytest.param(
+            CannotConnectError,
+            PanelInstallStatus(running=True, component="Backup"),
+            True,
+            id="unreachable-backup",
+        ),
+        pytest.param(
+            UpdateApprovalRequiredError,
+            PanelInstallStatus(running=True, component="Restore"),
+            True,
+            id="approval-restore",
+        ),
+        pytest.param(
+            None,
+            PanelInstallStatus(running=True, component="Restore"),
+            True,
+            id="saved-restore",
+        ),
+    ],
+)
+async def test_adb_update_admits_install_independently_of_backup_capture(
+    route: SimpleNamespace,
+    hass: HomeAssistant,
+    capture_error: type[HaPaneldError] | None,
+    operation: PanelInstallStatus | None,
+    blocked: bool,
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Test panel")
+    entry.add_to_hass(hass)
+    entity = route.entity
+    build = entity._offer.feed.data.builds[0]
+    snapshot = entity.coordinator.data
+    installed = False
+    if capture_error is not None:
+        route.client.async_backup_panel.side_effect = capture_error(
+            "backup unavailable"
+        )
+    route.client.async_get_status = AsyncMock(
+        return_value=PanelStatus(
+            warning_count=0,
+            capability_count=0,
+            home_ui={"state": "ready", "reason": "dashboard", "evidence": "x"},
+        )
+    )
+    notice_id = f"panel_assistant_update_backup_failed_{entry.entry_id}"
+    notices = persistent_notification._async_get_or_create_notifications(hass)
+
+    async def install(_target, _signer, _descriptor, apk_path, *, before_install):
+        nonlocal installed
+        assert (notice_id in notices) == (capture_error is not None)
+        assert entity.in_progress
+        if capture_error is not None:
+            persistent_notification.async_dismiss(hass, notice_id)
+        assert notice_id not in notices
+        apk = await hass.async_add_executor_job(apk_path.read_bytes)
+        assert hashlib.sha256(apk).hexdigest() == build.apk_sha256
+        # An operation can start while ADB verifies the staged bytes. Only
+        # a fresh status read at package-manager admission will see it.
+        status = route.client.async_get_panel_install_status
+        if operation is None:
+            status.side_effect = CannotConnectError("install status unavailable")
+        else:
+            status.return_value = operation
+        await before_install()
+        installed = True
+        return InstallOutcome.INSTALLED
+
+    async def returned_health() -> None:
+        if installed:
+            entity.coordinator.data = replace(
+                snapshot,
+                health=replace(
+                    snapshot.health, version_code=build.version_code, build="returned"
+                ),
+            )
+
+    route.adb_install.side_effect = install
+    entity.coordinator.async_request_refresh.side_effect = returned_health
+
+    if blocked:
+        with pytest.raises(HomeAssistantError) as caught:
+            await entity.async_install(None, False)
+
+        assert caught.value.translation_key == "update_busy"
+        route.client.async_backup_panel.assert_awaited_once()
+        route.adb_install.assert_awaited_once()
+        route.launch.assert_not_awaited()
+        assert not installed
+        assert entity.installed_version == "0.9.7-rc4 build 771"
+        assert not entity.in_progress
+        return
+
+    async with asyncio.timeout(10):
+        await entity.async_install(None, False)
+
+    route.client.async_backup_panel.assert_awaited_once()
+    route.client.async_stage_apk.assert_not_awaited()
+    route.launch.assert_awaited_once()
+    route.client.async_get_status.assert_any_await(home_proof=True)
+    assert entity.installed_version == build.label
+    assert entity.extra_state_attributes == {
+        "update_route": "installed_by_home_assistant_adb"
+    }
+    assert not entity.in_progress
+    assert notice_id not in notices
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert await async_failure_events(hass, issue_id) == []
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        pytest.param(PanelInstallStatus(running=False, component=""), id="busy-idle"),
+        pytest.param(
+            PanelInstallStatus(running=False, component="Backup"), id="busy-backup"
+        ),
+        pytest.param(
+            PanelInstallStatus(running=True, component="Backup"),
+            id="busy-active-backup",
+        ),
+        pytest.param(
+            PanelInstallStatus(running=True, component="Restore"), id="busy-restore"
+        ),
+        pytest.param(None, id="busy-status-unavailable"),
+    ],
+)
+async def test_adb_update_defers_on_explicit_backup_busy(
+    route: SimpleNamespace,
+    hass: HomeAssistant,
+    operation: PanelInstallStatus | None,
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Test panel")
+    entry.add_to_hass(hass)
+    route.client.async_backup_panel.side_effect = UpdateBusyError("panel busy")
+    status = route.client.async_get_panel_install_status
+    if operation is None:
+        status.side_effect = CannotConnectError("install status unavailable")
+    else:
+        status.return_value = operation
+
+    async def install(_target, _signer, _descriptor, _apk_path, *, before_install):
+        await before_install()
+        pytest.fail("ADB package replacement reached after backup reported busy")
+
+    route.adb_install.side_effect = install
+
+    with pytest.raises(HomeAssistantError) as caught:
+        await route.entity.async_install(None, False)
+
+    assert caught.value.translation_key == "update_busy"
+    route.client.async_backup_panel.assert_awaited_once()
+    status.assert_not_awaited()
+    route.adb_install.assert_not_awaited()
+    route.launch.assert_not_awaited()
+    assert route.entity.installed_version == "0.9.7-rc4 build 771"
+    assert not route.entity.in_progress
+    notices = persistent_notification._async_get_or_create_notifications(hass)
+    assert f"panel_assistant_update_backup_failed_{entry.entry_id}" in notices
+
+
 def _update_files(directory: Path) -> list[Path]:
     return list(directory.glob("panel-assistant-update-*"))
 
@@ -798,15 +987,20 @@ async def test_adb_transaction_uses_current_consent_until_command_submission(
 
     original_executor = hass.async_add_executor_job
 
-    async def executor(target, *args):
-        result = await original_executor(target, *args)
-        if revoke_at == "write" and getattr(target, "__name__", "") == (
-            "_write_update_apk"
-        ):
-            revoke()
-        return result
+    def executor(target, *args):
+        job = original_executor(target, *args)
+        if target is not update_staging._write_update_apk:
+            return job
 
-    monkeypatch.setattr(hass, "async_add_executor_job", executor)
+        async def revoke_after_write():
+            result = await job
+            revoke()
+            return result
+
+        return hass.async_create_task(revoke_after_write())
+
+    if revoke_at == "write":
+        monkeypatch.setattr(hass, "async_add_executor_job", executor)
     build = route.entity._offer.feed.data.builds[0]
     identity = {"model": "model-a", "serial": "serial-a", "sdk": 30}
     installed = {"successor_retained_lines": [f"package:{PACKAGE_ID}"]}

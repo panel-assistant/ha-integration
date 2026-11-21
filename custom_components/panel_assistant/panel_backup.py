@@ -35,7 +35,7 @@ from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 from aiohttp import web
 from homeassistant.components.http.decorators import require_admin
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, CoreState, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
@@ -168,8 +168,8 @@ def verify_panel_backup(data: bytes) -> tuple[int, str]:
                 raise PanelBackupInvalidError
             state = manifest.get("state")
             if state is not None and (not isinstance(state, dict) or "error" in state):
-                # The panel marks a failed app_state read in an otherwise valid ZIP.
-                # Do not replace that panel's app after keeping an incomplete backup.
+                # A failed app_state read makes the backup unusable for recovery,
+                # even when the surrounding ZIP is valid.
                 raise PanelBackupInvalidError
     except (BadZipFile, OSError, ValueError) as err:
         raise PanelBackupInvalidError from err
@@ -238,6 +238,41 @@ def retained_snapshot_ids(
     return kept
 
 
+type _Panels = dict[str, dict[str, Any]]
+
+
+async def _finish_write[T](job: asyncio.Future[T]) -> T:
+    """Keep the store lock until a submitted write settles, even on cancellation."""
+    cancellation = None
+    while not job.done():
+        try:
+            await asyncio.wait((job,))
+        except asyncio.CancelledError as err:
+            cancellation = err
+    try:
+        return job.result()
+    finally:
+        if cancellation is not None:
+            raise cancellation
+
+
+class _BackupIndex(Store[dict[str, Any]]):
+    """Require Home Assistant's Store to confirm its atomic write."""
+
+    _confirmed: dict[str, Any] | None = None
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        await super()._async_write_data(data)
+        self._confirmed = data["data"]
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
+            raise OSError("Panel backup storage is stopping")
+        await super().async_save(data)
+        if self._confirmed is not data:
+            raise OSError("Panel backup index write did not complete")
+
+
 class PanelBackupStore:
     """The one owner of every panel's kept backups.
 
@@ -253,11 +288,11 @@ class PanelBackupStore:
         self._hass = hass
         self._root = Path(hass.config.path(DOMAIN, "backups"))
         self._objects = self._root / "objects"
-        self._store: Store[dict[str, Any]] = Store(
+        self._store = _BackupIndex(
             hass, STORE_VERSION, STORE_KEY, private=True, atomic_writes=True
         )
         self._configured = set(configured) if configured is not None else None
-        self._panels: dict[str, dict[str, Any]] = {}
+        self._panels: _Panels = {}
         self._lock = asyncio.Lock()
         #: Called after every saved change, so open views can read it again.
         self.on_change: Callable[[], None] | None = None
@@ -321,9 +356,7 @@ class PanelBackupStore:
     # --- changing -----------------------------------------------------------
 
     async def async_load(self) -> None:
-        """Load the index, take in whole-archive files, prune and sweep."""
-        stored = await self._store.async_load() or {}
-        self._panels = stored.get("panels", {})
+        """Load the index and maintain legacy archives and retention where possible."""
         configured = self._configured
         if configured is None:
             configured = {
@@ -331,26 +364,39 @@ class PanelBackupStore:
                 for entry in self._hass.config_entries.async_entries(DOMAIN)
             }
         async with self._lock:
-            imported = await self._hass.async_add_executor_job(self._read_legacy)
-            for entry_id, records in imported.items():
-                panel = self._panel(entry_id)
-                known = {r["id"] for r in panel["snapshots"]}
-                for record, _path in records:
-                    if record["id"] not in known:
-                        panel["snapshots"].append(record)
-                        self._append_log(
-                            panel, record["taken_at"], "imported", record["id"]
-                        )
-                if entry_id not in configured and panel.get("removed_at") is None:
-                    newest = max(r["taken_at"] for r, _ in records)
-                    panel["removed_at"] = newest
-            if imported:
-                await self._async_save()
-                await self._hass.async_add_executor_job(
-                    _remove_files,
-                    [p for records in imported.values() for _, p in records],
+            stored = await self._store.async_load() or {}
+            self._panels = stored.get("panels", {})
+            panels = self._copy_panels()
+            try:
+                imported = await _finish_write(
+                    self._hass.async_add_executor_job(self._read_legacy)
                 )
-            await self._async_prune_locked()
+                for entry_id, records in imported.items():
+                    panel = self._panel(panels, entry_id)
+                    known = {r["id"] for r in panel["snapshots"]}
+                    for record, _path in records:
+                        if record["id"] not in known:
+                            panel["snapshots"].append(record)
+                            self._append_log(
+                                panel, record["taken_at"], "imported", record["id"]
+                            )
+                    if entry_id not in configured and panel.get("removed_at") is None:
+                        newest = max(r["taken_at"] for r, _ in records)
+                        panel["removed_at"] = newest
+                if imported:
+                    await self._async_save(panels)
+                    panels = self._copy_panels()
+                await self._async_prune_locked(panels)
+                # Keep the original archives if any startup index write fails.
+                if imported:
+                    await _finish_write(
+                        self._hass.async_add_executor_job(
+                            _remove_files,
+                            [p for records in imported.values() for _, p in records],
+                        )
+                    )
+            except OSError as err:
+                _LOGGER.warning("Could not maintain panel backups at startup: %s", err)
 
     async def async_add(
         self,
@@ -364,14 +410,17 @@ class PanelBackupStore:
         """Verify one archive and keep what it adds; an unchanged one adds nothing."""
         now = dt_util.utcnow()
         async with self._lock:
-            panel = self._panel(entry_id)
+            panels = self._copy_panels()
+            panel = self._panel(panels, entry_id)
             try:
-                written = await self._hass.async_add_executor_job(
-                    self._ingest, data, _stamp(now), trigger, version_code
+                written = await _finish_write(
+                    self._hass.async_add_executor_job(
+                        self._ingest, data, _stamp(now), trigger, version_code
+                    )
                 )
             except PanelBackupInvalidError:
                 self._append_log(panel, _stamp(now), "failed", "unreadable archive")
-                await self._async_save()
+                await self._async_save(panels)
                 raise
             record, new_bytes, new_entries = written
             record["fingerprint"] = fingerprint
@@ -380,7 +429,7 @@ class PanelBackupStore:
                 (e["name"], e["sha256"]) for e in newest["entries"]
             ] == [(e["name"], e["sha256"]) for e in record["entries"]]:
                 self._append_log(panel, _stamp(now), "unchanged", newest["id"])
-                await self._async_save()
+                await self._async_save(panels)
                 return replace(
                     PanelBackupSnapshot.from_record(newest), new_bytes=0, new_entries=[]
                 )
@@ -388,49 +437,53 @@ class PanelBackupStore:
             record["new_entries"] = new_entries
             panel["snapshots"].append(record)
             self._append_log(panel, record["taken_at"], "stored", record["id"])
-            await self._async_prune_locked(save=True)
+            await self._async_prune_locked(panels, save=True)
             return PanelBackupSnapshot.from_record(record)
 
     async def async_delete(self, entry_id: str, snapshot_id: str) -> None:
         """Delete one snapshot; entries another snapshot holds stay."""
         async with self._lock:
             record = self._record(entry_id, snapshot_id)
-            panel = self._panels[entry_id]
+            panels = self._copy_panels()
+            panel = panels[entry_id]
             panel["snapshots"].remove(record)
             self._append_log(panel, _stamp(dt_util.utcnow()), "deleted", snapshot_id)
-            await self._async_prune_locked(save=True)
+            await self._async_prune_locked(panels, save=True)
 
     async def async_mark_removed(self, entry_id: str, name: str | None = None) -> None:
         """Keep a removed panel's snapshots for REMOVED_PANEL_DAYS, then drop them."""
         async with self._lock:
             if entry_id not in self._panels:
                 return
-            panel = self._panels[entry_id]
+            panels = self._copy_panels()
+            panel = panels[entry_id]
             panel["removed_at"] = _stamp(dt_util.utcnow())
             # Its entry is gone, so its name is kept here for the replacement list.
             panel["name"] = name
-            await self._async_save()
+            await self._async_save(panels)
 
     async def async_note(self, entry_id: str, event: str, detail: str = "") -> None:
         """Log an attempt that kept nothing (a check, a failure, an inclusion)."""
         async with self._lock:
+            panels = self._copy_panels()
             self._append_log(
-                self._panel(entry_id), _stamp(dt_util.utcnow()), event, detail
+                self._panel(panels, entry_id), _stamp(dt_util.utcnow()), event, detail
             )
-            await self._async_save()
+            await self._async_save(panels, best_effort=True)
 
     async def async_note_all(self, event: str, detail: str = "") -> None:
         """Log one event on every panel the store holds."""
         async with self._lock:
+            panels = self._copy_panels()
             at = _stamp(dt_util.utcnow())
-            for panel in self._panels.values():
+            for panel in panels.values():
                 self._append_log(panel, at, event, detail)
-            await self._async_save()
+            await self._async_save(panels, best_effort=True)
 
     async def async_prune(self) -> None:
         """Apply retention and the removed-panel hold, and sweep loose objects."""
         async with self._lock:
-            await self._async_prune_locked(save=True)
+            await self._async_prune_locked(self._copy_panels(), save=True)
 
     async def async_hold(self, wait: float, limit: float) -> bool:
         """Stop every change (and read) until ``release`` or ``limit`` seconds.
@@ -470,16 +523,39 @@ class PanelBackupStore:
 
     # --- internals ----------------------------------------------------------
 
-    async def _async_save(self) -> None:
-        await self._store.async_save(self._data())
-        if self.on_change is not None:
-            self.on_change()
+    def _copy_panels(self) -> _Panels:
+        # Changes replace list items and panel fields. Existing records are immutable.
+        return {
+            entry_id: {
+                **panel,
+                "snapshots": list(panel["snapshots"]),
+                "log": list(panel["log"]),
+            }
+            for entry_id, panel in self._panels.items()
+        }
 
-    def _data(self) -> dict[str, Any]:
-        return {"panels": self._panels}
+    async def _async_save(self, panels: _Panels, *, best_effort: bool = False) -> None:
+        async def _commit() -> None:
+            try:
+                await self._store.async_save({"panels": panels})
+            except OSError as err:
+                if not best_effort:
+                    raise
+                _LOGGER.warning("Could not save panel backup activity: %s", err)
+                return
+            self._panels = panels
+            if self.on_change is not None:
+                self.on_change()
 
-    def _panel(self, entry_id: str) -> dict[str, Any]:
-        return self._panels.setdefault(
+        await _finish_write(
+            self._hass.async_create_task(
+                _commit(), f"{DOMAIN} backup index write", eager_start=False
+            )
+        )
+
+    @staticmethod
+    def _panel(panels: _Panels, entry_id: str) -> dict[str, Any]:
+        return panels.setdefault(
             entry_id, {"snapshots": [], "log": [], "removed_at": None}
         )
 
@@ -506,16 +582,16 @@ class PanelBackupStore:
         panel["log"].insert(0, {"at": at, "event": event, "detail": detail})
         del panel["log"][_LOG_LENGTH:]
 
-    async def _async_prune_locked(self, *, save: bool = False) -> None:
+    async def _async_prune_locked(self, panels: _Panels, *, save: bool = False) -> None:
         now = dt_util.utcnow()
         changed = False
-        for entry_id in list(self._panels):
-            panel = self._panels[entry_id]
+        for entry_id in list(panels):
+            panel = panels[entry_id]
             removed_at = panel.get("removed_at")
             if removed_at is not None and now - _parse_time(removed_at) >= timedelta(
                 days=REMOVED_PANEL_DAYS
             ):
-                del self._panels[entry_id]
+                del panels[entry_id]
                 changed = True
                 continue
             kept = retained_snapshot_ids(panel["snapshots"], now)
@@ -526,14 +602,19 @@ class PanelBackupStore:
                     self._append_log(panel, _stamp(now), "thinned", record["id"])
                 changed = True
         if changed or save:
-            await self._async_save()
+            await self._async_save(panels)
         referenced = {
             entry["sha256"]
-            for panel in self._panels.values()
+            for panel in panels.values()
             for record in panel["snapshots"]
             for entry in record["entries"]
         }
-        await self._hass.async_add_executor_job(self._sweep_objects, referenced)
+        try:
+            await _finish_write(
+                self._hass.async_add_executor_job(self._sweep_objects, referenced)
+            )
+        except OSError as err:
+            _LOGGER.warning("Could not remove unused panel backup objects: %s", err)
 
     def _object_path(self, digest: str) -> Path:
         return self._objects / digest[:2] / digest

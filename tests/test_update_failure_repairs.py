@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.components import persistent_notification
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -909,21 +910,32 @@ async def test_update_entity_health_reconciles_failed_build_without_diagnostics(
         assert await async_failure_events(hass, issue_id) == []
 
 
+@pytest.mark.parametrize(
+    "backup_error",
+    [None, OSError("backup unavailable")],
+    ids=["backup-saved", "backup-storage-failure"],
+)
 async def test_staged_update_finishes_on_reported_build_without_diagnostics(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    backup_error: OSError | None,
 ) -> None:
     """A complete signed-feed update must finish before its wait can create a Repair."""
     entry = MockConfigEntry(
-        domain=DOMAIN, title="Test panel", data={CONF_ADDRESS: "panel.local"}
+        domain=DOMAIN,
+        entry_id="entry-id",
+        title="Test panel",
+        data={CONF_ADDRESS: "panel.local"},
     )
     entry.add_to_hass(hass)
     entity, client = _entity(hass, feed=True)
-    entity._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=entity.coordinator)
     monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 0)
     monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0.05)
     monkeypatch.setattr(update_progress, "_UPDATE_RECHECK_SECONDS", 0.001)
-    monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
+    store = AsyncMock(side_effect=backup_error)
+    monkeypatch.setattr(update_staging, "async_store_panel_backup", store)
     snapshot = entity.coordinator.data
 
     async def returned_health() -> None:
@@ -938,6 +950,16 @@ async def test_staged_update_finishes_on_reported_build_without_diagnostics(
 
     await entity.async_install(None, backup=False)
 
+    client.async_backup_panel.assert_awaited_once()
+    store.assert_awaited_once()
+    notice_id = f"panel_assistant_update_backup_failed_{entry.entry_id}"
+    notices = persistent_notification._async_get_or_create_notifications(hass)
+    assert (notice_id in notices) is (backup_error is not None)
+    if backup_error is not None:
+        message = notices[notice_id]["message"]
+        assert entry.title in message
+        assert "fresh backup" in message and "recovery" in message
+        assert str(backup_error) in caplog.text
     client.async_commit_apk.assert_awaited_once_with("token-1")
     client.async_get_status.assert_any_await(home_proof=True)
     assert entity.installed_version == "0.9.10 build 102"
@@ -1028,7 +1050,7 @@ async def test_invalid_request_does_not_create_repair(
     repairs.clear.assert_not_awaited()
 
 
-@pytest.mark.parametrize("failure", ["backup", "download", "stage", "verification"])
+@pytest.mark.parametrize("failure", ["download", "stage", "verification"])
 async def test_valid_feed_update_failure_before_commit_creates_repair(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -1044,9 +1066,7 @@ async def test_valid_feed_update_failure_before_commit_creates_repair(
         entity._offer.feed.data = BuildFeed(
             channel="maintainer", builds=(selected, *entity._offer.feed.data.builds)
         )
-    backup = AsyncMock(
-        side_effect=OSError("backup unavailable") if failure == "backup" else None
-    )
+    backup = AsyncMock()
     download = AsyncMock(
         side_effect=BuildDownloadError("download unavailable")
         if failure == "download"

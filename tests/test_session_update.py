@@ -12,11 +12,11 @@ import contextlib
 import hashlib
 import json
 from collections.abc import Callable, Iterator
-from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -50,6 +50,7 @@ from custom_components.panel_assistant.panel_backup import (
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
+from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
@@ -410,11 +411,6 @@ def _update_http_blocked(
         yield calls
 
 
-def _backups(hass: HomeAssistant) -> list[Path]:
-    directory = Path(hass.config.path(DOMAIN, "backups"))
-    return sorted(directory.iterdir()) if directory.exists() else []
-
-
 async def _install(entity: HaPaneldUpdateEntity) -> None:
     async with asyncio.timeout(20):
         await entity.async_install(None, backup=False)
@@ -684,32 +680,26 @@ async def test_settings_changes_are_backed_up_over_the_proved_session(
     assert panel.http_calls == []
 
 
-async def test_a_backup_that_is_not_the_one_named_is_refused_and_not_stored(
-    hass: HomeAssistant, offline: Any
+@pytest.mark.parametrize("field", ["sha256", "size"])
+async def test_invalid_session_backup_warns_and_update_still_completes(
+    hass: HomeAssistant, offline: Any, field: str
 ) -> None:
     entity, panel = offline
-    panel.backup_reference = lambda ref: {**ref, "sha256": "0" * 64}
+    wrong_values = {"sha256": "0" * 64, "size": len(panel.backup) + 1}
+    panel.backup_reference = lambda ref: {**ref, field: wrong_values[field]}
 
-    error = await _refused(entity)
+    await _install(entity)
 
-    # An expected refusal, so the REST service call answers 400, not 500.
-    assert isinstance(error, _UpdateRefusalError)
-    assert error.translation_key == "panel_backup_failed"
-    assert _backups(hass) == []
-    assert "install.apk" not in panel.ops
+    assert panel.ops.count("backup") == 1
+    assert await kept_backups(hass, entity._entry_id) == []
+    notice_id = f"panel_assistant_update_backup_failed_{entity._entry_id}"
+    assert notice_id in persistent_notification._async_get_or_create_notifications(hass)
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert panel.fetched == APK
+    assert panel.ops.count("install.apk.commit") == 1
+    assert entity.installed_version == VERSION
     assert not async_get_blobs(hass)._transfers
-
-
-async def test_a_backup_of_another_size_is_refused(
-    hass: HomeAssistant, offline: Any
-) -> None:
-    entity, panel = offline
-    panel.backup_reference = lambda ref: {**ref, "size": ref["size"] + 1}
-
-    error = await _refused(entity)
-
-    assert error.translation_key == "panel_backup_failed"
-    assert _backups(hass) == []
 
 
 async def test_a_busy_backup_reads_as_busy(hass: HomeAssistant, offline: Any) -> None:
@@ -792,16 +782,23 @@ async def test_a_commit_waiting_for_approval_asks_for_it(
     entity, panel = offline
     monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.2)
     monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 0.2)
+    monkeypatch.setattr(session_carrier, "BACKUP_TIMEOUT_SECONDS", 0.2)
 
     async def pending(_args: dict[str, Any]) -> list[Answer]:
         return [("pending_approval", None, None)]
 
+    panel.answers["backup"] = pending
     panel.answers["install.apk.commit"] = pending
 
     error = await _refused(entity)
 
     assert isinstance(error, _UpdateRefusalError)
     assert error.translation_key == "update_approval_required"
+    notice_id = f"panel_assistant_update_backup_failed_{entity._entry_id}"
+    assert notice_id in persistent_notification._async_get_or_create_notifications(hass)
+    assert panel.fetched == APK
+    assert panel.ops.count("install.apk.commit") == 1
+    assert entity.installed_version == OLD[0]
 
 
 async def test_a_refused_commit_maps_like_its_http_status(
