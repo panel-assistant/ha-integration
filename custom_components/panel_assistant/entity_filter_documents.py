@@ -2303,7 +2303,9 @@ class EntityFilterDocuments:
                 unresolved_peer_pins = {
                     aliases.get(entity_id, entity_id)
                     for row in current["seeded"]
-                    if isinstance(row, dict) and row["entry_id"] in owners
+                    if isinstance(row, dict)
+                    and row["entry_id"] in owners
+                    and row.get("pin_ownership_unresolved") is True
                     for entity_id in row["imported_pins"]
                 }
                 ownership_dependencies = (

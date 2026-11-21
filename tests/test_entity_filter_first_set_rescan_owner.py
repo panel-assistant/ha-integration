@@ -256,6 +256,13 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
             next(r for r in current["seeded"] if r["entry_id"] == owner.entry.entry_id)
         )
         assert owner_row["manual"] == _stored_manual(owner)
+        if change == "partial-removal":
+            assert owner_row["manual"] == [
+                {"entity_id": extra, "pinned": True, "excluded": False}
+            ]
+            assert owner_row["imported_pins"] == sorted([new, extra])
+            assert owner_row["pin_ownership_unresolved"] is True
+            assert "pin_ownership_version" not in owner_row
         if change == "legacy-scan":
             # An ordinary filtered retry conserves the recorded baseline, but
             # metadata alone cannot resolve this owner's missing pin lineage.
@@ -291,9 +298,10 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
             next(r for r in after["seeded"] if r["entry_id"] == owner.entry.entry_id)
             == owner_row
         )
-        if change == "legacy-scan":
+        if change in {"legacy-scan", "partial-removal"}:
             # The owner is now detached. Its earlier filtered retry did not
-            # authorize dropping the final shared contribution on withdrawal.
+            # establish which retained baseline pins remain current intent.
+            # First delivery must hold without changing its confirmed Store.
             assert offers == [] and after == current
             await target.panel.client.close()
             await hass.async_block_till_done()
