@@ -237,9 +237,7 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
         )
         current, disk = await _document_and_store(owner)
         assert current == disk and owner.evidence == scanned_evidence
-        if change == "denied-canonical" or (
-            change == "aggregate-shadow" and not offers and current == before
-        ):
+        if change in {"denied-canonical", "aggregate-shadow"}:
             assert offers == [] and current == before
             await target.panel.client.close()
             await owner.panel.client.close()

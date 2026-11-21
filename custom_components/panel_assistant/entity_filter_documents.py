@@ -338,8 +338,8 @@ def _retained_seed_pins(
         return owned | added
     if row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION:
         return None
-    if not incoming:
-        return set()
+    if not incoming or not previous:
+        return added
     if previous <= incoming:
         return owned | added
     surviving = previous & incoming
@@ -2234,6 +2234,24 @@ class EntityFilterDocuments:
                     # The filtered baseline does not import surviving raw pins
                     # or certify an unrecorded claim as authoritative empty.
                     ownership_state = {}
+            if (
+                target.stream == "filtered"
+                and isinstance(previous, dict)
+                and previous["imported_pins"]
+                and (
+                    previous.get("pin_ownership_unresolved") is True
+                    or not any(intent["pinned"] for intent in previous["manual"])
+                    or {
+                        intent["entity_id"]
+                        for intent in previous["manual"]
+                        if intent["pinned"]
+                    }
+                    - {intent.entity_id for intent in target.manual if intent.pinned}
+                )
+            ):
+                # Filtered continuity retains the serving baseline, but a native
+                # withdrawal no longer proves that aggregate is current intent.
+                ownership_state = {"pin_ownership_unresolved": True}
             entries = current.get("manual_entries", {})
             retained_pins = _retained_seed_pins(previous, target, aliases)
             incoming_pins = (
