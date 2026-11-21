@@ -307,16 +307,21 @@ def _manual_intent(
     )
 
 
-def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) -> bool:
-    """Require recorded canonical ownership for every legacy raw pin."""
+def _legacy_pin_claims_consistent(
+    row: dict[str, Any],
+    aliases: dict[str, str],
+    *,
+    live_aliases: set[str] | None = None,
+) -> bool:
+    """Require recorded ownership or a live alias for every legacy raw pin."""
     if "pin_ownership_version" in row or row.get("pin_ownership_unresolved") is True:
         return False
-    raw_pins = {
-        aliases.get(intent["entity_id"], intent["entity_id"])
-        for intent in row["manual"]
-        if intent["pinned"]
-    }
-    return raw_pins == {aliases.get(i, i) for i in row["imported_pins"]}
+    raw_pins = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
+    owned = {aliases.get(i, i) for i in row["imported_pins"]}
+    claim_aliases = aliases.keys() if live_aliases is None else live_aliases
+    return owned <= {aliases.get(i, i) for i in raw_pins} and all(
+        aliases.get(i, i) in owned or i in claim_aliases for i in raw_pins
+    )
 
 
 def _finalize_renamed_pin_ownership(
@@ -2166,6 +2171,18 @@ class EntityFilterDocuments:
                 ),
                 None,
             )
+            if (
+                isinstance(previous, dict)
+                and "pin_ownership_version" not in previous
+                and any(intent["pinned"] for intent in previous["manual"])
+                and previous["custody_hash"] == target.custody_hash
+                and not _legacy_pin_claims_consistent(
+                    previous, current.get("renames", {})
+                )
+            ):
+                # Repeating the same custody cannot resolve which entity an
+                # unbound historical pin named before its spelling was reused.
+                raise LegacyPinOwnershipError((entry_id,))
             changed = (
                 not isinstance(previous, dict)
                 or previous["handover"] != handover
@@ -3917,10 +3934,14 @@ class EntityFilterDocuments:
                 # Registry reuse is authoritative; state-only reuse requires a
                 # new state after absence, not a lingering state from the rename.
                 retained_aliases = dict(aliases)
+                released_aliases = set(aliases) & (registered_ids | revived_aliases)
+                live_aliases = set(aliases) - released_aliases
                 # A central merge may clear the last imported pin. Capture its
                 # legacy attribution before that evidence can disappear.
                 legacy_pin_rows = {
-                    row["entry_id"]: _legacy_pin_claims_consistent(row, aliases)
+                    row["entry_id"]: _legacy_pin_claims_consistent(
+                        row, aliases, live_aliases=live_aliases
+                    )
                     for row in doc["seeded"]
                     if isinstance(row, dict)
                     and "pin_ownership_version" not in row
@@ -3939,7 +3960,6 @@ class EntityFilterDocuments:
                 for row in doc["seeded"]:
                     if isinstance(row, dict) and row["entry_id"] in legacy_pin_rows:
                         row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
-                released_aliases = set(aliases) & (registered_ids | revived_aliases)
                 aliases = {
                     old: new
                     for old, new in aliases.items()
