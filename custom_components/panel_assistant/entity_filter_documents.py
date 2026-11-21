@@ -312,7 +312,7 @@ def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) 
 
 
 def _finalize_renamed_pin_ownership(
-    doc: dict[str, Any], aliases: dict[str, str]
+    doc: dict[str, Any], aliases: dict[str, str], legacy_rows: dict[str, bool]
 ) -> None:
     """Settle legacy attribution before known entity aliases can be released."""
     known_pins = {
@@ -322,19 +322,19 @@ def _finalize_renamed_pin_ownership(
         for entity_id in row["imported_pins"]
     }
     for row in doc["seeded"]:
-        if not isinstance(row, dict) or not _legacy_pin_claims_consistent(row, aliases):
+        if not isinstance(row, dict) or row["entry_id"] not in legacy_rows:
             continue
-        raw_pins = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
-        if not (raw_pins | set(row["imported_pins"])) & aliases.keys():
-            continue
-        row["imported_pins"] = sorted(
-            {aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]}
-            | {
-                aliases.get(entity_id, entity_id)
-                for entity_id in raw_pins
-                if aliases.get(entity_id, entity_id) in known_pins
-            }
-        )
+        owned = {
+            aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]
+        }
+        if legacy_rows[row["entry_id"]]:
+            owned.update(
+                aliases.get(intent["entity_id"], intent["entity_id"])
+                for intent in row["manual"]
+                if intent["pinned"]
+                and aliases.get(intent["entity_id"], intent["entity_id"]) in known_pins
+            )
+        row["imported_pins"] = sorted(owned)
         row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
 
 
@@ -3851,6 +3851,28 @@ class EntityFilterDocuments:
                 # Registry reuse is authoritative; state-only reuse requires a
                 # new state after absence, not a lingering state from the rename.
                 retained_aliases = dict(aliases)
+                # A central merge may clear the last imported pin. Capture its
+                # legacy attribution before that evidence can disappear.
+                legacy_pin_rows = {
+                    row["entry_id"]: _legacy_pin_claims_consistent(row, aliases)
+                    for row in doc["seeded"]
+                    if isinstance(row, dict)
+                    and "pin_ownership_version" not in row
+                    and (
+                        {
+                            intent["entity_id"]
+                            for intent in row["manual"]
+                            if intent["pinned"]
+                        }
+                        | set(row["imported_pins"])
+                    )
+                    & aliases.keys()
+                }
+                # Freeze raw recovery across the whole copied rename burst;
+                # finalization below still uses the captured legacy evidence.
+                for row in doc["seeded"]:
+                    if isinstance(row, dict) and row["entry_id"] in legacy_pin_rows:
+                        row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
                 released_aliases = set(aliases) & (registered_ids | revived_aliases)
                 aliases = {
                     old: new
@@ -3883,7 +3905,9 @@ class EntityFilterDocuments:
                     if old in doc["observed"]:
                         doc["observed"][new] = doc["observed"].pop(old)
                 if manual_conflict is None:
-                    _finalize_renamed_pin_ownership(doc, retained_aliases)
+                    _finalize_renamed_pin_ownership(
+                        doc, retained_aliases, legacy_pin_rows
+                    )
                 if manual_before != (
                     doc["pins"],
                     doc["exclusions"],

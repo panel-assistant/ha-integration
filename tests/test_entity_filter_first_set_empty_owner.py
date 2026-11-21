@@ -284,3 +284,121 @@ async def test_genuine_legacy_shared_pin_keeps_canonical_owner_until_last_withdr
         }
     finally:
         await other.panel.client.close()
+
+
+async def test_legacy_collision_cannot_erase_old_identity_before_registry_reuse(
+    first_set_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    hass_ws_client: WsClientFactory,
+) -> None:
+    second = first_set_peer
+    hass = second.hass
+    hass_read_only_user.mock_policy({"entities": True})
+    other = await _other_peer(
+        hass,
+        second.native,
+        hass_read_only_user,
+        hass_ws_client,
+        hass_read_only_access_token,
+    )
+    first_peer = HandoverPeer(other, await instance_id.async_get(hass))
+    try:
+        old = (
+            er.async_get(hass)
+            .async_get_or_create(
+                "sensor",
+                "seed",
+                "legacy-before-two-renames",
+                suggested_object_id="manual_orphan",
+            )
+            .entity_id
+        )
+        new, target = "sensor.intermediate_renamed", "sensor.empty_owner_central_target"
+        hass.states.async_set(old, "on")
+        await _settle(hass)
+        await _seed(
+            hass,
+            other,
+            _panel(
+                hass,
+                other,
+                stream="filtered",
+                subscribed=(),
+                manual=(SeedManualIntent(old, True, False),),
+            ),
+        )
+        await _rename(first_peer, old, new)
+        await _reuse(first_peer, old, new)
+        legacy, disk = await _document_and_store(first_peer)
+        assert legacy == disk and legacy["pins"] == [new]
+        assert legacy["seeded"][0]["imported_pins"] == [new]
+        raw_manual = deepcopy(legacy["seeded"][0]["manual"])
+        legacy["seeded"][0].pop("pin_ownership_version")
+        await _load_legacy(first_peer, second, legacy, hass_read_only_user)
+        loaded, disk = await _document_and_store(first_peer)
+        assert loaded == disk and old not in loaded["renames"]
+        assert loaded["seeded"][0]["manual"] == raw_manual
+        assert loaded["seeded"][0]["imported_pins"] == [new]
+
+        assert er.async_get(hass).async_get(target) is None
+        hass.states.async_set(target, "central entity")
+        await _settle(hass)
+        assert er.async_get(hass).async_get(target) is None
+        await _edit(first_peer.service, target, "pinned")
+        assert er.async_get(hass).async_get(target) is None
+        central = deepcopy(
+            (await _document_and_store(first_peer))[0]["manual_entries"][target]
+        )
+        # Registry rename requires a state-free destination. The confirmed
+        # central intent survives removing this state-only setup value.
+        hass.states.async_remove(target)
+        await _settle(hass)
+        assert (await _document_and_store(first_peer))[0]["manual_entries"][
+            target
+        ] == central
+        await _rename(first_peer, new, target)
+        collided, disk = await _document_and_store(first_peer)
+        assert collided == disk and collided["pins"] == [target]
+        assert collided["seeded"][0]["manual"] == raw_manual
+        assert collided["seeded"][0]["imported_pins"] == []
+        assert collided["manual_entries"][target] == central
+
+        await first._first_native_status(second, "held")
+        await _seed(
+            hass,
+            second.native,
+            _panel(
+                hass,
+                second.native,
+                stream="held",
+                subscribed=(),
+                custody_hash=first._first_set_receipt(second)["custody_cohort"][
+                    "sha256"
+                ],
+                manual=(SeedManualIntent(old, True, False),),
+            ),
+        )
+        mixed, disk = await _document_and_store(second)
+        assert mixed == disk and mixed["pins"] == sorted([old, target])
+        assert mixed["seeded"][1]["imported_pins"] == [old]
+        _withdraw(second)
+        (offer,) = await rework._selected_offers(second)
+        assert offer["entity_ids"] == ["light.first", target]
+        assert offer["hash"] == filter_hash(["light.first", target])
+        after, disk = await _document_and_store(second)
+        assert after == disk and after["pins"] == [target]
+        assert after["seeded"][0]["manual"] == raw_manual
+        assert old not in after["seeded"][0]["imported_pins"]
+        assert after["seeded"][1]["manual"] == []
+        assert after["seeded"][1]["imported_pins"] == []
+        assert after["manual_entries"][target] == central
+        await second.panel.client.close()
+        await hass.async_block_till_done()
+        replacement = await _replacement(hass, second.service)
+        assert await replacement.async_get_document("lovelace") == {
+            **after,
+            "analysis_available": False,
+        }
+    finally:
+        await other.panel.client.close()
