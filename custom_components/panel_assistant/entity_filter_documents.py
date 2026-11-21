@@ -314,6 +314,23 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
         and entries[old] != entries[new]
     ):
         return False
+    imported_pins = {
+        i
+        for row in doc.get("seeded", [])
+        if isinstance(row, dict)
+        for i in row["imported_pins"]
+    }
+    aliases = doc.get("renames", {})
+    known_pins = {aliases.get(i, i) for i in imported_pins}
+    old_alias = aliases.get(old, old)
+    central_pin = (
+        any(
+            entity_id in doc["pins"]
+            and (entity_id not in imported_pins or entity_id in entries)
+            for entity_id in (old, new)
+        )
+        or new in entries
+    )
     imported_exclusions = {
         i
         for row in doc.get("seeded", [])
@@ -332,6 +349,22 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
         if isinstance(row, dict):
             for name in ("imported_pins", "imported_exclusions"):
                 moved = {new if i == old else i for i in row[name]}
+                if name == "imported_pins":
+                    # Preserve old-format shared ownership while this actual
+                    # rename still proves which entity each raw claim names.
+                    moved.update(
+                        new if claimed == old_alias else claimed
+                        for i in row["manual"]
+                        if i["pinned"]
+                        and (claimed := aliases.get(i["entity_id"], i["entity_id"]))
+                        in known_pins
+                    )
+                    if central_pin:
+                        moved = {
+                            i
+                            for i in moved
+                            if aliases.get(i, i) != aliases.get(new, new)
+                        }
                 if name == "imported_exclusions" and central_exclusion:
                     moved.discard(new)
                 row[name] = sorted(moved)
@@ -2057,8 +2090,9 @@ class EntityFilterDocuments:
                 pins, exclusions = set(candidate["pins"]), set(candidate["exclusions"])
                 entries = candidate.get("manual_entries", {})
                 inactive = candidate.setdefault("inactive_exclusions", {})
+                aliases = current.get("renames", {})
                 imported_pins = {
-                    i
+                    aliases.get(i, i)
                     for row in current["seeded"]
                     if isinstance(row, dict)
                     for i in row["imported_pins"]
@@ -2068,12 +2102,15 @@ class EntityFilterDocuments:
                 for row in candidate["seeded"]:
                     if isinstance(row, dict) and row["entry_id"] != entry_id:
                         row["imported_pins"] = sorted(
-                            set(row["imported_pins"])
+                            {aliases.get(i, i) for i in row["imported_pins"]}
                             | {
-                                intent["entity_id"]
+                                aliases.get(intent["entity_id"], intent["entity_id"])
                                 for intent in row["manual"]
                                 if intent["pinned"]
-                                and intent["entity_id"] in imported_pins
+                                and aliases.get(
+                                    intent["entity_id"], intent["entity_id"]
+                                )
+                                in imported_pins
                             }
                         )
                 imported_exclusions = {
@@ -2112,7 +2149,7 @@ class EntityFilterDocuments:
                             "at": now,
                         }
                 prior_pins = (
-                    set(previous["imported_pins"])
+                    {aliases.get(i, i) for i in previous["imported_pins"]}
                     if isinstance(previous, dict)
                     else set()
                 )
@@ -2132,7 +2169,7 @@ class EntityFilterDocuments:
                         and intent.entity_id not in exclusions
                     }
                     other_pins = {
-                        entity_id
+                        aliases.get(entity_id, entity_id)
                         for row in current["seeded"]
                         if isinstance(row, dict) and row["entry_id"] != entry_id
                         for entity_id in (
