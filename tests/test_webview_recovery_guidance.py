@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import EntityPlatform
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
@@ -229,6 +230,13 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         assert (
             "Android refused" in result["description_placeholders"]["webview_guidance"]
         )
+        strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+        description = strings[
+            f"component.{DOMAIN}.issues.installer_failure_update_webview.fix_flow.step.retry_error.description"
+        ].format(**result["description_placeholders"])
+        assert "Android refused" in description
+        guide = result["description_placeholders"]["webview_guide_url"]
+        assert f"[model-specific WebView update guide]({guide})" in description
         saved = (await async_failure_events(hass, issue_id))[-1]
         assert saved["kind"] == "retry_hold"
         assert saved["webview"]["transaction_reason"] == "install_refused"

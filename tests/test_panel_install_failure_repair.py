@@ -13,6 +13,7 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import EntityPlatform
@@ -29,6 +30,9 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
 from custom_components.panel_assistant.repairs_failure import (
+    RetrySafetyHold,
+    async_record_retry_hold,
+    async_record_update_failure,
     async_restore_update_failure,
     async_support_report,
     panel_failure_issue_id,
@@ -36,6 +40,7 @@ from custom_components.panel_assistant.repairs_failure import (
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
+from custom_components.panel_assistant.update_errors import PanelInstallFailureError
 
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import (  # noqa: F401
@@ -197,6 +202,155 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert message not in await async_support_report(hass, issue_id)
     assert client.async_commit_apk.await_count == 3
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    "origin,result",
+    [
+        ("installer_failure_update", "retry_failed"),
+        ("installer_failure_retry_hold", "retry_failed"),
+        ("installer_failure_update_panel", "retry_update_unavailable"),
+        ("installer_failure_update_panel", "retry_panel_busy"),
+        ("installer_failure_update_webview", "retry_failed"),
+    ],
+    ids=[
+        "generic-to-typed",
+        "hold-to-typed",
+        "typed-to-safety",
+        "typed-to-busy",
+        "webview-to-typed",
+    ],
+)
+async def test_open_repair_renders_current_retry_result(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811 - request the imported pytest fixture
+    monkeypatch: pytest.MonkeyPatch,
+    origin: str,
+    result: str,
+) -> None:
+    entity, client = _entity(hass)
+    entity_id = await _register_update(hass, entity, added)
+    issues = ir.async_get(hass)
+    issue_id = panel_failure_issue_id("update:entry-id")
+    old_typed = origin == "installer_failure_update_panel"
+    error = (
+        PanelInstallFailureError(
+            "Test panel", "no_space", "install failed: storage full"
+        )
+        if old_typed
+        else HomeAssistantError(
+            "update incomplete",
+            translation_key=(
+                "update_webview_unfinished"
+                if origin == "installer_failure_update_webview"
+                else None
+            ),
+        )
+    )
+    await async_record_update_failure(
+        hass,
+        "entry-id",
+        "Test panel",
+        "0.9.7-rc4 build 772",
+        error,
+        webview_pending=origin == "installer_failure_update_webview",
+    )
+    if origin == "installer_failure_retry_hold":
+        await async_record_retry_hold(
+            hass,
+            issue_id,
+            {"entry_id": "entry-id", "address": "panel.local"},
+            RetrySafetyHold("retry_release_changed"),
+        )
+    issue = issues.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None and issue.translation_key == origin
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    menu = await response.json()
+
+    operation = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+
+    async def commit(_token: str) -> None:
+        client.async_get_panel_install_status.return_value = operation
+        entity._update_coordinator.data = PanelUpdateSnapshot(
+            operation=operation, error=None
+        )
+
+    client.async_commit_apk.side_effect = commit
+    entity._update_coordinator.async_request_refresh = AsyncMock()
+    _authorized_adb(entity, client, monkeypatch)
+    if result == "retry_update_unavailable":
+        er.async_get(hass).async_remove(entity_id)
+    elif result == "retry_panel_busy":
+        state = hass.states.get(entity_id)
+        assert state is not None
+        hass.states.async_set(
+            entity_id, state.state, {**state.attributes, "in_progress": True}
+        )
+    retry = await _retry(hass, admin, menu)
+    assert retry["step_id"] == "retry_error"
+    assert retry["flow_id"] == menu["flow_id"]
+    assert retry["errors"] == {"base": result}
+    updated = issues.async_get_issue(DOMAIN, issue_id)
+    assert updated is not None
+    assert updated.translation_key == (
+        "installer_failure_retry_hold"
+        if result == "retry_update_unavailable"
+        else "installer_failure_update_panel"
+    )
+
+    # HA's dialog looks up every step with the key captured at opening time.
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    prefix = f"component.{DOMAIN}.issues.{origin}.fix_flow"
+    placeholders = {
+        **(issue.translation_placeholders or {}),
+        **retry["description_placeholders"],
+    }
+    description = strings[f"{prefix}.step.retry_error.description"].format(
+        **placeholders
+    )
+    error_text = strings[f"{prefix}.error.{retry['errors']['base']}"]
+    assert "{retry" not in description
+    storage_advice = "Free some internal storage"
+    assert "model-specific WebView update guide" not in description
+    if old_typed:
+        assert storage_advice not in description
+        assert "Check how much internal storage is free" not in description
+        assert "Support report" in description
+        client.async_commit_apk.assert_not_awaited()
+    if result == "retry_update_unavailable":
+        assert "update control is unavailable" in error_text
+        response = await admin.post(
+            f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
+        )
+        assert response.status == 200
+        returned = await response.json()
+        assert returned["type"] == "menu"
+        init_description = strings[f"{prefix}.step.init.description"].format(
+            **{
+                **(issue.translation_placeholders or {}),
+                **returned["description_placeholders"],
+            }
+        )
+        assert "update control is unavailable" in init_description
+        assert "storage" not in init_description
+    elif result == "retry_panel_busy":
+        assert "still busy" in error_text
+    else:
+        assert storage_advice in description
+        client.async_commit_apk.assert_awaited_once()
+    updated_links = updated.translation_placeholders or {}
+    assert f"({updated_links['repair_url']})" in description
+    assert f"({updated_links['learn_more_url']})" in description
 
 
 @pytest.mark.parametrize(

@@ -4,6 +4,7 @@
     "remove_from_panel_notification_title": "从 {panel} 移除 Panel Assistant",
     "remove_from_panel_notification_message": "要从 {panel} 移除 Panel Assistant，请打开[修复]({repairs_url})并在那里确认。面板目前尚未发生任何更改。",
     "webview_recovery_unknown": "无法读取面板的 WebView 状态。请保持面板连接，然后选择重试。如果仍然失败，请先保存支持报告，再清除此错误。",
+    "webview_retry_guide": "按照[适用于该型号的 WebView 更新指南]({webview_guide_url})操作。",
     "webview_recovery_current": "面板现在报告 WebView 已是最新版本。请选择重试，以验证状态并清除此错误，无需重新安装 WebView。",
     "webview_recovery_installer": "应用没有获准安装 WebView 的途径。反复选择重试无法授予此权限。请按照适用于该型号的 WebView 更新指南手动更新，然后选择重试以验证。使用原厂固件的 NSPanel Pro 需通过 ADB 操作；仅启用 ADB 并不会授予应用安装权限。",
     "webview_recovery_refused": "Android 拒绝安装 WebView。请按照适用于该型号的 WebView 更新指南操作，并检查软件包、Android 版本和签名的兼容性。如果仍被拒绝，请保存支持报告；反复重试无法解决软件包不兼容的问题。",
@@ -1122,7 +1123,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1165,7 +1166,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1208,7 +1209,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1251,7 +1252,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1294,7 +1295,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1337,7 +1338,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1380,7 +1381,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1423,7 +1424,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1466,7 +1467,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1509,7 +1510,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1552,7 +1553,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1596,7 +1597,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "允许更新",
@@ -1664,7 +1665,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "允许更新",
@@ -1732,7 +1733,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "允许更新",
@@ -1800,7 +1801,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n{webview_guidance}\n\n解决方法：\n1. 按照[适用于该型号的 WebView 更新指南]({webview_guide_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "允许更新",
@@ -1866,7 +1867,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           }
         },
         "progress": {
@@ -1947,7 +1948,7 @@
           },
           "retry_error": {
             "title": "重试未能完成",
-            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
+            "description": "重试未能完成，因此此错误及其报告仍保留在“修复”中。{retry_guidance}\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**提交**”，然后选择“**支持报告**”，在重试前查看原因。\n\n[了解更多]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "允许更新",

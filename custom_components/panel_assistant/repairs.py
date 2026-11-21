@@ -338,7 +338,9 @@ class InstallerFailureFlow(RepairsFlow):
             description_placeholders=placeholders,
         )
 
-    async def _async_recovery_guidance(self, latest: dict[str, Any]) -> dict[str, str]:
+    async def _async_recovery_guidance(
+        self, latest: dict[str, Any], retry_result: str | None = None
+    ) -> dict[str, str]:
         """Explain the latest saved panel observation without starting more work."""
         # A retry can replace the registry issue while its original WebView
         # dialog stays open. Supply a fallback even for that older dialog;
@@ -391,14 +393,52 @@ class InstallerFailureFlow(RepairsFlow):
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
         install_reason = (
             saved_panel_install_reason(issue.data or {}) if issue is not None else None
-        ) or "helper_failure"
+        )
+        panel_install_guidance = strings[
+            f"{prefix}.panel_install_recovery_{install_reason or 'helper_failure'}"
+        ]
+        if (
+            issue is not None
+            and issue.translation_key == "installer_failure_retry_hold"
+            and isinstance(hold := latest.get("reason"), str)
+        ):
+            errors = await async_get_translations(
+                self.hass, self.hass.config.language, "issues", [DOMAIN]
+            )
+            error_prefix = (
+                f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.error"
+            )
+            panel_install_guidance = errors.get(
+                f"{error_prefix}.{hold}", errors[f"{error_prefix}.retry_failed"]
+            )
+
+        # HA keeps the issue key from when this dialog opened. Each Retry
+        # template uses the latest attempt's guidance under that original key.
+        webview_guide_url = help_url("update-webview")
+        retry_guidance = ""
+        if retry_result == "retry_failed":
+            if (retry_install_reason := saved_panel_install_reason(latest)) is not None:
+                retry_guidance = strings[
+                    f"{prefix}.panel_install_recovery_{retry_install_reason}"
+                ]
+            elif latest.get("translation_key") == "update_webview_unfinished":
+                guide = strings[f"{prefix}.webview_retry_guide"].format(
+                    webview_guide_url=webview_guide_url
+                )
+                retry_guidance = f"{webview_guidance}\n\n{guide}"
+        links = (issue.translation_placeholders or {}) if issue is not None else {}
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
             "webview_guidance": webview_guidance,
-            "webview_guide_url": help_url("update-webview"),
-            "panel_install_guidance": strings[
-                f"{prefix}.panel_install_recovery_{install_reason}"
-            ],
+            "webview_guide_url": webview_guide_url,
+            "panel_install_guidance": panel_install_guidance,
+            "retry_guidance": f"\n\n{retry_guidance}" if retry_guidance else "",
+            # The original dialog still has the earlier issue's help links.
+            **{
+                key: links[key]
+                for key in ("repair_url", "learn_more_url")
+                if key in links
+            },
         }
 
     def _adb_entry(self) -> ConfigEntry | None:
@@ -524,7 +564,7 @@ class InstallerFailureFlow(RepairsFlow):
             data_schema=vol.Schema({}),
             errors={"base": reason},
             description_placeholders=await self._async_recovery_guidance(
-                events[-1] if events else {}
+                events[-1] if events else {}, reason
             ),
         )
 

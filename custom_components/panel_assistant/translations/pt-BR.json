@@ -4,6 +4,7 @@
     "remove_from_panel_notification_title": "Remover o Panel Assistant de {panel}",
     "remove_from_panel_notification_message": "Para remover o Panel Assistant de {panel}, abra [Reparos]({repairs_url}) e confirme lá. Nada foi alterado no painel ainda.",
     "webview_recovery_unknown": "Não foi possível ler o status do WebView do painel. Mantenha-o conectado e selecione Tentar novamente. Se a falha persistir, salve um relatório de suporte antes de limpar este erro.",
+    "webview_retry_guide": "Siga o [guia de atualização do WebView específico para seu modelo]({webview_guide_url}).",
     "webview_recovery_current": "O painel agora informa que o WebView está atualizado. Selecione Tentar novamente para verificar e limpar este erro sem reinstalar o WebView.",
     "webview_recovery_installer": "O aplicativo não tem nenhum método permitido para instalar o WebView. Selecionar Tentar novamente repetidamente não concede essa permissão. Atualize o WebView manualmente seguindo o guia específico para seu modelo e selecione Tentar novamente para verificar. Em um NSPanel Pro com firmware de fábrica, isso é feito pelo ADB; apenas ativar o ADB não concede ao aplicativo permissão de instalação.",
     "webview_recovery_refused": "O Android recusou a instalação do WebView. Siga o guia de atualização do WebView específico para seu modelo e verifique a compatibilidade do pacote, da versão do Android e da assinatura. Salve um relatório de suporte se a recusa persistir; repetir as tentativas não resolve uma incompatibilidade do pacote.",
@@ -1122,7 +1123,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1165,7 +1166,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1208,7 +1209,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1251,7 +1252,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1294,7 +1295,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1337,7 +1338,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1380,7 +1381,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1423,7 +1424,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1466,7 +1467,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1509,7 +1510,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1552,7 +1553,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1596,7 +1597,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -1664,7 +1665,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -1732,7 +1733,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -1800,7 +1801,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\n{webview_guidance}\n\nPara corrigir:\n1. Siga o [guia de atualização do WebView específico para seu modelo]({webview_guide_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
@@ -1866,7 +1867,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           }
         },
         "progress": {
@@ -1947,7 +1948,7 @@
           },
           "retry_error": {
             "title": "Nova tentativa incompleta",
-            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
+            "description": "A nova tentativa não pôde ser concluída, então este erro e seu relatório continuam em Reparos.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Enviar** e depois **Relatório de suporte** para verificar a causa antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Permitir atualizações",
