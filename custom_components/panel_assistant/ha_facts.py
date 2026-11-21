@@ -27,7 +27,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .address import canonical_peer
+from .address import normalize_interface_address
 from .client import InvalidAddressError, is_version_at_least, normalize_address
 from .const import DOMAIN
 from .transport_protocol import (
@@ -137,10 +137,11 @@ def _panel_endpoint(
         stored = normalize_address(entry.data[CONF_ADDRESS])
     except InvalidAddressError, KeyError:
         return stated, listener
-    host = canonical_peer(stored.host)
-    if host is None:
-        # A hostname can supply the port for an addressless self row. It
-        # cannot supply the port for a different, reported IP address.
+    try:
+        host = normalize_interface_address(stored.host)
+    except ValueError:
+        # A hostname or a local tunnel can supply a port for an addressless
+        # self row. Other rows use a complete reported endpoint.
         if not stated and listener is None:
             return [], stored.port
         return stated, listener
@@ -149,10 +150,23 @@ def _panel_endpoint(
         return [host], stored.port
 
     # A different interface or port in the hello can sit behind a working
-    # forward. Use the configured IPv4 until the coordinator commits a move.
-    # The switcher selects the first IPv4 and uses the row's only port.
-    if ":" not in host and (host not in stated or stored.port != listener):
-        return [host], stored.port
+    # forward. Prefer the configured IPv4 unless its last health read failed
+    # and the hello gives a different IPv4 endpoint. The switcher selects the
+    # first IPv4 and uses the row's only port.
+    if ":" not in host:
+        runtime = getattr(entry, "runtime_data", None)
+        if runtime is not None and runtime.coordinator.outbound_address_failed(
+            stored, session.did
+        ):
+            alternatives = [
+                address
+                for address in stated
+                if address != host or listener != stored.port
+            ]
+            if any(":" not in address for address in alternatives):
+                return alternatives, listener
+        if host not in stated or stored.port != listener:
+            return [host], stored.port
     if stored.port != listener:
         if host in stated and all(":" in address for address in stated):
             return [host], stored.port

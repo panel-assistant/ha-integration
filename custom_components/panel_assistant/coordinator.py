@@ -165,6 +165,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self._reachability: tuple[int, bool | None] = (self._address_revision, True)
+        self._failed_outbound_address: tuple[int, str | None] | None = None
         self._verified_http_peer: tuple[int, str, str] | None = None
         # Where the panel last said it was in an accepted session:
         # (remote, reported, listener port). Kept after the session ends, so a
@@ -226,6 +227,25 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     @reachable.setter
     def reachable(self, proof: bool | None) -> None:
         self._reachability = self._address_revision, proof
+
+    def outbound_address_failed(self, address: PanelAddress, did: str) -> bool:
+        """Return whether a completed health read failed for this panel and address."""
+        return address == self.client.address and self._failed_outbound_address == (
+            self._address_revision,
+            did,
+        )
+
+    def _record_outbound_failure(self, entry: ConfigEntry, failed: bool) -> None:
+        # Keep the last settled result while a new poll is in flight.
+        route = self._address_revision, entry.unique_id
+        was_failed = self._failed_outbound_address == route
+        self._failed_outbound_address = route if failed else None
+        if was_failed != failed and (
+            (session := async_get_sessions(self.hass).rendered(entry.entry_id))
+            is not None
+            and session.did == entry.unique_id
+        ):
+            async_get_ha_facts(self.hass).refresh_all()
 
     @property
     def available(self) -> bool:
@@ -826,7 +846,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             # its I/O, and moves the address when it adopts one.
             health = await self._async_recover_address(withheld=withheld)
             if health is None:
+                if entry is not None and not retired():
+                    self._record_outbound_failure(entry, True)
                 return None
+        if entry is not None and health.discovery_id == session.did:
+            self._record_outbound_failure(entry, False)
         self._remember_http_peer(health)
         if self._entry_id is not None:
             async_delete_address_issue(self.hass, self._entry_id)
@@ -842,11 +866,28 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         entry = self._entry()
         revision = self._address_revision
         stored_value = entry.data[CONF_ADDRESS] if entry is not None else None
+        did = entry.unique_id if entry is not None else None
+
+        def retired() -> bool:
+            return (
+                self._entry() is not entry
+                or self._address_revision != revision
+                or (
+                    entry is not None
+                    and (
+                        entry.data[CONF_ADDRESS] != stored_value
+                        or entry.unique_id != did
+                    )
+                )
+            )
+
         try:
             health = await self.client.async_get_health()
         except HaPaneldError as err:
             recovered = await self._async_recover_address()
             if recovered is None:
+                if entry is not None and not retired():
+                    self._record_outbound_failure(entry, True)
                 raise UpdateFailed(
                     translation_domain=DOMAIN,
                     translation_key="health_update_failed",
@@ -855,11 +896,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         else:
             # A moved-panel hello or an address edit can retire this request
             # while it is in flight. Its answer has no authority at the new address.
-            if (
-                self._entry() is not entry
-                or self._address_revision != revision
-                or (entry is not None and entry.data[CONF_ADDRESS] != stored_value)
-            ):
+            if retired():
                 self.client.health_peer = None
                 raise UpdateFailed(
                     translation_domain=DOMAIN, translation_key="health_address_retired"
@@ -868,10 +905,13 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if entry is not None and not accept_health(self.hass, entry, health):
             self.identity_mismatch = True
             self.client.health_peer = None
+            self._record_outbound_failure(entry, True)
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             )
         self.reachable = True
+        if entry is not None:
+            self._record_outbound_failure(entry, False)
         self._remember_http_peer(health)
         self.identity_mismatch = False
         self._refused_hellos.clear()
