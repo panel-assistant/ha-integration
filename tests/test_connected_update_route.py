@@ -251,6 +251,38 @@ async def test_connected_adb_update_clears_repair_only_after_delivery(
     assert (issue() is None) == (delivery_succeeds and address_change is None)
 
 
+@pytest.mark.parametrize("key_change", ["unchanged", "removed", "replaced"])
+async def test_connected_adb_update_requires_current_credential_to_clear_repair(
+    route_with_repair, monkeypatch, key_change
+):
+    route, _, issue = route_with_repair
+    route.probe_target.return_value = route.probe
+    monkeypatch.setattr(
+        SessionCarrier, "async_backup_panel", route.client.async_backup_panel
+    )
+
+    async def confirm_build(*args):
+        assert issue() is not None
+        if key_change == "removed":
+            route.get_credential.side_effect = (
+                adb_credentials.AdbCredentialMissingError()
+            )
+        elif key_change == "replaced":
+            route.get_credential.return_value = SimpleNamespace(
+                signer=object(), generation_id="credential-b"
+            )
+
+    wait_for_build = AsyncMock(side_effect=confirm_build)
+    monkeypatch.setattr(route.entity._delivery, "async_wait_for_build", wait_for_build)
+
+    await route.entity.async_install(None, False)
+
+    route.adb_install.assert_awaited_once()
+    route.launch.assert_awaited_once()
+    wait_for_build.assert_awaited_once()
+    assert (issue() is None) == (key_change == "unchanged")
+
+
 async def _allow_updates(hass, entry):
     opened = await hass.config_entries.options.async_init(entry.entry_id)
     consent = await hass.config_entries.options.async_configure(

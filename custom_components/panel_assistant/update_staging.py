@@ -23,7 +23,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import local_adb
-from .adb_credentials import AdbCredential
+from .adb_credentials import (
+    AdbCredential,
+    AdbCredentialError,
+    async_get_durable_adb_credential,
+)
 from .adb_protocol import (
     AdbInstallTarget,
     InstallAdbError,
@@ -429,8 +433,15 @@ class BuildDelivery:
             ) from err
         self._record_route(ROUTE_ADB, artifact.tag)
         await self.async_wait_for_build(hass, artifact, before)
+        if entry is None:
+            return
+        try:
+            durable = await async_get_durable_adb_credential(hass)
+        except AdbCredentialError:
+            # The build returned, but the key used to deliver it is gone.
+            return
         if (
-            entry is not None
+            durable.generation_id == credential.generation_id
             and hass.config_entries.async_get_entry(self._entry_id) is entry
             and entry.data.get(CONF_ADDRESS) == stored_address
         ):
