@@ -516,6 +516,9 @@ async def test_rootless_panel_uses_its_existing_authorized_adb_route(
 ) -> None:
     """Only a matching installed package permits the authorized ADB offer."""
     entity, client = _entity(hass)
+    client.async_get_panel_install_status.return_value = PanelInstallStatus(
+        running=False, component=""
+    )
     client.address = normalize_address("192.168.1.10")
     entity.coordinator.data = PanelSnapshot(
         health=entity.coordinator.data.health,
