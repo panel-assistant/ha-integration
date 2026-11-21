@@ -47,8 +47,7 @@ class WebViewStatus:
     transaction_state: str | None
     transaction_reason: str | None
     request_id: str | None
-    # Why a download failed (`not_found`, `unresolved`, `unreachable`, ...);
-    # None from an app older than 1.0.3, which reported only `download_failed`.
+    # A fixed download or package install failure reported by the panel.
     transaction_cause: str | None = None
     # How Home Assistant's file ended (`fetched`, `unavailable`, `mismatch`);
     # None when none was offered.
@@ -69,6 +68,12 @@ class WebViewStatus:
             not self.eligible
             and self.reason in FINAL_REFUSALS
             and self.transaction_state not in ACTIVE_STATES
+            and not (
+                self.reason == "insufficient_storage"
+                and self.transaction_state == "deferred"
+                and self.transaction_reason == "install_unavailable"
+                and self.transaction_cause == "no_space"
+            )
         )
 
     @property

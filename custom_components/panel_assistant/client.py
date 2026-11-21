@@ -323,6 +323,7 @@ class PanelInstallStatus:
     restore_interrupted: bool = False
     restore_recovered: bool = False
     legacy_restore_status: bool = False
+    install_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -568,6 +569,19 @@ def is_version_at_least(version: str, minimum: str) -> bool | None:
 
 
 _MAX_INSTALL_MESSAGE_LENGTH = 512
+PANEL_INSTALL_FAILURE_REASONS = frozenset(
+    {
+        "daemon_busy",
+        "no_space",
+        "staging_failed",
+        "upload_failed",
+        "signature_mismatch",
+        "version_downgrade",
+        "invalid_apk",
+        "pm_failed",
+        "unknown_reply",
+    }
+)
 
 
 def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
@@ -600,11 +614,24 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
     interrupted = custody is True or (
         not running and isinstance(result, dict) and result.get("interrupted") is True
     )
+    install_reason = None
+    if (
+        not running
+        and component == "APK"
+        and isinstance(presentation, dict)
+        and presentation.get("code")
+        in ("install-retryable-failure", "install-durable-rejection")
+        and isinstance(params := presentation.get("params"), dict)
+        and isinstance(reason := params.get("install_reason"), str)
+        and reason in PANEL_INSTALL_FAILURE_REASONS
+    ):
+        install_reason = reason
     return PanelInstallStatus(
         running=running,
         component=component,
         awaiting_confirmation=awaiting,
         message=message,
+        install_reason=install_reason,
         restore_interrupted=interrupted,
         restore_recovered=not interrupted
         and (

@@ -113,6 +113,13 @@ async def _retry(
     + [
         (
             "deferred",
+            "install_unavailable:no_space",
+            "insufficient_storage",
+            "Free some internal storage",
+            "normal",
+        ),
+        (
+            "deferred",
             "operation_failed",
             "eligible",
             "status could not be read",
@@ -211,17 +218,21 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         assert operations.count("webview.install") == (1 if route == "eligible" else 0)
 
         # The next failure differs: show its fresh cause rather than the first one.
+        terminal["transaction"].pop("cause", None)
         terminal["transaction"]["reason"] = "install_refused"
         terminal["transaction"]["state"] = "rejected"
+        if route == "insufficient_storage":
+            terminal["eligible"] = True
+            terminal["reason"] = "eligible"
         result = await _retry(hass, client, menu)
         assert result["step_id"] == "retry_error"
         assert (
-            "Android refused" if route == "eligible" else "no permitted route"
-        ) in result["description_placeholders"]["webview_guidance"]
+            "Android refused" in result["description_placeholders"]["webview_guidance"]
+        )
         saved = (await async_failure_events(hass, issue_id))[-1]
         assert saved["kind"] == "retry_hold"
         assert saved["webview"]["transaction_reason"] == "install_refused"
-        assert operations.count("webview.install") == (2 if route == "eligible" else 0)
+        assert operations.count("webview.install") == (2 if route == "eligible" else 1)
         entity._delivery.async_deliver_build.assert_awaited_once()
 
         # Registry loss/restart and a panel-name refresh must retain WebView wording.
@@ -246,7 +257,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         report = (await response.json())["description_placeholders"]["report"]
         assert "events[2].webview.transaction_reason: install_refused" in report
 
-        if reason == "install_unavailable":
+        if reason == "install_unavailable" and route == "eligible":
             # A safety hold can replace the issue under a still-open WebView
             # dialog; it still needs every placeholder and must not install.
             open_menu = await open_repair(client)

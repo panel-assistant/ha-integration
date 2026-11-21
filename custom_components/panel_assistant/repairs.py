@@ -21,6 +21,7 @@ from homeassistant.helpers.translation import async_get_translations
 
 from .build_feed import parse_build_request
 from .client import (
+    PANEL_INSTALL_FAILURE_REASONS,
     CannotConnectError,
     HaPaneldClient,
     InvalidAddressError,
@@ -58,6 +59,7 @@ from .repairs_failure import (
     async_record_retry_hold,
     async_retry_install_job,
     async_support_report,
+    saved_panel_install_reason,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -82,6 +84,7 @@ from .transport_binding import (
     async_confirmable_user,
     async_delete_binding_issue,
 )
+from .update_errors import PanelInstallFailureError
 from .webview import WEBVIEW_HOST
 
 ABORT_ENTRY_REMOVED = "entry_removed"
@@ -316,9 +319,8 @@ class InstallerFailureFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        entry_id = update_failure_entry_id(
-            self.issue_id, await async_failure_events(self.hass, self.issue_id)
-        )
+        events = await async_failure_events(self.hass, self.issue_id)
+        entry_id = update_failure_entry_id(self.issue_id, events)
         if entry_id is not None and not self.hass.config_entries.async_get_entry(
             entry_id
         ):
@@ -327,7 +329,7 @@ class InstallerFailureFlow(RepairsFlow):
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
-        placeholders = await self._async_webview_guidance()
+        placeholders = await self._async_recovery_guidance(events[-1] if events else {})
         if entry is not None:
             placeholders["panel"] = panel_display_name(self.hass, entry)
         return self.async_show_menu(
@@ -336,13 +338,11 @@ class InstallerFailureFlow(RepairsFlow):
             description_placeholders=placeholders,
         )
 
-    async def _async_webview_guidance(self) -> dict[str, str]:
+    async def _async_recovery_guidance(self, latest: dict[str, Any]) -> dict[str, str]:
         """Explain the latest saved panel observation without starting more work."""
         # A retry can replace the registry issue while its original WebView
         # dialog stays open. Supply a fallback even for that older dialog;
         # other installer descriptions simply do not use these placeholders.
-        events = await async_failure_events(self.hass, self.issue_id)
-        latest = events[-1] if events else {}
         value = latest.get("webview")
         webview = value if isinstance(value, dict) else {}
         reason = webview.get("transaction_reason")
@@ -354,7 +354,7 @@ class InstallerFailureFlow(RepairsFlow):
             or reason == "install_unavailable"
         ):
             action = "installer"
-        elif reason == "install_refused":
+        elif reason in {"install_refused", "package_manager_rejected"}:
             action = "refused"
         elif reason == "artifact_mismatch":
             action = "mismatch"
@@ -377,13 +377,28 @@ class InstallerFailureFlow(RepairsFlow):
         strings = await async_get_translations(
             self.hass, self.hass.config.language, "common", [DOMAIN]
         )
-        prefix = f"component.{DOMAIN}.common.webview_recovery_"
+        prefix = f"component.{DOMAIN}.common"
+        cause = webview.get("transaction_cause")
+        webview_guidance = strings[f"{prefix}.webview_recovery_{action}"].replace(
+            "{webview_site}", f"https://{WEBVIEW_HOST}"
+        )
+        if (
+            reason != "download_failed"
+            and isinstance(cause, str)
+            and cause in PANEL_INSTALL_FAILURE_REASONS
+        ):
+            webview_guidance = strings[f"{prefix}.panel_install_recovery_{cause}"]
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        install_reason = (
+            saved_panel_install_reason(issue.data or {}) if issue is not None else None
+        ) or "helper_failure"
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
-            "webview_guidance": strings[f"{prefix}{action}"].replace(
-                "{webview_site}", f"https://{WEBVIEW_HOST}"
-            ),
+            "webview_guidance": webview_guidance,
             "webview_guide_url": help_url("update-webview"),
+            "panel_install_guidance": strings[
+                f"{prefix}.panel_install_recovery_{install_reason}"
+            ],
         }
 
     def _adb_entry(self) -> ConfigEntry | None:
@@ -503,11 +518,14 @@ class InstallerFailureFlow(RepairsFlow):
         if reason is None:
             await async_clear_failure(self.hass, self.issue_id)
             return self.async_create_entry(data={})
+        events = await async_failure_events(self.hass, self.issue_id)
         return self.async_show_form(
             step_id="retry_error",
             data_schema=vol.Schema({}),
             errors={"base": reason},
-            description_placeholders=await self._async_webview_guidance(),
+            description_placeholders=await self._async_recovery_guidance(
+                events[-1] if events else {}
+            ),
         )
 
     async def async_step_retry_error(
@@ -662,6 +680,9 @@ class InstallerFailureFlow(RepairsFlow):
         except RetrySafetyHold as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             return err.reason
+        except PanelInstallFailureError:
+            # The update entity recorded the new terminal result and owner action.
+            return "retry_failed"
         except Exception as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             return "retry_failed"

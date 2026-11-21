@@ -15,11 +15,11 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from .client import UpdateRejectedError
 from .const import DOMAIN
 from .release import ReleaseArtifact, is_feed_build_tag
-from .repairs_failure import async_request_adb_authorization
 
 # Every update stage logs as the update entity, so one logger setting covers the
 # whole update path.
 UPDATE_LOGGER = logging.getLogger(f"{__package__}.update")
+LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
 
 
 class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
@@ -56,12 +56,29 @@ def refusal_error(panel: str, refusal: UpdateRejectedError) -> _UpdateRefusalErr
 class _KeyedUpdateRefusalError(_UpdateRefusalError):
     """An expected refusal the owner resolves, keyed like ``_update_error``."""
 
-    def __init__(self, translation_key: str, fallback: str) -> None:
+    def __init__(
+        self,
+        translation_key: str,
+        fallback: str,
+        placeholders: dict[str, str] | None = None,
+    ) -> None:
         HTTPBadRequest.__init__(self, text=fallback)
         self._message = fallback
         self.translation_domain = DOMAIN
         self.translation_key = translation_key
-        self.translation_placeholders = None
+        self.translation_placeholders = placeholders
+
+
+class PanelInstallFailureError(_KeyedUpdateRefusalError):
+    """A terminal APK failure reported by the panel's committed install."""
+
+    def __init__(self, panel: str, reason: str, message: str) -> None:
+        super().__init__(
+            "update_failed_on_panel",
+            f"The update on {panel} did not complete. {message}",
+            {"panel": panel, "reason": message},
+        )
+        self.install_reason = reason
 
 
 def _update_error(translation_key: str, fallback: str) -> HomeAssistantError:
@@ -89,6 +106,8 @@ def adb_authorization_error(
     hass: HomeAssistant, entry_id: str, panel: str
 ) -> HomeAssistantError:
     """Raise the authorization Repair and say what the owner must approve."""
+    from .repairs_failure import async_request_adb_authorization
+
     async_request_adb_authorization(hass, entry_id)
     return HomeAssistantError(
         f"ADB authorization is missing for {panel}. "

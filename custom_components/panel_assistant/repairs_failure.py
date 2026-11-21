@@ -22,7 +22,12 @@ from homeassistant.helpers.storage import Store
 
 from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
-from .client import InvalidResponseError, is_newer_stable_version, is_version_at_least
+from .client import (
+    PANEL_INSTALL_FAILURE_REASONS,
+    InvalidResponseError,
+    is_newer_stable_version,
+    is_version_at_least,
+)
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN, INTEGRATION_VERSION, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
@@ -30,6 +35,7 @@ from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
 from .ui_relay import async_manage
+from .update_errors import LEGACY_HELPER_FAILURE, PanelInstallFailureError
 from .webview import parse_webview
 
 if TYPE_CHECKING:
@@ -38,6 +44,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 ISSUE_INSTALLER_FAILURE = "installer_failure"
+ISSUE_UPDATE_PANEL_FAILURE = "installer_failure_update_panel"
 ISSUE_ADB_AUTHORIZATION = "adb_update_authorization"
 _STORE_KEY = f"{DOMAIN}.failure_repairs"
 _DATA_KEY = f"{DOMAIN}.failure_repair_store"
@@ -307,6 +314,7 @@ def _issue(
     entry_id: str | None = None,
     *,
     transfer_rate: str | None = None,
+    install_reason: str | None = None,
 ) -> None:
     if kind == "install" and reason in _INSTALL_CAUSES:
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_{reason}"
@@ -316,6 +324,8 @@ def _issue(
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update_webview"
     elif kind == "update" and transfer_rate is not None:
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update_slow_transfer"
+    elif kind == "update" and install_reason is not None:
+        translation_key = ISSUE_UPDATE_PANEL_FAILURE
     elif kind == "update":
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update"
     elif kind == "retry_hold":
@@ -327,6 +337,7 @@ def _issue(
     anchor = (
         translation_key.removesuffix("_webview")
         .removesuffix("_slow_transfer")
+        .removesuffix("_panel")
         .replace("_health_unreachable", "_health_check_failed")
     )
     if translation_key == "installer_failure_adb_authorization" and entry_id:
@@ -348,7 +359,13 @@ def _issue(
             "approval_url": help_url("repair", issue="adb_update_authorization"),
             **({"transfer_rate": transfer_rate} if transfer_rate is not None else {}),
         },
-        data={"key": issue_id, **({"entry_id": entry_id} if entry_id else {})},
+        data={
+            "key": issue_id,
+            **({"entry_id": entry_id} if entry_id else {}),
+            **(
+                {"install_reason": install_reason} if install_reason is not None else {}
+            ),
+        },
     )
 
 
@@ -461,7 +478,6 @@ async def _async_failure_webview(hass: HomeAssistant, entry_id: str) -> dict[str
             "transaction_state": status.transaction_state,
             "transaction_reason": status.transaction_reason,
         }
-        # Only a failed download names a cause (app 1.0.3 and later).
         if status.transaction_cause is not None:
             observed["transaction_cause"] = status.transaction_cause
         return observed
@@ -499,6 +515,8 @@ async def async_record_update_failure(
         "target_version": target_version,
         "exception": "".join(traceback.format_exception(error))[-12000:],
     }
+    if isinstance(error, PanelInstallFailureError):
+        event["install_reason"] = error.install_reason
     # The update service wraps transport failures for its toast. Keep only
     # structured transfer details in the Repair, never raw exception messages.
     cause: BaseException | None = error
@@ -543,6 +561,7 @@ async def async_record_update_failure(
             if getattr(error, "translation_key", None) == "adb_authorization_required"
             else None,
             transfer_rate=_slow_transfer_rate(event),
+            install_reason=saved_panel_install_reason(event),
         ),
         # An entry removed during the awaits above keeps neither report nor Repair.
         lambda: hass.config_entries.async_get_entry(entry_id) is entry,
@@ -555,6 +574,23 @@ def _slow_transfer_rate(event: dict[str, Any]) -> str | None:
         rate = transfer.get("bytes_per_second")
         if isinstance(rate, (int, float)) and rate >= 0:
             return f"{rate / 1000:.0f}"
+    return None
+
+
+def saved_panel_install_reason(event: dict[str, Any]) -> str | None:
+    """Read a fixed panel cause, including old reports with only a result line."""
+    reason = event.get("install_reason")
+    if isinstance(reason, str) and (
+        reason in PANEL_INSTALL_FAILURE_REASONS or reason == "helper_failure"
+    ):
+        return reason
+    message = event.get("reason")
+    if (
+        event.get("translation_key") == "update_refused_by_panel"
+        and isinstance(message, str)
+        and message.endswith(f" refused the update: {LEGACY_HELPER_FAILURE}")
+    ):
+        return "helper_failure"
     return None
 
 
@@ -588,6 +624,7 @@ def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> Non
         transfer_rate=(issue.translation_placeholders or {}).get("transfer_rate")
         if issue.translation_key == "installer_failure_update_slow_transfer"
         else None,
+        install_reason=saved_panel_install_reason(issue.data or {}),
     )
 
 
@@ -769,7 +806,11 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     store = _failure_store(hass)
     async with store.lock:
-        if ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None:
+        issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        if issue is not None and issue.translation_key not in {
+            "installer_failure_update",
+            "installer_failure_retry_hold",
+        }:
             return
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None:
@@ -781,9 +822,37 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
             or update_failure_entry_id(issue_id, events) != entry_id
         ):
             return
-        latest = next(
-            (event for event in reversed(events) if isinstance(event, dict)), {}
-        )
+        saved = (event for event in reversed(events) if isinstance(event, dict))
+        latest = next(saved, {})
+        # The old Retry wrapped the same helper failure in a generic hold.
+        # The wrapper had no release or artifact fields of its own.
+        if (
+            latest.get("kind") == "retry_hold"
+            and latest.get("reason") == "retry_failed"
+        ):
+            previous = next(saved, {})
+            error = latest.get("exception")
+            previous_reason = previous.get("reason")
+            if (
+                previous.get("kind") == "update"
+                and previous.get("translation_key") == "update_refused_by_panel"
+                and saved_panel_install_reason(previous) == "helper_failure"
+                and latest.get("entry_id")
+                == latest.get("previous")
+                == previous.get("entry_id")
+                == entry_id
+                and latest.get("address")
+                == previous.get("address")
+                == entry.data.get(CONF_ADDRESS)
+                and isinstance(previous.get("target_version"), str)
+                and isinstance(previous_reason, str)
+                and isinstance(error, str)
+                and error.rstrip().endswith(f": {previous_reason}")
+            ):
+                latest = previous
+        install_reason = saved_panel_install_reason(latest)
+        if issue is not None and install_reason is None:
+            return
         kind = (
             "retry_hold"
             if latest.get("kind") == "retry_hold"
@@ -797,8 +866,9 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
             panel_display_name(hass, entry),
             kind,
             reason,
-            entry_id,
+            entry_id if install_reason is None else None,
             transfer_rate=_slow_transfer_rate(latest),
+            install_reason=install_reason,
         )
 
 

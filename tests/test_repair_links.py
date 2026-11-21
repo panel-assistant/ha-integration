@@ -118,6 +118,7 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "remove_from_panel",
         "installer_failure_update_webview",
         "installer_failure_update_slow_transfer",
+        "installer_failure_update_panel",
         # An unreachable panel shares the health check's page.
         "installer_failure_health_unreachable",
         "panel_root_lost",
