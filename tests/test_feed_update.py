@@ -80,7 +80,9 @@ from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.panel_backup import (
     REMOVED_PANEL_DAYS,
     STORE_KEY,
+    TRIGGER_BEFORE_UPDATE,
     PanelBackupInvalidError,
+    PanelBackupStore,
     async_get_panel_backups,
     async_store_panel_backup,
 )
@@ -98,6 +100,8 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateSnapshot,
 )
 from tests.backup_helpers import archive_entries, kept_backups
+
+from .test_panel_backup_store import _legacy
 
 
 def _archive(
@@ -1309,6 +1313,66 @@ async def test_stable_setup_never_reads_a_feed(hass: HomeAssistant) -> None:
     assert not (
         state.attributes["supported_features"] & UpdateEntityFeature.SPECIFIC_VERSION
     )
+
+
+@pytest.mark.parametrize("maintenance", ["legacy-import", "retention"])
+async def test_update_entity_loads_after_backup_index_maintenance_fails(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, maintenance: str
+) -> None:
+    """Startup continues and retains backups after an index write fails."""
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_ADDRESS: "panel.local"})
+    entry.add_to_hass(hass)
+    old_archive = _archive(entries=2)
+    seed = PanelBackupStore(hass)
+    previous = await seed.async_add(
+        "previous-panel", old_archive, trigger=TRIGGER_BEFORE_UPDATE
+    )
+    directory = Path(hass.config.path(DOMAIN, "backups"))
+    loose_object = directory / "objects" / "ff" / ("f" * 64)
+    loose_object.parent.mkdir(parents=True)
+    loose_object.write_bytes(b"left by a previous interrupted write")
+    legacy = None
+    if maintenance == "legacy-import":
+        legacy = _legacy(directory, entry.entry_id, "20261118T030000Z", BACKUP)
+    else:
+        await seed.async_mark_removed("previous-panel")
+        expires_at = panel_backup.dt_util.utcnow() + timedelta(
+            days=REMOVED_PANEL_DAYS + 1
+        )
+
+    write_attempts = 0
+    write_data = storage.Store._async_write_data
+
+    async def fail_index_write(store, data):
+        nonlocal write_attempts
+        if store.key == STORE_KEY:
+            write_attempts += 1
+            raise WriteError("Backup index write failed during startup")
+        await write_data(store, data)
+
+    with monkeypatch.context() as backup_fault, ExitStack() as stack:
+        backup_fault.setattr(storage.Store, "_async_write_data", fail_index_write)
+        if maintenance == "retention":
+            backup_fault.setattr(
+                panel_backup, "dt_util", SimpleNamespace(utcnow=lambda: expires_at)
+            )
+        for context in _setup_patches():
+            stack.enter_context(context)
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert _update_state(hass, entry).attributes["installed_version"] == NAME
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+    assert write_attempts == 1
+    assert loose_object.exists()
+    if legacy is not None:
+        assert legacy.read_bytes() == BACKUP
+        assert legacy.with_name(f"{legacy.name}.json").exists()
+        assert await kept_backups(hass, entry.entry_id) == []
+    store = async_get_panel_backups(hass)
+    assert store is not None
+    rebuilt = await store.async_archive("previous-panel", previous.id)
+    assert archive_entries(rebuilt) == archive_entries(old_archive)
 
 
 async def test_yaml_feed_reaches_the_panel_update_entity(hass: HomeAssistant) -> None:

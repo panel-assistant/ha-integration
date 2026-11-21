@@ -365,16 +365,18 @@ class BuildDelivery:
             )
 
         async def admit_install() -> None:
-            # A busy backup reply also covers a completed archive still being
-            # downloaded. Check for another active operation before ADB replaces
-            # the package outside the panel installer's operation lock.
-            if backup_busy:
-                with contextlib.suppress(HaPaneldError):
-                    status = await self._carrier(hass).async_get_panel_install_status()
-                    if status.running:
-                        raise _update_error(
-                            "update_busy", "The panel is busy with another operation"
-                        )
+            # Backup approval can fail before the panel checks for an active
+            # operation. Check again before replacing the package over ADB.
+            try:
+                status = await self._carrier(hass).async_get_panel_install_status()
+            except HaPaneldError:
+                panel_busy = backup_busy
+            else:
+                panel_busy = status.running
+            if panel_busy:
+                raise _update_error(
+                    "update_busy", "The panel is busy with another operation"
+                )
             await self._offer.async_admit(artifact)
 
         try:

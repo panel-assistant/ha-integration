@@ -47,6 +47,7 @@ from custom_components.panel_assistant.client import (
     HaPaneldError,
     PanelHealth,
     PanelInstallStatus,
+    UpdateApprovalRequiredError,
     UpdateBusyError,
     normalize_address,
 )
@@ -115,6 +116,9 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     client = SimpleNamespace(
         address=address,
         async_backup_panel=AsyncMock(return_value=_backup()),
+        async_get_panel_install_status=AsyncMock(
+            return_value=PanelInstallStatus(running=False, component="")
+        ),
         async_stage_apk=AsyncMock(),
         async_commit_apk=AsyncMock(),
     )
@@ -677,37 +681,60 @@ async def test_an_adb_update_keeps_file_work_off_the_event_loop(
 
 
 @pytest.mark.parametrize(
-    ("capture_error", "operation"),
+    ("capture_error", "operation", "blocked"),
     [
-        pytest.param(CannotConnectError, None, id="unreachable"),
+        pytest.param(CannotConnectError, None, False, id="unreachable"),
+        pytest.param(
+            CannotConnectError,
+            PanelInstallStatus(running=True, component="Restore"),
+            True,
+            id="unreachable-restore",
+        ),
+        pytest.param(
+            UpdateApprovalRequiredError,
+            PanelInstallStatus(running=True, component="Restore"),
+            True,
+            id="approval-restore",
+        ),
+        pytest.param(
+            None,
+            PanelInstallStatus(running=True, component="Restore"),
+            True,
+            id="saved-restore",
+        ),
         pytest.param(
             UpdateBusyError,
             PanelInstallStatus(running=False, component=""),
+            False,
             id="busy-idle",
         ),
         pytest.param(
             UpdateBusyError,
             PanelInstallStatus(running=False, component="Backup"),
+            False,
             id="busy-backup",
         ),
         pytest.param(
             UpdateBusyError,
             PanelInstallStatus(running=True, component="Backup"),
+            True,
             id="busy-active-backup",
         ),
         pytest.param(
             UpdateBusyError,
             PanelInstallStatus(running=True, component="Restore"),
+            True,
             id="busy-restore",
         ),
-        pytest.param(UpdateBusyError, None, id="busy-status-unavailable"),
+        pytest.param(UpdateBusyError, None, True, id="busy-status-unavailable"),
     ],
 )
 async def test_adb_update_admits_install_independently_of_backup_capture(
     route: SimpleNamespace,
     hass: HomeAssistant,
-    capture_error: type[HaPaneldError],
+    capture_error: type[HaPaneldError] | None,
     operation: PanelInstallStatus | None,
+    blocked: bool,
 ) -> None:
     entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Test panel")
     entry.add_to_hass(hass)
@@ -715,10 +742,10 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
     build = entity._offer.feed.data.builds[0]
     snapshot = entity.coordinator.data
     installed = False
-    route.client.async_backup_panel.side_effect = capture_error("backup unavailable")
-    route.client.async_get_panel_install_status = AsyncMock(
-        return_value=PanelInstallStatus(running=False, component="")
-    )
+    if capture_error is not None:
+        route.client.async_backup_panel.side_effect = capture_error(
+            "backup unavailable"
+        )
     route.client.async_get_status = AsyncMock(
         return_value=PanelStatus(
             warning_count=0,
@@ -731,9 +758,10 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
 
     async def install(_target, _signer, _descriptor, apk_path, *, before_install):
         nonlocal installed
-        assert notice_id in notices
+        assert (notice_id in notices) == (capture_error is not None)
         assert entity.in_progress
-        persistent_notification.async_dismiss(hass, notice_id)
+        if capture_error is not None:
+            persistent_notification.async_dismiss(hass, notice_id)
         assert notice_id not in notices
         apk = await hass.async_add_executor_job(apk_path.read_bytes)
         assert hashlib.sha256(apk).hexdigest() == build.apk_sha256
@@ -760,7 +788,7 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
     route.adb_install.side_effect = install
     entity.coordinator.async_request_refresh.side_effect = returned_health
 
-    if operation is not None and operation.running:
+    if blocked:
         with pytest.raises(HomeAssistantError) as caught:
             await entity.async_install(None, False)
 

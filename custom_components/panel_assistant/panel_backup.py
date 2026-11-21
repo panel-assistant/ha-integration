@@ -356,7 +356,7 @@ class PanelBackupStore:
     # --- changing -----------------------------------------------------------
 
     async def async_load(self) -> None:
-        """Load the index, take in whole-archive files, prune and sweep."""
+        """Load the index and maintain legacy archives and retention where possible."""
         configured = self._configured
         if configured is None:
             configured = {
@@ -367,31 +367,36 @@ class PanelBackupStore:
             stored = await self._store.async_load() or {}
             self._panels = stored.get("panels", {})
             panels = self._copy_panels()
-            imported = await _finish_write(
-                self._hass.async_add_executor_job(self._read_legacy)
-            )
-            for entry_id, records in imported.items():
-                panel = self._panel(panels, entry_id)
-                known = {r["id"] for r in panel["snapshots"]}
-                for record, _path in records:
-                    if record["id"] not in known:
-                        panel["snapshots"].append(record)
-                        self._append_log(
-                            panel, record["taken_at"], "imported", record["id"]
-                        )
-                if entry_id not in configured and panel.get("removed_at") is None:
-                    newest = max(r["taken_at"] for r, _ in records)
-                    panel["removed_at"] = newest
-            if imported:
-                await self._async_save(panels)
-                await _finish_write(
-                    self._hass.async_add_executor_job(
-                        _remove_files,
-                        [p for records in imported.values() for _, p in records],
-                    )
+            try:
+                imported = await _finish_write(
+                    self._hass.async_add_executor_job(self._read_legacy)
                 )
-                panels = self._copy_panels()
-            await self._async_prune_locked(panels)
+                for entry_id, records in imported.items():
+                    panel = self._panel(panels, entry_id)
+                    known = {r["id"] for r in panel["snapshots"]}
+                    for record, _path in records:
+                        if record["id"] not in known:
+                            panel["snapshots"].append(record)
+                            self._append_log(
+                                panel, record["taken_at"], "imported", record["id"]
+                            )
+                    if entry_id not in configured and panel.get("removed_at") is None:
+                        newest = max(r["taken_at"] for r, _ in records)
+                        panel["removed_at"] = newest
+                if imported:
+                    await self._async_save(panels)
+                    panels = self._copy_panels()
+                await self._async_prune_locked(panels)
+                # Keep the original archives if any startup index write fails.
+                if imported:
+                    await _finish_write(
+                        self._hass.async_add_executor_job(
+                            _remove_files,
+                            [p for records in imported.values() for _, p in records],
+                        )
+                    )
+            except OSError as err:
+                _LOGGER.warning("Could not maintain panel backups at startup: %s", err)
 
     async def async_add(
         self,
