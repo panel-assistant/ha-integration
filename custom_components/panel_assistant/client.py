@@ -569,6 +569,7 @@ def is_version_at_least(version: str, minimum: str) -> bool | None:
 
 
 _MAX_INSTALL_MESSAGE_LENGTH = 512
+LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
 PANEL_INSTALL_FAILURE_REASONS = frozenset(
     {
         "daemon_busy",

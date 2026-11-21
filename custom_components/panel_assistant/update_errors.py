@@ -15,11 +15,11 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from .client import UpdateRejectedError
 from .const import DOMAIN
 from .release import ReleaseArtifact, is_feed_build_tag
+from .repairs_failure import async_request_adb_authorization
 
 # Every update stage logs as the update entity, so one logger setting covers the
 # whole update path.
 UPDATE_LOGGER = logging.getLogger(f"{__package__}.update")
-LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
 
 
 class _UpdateRefusalError(ServiceValidationError, HTTPBadRequest):
@@ -106,8 +106,6 @@ def adb_authorization_error(
     hass: HomeAssistant, entry_id: str, panel: str
 ) -> HomeAssistantError:
     """Raise the authorization Repair and say what the owner must approve."""
-    from .repairs_failure import async_request_adb_authorization
-
     async_request_adb_authorization(hass, entry_id)
     return HomeAssistantError(
         f"ADB authorization is missing for {panel}. "

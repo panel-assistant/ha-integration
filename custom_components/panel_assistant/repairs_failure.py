@@ -23,6 +23,7 @@ from homeassistant.helpers.storage import Store
 from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
 from .client import (
+    LEGACY_HELPER_FAILURE,
     PANEL_INSTALL_FAILURE_REASONS,
     InvalidResponseError,
     is_newer_stable_version,
@@ -35,7 +36,6 @@ from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
 from .ui_relay import async_manage
-from .update_errors import LEGACY_HELPER_FAILURE, PanelInstallFailureError
 from .webview import parse_webview
 
 if TYPE_CHECKING:
@@ -498,6 +498,8 @@ async def async_record_update_failure(
     raise_issue: bool = True,
 ) -> None:
     """Retain the cause that Home Assistant's update toast otherwise loses."""
+    from .update_errors import PanelInstallFailureError
+
     entry = hass.config_entries.async_get_entry(entry_id)
     address = entry.data.get(CONF_ADDRESS) if entry else None
     if entry is None or not isinstance(address, str):

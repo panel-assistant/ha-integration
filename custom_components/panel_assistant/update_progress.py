@@ -20,6 +20,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .app_identity import PACKAGE_ID, reports_package
 from .client import (
+    LEGACY_HELPER_FAILURE,
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
@@ -36,7 +37,6 @@ from .status import PanelStatus, home_ui_allows
 from .transport_sessions import async_get_sessions
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
-    LEGACY_HELPER_FAILURE,
     UPDATE_LOGGER,
     PanelInstallFailureError,
     _update_error,
