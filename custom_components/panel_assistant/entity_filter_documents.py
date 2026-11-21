@@ -1854,7 +1854,7 @@ class EntityFilterDocuments:
             }
 
     async def _seed_admission(
-        self, dashboard: str, inventory: SeedInventory
+        self, dashboard: str, inventory: SeedInventory, *, settle_only: bool = False
     ) -> tuple[Any, ...]:
         """Authenticate supplied peers and independently determine peer coverage."""
         from .transport_sessions import DATA_TRANSPORT, async_get_sessions
@@ -1949,9 +1949,12 @@ class EntityFilterDocuments:
             aliases = self.documents.get(dashboard, {}).get("renames", {})
             # Raw custody stays intact, but a retained registry rename also
             # requires permission for the current pin destination.
-            ids.update(
-                aliases.get(i.entity_id, i.entity_id) for i in panel.manual if i.pinned
-            )
+            if not settle_only:
+                ids.update(
+                    aliases.get(i.entity_id, i.entity_id)
+                    for i in panel.manual
+                    if i.pinned
+                )
             previous = next(
                 (
                     row
@@ -1960,7 +1963,11 @@ class EntityFilterDocuments:
                 ),
                 None,
             )
-            if (retained := _retained_seed_pins(previous, panel, aliases)) is not None:
+            if (
+                not settle_only
+                and (retained := _retained_seed_pins(previous, panel, aliases))
+                is not None
+            ):
                 ids.update(retained)
             if (
                 user is None
@@ -2057,7 +2064,7 @@ class EntityFilterDocuments:
         return True
 
     def seed_pin_owners_needing_custody(
-        self, dashboard: str, entry_id: str
+        self, dashboard: str, entry_id: str | None
     ) -> tuple[str, ...]:
         """Return unresolved peers from the caller-held owner snapshot."""
         document = self.documents[dashboard]
@@ -2084,6 +2091,7 @@ class EntityFilterDocuments:
         edit_revision: int,
         published_fence: PublishedReadFence,
         authorize: Callable[[], Awaitable[bool]],
+        settle_only: bool = False,
     ) -> dict[str, Any]:
         """Confirm native manual intent and an optional filtered baseline."""
         _validate_seed_inventory(inventory)
@@ -2097,14 +2105,16 @@ class EntityFilterDocuments:
             or not isinstance(published_fence, PublishedReadFence)
             or dashboard not in {row.dashboard for row in published_fence.documents}
             or not callable(authorize)
+            or type(settle_only) is not bool
         ):
             raise ManualEditError("invalid_seed")
         target = next((p for p in inventory.panels if p.entry_id == entry_id), None)
-        if target is None or target.home_dashboard != dashboard:
+        if target is None or (target.home_dashboard != dashboard) != settle_only:
             raise ManualEditError("invalid_seed")
         # A first unfiltered target may preserve manual intent, never observations.
         if (
             target.authority not in ("panel", "server")
+            or (settle_only and target.stream == "filtered")
             or (
                 target.stream != "filtered"
                 and (target.authority != "panel" or target.subscribed)
@@ -2114,6 +2124,8 @@ class EntityFilterDocuments:
         ):
             raise ManualEditError("not_commandable")
         async with self.lock:
+            if settle_only and dashboard not in self.scopes.get(entry_id, ()):
+                raise ManualEditError("inventory_changed")
             if (
                 self._stopped
                 or self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not self
@@ -2152,7 +2164,9 @@ class EntityFilterDocuments:
                 raise ManualEditError("result_limit")
             if not self.published_read_fence_current(published_fence):
                 raise ManualEditError("analysis_unavailable")
-            admission = await self._seed_admission(dashboard, inventory)
+            admission = await self._seed_admission(
+                dashboard, inventory, settle_only=settle_only
+            )
             # A token can be reused by a replacement accepted session. Retain one
             # owner-local nonce for each actual handle across service replacement.
             handles = self.hass.data[DOMAIN].setdefault(_DATA_SEED_HANDLES, {})
@@ -2217,6 +2231,9 @@ class EntityFilterDocuments:
                 ),
                 None,
             )
+            if settle_only:
+                previous = None
+            seed_manual = () if settle_only else target.manual
             aliases = current.get("renames", {})
             ownership_state: dict[str, Any] = {
                 "pin_ownership_version": _PIN_OWNERSHIP_VERSION
@@ -2227,7 +2244,7 @@ class EntityFilterDocuments:
                     for intent in previous["manual"]
                     if intent["pinned"]
                 }
-                & {intent.entity_id for intent in target.manual if intent.pinned}
+                & {intent.entity_id for intent in seed_manual if intent.pinned}
                 if isinstance(previous, dict)
                 and "pin_ownership_version" not in previous
                 else set()
@@ -2256,20 +2273,22 @@ class EntityFilterDocuments:
                         for intent in previous["manual"]
                         if intent["pinned"]
                     }
-                    - {intent.entity_id for intent in target.manual if intent.pinned}
+                    - {intent.entity_id for intent in seed_manual if intent.pinned}
                 )
             ):
                 # Filtered continuity retains the serving baseline, but a native
                 # withdrawal no longer proves that aggregate is current intent.
                 ownership_state = {"pin_ownership_unresolved": True}
             entries = current.get("manual_entries", {})
-            retained_pins = _retained_seed_pins(previous, target, aliases)
+            retained_pins = (
+                set() if settle_only else _retained_seed_pins(previous, target, aliases)
+            )
             incoming_pins = (
                 retained_pins
                 if retained_pins is not None
                 else {
                     aliases.get(intent.entity_id, intent.entity_id)
-                    for intent in target.manual
+                    for intent in seed_manual
                     if intent.pinned and intent.entity_id not in entries
                 }
             ) - set(entries)
@@ -2277,29 +2296,36 @@ class EntityFilterDocuments:
                 aliases.get(entity_id, entity_id)
                 for row in current["seeded"]
                 if isinstance(row, dict)
-                and row["entry_id"] != entry_id
+                and (settle_only or row["entry_id"] != entry_id)
                 and not any(intent["pinned"] for intent in row["manual"])
                 for entity_id in row["imported_pins"]
             }
             changed = (
-                not isinstance(previous, dict)
-                or previous["handover"] != handover
-                or {
-                    key: previous[key]
-                    for key in ("pin_ownership_version", "pin_ownership_unresolved")
-                    if key in previous
-                }
-                != ownership_state
-                or (target.stream != "filtered" and bool(retired_peer_pins))
+                bool(retired_peer_pins)
+                if settle_only
+                else (
+                    not isinstance(previous, dict)
+                    or previous["handover"] != handover
+                    or {
+                        key: previous[key]
+                        for key in ("pin_ownership_version", "pin_ownership_unresolved")
+                        if key in previous
+                    }
+                    != ownership_state
+                    or (target.stream != "filtered" and bool(retired_peer_pins))
+                )
             )
             if target.stream != "filtered":
                 other_pins = {
                     entity_id
                     for row in current["seeded"]
-                    if isinstance(row, dict) and row["entry_id"] != entry_id
+                    if isinstance(row, dict)
+                    and (settle_only or row["entry_id"] != entry_id)
                     for entity_id in _current_seed_pins(row, aliases)
                 }
-                owners = self.seed_pin_owners_needing_custody(dashboard, entry_id)
+                owners = self.seed_pin_owners_needing_custody(
+                    dashboard, None if settle_only else entry_id
+                )
                 unresolved_peer_pins = {
                     aliases.get(entity_id, entity_id)
                     for row in current["seeded"]
@@ -2336,14 +2362,20 @@ class EntityFilterDocuments:
             added_pins: set[str] = set()
             if changed:
                 # Seed membership is a distinct migration, not raw-evidence promotion.
-                added_observed = set(target.subscribed) - set(current["observed"])
+                added_observed = (
+                    set() if settle_only else set(target.subscribed)
+                ) - set(current["observed"])
                 for entity_id in sorted(added_observed):
                     candidate["observed"][entity_id] = {
                         "last_day": current["report_day"]
                     }
                 pins, exclusions = set(candidate["pins"]), set(candidate["exclusions"])
                 entries = candidate.get("manual_entries", {})
-                inactive = candidate.setdefault("inactive_exclusions", {})
+                inactive = (
+                    candidate.get("inactive_exclusions", {})
+                    if settle_only
+                    else candidate.setdefault("inactive_exclusions", {})
+                )
                 aliases = current.get("renames", {})
                 imported_pins = {
                     aliases.get(i, i)
@@ -2355,7 +2387,11 @@ class EntityFilterDocuments:
                 # their compatibility recovery, without treating complete raw
                 # snapshots as new claims on a later reused entity spelling.
                 for row in candidate["seeded"]:
-                    if isinstance(row, dict) and row["entry_id"] != entry_id:
+                    if (
+                        not settle_only
+                        and isinstance(row, dict)
+                        and row["entry_id"] != entry_id
+                    ):
                         owned_pins = {aliases.get(i, i) for i in row["imported_pins"]}
                         if _legacy_pin_claims_consistent(row, aliases):
                             owned_pins.update(
@@ -2392,7 +2428,11 @@ class EntityFilterDocuments:
                     )
                 }
                 # Later peers may contradict earlier imported exclusions.
-                for entity_id in exclusions & imported_exclusions - set(entries):
+                for entity_id in (
+                    set()
+                    if settle_only
+                    else exclusions & imported_exclusions - set(entries)
+                ):
                     if (
                         conflict_all
                         or entity_id in conflicting
@@ -2421,7 +2461,7 @@ class EntityFilterDocuments:
                     for row in candidate["seeded"]:
                         if (
                             isinstance(row, dict)
-                            and row["entry_id"] != entry_id
+                            and (settle_only or row["entry_id"] != entry_id)
                             and not any(intent["pinned"] for intent in row["manual"])
                         ):
                             # Empty current custody withdraws this peer's old
@@ -2431,7 +2471,8 @@ class EntityFilterDocuments:
                     other_pins = {
                         entity_id
                         for row in candidate["seeded"]
-                        if isinstance(row, dict) and row["entry_id"] != entry_id
+                        if isinstance(row, dict)
+                        and (settle_only or row["entry_id"] != entry_id)
                         for entity_id in _current_seed_pins(row, aliases)
                     }
                     pins.difference_update(
@@ -2451,7 +2492,7 @@ class EntityFilterDocuments:
                     if pin_id not in pins or pin_id in imported_pins:
                         prior_pins.add(pin_id)
                     pins.add(pin_id)
-                for intent in target.manual:
+                for intent in seed_manual:
                     entity_id = intent.entity_id
                     # Even explicit Automatic is retained as a central decision.
                     if entity_id in entries:
@@ -2503,37 +2544,47 @@ class EntityFilterDocuments:
                     sorted(pins),
                     sorted(exclusions),
                 )
-                groups = candidate.setdefault("imported_finding_acknowledgements", {})
-                restores = set(candidate.get("imported_finding_restores", []))
-                accepted_groups = {
-                    _finding_group(acceptance["finding"])
-                    for acceptance in candidate.get("finding_acceptances", {}).values()
-                }
-                for group in target.acknowledgements:
-                    row = {"type": group.type, "view": group.view}
-                    key = _finding_group(row)
-                    if (
-                        key not in restores | accepted_groups
-                        and key not in candidate.get("finding_acknowledgements", {})
-                    ):
-                        groups.setdefault(key, {**row, "entry_id": entry_id, "at": now})
-                record = {
-                    "entry_id": entry_id,
-                    "custody_hash": target.custody_hash,
-                    "handover": handover,
-                    "at": now,
-                    "history": target.history,
-                    "manual": [asdict(i) for i in target.manual],
-                    "acknowledgements": [asdict(g) for g in target.acknowledgements],
-                    "imported_pins": sorted(prior_pins),
-                    "imported_exclusions": sorted(prior_exclusions),
-                    **ownership_state,
-                }
-                candidate["seeded"] = [
-                    row
-                    for row in candidate["seeded"]
-                    if (row if isinstance(row, str) else row["entry_id"]) != entry_id
-                ] + [record]
+                if not settle_only:
+                    groups = candidate.setdefault(
+                        "imported_finding_acknowledgements", {}
+                    )
+                    restores = set(candidate.get("imported_finding_restores", []))
+                    accepted_groups = {
+                        _finding_group(acceptance["finding"])
+                        for acceptance in candidate.get(
+                            "finding_acceptances", {}
+                        ).values()
+                    }
+                    for group in target.acknowledgements:
+                        row = {"type": group.type, "view": group.view}
+                        key = _finding_group(row)
+                        if (
+                            key not in restores | accepted_groups
+                            and key not in candidate.get("finding_acknowledgements", {})
+                        ):
+                            groups.setdefault(
+                                key, {**row, "entry_id": entry_id, "at": now}
+                            )
+                    record = {
+                        "entry_id": entry_id,
+                        "custody_hash": target.custody_hash,
+                        "handover": handover,
+                        "at": now,
+                        "history": target.history,
+                        "manual": [asdict(i) for i in target.manual],
+                        "acknowledgements": [
+                            asdict(g) for g in target.acknowledgements
+                        ],
+                        "imported_pins": sorted(prior_pins),
+                        "imported_exclusions": sorted(prior_exclusions),
+                        **ownership_state,
+                    }
+                    candidate["seeded"] = [
+                        row
+                        for row in candidate["seeded"]
+                        if (row if isinstance(row, str) else row["entry_id"])
+                        != entry_id
+                    ] + [record]
                 candidate["edit_revision"] = edit_revision + 1
                 before, after = _effective(current), _effective(candidate)
                 candidate["effective"] = after
@@ -2568,7 +2619,9 @@ class EntityFilterDocuments:
                     raise ManualEditError("storage_error") from err
                 if dashboard not in self._indexed:
                     raise ManualEditError("storage_error")
-            final_admission = await self._seed_admission(dashboard, inventory)
+            final_admission = await self._seed_admission(
+                dashboard, inventory, settle_only=settle_only
+            )
             if (
                 admission[:4] != final_admission[:4]
                 or admission[5] != final_admission[5]
@@ -2622,7 +2675,7 @@ class EntityFilterDocuments:
                 "edit_revision": candidate.get("edit_revision", 0),
                 "revision": candidate["revision"],
                 "changed": changed,
-                "seeded": True,
+                "seeded": not settle_only,
                 "added_observed": len(added_observed),
                 "added_pins": len(added_pins),
                 "inactive_exclusions": len(candidate.get("inactive_exclusions", {})),

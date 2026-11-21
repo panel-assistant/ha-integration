@@ -914,9 +914,10 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         acknowledgements=(),
         history="unknown",
     )
+    prepared_capture = capture
 
     async def authorize() -> bool:
-        if not await _current(hass, entry_id, capture):
+        if not await _current(hass, entry_id, prepared_capture):
             return False
         # Index assurance and owner admission may have yielded since collection.
         # Compare against the original receipts, never replace them with new ones.
@@ -940,40 +941,54 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         if user is None:
             return False
         permitted = set(subscribed) | {intent.entity_id for intent in manual}
-        return _current_now(hass, entry_id, capture, user) and all(
+        return _current_now(hass, entry_id, prepared_capture, user) and all(
             user.permissions.check_entity(entity_id, POLICY_READ)
             for entity_id in permitted
         )
 
-    # The owner repeats admission inside its existing serialized confirmed save.
-    # All current custody has unknown history, so imported exclusions stay inactive.
-    seeded = await capture.service.async_seed_panel(
-        capture.home,
-        entry_id,
-        SeedInventory((snapshot,)),
-        incarnation=capture.document["incarnation"],
-        edit_revision=capture.document["edit_revision"],
-        published_fence=capture.published,
-        authorize=authorize,
+    # Settle linked ownership before the home seed, using the actual home receipt
+    # without importing it into another dashboard. Earlier confirmed settlements
+    # remain durable if a later dashboard or the final authorization is refused.
+    dashboards = (
+        (*(key for key in capture.scope if key != capture.home), capture.home)
+        if first_set
+        else (capture.home,)
     )
-    # Only the confirmed seed's two counters may differ from the original fence.
-    # Planning must still describe this captured panel, source and session.
-    prepared_capture = replace(
-        capture,
-        published=replace(
-            capture.published,
-            documents=tuple(
-                replace(
-                    row,
-                    revision=seeded["revision"],
-                    edit_revision=seeded["edit_revision"],
-                )
-                if row.dashboard == capture.home
-                else row
-                for row in capture.published.documents
+    for dashboard in dashboards:
+        async with capture.service.lock:
+            if not await _current(hass, entry_id, prepared_capture):
+                raise _Unavailable("identity_or_permission_changed")
+            document = await capture.service.async_get_document(dashboard)
+            if document is None:
+                raise _Unavailable("document_unavailable")
+        seeded = await capture.service.async_seed_panel(
+            dashboard,
+            entry_id,
+            SeedInventory((snapshot,)),
+            incarnation=document["incarnation"],
+            edit_revision=document["edit_revision"],
+            published_fence=prepared_capture.published,
+            authorize=authorize,
+            settle_only=dashboard != capture.home,
+        )
+        # Only this confirmed transaction's counters may advance; every source,
+        # lifecycle and scope fence is still the original pre-collection capture.
+        prepared_capture = replace(
+            prepared_capture,
+            published=replace(
+                prepared_capture.published,
+                documents=tuple(
+                    replace(
+                        row,
+                        revision=seeded["revision"],
+                        edit_revision=seeded["edit_revision"],
+                    )
+                    if row.dashboard == dashboard
+                    else row
+                    for row in prepared_capture.published.documents
+                ),
             ),
-        ),
-    )
+        )
     plan = await async_plan_panel_filter(
         hass, entry_id, require_published_readiness=True, static_only=first_set
     )
