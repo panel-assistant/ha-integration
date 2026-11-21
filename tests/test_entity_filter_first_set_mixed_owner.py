@@ -268,6 +268,13 @@ async def test_mixed_legacy_claims_require_fresh_owner_custody(
                 )["manual"]
                 == original_manual
             )
+            await second.panel.client.close()
+            await hass.async_block_till_done()
+            replacement = await _replacement(hass, second.service)
+            assert await replacement.async_get_document("lovelace") == {
+                **after,
+                "analysis_available": False,
+            }
             return
         if owner_state == "fresh":
             session = async_get_sessions(hass).get(first_peer.entry.entry_id)

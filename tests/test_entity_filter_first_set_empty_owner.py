@@ -383,12 +383,30 @@ async def test_legacy_collision_cannot_erase_old_identity_before_registry_reuse(
         assert mixed == disk and mixed["pins"] == sorted([old, target])
         assert mixed["seeded"][1]["imported_pins"] == [old]
         _withdraw(second)
-        (offer,) = await rework._selected_offers(second)
+        from custom_components.panel_assistant.transport_sessions import (
+            async_get_sessions,
+        )
+        from tests import test_entity_filter_first_set_mixed_owner as mixed_owner
+
+        # The persisted negative evidence cannot be resolved by another peer's
+        # withdrawal. Admit A's fresh current Automatic intent explicitly.
+        session = async_get_sessions(hass).get(other.entry.entry_id)
+        assert session is not None
+        session.capabilities |= {"entity_filter"}  # Fixture-only native grant.
+        await first._first_native_status(first_peer, "held")
+        mixed_owner._fresh_manual(first_peer, [])
+        before_refresh, disk = await _document_and_store(second)
+        assert before_refresh == disk == mixed
+        (offer,) = await mixed_owner._select_with_owner(
+            second, first_peer, before_refresh
+        )
         assert offer["entity_ids"] == ["light.first", target]
         assert offer["hash"] == filter_hash(["light.first", target])
         after, disk = await _document_and_store(second)
         assert after == disk and after["pins"] == [target]
-        assert after["seeded"][0]["manual"] == raw_manual
+        assert before_refresh["seeded"][0]["manual"] == raw_manual
+        assert after["seeded"][0]["manual"] == []
+        assert after["seeded"][0]["pin_ownership_version"] == 1
         assert old not in after["seeded"][0]["imported_pins"]
         assert after["seeded"][1]["manual"] == []
         assert after["seeded"][1]["imported_pins"] == []

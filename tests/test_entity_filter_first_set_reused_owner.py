@@ -160,7 +160,22 @@ async def test_withdrawal_of_reused_spelling_preserves_only_actual_pin_owners(
         raw_override["value_text"] = ""
         raw_override["updated_at"] += 1
         _seal_evidence(second.evidence)
-        (offer,) = await rework._selected_offers(second)
+        refreshed_manual = None
+        if legacy_first_owner and not central_reused_pin:
+            from tests import test_entity_filter_first_set_mixed_owner as mixed
+
+            # This old record cannot pair its raw spelling with NEW. Supply
+            # genuinely current native intent rather than guess its history.
+            await first._first_native_status(first_peer, "held")
+            mixed._fresh_manual(first_peer, [new])
+            before_refresh, disk = await _document_and_store(second)
+            assert before_refresh == disk
+            (offer,) = await mixed._select_with_owner(
+                second, first_peer, before_refresh
+            )
+            refreshed_manual = [{"entity_id": new, "pinned": True, "excluded": False}]
+        else:
+            (offer,) = await rework._selected_offers(second)
         expected = sorted(["light.first", new, *([old] if central_reused_pin else [])])
         assert offer["entity_ids"] == expected
         assert offer["hash"] == filter_hash(expected)
@@ -175,7 +190,13 @@ async def test_withdrawal_of_reused_spelling_preserves_only_actual_pin_owners(
         final_second = next(
             row for row in after["seeded"] if row["entry_id"] == second.entry.entry_id
         )
-        assert final_first["manual"] == raw_first_manual == raw_first_row["manual"]
+        if refreshed_manual is None:
+            assert final_first["manual"] == raw_first_manual == raw_first_row["manual"]
+        else:
+            assert before_refresh["seeded"] == current["seeded"]
+            assert raw_first_row["manual"] == raw_first_manual
+            assert final_first["manual"] == refreshed_manual
+            assert final_first["pin_ownership_version"] == 1
         assert final_first["imported_pins"] == [new]
         assert final_second["manual"] == [] and final_second["imported_pins"] == []
         assert after["manual_entries"] == central_entries
