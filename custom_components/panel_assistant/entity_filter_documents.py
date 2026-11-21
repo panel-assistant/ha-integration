@@ -350,6 +350,16 @@ def _retained_seed_pins(
     raise LegacyPinOwnershipError((panel.entry_id,))
 
 
+def _current_seed_pins(row: dict[str, Any], aliases: dict[str, str]) -> set[str]:
+    """Separate current recorded ownership from a retained serving baseline."""
+    if not any(intent["pinned"] for intent in row["manual"]) or (
+        row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
+        and not _legacy_pin_claims_consistent(row, aliases)
+    ):
+        return set()
+    return {aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]}
+
+
 def _finalize_renamed_pin_ownership(
     doc: dict[str, Any], aliases: dict[str, str], legacy_rows: dict[str, bool]
 ) -> None:
@@ -2263,6 +2273,14 @@ class EntityFilterDocuments:
                     if intent.pinned and intent.entity_id not in entries
                 }
             ) - set(entries)
+            retired_peer_pins = {
+                aliases.get(entity_id, entity_id)
+                for row in current["seeded"]
+                if isinstance(row, dict)
+                and row["entry_id"] != entry_id
+                and not any(intent["pinned"] for intent in row["manual"])
+                for entity_id in row["imported_pins"]
+            }
             changed = (
                 not isinstance(previous, dict)
                 or previous["handover"] != handover
@@ -2272,28 +2290,43 @@ class EntityFilterDocuments:
                     if key in previous
                 }
                 != ownership_state
+                or (target.stream != "filtered" and bool(retired_peer_pins))
             )
-            if changed and target.stream != "filtered" and isinstance(previous, dict):
+            if target.stream != "filtered":
                 other_pins = {
-                    aliases.get(entity_id, entity_id)
+                    entity_id
                     for row in current["seeded"]
                     if isinstance(row, dict) and row["entry_id"] != entry_id
+                    for entity_id in _current_seed_pins(row, aliases)
+                }
+                owners = self.seed_pin_owners_needing_custody(dashboard, entry_id)
+                unresolved_peer_pins = {
+                    aliases.get(entity_id, entity_id)
+                    for row in current["seeded"]
+                    if isinstance(row, dict) and row["entry_id"] in owners
                     for entity_id in row["imported_pins"]
                 }
-                withdrawing = (
-                    {
-                        aliases.get(entity_id, entity_id)
-                        for entity_id in previous["imported_pins"]
-                    }
+                ownership_dependencies = (
+                    (
+                        (
+                            {
+                                aliases.get(entity_id, entity_id)
+                                for entity_id in previous["imported_pins"]
+                            }
+                            if isinstance(previous, dict)
+                            else set()
+                        )
+                        | retired_peer_pins
+                        | unresolved_peer_pins
+                    )
                     - incoming_pins
                     - set(entries)
                     - other_pins
-                ) & set(current["pins"])
-                if withdrawing and (
-                    owners := self.seed_pin_owners_needing_custody(dashboard, entry_id)
-                ):
-                    # No historical pairing can distinguish an old shared pin
-                    # from a reused raw spelling. Refresh its owner first.
+                )
+                ownership_dependencies &= set(current["pins"])
+                if ownership_dependencies and owners:
+                    # A first offer cannot rely on an unresolved peer baseline
+                    # or withdraw a possibly shared pin. Refresh its owner first.
                     raise LegacyPinOwnershipError(owners)
             candidate = copy.deepcopy(current)
             now = dt_util.utcnow().isoformat()
@@ -2381,17 +2414,29 @@ class EntityFilterDocuments:
                     else set()
                 )
                 if target.stream != "filtered":
-                    # A refused first offer did not transfer local intent. Replace
-                    # only this target's contribution from its fresh custody.
+                    # Replace this target's contribution from fresh custody and
+                    # retire peers' confirmed withdrawals from the old baseline.
+                    for row in candidate["seeded"]:
+                        if (
+                            isinstance(row, dict)
+                            and row["entry_id"] != entry_id
+                            and not any(intent["pinned"] for intent in row["manual"])
+                        ):
+                            # Empty current custody withdraws this peer's old
+                            # baseline; keep its raw receipt and attribution.
+                            row["imported_pins"] = []
                     fresh_pins = incoming_pins - exclusions
                     other_pins = {
-                        aliases.get(entity_id, entity_id)
+                        entity_id
                         for row in candidate["seeded"]
                         if isinstance(row, dict) and row["entry_id"] != entry_id
-                        for entity_id in row["imported_pins"]
+                        for entity_id in _current_seed_pins(row, aliases)
                     }
                     pins.difference_update(
-                        prior_pins - fresh_pins - set(entries) - other_pins
+                        (prior_pins | retired_peer_pins)
+                        - fresh_pins
+                        - set(entries)
+                        - other_pins
                     )
                     prior_pins.intersection_update(fresh_pins)
                 if retained_pins is not None:
