@@ -52,6 +52,7 @@ DATA_DOCUMENTS = "entity_filter_documents"
 _DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
 _DATA_UNCONFIRMED_WRITE = "entity_filter_unconfirmed_write"
 _DATA_SEED_HANDLES = "entity_filter_seed_handles"
+_PIN_OWNERSHIP_VERSION = 1
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
@@ -352,13 +353,14 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
                 if name == "imported_pins":
                     # Preserve old-format shared ownership while this actual
                     # rename still proves which entity each raw claim names.
-                    moved.update(
-                        new if claimed == old_alias else claimed
-                        for i in row["manual"]
-                        if i["pinned"]
-                        and (claimed := aliases.get(i["entity_id"], i["entity_id"]))
-                        in known_pins
-                    )
+                    if "pin_ownership_version" not in row:
+                        moved.update(
+                            new if claimed == old_alias else claimed
+                            for i in row["manual"]
+                            if i["pinned"]
+                            and (claimed := aliases.get(i["entity_id"], i["entity_id"]))
+                            in known_pins
+                        )
                     if central_pin:
                         moved = {
                             i
@@ -678,7 +680,7 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
             continue
         if (
             not isinstance(row, dict)
-            or set(row)
+            or set(row) - {"pin_ownership_version"}
             != {
                 "entry_id",
                 "custody_hash",
@@ -690,6 +692,13 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
                 "imported_pins",
                 "imported_exclusions",
             }
+            or (
+                "pin_ownership_version" in row
+                and (
+                    type(row["pin_ownership_version"]) is not int
+                    or row["pin_ownership_version"] != _PIN_OWNERSHIP_VERSION
+                )
+            )
             or not _seed_id(row["entry_id"])
             or row["entry_id"] in seen
             or not _seed_digest(row["custody_hash"])
@@ -2081,7 +2090,11 @@ class EntityFilterDocuments:
                 ),
                 None,
             )
-            changed = not isinstance(previous, dict) or previous["handover"] != handover
+            changed = (
+                not isinstance(previous, dict)
+                or previous["handover"] != handover
+                or previous.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
+            )
             candidate = copy.deepcopy(current)
             now = dt_util.utcnow().isoformat()
             added_observed: set[str] = set()
@@ -2109,12 +2122,13 @@ class EntityFilterDocuments:
                     for i in row["imported_pins"]
                 }
                 # Older seeds recorded only the first peer to add a pin. Retain
-                # known shared ownership before that peer removes its claim.
+                # their compatibility recovery, without treating complete raw
+                # snapshots as new claims on a later reused entity spelling.
                 for row in candidate["seeded"]:
                     if isinstance(row, dict) and row["entry_id"] != entry_id:
-                        row["imported_pins"] = sorted(
-                            {aliases.get(i, i) for i in row["imported_pins"]}
-                            | {
+                        owned_pins = {aliases.get(i, i) for i in row["imported_pins"]}
+                        if "pin_ownership_version" not in row:
+                            owned_pins.update(
                                 aliases.get(intent["entity_id"], intent["entity_id"])
                                 for intent in row["manual"]
                                 if intent["pinned"]
@@ -2122,8 +2136,8 @@ class EntityFilterDocuments:
                                     intent["entity_id"], intent["entity_id"]
                                 )
                                 in imported_pins
-                            }
-                        )
+                            )
+                        row["imported_pins"] = sorted(owned_pins)
                 imported_exclusions = {
                     i
                     for row in current["seeded"]
@@ -2177,12 +2191,9 @@ class EntityFilterDocuments:
                     fresh_pins = incoming_pins - exclusions
                     other_pins = {
                         aliases.get(entity_id, entity_id)
-                        for row in current["seeded"]
+                        for row in candidate["seeded"]
                         if isinstance(row, dict) and row["entry_id"] != entry_id
-                        for entity_id in (
-                            *row["imported_pins"],
-                            *(i["entity_id"] for i in row["manual"] if i["pinned"]),
-                        )
+                        for entity_id in row["imported_pins"]
                     }
                     pins.difference_update(
                         prior_pins - fresh_pins - set(entries) - other_pins
@@ -2278,6 +2289,7 @@ class EntityFilterDocuments:
                     "acknowledgements": [asdict(g) for g in target.acknowledgements],
                     "imported_pins": sorted(prior_pins),
                     "imported_exclusions": sorted(prior_exclusions),
+                    "pin_ownership_version": _PIN_OWNERSHIP_VERSION,
                 }
                 candidate["seeded"] = [
                     row

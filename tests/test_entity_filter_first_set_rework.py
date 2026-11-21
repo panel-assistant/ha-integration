@@ -375,6 +375,8 @@ async def test_legacy_shared_pin_reassigns_owner_before_both_withdraw(
         # Older documents recorded import ownership only for the first peer to
         # add an ID. This is a supported persisted legacy shape, not a change to
         # the running service or a forged native report.
+        for row in legacy["seeded"]:
+            row.pop("pin_ownership_version", None)
         second_owner["imported_pins"] = []
         legacy["pins"].append("sensor.unattributed")
         legacy["pins"].sort()

@@ -142,6 +142,8 @@ async def test_legacy_peer_pin_alias_survives_until_both_native_owners_withdraw(
         raw_manual = deepcopy(second["manual"])
         # Before per-owner normalization, only A was recorded as the importer;
         # B's independent raw manual claim was still saved and must be honored.
+        for row in legacy["seeded"]:
+            row.pop("pin_ownership_version", None)
         second["imported_pins"] = []
         legacy["pins"] = sorted([old, unrelated])
         legacy["effective"] = sorted([*legacy["static"], *legacy["pins"]])
@@ -265,6 +267,7 @@ async def test_central_collision_clears_older_alias_import_before_withdrawal(
         # Older saved seeds could retain alias ownership. Construct that stored
         # migration input explicitly; fresh imports now record the destination.
         for row in legacy["seeded"]:
+            row.pop("pin_ownership_version", None)
             if row["entry_id"] == other.entry.entry_id:
                 assert row["manual"][0]["entity_id"] == alias
                 row["imported_pins"] = [alias]
