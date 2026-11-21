@@ -686,9 +686,21 @@ async def test_an_adb_update_keeps_file_work_off_the_event_loop(
         pytest.param(CannotConnectError, None, False, id="unreachable"),
         pytest.param(
             CannotConnectError,
+            PanelInstallStatus(running=False, component="Backup"),
+            False,
+            id="unreachable-idle",
+        ),
+        pytest.param(
+            CannotConnectError,
             PanelInstallStatus(running=True, component="Restore"),
             True,
             id="unreachable-restore",
+        ),
+        pytest.param(
+            CannotConnectError,
+            PanelInstallStatus(running=True, component="Backup"),
+            True,
+            id="unreachable-backup",
         ),
         pytest.param(
             UpdateApprovalRequiredError,
@@ -702,31 +714,6 @@ async def test_an_adb_update_keeps_file_work_off_the_event_loop(
             True,
             id="saved-restore",
         ),
-        pytest.param(
-            UpdateBusyError,
-            PanelInstallStatus(running=False, component=""),
-            False,
-            id="busy-idle",
-        ),
-        pytest.param(
-            UpdateBusyError,
-            PanelInstallStatus(running=False, component="Backup"),
-            False,
-            id="busy-backup",
-        ),
-        pytest.param(
-            UpdateBusyError,
-            PanelInstallStatus(running=True, component="Backup"),
-            True,
-            id="busy-active-backup",
-        ),
-        pytest.param(
-            UpdateBusyError,
-            PanelInstallStatus(running=True, component="Restore"),
-            True,
-            id="busy-restore",
-        ),
-        pytest.param(UpdateBusyError, None, True, id="busy-status-unavailable"),
     ],
 )
 async def test_adb_update_admits_install_independently_of_backup_capture(
@@ -817,6 +804,51 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert await async_failure_events(hass, issue_id) == []
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        pytest.param(PanelInstallStatus(running=False, component=""), id="busy-idle"),
+        pytest.param(
+            PanelInstallStatus(running=False, component="Backup"), id="busy-backup"
+        ),
+        pytest.param(
+            PanelInstallStatus(running=True, component="Backup"),
+            id="busy-active-backup",
+        ),
+        pytest.param(
+            PanelInstallStatus(running=True, component="Restore"), id="busy-restore"
+        ),
+        pytest.param(None, id="busy-status-unavailable"),
+    ],
+)
+async def test_adb_update_defers_on_explicit_backup_busy(
+    route: SimpleNamespace,
+    hass: HomeAssistant,
+    operation: PanelInstallStatus | None,
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Test panel")
+    entry.add_to_hass(hass)
+    route.client.async_backup_panel.side_effect = UpdateBusyError("panel busy")
+    status = route.client.async_get_panel_install_status
+    if operation is None:
+        status.side_effect = CannotConnectError("install status unavailable")
+    else:
+        status.return_value = operation
+
+    with pytest.raises(HomeAssistantError) as caught:
+        await route.entity.async_install(None, False)
+
+    assert caught.value.translation_key == "update_busy"
+    route.client.async_backup_panel.assert_awaited_once()
+    status.assert_not_awaited()
+    route.adb_install.assert_not_awaited()
+    route.launch.assert_not_awaited()
+    assert route.entity.installed_version == "0.9.7-rc4 build 771"
+    assert not route.entity.in_progress
+    notices = persistent_notification._async_get_or_create_notifications(hass)
+    assert f"panel_assistant_update_backup_failed_{entry.entry_id}" in notices
 
 
 def _update_files(directory: Path) -> list[Path]:

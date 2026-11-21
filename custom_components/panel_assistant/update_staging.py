@@ -336,6 +336,11 @@ class BuildDelivery:
             )
         before = (snapshot.health.build, snapshot.health.package)
         backup_busy = await self._async_backup_panel(hass)
+        if backup_busy:
+            # An active Configure operation is invisible to install status.
+            raise _update_error(
+                "update_busy", "The panel is busy with another operation"
+            )
         if apk is None:
             try:
                 apk = await async_download_build(
@@ -370,13 +375,12 @@ class BuildDelivery:
             try:
                 status = await self._carrier(hass).async_get_panel_install_status()
             except HaPaneldError:
-                panel_busy = backup_busy
+                pass
             else:
-                panel_busy = status.running
-            if panel_busy:
-                raise _update_error(
-                    "update_busy", "The panel is busy with another operation"
-                )
+                if status.running:
+                    raise _update_error(
+                        "update_busy", "The panel is busy with another operation"
+                    )
             await self._offer.async_admit(artifact)
 
         try:
