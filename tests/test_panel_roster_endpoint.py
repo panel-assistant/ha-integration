@@ -1,0 +1,476 @@
+"""Roster addresses and the shared port describe the same endpoint."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import replace
+from typing import Any
+
+import pytest
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant
+
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    HaPaneldClient,
+    PanelHealth,
+    normalize_address,
+)
+
+from .test_availability import _load
+from .test_management import MANAGED, _connect, _http_answers
+from .test_panel_roster import LOUNGE, ROSTER_APP, STUDY, _roster_push, _row
+from .test_transport import DID, HEALTH, HELLO, OTHER_DID, WsClientFactory
+
+FORWARDED_PORT = 18888
+LISTENER_PORT = 8888
+IPV6 = "fd00::31"
+MOVED = "192.168.1.41"
+MAPPED_STUDY = f"::ffff:{STUDY}"
+STUDY_FORWARD = f"{STUDY}:{FORWARDED_PORT}"
+MAPPED_FORWARD = f"[{MAPPED_STUDY}]:{FORWARDED_PORT}"
+FORWARD_HOST = "203.0.113.7"
+FORWARDED = f"{FORWARD_HOST}:{FORWARDED_PORT}"
+GLOBAL_REPORTED = "192.0.0.9"
+STUDY_HEALTH = replace(HEALTH, discovery_id=OTHER_DID, panel_id="study")
+
+
+def _http_health(answering: dict[str, PanelHealth]) -> Any:
+    async def health(client: HaPaneldClient) -> PanelHealth:
+        if response := answering.get(client.address.stored_value):
+            return response
+        raise CannotConnectError
+
+    return _http_answers(health)
+
+
+@pytest.mark.parametrize(
+    ("saved_endpoint", "hello_endpoint", "expected_peer", "direct_answer"),
+    [
+        pytest.param(
+            STUDY_FORWARD,
+            {"http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="no-stated-address",
+        ),
+        pytest.param(
+            STUDY_FORWARD,
+            {"addresses": [IPV6], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="ipv6-only",
+        ),
+        pytest.param(
+            STUDY_FORWARD,
+            {"addresses": [STUDY, IPV6], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="same-ipv4",
+        ),
+        pytest.param(
+            MAPPED_FORWARD,
+            {"addresses": [STUDY], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="saved-mapped-ipv4",
+        ),
+        pytest.param(
+            STUDY_FORWARD,
+            {"addresses": [MAPPED_STUDY], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="reported-mapped-ipv4",
+        ),
+        pytest.param(
+            MAPPED_FORWARD,
+            {"addresses": ["0:0:0:0:0:ffff:c0a8:11f"], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="equivalent-mapped-ipv4-spellings",
+        ),
+        pytest.param(
+            STUDY_FORWARD,
+            {"addresses": [MOVED, IPV6], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="unreachable-reported-ipv4",
+        ),
+        pytest.param(
+            MAPPED_FORWARD,
+            {"addresses": [MOVED], "http_port": LISTENER_PORT},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="unreachable-reported-ipv4-with-saved-mapped-ipv4",
+        ),
+        pytest.param(
+            FORWARDED,
+            {"addresses": [MOVED], "http_port": LISTENER_PORT},
+            ([FORWARD_HOST], FORWARDED_PORT),
+            None,
+            id="private-report-different-port-forward",
+        ),
+        pytest.param(
+            FORWARD_HOST,
+            {"addresses": [MOVED], "http_port": LISTENER_PORT},
+            ([FORWARD_HOST], LISTENER_PORT),
+            None,
+            id="private-report-same-port-forward",
+        ),
+        pytest.param(
+            STUDY_FORWARD,
+            {"addresses": [MOVED]},
+            ([STUDY], FORWARDED_PORT),
+            None,
+            id="no-stated-port",
+        ),
+        pytest.param(
+            f"study.local:{FORWARDED_PORT}",
+            {"addresses": [MOVED]},
+            None,
+            None,
+            id="hostname-no-stated-port",
+        ),
+        pytest.param(
+            f"127.0.0.1:{FORWARDED_PORT}",
+            {"addresses": [MOVED], "http_port": LISTENER_PORT},
+            ([MOVED], LISTENER_PORT),
+            MOVED,
+            id="loopback-forward-with-direct-report",
+        ),
+        pytest.param(
+            f"[::ffff:127.0.0.1]:{FORWARDED_PORT}",
+            {"addresses": [MOVED], "http_port": LISTENER_PORT},
+            ([MOVED], LISTENER_PORT),
+            MOVED,
+            id="mapped-loopback-forward-with-direct-report",
+        ),
+        pytest.param(
+            f"169.254.24.9:{FORWARDED_PORT}",
+            {"addresses": [IPV6], "http_port": LISTENER_PORT},
+            ([IPV6], LISTENER_PORT),
+            f"[{IPV6}]",
+            id="link-local-forward-with-direct-ipv6-report",
+        ),
+        pytest.param(
+            f"127.0.0.1:{FORWARDED_PORT}",
+            {"addresses": [MOVED], "http_port": LISTENER_PORT},
+            None,
+            None,
+            id="loopback-forward-with-rejected-direct-report",
+        ),
+        pytest.param(
+            f"127.0.0.1:{FORWARDED_PORT}",
+            {"addresses": [MOVED]},
+            None,
+            None,
+            id="loopback-forward-without-reported-port",
+        ),
+        pytest.param(
+            f"[::1]:{FORWARDED_PORT}",
+            {"http_port": LISTENER_PORT},
+            None,
+            None,
+            id="ipv6-loopback-forward-without-reported-address",
+        ),
+    ],
+)
+async def test_roster_keeps_forwarded_address_and_port_together(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    saved_endpoint: str,
+    hello_endpoint: dict[str, Any],
+    expected_peer: tuple[list[str], int] | None,
+    direct_answer: str | None,
+) -> None:
+    await _load(hass, hass_admin_user.id, unique_id=DID, address=LOUNGE)
+    await _load(
+        hass,
+        hass_read_only_user.id,
+        unique_id=OTHER_DID,
+        address=saved_endpoint,
+        health=STUDY_HEALTH,
+    )
+    answering = {
+        normalize_address(saved_endpoint).stored_value: STUDY_HEALTH,
+        LOUNGE: HEALTH,
+    }
+    if direct_answer is not None:
+        answering[direct_answer] = STUDY_HEALTH
+    with _http_health(answering):
+        study = await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            HELLO["capabilities"],
+            did=OTHER_DID,
+            app=ROSTER_APP,
+            **hello_endpoint,
+        )
+        # A changed listener triggers an outbound check after the self hello.
+        await hass.async_block_till_done()
+        lounge = await _connect(
+            hass,
+            hass_ws_client,
+            hass_access_token,
+            MANAGED,
+            app=ROSTER_APP,
+            addresses=[LOUNGE],
+            http_port=LISTENER_PORT,
+        )
+
+    expected = [_row(DID, None, [LOUNGE], LISTENER_PORT)]
+    if expected_peer is not None:
+        expected.append(_row(OTHER_DID, "study", *expected_peer))
+    assert lounge.result["ha"]["panels"] == expected
+    if expected_peer is not None:
+        assert study.result["ha"]["panels"] == [_row(OTHER_DID, None, *expected_peer)]
+
+
+@pytest.mark.parametrize(
+    ("saved_endpoint", "reported_addresses", "initial_addresses", "verified_host"),
+    [
+        pytest.param(FORWARDED, [MOVED], [FORWARD_HOST], MOVED, id="direct-ipv4"),
+        pytest.param(STUDY, [STUDY, IPV6], [STUDY, IPV6], IPV6, id="direct-ipv6"),
+    ],
+)
+async def test_verified_direct_route_replaces_failed_endpoint_in_push_and_hello(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    saved_endpoint: str,
+    reported_addresses: list[str],
+    initial_addresses: list[str],
+    verified_host: str,
+) -> None:
+    await _load(hass, hass_admin_user.id, unique_id=DID, address=LOUNGE)
+    study_entry = await _load(
+        hass,
+        hass_read_only_user.id,
+        unique_id=OTHER_DID,
+        address=saved_endpoint,
+        health=STUDY_HEALTH,
+    )
+    answering = {saved_endpoint: STUDY_HEALTH, LOUNGE: HEALTH}
+    lounge_hello = {
+        "app": ROSTER_APP,
+        "addresses": [LOUNGE],
+        "http_port": LISTENER_PORT,
+    }
+    with _http_health(answering):
+        await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            HELLO["capabilities"],
+            did=OTHER_DID,
+            app=ROSTER_APP,
+            addresses=reported_addresses,
+            http_port=LISTENER_PORT,
+        )
+        lounge = await _connect(
+            hass, hass_ws_client, hass_access_token, MANAGED, **lounge_hello
+        )
+        own = _row(DID, None, [LOUNGE], LISTENER_PORT)
+        assert lounge.result["ha"]["panels"] == [
+            own,
+            _row(
+                OTHER_DID,
+                "study",
+                initial_addresses,
+                normalize_address(saved_endpoint).port,
+            ),
+        ]
+        await hass.async_block_till_done()
+
+        del answering[saved_endpoint]
+        verified_endpoint = normalize_address(verified_host).stored_value
+        answering[verified_endpoint] = STUDY_HEALTH
+        await study_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert study_entry.data[CONF_ADDRESS] == verified_endpoint
+
+        expected = [own, _row(OTHER_DID, "study", [verified_host], LISTENER_PORT)]
+        assert await _roster_push(hass, lounge) == expected
+        reconnected = await _connect(
+            hass, hass_ws_client, hass_access_token, MANAGED, **lounge_hello
+        )
+        assert reconnected.result["ha"]["panels"] == expected
+
+
+async def test_roster_falls_back_to_global_report_until_private_forward_recovers(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    await _load(hass, hass_admin_user.id, unique_id=DID, address=LOUNGE)
+    study_entry = await _load(
+        hass,
+        hass_read_only_user.id,
+        unique_id=OTHER_DID,
+        address=STUDY_FORWARD,
+        health=STUDY_HEALTH,
+    )
+    answering = {STUDY_FORWARD: STUDY_HEALTH, LOUNGE: HEALTH}
+    own = _row(DID, None, [LOUNGE], LISTENER_PORT)
+    configured = [own, _row(OTHER_DID, "study", [STUDY], FORWARDED_PORT)]
+    direct = [own, _row(OTHER_DID, "study", [GLOBAL_REPORTED], LISTENER_PORT)]
+
+    with _http_health(answering):
+        await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            HELLO["capabilities"],
+            did=OTHER_DID,
+            app=ROSTER_APP,
+            addresses=[GLOBAL_REPORTED],
+            http_port=LISTENER_PORT,
+        )
+        lounge = await _connect(
+            hass,
+            hass_ws_client,
+            hass_access_token,
+            MANAGED,
+            app=ROSTER_APP,
+            addresses=[LOUNGE],
+            http_port=LISTENER_PORT,
+        )
+        assert lounge.result["ha"]["panels"] == configured
+        await hass.async_block_till_done()
+
+        # The reported global endpoint remains available to peers as a hint.
+        # The coordinator only probes private candidates to adopt as its route.
+        del answering[STUDY_FORWARD]
+        await study_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert study_entry.data[CONF_ADDRESS] == STUDY_FORWARD
+        assert await _roster_push(hass, lounge) == direct
+
+        answering[STUDY_FORWARD] = STUDY_HEALTH
+        await study_entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert await _roster_push(hass, lounge) == configured
+
+
+@pytest.mark.parametrize(
+    ("private_health", "has_global_report"),
+    [
+        pytest.param(HEALTH, True, id="wrong-panel-before-global-address"),
+        pytest.param(None, True, id="timed-out-address-before-global-address"),
+        pytest.param(HEALTH, False, id="only-reported-address-is-wrong-panel"),
+    ],
+)
+async def test_roster_excludes_rejected_routes_until_verified_health(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_admin_user: Any,
+    hass_access_token: str,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    private_health: PanelHealth | None,
+    has_global_report: bool,
+) -> None:
+    await _load(hass, hass_admin_user.id, unique_id=DID, address=LOUNGE)
+    study_entry = await _load(
+        hass,
+        hass_read_only_user.id,
+        unique_id=OTHER_DID,
+        address=STUDY_FORWARD,
+        health=STUDY_HEALTH,
+    )
+    coordinator = study_entry.runtime_data.coordinator
+    answering = {
+        STUDY_FORWARD: STUDY_HEALTH,
+        LOUNGE: HEALTH,
+        GLOBAL_REPORTED: STUDY_HEALTH,
+    }
+    reads: list[str] = []
+    poll_started = asyncio.Event()
+    finish_poll = asyncio.Event()
+    pause_forward_poll = False
+
+    async def health(client: HaPaneldClient) -> PanelHealth:
+        endpoint = client.address.stored_value
+        reads.append(endpoint)
+        if endpoint == STUDY_FORWARD and pause_forward_poll:
+            poll_started.set()
+            await finish_poll.wait()
+        if response := answering.get(endpoint):
+            return response
+        if endpoint == MOVED:
+            raise CannotConnectError from TimeoutError
+        raise CannotConnectError
+
+    reported = [MOVED, GLOBAL_REPORTED] if has_global_report else [MOVED]
+    lounge_hello = {
+        "app": ROSTER_APP,
+        "addresses": [LOUNGE],
+        "http_port": LISTENER_PORT,
+    }
+    own = _row(DID, None, [LOUNGE], LISTENER_PORT)
+    expected = [own]
+    if has_global_report:
+        expected.append(_row(OTHER_DID, "study", [GLOBAL_REPORTED], LISTENER_PORT))
+
+    with _http_answers(health):
+        await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            HELLO["capabilities"],
+            did=OTHER_DID,
+            app=ROSTER_APP,
+            addresses=reported,
+            http_port=LISTENER_PORT,
+        )
+        lounge = await _connect(
+            hass, hass_ws_client, hass_access_token, MANAGED, **lounge_hello
+        )
+        assert lounge.result["ha"]["panels"] == [
+            own,
+            _row(OTHER_DID, "study", [STUDY], FORWARDED_PORT),
+        ]
+        await hass.async_block_till_done()
+
+        del answering[STUDY_FORWARD]
+        if private_health is not None:
+            answering[MOVED] = private_health
+        reads_before_failure = len(reads)
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert MOVED in reads[reads_before_failure:]
+        assert study_entry.data[CONF_ADDRESS] == STUDY_FORWARD
+        assert await _roster_push(hass, lounge) == expected
+
+        # Starting another poll does not undo the last completed rejection.
+        pause_forward_poll = True
+        poll = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(poll_started.wait(), timeout=5)
+            reconnected = await _connect(
+                hass, hass_ws_client, hass_access_token, MANAGED, **lounge_hello
+            )
+            assert reconnected.result["ha"]["panels"] == expected
+        finally:
+            pause_forward_poll = False
+            finish_poll.set()
+            await poll
+
+        answering[MOVED] = STUDY_HEALTH
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert study_entry.data[CONF_ADDRESS] == MOVED
+        verified = [own, _row(OTHER_DID, "study", reported, LISTENER_PORT)]
+        assert await _roster_push(hass, reconnected) == verified
+        assert GLOBAL_REPORTED not in reads

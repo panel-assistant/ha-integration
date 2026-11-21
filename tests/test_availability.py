@@ -91,6 +91,7 @@ async def _load(
     user_id: str,
     unique_id: str | None = None,
     address: str = STORED,
+    health: Any = None,
 ) -> MockConfigEntry:
     """Load one bound panel entry whose stored address answers."""
     config_entry = MockConfigEntry(
@@ -106,7 +107,8 @@ async def _load(
     with (
         patch(
             "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
-            AsyncMock(return_value=HEALTH),
+            # Read at call time: a test may patch this module's HEALTH.
+            AsyncMock(return_value=HEALTH if health is None else health),
         ),
         patch(
             "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",

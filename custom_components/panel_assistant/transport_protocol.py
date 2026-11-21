@@ -14,13 +14,13 @@ import math
 import re
 from base64 import b64decode
 from collections.abc import Callable, Mapping
-from ipaddress import ip_address
 from typing import Any, Final
 
 import voluptuous as vol
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
+from .address import normalize_interface_address
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
@@ -310,21 +310,12 @@ def _bounded_list(max_length: int, item: Any) -> Callable[[Any], list[Any]]:
 
 def _interface_address(value: Any) -> str:
     """Bound panel address hints to usable, unscoped IP literals."""
-    if not isinstance(value, str) or len(value) > 45 or "%" in value:
+    if not isinstance(value, str):
         raise vol.Invalid("expected an IP address")
     try:
-        parsed = ip_address(value)
-        address = getattr(parsed, "ipv4_mapped", None) or parsed
+        return normalize_interface_address(value)
     except ValueError as err:
-        raise vol.Invalid("expected an IP address") from err
-    if (
-        address.is_loopback
-        or address.is_link_local
-        or address.is_unspecified
-        or address.is_multicast
-    ):
-        raise vol.Invalid("expected a panel interface address")
-    return str(address)
+        raise vol.Invalid(str(err)) from err
 
 
 def _options(value: Any) -> list[str]:
