@@ -183,16 +183,40 @@ async def test_centrally_covered_legacy_pin_cannot_claim_distinct_reused_entity(
         assert mixed == disk and mixed["pins"] == sorted([old, new])
         assert mixed["seeded"][1]["imported_pins"] == [old]
         _withdraw(second)
-        (offer,) = await rework._selected_offers(second)
+        if legacy_stage == "marked":
+            (offer,) = await rework._selected_offers(second)
+        else:
+            from custom_components.panel_assistant.transport_sessions import (
+                async_get_sessions,
+            )
+            from tests import test_entity_filter_first_set_mixed_owner as mixed_owner
+
+            # A's stored raw pin cannot identify the distinct entity now at OLD.
+            # Only A's current authenticated receipt can settle that ambiguity.
+            session = async_get_sessions(hass).get(other.entry.entry_id)
+            assert session is not None
+            session.capabilities |= {"entity_filter"}  # Fixture-only native grant.
+            await first._first_native_status(first_peer, "held")
+            mixed_owner._fresh_manual(first_peer, [])
+            before_refresh, disk = await _document_and_store(second)
+            assert before_refresh == disk == mixed
+            assert before_refresh["seeded"][0]["manual"] == raw_manual
+            (offer,) = await mixed_owner._select_with_owner(
+                second, first_peer, before_refresh
+            )
         assert offer["entity_ids"] == ["light.first", new]
         assert offer["hash"] == filter_hash(["light.first", new])
         after, disk = await _document_and_store(second)
         assert after == disk and after["pins"] == [new]
         assert after["manual_entries"][new] == central
-        assert after["seeded"][0]["manual"] == raw_manual
-        assert old not in after["seeded"][0]["imported_pins"]
-        assert after["seeded"][1]["manual"] == []
-        assert after["seeded"][1]["imported_pins"] == []
+        owners = {row["entry_id"]: row for row in after["seeded"]}
+        former_owner = owners[other.entry.entry_id]
+        assert former_owner["manual"] == (
+            raw_manual if legacy_stage == "marked" else []
+        )
+        assert old not in former_owner["imported_pins"]
+        assert owners[second.entry.entry_id]["manual"] == []
+        assert owners[second.entry.entry_id]["imported_pins"] == []
         await second.panel.client.close()
         await hass.async_block_till_done()
         replacement = await _replacement(hass, second.service)

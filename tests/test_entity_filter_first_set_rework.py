@@ -339,7 +339,7 @@ async def test_current_import_withdrawal_preserves_unattributed_legacy_pin(
     assert after["pins"] == ["sensor.legacy_pin"]
 
 
-async def test_legacy_shared_pin_reassigns_owner_before_both_withdraw(
+async def test_legacy_shared_pin_requires_fresh_owner_before_both_withdraw(
     first_set_peer: HandoverPeer,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
@@ -392,17 +392,33 @@ async def test_legacy_shared_pin_reassigns_owner_before_both_withdraw(
             )
         await peer.service.async_refresh()
 
-        await _seed(
+        before_withdrawal, stored = await _document_and_store(peer)
+        assert before_withdrawal == stored
+        withdrawal = _panel(
             peer.hass,
             peer.native,
+            subscribed=(),
+            stream="held",
+            custody_hash="c" * 64,
+        )
+        with pytest.raises(documents.LegacyPinOwnershipError) as held:
+            await _seed(peer.hass, peer.native, withdrawal)
+        assert held.value.owner_entry_ids == (other.entry.entry_id,)
+        after_hold, stored = await _document_and_store(peer)
+        assert after_hold == stored == before_withdrawal
+        await _seed(
+            peer.hass,
+            other,
             _panel(
                 peer.hass,
-                peer.native,
+                other,
                 subscribed=(),
                 stream="held",
-                custody_hash="c" * 64,
+                custody_hash="b" * 64,
+                manual=manual,
             ),
         )
+        await _seed(peer.hass, peer.native, withdrawal)
         after_first, stored = await _document_and_store(peer)
         assert after_first == stored
         second_owner = next(

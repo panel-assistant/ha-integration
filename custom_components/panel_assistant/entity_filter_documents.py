@@ -308,7 +308,7 @@ def _manual_intent(
 
 
 def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) -> bool:
-    """Recover legacy raw claims only while canonical ownership agrees."""
+    """Require recorded canonical ownership for every legacy raw pin."""
     if "pin_ownership_version" in row or row.get("pin_ownership_unresolved") is True:
         return False
     raw_pins = {
@@ -316,7 +316,7 @@ def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) 
         for intent in row["manual"]
         if intent["pinned"]
     }
-    return all(aliases.get(i, i) in raw_pins for i in row["imported_pins"])
+    return raw_pins == {aliases.get(i, i) for i in row["imported_pins"]}
 
 
 def _finalize_renamed_pin_ownership(

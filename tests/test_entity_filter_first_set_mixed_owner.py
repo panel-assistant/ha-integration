@@ -223,7 +223,11 @@ async def test_mixed_legacy_claims_require_fresh_owner_custody(
         assert second_row["imported_pins"] == sorted([old_second, *old_extra])
         first_row.pop("pin_ownership_version")
         second_row.pop("pin_ownership_version")
-        first_row["imported_pins"] = [new_first]
+        first_row["imported_pins"] = (
+            sorted([new_first, old_second])
+            if owner_state == "consistent"
+            else [new_first]
+        )
         if not legacy_old_spelling:
             first_manual = next(
                 row for row in first_row["manual"] if row["entity_id"] == old_first

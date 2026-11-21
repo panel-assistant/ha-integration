@@ -140,8 +140,8 @@ async def test_legacy_peer_pin_alias_survives_until_both_native_owners_withdraw(
         )
         assert first["imported_pins"] == [old]
         raw_manual = deepcopy(second["manual"])
-        # Before per-owner normalization, only A was recorded as the importer;
-        # B's independent raw manual claim was still saved and must be honored.
+        # The old format could record only A as the importer while saving B's
+        # raw manual intent. B has to confirm its current pin before A leaves.
         for row in legacy["seeded"]:
             row.pop("pin_ownership_version", None)
         second["imported_pins"] = []
@@ -175,13 +175,31 @@ async def test_legacy_peer_pin_alias_survives_until_both_native_owners_withdraw(
         )
         assert second["manual"] == raw_manual
         await _reload(peer, hass_read_only_user, other)
+        before_withdrawal = await _confirmed(peer)
+        assert before_withdrawal["seeded"] == renamed["seeded"]
+        withdrawal = seed._panel(
+            hass, peer, stream="held", subscribed=(), custody_hash="c" * 64
+        )
+        with pytest.raises(documents.LegacyPinOwnershipError) as held:
+            await seed._seed(hass, peer, withdrawal)
+        assert held.value.owner_entry_ids == (other.entry.entry_id,)
+        assert await _confirmed(peer) == before_withdrawal
+
+        # B's fresh receipt names the surviving entity, including when OLD
+        # now identifies a different entity in the registry.
         await seed._seed(
             hass,
-            peer,
+            other,
             seed._panel(
-                hass, peer, stream="held", subscribed=(), custody_hash="c" * 64
+                hass,
+                other,
+                stream="held",
+                subscribed=(),
+                custody_hash="b" * 64,
+                manual=(documents.SeedManualIntent(new, True, False),),
             ),
         )
+        await seed._seed(hass, peer, withdrawal)
         after_first = await _confirmed(peer)
         assert after_first["pins"] == sorted([new, unrelated])
         second = next(
@@ -189,7 +207,9 @@ async def test_legacy_peer_pin_alias_survives_until_both_native_owners_withdraw(
             for row in after_first["seeded"]
             if row["entry_id"] == other.entry.entry_id
         )
-        assert second["manual"] == raw_manual
+        assert second["manual"] == [
+            {"entity_id": new, "pinned": True, "excluded": False}
+        ]
         assert second["imported_pins"] == [new]
 
         await seed._seed(
