@@ -158,7 +158,7 @@ async def test_first_union_uses_current_linked_pin_ownership(
                         "entity_ids": {
                             "light.first": True,
                             _HOME: True,
-                            _PIN: False if intent == "denied-live" else True,
+                            _PIN: intent != "denied-live",
                             _DENIED: False,
                         }
                     }
