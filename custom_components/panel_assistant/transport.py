@@ -82,6 +82,7 @@ from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_ENTITY_FILTER,
     CAPABILITY_LOCAL_ADB_COMMANDS,
+    CAPABILITY_NOTIFICATION_RICH,
     CAPABILITY_VOICE,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
@@ -593,6 +594,10 @@ def _accept_hello(
         local_adb_deferred=not local_adb_allowed,
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
+        notification_audio=(
+            CAPABILITY_NOTIFICATION_RICH in capabilities
+            and msg.get("notification_audio") is True
+        ),
     )
     if (bluetooth := msg.get("bluetooth")) is not None:
         from .bluetooth_proxy import hello_grant

@@ -519,6 +519,8 @@ HELLO_SCHEMA: Final = vol.Schema(
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,
         vol.Optional("managed_profiles"): _managed_profiles_offer,
+        # Opt in to the audio extension when rich notifications are granted.
+        vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence
         # result (see ``presence_sources.py``).
         vol.Optional("presence"): presence_offer,
