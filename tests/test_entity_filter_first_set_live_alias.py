@@ -11,6 +11,7 @@ from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.entity_filter_runtime import (
+    async_get_filter_runtime,
     async_select_filter_runtime,
 )
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
@@ -368,6 +369,44 @@ async def test_live_legacy_alias_and_expired_native_custody(
                 ) == next(
                     r for r in before["seeded"] if r["entry_id"] == owner.entry.entry_id
                 )
+        elif history == "same-filtered-custody":
+            assert offers == []
+            previous_owner = next(
+                row
+                for row in before["seeded"]
+                if row["entry_id"] == owner.entry.entry_id
+            )
+            refreshed_owner = next(
+                row
+                for row in after["seeded"]
+                if row["entry_id"] == owner.entry.entry_id
+            )
+            assert previous_owner["imported_pins"] == []
+            assert "pin_ownership_version" not in previous_owner
+            assert "pin_ownership_unresolved" not in previous_owner
+            assert refreshed_owner == {
+                **previous_owner,
+                "at": refreshed_owner["at"],
+                "pin_ownership_unresolved": True,
+            }
+            assert refreshed_owner["at"] >= previous_owner["at"]
+            assert after == {
+                **before,
+                "edit_revision": before["edit_revision"] + 1,
+                "seeded": [
+                    refreshed_owner if row["entry_id"] == owner.entry.entry_id else row
+                    for row in before["seeded"]
+                ],
+            }
+            # A confirmed peer migration may survive the target's refusal.
+            # A genuine repeat reads both peers but must not repeat that write.
+            runtime = async_get_filter_runtime(hass)
+            assert runtime is not None
+            runtime.changed(target.entry.entry_id)
+            repeated_offers = await _select_filtered_owner(target, owner, after)
+            assert repeated_offers == []
+            assert await _document_and_store(target) == (after, after)
+            assert owner.evidence == original_custody
         else:
             assert offers == [] and after == before
         assert (
