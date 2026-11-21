@@ -90,6 +90,7 @@ async def _reconnect(
         "central-automatic",
         "central-pinned",
         "central-excluded",
+        "aggregate-shadow",
     ],
 )
 async def test_rescan_keeps_canonical_intent_and_current_permission(
@@ -173,7 +174,24 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
         before, disk = await _document_and_store(owner)
         assert before == disk
         _rescan(owner)
-        if change == "add-pin":
+        if change == "aggregate-shadow":
+            # A genuine edit adds the canonical spelling while the native
+            # historical spelling remains. Both raw pins share one aggregate
+            # recorded canonical import, so a later removal has no pairing.
+            mixed._fresh_manual(owner, sorted([old, new]))
+            preparation = await owner.finish(owner.start())
+            assert preparation.status == "prepared", preparation
+            expanded, disk = await _document_and_store(owner)
+            assert expanded == disk and expanded["pins"] == [new]
+            expanded_row = next(
+                r for r in expanded["seeded"] if r["entry_id"] == owner.entry.entry_id
+            )
+            assert expanded_row["manual"] == _stored_manual(owner)
+            assert expanded_row["imported_pins"] == [new]
+            before = expanded
+            mixed._fresh_manual(owner, [old])
+            await first._first_native_status(owner, "held")
+        elif change == "add-pin":
             mixed._fresh_manual(owner, sorted([old, extra]))
         elif change == "unrelated-exclusion":
             owner.evidence["custody"]["manual"].append(
@@ -219,7 +237,9 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
         )
         current, disk = await _document_and_store(owner)
         assert current == disk and owner.evidence == scanned_evidence
-        if change in {"denied-canonical", "legacy-scan", "partial-removal"}:
+        if change == "denied-canonical" or (
+            change == "aggregate-shadow" and not offers and current == before
+        ):
             assert offers == [] and current == before
             await target.panel.client.close()
             await owner.panel.client.close()
@@ -238,6 +258,29 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
             next(r for r in current["seeded"] if r["entry_id"] == owner.entry.entry_id)
         )
         assert owner_row["manual"] == _stored_manual(owner)
+        if change == "legacy-scan":
+            # An ordinary filtered retry conserves the recorded baseline, but
+            # metadata alone cannot resolve this owner's missing pin lineage.
+            filtered = ["light.first", "light.second", new]
+            # Existing additions debounce may defer runtime publication. The
+            # genuine preparation must still return the exact usable plan.
+            assert offers in (
+                [],
+                [{"entity_ids": filtered, "hash": filter_hash(filtered)}],
+            )
+            preparation = await owner.finish(owner.start())
+            assert preparation.status == "prepared", preparation
+            assert preparation.plan is not None
+            assert preparation.plan.entity_ids == tuple(filtered)
+            assert preparation.plan.filter_hash == filter_hash(filtered)
+            assert await _document_and_store(owner) == (current, current)
+            assert owner.evidence == scanned_evidence
+            assert current["pins"] == [new]
+            assert current["effective"] == filtered
+            assert owner_row["imported_pins"] == []
+            assert "pin_ownership_version" not in owner_row
+            assert owner_row["pin_ownership_unresolved"] is True
+            assert owner_row["manual"] == original_manual
         await first._first_native_status(target, "held")
         _withdraw(target)
         offers = await rework._selected_offers(target)
@@ -250,10 +293,22 @@ async def test_rescan_keeps_canonical_intent_and_current_permission(
             next(r for r in after["seeded"] if r["entry_id"] == owner.entry.entry_id)
             == owner_row
         )
+        if change == "legacy-scan":
+            # The owner is now detached. Its earlier filtered retry did not
+            # authorize dropping the final shared contribution on withdrawal.
+            assert offers == [] and after == current
+            await target.panel.client.close()
+            await hass.async_block_till_done()
+            replacement = await _replacement(hass, target.service)
+            assert await replacement.async_get_document("lovelace") == {
+                **after,
+                "analysis_available": False,
+            }
+            return
         expected = ["light.first"]
         if change not in {"withdraw-all", "central-automatic", "central-excluded"}:
             expected.append(new)
-        if change == "add-pin":
+        if change in {"add-pin", "partial-removal"}:
             expected.append(extra)
         expected.sort()
         assert len(offers) == 1

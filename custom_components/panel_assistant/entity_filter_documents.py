@@ -328,26 +328,26 @@ def _retained_seed_pins(
     row: Any, panel: SeedPanelSnapshot, aliases: dict[str, str]
 ) -> set[str] | None:
     """Resolve pin edits without treating receipt freshness as entity identity."""
-    if (
-        not isinstance(row, dict)
-        or row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
-    ):
+    if not isinstance(row, dict):
         return None
     previous = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
     incoming = {intent.entity_id for intent in panel.manual if intent.pinned}
     owned = {aliases.get(i, i) for i in row["imported_pins"]}
     added = {aliases.get(i, i) for i in incoming - previous}
+    if panel.stream == "filtered":
+        return owned | added
+    if row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION:
+        return None
     if not incoming:
         return set()
     if previous <= incoming:
         return owned | added
-    if not previous & incoming:
+    surviving = previous & incoming
+    if not surviving or not owned:
         return added
-    if not owned <= {aliases.get(i, i) for i in previous}:
-        # Aggregate historical imports cannot pair a partial removal with a
-        # renamed entity after its alias has been released.
-        raise LegacyPinOwnershipError((panel.entry_id,))
-    return (owned & {aliases.get(i, i) for i in incoming}) | added
+    # Aggregate ownership cannot pair a partial removal with surviving raw
+    # spellings; a current alias may belong to a reused entity incarnation.
+    raise LegacyPinOwnershipError((panel.entry_id,))
 
 
 def _finalize_renamed_pin_ownership(
@@ -2207,23 +2207,33 @@ class EntityFilterDocuments:
                 ),
                 None,
             )
-            if (
-                isinstance(previous, dict)
-                and "pin_ownership_version" not in previous
-                and {
+            aliases = current.get("renames", {})
+            ownership_state: dict[str, Any] = {
+                "pin_ownership_version": _PIN_OWNERSHIP_VERSION
+            }
+            surviving_legacy_pins = (
+                {
                     intent["entity_id"]
                     for intent in previous["manual"]
                     if intent["pinned"]
                 }
                 & {intent.entity_id for intent in target.manual if intent.pinned}
-                and not _legacy_pin_claims_consistent(
-                    previous, current.get("renames", {})
-                )
-            ):
-                # A scan or an unrelated manual change cannot resolve which
-                # entity an unchanged historical pin named before ID reuse.
-                raise LegacyPinOwnershipError((entry_id,))
-            aliases = current.get("renames", {})
+                if isinstance(previous, dict)
+                and "pin_ownership_version" not in previous
+                else set()
+            )
+            if isinstance(previous, dict) and surviving_legacy_pins:
+                if not _legacy_pin_claims_consistent(previous, aliases):
+                    if target.stream != "filtered":
+                        # A scan cannot identify an unchanged historical pin.
+                        raise LegacyPinOwnershipError((entry_id,))
+                    ownership_state = {"pin_ownership_unresolved": True}
+                elif target.stream == "filtered" and not {
+                    aliases.get(i, i) for i in surviving_legacy_pins
+                } <= {aliases.get(i, i) for i in previous["imported_pins"]}:
+                    # The filtered baseline does not import surviving raw pins
+                    # or certify an unrecorded claim as authoritative empty.
+                    ownership_state = {}
             entries = current.get("manual_entries", {})
             retained_pins = _retained_seed_pins(previous, target, aliases)
             incoming_pins = (
@@ -2238,7 +2248,12 @@ class EntityFilterDocuments:
             changed = (
                 not isinstance(previous, dict)
                 or previous["handover"] != handover
-                or previous.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
+                or {
+                    key: previous[key]
+                    for key in ("pin_ownership_version", "pin_ownership_unresolved")
+                    if key in previous
+                }
+                != ownership_state
             )
             if changed and target.stream != "filtered" and isinstance(previous, dict):
                 other_pins = {
@@ -2447,7 +2462,7 @@ class EntityFilterDocuments:
                     "acknowledgements": [asdict(g) for g in target.acknowledgements],
                     "imported_pins": sorted(prior_pins),
                     "imported_exclusions": sorted(prior_exclusions),
-                    "pin_ownership_version": _PIN_OWNERSHIP_VERSION,
+                    **ownership_state,
                 }
                 candidate["seeded"] = [
                     row
