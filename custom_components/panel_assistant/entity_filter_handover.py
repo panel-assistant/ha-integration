@@ -974,7 +974,7 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         ),
     )
     plan = await async_plan_panel_filter(
-        hass, entry_id, require_published_readiness=True
+        hass, entry_id, require_published_readiness=True, static_only=first_set
     )
     async with capture.service.lock:
         if not await _current(

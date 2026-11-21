@@ -2057,6 +2057,25 @@ class EntityFilterDocuments:
                 pins, exclusions = set(candidate["pins"]), set(candidate["exclusions"])
                 entries = candidate.get("manual_entries", {})
                 inactive = candidate.setdefault("inactive_exclusions", {})
+                imported_pins = {
+                    i
+                    for row in current["seeded"]
+                    if isinstance(row, dict)
+                    for i in row["imported_pins"]
+                }
+                # Older seeds recorded only the first peer to add a pin. Retain
+                # known shared ownership before that peer removes its claim.
+                for row in candidate["seeded"]:
+                    if isinstance(row, dict) and row["entry_id"] != entry_id:
+                        row["imported_pins"] = sorted(
+                            set(row["imported_pins"])
+                            | {
+                                intent["entity_id"]
+                                for intent in row["manual"]
+                                if intent["pinned"]
+                                and intent["entity_id"] in imported_pins
+                            }
+                        )
                 imported_exclusions = {
                     i
                     for row in current["seeded"]
@@ -2102,6 +2121,29 @@ class EntityFilterDocuments:
                     if isinstance(previous, dict)
                     else set()
                 )
+                if target.stream != "filtered":
+                    # A refused first offer did not transfer local intent. Replace
+                    # only this target's contribution from its fresh custody.
+                    fresh_pins = {
+                        intent.entity_id
+                        for intent in target.manual
+                        if intent.pinned
+                        and intent.entity_id not in entries
+                        and intent.entity_id not in exclusions
+                    }
+                    other_pins = {
+                        entity_id
+                        for row in current["seeded"]
+                        if isinstance(row, dict) and row["entry_id"] != entry_id
+                        for entity_id in (
+                            *row["imported_pins"],
+                            *(i["entity_id"] for i in row["manual"] if i["pinned"]),
+                        )
+                    }
+                    pins.difference_update(
+                        prior_pins - fresh_pins - set(entries) - other_pins
+                    )
+                    prior_pins.intersection_update(fresh_pins)
                 for intent in target.manual:
                     entity_id = intent.entity_id
                     # Even explicit Automatic is retained as a central decision.
@@ -2110,6 +2152,10 @@ class EntityFilterDocuments:
                     if intent.pinned and entity_id not in exclusions:
                         if entity_id not in pins:
                             added_pins.add(entity_id)
+                        # Record shared imported ownership even when another
+                        # peer added the pin first. Unattributed existing pins
+                        # remain central/legacy membership, not our contribution.
+                        if entity_id not in pins or entity_id in imported_pins:
                             prior_pins.add(entity_id)
                         pins.add(entity_id)
                     if intent.excluded:
