@@ -13,9 +13,13 @@ from custom_components.panel_assistant.transport_sessions import async_get_sessi
 from tests import test_entity_filter_first_set as first
 from tests import test_entity_filter_first_set_mixed_owner as mixed
 from tests import test_entity_filter_first_set_rework as rework
-from tests.test_entity_filter_documents import _settle
+from tests.test_entity_filter_documents import _save, _settle
 from tests.test_entity_filter_first_set_empty_owner import _load_legacy, _withdraw
-from tests.test_entity_filter_handover import HandoverPeer, _document_and_store
+from tests.test_entity_filter_handover import (
+    HandoverPeer,
+    _document_and_store,
+    _unicode_config,
+)
 from tests.test_entity_filter_seed import _other_peer, _panel, _replacement, _seed
 from tests.test_transport import WsClientFactory
 
@@ -104,17 +108,17 @@ async def test_unrecorded_legacy_pin_requires_current_native_owner(
         hass.states.async_set(old, "different entity")
         await _settle(hass)
         if owner_state == "reused-spelling":
-            await _seed(
-                hass,
-                target.native,
-                _panel(
-                    hass,
-                    target.native,
-                    stream="filtered",
-                    subscribed=(),
-                    manual=tuple(SeedManualIntent(i, True, False) for i in (old, new)),
-                ),
-            )
+            # Record the canonical spelling before adding the different entity
+            # now registered under OLD. An unchanged raw OLD is the original pin.
+            await _save(hass, _unicode_config())
+            await _settle(hass)
+            await target.report_applied()
+            for pins in ([new], sorted([old, new])):
+                mixed._fresh_manual(target, pins)
+                prepared = await target.finish(target.start())
+                assert prepared.status == "prepared", prepared
+                document, disk = await _document_and_store(target)
+                assert document == disk and document["pins"] == pins
 
         legacy, disk = await _document_and_store(target)
         assert legacy == disk and old not in legacy["renames"]

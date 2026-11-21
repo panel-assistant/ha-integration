@@ -9,6 +9,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.panel_assistant.entity_filter_documents import SeedManualIntent
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
 from tests import test_entity_filter_first_set as first
+from tests import test_entity_filter_first_set_mixed_owner as mixed
 from tests import test_entity_filter_first_set_rework as rework
 from tests.test_entity_filter_documents import _config, _save, _settle
 from tests.test_entity_filter_handover import (
@@ -201,11 +202,11 @@ async def test_retry_rechecks_alias_permission_after_final_native_custody_await(
     assert await _document_and_store(peer) == before
 
 
-async def test_retry_does_not_follow_alias_after_old_registry_spelling_is_reused(
+async def test_reused_registry_spelling_requires_a_new_native_pin(
     first_set_peer: HandoverPeer, hass_read_only_user: Any
 ) -> None:
     peer = first_set_peer
-    old, new, raw_manual, _ = await _renamed_after_prior_native_seed(
+    old, new, raw_manual, prior_custody = await _renamed_after_prior_native_seed(
         peer, hass_read_only_user
     )
     replacement = er.async_get(peer.hass).async_get_or_create(
@@ -217,10 +218,36 @@ async def test_retry_does_not_follow_alias_after_old_registry_spelling_is_reused
     assert replacement.entity_id == old
     peer.hass.states.async_set(old, "new entity")
     await _settle(peer.hass)
-    before, _ = await _document_and_store(peer)
-    assert old not in before["renames"]
+    before, stored = await _document_and_store(peer)
+    assert before == stored and old not in before["renames"]
+    retry = await rework._prepare_first_intent(peer)
+    assert retry.status == "prepared" and retry.plan is not None, retry
+    canonical = ("light.first", new)
+    assert (retry.plan.entity_ids, retry.plan.filter_hash) == (
+        canonical,
+        filter_hash(canonical),
+    )
+    retained, stored = await _document_and_store(peer)
+    assert retained == stored and retained["pins"] == [new]
+    assert retained["seeded"][0]["manual"] == raw_manual
+    assert retained["seeded"][0]["imported_pins"] == [new]
+    assert retained["seeded"][0]["custody_hash"] != prior_custody
+
+    mixed._fresh_manual(peer, [])
+    withdrawal = await rework._prepare_first_intent(peer)
+    assert withdrawal.status == "prepared" and withdrawal.plan is not None, withdrawal
+    assert (withdrawal.plan.entity_ids, withdrawal.plan.filter_hash) == (
+        ("light.first",),
+        filter_hash(["light.first"]),
+    )
+    withdrawn, stored = await _document_and_store(peer)
+    assert withdrawn == stored and withdrawn["pins"] == []
+    assert withdrawn["seeded"][0]["manual"] == []
+
+    mixed._fresh_manual(peer, [old])
     (offer,) = await rework._selected_offers(peer)
-    assert offer["entity_ids"] == ["light.first", old]
+    repinned = ["light.first", old]
+    assert (offer["entity_ids"], offer["hash"]) == (repinned, filter_hash(repinned))
     after, stored = await _document_and_store(peer)
     assert after == stored and after["pins"] == [old]
     assert after["seeded"][0]["manual"] == raw_manual

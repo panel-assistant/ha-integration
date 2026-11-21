@@ -4,9 +4,13 @@ import asyncio
 from typing import Any
 
 import pytest
+from homeassistant.helpers import instance_id
 from homeassistant.helpers.storage import Store
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant.entity_filter_handover import (
+    PanelHandoverPreparation,
+)
 from custom_components.panel_assistant.entity_filter_runtime import (
     async_select_filter_runtime,
 )
@@ -40,6 +44,18 @@ transport_entry = first.transport_entry
 first_set_peer = first.first_set_peer
 
 pytestmark = pytest.mark.parametrize("runtime_owner", [False], indirect=True)
+
+
+async def _prepare_first_intent(peer: HandoverPeer) -> PanelHandoverPreparation:
+    """Observe a native first-set intent without consuming a publication slot."""
+
+    async def respond(event: dict[str, Any], result: dict[str, Any]) -> None:
+        if event["op"] == "dashboard.entities.evidence":
+            assert event["args"] == {"first_set": True}
+            result.clear()
+            result.update(first._first_set_receipt(peer))
+
+    return await peer.finish(peer.start(), respond)
 
 
 async def _selected_offers(
@@ -339,12 +355,14 @@ async def test_current_import_withdrawal_preserves_unattributed_legacy_pin(
     assert after["pins"] == ["sensor.legacy_pin"]
 
 
-async def test_legacy_shared_pin_requires_fresh_owner_before_both_withdraw(
+async def test_legacy_shared_pin_requires_observed_owner_edit_before_both_withdraw(
     first_set_peer: HandoverPeer,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
     hass_ws_client: WsClientFactory,
 ) -> None:
+    from tests import test_entity_filter_first_set_mixed_owner as mixed
+
     peer = first_set_peer
     hass_read_only_user.mock_policy({"entities": True})
     other = await _other_peer(
@@ -388,7 +406,7 @@ async def test_legacy_shared_pin_requires_fresh_owner_before_both_withdraw(
         peer.native.service = other.service = peer.service
         for native in (peer.native, other):
             await peer.service.async_set_panel_scope(
-                native.entry.entry_id, "lovelace", hass_read_only_user.id
+                native.entry.entry_id, peer.home, hass_read_only_user.id
             )
         await peer.service.async_refresh()
 
@@ -406,18 +424,40 @@ async def test_legacy_shared_pin_requires_fresh_owner_before_both_withdraw(
         assert held.value.owner_entry_ids == (other.entry.entry_id,)
         after_hold, stored = await _document_and_store(peer)
         assert after_hold == stored == before_withdrawal
-        await _seed(
-            peer.hass,
-            other,
-            _panel(
-                peer.hass,
-                other,
-                subscribed=(),
-                stream="held",
-                custody_hash="b" * 64,
-                manual=manual,
-            ),
+        session = async_get_sessions(peer.hass).get(other.entry.entry_id)
+        assert session is not None
+        session.capabilities |= {"entity_filter"}  # Fixture-only native grant.
+        owner = HandoverPeer(other, await instance_id.async_get(peer.hass))
+        await first._first_native_status(owner, "held")
+        mixed._fresh_manual(owner, ["sensor.manual_orphan"])
+        refused = await _prepare_first_intent(owner)
+        assert (refused.status, refused.reason) == (
+            "unavailable",
+            "legacy_pin_ownership",
         )
+        assert await _document_and_store(peer) == (before_withdrawal, before_withdrawal)
+
+        # A new receipt for the same raw pin cannot settle legacy attribution.
+        # Observe an actual withdrawal and a new pin on the authenticated peer.
+        expected = ["light.first", "sensor.manual_orphan", "sensor.unattributed"]
+        for pins in ([], ["sensor.manual_orphan"]):
+            mixed._fresh_manual(owner, pins)
+            prepared = await _prepare_first_intent(owner)
+            assert prepared.status == "prepared" and prepared.plan is not None, prepared
+            assert (prepared.plan.entity_ids, prepared.plan.filter_hash) == (
+                tuple(expected),
+                filter_hash(expected),
+            )
+            settled, stored = await _document_and_store(peer)
+            assert settled == stored and settled["pins"] == expected[1:]
+            updated_owner = next(
+                row
+                for row in settled["seeded"]
+                if row["entry_id"] == other.entry.entry_id
+            )
+            assert updated_owner["imported_pins"] == pins
+            assert [row["entity_id"] for row in updated_owner["manual"]] == pins
+
         await _seed(peer.hass, peer.native, withdrawal)
         after_first, stored = await _document_and_store(peer)
         assert after_first == stored
