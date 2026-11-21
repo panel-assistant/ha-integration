@@ -311,6 +311,33 @@ def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) 
     return all(aliases.get(i, i) in raw_pins for i in row["imported_pins"])
 
 
+def _finalize_renamed_pin_ownership(
+    doc: dict[str, Any], aliases: dict[str, str]
+) -> None:
+    """Settle legacy attribution before known entity aliases can be released."""
+    known_pins = {
+        aliases.get(entity_id, entity_id)
+        for row in doc["seeded"]
+        if isinstance(row, dict)
+        for entity_id in row["imported_pins"]
+    }
+    for row in doc["seeded"]:
+        if not isinstance(row, dict) or not _legacy_pin_claims_consistent(row, aliases):
+            continue
+        raw_pins = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
+        if not (raw_pins | set(row["imported_pins"])) & aliases.keys():
+            continue
+        row["imported_pins"] = sorted(
+            {aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]}
+            | {
+                aliases.get(entity_id, entity_id)
+                for entity_id in raw_pins
+                if aliases.get(entity_id, entity_id) in known_pins
+            }
+        )
+        row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
+
+
 def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
     entries = doc.get("manual_entries", {})
     inactive = doc.get("inactive_exclusions", {})
@@ -3823,6 +3850,7 @@ class EntityFilterDocuments:
                 # The old spelling may later identify a different real entity.
                 # Registry reuse is authoritative; state-only reuse requires a
                 # new state after absence, not a lingering state from the rename.
+                retained_aliases = dict(aliases)
                 released_aliases = set(aliases) & (registered_ids | revived_aliases)
                 aliases = {
                     old: new
@@ -3854,6 +3882,8 @@ class EntityFilterDocuments:
                         )
                     if old in doc["observed"]:
                         doc["observed"][new] = doc["observed"].pop(old)
+                if manual_conflict is None:
+                    _finalize_renamed_pin_ownership(doc, retained_aliases)
                 if manual_before != (
                     doc["pins"],
                     doc["exclusions"],
