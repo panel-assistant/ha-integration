@@ -17,6 +17,7 @@ from pathlib import Path
 from tempfile import mkstemp
 
 from homeassistant.components import persistent_notification
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -50,6 +51,7 @@ from .install_adb import (
 from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_permission import turned_off_reporter
+from .repairs_update_route import async_reconcile_update_route_issue
 from .session_carrier import CARRIED_BY_SESSION, SessionFirst
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
@@ -335,6 +337,7 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
+        entry = hass.config_entries.async_get_entry(self._entry_id)
         backup_busy = await self._async_backup_panel(hass)
         if backup_busy:
             # An active Configure operation is invisible to install status.
@@ -354,6 +357,7 @@ class BuildDelivery:
                 raise _verification_error(artifact) from err
         # A download or backup may take minutes. Re-prove the same panel and
         # credential immediately before replacing its installed package.
+        stored_address = self._coordinator.client.address.stored_value
         fresh = await async_adb_route(
             hass, self._entry_id, self._coordinator, self._offer, self._panel_name
         )
@@ -425,6 +429,12 @@ class BuildDelivery:
             ) from err
         self._record_route(ROUTE_ADB, artifact.tag)
         await self.async_wait_for_build(hass, artifact, before)
+        if (
+            entry is not None
+            and hass.config_entries.async_get_entry(self._entry_id) is entry
+            and entry.data.get(CONF_ADDRESS) == stored_address
+        ):
+            async_reconcile_update_route_issue(hass, entry, has_route=True, status=None)
 
     async def async_wait_for_build(
         self,

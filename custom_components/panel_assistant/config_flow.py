@@ -150,7 +150,7 @@ from .removal import (
 )
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_removal import async_request_removal
-from .repairs_update_route import help_parameters
+from .repairs_update_route import async_reconcile_update_route_issue, help_parameters
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .status import PanelStatus
 from .transport import _panel_did
@@ -2422,7 +2422,8 @@ async def async_authorize_existing_panel_adb(
         else _panel_did(entry)
     )
     try:
-        address = normalize_address(entry.data[CONF_ADDRESS])
+        stored_address = entry.data[CONF_ADDRESS]
+        address = normalize_address(stored_address)
         target = await async_pin_entry_target(hass, address, expected, expected_did)
         if target is None:
             return "panel_identity_changed"
@@ -2446,6 +2447,12 @@ async def async_authorize_existing_panel_adb(
         InstallTargetState.INSTALLED,
         InstallTargetState.MIGRATION_CANDIDATE,
     }:
+        if (
+            probe.state is InstallTargetState.INSTALLED
+            and hass.config_entries.async_get_entry(entry.entry_id) is entry
+            and entry.data.get(CONF_ADDRESS) == stored_address
+        ):
+            async_reconcile_update_route_issue(hass, entry, has_route=True, status=None)
         if await hass.config_entries.async_reload(entry.entry_id):
             return None
         return "unknown"
