@@ -837,6 +837,12 @@ async def test_adb_update_defers_on_explicit_backup_busy(
     else:
         status.return_value = operation
 
+    async def install(_target, _signer, _descriptor, _apk_path, *, before_install):
+        await before_install()
+        pytest.fail("ADB package replacement reached after backup reported busy")
+
+    route.adb_install.side_effect = install
+
     with pytest.raises(HomeAssistantError) as caught:
         await route.entity.async_install(None, False)
 
