@@ -1,12 +1,15 @@
 """The Home Assistant facts Panel Assistant tells each panel.
 
 A panel used to read its device and Area, the area list, the site and the
-Assist pipelines from Home Assistant itself. The accepted hello now carries
-them as ``ha``, and a session that grants management is sent a section again
-whenever its value changes: a changed ``area`` as ``ha_area.refresh`` (which an
-older panel answers by reading its Area again, as before), anything else as
-``ha_facts.update``. Each session remembers what it was last sent, so an
-unchanged section is never sent twice.
+Assist pipelines from Home Assistant itself, and found the other panels for
+its header switcher by browsing mDNS every minute. The accepted hello now
+carries them as ``ha``, the other panels as its ``panels`` roster, and a
+session that grants management is sent a section again whenever its value
+changes (for the roster: a panel joining, leaving, moving or renamed): a
+changed ``area`` as ``ha_area.refresh`` (which an older panel answers by
+reading its Area again, as before), anything else as ``ha_facts.update``.
+Each session remembers what was delivered so failed pushes can be retried
+on the next trigger.
 """
 
 from __future__ import annotations
@@ -16,12 +19,16 @@ from collections.abc import Callable
 from typing import Any, Final
 
 from homeassistant.auth.models import User
-from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_ADDRESS, EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from .address import canonical_peer
+from .client import InvalidAddressError, is_version_at_least, normalize_address
 from .const import DOMAIN
 from .transport_protocol import (
     MANAGE_HA_AREA_REFRESH,
@@ -29,6 +36,8 @@ from .transport_protocol import (
     MAX_STRING_LENGTH,
 )
 from .transport_sessions import (
+    SIDEBAR_SESSION,
+    SIGNAL_SIDEBAR,
     PanelSession,
     async_get_sessions,
     async_manage,
@@ -40,9 +49,16 @@ _LOGGER = logging.getLogger(__name__)
 DATA_HA_FACTS: Final = "ha_facts"
 MAX_AREAS: Final = 256
 MAX_PIPELINES: Final = 64
+MAX_PANELS: Final = 64
+MAX_PANEL_ADDRESSES: Final = 16
 _UNKNOWN_COMMAND: Final = "unknown_command"
+_FIRST_ROSTER_VERSION: Final = "1.1.0-rc1"
+_FIRST_ROSTER_BUILD: Final = 2679
+# These test builds were allocated before their branches had the roster decoder.
+_ROSTERLESS_BUILDS: Final = frozenset({2681, 2683, 2693})
 # The section each op carries; every other section goes as ``ha_facts.update``.
 _AREA: Final = "area"
+_PANELS: Final = "panels"
 
 
 def _fits(*values: str | None) -> bool:
@@ -111,11 +127,109 @@ def _pipelines(hass: HomeAssistant) -> dict[str, Any] | None:
     }
 
 
+def _panel_endpoint(
+    entry: ConfigEntry, session: PanelSession
+) -> tuple[list[str], int | None]:
+    """Keep each switcher address paired with the port reachable at that address."""
+    stated = list(session.addresses)
+    listener = session.http_port
+    try:
+        stored = normalize_address(entry.data[CONF_ADDRESS])
+    except InvalidAddressError, KeyError:
+        return stated, listener
+    host = canonical_peer(stored.host)
+    if host is None:
+        # A hostname can supply the port for an addressless self row. It
+        # cannot supply the port for a different, reported IP address.
+        if not stated and listener is None:
+            return [], stored.port
+        return stated, listener
+
+    if not stated or listener is None:
+        return [host], stored.port
+
+    # The switcher picks the first IPv4 address and shares one port across
+    # the whole row. A forwarded port belongs only to the configured host.
+    # Hello already validated and canonicalized these IP literals.
+    stated_ipv4 = any(":" not in address for address in stated)
+    if stated_ipv4:
+        prefer_stored = ":" not in host and host in stated
+    else:
+        prefer_stored = ":" not in host or host in stated
+    if stored.port != listener:
+        if prefer_stored:
+            return [host], stored.port
+        return stated, listener
+
+    if host in stated or prefer_stored:
+        return [host, *(address for address in stated if address != host)], listener
+    return [*stated, host], listener
+
+
+def _panel(
+    hass: HomeAssistant, entry: ConfigEntry, session: PanelSession, own: bool
+) -> dict[str, Any] | None:
+    """One panel of the roster, or None when another panel cannot be reached."""
+    addresses, port = _panel_endpoint(entry, session)
+    row: dict[str, Any] = {
+        "id": session.did or entry.entry_id,
+        "addresses": addresses[:MAX_PANEL_ADDRESSES],
+        "port": port,
+        "self": own,
+    }
+    if own:
+        # The panel names itself: its own name is its setting, sent as one, so
+        # its rename is not a roster change for it.
+        return row
+    if not addresses or port is None:
+        return None
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
+    name = (device.name_by_user or device.name) if device is not None else None
+    name = name or entry.title
+    if not _fits(name):
+        return None
+    row["name"] = name
+    return row
+
+
+def _panels(hass: HomeAssistant, recipient: PanelSession) -> list[dict[str, Any]]:
+    """Every panel with a session, the recipient flagged as itself and unnamed.
+
+    A panel whose session just ended stays while it is held for its return
+    (``rendered``), so a reconnect is not seen as a leave and a join. The
+    recipient's own hello is answered before its session is installed, so it
+    is added from the session itself.
+    """
+    sessions = async_get_sessions(hass)
+    rows: list[dict[str, Any]] = []
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        own = entry.entry_id == recipient.entry_id
+        session = recipient if own else sessions.rendered(entry.entry_id)
+        if session is not None and (row := _panel(hass, entry, session, own)):
+            rows.append(row)
+    # In a fixed order, so only a real change differs from what was sent; the
+    # panel's switcher sorts by name itself. Its own row is always kept.
+    rows.sort(key=lambda row: (not row["self"], row["id"]))
+    return rows[:MAX_PANELS]
+
+
+def _supports_roster(session: PanelSession) -> bool:
+    # Maintenance releases can receive newer build numbers than development.
+    return (
+        session.app_version_code >= _FIRST_ROSTER_BUILD
+        and is_version_at_least(session.app_version, _FIRST_ROSTER_VERSION) is True
+        and session.app_version_code not in _ROSTERLESS_BUILDS
+    )
+
+
 @callback
 def async_build_ha_facts(
-    hass: HomeAssistant, entry_id: str, user: User
+    hass: HomeAssistant, session: PanelSession, user: User
 ) -> dict[str, Any]:
     """Return the facts a panel is told, each section left out when unknown."""
+    entry_id = session.entry_id
     device = dr.async_get(hass).async_get_device_by_identifier(
         (DOMAIN, entry_id), entry_id
     )
@@ -127,6 +241,8 @@ def async_build_ha_facts(
         facts["site"] = site
     if (pipelines := _pipelines(hass)) is not None:
         facts["pipelines"] = pipelines
+    if _supports_roster(session):
+        facts[_PANELS] = _panels(hass, session)
     return facts
 
 
@@ -156,21 +272,22 @@ class HaFacts:
     @callback
     def hello(self, session: PanelSession, user: User) -> dict[str, Any]:
         """Return the facts for an accepted hello and remember them as sent."""
-        facts = async_build_ha_facts(self._hass, session.entry_id, user)
+        facts = async_build_ha_facts(self._hass, session, user)
         session.ha_facts_sent = dict(facts)
         return facts
 
     @callback
     def refresh(self, session: PanelSession | None) -> None:
         """Send a managing session each section whose value changed."""
-        if not session_manages(session):
+        # While Home Assistant stops, every session ends in turn, and each
+        # panel's device shows it gone: telling the others would leave each
+        # panel keeping a shrinking last roster.
+        if not session_manages(session) or self._hass.is_stopping:
             return
         assert session is not None
         if async_get_sessions(self._hass).get(session.entry_id) is not session:
             return
-        facts = async_build_ha_facts(
-            self._hass, session.entry_id, session.connection.user
-        )
+        facts = async_build_ha_facts(self._hass, session, session.connection.user)
         for op, area in (
             (MANAGE_HA_AREA_REFRESH, True),
             (MANAGE_HA_FACTS_UPDATE, False),
@@ -192,10 +309,14 @@ class HaFacts:
         """Send one op's changed sections until nothing new is left to send."""
         try:
             while area or not session.ha_facts_update_disabled:
-                if async_get_sessions(self._hass).get(session.entry_id) is not session:
+                if (
+                    self._hass.is_stopping
+                    or async_get_sessions(self._hass).get(session.entry_id)
+                    is not session
+                ):
                     return
                 facts = async_build_ha_facts(
-                    self._hass, session.entry_id, session.connection.user
+                    self._hass, session, session.connection.user
                 )
                 if not (changed := _changed(session, facts, area)):
                     return
@@ -203,14 +324,16 @@ class HaFacts:
                 try:
                     await async_manage(self._hass, session, op, args={"ha": changed})
                 except HomeAssistantError as err:
-                    if err.translation_key == _UNKNOWN_COMMAND:
+                    if err.translation_key == _UNKNOWN_COMMAND and (
+                        area or not _supports_roster(session)
+                    ):
                         # An older panel: it keeps its own reads. The Area
                         # request is still sent on a real change, never again
                         # for the same value; the facts update never again.
                         if not area:
                             session.ha_facts_update_disabled = True
                     else:
-                        # Sent again at the next trigger, never within this one.
+                        # Retry on the next trigger.
                         for name in changed:
                             session.ha_facts_sent.pop(name, None)
                     _LOGGER.debug(
@@ -236,6 +359,8 @@ class HaFacts:
                 bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, self._device),
                 bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, self._everyone),
                 bus.async_listen(EVENT_CORE_CONFIG_UPDATE, self._everyone),
+                # A panel joining, leaving or returning changes every roster.
+                async_dispatcher_connect(self._hass, SIGNAL_SIDEBAR, self._session),
             ]
         self._entries.add(entry_id)
 
@@ -254,19 +379,26 @@ class HaFacts:
         self.refresh_all()
 
     @callback
+    def _session(self, _entry_id: str | None, topic: str) -> None:
+        if topic == SIDEBAR_SESSION:
+            self.refresh_all()
+
+    @callback
     def _device(self, event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
-        # Created, restored (an update) or moved: the diff against what the
-        # session was sent decides whether anything goes, so an update that
-        # changes neither the device id nor its Area sends nothing.
+        # Created, restored (an update), moved or renamed: the diff against
+        # what each session was sent decides whether anything goes, so an
+        # update that changes neither the device id, its Area nor its name
+        # sends nothing. A panel's name is in every panel's roster.
         if event.data["action"] not in ("create", "update"):
             return
         device = dr.async_get(self._hass).async_get(event.data["device_id"])
         if device is None:
             return
-        sessions = async_get_sessions(self._hass)
-        for domain, entry_id in device.identifiers:
-            if domain == DOMAIN and entry_id in self._entries:
-                self.refresh(sessions.get(entry_id))
+        if any(
+            domain == DOMAIN and entry_id in self._entries
+            for domain, entry_id in device.identifiers
+        ):
+            self.refresh_all()
 
 
 @callback
