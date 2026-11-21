@@ -1587,6 +1587,16 @@
               "clear_error": "Borrar error"
             }
           },
+          "retry_menu": {
+            "title": "Resolver el error del panel",
+            "description": "La instalación o la actualización no ha finalizado.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "retry": "Reintentar",
+              "authorize_adb": "Permitir actualizaciones",
+              "support_report": "Informe de soporte",
+              "clear_error": "Borrar error"
+            }
+          },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n{report}\n\n[Más información]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Resolver el error del panel",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Reintentar",
+              "authorize_adb": "Permitir actualizaciones",
+              "support_report": "Informe de soporte",
+              "clear_error": "Borrar error"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver el error del panel",
+            "description": "La instalación o la actualización no ha finalizado.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -1723,6 +1743,16 @@
               "clear_error": "Borrar error"
             }
           },
+          "retry_menu": {
+            "title": "Resolver el error del panel",
+            "description": "La instalación o la actualización no ha finalizado.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "retry": "Reintentar",
+              "authorize_adb": "Permitir actualizaciones",
+              "support_report": "Informe de soporte",
+              "clear_error": "Borrar error"
+            }
+          },
           "support_report": {
             "title": "Informe de soporte",
             "description": "Este informe contiene los detalles guardados de la instalación o actualización fallida.\n\nPara solucionarlo:\n1. Lee [cómo usar este informe de soporte]({guide_url}).\n2. Revisa si el informe contiene información privada y después cópialo en una [nueva incidencia de la integración Panel Assistant]({issue_url}).\n\n{report}\n\n[Más información]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Resolver el error del panel",
             "description": "La aplicación del panel está instalada, pero su actualización de WebView (motor del navegador) no ha terminado.\n\n{webview_guidance}\n\nPara solucionarlo:\n1. Sigue la [guía de actualización de WebView específica de tu modelo]({webview_guide_url}).\n2. Selecciona **Informe de soporte** para consultar la causa guardada del panel antes de reintentarlo.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "retry": "Reintentar",
+              "authorize_adb": "Permitir actualizaciones",
+              "support_report": "Informe de soporte",
+              "clear_error": "Borrar error"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver el error del panel",
+            "description": "La instalación o la actualización no ha finalizado.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",
@@ -1853,6 +1893,16 @@
             "description": "El reintento no se ha completado, por lo que el error y el informe guardados siguen disponibles.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** y comprueba la causa indicada antes de reintentarlo. Borrar este error no autoriza ninguna instalación.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
+              "support_report": "Informe de soporte",
+              "clear_error": "Borrar error"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver el error del panel",
+            "description": "La instalación o la actualización no ha finalizado.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "retry": "Reintentar",
+              "authorize_adb": "Permitir actualizaciones",
               "support_report": "Informe de soporte",
               "clear_error": "Borrar error"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Resolver el error del panel",
             "description": "Home Assistant aún no tiene permiso para actualizar {panel}.\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Elige **Permitir actualizaciones**, después selecciona **Enviar** y autoriza la solicitud en {panel}.\n\n[Más información]({learn_more_url})",
+            "menu_options": {
+              "retry": "Reintentar",
+              "authorize_adb": "Permitir actualizaciones",
+              "support_report": "Informe de soporte",
+              "clear_error": "Borrar error"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver el error del panel",
+            "description": "La instalación o la actualización no ha finalizado.{retry_guidance}\n\nPara solucionarlo:\n1. Sigue los [pasos de recuperación]({repair_url}).\n2. Selecciona **Informe de soporte** para comprobar la causa y después **Reintentar** cuando esté resuelta.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "retry": "Reintentar",
               "authorize_adb": "Permitir actualizaciones",

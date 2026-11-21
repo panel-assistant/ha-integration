@@ -1587,6 +1587,16 @@
               "clear_error": "Usuń błąd"
             }
           },
+          "retry_menu": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "Instalacja lub aktualizacja nie została ukończona.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "menu_options": {
+              "retry": "Spróbuj ponownie",
+              "authorize_adb": "Zezwól na aktualizacje",
+              "support_report": "Raport dla wsparcia",
+              "clear_error": "Usuń błąd"
+            }
+          },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
             "description": "Ten raport zawiera zapisane szczegóły nieudanej instalacji lub aktualizacji.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia dotyczącego integracji Panel Assistant]({issue_url}).\n\n{report}\n\n[Dowiedz się więcej]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Rozwiąż błąd panelu",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Spróbuj ponownie",
+              "authorize_adb": "Zezwól na aktualizacje",
+              "support_report": "Raport dla wsparcia",
+              "clear_error": "Usuń błąd"
+            }
+          },
+          "retry_menu": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "Instalacja lub aktualizacja nie została ukończona.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -1723,6 +1743,16 @@
               "clear_error": "Usuń błąd"
             }
           },
+          "retry_menu": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "Instalacja lub aktualizacja nie została ukończona.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "menu_options": {
+              "retry": "Spróbuj ponownie",
+              "authorize_adb": "Zezwól na aktualizacje",
+              "support_report": "Raport dla wsparcia",
+              "clear_error": "Usuń błąd"
+            }
+          },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
             "description": "Ten raport zawiera zapisane szczegóły nieudanej instalacji lub aktualizacji.\n\nAby rozwiązać problem:\n1. Przeczytaj, [jak korzystać z tego raportu pomocy technicznej]({guide_url}).\n2. Sprawdź, czy raport zawiera prywatne informacje, a następnie skopiuj go do [nowego zgłoszenia dotyczącego integracji Panel Assistant]({issue_url}).\n\n{report}\n\n[Dowiedz się więcej]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Rozwiąż błąd panelu",
             "description": "Aplikacja panelu jest zainstalowana, ale aktualizacja jej WebView (silnika przeglądarki) nie została ukończona.\n\n{webview_guidance}\n\nAby naprawić:\n1. Postępuj zgodnie z [poradnikiem aktualizacji WebView dla swojego modelu]({webview_guide_url}).\n2. Wybierz **Raport dla wsparcia**, aby sprawdzić zapisaną przyczynę z panelu przed ponowieniem próby.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "menu_options": {
+              "retry": "Spróbuj ponownie",
+              "authorize_adb": "Zezwól na aktualizacje",
+              "support_report": "Raport dla wsparcia",
+              "clear_error": "Usuń błąd"
+            }
+          },
+          "retry_menu": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "Instalacja lub aktualizacja nie została ukończona.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -1853,6 +1893,16 @@
             "description": "Ponowna próba nie została ukończona, więc zapisany błąd i raport pozostają dostępne.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i sprawdź zgłoszoną przyczynę przed kolejną próbą. Wyczyszczenie tego błędu nie zezwala na instalację.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
+              "support_report": "Raport dla wsparcia",
+              "clear_error": "Usuń błąd"
+            }
+          },
+          "retry_menu": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "Instalacja lub aktualizacja nie została ukończona.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "menu_options": {
+              "retry": "Spróbuj ponownie",
+              "authorize_adb": "Zezwól na aktualizacje",
               "support_report": "Raport dla wsparcia",
               "clear_error": "Usuń błąd"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Rozwiąż błąd panelu",
             "description": "Home Assistant nie ma jeszcze zgody na aktualizowanie panelu {panel}.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Zezwól na aktualizacje**, następnie wybierz **Zatwierdź** i zatwierdź prośbę na panelu {panel}.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "menu_options": {
+              "retry": "Spróbuj ponownie",
+              "authorize_adb": "Zezwól na aktualizacje",
+              "support_report": "Raport dla wsparcia",
+              "clear_error": "Usuń błąd"
+            }
+          },
+          "retry_menu": {
+            "title": "Rozwiąż błąd panelu",
+            "description": "Instalacja lub aktualizacja nie została ukończona.{retry_guidance}\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",

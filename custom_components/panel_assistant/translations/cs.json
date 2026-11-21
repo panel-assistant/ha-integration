@@ -1587,6 +1587,16 @@
               "clear_error": "Vymazat chybu"
             }
           },
+          "retry_menu": {
+            "title": "Vyřešit chybu panelu",
+            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "retry": "Zkusit znovu",
+              "authorize_adb": "Povolit aktualizace",
+              "support_report": "Zpráva pro podporu",
+              "clear_error": "Vymazat chybu"
+            }
+          },
           "support_report": {
             "title": "Zpráva pro podporu",
             "description": "Tato zpráva obsahuje uložené podrobnosti o neúspěšné instalaci nebo aktualizaci.\n\nPostup opravy:\n1. Přečtěte si, [jak tuto zprávu pro podporu použít]({guide_url}).\n2. Zkontrolujte, zda zpráva neobsahuje soukromé informace, a poté ji zkopírujte do [nového hlášení problému integrace Panel Assistant]({issue_url}).\n\n{report}\n\n[Další informace]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Vyřešit chybu panelu",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Zkusit znovu",
+              "authorize_adb": "Povolit aktualizace",
+              "support_report": "Zpráva pro podporu",
+              "clear_error": "Vymazat chybu"
+            }
+          },
+          "retry_menu": {
+            "title": "Vyřešit chybu panelu",
+            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -1723,6 +1743,16 @@
               "clear_error": "Vymazat chybu"
             }
           },
+          "retry_menu": {
+            "title": "Vyřešit chybu panelu",
+            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "retry": "Zkusit znovu",
+              "authorize_adb": "Povolit aktualizace",
+              "support_report": "Zpráva pro podporu",
+              "clear_error": "Vymazat chybu"
+            }
+          },
           "support_report": {
             "title": "Zpráva pro podporu",
             "description": "Tato zpráva obsahuje uložené podrobnosti o neúspěšné instalaci nebo aktualizaci.\n\nPostup opravy:\n1. Přečtěte si, [jak tuto zprávu pro podporu použít]({guide_url}).\n2. Zkontrolujte, zda zpráva neobsahuje soukromé informace, a poté ji zkopírujte do [nového hlášení problému integrace Panel Assistant]({issue_url}).\n\n{report}\n\n[Další informace]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Vyřešit chybu panelu",
             "description": "Aplikace panelu je nainstalována, ale její aktualizace WebView (jádra prohlížeče) nebyla dokončena.\n\n{webview_guidance}\n\nPostup opravy:\n1. Postupujte podle [návodu k aktualizaci WebView pro váš model]({webview_guide_url}).\n2. Vyberte **Zpráva pro podporu**, abyste před dalším pokusem zjistili uloženou příčinu z panelu.\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "retry": "Zkusit znovu",
+              "authorize_adb": "Povolit aktualizace",
+              "support_report": "Zpráva pro podporu",
+              "clear_error": "Vymazat chybu"
+            }
+          },
+          "retry_menu": {
+            "title": "Vyřešit chybu panelu",
+            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -1853,6 +1893,16 @@
             "description": "Opakovaný pokus se nedokončil, takže uložená chyba a zpráva zůstávají dostupné.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a před dalším pokusem zkontrolujte uvedenou příčinu. Vymazání této chyby neuděluje souhlas s instalací.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
+              "support_report": "Zpráva pro podporu",
+              "clear_error": "Vymazat chybu"
+            }
+          },
+          "retry_menu": {
+            "title": "Vyřešit chybu panelu",
+            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "retry": "Zkusit znovu",
+              "authorize_adb": "Povolit aktualizace",
               "support_report": "Zpráva pro podporu",
               "clear_error": "Vymazat chybu"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Vyřešit chybu panelu",
             "description": "Home Assistant zatím nemá povoleno aktualizovat panel {panel}.\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Povolit aktualizace**, poté **Odeslat** a schvalte výzvu na panelu {panel}.\n\n[Další informace]({learn_more_url})",
+            "menu_options": {
+              "retry": "Zkusit znovu",
+              "authorize_adb": "Povolit aktualizace",
+              "support_report": "Zpráva pro podporu",
+              "clear_error": "Vymazat chybu"
+            }
+          },
+          "retry_menu": {
+            "title": "Vyřešit chybu panelu",
+            "description": "Instalace nebo aktualizace se nedokončila.{retry_guidance}\n\nPostup opravy:\n1. Postupujte podle [pokynů k obnově]({repair_url}).\n2. Zvolte **Zpráva pro podporu** a zjistěte příčinu; po jejím vyřešení zvolte **Zkusit znovu**.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",

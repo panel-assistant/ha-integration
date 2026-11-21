@@ -1587,6 +1587,16 @@
               "clear_error": "Cancella errore"
             }
           },
+          "retry_menu": {
+            "title": "Risolvi l'errore del pannello",
+            "description": "L'installazione o l'aggiornamento non è stato completato.{retry_guidance}\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
+            "menu_options": {
+              "retry": "Riprova",
+              "authorize_adb": "Consenti aggiornamenti",
+              "support_report": "Rapporto di assistenza",
+              "clear_error": "Cancella errore"
+            }
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
             "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Risolvi l'errore del pannello",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Riprova",
+              "authorize_adb": "Consenti aggiornamenti",
+              "support_report": "Rapporto di assistenza",
+              "clear_error": "Cancella errore"
+            }
+          },
+          "retry_menu": {
+            "title": "Risolvi l'errore del pannello",
+            "description": "L'installazione o l'aggiornamento non è stato completato.{retry_guidance}\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
@@ -1723,6 +1743,16 @@
               "clear_error": "Cancella errore"
             }
           },
+          "retry_menu": {
+            "title": "Risolvi l'errore del pannello",
+            "description": "L'installazione o l'aggiornamento non è stato completato.{retry_guidance}\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
+            "menu_options": {
+              "retry": "Riprova",
+              "authorize_adb": "Consenti aggiornamenti",
+              "support_report": "Rapporto di assistenza",
+              "clear_error": "Cancella errore"
+            }
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
             "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Risolvi l'errore del pannello",
             "description": "L'app del pannello è installata, ma il suo aggiornamento di WebView (motore del browser) non è stato completato.\n\n{webview_guidance}\n\nPer risolvere:\n1. Segui la [guida all’aggiornamento di WebView specifica per il tuo modello]({webview_guide_url}).\n2. Seleziona **Rapporto di assistenza** per consultare la causa salvata dal pannello prima di riprovare.\n\n[Scopri di più]({learn_more_url})",
+            "menu_options": {
+              "retry": "Riprova",
+              "authorize_adb": "Consenti aggiornamenti",
+              "support_report": "Rapporto di assistenza",
+              "clear_error": "Cancella errore"
+            }
+          },
+          "retry_menu": {
+            "title": "Risolvi l'errore del pannello",
+            "description": "L'installazione o l'aggiornamento non è stato completato.{retry_guidance}\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
@@ -1853,6 +1893,16 @@
             "description": "Il nuovo tentativo non è stato completato, quindi l'errore salvato e il rapporto rimangono disponibili.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e controlla la causa segnalata prima di riprovare. Cancellare questo errore non autorizza un'installazione.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "support_report": "Rapporto di assistenza",
+              "clear_error": "Cancella errore"
+            }
+          },
+          "retry_menu": {
+            "title": "Risolvi l'errore del pannello",
+            "description": "L'installazione o l'aggiornamento non è stato completato.{retry_guidance}\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
+            "menu_options": {
+              "retry": "Riprova",
+              "authorize_adb": "Consenti aggiornamenti",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Risolvi l'errore del pannello",
             "description": "Home Assistant non è ancora autorizzato ad aggiornare {panel}.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Scegli **Consenti aggiornamenti**, poi seleziona **Invia** e autorizza la richiesta su {panel}.\n\n[Scopri di più]({learn_more_url})",
+            "menu_options": {
+              "retry": "Riprova",
+              "authorize_adb": "Consenti aggiornamenti",
+              "support_report": "Rapporto di assistenza",
+              "clear_error": "Cancella errore"
+            }
+          },
+          "retry_menu": {
+            "title": "Risolvi l'errore del pannello",
+            "description": "L'installazione o l'aggiornamento non è stato completato.{retry_guidance}\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",

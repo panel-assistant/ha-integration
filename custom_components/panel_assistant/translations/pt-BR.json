@@ -1587,6 +1587,16 @@
               "clear_error": "Limpar erro"
             }
           },
+          "retry_menu": {
+            "title": "Resolver erro do painel",
+            "description": "A instalação ou atualização não foi concluída.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** para verificar a causa e depois **Tentar novamente** quando ela estiver resolvida.\n\n[Saiba mais]({learn_more_url})",
+            "menu_options": {
+              "retry": "Tentar novamente",
+              "authorize_adb": "Permitir atualizações",
+              "support_report": "Relatório de suporte",
+              "clear_error": "Limpar erro"
+            }
+          },
           "support_report": {
             "title": "Relatório de suporte",
             "description": "Este relatório contém os detalhes salvos da instalação ou atualização que falhou.\n\nPara corrigir:\n1. Leia [como usar este relatório de suporte]({guide_url}).\n2. Revise o relatório para identificar informações privadas e copie-o para um [novo problema da integração Panel Assistant]({issue_url}).\n\n{report}\n\n[Saiba mais]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Resolver erro do painel",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Tentar novamente",
+              "authorize_adb": "Permitir atualizações",
+              "support_report": "Relatório de suporte",
+              "clear_error": "Limpar erro"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver erro do painel",
+            "description": "A instalação ou atualização não foi concluída.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** para verificar a causa e depois **Tentar novamente** quando ela estiver resolvida.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -1723,6 +1743,16 @@
               "clear_error": "Limpar erro"
             }
           },
+          "retry_menu": {
+            "title": "Resolver erro do painel",
+            "description": "A instalação ou atualização não foi concluída.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** para verificar a causa e depois **Tentar novamente** quando ela estiver resolvida.\n\n[Saiba mais]({learn_more_url})",
+            "menu_options": {
+              "retry": "Tentar novamente",
+              "authorize_adb": "Permitir atualizações",
+              "support_report": "Relatório de suporte",
+              "clear_error": "Limpar erro"
+            }
+          },
           "support_report": {
             "title": "Relatório de suporte",
             "description": "Este relatório contém os detalhes salvos da instalação ou atualização que falhou.\n\nPara corrigir:\n1. Leia [como usar este relatório de suporte]({guide_url}).\n2. Revise o relatório para identificar informações privadas e copie-o para um [novo problema da integração Panel Assistant]({issue_url}).\n\n{report}\n\n[Saiba mais]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Resolver erro do painel",
             "description": "O aplicativo do painel está instalado, mas a atualização do WebView (mecanismo do navegador) não foi concluída.\n\n{webview_guidance}\n\nPara corrigir:\n1. Siga o [guia de atualização do WebView específico para seu modelo]({webview_guide_url}).\n2. Selecione **Relatório de suporte** para consultar a causa salva do painel antes de tentar novamente.\n\n[Saiba mais]({learn_more_url})",
+            "menu_options": {
+              "retry": "Tentar novamente",
+              "authorize_adb": "Permitir atualizações",
+              "support_report": "Relatório de suporte",
+              "clear_error": "Limpar erro"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver erro do painel",
+            "description": "A instalação ou atualização não foi concluída.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** para verificar a causa e depois **Tentar novamente** quando ela estiver resolvida.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",
@@ -1853,6 +1893,16 @@
             "description": "A nova tentativa não foi concluída, então o erro e o relatório salvos continuam disponíveis.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** e verifique a causa informada antes de tentar novamente. Limpar este erro não autoriza uma instalação.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
+              "support_report": "Relatório de suporte",
+              "clear_error": "Limpar erro"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver erro do painel",
+            "description": "A instalação ou atualização não foi concluída.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** para verificar a causa e depois **Tentar novamente** quando ela estiver resolvida.\n\n[Saiba mais]({learn_more_url})",
+            "menu_options": {
+              "retry": "Tentar novamente",
+              "authorize_adb": "Permitir atualizações",
               "support_report": "Relatório de suporte",
               "clear_error": "Limpar erro"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Resolver erro do painel",
             "description": "O Home Assistant ainda não tem permissão para atualizar {panel}.\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Escolha **Permitir atualizações**, selecione **Enviar** e aprove a solicitação em {panel}.\n\n[Saiba mais]({learn_more_url})",
+            "menu_options": {
+              "retry": "Tentar novamente",
+              "authorize_adb": "Permitir atualizações",
+              "support_report": "Relatório de suporte",
+              "clear_error": "Limpar erro"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolver erro do painel",
+            "description": "A instalação ou atualização não foi concluída.{retry_guidance}\n\nPara corrigir:\n1. Siga as [etapas de recuperação]({repair_url}).\n2. Selecione **Relatório de suporte** para verificar a causa e depois **Tentar novamente** quando ela estiver resolvida.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "retry": "Tentar novamente",
               "authorize_adb": "Permitir atualizações",

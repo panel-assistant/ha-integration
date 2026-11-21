@@ -213,6 +213,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
         ("installer_failure_update_panel", "retry_update_unavailable"),
         ("installer_failure_update_panel", "retry_panel_busy"),
         ("installer_failure_update_webview", "retry_failed"),
+        ("installer_failure_update_webview", "retry_update_unavailable"),
     ],
     ids=[
         "generic-to-typed",
@@ -220,6 +221,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
         "typed-to-safety",
         "typed-to-busy",
         "webview-to-typed",
+        "webview-to-safety",
     ],
 )
 async def test_open_repair_renders_current_retry_result(
@@ -322,35 +324,68 @@ async def test_open_repair_renders_current_retry_result(
     assert "{retry" not in description
     storage_advice = "Free some internal storage"
     assert "model-specific WebView update guide" not in description
-    if old_typed:
+    updated_links = updated.translation_placeholders or {}
+    assert f"({updated_links['repair_url']})" in description
+    assert f"({updated_links['learn_more_url']})" in description
+
+    if result == "retry_failed":
+        assert storage_advice in description
+        client.async_commit_apk.assert_awaited_once()
+    else:
         assert storage_advice not in description
         assert "Check how much internal storage is free" not in description
         assert "Support report" in description
         client.async_commit_apk.assert_not_awaited()
-    if result == "retry_update_unavailable":
-        assert "update control is unavailable" in error_text
-        response = await admin.post(
-            f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
-        )
-        assert response.status == 200
-        returned = await response.json()
-        assert returned["type"] == "menu"
-        init_description = strings[f"{prefix}.step.init.description"].format(
-            **{
-                **(issue.translation_placeholders or {}),
-                **returned["description_placeholders"],
-            }
-        )
-        assert "update control is unavailable" in init_description
-        assert "storage" not in init_description
-    elif result == "retry_panel_busy":
-        assert "still busy" in error_text
-    else:
-        assert storage_advice in description
-        client.async_commit_apk.assert_awaited_once()
-    updated_links = updated.translation_placeholders or {}
+        assert (
+            "still busy"
+            if result == "retry_panel_busy"
+            else "update control is unavailable"
+        ) in error_text
+
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await admin.post(url, json={})
+    assert response.status == 200
+    returned = await response.json()
+    assert returned["type"] == "menu"
+    assert returned["flow_id"] == menu["flow_id"]
+    if result == "retry_panel_busy":
+        assert returned["step_id"] == "init"
+        return
+
+    description = strings[f"{prefix}.step.{returned['step_id']}.description"].format(
+        **{
+            **(issue.translation_placeholders or {}),
+            **returned["description_placeholders"],
+        }
+    )
+    assert "model-specific WebView update guide" not in description
     assert f"({updated_links['repair_url']})" in description
     assert f"({updated_links['learn_more_url']})" in description
+    if result == "retry_failed":
+        assert storage_advice in description
+    else:
+        assert "update control is unavailable" in description
+        assert "storage" not in description
+
+    assert returned["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert (
+        strings[f"{prefix}.step.{returned['step_id']}.menu_options.support_report"]
+        == "Support report"
+    )
+    report = await admin.post(url, json={"next_step_id": "support_report"})
+    assert report.status == 200
+    report_text = (await report.json())["description_placeholders"]["report"]
+    if result == "retry_failed":
+        assert "install failed: storage full" in report_text
+    else:
+        assert result in report_text
+
+    response = await admin.post(url, json={})
+    assert response.status == 200
+    reopened = await response.json()
+    assert reopened["flow_id"] == menu["flow_id"]
+    assert reopened["step_id"] == returned["step_id"]
+    assert reopened["description_placeholders"] == returned["description_placeholders"]
 
 
 @pytest.mark.parametrize(

@@ -1587,6 +1587,16 @@
               "clear_error": "Fout wissen"
             }
           },
+          "retry_menu": {
+            "title": "Paneelfout oplossen",
+            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "retry": "Opnieuw proberen",
+              "authorize_adb": "Updates toestaan",
+              "support_report": "Ondersteuningsrapport",
+              "clear_error": "Fout wissen"
+            }
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
             "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Paneelfout oplossen",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Opnieuw proberen",
+              "authorize_adb": "Updates toestaan",
+              "support_report": "Ondersteuningsrapport",
+              "clear_error": "Fout wissen"
+            }
+          },
+          "retry_menu": {
+            "title": "Paneelfout oplossen",
+            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -1723,6 +1743,16 @@
               "clear_error": "Fout wissen"
             }
           },
+          "retry_menu": {
+            "title": "Paneelfout oplossen",
+            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "retry": "Opnieuw proberen",
+              "authorize_adb": "Updates toestaan",
+              "support_report": "Ondersteuningsrapport",
+              "clear_error": "Fout wissen"
+            }
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
             "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Paneelfout oplossen",
             "description": "De paneelapp is geïnstalleerd, maar de update van de WebView (browserengine) ervan is niet voltooid.\n\n{webview_guidance}\n\nOm dit op te lossen:\n1. Volg de [WebView-updatehandleiding voor je model]({webview_guide_url}).\n2. Selecteer **Ondersteuningsrapport** om de opgeslagen oorzaak van het paneel te bekijken voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "retry": "Opnieuw proberen",
+              "authorize_adb": "Updates toestaan",
+              "support_report": "Ondersteuningsrapport",
+              "clear_error": "Fout wissen"
+            }
+          },
+          "retry_menu": {
+            "title": "Paneelfout oplossen",
+            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
@@ -1853,6 +1893,16 @@
             "description": "De nieuwe poging is niet voltooid, dus de opgeslagen fout en het rapport blijven beschikbaar.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer de gemelde oorzaak voordat je het opnieuw probeert. Deze fout wissen geeft geen toestemming voor een installatie.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "support_report": "Ondersteuningsrapport",
+              "clear_error": "Fout wissen"
+            }
+          },
+          "retry_menu": {
+            "title": "Paneelfout oplossen",
+            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "retry": "Opnieuw proberen",
+              "authorize_adb": "Updates toestaan",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Paneelfout oplossen",
             "description": "Home Assistant mag {panel} nog niet bijwerken.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Kies **Updates toestaan**, selecteer daarna **Verzenden** en geef toestemming in de melding op {panel}.\n\n[Meer informatie]({learn_more_url})",
+            "menu_options": {
+              "retry": "Opnieuw proberen",
+              "authorize_adb": "Updates toestaan",
+              "support_report": "Ondersteuningsrapport",
+              "clear_error": "Fout wissen"
+            }
+          },
+          "retry_menu": {
+            "title": "Paneelfout oplossen",
+            "description": "De installatie of update is niet voltooid.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",

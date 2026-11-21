@@ -1587,6 +1587,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1648,6 +1658,16 @@
           "init": {
             "title": "Panel-Fehler beheben",
             "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -1723,6 +1743,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1784,6 +1814,16 @@
           "init": {
             "title": "Panel-Fehler beheben",
             "description": "Die Panel-App ist installiert, aber die Aktualisierung ihrer WebView (Browser-Engine) wurde nicht abgeschlossen.\n\n{webview_guidance}\n\nZur Behebung:\n1. Befolge die [WebView-Update-Anleitung für dein Modell]({webview_guide_url}).\n2. Wähle **Supportbericht**, um vor einem erneuten Versuch die gespeicherte Ursache vom Panel zu prüfen.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",
@@ -1853,6 +1893,16 @@
             "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben der gespeicherte Fehler und der Bericht verfügbar.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht** und prüfe die gemeldete Ursache, bevor du es erneut versuchst. Das Löschen dieses Fehlers erteilt keine Erlaubnis für eine Installation.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
               "support_report": "Supportbericht",
               "clear_error": "Fehler löschen"
             }
@@ -1931,6 +1981,16 @@
           "init": {
             "title": "Panel-Fehler beheben",
             "description": "Home Assistant darf {panel} noch nicht aktualisieren.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Updates erlauben**, dann **OK** und bestätige die Anfrage auf {panel}.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
             "menu_options": {
               "retry": "Erneut versuchen",
               "authorize_adb": "Updates erlauben",

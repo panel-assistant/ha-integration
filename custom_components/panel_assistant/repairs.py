@@ -314,11 +314,15 @@ class InstallerFailureFlow(RepairsFlow):
 
     def __init__(self) -> None:
         self._retry_task: asyncio.Task[str | None] | None = None
+        self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if issue is not None and self._initial_issue_key is None:
+            self._initial_issue_key = issue.translation_key
         events = await async_failure_events(self.hass, self.issue_id)
         entry_id = update_failure_entry_id(self.issue_id, events)
         if entry_id is not None and not self.hass.config_entries.async_get_entry(
@@ -329,17 +333,36 @@ class InstallerFailureFlow(RepairsFlow):
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
-        placeholders = await self._async_recovery_guidance(events[-1] if events else {})
+        # Keep the native options open under the original translation key,
+        # while replacing the earlier failure's menu after an update Retry.
+        show_current_issue = (
+            entry_id is not None
+            and issue is not None
+            and issue.translation_key != self._initial_issue_key
+        )
+        placeholders = await self._async_recovery_guidance(
+            events[-1] if events else {}, show_current_issue=show_current_issue
+        )
         if entry is not None:
             placeholders["panel"] = panel_display_name(self.hass, entry)
         return self.async_show_menu(
-            step_id="init",
+            step_id="retry_menu" if show_current_issue else "init",
             menu_options=options,
             description_placeholders=placeholders,
         )
 
+    async def async_step_retry_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Refresh the update menu under the original Repair namespace."""
+        return await self.async_step_init()
+
     async def _async_recovery_guidance(
-        self, latest: dict[str, Any], retry_result: str | None = None
+        self,
+        latest: dict[str, Any],
+        retry_result: str | None = None,
+        *,
+        show_current_issue: bool = False,
     ) -> dict[str, str]:
         """Explain the latest saved panel observation without starting more work."""
         # A retry can replace the registry issue while its original WebView
@@ -397,35 +420,36 @@ class InstallerFailureFlow(RepairsFlow):
         panel_install_guidance = strings[
             f"{prefix}.panel_install_recovery_{install_reason or 'helper_failure'}"
         ]
-        if (
-            issue is not None
-            and issue.translation_key == "installer_failure_retry_hold"
-            and isinstance(hold := latest.get("reason"), str)
-        ):
+        # The frontend continues using the issue key from when the dialog
+        # opened, so changed updates show their latest advice in either step.
+        issue_key = issue.translation_key if issue is not None else None
+        webview_guide_url = help_url("update-webview")
+        retry_install_reason = install_reason if show_current_issue else None
+        show_webview = (
+            show_current_issue and issue_key == "installer_failure_update_webview"
+        )
+        if retry_result == "retry_failed":
+            retry_install_reason = saved_panel_install_reason(latest)
+            show_webview = latest.get("translation_key") == "update_webview_unfinished"
+        retry_guidance = ""
+        if retry_install_reason is not None:
+            retry_guidance = strings[
+                f"{prefix}.panel_install_recovery_{retry_install_reason}"
+            ]
+        elif show_webview:
+            guide = strings[f"{prefix}.webview_retry_guide"].format(
+                webview_guide_url=webview_guide_url
+            )
+            retry_guidance = f"{webview_guidance}\n\n{guide}"
+        elif show_current_issue and issue_key == "installer_failure_retry_hold":
             errors = await async_get_translations(
                 self.hass, self.hass.config.language, "issues", [DOMAIN]
             )
-            error_prefix = (
-                f"component.{DOMAIN}.issues.{issue.translation_key}.fix_flow.error"
+            error_prefix = f"component.{DOMAIN}.issues.{issue_key}.fix_flow.error"
+            retry_guidance = errors.get(
+                f"{error_prefix}.{latest.get('reason')}",
+                errors[f"{error_prefix}.retry_failed"],
             )
-            panel_install_guidance = errors.get(
-                f"{error_prefix}.{hold}", errors[f"{error_prefix}.retry_failed"]
-            )
-
-        # HA keeps the issue key from when this dialog opened. Each Retry
-        # template uses the latest attempt's guidance under that original key.
-        webview_guide_url = help_url("update-webview")
-        retry_guidance = ""
-        if retry_result == "retry_failed":
-            if (retry_install_reason := saved_panel_install_reason(latest)) is not None:
-                retry_guidance = strings[
-                    f"{prefix}.panel_install_recovery_{retry_install_reason}"
-                ]
-            elif latest.get("translation_key") == "update_webview_unfinished":
-                guide = strings[f"{prefix}.webview_retry_guide"].format(
-                    webview_guide_url=webview_guide_url
-                )
-                retry_guidance = f"{webview_guidance}\n\n{guide}"
         links = (issue.translation_placeholders or {}) if issue is not None else {}
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
