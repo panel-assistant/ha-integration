@@ -80,6 +80,13 @@ def help_parameters(status: PanelStatus | None) -> dict[str, str]:
     return parameters
 
 
+def async_confirm_update_route(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """A confirmed ADB install or remembered key supersedes older route checks."""
+    revisions = hass.data.setdefault(_VERIFIED_ROUTES, WeakKeyDictionary())
+    revisions[entry] = revisions.get(entry, 0) + 1
+    async_reconcile_update_route_issue(hass, entry, has_route=True, status=None)
+
+
 def async_reconcile_update_route_issue(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -90,8 +97,6 @@ def async_reconcile_update_route_issue(
     """Raise the issue while no route exists, and withdraw it once one does."""
     issue_id = no_update_route_issue_id(entry.entry_id)
     if has_route:
-        revisions = hass.data.setdefault(_VERIFIED_ROUTES, WeakKeyDictionary())
-        revisions[entry] = revisions.get(entry, 0) + 1
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
 

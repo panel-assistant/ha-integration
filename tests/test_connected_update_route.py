@@ -368,3 +368,64 @@ async def test_disconnected_route_result_cannot_restore_repair_after_allow_updat
     sessions.close_entry(entry.entry_id, "disconnected")
     await route.entity._async_refresh_route()
     assert issue() is not None
+
+
+async def test_passive_route_success_does_not_hide_newer_manual_route_loss(
+    route_with_repair, hass, monkeypatch
+):
+    route, entry, issue = route_with_repair
+    entity = route.entity
+    async_get_sessions(hass).close_entry(entry.entry_id, "disconnected")
+    monkeypatch.setattr(entity._offer.feed, "async_refresh", AsyncMock())
+
+    loop = asyncio.get_running_loop()
+    passive_probed = loop.create_future()
+    manual_observed = loop.create_future()
+    release_passive = asyncio.Event()
+    release_manual = asyncio.Event()
+    observe_route = update.async_observe_update_route
+
+    async def finish_passive_probe(*args):
+        passive_probed.set_result(None)
+        await release_passive.wait()
+        return route.pinned
+
+    async def finish_manual_observation(*args):
+        result = await observe_route(*args)
+        manual_observed.set_result(result)
+        await release_manual.wait()
+        return result
+
+    route.revalidate.side_effect = finish_passive_probe
+    monkeypatch.setattr(update, "async_observe_update_route", finish_manual_observation)
+    route.probe_target.return_value = route.probe
+
+    entity._schedule_route_refresh()
+    passive = entity._route_task
+    assert passive is not None
+    manual = None
+    try:
+        completed, _ = await asyncio.wait(
+            (passive, passive_probed), return_when=asyncio.FIRST_COMPLETED
+        )
+        assert passive_probed in completed
+
+        route.probe_target.return_value = _UNAUTHORIZED
+        manual = asyncio.create_task(entity.async_update())
+        completed, _ = await asyncio.wait(
+            (manual, manual_observed), return_when=asyncio.FIRST_COMPLETED
+        )
+        assert manual_observed in completed
+        assert manual_observed.result() is False
+
+        release_passive.set()
+        await passive
+        assert issue() is None
+    finally:
+        release_passive.set()
+        release_manual.set()
+        await passive
+        if manual is not None:
+            await manual
+
+    assert issue() is not None

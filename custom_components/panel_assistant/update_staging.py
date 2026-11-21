@@ -51,7 +51,7 @@ from .install_adb import (
 from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_permission import turned_off_reporter
-from .repairs_update_route import async_reconcile_update_route_issue
+from .repairs_update_route import async_confirm_update_route
 from .session_carrier import CARRIED_BY_SESSION, SessionFirst
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
@@ -434,7 +434,7 @@ class BuildDelivery:
             and hass.config_entries.async_get_entry(self._entry_id) is entry
             and entry.data.get(CONF_ADDRESS) == stored_address
         ):
-            async_reconcile_update_route_issue(hass, entry, has_route=True, status=None)
+            async_confirm_update_route(hass, entry)
 
     async def async_wait_for_build(
         self,

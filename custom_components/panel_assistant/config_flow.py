@@ -150,7 +150,7 @@ from .removal import (
 )
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_removal import async_request_removal
-from .repairs_update_route import async_reconcile_update_route_issue, help_parameters
+from .repairs_update_route import async_confirm_update_route, help_parameters
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .status import PanelStatus
 from .transport import _panel_did
@@ -2452,7 +2452,7 @@ async def async_authorize_existing_panel_adb(
             and hass.config_entries.async_get_entry(entry.entry_id) is entry
             and entry.data.get(CONF_ADDRESS) == stored_address
         ):
-            async_reconcile_update_route_issue(hass, entry, has_route=True, status=None)
+            async_confirm_update_route(hass, entry)
         if await hass.config_entries.async_reload(entry.entry_id):
             return None
         return "unknown"
