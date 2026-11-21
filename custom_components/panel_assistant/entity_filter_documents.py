@@ -299,6 +299,18 @@ def _manual_intent(
     )
 
 
+def _legacy_pin_claims_consistent(row: dict[str, Any], aliases: dict[str, str]) -> bool:
+    """Recover legacy raw claims only while canonical ownership agrees."""
+    if "pin_ownership_version" in row:
+        return False
+    raw_pins = {
+        aliases.get(intent["entity_id"], intent["entity_id"])
+        for intent in row["manual"]
+        if intent["pinned"]
+    }
+    return all(aliases.get(i, i) in raw_pins for i in row["imported_pins"])
+
+
 def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
     entries = doc.get("manual_entries", {})
     inactive = doc.get("inactive_exclusions", {})
@@ -353,7 +365,7 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
                 if name == "imported_pins":
                     # Preserve old-format shared ownership while this actual
                     # rename still proves which entity each raw claim names.
-                    if "pin_ownership_version" not in row:
+                    if _legacy_pin_claims_consistent(row, aliases):
                         moved.update(
                             new if claimed == old_alias else claimed
                             for i in row["manual"]
@@ -2127,7 +2139,7 @@ class EntityFilterDocuments:
                 for row in candidate["seeded"]:
                     if isinstance(row, dict) and row["entry_id"] != entry_id:
                         owned_pins = {aliases.get(i, i) for i in row["imported_pins"]}
-                        if "pin_ownership_version" not in row:
+                        if _legacy_pin_claims_consistent(row, aliases):
                             owned_pins.update(
                                 aliases.get(intent["entity_id"], intent["entity_id"])
                                 for intent in row["manual"]

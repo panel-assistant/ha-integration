@@ -42,12 +42,14 @@ pytestmark = pytest.mark.parametrize("runtime_owner", [False], indirect=True)
 
 
 @pytest.mark.parametrize("central_reused_pin", [False, True])
+@pytest.mark.parametrize("legacy_first_owner", [False, True])
 async def test_withdrawal_of_reused_spelling_preserves_only_actual_pin_owners(
     first_set_peer: HandoverPeer,
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
     hass_ws_client: WsClientFactory,
     central_reused_pin: bool,
+    legacy_first_owner: bool,
 ) -> None:
     second = first_set_peer
     hass = second.hass
@@ -80,7 +82,6 @@ async def test_withdrawal_of_reused_spelling_preserves_only_actual_pin_owners(
         assert old not in before["renames"]
         assert before["seeded"][0]["manual"] == raw_first_manual
         assert before["seeded"][0]["imported_pins"] == [new]
-
         await first._first_native_status(second, "held")
         await _seed(
             hass,
@@ -108,6 +109,40 @@ async def test_withdrawal_of_reused_spelling_preserves_only_actual_pin_owners(
         )
         assert first_row["imported_pins"] == [new]
         assert second_row["imported_pins"] == [old]
+        if legacy_first_owner:
+            # The held build already persisted this raw/canonical split before
+            # an ownership marker existed. Only that optional marker is absent.
+            first_peer.service.async_stop()
+            await hass.async_block_till_done()
+            first_row = next(
+                row
+                for row in current["seeded"]
+                if row["entry_id"] == first_peer.entry.entry_id
+            )
+            first_row.pop("pin_ownership_version", None)
+            await Store(hass, 1, documents.storage_key("lovelace")).async_save(current)
+            replacement = await _replacement(hass, first_peer.service)
+            first_peer.service = first_peer.native.service = replacement
+            second.service = second.native.service = replacement
+            await replacement.async_start()
+            for current_peer in (first_peer, second):
+                await replacement.async_set_panel_scope(
+                    current_peer.entry.entry_id,
+                    current_peer.home,
+                    hass_read_only_user.id,
+                )
+            await replacement.async_refresh()
+            restored, disk = await _document_and_store(second)
+            assert restored == disk
+            restored_first = next(
+                row
+                for row in restored["seeded"]
+                if row["entry_id"] == first_peer.entry.entry_id
+            )
+            assert restored_first == first_row
+            assert restored_first["manual"] == raw_first_manual
+            assert restored_first["imported_pins"] == [new]
+
         raw_first_row = deepcopy(first_row)
         if central_reused_pin:
             await _edit(second.service, old, "automatic")
