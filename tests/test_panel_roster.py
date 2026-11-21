@@ -139,7 +139,7 @@ async def test_joins_and_leaves_reach_every_panel_with_its_own_row_flagged(
     await _nothing_until_the_next_area_push(hass, lounge, "Loft")
 
 
-async def test_a_rename_and_a_move_are_pushed_and_a_burst_is_coalesced(
+async def test_a_rename_is_pushed_and_a_burst_is_coalesced(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_admin_user: Any,
@@ -158,22 +158,21 @@ async def test_a_rename_and_a_move_are_pushed_and_a_burst_is_coalesced(
     assert study.result["ha"]["panels"][1] == _row(DID, "Lounge", [LOUNGE])
     await _roster_push(hass, lounge)
 
-    dr.async_get(hass).async_update_device(
-        _device(hass, study_entry).id, name_by_user="Den"
-    )
-    rows = await _roster_push(hass, lounge)
-    assert rows[1]["name"] == "Den"
+    registry = dr.async_get(hass)
+    study_device_id = _device(hass, study_entry).id
+    registry.async_update_device(study_device_id, name_by_user="Den")
+    first = await _next(hass, lounge)
+    assert first["op"] == "ha_facts.update"
+    assert first["args"]["ha"]["panels"][1]["name"] == "Den"
 
-    # The study panel moves twice before the lounge panel answers the first
-    # push: it is sent two pushes, the second with the latest address only.
-    # The stored address it has moved from goes last until it follows.
-    await _study(hass, hass_ws_client, hass_read_only_access_token, ["192.168.1.41"])
-    await _study(hass, hass_ws_client, hass_read_only_access_token, ["192.168.1.42"])
+    # Two more changes arrive before the first acknowledgement. The next
+    # push skips the intermediate name.
+    registry.async_update_device(study_device_id, name_by_user="Office")
+    registry.async_update_device(study_device_id, name_by_user="Library")
     await hass.async_block_till_done()
-    first = await _roster_push(hass, lounge)
-    assert first[1]["addresses"] == ["192.168.1.41", STUDY]
+    await _answer(hass, lounge, first, "applied")
     second = await _roster_push(hass, lounge)
-    assert second[1]["addresses"] == ["192.168.1.42", STUDY]
+    assert second[1]["name"] == "Library"
     await _nothing_until_the_next_area_push(hass, lounge, "Attic")
 
     # Its own rename is not a roster change for the lounge panel: it is sent
@@ -185,7 +184,7 @@ async def test_a_rename_and_a_move_are_pushed_and_a_burst_is_coalesced(
 
     # A device update that is neither a rename nor an Area move sends nothing.
     dr.async_get(hass).async_update_device(
-        _device(hass, study_entry).id, configuration_url="http://192.168.1.42:8888/"
+        study_device_id, configuration_url=f"http://{STUDY}:8888/"
     )
     await _nothing_until_the_next_area_push(hass, lounge, "Cellar")
 
@@ -391,7 +390,9 @@ async def test_a_push_in_flight_when_home_assistant_stops_sends_no_more(
     hass_read_only_user: Any,
     hass_read_only_access_token: str,
 ) -> None:
-    await _two_entries(hass, hass_admin_user.id, hass_read_only_user.id)
+    _, study_entry = await _two_entries(
+        hass, hass_admin_user.id, hass_read_only_user.id
+    )
     lounge = await _connect(
         hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
     )
@@ -399,7 +400,9 @@ async def test_a_push_in_flight_when_home_assistant_stops_sends_no_more(
     join = await _next(hass, lounge)
     # The roster changes again while the join is unanswered, then Home
     # Assistant starts to stop: answering the join must not send the change.
-    await _study(hass, hass_ws_client, hass_read_only_access_token, ["192.168.1.41"])
+    dr.async_get(hass).async_update_device(
+        _device(hass, study_entry).id, name_by_user="Den"
+    )
     await hass.async_block_till_done()
     hass.set_state(CoreState.stopping)
     await _answer(hass, lounge, join, "applied")

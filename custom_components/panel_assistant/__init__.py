@@ -480,7 +480,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(async_follow_panel_name(hass, entry, coordinator))
     # Home Assistant facts the panel is told: pushed when its device, the area
     # registry or the site changes (see ``ha_facts.py``).
-    entry.async_on_unload(async_get_ha_facts(hass).attach(entry.entry_id))
+    entry.async_on_unload(async_get_ha_facts(hass).attach(entry))
     # Presence sources and light history worked out once for every panel
     # (see ``presence_sources.py``).
     entry.async_on_unload(async_get_presence_sources(hass).attach(entry.entry_id))

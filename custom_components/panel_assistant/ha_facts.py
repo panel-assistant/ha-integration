@@ -148,20 +148,17 @@ def _panel_endpoint(
     if not stated or listener is None:
         return [host], stored.port
 
-    # The switcher picks the first IPv4 address and shares one port across
-    # the whole row. A forwarded port belongs only to the configured host.
-    # Hello already validated and canonicalized these IP literals.
-    stated_ipv4 = any(":" not in address for address in stated)
-    if stated_ipv4:
-        prefer_stored = ":" not in host and host in stated
-    else:
-        prefer_stored = ":" not in host or host in stated
+    # A different interface or port in the hello can sit behind a working
+    # forward. Use the configured IPv4 until the coordinator commits a move.
+    # The switcher selects the first IPv4 and uses the row's only port.
+    if ":" not in host and (host not in stated or stored.port != listener):
+        return [host], stored.port
     if stored.port != listener:
-        if prefer_stored:
+        if host in stated and all(":" in address for address in stated):
             return [host], stored.port
         return stated, listener
 
-    if host in stated or prefer_stored:
+    if host in stated:
         return [host, *(address for address in stated if address != host)], listener
     return [*stated, host], listener
 
@@ -351,8 +348,17 @@ class HaFacts:
             self.refresh(sessions.get(entry_id))
 
     @callback
-    def attach(self, entry_id: str) -> Callable[[], None]:
+    def attach(self, entry: ConfigEntry) -> Callable[[], None]:
         """Follow the facts for one entry; the first attach starts the listeners."""
+        address = entry.data.get(CONF_ADDRESS)
+
+        async def address_changed(_hass: HomeAssistant, updated: ConfigEntry) -> None:
+            nonlocal address
+            if (current_address := updated.data.get(CONF_ADDRESS)) != address:
+                address = current_address
+                self.refresh_all()
+
+        unsubscribe_address = entry.add_update_listener(address_changed)
         if not self._entries:
             bus = self._hass.bus
             self._unsubscribe = [
@@ -362,11 +368,12 @@ class HaFacts:
                 # A panel joining, leaving or returning changes every roster.
                 async_dispatcher_connect(self._hass, SIGNAL_SIDEBAR, self._session),
             ]
-        self._entries.add(entry_id)
+        self._entries.add(entry.entry_id)
 
         @callback
         def detach() -> None:
-            self._entries.discard(entry_id)
+            unsubscribe_address()
+            self._entries.discard(entry.entry_id)
             if not self._entries:
                 for unsubscribe in self._unsubscribe:
                     unsubscribe()
