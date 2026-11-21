@@ -327,15 +327,27 @@ def _legacy_pin_claims_consistent(
 def _retained_seed_pins(
     row: Any, panel: SeedPanelSnapshot, aliases: dict[str, str]
 ) -> set[str] | None:
-    """Keep canonical ownership when an authoritative receipt is repeated."""
+    """Resolve pin edits without treating receipt freshness as entity identity."""
     if (
-        isinstance(row, dict)
-        and row.get("pin_ownership_version") == _PIN_OWNERSHIP_VERSION
-        and row["custody_hash"] == panel.custody_hash
-        and row["manual"] == [asdict(intent) for intent in panel.manual]
+        not isinstance(row, dict)
+        or row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
     ):
-        return {aliases.get(i, i) for i in row["imported_pins"]}
-    return None
+        return None
+    previous = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
+    incoming = {intent.entity_id for intent in panel.manual if intent.pinned}
+    owned = {aliases.get(i, i) for i in row["imported_pins"]}
+    added = {aliases.get(i, i) for i in incoming - previous}
+    if not incoming:
+        return set()
+    if previous <= incoming:
+        return owned | added
+    if not previous & incoming:
+        return added
+    if not owned <= {aliases.get(i, i) for i in previous}:
+        # Aggregate historical imports cannot pair a partial removal with a
+        # renamed entity after its alias has been released.
+        raise LegacyPinOwnershipError((panel.entry_id,))
+    return (owned & {aliases.get(i, i) for i in incoming}) | added
 
 
 def _finalize_renamed_pin_ownership(
@@ -2198,14 +2210,18 @@ class EntityFilterDocuments:
             if (
                 isinstance(previous, dict)
                 and "pin_ownership_version" not in previous
-                and any(intent["pinned"] for intent in previous["manual"])
-                and previous["custody_hash"] == target.custody_hash
+                and {
+                    intent["entity_id"]
+                    for intent in previous["manual"]
+                    if intent["pinned"]
+                }
+                & {intent.entity_id for intent in target.manual if intent.pinned}
                 and not _legacy_pin_claims_consistent(
                     previous, current.get("renames", {})
                 )
             ):
-                # Repeating the same custody cannot resolve which entity an
-                # unbound historical pin named before its spelling was reused.
+                # A scan or an unrelated manual change cannot resolve which
+                # entity an unchanged historical pin named before ID reuse.
                 raise LegacyPinOwnershipError((entry_id,))
             aliases = current.get("renames", {})
             entries = current.get("manual_entries", {})
@@ -2346,29 +2362,20 @@ class EntityFilterDocuments:
                     )
                     prior_pins.intersection_update(fresh_pins)
                 if retained_pins is not None:
-                    prior_pins.intersection_update(incoming_pins - exclusions)
-                    added_pins.update(prior_pins - pins)
-                    pins.update(prior_pins)
+                    prior_pins.difference_update(set(entries) | exclusions)
+                for pin_id in sorted(incoming_pins - exclusions):
+                    if pin_id not in pins:
+                        added_pins.add(pin_id)
+                    # Record shared imported ownership, preserving unattributed
+                    # central membership as an independent contribution.
+                    if pin_id not in pins or pin_id in imported_pins:
+                        prior_pins.add(pin_id)
+                    pins.add(pin_id)
                 for intent in target.manual:
                     entity_id = intent.entity_id
                     # Even explicit Automatic is retained as a central decision.
                     if entity_id in entries:
                         continue
-                    pin_id = aliases.get(entity_id, entity_id)
-                    if (
-                        retained_pins is None
-                        and intent.pinned
-                        and pin_id in incoming_pins
-                        and pin_id not in exclusions
-                    ):
-                        if pin_id not in pins:
-                            added_pins.add(pin_id)
-                        # Record shared imported ownership even when another
-                        # peer added the pin first. Unattributed existing pins
-                        # remain central/legacy membership, not our contribution.
-                        if pin_id not in pins or pin_id in imported_pins:
-                            prior_pins.add(pin_id)
-                        pins.add(pin_id)
                     if intent.excluded:
                         central_excluded = (
                             entity_id in exclusions
