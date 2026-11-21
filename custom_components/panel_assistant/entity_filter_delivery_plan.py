@@ -59,7 +59,7 @@ def _ids(values: Any) -> tuple[str, ...]:
 
 
 async def _snapshot(
-    service: Any, entry_id: str, user: Any
+    service: Any, entry_id: str, user: Any, *, static_only: bool = False
 ) -> tuple[
     tuple[str, ...], tuple[tuple[DocumentFence, tuple[str, ...], int | None], ...]
 ]:
@@ -120,7 +120,19 @@ async def _snapshot(
             version,
             source_hash,
         )
-        rows.append((fence, _ids(document["effective"]), binding_revision))
+        # A first static offer has no subscribed baseline. Historical observations
+        # can belong to another panel and are not static dependency evidence.
+        membership = (
+            tuple(
+                sorted(
+                    (set(_ids(document["static"])) | set(_ids(document["pins"])))
+                    - set(_ids(document["exclusions"]))
+                )
+            )
+            if static_only
+            else _ids(document["effective"])
+        )
+        rows.append((fence, membership, binding_revision))
     return keys, tuple(rows)
 
 
@@ -129,6 +141,7 @@ async def async_plan_panel_filter(
     entry_id: str,
     *,
     require_published_readiness: bool = False,
+    static_only: bool = False,
 ) -> PanelFilterPlan:
     """Project the published owner documents into a user's diagnostic snapshot.
 
@@ -137,12 +150,16 @@ async def async_plan_panel_filter(
     By default pending source changes can still be debouncing. Opt-in published
     readiness binds the read to one confirmed owner analysis before any document
     await and rechecks that same lifetime after authentication. It remains a
-    diagnostic, not serving authority or unobserved-source freshness. Caller
-    cancellation propagates.
+    diagnostic, not serving authority or unobserved-source freshness. A static
+    first offer selects STATIC and pins minus exclusions, without observations.
+    Caller cancellation propagates.
     """
     try:
         return await _plan(
-            hass, entry_id, require_published_readiness=require_published_readiness
+            hass,
+            entry_id,
+            require_published_readiness=require_published_readiness,
+            static_only=static_only,
         )
     except _Unavailable as err:
         reason = str(err)
@@ -154,7 +171,11 @@ async def async_plan_panel_filter(
 
 
 async def _plan(
-    hass: HomeAssistant, entry_id: str, *, require_published_readiness: bool
+    hass: HomeAssistant,
+    entry_id: str,
+    *,
+    require_published_readiness: bool,
+    static_only: bool,
 ) -> PanelFilterPlan:
     service = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
     if service is None:
@@ -193,7 +214,7 @@ async def _plan(
             published = service.capture_published_read_fence(selected)
             if published is None:
                 raise _Unavailable("published_analysis_unavailable")
-        before = await _snapshot(service, entry_id, user)
+        before = await _snapshot(service, entry_id, user, static_only=static_only)
     scope, rows = before
     effective = sorted({i for _, ids, _ in rows for i in ids})
     projected = tuple(i for i in effective if permissions.check_entity(i, POLICY_READ))
@@ -201,7 +222,9 @@ async def _plan(
     if after_user is None or not after_user.is_active or after_user.system_generated:
         raise _Unavailable("identity_or_permission_changed")
     async with service.lock:
-        if before != await _snapshot(service, entry_id, after_user):
+        if before != await _snapshot(
+            service, entry_id, after_user, static_only=static_only
+        ):
             raise _Unavailable("documents_changed")
         # Auth may change while waiting for the owner lock or snapshot reads.
         # The owner lock keeps these documents stable during the final lookup.

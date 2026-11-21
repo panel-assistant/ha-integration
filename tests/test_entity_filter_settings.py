@@ -385,6 +385,7 @@ async def test_timeout_retains_settings_until_late_result_and_detach_joins_relea
     await _quiet(peer.panel.client)
     await _replacement(peer, hass_ws_client, hass_read_only_access_token)
     session = _ui_capability(peer)
+    assert session.filter_status is None
     await _drain_snapshot(peer)
     monkeypatch.setattr(ui_relay, "ANSWER_GRACE_SECONDS", 5)
     accepted = _settings(peer, browser, True)
@@ -392,7 +393,17 @@ async def test_timeout_retains_settings_until_late_result_and_detach_joins_relea
     await peer.panel.answer(settings, "applied", result=_saved(True))
     assert (await accepted)["result"]["outcome"] == "applied"
     successor = _settings(peer, browser, False)
+    # The replacement has no report yet, but the panel already accepted a set.
+    home = await _request(peer, "config.values")
+    await peer.answer(home, peer.result(home))
+    first_set = await _request(peer, "dashboard.entities.evidence")
+    assert first_set["args"] == {"first_set": True}
+    assert not successor.done()
+    await peer.answer(
+        first_set, {"available": False, "reason": "first_set_unavailable"}
+    )
     event = await _request(peer, "entity_filter.release")
+    assert event["args"] == {}
     assert event["command_id"] in session.pending
     await owner.async_detach(peer.entry.entry_id)
     await peer.hass.async_block_till_done()
