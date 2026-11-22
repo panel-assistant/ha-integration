@@ -2,7 +2,7 @@
 
 The legacy notify service is intentional: NotifyEntity accepts only message and
 title, whereas existing mobile_app automations also pass a nested data object.
-This first slice validates that object and refuses features it cannot present.
+The service validates that object and refuses features it cannot present.
 """
 
 from __future__ import annotations
@@ -12,14 +12,17 @@ import copy
 import json
 import logging
 import math
+import re
 import secrets
 from collections import OrderedDict, deque
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any, Final, TypeGuard
 
 import voluptuous as vol
 from homeassistant.components import persistent_notification, websocket_api
+from homeassistant.components.http.auth import async_sign_path
 from homeassistant.components.notify.legacy import BaseNotificationService
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import websocket_command
@@ -40,13 +43,16 @@ from .transport_protocol import (
     NOTIFICATION_CALLBACK_SCHEMA,
     OUTCOME_APPLIED,
 )
-from .transport_sessions import async_deliver, async_get_sessions
+from .transport_sessions import PanelSession, async_deliver, async_get_sessions
 
 DATA_NOTIFICATIONS: Final = "notifications"
 DATA_NOTIFICATION_LOCK: Final = "notification_setup_lock"
 CONF_NOTIFY_SLUG: Final = "notification_service_slug"
 MAX_REQUEST_BYTES: Final = 16 * 1024
 MAX_IMAGE_PATH_BYTES: Final = 2048
+MAX_TTS_TEXT_BYTES: Final = 2048
+_COMPANION_SOUND = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}")
+_TTS_PROXY_PATH = re.compile(r"/api/tts_proxy/[A-Za-z0-9_-]{1,128}\.mp3")
 MAX_ACTIONS: Final = 3
 MAX_TIMEOUT_S: Final = 86400
 # Bounded correlation, not an inbox: each record lives only while HA still
@@ -77,6 +83,8 @@ class _Request:
     data: dict[str, Any]
     tag: str | None = None
     sticky: bool = False
+    speech: str | None = None
+    chime: bool = False
 
 
 def _plain(value: Any, max_bytes: int) -> TypeGuard[str]:
@@ -140,6 +148,23 @@ def _actions(value: Any) -> list[dict[str, str]]:
     return actions
 
 
+def _valid_push_sound(value: Any) -> bool:
+    """Recognize Companion sound requests without accepting a path or URL."""
+    if isinstance(value, dict):
+        if value.keys() - {"name", "critical", "volume"}:
+            return False
+        critical, volume = value.get("critical", 0), value.get("volume", 1)
+        if (
+            type(critical) is not int
+            or critical not in (0, 1)
+            or type(volume) not in (int, float)
+            or not 0 <= volume <= 1
+        ):
+            return False
+        value = value.get("name")
+    return isinstance(value, str) and _COMPANION_SOUND.fullmatch(value) is not None
+
+
 def _request(message: Any, title: Any, data: Any) -> _Request:
     """Validate the mobile_app-shaped request before attempting any delivery."""
     data = _data(data)
@@ -168,12 +193,29 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
     if message.startswith("command_") or message in {
         "clear_notification",
         "request_location_update",
-        "TTS",
     }:
         raise _error("unsupported", feature="Companion device commands")
-    for unsupported in ("video", "attachment", "tts_text", "sound"):
+    for unsupported in ("video", "attachment", "sound"):
         if unsupported in data:
             raise _error("unsupported", feature=unsupported)
+    speech = None
+    if message == "TTS":
+        text = data.get("tts_text")
+        if (
+            not isinstance(text, str)
+            or not text.strip()
+            or len(text.encode("utf-8")) > MAX_TTS_TEXT_BYTES
+        ):
+            raise _error(
+                "invalid",
+                reason=(
+                    f"data.tts_text must contain 1 to {MAX_TTS_TEXT_BYTES} UTF-8 bytes "
+                    "and cannot be blank"
+                ),
+            )
+        speech = text
+    elif "tts_text" in data:
+        raise _error("unsupported", feature="tts_text")
     ttl = data.get("ttl", 60)
     if type(ttl) is not int or not 0 <= ttl <= 3600:
         raise _error("invalid", reason="data.ttl must be an integer from 0 to 3600")
@@ -185,8 +227,9 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
     level = push.get("interruption-level", "passive")
     if level not in ("passive", "active", "time-sensitive", "critical"):
         raise _error("invalid", reason="data.push.interruption-level is invalid")
-    if "sound" in push:
-        raise _error("unsupported", feature="push.sound")
+    if "sound" in push and not _valid_push_sound(push["sound"]):
+        raise _error("invalid", reason="data.push.sound must name a Companion sound")
+    chime = "sound" in push or level in ("time-sensitive", "critical")
     image = data.get("image")
     if image is not None and not _same_ha_path(image):
         # The panel fetches through the HA document's own authenticated
@@ -206,11 +249,26 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
     sticky = data.get("sticky", False)
     if sticky not in (True, False, "true", "false"):
         raise _error("invalid", reason="data.sticky must be true or false")
-    known = {"ttl", "priority", "push", "image", "actions", "tag", "timeout", "sticky"}
-    unknown = len(data.keys() - known) + len(push.keys() - {"interruption-level"})
+    known = {
+        "ttl",
+        "priority",
+        "push",
+        "image",
+        "actions",
+        "tag",
+        "timeout",
+        "sticky",
+        "tts_text",
+    }
+    unknown = len(data.keys() - known) + len(
+        push.keys() - {"interruption-level", "sound"}
+    )
     if unknown:
         # No notification content, field names or values enter diagnostics.
         _LOGGER.debug("Ignoring %s unsupported optional notification options", unknown)
+    if speech is not None:
+        return _Request({"prominence": level}, ttl, data, speech=speech)
+
     notification: dict[str, Any] = {"message": message, "prominence": level}
     if title is not None:
         notification["title"] = title
@@ -220,7 +278,7 @@ def _request(message: Any, title: Any, data: Any) -> _Request:
         notification["actions"] = actions
     if timeout is not None:
         notification["timeout"] = timeout
-    return _Request(notification, ttl, data, tag, sticky in (True, "true"))
+    return _Request(notification, ttl, data, tag, sticky in (True, "true"), chime=chime)
 
 
 def _same_ha_path(value: Any) -> bool:
@@ -233,6 +291,40 @@ def _same_ha_path(value: Any) -> bool:
         and "\\" not in value
         and all(" " < char != "\x7f" for char in value)
     )
+
+
+@callback
+def _speech_path(
+    hass: HomeAssistant, session: PanelSession, message: str
+) -> str | None:
+    """Prepare a Core TTS stream with the voice selected for this panel."""
+    if "assist_pipeline" not in hass.config.components:
+        return None
+
+    from homeassistant.components import tts
+    from homeassistant.components.assist_pipeline.pipeline import async_get_pipeline
+
+    from .assist_satellite import wake_word_pipeline
+
+    try:
+        pipeline = async_get_pipeline(hass, wake_word_pipeline(hass, session.voice))
+        if pipeline.tts_engine is None:
+            return None
+        options = {tts.ATTR_PREFERRED_FORMAT: "mp3"}
+        if pipeline.tts_voice is not None:
+            options[tts.ATTR_VOICE] = pipeline.tts_voice
+        stream = tts.async_create_stream(
+            hass, pipeline.tts_engine, language=pipeline.tts_language, options=options
+        )
+        if _TTS_PROXY_PATH.fullmatch(stream.url) is None:
+            return None
+        # Speech-only notifications are transient. Keep Core's in-memory stream.
+        stream.use_file_cache = False
+        stream.async_set_message(message)
+    except HomeAssistantError:
+        _LOGGER.debug("Panel notification speech unavailable")
+        return None
+    return stream.url
 
 
 @dataclass
@@ -299,23 +391,33 @@ class PanelNotificationService(BaseNotificationService):
         notification, ttl = request.notification, request.ttl
         entry_id = self._target(kwargs.get("target"))
         command_id = secrets.token_urlsafe(24)
-        if request.tag is not None:
-            # A tag names one notification per panel: the new one replaces it.
-            self._clear_tag(entry_id, request.tag)
-        # The native HA list is the pending-state owner. Its normal Markdown
-        # rendering applies; panel arrival presentation renders the same text literally.
-        persistent_notification.async_create(
-            self.hass, message, kwargs.get("title"), notification_id=command_id
-        )
-        if request.tag is not None:
-            self.tags[(entry_id, request.tag)] = command_id
-            while len(self.tags) > MAX_TAGS:
-                self.tags.popitem(last=False)
+        if request.speech is None:
+            if request.tag is not None:
+                # A tag names one notification per panel: the new one replaces it.
+                self._clear_tag(entry_id, request.tag)
+            # The native HA list owns pending state and renders Markdown.
+            # The panel presents the same text literally.
+            persistent_notification.async_create(
+                self.hass, message, kwargs.get("title"), notification_id=command_id
+            )
+            if request.tag is not None:
+                self.tags[(entry_id, request.tag)] = command_id
+                while len(self.tags) > MAX_TAGS:
+                    self.tags.popitem(last=False)
         session = async_get_sessions(self.hass).get(entry_id)
         if session is None or not session.full_sync_complete:
             return
         if CAPABILITY_NOTIFICATIONS not in session.capabilities:
             return
+        speech_path = None
+        if request.speech is not None:
+            if not session.notification_audio:
+                return
+            speech_path = _speech_path(self.hass, session, request.speech)
+            if speech_path is None:
+                return
+        # Core prepares the stream synchronously. The first yield is in
+        # async_deliver, after the event is already on this session's socket.
         remaining_ms = (
             COMMAND_DEADLINE_MS
             if ttl == 0
@@ -354,22 +456,35 @@ class PanelNotificationService(BaseNotificationService):
             ]
             for key in mine[: max(0, len(mine) - MAX_CALLBACK_RECORDS_PER_PANEL)]:
                 del self.callbacks[key]
+        fields = {"notification": {"id": command_id, **notification}}
         try:
+            if speech_path is not None:
+                fields["audio"] = {
+                    "type": "speech",
+                    "path": async_sign_path(
+                        self.hass,
+                        speech_path,
+                        timedelta(seconds=math.ceil(remaining_ms / 1000)),
+                        refresh_token_id=session.connection.refresh_token_id,
+                    ),
+                }
+            elif request.chime and session.notification_audio:
+                fields["audio"] = {"type": "chime"}
             result = await async_deliver(
                 self.hass,
                 session,
                 "notification",
-                {"notification": {"id": command_id, **notification}},
+                fields,
                 COMMAND_TIMEOUT,
                 kind="notification",
                 command_id=command_id,
                 deadline_ms=remaining_ms,
             )
         except Exception:  # A presentation failure cannot undo native queue acceptance.
-            _LOGGER.debug("Native notification queued; panel arrival unavailable")
+            _LOGGER.debug("Panel notification arrival unavailable")
             return
         if result.outcome != OUTCOME_APPLIED:
-            _LOGGER.debug("Native notification queued; panel arrival not admitted")
+            _LOGGER.debug("Panel notification arrival not admitted")
 
     def _target(self, targets: Any) -> str:
         if not isinstance(targets, list) or len(targets) != 1:

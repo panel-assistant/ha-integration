@@ -128,9 +128,10 @@ async def _connect(
     sync: bool = True,
     channels: list[dict[str, Any]] = DESCRIPTORS,
     receive_timeout: float | None = 5,
+    **hello_fields: Any,
 ) -> Panel:
     client = await hass_ws_client(hass, token)
-    await client.send_json_auto_id(_hello(capabilities, channels))
+    await client.send_json_auto_id(_hello(capabilities, channels) | hello_fields)
     hello = await _receive(client, receive_timeout)
     assert hello["success"], hello
     panel = Panel(client, hello, receive_timeout)
