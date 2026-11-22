@@ -114,6 +114,17 @@ class EntityFilterRuntime:
         if (slot := self._entries.get(entry_id)) is not None and self._current(slot):
             slot.publisher.notify()
 
+    @callback
+    def consumption_selected(self, entry_id: str) -> bool:
+        """Limit finite render evidence to an explicitly selected live entry."""
+        slot = self._entries.get(entry_id)
+        return (
+            self._selected is not None
+            and entry_id in self._selected
+            and slot is not None
+            and self._current(slot)
+        )
+
     async def async_release(
         self, entry_id: str, *, authorize: Callable[[], Awaitable[bool]]
     ) -> FilterDeliveryResult:

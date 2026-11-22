@@ -1442,6 +1442,51 @@ class EntityFilterDocuments:
             == fence
         )
 
+    async def async_confirm_consumption(
+        self, dashboard: str, entity_ids: tuple[str, ...]
+    ) -> bool:
+        """Persist a qualified native cohort while admission holds the owner lock."""
+        current = self.documents[dashboard]
+        candidate = copy.deepcopy(current)
+        for entity_id in entity_ids:
+            previous = candidate["observed"].get(entity_id, {})
+            candidate["observed"][entity_id] = {
+                **previous,
+                "last_day": max(current["report_day"], previous.get("last_day", 0)),
+                "unfiltered": True,
+            }
+        if candidate == current:
+            return True
+        candidate["edit_revision"] = current.get("edit_revision", 0) + 1
+        before, after = _effective(current), _effective(candidate)
+        candidate["effective"] = after
+        if before != after:
+            candidate["revision"] += 1
+            candidate["last_change"] = {
+                "reasons": ["native_consumption"],
+                "added": sorted(set(after) - set(before)),
+                "removed": sorted(set(before) - set(after)),
+                "at": dt_util.utcnow().isoformat(),
+            }
+        if (
+            candidate["edit_revision"] > _MAX_EDIT_REVISION
+            or candidate["revision"] > _MAX_EDIT_REVISION
+            or len(candidate["observed"]) > MAX_ENTITY_IDS
+            or not _valid(candidate, dashboard)
+        ):
+            return False
+        store = _ManualStore(self.hass, 1, storage_key(dashboard), atomic_writes=True)
+        try:
+            await store.async_save(candidate)
+        except OSError:
+            return False
+        finally:
+            if store.confirmed is candidate:
+                self.documents[dashboard] = candidate
+                self._raw_dirty.discard(dashboard)
+                self._notify_documents()
+        return True
+
     def _fence_context(self, dashboard: str | None = None) -> None:
         keys = (
             self.documents.keys() | self._pending_analyses

@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
 from .entity_filter_analyzer import is_entity_id
+from .entity_filter_consumption import CARD_LIBRARY, CARD_SLOT, READ_POLICY
 from .entity_filter_documents import DATA_DOCUMENTS, EntityFilterDocuments
 from .entity_filter_observations import (
     MAX_REPORT_BYTES,
@@ -141,6 +142,13 @@ REPORT_SCHEMA = vol.All(
             vol.Required("type"): f"{DOMAIN}/filter_report",
             vol.Required("session"): _session_token,
             vol.Required("applied"): _applied,
+            vol.Optional("consumption"): {
+                vol.Required("id"): _NONCE,
+                vol.Required("policy"): READ_POLICY,
+                vol.Required("slot"): CARD_SLOT,
+                vol.Required("generation"): _strict_int(1, _MAX_INTEGER),
+                vol.Required("library"): CARD_LIBRARY,
+            },
             **_REPORT_FIELDS,
         },
         extra=vol.PREVENT_EXTRA,
@@ -197,6 +205,7 @@ async def ws_filter_report(
             stream=msg["applied"]["stream"],
             lifecycle=msg.get("lifecycle"),
             applied=msg["applied"],
+            consumption=msg.get("consumption"),
         )
     except ObservationError as err:
         if err.code in ("invalid_format", "session_unknown"):
@@ -208,10 +217,13 @@ async def ws_filter_report(
                 _MAX_INTEGER, documents.observation_drops.get(err.code, 0) + 1
             )
             reason = "evidence_only"
-        connection.send_result(
-            msg["id"],
-            {"accepted": 0, "audit": {"status": "incomplete", "reason": reason}},
-        )
+        response = {"accepted": 0, "audit": {"status": "incomplete", "reason": reason}}
+        if "consumption" in msg:
+            response["consumption"] = {
+                "id": msg["consumption"]["id"],
+                "accepted": False,
+            }
+        connection.send_result(msg["id"], response)
         return
     connection.send_result(msg["id"], result.as_dict())
 
