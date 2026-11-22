@@ -1068,7 +1068,7 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str]]:
+def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str], bool]:
     # Analysis identity includes captured external inputs; the protocol identity
     # remains the raw Core configuration stored separately in source_binding.
     config = loaded.config
@@ -1132,7 +1132,12 @@ def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str]]:
     walk(config)
     if inputs is not None:
         walk(inputs.templates)
-    return hashlib.sha256(raw.encode()).hexdigest(), structural, paths
+    return (
+        hashlib.sha256(raw.encode()).hexdigest(),
+        structural,
+        paths,
+        uses_state_selectors(config, inputs),
+    )
 
 
 class EntityFilterDocuments:
@@ -3027,7 +3032,7 @@ class EntityFilterDocuments:
                             force=registry[dashboard]["mode"] == "yaml",
                         )
                     )
-                    source_hash, _, _ = await self.hass.async_add_executor_job(
+                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
                         _source, loaded
                     )
                 except Exception as err:
@@ -3378,7 +3383,7 @@ class EntityFilterDocuments:
                             force=registry[dashboard]["mode"] == "yaml",
                         )
                     )
-                    source_hash, _, _ = await self.hass.async_add_executor_job(
+                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
                         _source, loaded
                     )
                 except Exception as err:
@@ -3784,7 +3789,7 @@ class EntityFilterDocuments:
             owner_epoch = self._context_epoch
 
         loaded: dict[str, LoadedDashboard] = {}
-        details: dict[str, tuple[str, bool, set[str]]] = {}
+        details: dict[str, tuple[str, bool, set[str], bool]] = {}
         state_sources: dict[str, bool] = {}
         manual_captures: dict[str, tuple[str, int, int]] = {}
         source_fences: dict[str, tuple[Any, ...]] = {}
@@ -3830,13 +3835,7 @@ class EntityFilterDocuments:
                     )
                 )
                 detail = await self.hass.async_add_executor_job(_source, source)
-                state_sources[key] = await self.hass.async_add_executor_job(
-                    uses_state_selectors,
-                    [
-                        source.config,
-                        source.streamline.templates if source.streamline else None,
-                    ],
-                )
+                state_sources[key] = detail[3]
             except Exception:
                 failed.add(key)
                 return False
@@ -4261,7 +4260,7 @@ class EntityFilterDocuments:
                         ):
                             result = None
                     if result is not None and result.available:
-                        source_hash, structural, _paths = details[key]
+                        source_hash, structural, _paths, _state_selector = details[key]
                         source_changed = source_hash != doc["source_hash"]
                         static, candidates = set(result.static), set(result.candidates)
                         for old, new in aliases.items():

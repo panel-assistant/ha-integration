@@ -6,17 +6,25 @@ separate acceptance caller.
 """
 
 import asyncio
+import hashlib
+import json
 from copy import deepcopy
 from typing import Any
 
 import pytest
+from homeassistant.components.lovelace.const import LOVELACE_DATA
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.panel_assistant import entity_filter_documents as documents
+from custom_components.panel_assistant import lovelace_adapter as adapter
+from custom_components.panel_assistant.entity_filter_analyzer import (
+    async_analyze_dashboard,
+)
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
+from custom_components.panel_assistant.entity_filter_streamline import StreamlineInputs
 from tests import test_entity_filter_first_set as first
 from tests import test_entity_filter_first_set_rework as rework
-from tests.test_entity_filter_documents import _save, _settle, _wait_static
+from tests.test_entity_filter_documents import _save, _settle
 from tests.test_entity_filter_handover import HandoverPeer, _document_and_store
 from tests.test_entity_filter_handover_delivery import _apply, _pause_payload, _quiet
 from tests.test_entity_filter_observations import _PROMOTED_FIELDS, _wait_saved
@@ -58,6 +66,24 @@ def _dynamic_config() -> dict[str, Any]:
             }
         ]
     }
+
+
+async def _wait_static(
+    hass: Any, service: Any, dashboard: str, entities: list[str]
+) -> Any:
+    """Observe document membership without loading or refreshing Core on failure."""
+    current = None
+    try:
+        async with asyncio.timeout(5):
+            while True:
+                current = await service.async_get_document(dashboard)
+                if current is not None and current["static"] == entities:
+                    return current
+                await asyncio.sleep(0.01)
+    except TimeoutError:
+        pytest.fail(
+            f"Expected {dashboard} static={entities}; last document={current!r}"
+        )
 
 
 def _expected_offer(peer: HandoverPeer, ids: list[str]) -> dict[str, Any]:
@@ -398,3 +424,265 @@ async def test_return_to_original_attribute_membership_cannot_revalidate_old_pay
         await asyncio.gather(applying, return_exceptions=True)
     ids = sorted([_FIRST, _PIN])
     assert await rework._selected_offers(peer) == [_expected_offer(peer, ids)]
+
+
+def _literal_render_config() -> dict[str, Any]:
+    return {
+        "views": [
+            {"path": "room", "cards": [{"type": "entity", "entity": "light.first"}]}
+        ]
+    }
+
+
+def _captured_templates(templates: dict[str, Any]) -> StreamlineInputs:
+    """An explicit completed external input, distinct from Core saved source."""
+    identity = hashlib.sha256(
+        json.dumps(["dynamic-caller-input-v1", templates], sort_keys=True).encode()
+    ).hexdigest()
+    return StreamlineInputs(templates, identity, "loaded")
+
+
+@pytest.mark.parametrize("location", ["unused_inline", "arbitrary_metadata"])
+async def test_unused_card_shaped_values_cannot_authorize_dynamic_first_membership(
+    first_set_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    location: str,
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    config = _literal_render_config()
+    selector = _dynamic_config()["views"][0]["cards"][0]
+    if location == "unused_inline":
+        config["streamline_templates"] = {"unused": {"card": selector}}
+    else:
+        # None of these arbitrary objects occupies a card rendering position.
+        config["metadata"] = {"catalogue": deepcopy(selector)}
+        config["views"][0]["metadata"] = deepcopy(selector)
+        config["views"][0]["cards"][0]["metadata"] = deepcopy(selector)
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    current, stored = await _document_and_store(peer)
+    assert current == stored
+    assert current["static"] == ["light.first"]
+    assert current["state_selectors"] is False
+    # Preserve the existing conservative finding/first-set refusal policy.
+    assert any(row["type"] == "unbounded_selector" for row in current["findings"])
+    await first._first_native_status(peer, "held")
+    assert await rework._selected_offers(peer) == []
+    assert (await _document_and_store(peer))[0]["observed"] == {}
+
+
+async def test_unused_external_selector_cannot_authorize_membership_or_audit_churn(
+    first_set_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": False})
+    inputs = _captured_templates(
+        {"unused": {"card": _dynamic_config()["views"][0]["cards"][0]}}
+    )
+    captures = 0
+
+    async def external(hass: Any) -> StreamlineInputs:
+        nonlocal captures
+        captures += 1
+        return inputs
+
+    monkeypatch.setattr(adapter, "async_load_streamline_inputs", external)
+    config = _literal_render_config()
+    # The existing loader discovers this string and captures external inputs;
+    # it is metadata, not a rendered Streamline invocation.
+    config["dependency_note"] = "custom:streamline-card"
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    before, stored = await _document_and_store(peer)
+    assert captures and before == stored
+    assert before["static"] == ["light.first"]
+    assert before["state_selectors"] is False
+    assert before["findings"] == []
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    await _settle(peer.hass)
+    after, stored = await _document_and_store(peer)
+    assert after == stored
+    for key in (
+        "static",
+        "revision",
+        "source_revision",
+        "audit_generation",
+        "source_hash",
+    ):
+        assert after[key] == before[key], key
+    assert after["state_selectors"] is False
+    await first._first_native_status(peer, "held")
+    ids = ["light.first", _PIN]
+    assert await rework._selected_offers(peer) == [_expected_offer(peer, ids)]
+
+
+@pytest.mark.parametrize("origin", ["inline", "external"])
+async def test_invoked_streamline_selector_keeps_membership_and_listener_dependency(
+    first_set_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    origin: str,
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": False})
+    definitions = {"muted": {"card": _dynamic_config()["views"][0]["cards"][0]}}
+    inputs = _captured_templates(definitions if origin == "external" else {})
+
+    async def external(hass: Any) -> StreamlineInputs:
+        return inputs
+
+    monkeypatch.setattr(adapter, "async_load_streamline_inputs", external)
+    config = _literal_render_config()
+    config["views"][0]["cards"].append(
+        {"type": "custom:streamline-card", "template": "muted"}
+    )
+    if origin == "inline":
+        config["streamline_templates"] = definitions
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    before, stored = await _document_and_store(peer)
+    assert before == stored and before["static"] == ["light.first"]
+    assert before["state_selectors"] is True
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    current = await _wait_static(
+        peer.hass, peer.service, "lovelace", ["light.first", _FIRST]
+    )
+    assert current["state_selectors"] is True
+    assert current["source_hash"] == before["source_hash"]
+    assert current["source_binding"] == before["source_binding"]
+    assert any(
+        row["type"] == "runtime_coverage" and row["reason"] == "custom:streamline-card"
+        for row in current["findings"]
+    )
+    await first._first_native_status(peer, "held")
+    assert await rework._selected_offers(peer) == []
+
+
+async def test_invoked_external_dependency_change_retires_old_selector_authority(
+    first_set_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    peer.hass.states.async_set(_SECOND, "idle", {"is_volume_muted": False})
+    inputs = _captured_templates(
+        {"muted": {"card": _dynamic_config()["views"][0]["cards"][0]}}
+    )
+
+    async def external(hass: Any) -> StreamlineInputs:
+        return inputs
+
+    monkeypatch.setattr(adapter, "async_load_streamline_inputs", external)
+    config = _literal_render_config()
+    config["views"][0]["cards"].append(
+        {"type": "custom:streamline-card", "template": "muted"}
+    )
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    before, stored = await _document_and_store(peer)
+    assert before == stored and before["static"] == ["light.first", _FIRST]
+    assert before["state_selectors"] is True
+    inputs = _captured_templates(
+        {"muted": {"card": {"type": "entity", "entity": _SECOND}}}
+    )
+    resources = peer.hass.data[LOVELACE_DATA].resources
+    await resources.async_create_item(
+        {"res_type": "module", "url": "/local/dynamic-caller-dependency.js"}
+    )
+    current = await _wait_static(
+        peer.hass, peer.service, "lovelace", ["light.first", _SECOND]
+    )
+    assert current["state_selectors"] is False
+    assert current["source_revision"] > before["source_revision"]
+    assert current["audit_generation"] > before["audit_generation"]
+    assert current["source_hash"] != before["source_hash"]
+    assert current["source_binding"] == before["source_binding"]
+    assert current["observed"] == {}
+    await first._first_native_status(peer, "held")
+    assert await rework._selected_offers(peer) == []
+
+
+@pytest.mark.parametrize(
+    ("container", "rendered"),
+    [
+        ("default", True),
+        ("masonry", True),
+        ("sections", True),
+        ("panel_first", True),
+        ("panel_second", False),
+        ("sections_top_level_cards", False),
+        ("unknown_view", False),
+        ("strategy_view", False),
+        ("arbitrary_metadata", False),
+        ("inferred_sections", True),
+        ("empty_sections_shadow_cards", False),
+        ("legacy_panel_second", False),
+        ("explicit_masonry_over_legacy_panel", True),
+        ("dashboard_null_strategy", False),
+        ("section_null_strategy", False),
+    ],
+)
+async def test_state_selector_authority_matches_saved_view_render_positions(
+    first_set_peer: HandoverPeer,
+    container: str,
+    rendered: bool,
+) -> None:
+    peer = first_set_peer
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    selector = _dynamic_config()["views"][0]["cards"][0]
+    literal = {"type": "entity", "entity": "light.first"}
+    view: dict[str, Any] = {"path": "room", "cards": [selector]}
+    config: dict[str, Any] = {"views": [view]}
+    if container == "masonry":
+        view["type"] = "masonry"
+    elif container == "sections":
+        view.clear()
+        view.update(
+            path="room",
+            type="sections",
+            sections=[{"type": "grid", "cards": [selector]}],
+        )
+    elif container == "panel_first":
+        view.update(type="panel", cards=[selector, literal])
+    elif container == "panel_second":
+        view.update(type="panel", cards=[literal, selector])
+    elif container == "sections_top_level_cards":
+        view.update(type="sections", sections=[])
+    elif container == "unknown_view":
+        view["type"] = "custom:unqualified-view"
+    elif container == "strategy_view":
+        view["strategy"] = None
+    elif container == "arbitrary_metadata":
+        view["cards"] = [literal]
+        config["metadata"] = {"views": [{"cards": [selector]}]}
+    elif container == "inferred_sections":
+        view.update(cards=[literal], sections=[{"type": "grid", "cards": [selector]}])
+    elif container == "empty_sections_shadow_cards":
+        view["sections"] = []
+    elif container == "legacy_panel_second":
+        view.update(panel=True, cards=[literal, selector])
+    elif container == "explicit_masonry_over_legacy_panel":
+        view.update(type="masonry", panel=True, cards=[literal, selector])
+    elif container == "dashboard_null_strategy":
+        config["strategy"] = None
+    elif container == "section_null_strategy":
+        view.clear()
+        view.update(
+            path="room",
+            type="sections",
+            sections=[{"type": "grid", "strategy": None, "cards": [selector]}],
+        )
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    result = await async_analyze_dashboard(peer.hass, "lovelace")
+    assert result.available
+    assert (_FIRST in result.static) is rendered
+    assert result.state_selectors is rendered

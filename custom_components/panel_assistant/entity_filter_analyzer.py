@@ -230,20 +230,20 @@ def _state_selector(value: Any) -> bool:
     )
 
 
-def uses_state_selectors(value: Any) -> bool:
-    """Whether saved inputs contain the supported current-state selector.
+def uses_state_selectors(
+    config: Any, streamline: StreamlineInputs | None = None
+) -> bool:
+    """Whether rendered saved cards use the supported current-state selector.
 
     This detects the boolean is_volume_muted declaration, including an empty
-    or over-budget result. Other state rules remain unsupported; structural
-    selectors retain their existing state-independent superset behavior.
+    or over-budget result, through the same render positions and bounded
+    Streamline expansions as analysis. Unused definitions and arbitrary card-
+    shaped metadata do not create this dependency. Call in an executor.
     """
-    if isinstance(value, dict):
-        return _state_selector(value) or any(
-            uses_state_selectors(child) for child in value.values()
-        )
-    if isinstance(value, list):
-        return any(uses_state_selectors(child) for child in value)
-    return False
+    return bool(
+        isinstance(config, dict)
+        and _build_plan(config, {}, frozenset(), streamline).state_selectors
+    )
 
 
 def _safe_regex(source: str) -> bool:
@@ -443,7 +443,13 @@ def _streamline_card(definition: dict[str, Any], variables: Any) -> Any:
 
 
 def _walk(
-    value: Any, plan: _Plan, view: str, path: str, injected: set[str] | None = None
+    value: Any,
+    plan: _Plan,
+    view: str,
+    path: str,
+    injected: set[str] | None = None,
+    *,
+    render_context: str | None = None,
 ) -> None:
     if isinstance(value, str):
         literals = {
@@ -468,8 +474,22 @@ def _walk(
             plan.finding("opaque_expression", view, path, "runtime expression")
         return
     if isinstance(value, list):
+        child_context = {"cards": "card", "sections": "section"}.get(
+            render_context or ""
+        )
         for index, item in enumerate(value):
-            _walk(item, plan, view, f"{path}[{index}]", injected)
+            _walk(
+                item,
+                plan,
+                view,
+                f"{path}[{index}]",
+                injected,
+                render_context=(
+                    "card"
+                    if render_context == "first-card" and index == 0
+                    else child_context
+                ),
+            )
         return
     if not isinstance(value, dict):
         return
@@ -491,7 +511,14 @@ def _walk(
             if expanded is not None:
                 plan.streamline_stack.append(name)
                 plan.streamline_expansions += 1
-                _walk(expanded, plan, view, path + ".expanded", injected)
+                _walk(
+                    expanded,
+                    plan,
+                    view,
+                    path + ".expanded",
+                    injected,
+                    render_context="card" if render_context == "card" else None,
+                )
                 plan.streamline_stack.pop()
             else:
                 plan.finding("runtime_coverage", view, path, "invalid inline template")
@@ -507,7 +534,7 @@ def _walk(
         if not isinstance(filters, dict):
             filters = {}
         includes = _rules(filters.get("include"))
-        state_selector = _state_selector(value)
+        state_selector = render_context == "card" and _state_selector(value)
         plan.state_selectors |= state_selector
         excluded: set[str] = set()
         excludes = filters.get("exclude", [])
@@ -639,7 +666,56 @@ def _walk(
             )
             else None
         )
-        _walk(item, plan, view, f"{path}.{key}", child_ids)
+        # Existing literal and structural scans stay conservative everywhere.
+        # The new state predicate is authorized only in actual render slots;
+        # arbitrary metadata inside a rendered card is not another card slot.
+        child_context = None
+        if render_context == "view":
+            view_type = value.get("type")
+            if view_type is None or view_type == "":
+                if value.get("panel") is True:
+                    view_type = "panel"
+                elif value.get("panel") not in (None, False):
+                    view_type = None
+                elif isinstance(value.get("sections"), list):
+                    view_type = "sections"
+                elif value.get("sections") is not None:
+                    view_type = None
+                else:
+                    view_type = "masonry" if "cards" in value else "sections"
+            if "strategy" not in value:
+                if key == "cards" and view_type in ("masonry", "panel"):
+                    child_context = "first-card" if view_type == "panel" else "cards"
+                elif key == "sections" and view_type == "sections":
+                    child_context = "sections"
+        elif (
+            render_context == "section"
+            and key == "cards"
+            and value.get("type") in (None, "", "grid")
+            and "strategy" not in value
+        ):
+            child_context = "cards"
+        elif render_context == "card":
+            if key == "cards" and kind in (
+                "horizontal-stack",
+                "vertical-stack",
+                "grid",
+            ):
+                child_context = "cards"
+            elif key == "card" and kind in (
+                "conditional",
+                "entity-filter",
+                "custom:auto-entities",
+            ):
+                child_context = "card"
+        _walk(
+            item,
+            plan,
+            view,
+            f"{path}.{key}",
+            child_ids,
+            render_context=child_context,
+        )
 
 
 def _build_plan(
@@ -684,7 +760,13 @@ def _build_plan(
     for index, value in enumerate(views):
         if isinstance(value, dict):
             view = str(value.get("path") or f"views[{index}]")
-            _walk(value, plan, view, f"dashboard.views[{index}]")
+            _walk(
+                value,
+                plan,
+                view,
+                f"dashboard.views[{index}]",
+                render_context="view" if "strategy" not in config else None,
+            )
     plan.literals = {i for i in plan.literals if is_entity_id(i)}
     plan.static.update(plan.literals & known.keys())
     return plan
