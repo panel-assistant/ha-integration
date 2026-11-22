@@ -2038,6 +2038,7 @@ async def test_ambiguous_install_purges_local_but_retains_remote_stage(
     assert "launch" not in harness.events
     assert completed.phase is InstallPhase.RECOVERY_REQUIRED
     assert completed.result_code is InstallResultCode.AMBIGUOUS_MUTATION
+    assert not completed.installed_by_job
 
 
 async def test_failed_recovery_cleanup_preserves_phase_and_cannot_replay(

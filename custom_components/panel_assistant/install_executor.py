@@ -257,6 +257,7 @@ class FinalizationResult:
 
     outcome: FinalizationOutcome
     health: PanelHealth | None = None
+    installed_by_job: bool = False
 
 
 @dataclass(slots=True)
@@ -665,7 +666,11 @@ class InstallExecutor:
             status, receipt.home_claim_deferred
         ):
             return await self._async_reject_healthy(receipt, "home_ui:not_ready")
-        return FinalizationResult(FinalizationOutcome.VERIFIED, health)
+        return FinalizationResult(
+            FinalizationOutcome.VERIFIED,
+            health,
+            installed_by_job=receipt.installed_by_job,
+        )
 
     async def _async_reject_healthy(
         self, receipt: InstallJobReceipt, subcode: str
@@ -1185,7 +1190,7 @@ class InstallExecutor:
                             )
                         elif outcome is InstallOutcome.INSTALLED:
                             receipt = await self._async_transition(
-                                receipt, InstallPhase.INSTALLED
+                                receipt, InstallPhase.INSTALLED, installed_by_job=True
                             )
                         else:
                             # Retain a fail-closed runtime fallback if the dependency
@@ -1900,6 +1905,7 @@ class InstallExecutor:
         result_code: InstallResultCode | None = None,
         preflight_root_mode: str | None = None,
         home_claim_deferred: bool | None = None,
+        installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         try:
             root_mode = (
@@ -1915,6 +1921,7 @@ class InstallExecutor:
                 health_checked_at=health_checked_at,
                 result_code=result_code,
                 home_claim_deferred=home_claim_deferred,
+                installed_by_job=installed_by_job,
                 **root_mode,
             )
         except InstallJobRevisionError:

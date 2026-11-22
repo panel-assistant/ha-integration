@@ -1173,9 +1173,12 @@ class InstallJobManager:
         result_subcode: str | None = None,
         consumed_entry_id: str | None = None,
         home_claim_deferred: bool | None = None,
+        installed_by_job: bool = False,
     ) -> InstallJobReceipt:
         """Advance one receipt with an explicit revision compare-and-swap."""
-        if not isinstance(phase, InstallPhase):
+        if not isinstance(phase, InstallPhase) or not isinstance(
+            installed_by_job, bool
+        ):
             raise InstallJobTransitionError
         if result_code is not None and not isinstance(result_code, InstallResultCode):
             raise InstallJobTransitionError
@@ -1228,6 +1231,12 @@ class InstallJobManager:
                     and phase in {InstallPhase.CONSUMED, InstallPhase.RECOVERY_REQUIRED}
                 )
                 and self._claimed_jobs.get(job_id) != current.executor_generation
+            ):
+                raise InstallJobTransitionError
+
+            if installed_by_job and (
+                current.phase is not InstallPhase.INSTALLING
+                or phase is not InstallPhase.INSTALLED
             ):
                 raise InstallJobTransitionError
 
@@ -1339,6 +1348,7 @@ class InstallJobManager:
                     if home_claim_deferred is None
                     else home_claim_deferred
                 ),
+                installed_by_job=current.installed_by_job or installed_by_job,
             )
             try:
                 _validate_receipt_invariants(updated)
