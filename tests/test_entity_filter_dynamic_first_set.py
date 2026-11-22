@@ -194,6 +194,69 @@ async def test_registry_read_evidence_cannot_expand_dynamic_first_membership(
     assert not set(noise) & set(after["static"])
 
 
+async def test_sidebar_first_set_preserves_manual_permissions_and_raw_only_noise(
+    first_set_peer: HandoverPeer, hass_read_only_user: Any
+) -> None:
+    peer = first_set_peer
+    hass = peer.hass
+    hass_read_only_user.mock_policy({"entities": True})
+    noise = "sensor.sidebar_registry_noise"
+    registered = er.async_get(hass).async_get_or_create(
+        "sensor", "test", noise, suggested_object_id=noise[7:]
+    )
+    assert registered.entity_id == noise
+    hass.states.async_set(noise, "idle", {"is_volume_muted": False})
+    hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    hass.states.async_set(_SECOND, "idle", {"is_volume_muted": True})
+    hass.states.async_set(_CENTRAL, "off")
+    config = _dynamic_config()
+    config["views"][0]["type"] = "sidebar"
+    await _save(hass, config)
+    await _settle(hass)
+    await _edit(peer.service, _CENTRAL, "pinned")
+    hass_read_only_user.mock_policy(
+        {
+            "entities": {
+                "entity_ids": {
+                    _FIRST: True,
+                    _CENTRAL: True,
+                    _PIN: True,
+                    noise: True,
+                }
+            }
+        }
+    )
+    await first._first_native_status(peer, "held")
+    before, stored = await _document_and_store(peer)
+    assert before == stored
+    response = await _send(
+        peer.panel.client,
+        _report(
+            peer.panel.token,
+            read=[_FIRST, noise],
+            complete=True,
+            applied=peer.applied,
+        ),
+    )
+    assert response["success"] and response["result"]["accepted"] == 2
+    saved = await _wait_saved(hass, "lovelace", {_FIRST, noise})
+    assert set(saved["raw_observations"]["ids"]) == {_FIRST, noise}
+    assert {key: saved[key] for key in _PROMOTED_FIELDS} == {
+        key: before[key] for key in _PROMOTED_FIELDS
+    }
+    ids = sorted([_FIRST, _CENTRAL, _PIN])
+    assert await rework._selected_offers(peer) == [_expected_offer(peer, ids)]
+    after, stored = await _document_and_store(peer)
+    assert after == stored
+    assert after["static"] == [_FIRST, _SECOND]
+    assert after["state_selectors"] is True and after["findings"] == []
+    assert after["pins"] == sorted([_CENTRAL, _PIN])
+    assert after["manual_entries"] == before["manual_entries"]
+    assert after["observed"] == {} and after["audits"] == {}
+    assert after["report_day"] == before["report_day"]
+    assert set(after["raw_observations"]["ids"]) == {_FIRST, noise}
+
+
 async def test_attribute_only_transitions_refresh_current_first_set_without_new_source(
     first_set_peer: HandoverPeer, hass_read_only_user: Any
 ) -> None:

@@ -685,7 +685,7 @@ def _walk(
                 else:
                     view_type = "masonry" if "cards" in value else "sections"
             if "strategy" not in value:
-                if key == "cards" and view_type in ("masonry", "panel"):
+                if key == "cards" and view_type in ("masonry", "sidebar", "panel"):
                     child_context = "first-card" if view_type == "panel" else "cards"
                 elif key == "sections" and view_type == "sections":
                     child_context = "sections"
