@@ -219,6 +219,7 @@ class _UnconfirmedWrite:
     minor_version: int
     snapshot: dict[str, Any]
     owner: EntityFilterDocuments | None
+    rollback_required: bool = False
 
 
 class _ManualStore(Store[dict[str, Any]]):
@@ -227,11 +228,16 @@ class _ManualStore(Store[dict[str, Any]]):
     confirmed: dict[str, Any] | None = None
 
     async def _save_immediate(
-        self, data: dict[str, Any], snapshot: dict[str, Any]
+        self, data: dict[str, Any], snapshot: dict[str, Any], *, restoring: bool
     ) -> None:
-        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
+        stopping = self.hass.state is CoreState.stopping
+        if not restoring and (stopping or self.hass.state is CoreState.final_write):
             raise OSError("Filter document storage is stopping")
         await super().async_save(snapshot)
+        if stopping:
+            # Store defers writes during STOPPING. Flush the exact allowed
+            # restoration now and clear its queued final-write callback.
+            await super()._async_handle_write_data()  # type: ignore[no-untyped-call]
         for attempt in range(2):
             try:
                 # A fresh reader cannot return this writer's pending data.
@@ -248,8 +254,11 @@ class _ManualStore(Store[dict[str, Any]]):
                     continue
                 state = self.hass.data.setdefault(DOMAIN, {})
                 owner = state.get(DATA_DOCUMENTS)
-                state[_DATA_UNCONFIRMED_WRITE] = _UnconfirmedWrite(
-                    self.key, self.version, self.minor_version, snapshot, owner
+                state.setdefault(
+                    _DATA_UNCONFIRMED_WRITE,
+                    _UnconfirmedWrite(
+                        self.key, self.version, self.minor_version, snapshot, owner
+                    ),
                 )
                 if owner is not None:
                     owner.unavailable["index"] = "storage_error"
@@ -258,13 +267,23 @@ class _ManualStore(Store[dict[str, Any]]):
             raise OSError("Filter document storage did not retain the saved data")
         self.confirmed = data
 
-    async def async_save(self, data: dict[str, Any]) -> None:
+    async def async_save(
+        self, data: dict[str, Any], *, rollback: _UnconfirmedWrite | None = None
+    ) -> None:
         snapshot = copy.deepcopy(data)
         self.confirmed = None
-        if _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {}):
+        pending = self.hass.data.get(DOMAIN, {}).get(_DATA_UNCONFIRMED_WRITE)
+        if pending is not rollback or (
+            rollback is not None
+            and (
+                not rollback.rollback_required
+                or self.key != rollback.key
+                or data is not rollback.snapshot
+            )
+        ):
             raise OSError("Filter document storage requires a validated reload")
         task = self.hass.async_create_task(
-            self._save_immediate(data, snapshot),
+            self._save_immediate(data, snapshot, restoring=rollback is not None),
             f"{DOMAIN} filter document write",
             eager_start=False,
         )
@@ -1178,6 +1197,7 @@ class EntityFilterDocuments:
         self._published_analyses: dict[str, tuple[Any, ...]] = {}
         self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
+        self._consumption_write_done: asyncio.Event | None = None
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}
         self.observations = EntityFilterObservations(self)
@@ -1227,18 +1247,29 @@ class EntityFilterDocuments:
                 # Recovery belongs to a replacement, never the stale writer.
                 if pending.owner is self:
                     raise OSError("Filter document storage requires a replacement")
-                try:
-                    recovered = await Store[dict[str, Any]](
+                if pending.rollback_required:
+                    store = _ManualStore(
                         self.hass,
                         pending.version,
                         pending.key,
                         minor_version=pending.minor_version,
-                        read_only=True,
-                    ).async_load()
-                except HomeAssistantError as err:
-                    raise OSError(
-                        "Filter document storage is still unreadable"
-                    ) from err
+                        atomic_writes=True,
+                    )
+                    await store.async_save(pending.snapshot, rollback=pending)
+                    recovered = pending.snapshot
+                else:
+                    try:
+                        recovered = await Store[dict[str, Any]](
+                            self.hass,
+                            pending.version,
+                            pending.key,
+                            minor_version=pending.minor_version,
+                            read_only=True,
+                        ).async_load()
+                    except HomeAssistantError as err:
+                        raise OSError(
+                            "Filter document storage is still unreadable"
+                        ) from err
                 dashboard = pending.snapshot.get("dashboard")
                 if pending.key == storage_key(dashboard) and _dashboard_key(dashboard):
                     if not _valid(recovered, dashboard):
@@ -1441,6 +1472,96 @@ class EntityFilterDocuments:
             )
             == fence
         )
+
+    async def async_confirm_consumption(
+        self,
+        dashboard: str,
+        entity_ids: tuple[str, ...],
+        authorized: Callable[[], bool],
+    ) -> bool:
+        """Persist a qualified native cohort while admission holds the owner lock."""
+        current = self.documents[dashboard]
+        candidate = copy.deepcopy(current)
+        for entity_id in entity_ids:
+            previous = candidate["observed"].get(entity_id, {})
+            candidate["observed"][entity_id] = {
+                **previous,
+                "last_day": max(current["report_day"], previous.get("last_day", 0)),
+                "unfiltered": True,
+            }
+        if candidate == current:
+            return authorized()
+        candidate["edit_revision"] = current.get("edit_revision", 0) + 1
+        before, after = _effective(current), _effective(candidate)
+        candidate["effective"] = after
+        if before != after:
+            candidate["revision"] += 1
+            candidate["last_change"] = {
+                "reasons": ["native_consumption"],
+                "added": sorted(set(after) - set(before)),
+                "removed": sorted(set(before) - set(after)),
+                "at": dt_util.utcnow().isoformat(),
+            }
+        if (
+            candidate["edit_revision"] > _MAX_EDIT_REVISION
+            or candidate["revision"] > _MAX_EDIT_REVISION
+            or len(candidate["observed"]) > MAX_ENTITY_IDS
+            or not _valid(candidate, dashboard)
+        ):
+            return False
+        key = storage_key(dashboard)
+        try:
+            previous = await Store[dict[str, Any]](
+                self.hass, 1, key, read_only=True
+            ).async_load()
+        except HomeAssistantError:
+            return False
+        if previous is None or not _valid(previous, dashboard) or not authorized():
+            return False
+        store = _ManualStore(self.hass, 1, key, atomic_writes=True)
+        finished = self._consumption_write_done = asyncio.Event()
+        committed = False
+        try:
+            await store.async_save(candidate)
+            if authorized():
+                self.documents[dashboard] = candidate
+                self._raw_dirty.discard(dashboard)
+                committed = True
+                self._notify_documents()
+        except OSError:
+            return False
+        finally:
+            try:
+                if not committed:
+                    await self._async_restore_consumption(store, previous)
+            finally:
+                self._consumption_write_done = None
+                finished.set()
+        return committed
+
+    async def _async_restore_consumption(
+        self, store: _ManualStore, previous: dict[str, Any]
+    ) -> None:
+        # Keep the owner lock and make reload restore the exact prior disk
+        # state if the immediate rollback cannot be confirmed.
+        state = self.hass.data[DOMAIN]
+        rollback = state[_DATA_UNCONFIRMED_WRITE] = _UnconfirmedWrite(
+            store.key,
+            store.version,
+            store.minor_version,
+            previous,
+            self,
+            rollback_required=True,
+        )
+        self.unavailable["index"] = "storage_error"
+        try:
+            await store.async_save(previous, rollback=rollback)
+        except OSError:
+            pass
+        finally:
+            if store.confirmed is previous:
+                state.pop(_DATA_UNCONFIRMED_WRITE)
+                self.unavailable.pop("index")
 
     def _fence_context(self, dashboard: str | None = None) -> None:
         keys = (
@@ -4482,6 +4603,21 @@ class EntityFilterDocuments:
                     "original_name",
                 }
                 invalidates = bool(relevant & changes.keys())
+                if (
+                    event.event_type == "device_registry_updated"
+                    and (
+                        event.data.get("action") in {"create", "remove"}
+                        or {"name", "name_by_user"} & changes.keys()
+                    )
+                ) or (
+                    event.event_type == "entity_registry_updated"
+                    and (
+                        event.data.get("action") in {"create", "remove"}
+                        or "old_entity_id" in event.data
+                        or "device_id" in changes
+                    )
+                ):
+                    self.observations.async_invalidate_consumption()
                 if event.event_type == "entity_registry_updated":
                     if event.data.get("action") == "create":
                         entity = er.async_get(self.hass).async_get(
@@ -4688,6 +4824,14 @@ class EntityFilterDocuments:
     @callback
     def async_stop(self, _event: Any = None) -> None:
         self._stopped = True
+        if _event is not None and self._consumption_write_done is not None:
+            # Core waits tasks registered during STOP, separately from requests
+            # that were already waiting on Store I/O before shutdown started.
+            self.hass.async_create_task(
+                self._consumption_write_done.wait(),
+                f"{DOMAIN} finish filter document write",
+                eager_start=False,
+            )
         listeners, self._document_listeners = self._document_listeners, {}
         for _, stopped in listeners.values():
             try:

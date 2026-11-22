@@ -19,6 +19,7 @@ from homeassistant.helpers import instance_id
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .entity_filter_analyzer import MAX_ENTITY_IDS, is_entity_id
+from .entity_filter_consumption import ConsumptionReceipt
 from .entity_filter_delivery import EntityFilterDelivery, FilterDeliveryResult
 from .entity_filter_delivery_plan import PanelFilterPlan, async_plan_panel_filter
 from .entity_filter_documents import (
@@ -122,6 +123,7 @@ class _Capture:
     instance: str
     instance_uuid: str
     reported_status: dict[str, Any] | None
+    consumption: ConsumptionReceipt | None = None
 
 
 @dataclass(frozen=True)
@@ -145,7 +147,7 @@ class _PreparedDelivery:
             and tuple(sorted(set(service.scopes.get(self.plan.entry_id, ()))))
             == capture.scope
             and _capture_status_current(capture)
-            and _first_set_current(capture)
+            and _first_set_current(capture, capture.connection.user)
             and all(
                 service.context_fence(row.dashboard) == row.context
                 and service.documents.get(row.dashboard, {}).get("revision")
@@ -355,27 +357,29 @@ def _filter_status(value: dict[str, Any], capture: _Capture) -> None:
 
 
 def _first_set_ready(capture: _Capture) -> None:
-    """Only a fully static published scope can currently start without a set."""
-    # Common observations are diagnostic-only. Neither a raw complete bit nor an
-    # acknowledgement is qualified audit coverage. Leave render-dependent first
-    # loads with their local analyzer until the common audit path qualifies them.
-    if any(
-        any(
-            row.get("present", True)
-            for row in capture.service.documents[key]["findings"]
-        )
-        for key in capture.scope
-    ):
+    """Require a static scope or the current receipt for its one supported finding."""
+    if capture.consumption is None and _has_present_findings(capture):
         raise _Unavailable("first_set_audit_required")
 
 
-def _first_set_current(capture: _Capture) -> bool:
+def _has_present_findings(capture: _Capture) -> bool:
+    return any(
+        row.get("present", True)
+        for key in capture.scope
+        for row in capture.service.documents.get(key, {}).get("findings", ())
+    )
+
+
+def _first_set_current(capture: _Capture, user: Any) -> bool:
     if not capture.status or capture.status["applied"]["stream"] == "filtered":
         return True
-    return not any(
-        any(row.get("present", True) for row in document["findings"])
-        for key in capture.scope
-        if (document := capture.service.documents.get(key)) is not None
+    if capture.consumption is None:
+        return not _has_present_findings(capture)
+    return (
+        capture.service.observations.current_consumption(
+            capture.session, capture.home, user
+        )
+        is capture.consumption
     )
 
 
@@ -744,6 +748,13 @@ async def _capture(
             allow_first_status
             and capture.status.get("applied", {}).get("stream") != "filtered"
         ):
+            if reported and reported["applied"]["stream"] == "unfiltered":
+                capture = replace(
+                    capture,
+                    consumption=service.observations.current_consumption(
+                        session, home, user
+                    ),
+                )
             _first_set_ready(capture)
         if not await _current(hass, entry_id, capture):
             raise _Unavailable("identity_or_permission_changed")
@@ -798,7 +809,7 @@ def _current_now(
         == _panel_binding(capture.panel)
         and tuple(sorted(set(service.scopes.get(entry_id, ())))) == capture.scope
         and _capture_status_current(capture)
-        and _first_set_current(capture)
+        and _first_set_current(capture, user)
         and all(
             dashboard_metadata(service, user, key) is not None for key in capture.scope
         )
@@ -990,7 +1001,11 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
             ),
         )
     plan = await async_plan_panel_filter(
-        hass, entry_id, require_published_readiness=True, static_only=first_set
+        hass,
+        entry_id,
+        require_published_readiness=True,
+        static_only=first_set,
+        consumption=capture.consumption,
     )
     async with capture.service.lock:
         if not await _current(
@@ -1077,11 +1092,17 @@ async def async_apply_prepared_handover(
     chosen_transport = delivery.transport if transport is None else transport
     if not chosen_transport.is_bound_to(delivery.capture.session):
         return FilterDeliveryResult("unavailable", "identity_or_permission_changed")
+    consumption = delivery.capture.consumption
     return await chosen_transport.async_apply(
         delivery.plan.entity_ids,
         current=delivery.current,
         authorize=delivery.authorize,
         first_set_target=delivery.first_set_target,
+        **(
+            {"consumption": consumption.apply_identity}
+            if consumption is not None
+            else {}
+        ),
     )
 
 

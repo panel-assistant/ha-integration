@@ -1,9 +1,4 @@
-"""Diagnostic dashboard observations and memory-only render context leases.
-
-No input through this service promotes an entity, refreshes promoted retention,
-completes an audit or publishes a set. Adapter and policy qualification remain
-separate prerequisites for any future change to those effects.
-"""
+"""Diagnostic observations and lease-bound native device-card consumption."""
 
 from __future__ import annotations
 
@@ -12,20 +7,32 @@ import json
 import re
 import secrets
 from collections import OrderedDict
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.auth import EVENT_USER_REMOVED
+from homeassistant.auth import EVENT_USER_REMOVED, EVENT_USER_UPDATED
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
 from . import entity_filter_evidence as evidence
+from .const import CONF_TRANSPORT_USER_ID
 from .entity_filter_analyzer import is_entity_id
-from .entity_filter_documents import _new
+from .entity_filter_consumption import (
+    CARD_LIBRARY,
+    CARD_SLOT,
+    MAX_COHORT,
+    READ_POLICY,
+    ConsumptionReceipt,
+    DeviceCard,
+    DeviceMembership,
+    current_members,
+    saved_device_card,
+)
+from .entity_filter_documents import SCOPE_LIMIT, _new
 from .lovelace_adapter import AnalysisUnavailable, async_load_dashboard
-from .transport_sessions import async_get_sessions
+from .transport_sessions import async_get_sessions, session_manages
 
 LEASE_SECONDS = 30 * 60
 MAX_LEASES_PER_CONNECTION = 16
@@ -48,6 +55,7 @@ class ObservationError(ValueError):
 @dataclass
 class _ConnectionState:
     closed: bool = False
+    native_context: str | None = None
 
 
 @dataclass(frozen=True)
@@ -67,9 +75,14 @@ class ObservationResult:
 
     accepted: int
     audit: Mapping[str, str]
+    consumption: tuple[str, bool] | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {"accepted": self.accepted, "audit": dict(self.audit)}
+        response = {"accepted": self.accepted, "audit": dict(self.audit)}
+        if self.consumption is not None:
+            cohort_id, accepted = self.consumption
+            response["consumption"] = {"id": cohort_id, "accepted": accepted}
+        return response
 
 
 @dataclass
@@ -83,6 +96,9 @@ class _Lease:
     sequence: int | None = None
     taint: str | None = None
     audit_eligible: bool = False
+    consumption_scope: tuple[str, ...] | None = None
+    consumption_membership: DeviceMembership | None = None
+    consumption: ConsumptionReceipt | None = None
 
 
 def _integer(value: Any) -> bool:
@@ -147,14 +163,26 @@ def validate_applied(value: Any) -> dict[str, Any]:
     return value
 
 
-def _result(accepted: int, reason: str) -> ObservationResult:
+def _unfiltered_panel(applied: dict[str, Any]) -> bool:
+    return (
+        applied.get("authority") == "panel"
+        and applied.get("stream") == "unfiltered"
+        and applied.get("pending") is None
+    )
+
+
+def _result(
+    accepted: int, reason: str, consumption: tuple[str, bool] | None = None
+) -> ObservationResult:
     return ObservationResult(
-        accepted, MappingProxyType({"status": "incomplete", "reason": reason})
+        accepted,
+        MappingProxyType({"status": "incomplete", "reason": reason}),
+        consumption,
     )
 
 
 class EntityFilterObservations:
-    """One admission path for both observers, with no promoted effects."""
+    """Keep raw observations independent of explicitly qualified native reports."""
 
     def __init__(self, documents: Any) -> None:
         self.documents = documents
@@ -176,6 +204,23 @@ class EntityFilterObservations:
         self._unsubscribe_user_removed = self.hass.bus.async_listen(
             EVENT_USER_REMOVED, user_removed
         )
+        self._unsubscribe_user_updated = self.hass.bus.async_listen(
+            EVENT_USER_UPDATED,
+            self._async_user_updated,
+        )
+
+    @callback
+    def _async_user_updated(self, event: Any) -> None:
+        user_id = event.data.get("user_id")
+        for lease in self._leases.values():
+            if lease.principal.user.id == user_id:
+                lease.principal._state.native_context = None
+
+    @callback
+    def async_invalidate_consumption(self) -> None:
+        """Retire registry-dependent contexts even if membership reverts."""
+        for state in self._connections.values():
+            state.native_context = None
 
     def _now(self) -> float:
         return self.hass.loop.time()
@@ -252,13 +297,118 @@ class EntityFilterObservations:
             if lease.expires <= now:
                 del self._leases[token]
 
+    def _native_selected(self, principal: ObservationPrincipal) -> bool:
+        from .entity_filter_runtime import async_get_filter_runtime
+        from .entity_filter_transport import native_filter_transport_selected
+
+        session = principal.session
+        if (
+            session is None
+            or session.user_id != principal.user.id
+            or principal.user.system_generated
+            or not session_manages(session)
+            or not self._active(principal)
+            or not native_filter_transport_selected(self.hass, session.entry_id)
+        ):
+            return False
+        entry = self.hass.config_entries.async_get_entry(session.entry_id)
+        runtime = async_get_filter_runtime(self.hass)
+        return (
+            entry is not None
+            and entry.data.get(CONF_TRANSPORT_USER_ID) == principal.user.id
+            and runtime is not None
+            and runtime.consumption_selected(session.entry_id)
+        )
+
+    def _consumption_scope(self, lease: _Lease) -> tuple[str, ...] | None:
+        snapshot, principal = lease.snapshot, lease.principal
+        card = snapshot.get("consumption_card")
+        if (
+            not isinstance(card, DeviceCard)
+            or not card.matches_view(lease.view)
+            or not self._native_selected(principal)
+        ):
+            return None
+        service, dashboard = self.documents, snapshot["dashboard"]
+        panel = service.panels.get(principal.session.entry_id, {})
+        if (
+            panel.get("user_id") != principal.user.id
+            or panel.get("home") != snapshot["consumption_home"]
+            or service.context_fence(dashboard) != snapshot["fence"]
+        ):
+            return None
+        scope = service.scopes.get(principal.session.entry_id, ())
+        if not scope or scope[0] != dashboard or len(scope) > SCOPE_LIMIT:
+            return None
+        keys = tuple(sorted(set(scope)))
+        publication = service.capture_published_read_fence(keys)
+        if publication is None:
+            return None
+        home = next(row for row in publication.documents if row.dashboard == dashboard)
+        if (home.source_version, home.source_hash) != (
+            snapshot["source"]["version"],
+            snapshot["source"]["hash"],
+        ) or any(
+            evidence.dashboard_metadata(service, principal.user, key) is None
+            for key in keys
+        ):
+            return None
+        matched = False
+        for key in keys:
+            for row in service.documents[key]["findings"]:
+                if row.get("present", True):
+                    if matched or key != dashboard or not card.matches_finding(row):
+                        return None
+                    matched = True
+        return keys if matched else None
+
+    def _current_consumption_lease(self, lease: _Lease, context: str) -> bool:
+        membership = lease.consumption_membership
+        return (
+            lease.principal._state.native_context == context
+            and self._leases.get(context) is lease
+            and lease.expires > self._now()
+            and lease.taint is None
+            and lease.consumption_scope is not None
+            and membership is not None
+            and self._consumption_scope(lease) == lease.consumption_scope
+            and current_members(
+                self.hass, lease.principal.user, lease.snapshot["consumption_card"]
+            )
+            == membership
+        )
+
+    def current_consumption(
+        self, session: Any, dashboard: str, user: Any
+    ) -> ConsumptionReceipt | None:
+        """Return the user/session's one current receipt with live membership."""
+        state = self._connections.get(session.connection)
+        context = state.native_context if state is not None else None
+        lease = self._leases.get(context) if context is not None else None
+        status = session.filter_status or {}
+        if (
+            context is None
+            or lease is None
+            or lease.principal.session is not session
+            or lease.principal.user is not user
+            or (receipt := lease.consumption) is None
+            or receipt.dashboard != dashboard
+            or status.get("dashboard") != dashboard
+            or status.get("view") != lease.view
+            or not _unfiltered_panel(status.get("applied", {}))
+            or not self._current_consumption_lease(lease, context)
+        ):
+            return None
+        return receipt
+
     async def _async_source_snapshot(
-        self, user: Any, dashboard: str, *, active: Callable[[], bool] | None = None
+        self, principal: ObservationPrincipal, dashboard: str
     ) -> dict[str, Any]:
         """Bind the protocol identity of one immutable Core-served snapshot."""
+        user = principal.user
         async with self.documents.lock:
             metadata = evidence.dashboard_metadata(self.documents, user, dashboard)
-            if metadata is None or (active is not None and not active()):
+            if metadata is None or not self._active(principal):
                 raise KeyError(dashboard)
             if (
                 dashboard in self.documents.invalid
@@ -277,12 +427,26 @@ class EntityFilterObservations:
             loaded = await async_load_dashboard(
                 self.documents.hass, dashboard, include_streamline=False
             )
+            selected = metadata["mode"] == "storage" and self._native_selected(
+                principal
+            )
+            card = saved_device_card(loaded.config) if selected else None
+            home_config = None
+            if card is not None:
+                panel = self.documents.panels.get(principal.session.entry_id, {})
+                home_config = panel.get("home")
+                if (
+                    not isinstance(home_config, str)
+                    or not card.matches_view(home_config.strip("/").partition("/")[2])
+                    or await self.documents._home(panel) != dashboard
+                ):
+                    card = None
             if (
                 loaded.source is None
                 or fence != self.documents.context_fence(dashboard)
                 or metadata
                 != evidence.dashboard_metadata(self.documents, user, dashboard)
-                or (active is not None and not active())
+                or not self._active(principal)
             ):
                 raise AnalysisUnavailable("Snapshot unavailable or superseded")
             doc = self.documents.documents.get(dashboard)
@@ -295,7 +459,7 @@ class EntityFilterObservations:
                     metadata
                     != evidence.dashboard_metadata(self.documents, user, dashboard)
                     or fence[:2] != self.documents.context_fence(dashboard)[:2]
-                    or (active is not None and not active())
+                    or not self._active(principal)
                 ):
                     raise AnalysisUnavailable("Retired snapshot superseded")
                 doc = None
@@ -339,6 +503,8 @@ class EntityFilterObservations:
                 "source": copy.deepcopy(doc["source_binding"]),
                 "generation": doc["audit_generation"],
                 "fence": self.documents.context_fence(dashboard),
+                "consumption_card": card,
+                "consumption_home": home_config,
             }
 
     async def async_begin_render(
@@ -352,10 +518,11 @@ class EntityFilterObservations:
         if not _nonce(render_nonce):
             raise ObservationError("invalid_format")
         self._check(principal)
+        token = secrets.token_urlsafe(32)
+        if principal.session is not None:
+            principal._state.native_context = token
         try:
-            snapshot = await self._async_source_snapshot(
-                principal.user, dashboard, active=lambda: self._active(principal)
-            )
+            snapshot = await self._async_source_snapshot(principal, dashboard)
         except KeyError as err:
             self._check(principal)
             raise ObservationError("not_found") from err
@@ -376,9 +543,8 @@ class EntityFilterObservations:
             del self._leases[own.pop(0)]
         while len(self._leases) >= MAX_LEASES:
             self._leases.popitem(last=False)
-        token = secrets.token_urlsafe(32)
         now = self._now()
-        self._leases[token] = _Lease(
+        lease = self._leases[token] = _Lease(
             principal,
             copy.deepcopy(snapshot),
             view,
@@ -386,7 +552,7 @@ class EntityFilterObservations:
             now + LEASE_SECONDS,
             now,
         )
-        return {
+        response = {
             "context": token,
             "dashboard": dashboard,
             "incarnation": snapshot["incarnation"],
@@ -395,6 +561,15 @@ class EntityFilterObservations:
             "view": view,
             "audit_eligible": False,
         }
+        if principal._state.native_context == token:
+            lease.consumption_scope = self._consumption_scope(lease)
+            if lease.consumption_scope is not None:
+                lease.consumption_membership = current_members(
+                    self.hass, principal.user, snapshot["consumption_card"]
+                )
+                if lease.consumption_membership is not None:
+                    response["read_policy"] = READ_POLICY
+        return response
 
     def _validate(
         self,
@@ -410,6 +585,7 @@ class EntityFilterObservations:
         stream: Any,
         lifecycle: Any,
         applied: Any,
+        consumption: Any,
     ) -> None:
         _location(dashboard, view)
         if (
@@ -430,6 +606,18 @@ class EntityFilterObservations:
             validate_applied(applied)
             if principal.session is None or applied["stream"] != stream:
                 raise ObservationError("invalid_format")
+        if consumption is not None and (
+            principal.session is None
+            or not isinstance(consumption, dict)
+            or consumption.keys() != {"id", "policy", "slot", "generation", "library"}
+            or not _nonce(consumption["id"])
+            or consumption["policy"] != READ_POLICY
+            or consumption["slot"] != CARD_SLOT
+            or not _integer(consumption["generation"])
+            or consumption["generation"] == 0
+            or consumption["library"] != CARD_LIBRARY
+        ):
+            raise ObservationError("invalid_format")
         bound = any(item is not None for item in (context, loaded_source, lifecycle))
         if bound and (
             not isinstance(context, str)
@@ -475,6 +663,8 @@ class EntityFilterObservations:
             envelope["session"] = principal.session.token
         if applied is not None:
             envelope["applied"] = applied
+        if consumption is not None:
+            envelope["consumption"] = consumption
         try:
             size = len(
                 json.dumps(envelope, ensure_ascii=False, separators=(",", ":")).encode(
@@ -501,6 +691,7 @@ class EntityFilterObservations:
         stream: str,
         lifecycle: dict[str, Any] | None = None,
         applied: dict[str, Any] | None = None,
+        consumption: dict[str, Any] | None = None,
     ) -> ObservationResult:
         self._validate(
             principal,
@@ -515,16 +706,51 @@ class EntityFilterObservations:
             stream,
             lifecycle,
             applied,
+            consumption,
         )
         # Only primitive fields survive validation; copy before awaited work.
         applied = dict(applied) if applied is not None else None
         self._check(principal)
         reason = "promotion_unqualified" if complete else "evidence_only"
+        acknowledgement = (
+            (consumption["id"], False) if consumption is not None else None
+        )
+        receipt = None
+        if (
+            consumption is not None
+            and applied is not None
+            and _unfiltered_panel(applied)
+            and not complete
+            and not missing
+            and 1 <= len(read) <= MAX_COHORT
+            and len(set(read)) == len(read)
+        ):
+            receipt = ConsumptionReceipt(
+                consumption["id"],
+                consumption["generation"],
+                dashboard,
+                tuple(sorted(read)),
+            )
+        if applied is not None and principal.session is not None:
+            state = principal._state
+            token = state.native_context
+            active = self._leases.get(token) if token is not None else None
+            if (
+                active is not None
+                and active.principal.session is principal.session
+                and (
+                    active.snapshot["dashboard"] != dashboard
+                    or active.view != view
+                    or not _unfiltered_panel(applied)
+                    or dropped
+                )
+            ):
+                state.native_context = None
         if (
             evidence.dashboard_metadata(self.documents, principal.user, dashboard)
             is None
         ):
-            return _result(0, reason)
+            return _result(0, reason, acknowledgement)
         self._expire()
         lease = self._leases.get(context) if context is not None else None
         provenance: dict[str, Any] = {
@@ -624,11 +850,54 @@ class EntityFilterObservations:
             }
             from .entity_filter_runtime import async_get_filter_runtime
 
+            if (
+                receipt is not None
+                and lease is not None
+                and context is not None
+                and provenance["context_status"] == "current"
+            ):
+                acknowledgement = (
+                    receipt.apply_identity,
+                    await self._async_confirm_consumption(lease, context, receipt),
+                )
+                self._check(principal)
             if (runtime := async_get_filter_runtime(self.hass)) is not None:
                 runtime.changed(principal.session.entry_id)
-        # Permission and source may change during the awaited document operation.
-        # Raw evidence is independently authorized there; this never upgrades it.
-        return _result(accepted, reason)
+        return _result(accepted, reason, acknowledgement)
+
+    async def _async_confirm_consumption(
+        self,
+        lease: _Lease,
+        context: str,
+        receipt: ConsumptionReceipt,
+    ) -> bool:
+        principal = lease.principal
+        membership = lease.consumption_membership
+        if membership is None or membership.entity_ids != receipt.entity_ids:
+            return False
+
+        def authorized() -> bool:
+            return self._current_consumption_lease(lease, context)
+
+        async with self.documents.lock:
+            if not authorized():
+                return False
+            panel = self.documents.panels[principal.session.entry_id]
+            if (
+                await self.documents._home(panel) != receipt.dashboard
+                or not authorized()
+            ):
+                return False
+            if lease.consumption is not None:
+                return lease.consumption == receipt
+            if not await self.documents.async_confirm_consumption(
+                receipt.dashboard, receipt.entity_ids, authorized
+            ):
+                return False
+            if not authorized():
+                return False
+            lease.consumption = receipt
+            return True
 
     @callback
     def async_stop(self) -> None:
@@ -636,6 +905,7 @@ class EntityFilterObservations:
             return
         self._stopped = True
         self._unsubscribe_user_removed()
+        self._unsubscribe_user_updated()
         self._leases.clear()
         for connection, state in self._connections.items():
             state.closed = True
