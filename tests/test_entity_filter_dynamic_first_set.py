@@ -8,17 +8,24 @@ separate acceptance caller.
 import asyncio
 import hashlib
 import json
+import logging
 from copy import deepcopy
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from homeassistant.components.lovelace.const import LOVELACE_DATA
+from homeassistant.components.media_player import MediaPlayerEntity, MediaPlayerState
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_platform import EntityPlatform
 
 from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant import lovelace_adapter as adapter
 from custom_components.panel_assistant.entity_filter_analyzer import (
     async_analyze_dashboard,
+)
+from custom_components.panel_assistant.entity_filter_runtime import (
+    async_select_filter_runtime,
 )
 from custom_components.panel_assistant.entity_filter_shadow import filter_hash
 from custom_components.panel_assistant.entity_filter_streamline import StreamlineInputs
@@ -30,6 +37,7 @@ from tests.test_entity_filter_handover_delivery import _apply, _pause_payload, _
 from tests.test_entity_filter_observations import _PROMOTED_FIELDS, _wait_saved
 from tests.test_entity_filter_seed import _edit, _replacement
 from tests.test_entity_filter_transport import _report
+from tests.test_management import HEALTH_LINE, STATUS_BODY
 from tests.test_transport import _send
 
 entry = first.entry
@@ -868,3 +876,160 @@ async def test_conditional_wrappers_cannot_authorize_their_dynamic_child(
     assert before["observed"] == {} and before["audits"] == {}
     assert await _document_and_store(peer) == (before, stored)
     assert peer.evidence == raw
+
+
+class _RenameWindowPlayer(MediaPlayerEntity):
+    """Real Core entity whose teardown exposes the registry/state move window."""
+
+    _attr_name = "Dynamic"
+    _attr_unique_id = "dynamic-first-set-live-rename"
+    _attr_should_poll = False
+    _attr_state = MediaPlayerState.IDLE
+    _attr_is_volume_muted = True
+
+    def __init__(self) -> None:
+        self.removing = asyncio.Event()
+        self.resume = asyncio.Event()
+        self.added = asyncio.Event()
+        self.pause_removal = False
+
+    async def async_added_to_hass(self) -> None:
+        self.added.set()
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self.pause_removal:
+            self.removing.set()
+            await self.resume.wait()
+
+
+async def _rename_window_offers(peer: HandoverPeer) -> list[dict[str, Any]]:
+    """Join the real publisher, without waiting for deliberately held teardown."""
+    owner = async_select_filter_runtime(
+        peer.hass, entry_ids=frozenset({peer.entry.entry_id})
+    )
+    task = asyncio.create_task(
+        owner._entries[peer.entry.entry_id].publisher.async_update()
+    )
+    peer.native.calls.append(task)
+    offers = []
+    async with asyncio.timeout(8):
+        while not task.done():
+            request = asyncio.create_task(peer.panel.manage())
+            try:
+                ready, _ = await asyncio.wait(
+                    (task, request), return_when=asyncio.FIRST_COMPLETED
+                )
+                if request not in ready:
+                    break
+                event = request.result()
+                if event["op"] == "snapshot":
+                    result = {"health": HEALTH_LINE, "status": STATUS_BODY}
+                elif event["op"] == "entity_filter.apply":
+                    offers.append(event["args"])
+                    result = {"pending": False}
+                else:
+                    peer.requests.append(event)
+                    result = (
+                        first._first_set_receipt(peer)
+                        if event["op"] == "dashboard.entities.evidence"
+                        and event["args"] == {"first_set": True}
+                        else peer.result(event)
+                    )
+                await peer.answer(event, result)
+            finally:
+                if not request.done():
+                    request.cancel()
+                await asyncio.gather(request, return_exceptions=True)
+        await task
+    await _quiet(peer.panel.client)
+    return offers
+
+
+@pytest.mark.parametrize("selector", [True, False], ids=["dynamic", "literal-manual"])
+async def test_first_offer_respects_real_core_state_move_during_registry_rename(
+    first_set_peer: HandoverPeer, hass_read_only_user: Any, selector: bool
+) -> None:
+    """An alias cannot stand in for a selected state before Core moves it."""
+    peer = first_set_peer
+    hass = peer.hass
+    hass_read_only_user.mock_policy({"entities": True})
+    player = _RenameWindowPlayer()
+    platform = EntityPlatform(
+        hass=hass,
+        logger=logging.getLogger(__name__),
+        domain="media_player",
+        platform_name="media_player",
+        platform=None,
+        scan_interval=timedelta(seconds=30),
+        entity_namespace=None,
+    )
+    try:
+        await platform.async_add_entities([player])
+        assert player.entity_id == _FIRST
+        config = _dynamic_config()
+        if not selector:
+            config["views"][0]["cards"] = [{"type": "entities", "entities": [_FIRST]}]
+        hass.states.async_set(_CENTRAL, "off")
+        await _save(hass, config)
+        await _settle(hass)
+        await _edit(peer.service, _CENTRAL, "pinned")
+        if not selector:
+            await _edit(peer.service, _FIRST, "pinned")
+        before, stored = await _document_and_store(peer)
+        assert before == stored and before["static"] == [_FIRST]
+        actor = deepcopy(before["manual_entries"])
+        await first._first_native_status(peer, "held")
+        raw = deepcopy(peer.evidence)
+        player.pause_removal = True
+        player.added.clear()
+        er.async_get(hass).async_update_entity(_FIRST, new_entity_id=_SECOND)
+        async with asyncio.timeout(5):
+            await player.removing.wait()
+        assert er.async_get(hass).async_get(_FIRST) is None
+        assert er.async_get(hass).async_get(_SECOND) is not None
+        assert hass.states.get(_FIRST).attributes["is_volume_muted"] is True
+        assert hass.states.get(_SECOND) is None
+        # Both ordinary passes run while Core's actual old-state removal is held.
+        for attempt in range(2):
+            await peer.service.async_refresh()
+            offered = await _rename_window_offers(peer)
+            current, stored = await _document_and_store(peer)
+            assert current == stored and _CENTRAL in current["pins"]
+            assert current["manual_entries"][_CENTRAL] == actor[_CENTRAL]
+            assert current["observed"] == {} and current["audits"] == {}
+            if selector:
+                assert offered == [], (
+                    "The absent alias destination cannot be first-served"
+                )
+                assert current["analysis_available"] is False
+                assert current["static"] == [_FIRST]
+                assert current["manual_entries"] == actor
+                assert peer.evidence == raw
+            else:
+                if attempt == 0:
+                    assert offered == [
+                        _expected_offer(peer, sorted([_SECOND, _CENTRAL, _PIN]))
+                    ]
+                assert current["analysis_available"] is True
+                assert current["static"] == [_SECOND]
+                assert current["manual_entries"][_SECOND] == actor[_FIRST]
+        player.pause_removal = False
+        player.resume.set()
+        async with asyncio.timeout(5):
+            await player.added.wait()
+        assert hass.states.get(_FIRST) is None
+        assert hass.states.get(_SECOND).attributes["is_volume_muted"] is True
+        await peer.service.async_refresh()
+        current, stored = await _document_and_store(peer)
+        assert current == stored and current["analysis_available"] is True
+        assert current["static"] == [_SECOND]
+        if selector:
+            ids = sorted([_SECOND, _CENTRAL, _PIN])
+            assert await _rename_window_offers(peer) == [_expected_offer(peer, ids)]
+        else:
+            assert current["manual_entries"][_SECOND] == actor[_FIRST]
+    finally:
+        player.pause_removal = False
+        player.resume.set()
+        await platform.async_reset()
+        await hass.async_block_till_done()

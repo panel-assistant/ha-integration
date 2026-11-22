@@ -4156,6 +4156,22 @@ class EntityFilterDocuments:
                     if old not in released_aliases
                 }
                 doc["renames"] = aliases
+                analyzed = results.get(key)
+                if analyzed is not None and analyzed.available:
+                    selector_ids = analyzed.static
+                    uses_selector = analyzed.state_selectors
+                else:
+                    selector_ids = frozenset(doc["static"])
+                    uses_selector = bool(doc.get("state_selectors", False))
+                selector_rename_pending = uses_selector and any(
+                    old in selector_ids and self.hass.states.get(old) is not None
+                    for old in aliases
+                )
+                # Registry rename precedes the entity platform's state move.
+                # Current-state selector membership cannot be aliased to a
+                # destination until the old live state has gone. Retain its
+                # last-good static set while normal manual migration proceeds;
+                # the unavailable analysis below withholds offer authority.
                 manual_conflict = None
                 for old, new in transitions:
                     conflict = {
@@ -4167,17 +4183,22 @@ class EntityFilterDocuments:
                     if not _move_manual(doc, old, new):
                         manual_conflict = conflict
                         break
-                    for field in ("static", "candidates", "static_base"):
+                    for field in (
+                        ("candidates",)
+                        if selector_rename_pending
+                        else ("static", "candidates", "static_base")
+                    ):
                         doc[field] = sorted(
                             {
                                 new if item == old else item
                                 for item in doc.get(field, [])
                             }
                         )
-                    for approval in doc["finding_acceptances"].values():
-                        approval["entities"] = sorted(
-                            {new if i == old else i for i in approval["entities"]}
-                        )
+                    if not selector_rename_pending:
+                        for approval in doc["finding_acceptances"].values():
+                            approval["entities"] = sorted(
+                                {new if i == old else i for i in approval["entities"]}
+                            )
                     if old in doc["observed"]:
                         doc["observed"][new] = doc["observed"].pop(old)
                 if manual_conflict is None:
@@ -4235,7 +4256,11 @@ class EntityFilterDocuments:
                     or self._manual_static_fences.get(key, {}).get("fence")
                     != self._manual_fence(key)
                 )
-                if key in wanted and should_analyze and key in loaded:
+                if selector_rename_pending:
+                    self._fence_context(key)
+                    doc["analysis_available"] = False
+                    self.unavailable[key] = "analysis_unavailable"
+                elif key in wanted and should_analyze and key in loaded:
                     result = results.get(key)
                     if result is not None and (
                         result.source != loaded[key].source
