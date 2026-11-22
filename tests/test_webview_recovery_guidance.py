@@ -134,6 +134,22 @@ async def _retry(
             "current",
         ),
         pytest.param(
+            "submitted_unknown",
+            "reply_lost:unknown_reply",
+            "eligible",
+            "checks the installed WebView first",
+            "readback_unavailable",
+            id="unknown-reply-with-unavailable-read",
+        ),
+        pytest.param(
+            "deferred",
+            "install_unavailable:no_space",
+            "eligible",
+            "Free some internal storage",
+            "no_install_route",
+            id="storage-with-lost-install-route",
+        ),
+        pytest.param(
             "deferred",
             "install_unavailable:no_space",
             "eligible",
@@ -182,6 +198,11 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
     if cause:
         terminal["transaction"]["cause"] = cause
     operations: list[str] = []
+    observed_reason = {
+        "current_with_receipt": "current",
+        "readback_unavailable": "readback_unavailable",
+        "no_install_route": "no_install_route",
+    }.get(evidence_mode)
 
     async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
         operations.append(operation)
@@ -190,8 +211,8 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
                 raise TimeoutError
             if evidence_mode == "current":
                 return observation(eligible=False)
-            if evidence_mode == "current_with_receipt":
-                return {**terminal, "reason": "current", "eligible": False}
+            if observed_reason is not None:
+                return {**terminal, "reason": observed_reason, "eligible": False}
         return terminal
 
     async def open_repair(client: Any) -> dict[str, Any]:
@@ -222,25 +243,33 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         client = await hass_client()
         menu = await open_repair(client)
         assert advice in menu["description_placeholders"]["webview_guidance"]
+        if evidence_mode == "readback_unavailable":
+            assert (
+                "free internal storage"
+                not in menu["description_placeholders"]["webview_guidance"]
+            )
+        if evidence_mode == "current_with_receipt":
+            assert (
+                "Free some internal storage"
+                not in menu["description_placeholders"]["webview_guidance"]
+            )
         assert (
             "/go/update-webview?"
             in menu["description_placeholders"]["webview_guide_url"]
         )
         assert operations.count("webview.install") == (1 if route == "eligible" else 0)
 
-        if evidence_mode == "current_with_receipt":
-            placeholders = menu["description_placeholders"]
-            assert "Free some internal storage" not in placeholders["webview_guidance"]
+        if observed_reason is not None:
             response = await client.post(
                 f"/api/repairs/issues/fix/{menu['flow_id']}",
                 json={"next_step_id": "support_report"},
             )
             assert response.status == 200
             report = (await response.json())["description_placeholders"]["report"]
-            assert ".webview.reason: current" in report
-            assert ".webview.transaction_state: deferred" in report
-            assert ".webview.transaction_reason: install_unavailable" in report
-            assert ".webview.transaction_cause: no_space" in report
+            assert f".webview.reason: {observed_reason}" in report
+            assert f".webview.transaction_state: {state}" in report
+            assert f".webview.transaction_reason: {reason}" in report
+            assert f".webview.transaction_cause: {cause}" in report
             response = await client.post(
                 f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
             )

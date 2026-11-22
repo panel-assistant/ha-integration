@@ -372,9 +372,14 @@ class InstallerFailureFlow(RepairsFlow):
         value = latest.get("webview")
         webview = value if isinstance(value, dict) else {}
         reason = webview.get("transaction_reason")
+        cause = webview.get("transaction_cause")
+        submitted_unknown = webview.get("transaction_state") == "submitted_unknown"
+        reply_uncertain = submitted_unknown and cause == "unknown_reply"
         action = "unknown"
         if webview.get("reason") == "current":
             action = "current"
+        elif reply_uncertain:
+            action = "uncertain"
         elif (
             webview.get("reason") == "no_install_route"
             or reason == "install_unavailable"
@@ -384,7 +389,7 @@ class InstallerFailureFlow(RepairsFlow):
             action = "refused"
         elif reason == "artifact_mismatch":
             action = "mismatch"
-        elif webview.get("transaction_state") == "submitted_unknown":
+        elif submitted_unknown:
             action = "uncertain"
         elif reason == "download_failed" and webview.get("transaction_cause") not in {
             None,
@@ -404,13 +409,14 @@ class InstallerFailureFlow(RepairsFlow):
             self.hass, self.hass.config.language, "common", [DOMAIN]
         )
         prefix = f"component.{DOMAIN}.common"
-        cause = webview.get("transaction_cause")
         webview_guidance = strings[f"{prefix}.webview_recovery_{action}"].replace(
             "{webview_site}", f"https://{WEBVIEW_HOST}"
         )
-        # A current provider can still report its earlier transaction receipt.
+        # Keep the provider's current or unconfirmed state ahead of its
+        # historical installer receipt in the guidance.
         if (
             action != "current"
+            and not reply_uncertain
             and reason != "download_failed"
             and isinstance(cause, str)
             and cause in PANEL_INSTALL_FAILURE_REASONS
