@@ -38,14 +38,17 @@ from custom_components.panel_assistant.const import DOMAIN, update_unique_id
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
 from custom_components.panel_assistant.feed_coordinator import (
     DATA_BUILD_FEED,
+    DATA_STABLE_RELEASE,
     BuildFeedCoordinator,
 )
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
+from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     RetrySafetyHold,
+    async_failure_events,
     async_record_retry_hold,
     async_record_update_failure,
     async_restore_update_failure,
@@ -68,6 +71,7 @@ from .test_feed_update import (  # noqa: F401
     _restart_into,
     delivery,
 )
+from .test_update_failure_repairs import _entity as _stable_entity
 from .test_update_finished_proofs import added  # noqa: F401
 from .test_update_terminal_results import update_clock  # noqa: F401
 from .test_webview_recovery_guidance import _retry
@@ -220,6 +224,225 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert message not in await async_support_report(hass, issue_id)
     assert client.async_commit_apk.await_count == 3
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    "before, target",
+    [("0.9.9", "0.9.10"), ("0.9.10", "0.9.10 build 102")],
+    ids=["version-bump", "same-version-rebuild"],
+)
+async def test_stable_update_failure_requires_exact_build_readback(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    before: str,
+    target: str,
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    snapshot = coordinator.data
+    initial_health = replace(snapshot.health, version=before)
+    coordinator.data = replace(snapshot, health=initial_health)
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=coordinator.data.health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    resolve_retry = AsyncMock(return_value=release)
+    monkeypatch.setattr(repairs, "async_resolve_install_choice", resolve_retry)
+    assert entity.latest_version == target
+    operation = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+
+    async def commit(_token: str) -> None:
+        client.async_get_panel_install_status.return_value = operation
+        entity._update_coordinator.data = PanelUpdateSnapshot(
+            operation=operation, error=None
+        )
+
+    client.async_commit_apk.side_effect = commit
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    flow = await response.json()
+    url = f"/api/repairs/issues/fix/{flow['flow_id']}"
+    older_release = replace(
+        release, descriptor=replace(release.descriptor, version_code=101)
+    )
+    # A newly authenticated 101 cannot substitute for the attempted build 102.
+    catalogue._candidates[release.tag, PACKAGE_ID] = older_release
+    exact = replace(coordinator.data.health, version=release.version, version_code=102)
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"}, install_capability="api")
+    client.async_get_status.return_value = ready
+    for readback in (
+        replace(exact, version_code=101),
+        replace(exact, version_code=None),
+        replace(exact, package=LEGACY_PACKAGE_ID),
+    ):
+        client.async_get_health.return_value = readback
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+        entity.async_write_ha_state()
+        assert (await _retry(hass, admin, flow)).get("step_id") == "retry_error"
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        assert (await admin.post(url, json={})).status == 200
+    client.async_commit_apk.assert_awaited_once()
+    resolve_retry.assert_not_awaited()
+    saved = (await async_failure_events(hass, issue_id))[-1]
+    assert saved["target_version"] == target
+    assert saved["artifact"]["tag"] == "v0.9.10"
+    assert saved["artifact"]["descriptor"]["version_code"] == 102
+    assert saved["artifact"]["descriptor"]["package_id"] == PACKAGE_ID
+
+    # Native Retry can still submit the original authenticated stable offer.
+    catalogue._candidates[release.tag, PACKAGE_ID] = release
+    client.async_get_health.return_value = initial_health
+    await coordinator.async_refresh()
+    entity.async_write_ha_state()
+    retry = await _retry(hass, admin, flow)
+    assert retry.get("step_id") == "retry_error"
+    assert retry["errors"] == {"base": "retry_failed"}
+    assert client.async_commit_apk.await_count == 2
+    resolve_retry.assert_awaited_once_with(hass, "v0.9.10")
+    catalogue._candidates[release.tag, PACKAGE_ID] = older_release
+
+    client.async_get_health.return_value = exact
+    client.async_get_status.return_value = replace(ready, home_ui={"state": "waiting"})
+    await coordinator.async_refresh()
+    entity.async_write_ha_state()
+    assert (await admin.post(url, json={})).status == 200
+    assert (await _retry(hass, admin, flow)).get("step_id") == "retry_error"
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    client.async_get_status.return_value = ready
+    assert (await admin.post(url, json={})).status == 200
+    assert (await _retry(hass, admin, flow))["type"] == "create_entry"
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert ".install_reason: no_space" not in await async_support_report(hass, issue_id)
+    assert client.async_commit_apk.await_count == 2
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+async def test_stable_retry_holds_if_admitted_offer_changes(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entity, client = _stable_entity(hass)
+    entity_id = await _register_update(hass, entity, added)
+    assert hass.states.get(entity_id).attributes["latest_version"] == "0.9.10"
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+
+    async def resolve(_hass: HomeAssistant, tag: str) -> ReleaseArtifact:
+        assert tag == release.tag
+        # The exact release-by-tag check passed, but a new catalogue offer
+        # reached the update entity while the check was in flight.
+        catalogue._candidates[release.tag, PACKAGE_ID] = replace(
+            release, descriptor=replace(release.descriptor, version_code=103)
+        )
+        return release
+
+    monkeypatch.setattr(repairs, "async_resolve_install_choice", resolve)
+    issue_id = panel_failure_issue_id("update:entry-id")
+    await async_record_update_failure(
+        hass,
+        "entry-id",
+        "Test panel",
+        "0.9.10",
+        PanelInstallFailureError(
+            "Test panel", "no_space", "The panel ran out of space"
+        ),
+        artifact=asdict(release),
+    )
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    retry = await _retry(hass, admin, await response.json())
+    assert retry.get("errors") == {"base": "retry_release_changed"}
+    client.async_stage_apk.assert_not_awaited()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+
+
+@pytest.mark.parametrize("target", ["0.9.10", "v0.9.10"])
+async def test_typed_stable_history_requires_authenticated_build(
+    hass: HomeAssistant, target: str
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Test panel", data={CONF_ADDRESS: "panel.local"}
+    )
+    entry.add_to_hass(hass)
+    coordinator._entry_id = entry.entry_id
+    client.address = "panel.local"
+    exact = replace(coordinator.data.health, version="0.9.10", version_code=102)
+    client.async_get_health = AsyncMock(return_value=exact)
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"})
+    client.async_get_status.return_value = ready
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        target,
+        PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
+    )
+    issues = ir.async_get(hass)
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    newer = replace(
+        release,
+        tag="v0.9.11",
+        version="0.9.11",
+        descriptor=replace(release.descriptor, version_name="0.9.11", version_code=103),
+    )
+    catalogue._candidates[newer.tag, PACKAGE_ID] = newer
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    for code in (101, None):
+        client.async_get_health.return_value = replace(exact, version_code=code)
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    client.async_get_health.return_value = exact
+    client.async_get_status.return_value = replace(ready, home_ui={"state": "waiting"})
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    client.async_get_status.return_value = ready
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_typed_failure_health_waits_for_fresh_home_proof(

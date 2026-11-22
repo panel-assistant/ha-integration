@@ -1005,21 +1005,37 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         verified_successor = current is not None and (
             current.version_name == health.version and current_code == installed_code
         )
-        if not verified_successor and read_home_proof is not None and health.package:
+        verified_stable_code = None
+        if (
+            read_home_proof is not None
+            and installed_code is not None
+            and health.package
+        ):
             catalogue = self.hass.data.get(DOMAIN, {}).get(DATA_STABLE_RELEASE)
             if (
                 isinstance(catalogue, StableReleaseCoordinator)
                 and catalogue.last_update_success
             ):
-                release = catalogue.artifact_for(
-                    health.package, allow_prerelease=prereleases_allowed(self._entry())
+                allow_prerelease = prereleases_allowed(self._entry())
+                newest = catalogue.artifact_for(
+                    health.package, allow_prerelease=allow_prerelease
                 )
-                verified_successor = (
+                release = (
+                    newest
+                    if newest is not None and newest.version == health.version
+                    else catalogue.artifact_for(
+                        health.package,
+                        allow_prerelease=allow_prerelease,
+                        version=health.version,
+                    )
+                )
+                if (
                     release is not None
                     and release.descriptor is not None
-                    and release.version == health.version
                     and release.descriptor.version_code == installed_code
-                )
+                ):
+                    verified_stable_code = installed_code
+                    verified_successor |= release is newest
         await async_clear_update_failure_if_installed(
             self.hass,
             self._entry_id,
@@ -1030,6 +1046,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             webview_completed=webview_completed,
             installed_package=health.package,
             verified_successor=verified_successor,
+            verified_stable_code=verified_stable_code,
             read_home_proof=read_home_proof,
         )
 

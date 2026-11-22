@@ -19,7 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.translation import async_get_translations
 
-from .build_feed import parse_build_request
+from .build_feed import build_label, parse_build_request
 from .client import (
     PANEL_INSTALL_FAILURE_REASONS,
     CannotConnectError,
@@ -45,7 +45,7 @@ from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseResolutionError
+from .release import ReleaseArtifact, ReleaseResolutionError, is_feed_build_tag
 from .release_catalog import async_resolve_install_choice
 from .repairs_failure import (
     ISSUE_ADB_AUTHORIZATION,
@@ -86,6 +86,7 @@ from .transport_binding import (
     async_delete_binding_issue,
 )
 from .update_errors import PanelInstallFailureError
+from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
 
 ABORT_ENTRY_REMOVED = "entry_removed"
@@ -708,8 +709,7 @@ class InstallerFailureFlow(RepairsFlow):
                 and isinstance(installed, str)
                 and offered == installed
             ):
-                if previous.get("webview_pending") or not app_reached:
-                    # A missing offer is not proof that the saved app target landed.
+                if previous.get("webview_pending"):
                     return "retry_cannot_prove_safe"
                 if requires_app_completion_proof(self.hass, self.issue_id, previous):
                     entry = self.hass.config_entries.async_get_entry(entry_id)
@@ -726,15 +726,32 @@ class InstallerFailureFlow(RepairsFlow):
                         ):
                             return "_update_completed"
                     return "retry_failed"
+                if not app_reached:
+                    # A missing offer is not proof that the saved app target landed.
+                    return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
                 # asking Home Assistant to install would only be refused.
                 return None
-            current_retry = (
-                isinstance(offered, str)
-                and offered != installed
-                and offered != previous.get("target_version")
-            )
             saved_artifact = previous.get("artifact")
+            pin: tuple[str, ReleaseArtifact] | None = None
+            if isinstance(saved_artifact, dict):
+                tag = saved_artifact.get("tag")
+                stable = isinstance(tag, str) and not is_feed_build_tag(tag)
+                descriptor = saved_artifact.get("descriptor")
+                saved_version = saved_artifact.get("version")
+                if stable and isinstance(descriptor, dict):
+                    code = descriptor.get("version_code")
+                    if (
+                        isinstance(saved_version, str)
+                        and isinstance(code, int)
+                        and offered == build_label(saved_version, code)
+                    ):
+                        # HA appends the code to a stable offer after seeing
+                        # the same version name on the panel.
+                        target = offered
+            current_retry = (
+                isinstance(offered, str) and offered != installed and offered != target
+            )
             if isinstance(saved_artifact, dict) and not current_retry:
                 tag = saved_artifact.get("tag")
                 if not isinstance(tag, str):
@@ -747,9 +764,14 @@ class InstallerFailureFlow(RepairsFlow):
                     saved_artifact, sort_keys=True
                 ):
                     raise RetrySafetyHold("retry_release_changed")
+                if not is_feed_build_tag(tag):
+                    pin = (entry_id, current)
             service_data = {"entity_id": entity_id}
-            if not current_retry and isinstance(previous.get("target_version"), str):
-                service_data["version"] = previous["target_version"]
+            # Stable-only update entities accept their authenticated current
+            # offer through HA's versionless install service.
+            if not current_retry and pin is None and isinstance(target, str):
+                service_data["version"] = target
+            token = stable_retry_artifact.set(pin)
             try:
                 await self.hass.services.async_call(
                     Platform.UPDATE,
@@ -766,6 +788,8 @@ class InstallerFailureFlow(RepairsFlow):
                 ):
                     return "retry_panel_busy"
                 raise
+            finally:
+                stable_retry_artifact.reset(token)
             return "_update_completed"
         except RetrySafetyHold as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)

@@ -664,6 +664,7 @@ def _matches_failed_app(
     code: int | None,
     package: str | None,
     verified_successor: bool,
+    verified_stable_code: int | None,
 ) -> bool:
     target = event.get("target_version")
     if not isinstance(target, str):
@@ -680,7 +681,10 @@ def _matches_failed_app(
             target_package = descriptor["package_id"]
     if not reports_package(package, target_package):
         return False
-    if version == target_version and (target_code is None or code == target_code):
+    # Old stable receipts have only a version label. Only a signed stable
+    # descriptor for this version can supply their missing build identity.
+    exact_code = target_code if target_code is not None else verified_stable_code
+    if version == target_version and code is not None and code == exact_code:
         return True
     if not verified_successor:
         return False
@@ -705,6 +709,7 @@ async def async_clear_update_failure_if_installed(
     app_completed: bool = False,
     installed_package: str | None = None,
     verified_successor: bool = False,
+    verified_stable_code: int | None = None,
     read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
@@ -733,6 +738,7 @@ async def async_clear_update_failure_if_installed(
                     installed_code,
                     installed_package,
                     verified_successor,
+                    verified_stable_code,
                 )
             ):
                 return
@@ -752,13 +758,22 @@ async def async_clear_update_failure_if_installed(
             return False
         previous = _latest_update(record)
         cleared_event = previous
-        if (
-            requires_app_completion_proof(hass, issue_id, previous)
-            and not app_completed
+        if previous is not None and requires_app_completion_proof(
+            hass, issue_id, previous
         ):
-            return record is proved_record and not panel_operation_active(
-                hass, entry_id
-            )
+            if not app_completed:
+                return record is proved_record and not panel_operation_active(
+                    hass, entry_id
+                )
+            if not _matches_failed_app(
+                previous,
+                installed_version,
+                installed_code,
+                installed_package,
+                verified_successor,
+                verified_stable_code,
+            ):
+                return False
         if (
             previous is not None
             and previous.get("webview_pending")
@@ -820,6 +835,7 @@ async def async_clear_update_failure_if_installed(
                 installed_code,
                 installed_package,
                 False,
+                verified_stable_code,
             ):
                 _LOGGER.warning(
                     "Cleared update failure for %s after verifying successor %s (%s); "

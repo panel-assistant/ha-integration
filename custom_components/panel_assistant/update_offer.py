@@ -9,6 +9,7 @@ again right before each command that changes the panel.
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextvars import ContextVar
 
 from .app_identity import PACKAGE_ID, reports_package
 from .build_feed import BuildFeed, FeedBuild, build_label, feed_release_artifact
@@ -27,6 +28,12 @@ from .update_policy import build_allowed, feed_build_newer, version_allowed
 # The first ha-paneld release that can be backed up and sent an app over the LAN.
 # Older panels cannot use this route to receive an authenticated replacement.
 _FIRST_LAN_UPDATE_VERSION = "0.8.6"
+
+# HA's versionless install service runs under the caller's context. Carry the
+# reviewed stable APK through it so a refreshed offer cannot redirect a Retry.
+stable_retry_artifact: ContextVar[tuple[str, ReleaseArtifact] | None] = ContextVar(
+    "stable_retry_artifact", default=None
+)
 
 
 class UpdateOffer:

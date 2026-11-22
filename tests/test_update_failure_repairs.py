@@ -482,6 +482,9 @@ async def test_verified_panel_success_clears_previous_repair(
         verified_success=True,
         app_completed=True,
         webview_completed=True,
+        installed_package=PACKAGE_ID,
+        verified_successor=True,
+        verified_stable_code=None,
     )
     repairs.record.assert_not_awaited()
 

@@ -59,6 +59,7 @@ from .panel_operations import claim_panel_operation, release_panel_operation
 from .release import ReleaseArtifact, is_feed_build_tag
 from .release_summaries import async_release_notes as async_app_release_notes
 from .repairs_failure import (
+    RetrySafetyHold,
     async_clear_update_failure_if_installed,
     async_record_update_bundle,
     async_record_update_failure,
@@ -78,7 +79,7 @@ from .update_errors import (
     refusal_error,
     route_unavailable_reason,
 )
-from .update_offer import UpdateOffer
+from .update_offer import UpdateOffer, stable_retry_artifact
 from .update_panel_install import async_repair_update_permissions
 from .update_policy import feed_build_newer, prereleases_allowed
 from .update_progress import UpdateProgress
@@ -815,8 +816,14 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 "settings, uninstall the old app, add the panel again, import "
                 "settings and sign in again",
             )
-        if version in (None, self.latest_version) and self._webview_only_offer(
-            self._app_latest_version()
+        pin = stable_retry_artifact.get()
+        pinned_artifact = (
+            pin[1] if pin is not None and pin[0] == self._entry_id else None
+        )
+        if (
+            pinned_artifact is None
+            and version in (None, self.latest_version)
+            and self._webview_only_offer(self._app_latest_version())
         ):
             await self._async_install_webview_only()
             return
@@ -869,7 +876,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             )
         ):
             feed = self._offer.feed.data
-        failure_artifact: dict[str, object] | None = None
         if feed is not None:
             build = await self._async_select_feed_build(feed, version)
             target_version = build.label
@@ -878,7 +884,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             verified_apk = (
                 self._offer.feed.verified_apk(build) if self._offer.feed else None
             )
-            failure_artifact = asdict(selected_artifact)
         else:
             offer = self._offer.stable_target()
             if route == ROUTE_ADB:
@@ -901,6 +906,12 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             target_version = offer.target_version
             release = self._offer.host_release()
             repair_artifact = release
+        if pinned_artifact is not None and repair_artifact != pinned_artifact:
+            raise RetrySafetyHold("retry_release_changed")
+        descriptor = repair_artifact.descriptor if repair_artifact else None
+        failure_artifact = (
+            asdict(repair_artifact) if repair_artifact and descriptor else None
+        )
         # Only WebView work the panel still holds keeps the Repair past the
         # target build; a read that failed before any submission does not.
         webview_pending = False
@@ -994,10 +1005,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 else release.version
                 if release
                 else target_version,
-                repair_artifact.descriptor.version_code
-                if repair_artifact and repair_artifact.descriptor
-                else None,
+                descriptor.version_code if descriptor else None,
                 verified_success=True,
+                installed_package=descriptor.package_id if descriptor else None,
+                verified_successor=descriptor is not None,
+                verified_stable_code=(
+                    descriptor.version_code if descriptor and feed is None else None
+                ),
                 app_completed=True,
                 webview_completed=True,
             )
