@@ -104,6 +104,7 @@ async def mixed_load(
     hass_read_only_user: Any,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
+    request: pytest.FixtureRequest,
 ) -> AsyncGenerator[MixedLoad]:
     hass = peer.service.hass
     config_entry = MockConfigEntry(domain="test")
@@ -156,7 +157,9 @@ async def mixed_load(
     await hass.async_block_till_done()
     selected = frozenset({panel.entry.entry_id})
     async_setup_native_filter_transport(hass, entry_ids=selected)
-    async_select_filter_runtime(hass, entry_ids=selected)
+    defer_selection = getattr(request, "param", None) == "defer_selection"
+    if not defer_selection:
+        async_select_filter_runtime(hass, entry_ids=selected)
     panel.panel = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, [*MANAGED, "entity_filter"]
     )
@@ -164,7 +167,8 @@ async def mixed_load(
         assert "entity_filter" in panel.panel.result["capabilities"]
         first._configure_first_set(panel, "unfiltered")
         await panel.service.async_refresh()
-        assert await first._select_and_settle(panel) == []
+        if not defer_selection:
+            assert await first._select_and_settle(panel) == []
         yield MixedLoad(panel, device.id, config)
     finally:
         await panel.panel.client.close()
