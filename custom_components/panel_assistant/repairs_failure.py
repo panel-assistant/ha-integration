@@ -7,7 +7,7 @@ import logging
 import re
 import secrets
 import traceback
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -20,11 +20,13 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
+from .app_identity import PACKAGE_ID, reports_package
 from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
 from .client import (
     LEGACY_HELPER_FAILURE,
     PANEL_INSTALL_FAILURE_REASONS,
+    HaPaneldError,
     InvalidResponseError,
     is_newer_stable_version,
     is_version_at_least,
@@ -32,6 +34,8 @@ from .client import (
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN, INTEGRATION_VERSION, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
+from .panel_operations import panel_operation_active
+from .status import PanelStatus, home_ui_allows
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
@@ -630,6 +634,64 @@ def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> Non
     )
 
 
+def requires_app_completion_proof(
+    hass: HomeAssistant, issue_id: str, event: dict[str, Any] | None
+) -> bool:
+    """Keep typed Repairs under app completion rules, including during Retry."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    return (
+        issue is not None and issue.translation_key == ISSUE_UPDATE_PANEL_FAILURE
+    ) or (event is not None and saved_panel_install_reason(event) is not None)
+
+
+def _latest_update(record: dict[str, Any]) -> dict[str, Any] | None:
+    events = record.get("events", [])
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict) and event.get("kind") == "update"
+        ),
+        None,
+    )
+
+
+def _matches_failed_app(
+    event: dict[str, Any],
+    version: str,
+    code: int | None,
+    package: str | None,
+    verified_successor: bool,
+) -> bool:
+    target = event.get("target_version")
+    if not isinstance(target, str):
+        return False
+    target_version = target.partition(" build ")[0].removeprefix("v")
+    target_code = parse_build_request(target)
+    target_package = PACKAGE_ID
+    artifact = event.get("artifact")
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    if isinstance(descriptor, dict):
+        if isinstance(descriptor.get("version_code"), int):
+            target_code = descriptor["version_code"]
+        if isinstance(descriptor.get("package_id"), str):
+            target_package = descriptor["package_id"]
+    if not reports_package(package, target_package):
+        return False
+    if version == target_version and (target_code is None or code == target_code):
+        return True
+    if not verified_successor:
+        return False
+    if target_code is not None:
+        return code is not None and code > target_code
+    return (
+        version != target_version
+        and is_version_at_least(version, target_version) is True
+    )
+
+
 async def async_clear_update_failure_if_installed(
     hass: HomeAssistant,
     entry_id: str,
@@ -640,12 +702,46 @@ async def async_clear_update_failure_if_installed(
     verified_current_code: int | None = None,
     is_current: Callable[[], bool] | None = None,
     webview_completed: bool = False,
+    app_completed: bool = False,
+    installed_package: str | None = None,
+    verified_successor: bool = False,
+    read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     # A record can exist without its Repair (an update still running, or one
     # restored at startup), so the record decides, not the registry.
     cleared_event: dict[str, Any] | None = None
+    proved_record: dict[str, Any] | None = None
+    store = _failure_store(hass)
+
+    # Fetch live readiness outside the storage lock. Only the inspected report
+    # can be resolved with this observation.
+    if read_home_proof is not None:
+        async with store.lock:
+            record = (await store.load()).get(issue_id, {})
+        previous = _latest_update(record)
+        if requires_app_completion_proof(hass, issue_id, previous):
+            if (
+                previous is None
+                or panel_operation_active(hass, entry_id)
+                or (is_current is not None and not is_current())
+                or (previous.get("webview_pending") and not webview_completed)
+                or not _matches_failed_app(
+                    previous,
+                    installed_version,
+                    installed_code,
+                    installed_package,
+                    verified_successor,
+                )
+            ):
+                return
+            try:
+                if not home_ui_allows(await read_home_proof()):
+                    return
+            except HaPaneldError:
+                return
+            proved_record = record
 
     def reached(record: dict[str, Any]) -> bool:
         nonlocal cleared_event
@@ -654,15 +750,15 @@ async def async_clear_update_failure_if_installed(
         events = record.get("events", [])
         if not isinstance(events, list):
             return False
-        previous = next(
-            (
-                event
-                for event in reversed(events)
-                if isinstance(event, dict) and event.get("kind") == "update"
-            ),
-            None,
-        )
+        previous = _latest_update(record)
         cleared_event = previous
+        if (
+            requires_app_completion_proof(hass, issue_id, previous)
+            and not app_completed
+        ):
+            return record is proved_record and not panel_operation_active(
+                hass, entry_id
+            )
         if (
             previous is not None
             and previous.get("webview_pending")
@@ -716,16 +812,35 @@ async def async_clear_update_failure_if_installed(
                     )
                 except ValueError:
                     pass
-            _LOGGER.warning(
-                "Cleared update failure for %s after observing target build %s; "
-                "elapsed since failure: %s",
-                cleared_event.get("panel", entry_id),
-                cleared_event.get("target_version") or "unknown",
-                elapsed,
-            )
+            target = cleared_event.get("target_version") or "unknown"
+            panel = cleared_event.get("panel", entry_id)
+            if proved_record is not None and not _matches_failed_app(
+                cleared_event,
+                installed_version,
+                installed_code,
+                installed_package,
+                False,
+            ):
+                _LOGGER.warning(
+                    "Cleared update failure for %s after verifying successor %s (%s); "
+                    "failed target: %s; elapsed since failure: %s",
+                    panel,
+                    installed_version,
+                    installed_code,
+                    target,
+                    elapsed,
+                )
+            else:
+                _LOGGER.warning(
+                    "Cleared update failure for %s after observing target build %s; "
+                    "elapsed since failure: %s",
+                    panel,
+                    target,
+                    elapsed,
+                )
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
-    await _failure_store(hass).clear(issue_id, cleared, reached)
+    await store.clear(issue_id, cleared, reached)
 
 
 async def async_failure_events(

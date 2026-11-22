@@ -1,7 +1,8 @@
 """A panel-owned APK failure gives the owner a reason they can act on."""
 
 import json
-from dataclasses import replace
+from collections.abc import Awaitable, Callable
+from dataclasses import asdict, replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
@@ -22,13 +23,27 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import repairs, update_staging
-from custom_components.panel_assistant.build_feed import feed_release_artifact
+from custom_components.panel_assistant.app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
+from custom_components.panel_assistant.build_feed import (
+    BuildFeed,
+    feed_release_artifact,
+)
 from custom_components.panel_assistant.client import (
     CannotConnectError,
+    PanelHealth,
     PanelInstallStatus,
     parse_panel_install_status,
 )
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.feed_coordinator import (
+    DATA_BUILD_FEED,
+    BuildFeedCoordinator,
+)
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+)
 from custom_components.panel_assistant.repairs_failure import (
     RetrySafetyHold,
     async_record_retry_hold,
@@ -37,6 +52,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_support_report,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
@@ -44,6 +60,8 @@ from custom_components.panel_assistant.update_errors import PanelInstallFailureE
 
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import (  # noqa: F401
+    APK,
+    FEED_URL,
     _authorized_adb,
     _build,
     _entity,
@@ -202,6 +220,245 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert message not in await async_support_report(hass, issue_id)
     assert client.async_commit_apk.await_count == 3
+
+
+async def test_typed_failure_health_waits_for_fresh_home_proof(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Test panel", data={CONF_ADDRESS: "panel.local"}
+    )
+    entry.add_to_hass(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        _build(772).label,
+        PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
+    )
+    target_health = PanelHealth(
+        version=_build(772).version_name,
+        version_code=772,
+        panel_id="alpha",
+        build="target",
+        config_hash="abcd",
+        package=PACKAGE_ID,
+        protocol=(5, 5),
+    )
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"})
+    proof = PanelStatus(0, 0, home_ui={"state": "waiting"})
+
+    during_proof: Callable[[], Awaitable[None]] | None = None
+
+    async def status(*, home_proof: bool = False) -> PanelStatus:
+        if not home_proof:
+            return ready
+        if during_proof is not None:
+            await during_proof()
+        return proof
+
+    client = SimpleNamespace(
+        address="panel.local",
+        async_get_health=AsyncMock(return_value=target_health),
+        async_get_status=AsyncMock(side_effect=status),
+    )
+    coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
+    issues = ir.async_get(hass)
+
+    def resolution_warnings() -> list[str]:
+        return [
+            record.getMessage()
+            for record in caplog.records
+            if "Cleared update failure" in record.getMessage()
+        ]
+
+    assert claim_panel_operation(hass, entry.entry_id)
+    try:
+        coordinator.expected_restart = True
+        for _ in range(2):
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+            assert issues.async_get_issue(DOMAIN, issue_id) is not None
+            assert ".install_reason: no_space" in await async_support_report(
+                hass, issue_id
+            )
+        assert resolution_warnings() == []
+        assert all(
+            not call.kwargs.get("home_proof")
+            for call in client.async_get_status.await_args_list
+        )
+    finally:
+        release_panel_operation(hass, entry.entry_id)
+        coordinator.expected_restart = False
+
+    for health in (
+        replace(target_health, version_code=773),
+        replace(target_health, version_code=771),
+        replace(target_health, package=LEGACY_PACKAGE_ID),
+        replace(target_health, version="0.0.1"),
+    ):
+        client.async_get_health.return_value = health
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert not any(
+        call.kwargs.get("home_proof")
+        for call in client.async_get_status.await_args_list
+    )
+
+    client.async_get_health.return_value = target_health
+    for _ in range(2):
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert resolution_warnings() == []
+    assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+    proof = replace(ready, renderer={"mode": "builtin", "state": "loading"})
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    proof = replace(ready, renderer={"mode": "builtin", "state": "rendered"})
+
+    async def replace_report() -> None:
+        await async_record_update_failure(
+            hass,
+            entry.entry_id,
+            entry.title,
+            _build(772).label,
+            PanelInstallFailureError(entry.title, "no_space", "New update failure"),
+        )
+
+    during_proof = replace_report
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert "New update failure" in await async_support_report(hass, issue_id)
+
+    async def retire_address() -> None:
+        client.address = "other-panel.local"
+
+    during_proof = retire_address
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert resolution_warnings() == []
+    client.address = "panel.local"
+    during_proof = None
+    for _ in range(2):
+        await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert ".install_reason: no_space" not in await async_support_report(hass, issue_id)
+    assert len(resolution_warnings()) == 1
+
+
+@pytest.mark.parametrize("target", [_build(772).label, "v0.9.7", "0.9.7"])
+async def test_typed_failure_clears_at_verified_successor(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, target: str
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Test panel", data={CONF_ADDRESS: "panel.local"}
+    )
+    entry.add_to_hass(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        target,
+        PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
+    )
+    successor = replace(_build(773), version_name="0.9.8")
+    feed = BuildFeedCoordinator(hass, FEED_URL)
+    feed.data = BuildFeed(channel="maintainer", builds=(successor,))
+    hass.data.setdefault(DOMAIN, {})[DATA_BUILD_FEED] = feed
+    target_health = PanelHealth(
+        version=successor.version_name,
+        version_code=successor.version_code,
+        panel_id="alpha",
+        build="successor",
+        config_hash="abcd",
+        package=PACKAGE_ID,
+    )
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"})
+    proof = PanelStatus(0, 0, home_ui={"state": "waiting"})
+
+    async def status(*, home_proof: bool = False) -> PanelStatus:
+        return proof if home_proof else ready
+
+    client = SimpleNamespace(
+        address="panel.local",
+        async_get_health=AsyncMock(return_value=target_health),
+        async_get_status=AsyncMock(side_effect=status),
+    )
+    coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)  # type: ignore[arg-type]
+    issues = ir.async_get(hass)
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert all(
+        not call.kwargs.get("home_proof")
+        for call in client.async_get_status.await_args_list
+    )
+
+    feed._verified_apks[successor.apk_sha256] = APK
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+
+    proof = ready
+    await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert ".install_reason: no_space" not in await async_support_report(hass, issue_id)
+    assert "after verifying successor 0.9.8 (773)" in caplog.text
+    assert f"failed target: {target}" in caplog.text
+
+
+@pytest.mark.usefixtures("repairs_ready")
+async def test_typed_failure_native_retry_requires_fresh_home_proof(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+) -> None:
+    entity, client = _entity(hass, installed_code=772)
+    entity_id = await _register_update(hass, entity, added)
+    assert hass.states.get(entity_id).state == "off"
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator = entity.coordinator
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=coordinator.data.health)
+    proof = PanelStatus(0, 0, home_ui={"state": "waiting"})
+    client.async_get_status.return_value = proof
+
+    issue_id = panel_failure_issue_id("update:entry-id")
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        _build(772).label,
+        PanelInstallFailureError(entry.title, "no_space", "The panel ran out of space"),
+        artifact=asdict(feed_release_artifact(_build(772))),
+    )
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    flow = await response.json()
+    retry = await _retry(hass, admin, flow)
+    assert retry.get("step_id") == "retry_error"
+    assert retry["errors"] == {"base": "retry_failed"}
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+    client.async_commit_apk.assert_not_awaited()
+
+    client.async_get_status.return_value = replace(proof, home_ui={"state": "ready"})
+    assert (
+        await admin.post(f"/api/repairs/issues/fix/{flow['flow_id']}", json={})
+    ).status == 200
+    assert (await _retry(hass, admin, flow))["type"] == "create_entry"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert ".install_reason: no_space" not in await async_support_report(hass, issue_id)
+    client.async_commit_apk.assert_not_awaited()
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")

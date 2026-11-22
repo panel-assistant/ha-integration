@@ -998,6 +998,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 if repair_artifact and repair_artifact.descriptor
                 else None,
                 verified_success=True,
+                app_completed=True,
                 webview_completed=True,
             )
         finally:

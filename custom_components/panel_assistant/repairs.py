@@ -59,6 +59,7 @@ from .repairs_failure import (
     async_record_retry_hold,
     async_retry_install_job,
     async_support_report,
+    requires_app_completion_proof,
     saved_panel_install_reason,
     update_failure_entry_id,
 )
@@ -660,7 +661,9 @@ class InstallerFailureFlow(RepairsFlow):
                 )
                 or (
                     target_code is None
-                    and is_version_at_least(installed.partition(" build ")[0], target)
+                    and is_version_at_least(
+                        installed.partition(" build ")[0], target.removeprefix("v")
+                    )
                     is True
                 )
             )
@@ -702,6 +705,21 @@ class InstallerFailureFlow(RepairsFlow):
                 if previous.get("webview_pending") or not app_reached:
                     # A missing offer is not proof that the saved app target landed.
                     return "retry_cannot_prove_safe"
+                if requires_app_completion_proof(self.hass, self.issue_id, previous):
+                    entry = self.hass.config_entries.async_get_entry(entry_id)
+                    coordinator = getattr(
+                        getattr(entry, "runtime_data", None), "coordinator", None
+                    )
+                    if isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+                        await coordinator.async_refresh()
+                        if (
+                            ir.async_get(self.hass).async_get_issue(
+                                DOMAIN, self.issue_id
+                            )
+                            is None
+                        ):
+                            return "_update_completed"
+                    return "retry_failed"
                 # The panel reached the saved target and nothing newer is offered;
                 # asking Home Assistant to install would only be refused.
                 return None
