@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
 
-from homeassistant.auth import EVENT_USER_REMOVED
+from homeassistant.auth import EVENT_USER_REMOVED, EVENT_USER_UPDATED
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
@@ -163,6 +163,14 @@ def validate_applied(value: Any) -> dict[str, Any]:
     return value
 
 
+def _unfiltered_panel(applied: dict[str, Any]) -> bool:
+    return (
+        applied.get("authority") == "panel"
+        and applied.get("stream") == "unfiltered"
+        and applied.get("pending") is None
+    )
+
+
 def _result(
     accepted: int, reason: str, consumption: tuple[str, bool] | None = None
 ) -> ObservationResult:
@@ -196,6 +204,23 @@ class EntityFilterObservations:
         self._unsubscribe_user_removed = self.hass.bus.async_listen(
             EVENT_USER_REMOVED, user_removed
         )
+        self._unsubscribe_user_updated = self.hass.bus.async_listen(
+            EVENT_USER_UPDATED,
+            self._async_user_updated,
+        )
+
+    @callback
+    def _async_user_updated(self, event: Any) -> None:
+        user_id = event.data.get("user_id")
+        for lease in self._leases.values():
+            if lease.principal.user.id == user_id:
+                lease.principal._state.native_context = None
+
+    @callback
+    def async_invalidate_consumption(self) -> None:
+        """Retire registry-dependent contexts even if membership reverts."""
+        for state in self._connections.values():
+            state.native_context = None
 
     def _now(self) -> float:
         return self.hass.loop.time()
@@ -362,13 +387,15 @@ class EntityFilterObservations:
         lease = self._leases.get(context) if context is not None else None
         status = session.filter_status or {}
         if (
-            lease is None
+            context is None
+            or lease is None
             or lease.principal.session is not session
             or lease.principal.user is not user
             or (receipt := lease.consumption) is None
             or receipt.dashboard != dashboard
             or status.get("dashboard") != dashboard
             or status.get("view") != lease.view
+            or not _unfiltered_panel(status.get("applied", {}))
             or not self._current_consumption_lease(lease, context)
         ):
             return None
@@ -692,8 +719,7 @@ class EntityFilterObservations:
         if (
             consumption is not None
             and applied is not None
-            and applied["authority"] == "panel"
-            and applied["pending"] is None
+            and _unfiltered_panel(applied)
             and not complete
             and not missing
             and 1 <= len(read) <= MAX_COHORT
@@ -705,6 +731,21 @@ class EntityFilterObservations:
                 dashboard,
                 tuple(sorted(read)),
             )
+        if applied is not None and principal.session is not None:
+            state = principal._state
+            token = state.native_context
+            active = self._leases.get(token) if token is not None else None
+            if (
+                active is not None
+                and active.principal.session is principal.session
+                and (
+                    active.snapshot["dashboard"] != dashboard
+                    or active.view != view
+                    or not _unfiltered_panel(applied)
+                    or dropped
+                )
+            ):
+                state.native_context = None
         if (
             evidence.dashboard_metadata(self.documents, principal.user, dashboard)
             is None
@@ -834,23 +875,26 @@ class EntityFilterObservations:
         membership = lease.consumption_membership
         if membership is None or membership.entity_ids != receipt.entity_ids:
             return False
+
+        def authorized() -> bool:
+            return self._current_consumption_lease(lease, context)
+
         async with self.documents.lock:
-            if not self._current_consumption_lease(lease, context):
+            if not authorized():
                 return False
             panel = self.documents.panels[principal.session.entry_id]
-            if await self.documents._home(
-                panel
-            ) != receipt.dashboard or not self._current_consumption_lease(
-                lease, context
+            if (
+                await self.documents._home(panel) != receipt.dashboard
+                or not authorized()
             ):
                 return False
             if lease.consumption is not None:
                 return lease.consumption == receipt
             if not await self.documents.async_confirm_consumption(
-                receipt.dashboard, receipt.entity_ids
+                receipt.dashboard, receipt.entity_ids, authorized
             ):
                 return False
-            if not self._current_consumption_lease(lease, context):
+            if not authorized():
                 return False
             lease.consumption = receipt
             return True
@@ -861,6 +905,7 @@ class EntityFilterObservations:
             return
         self._stopped = True
         self._unsubscribe_user_removed()
+        self._unsubscribe_user_updated()
         self._leases.clear()
         for connection, state in self._connections.items():
             state.closed = True
