@@ -38,6 +38,7 @@ from .client import (
     PanelHealth,
     PanelInstallStatus,
     RequestRefusedError,
+    SignedCommitBinding,
     StagedApk,
     StagingUnavailableError,
     UpdateApprovalRequiredError,
@@ -646,12 +647,17 @@ class SessionFirst:
             lambda client: client.async_stage_apk(apk),
         )
 
-    async def async_commit_apk(self, token: str) -> None:
-        """Install exactly the staged upload; never sent twice.
-
-        Both carriers share the panel's one store of staged uploads, so a
-        token staged over one is committed over the other.
-        """
+    async def async_commit_apk(
+        self, token: str, *, expected_binding: SignedCommitBinding | None = None
+    ) -> None:
+        """Install the staged upload, resuming a direct approval over HTTP."""
+        if expected_binding is not None:
+            # The panel bound the approval to its original HTTP peer and form.
+            await self._http().async_commit_apk(
+                token, expected_binding=expected_binding
+            )
+            self.carried_by = CARRIED_BY_HTTP
+            return
         await self._first(
             "install.apk.commit",
             lambda: self._session.async_commit_apk(token),

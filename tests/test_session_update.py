@@ -12,11 +12,17 @@ import contextlib
 import hashlib
 import json
 from collections.abc import Callable, Iterator
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from homeassistant.components import persistent_notification
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -39,6 +45,7 @@ from custom_components.panel_assistant.client import (
     HaPaneldError,
     InvalidResponseError,
     UpdateBusyError,
+    normalize_address,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
@@ -799,6 +806,193 @@ async def test_a_commit_waiting_for_approval_asks_for_it(
     assert panel.fetched == APK
     assert panel.ops.count("install.apk.commit") == 1
     assert entity.installed_version == OLD[0]
+
+
+@pytest.mark.parametrize("outcome", ["approved", "expired", "ambiguous"])
+async def test_signed_http_approval_resumes_only_the_live_staged_update(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    trust: None,  # noqa: F811
+    key: Any,  # noqa: F811
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    socket_enabled: None,
+    outcome: str,
+) -> None:
+    entity, _panel = await _session_panel(
+        hass,
+        monkeypatch,
+        key,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+    )
+    monkeypatch.setattr(
+        panel_update, "async_update_webview", AsyncMock(return_value=None)
+    )
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await client.send_json_auto_id(
+        {
+            **HELLO,
+            "capabilities": [*MANAGED, "rest_api_optional"],
+            "rest_api_fallback": 1,
+        }
+    )
+    hello = await client.receive_json()
+    assert hello["success"]
+    verifier = serialization.load_der_public_key(
+        bytes.fromhex(hello["result"]["rest_api_fallback_key"])
+    )
+    assert isinstance(verifier, ec.EllipticCurvePublicKey)
+    await client.close()
+    await hass.async_block_till_done()
+    assert async_get_sessions(hass).get(entity._entry_id) is None
+
+    now = 0.0
+    monkeypatch.setattr(update_staging, "time", SimpleNamespace(monotonic=lambda: now))
+    challenges: set[str] = set()
+    nonce = 0
+    backups = 0
+    staged: list[str] = []
+    commits: list[tuple[str, str]] = []
+    installs: list[str] = []
+    approved: str | None = None
+    running = OLD
+
+    def verify(request: web.Request, policy: str | None = None) -> str:
+        challenge = request.headers["X-Panel-REST-Challenge"]
+        challenges.remove(challenge)
+        target = request.raw_path if policy is None else f"{request.raw_path}\n{policy}"
+        verifier.verify(
+            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
+            f"rest-api-v1\n{challenge}\n{request.method}\n{target}".encode(),
+            ec.ECDSA(hashes.SHA256()),
+        )
+        return challenge
+
+    async def health(request: web.Request) -> web.Response:
+        nonlocal nonce
+        body = _health(*running).strip() + " setup_complete=1"
+        if request.query.get("rest_api_challenge") == "1":
+            nonce += 1
+            challenge = f"{nonce:064x}"
+            challenges.add(challenge)
+            body += f" rest_api_challenge={challenge}"
+        return web.Response(text=f"{body}\n")
+
+    async def status(request: web.Request) -> web.Response:
+        verify(request)
+        return web.json_response({**_STATUS, "home_ui": _HOME})
+
+    async def install_status(request: web.Request) -> web.Response:
+        verify(request)
+        return web.json_response({"running": False, "component": "", "message": ""})
+
+    async def backup(request: web.Request) -> web.Response:
+        nonlocal backups
+        verify(request)
+        backups += 1
+        return web.Response(body=_backup())
+
+    async def stage(request: web.Request) -> web.Response:
+        verify(request)
+        assert await request.read() == APK
+        token = f"stage-{len(staged) + 1}"
+        staged.append(token)
+        return web.json_response(
+            {
+                "ok": True,
+                "token": token,
+                "package": PACKAGE_ID,
+                "version": VERSION,
+                "signer": SIGNER,
+            }
+        )
+
+    async def commit(request: web.Request) -> web.Response:
+        nonlocal running
+        token = str((await request.post())["token"])
+        update = request.headers["X-Panel-REST-Update"]
+        assert update.split(":")[3] == token
+        challenge = verify(request, update)
+        commits.append((token, challenge))
+        assert token == staged[-1]
+        if token != approved:
+            return web.json_response(
+                {"ok": False, "error": "approval-required", "approval_id": "1" * 32},
+                status=202,
+            )
+        installs.append(token)
+        if outcome == "ambiguous":
+            return web.Response(text="unreadable install reply")
+        running = NEW
+        return web.json_response({"status": "started"})
+
+    async def no_discard(_request: web.Request) -> web.Response:
+        pytest.fail("An update awaiting approval must keep the staging token")
+
+    routes = web.Application()
+    routes.router.add_get("/api/v1/health", health)
+    routes.router.add_get("/api/v1/status", status)
+    routes.router.add_get("/api/v1/install/status", install_status)
+    routes.router.add_post("/api/v1/backup", backup)
+    routes.router.add_post("/api/v1/install/apk", stage)
+    routes.router.add_post("/api/v1/install/apk/commit", commit)
+    routes.router.add_post("/api/v1/install/apk/discard", no_discard)
+    async with TestServer(routes, host="127.0.0.1") as server:
+        address = f"127.0.0.1:{server.port}"
+        entry = hass.config_entries.async_get_entry(entity._entry_id)
+        assert entry is not None
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_ADDRESS: address}
+        )
+        entity.coordinator.client.address = normalize_address(address)
+        await entity.coordinator.async_refresh()
+        assert entity.installed_version == OLD[0]
+        assert entity.latest_version == VERSION
+
+        first = await _refused(entity)
+        assert first.translation_key == "update_approval_required"
+        assert backups == 1
+        assert staged == ["stage-1"]
+        assert [token for token, _ in commits] == staged
+        assert installs == []
+
+        approved = "stage-1"
+        if outcome == "expired":
+            now += 601
+            assert (
+                await _refused(entity)
+            ).translation_key == "update_approval_required"
+            assert staged == ["stage-1", "stage-2"]
+            assert [token for token, _ in commits] == staged
+            assert backups == 2
+            assert installs == []
+        else:
+            if outcome == "ambiguous":
+                assert (await _refused(entity)).translation_key == "update_not_accepted"
+            else:
+                await _install(entity)
+                assert entity.installed_version == VERSION
+            assert staged == ["stage-1"]
+            assert [token for token, _ in commits] == ["stage-1", "stage-1"]
+            assert backups == 1
+            assert installs == ["stage-1"]
+            if outcome == "ambiguous":
+                # After a lost reply, even an explicit action cannot reuse it again.
+                assert (
+                    await _refused(entity)
+                ).translation_key == "update_approval_required"
+                assert [token for token, _ in commits] == [
+                    "stage-1",
+                    "stage-1",
+                    "stage-2",
+                ]
+                assert installs == ["stage-1"]
+        assert len({challenge for _, challenge in commits}) == len(commits)
 
 
 async def test_a_refused_commit_maps_like_its_http_status(

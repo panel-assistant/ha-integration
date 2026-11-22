@@ -186,6 +186,22 @@ class UpdateApprovalRequiredError(UpdateRejectedError):
     """Raised when Hardened mode requires physical panel approval before retry."""
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class SignedCommitBinding:
+    """The entry binding and address generation of a signed commit."""
+
+    address_revision: int
+    credentials: tuple[str, str]
+
+
+class SignedUpdateApprovalRequiredError(UpdateApprovalRequiredError):
+    """A signed HTTP commit returned a definite on-panel approval request."""
+
+    def __init__(self, binding: SignedCommitBinding) -> None:
+        super().__init__()
+        self.binding = binding
+
+
 class HandBackRefusedError(UpdateRejectedError):
     """Raised when the panel did not give its home screen to another launcher.
 
@@ -702,6 +718,7 @@ _MAX_DISPLAY_BYTES = 16 * 1024
 # bounded probe, so this waits out that probe rather than the default request.
 _HANDOVER_TIMEOUT_SECONDS = 20.0
 _TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}$")
+_APPROVAL_ID_PATTERN = re.compile(r"[a-f0-9]{32}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -803,6 +820,14 @@ class HaPaneldClient:
     def install_status_url(self) -> URL:
         """Return the panel-owned component-operation status endpoint."""
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
+
+    def signed_commit_binding(self) -> SignedCommitBinding | None:
+        """Return this client's current signing and address scope."""
+        if self._rest_api_fallback is not None and (
+            paired := self._rest_api_fallback()
+        ):
+            return SignedCommitBinding(self.address_revision, paired)
+        return None
 
     async def _async_request_headers(
         self,
@@ -921,8 +946,11 @@ class HaPaneldClient:
         form: dict[str, str] | bytes,
         maximum_bytes: int,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        *,
+        headers: dict[str, str] | None = None,
     ) -> tuple[int, bytes]:
-        headers = await self._async_request_headers("POST", url, form)
+        if headers is None:
+            headers = await self._async_request_headers("POST", url, form)
         try:
             async with self._session.post(
                 url,
@@ -1218,17 +1246,36 @@ class HaPaneldClient:
             raise UpdateRejectedError
         raise CannotConnectError
 
-    async def async_commit_apk(self, token: str) -> None:
+    async def async_commit_apk(
+        self, token: str, *, expected_binding: SignedCommitBinding | None = None
+    ) -> None:
         """Install exactly the staged upload the caller inspected."""
+        binding = self.signed_commit_binding()
+        if expected_binding is not None and binding != expected_binding:
+            raise CannotConnectError
+        url = self.address.base_url.with_path(APK_COMMIT_PATH)
+        form = {"token": token}
+        headers = await self._async_request_headers("POST", url, form)
+        signed = "X-Panel-REST-Update" in headers
+        if expected_binding is not None and not signed:
+            raise CannotConnectError
         status, body = await self._async_post_bounded(
-            self.address.base_url.with_path(APK_COMMIT_PATH),
-            {"token": token},
-            MAX_INSTALL_RESPONSE_BYTES,
+            url, form, MAX_INSTALL_RESPONSE_BYTES, headers=headers
         )
         if status == 200:
             parse_update_start_response(body)
             return
         if status == 202:
+            if signed and binding is not None:
+                document = _load_json_object(body)
+                approval_id = document.get("approval_id")
+                if (
+                    document.get("ok") is False
+                    and document.get("error") == "approval-required"
+                    and isinstance(approval_id, str)
+                    and _APPROVAL_ID_PATTERN.fullmatch(approval_id) is not None
+                ):
+                    raise SignedUpdateApprovalRequiredError(binding)
             parse_update_approval_response(body)
         if status == 403:
             raise UploadDisabledError

@@ -11,7 +11,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import os
+import time
 from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from tempfile import mkstemp
@@ -38,8 +40,12 @@ from .app_identity import reports_package
 from .build_feed import BuildDownloadError, BuildFeedError, async_download_build
 from .client import (
     CannotConnectError,
+    HaPaneldClient,
     HaPaneldError,
     InvalidResponseError,
+    SignedCommitBinding,
+    SignedUpdateApprovalRequiredError,
+    StagedApk,
     UpdateApprovalRequiredError,
     UpdateBusyError,
     UpdateRejectedError,
@@ -77,6 +83,18 @@ from .update_route import (
 
 # A panel's refusal of a build its own order ranks lower (panelUpdateRefusal).
 _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
+# Android PendingUploadStore.DEFAULT_TTL_MS is ten minutes from staging.
+_STAGED_APK_TTL_SECONDS = 600
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class _PendingSignedCommit:
+    artifact: ReleaseArtifact
+    staged: StagedApk
+    client: HaPaneldClient
+    binding: SignedCommitBinding
+    before: tuple[str, str | None]
+    expires_at: float
 
 
 def _write_update_apk(apk: bytes) -> Path:
@@ -149,6 +167,7 @@ class BuildDelivery:
         # Says on the entity which way this update reached the panel.
         self._record_route = record_route
         self._panel_name = panel_name
+        self._pending_commit: _PendingSignedCommit | None = None
 
     def _carrier(self, hass: HomeAssistant) -> SessionFirst:
         """The panel calls of the update: its session first, HTTP as the fallback."""
@@ -161,7 +180,8 @@ class BuildDelivery:
         *,
         apk: bytes | None = None,
     ) -> None:
-        """Attempt a backup, then deliver and prove one signed build."""
+        """Deliver one signed build or resume an on-panel approval for it."""
+        pending, self._pending_commit = self._pending_commit, None
         if self._coordinator.identity_mismatch:
             raise _update_error("update_unavailable", "The panel identity has changed")
         if not self._offer.allowed(artifact):
@@ -186,52 +206,95 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
-        await self._async_backup_panel(hass)
-        if apk is None:
-            try:
-                apk = await async_download_build(
-                    hass, async_get_clientsession(hass), artifact
-                )
-            except BuildDownloadError as err:
-                raise _update_error(
-                    "release_download_failed", "The app release could not be downloaded"
-                ) from err
-            except BuildFeedError as err:
-                raise _verification_error(artifact) from err
+        client = self._coordinator.client
+        if pending is not None and (
+            pending.artifact != artifact
+            or pending.client is not client
+            or pending.binding != client.signed_commit_binding()
+            or pending.before != before
+            or time.monotonic() >= pending.expires_at
+        ):
+            pending = None
+
         try:
-            staged = await carrier.async_stage_apk(apk)
-            health = self._coordinator.data.health if self._coordinator.data else None
-            panel_changed = health is None or not reports_package(
-                health.package, package_id
-            )
-            staged_mismatch = (
-                staged.package != package_id
-                or staged.signer != _RELEASE_SIGNER_CERTIFICATE_SHA256
-                or staged.version != artifact.version
-            )
-            if panel_changed or staged_mismatch:
-                with contextlib.suppress(HaPaneldError):
-                    await carrier.async_discard_apk(staged.token)
-                if panel_changed:
-                    raise _update_error(
-                        "panel_changed_during_update",
-                        "The panel changed while preparing the update",
-                    )
-                raise _update_error(
-                    "staged_app_mismatch",
-                    "The staged app does not match the signed release details",
+            if pending is not None:
+                staged, expires_at = pending.staged, pending.expires_at
+            else:
+                await self._async_backup_panel(hass)
+                if apk is None:
+                    try:
+                        apk = await async_download_build(
+                            hass, async_get_clientsession(hass), artifact
+                        )
+                    except BuildDownloadError as err:
+                        raise _update_error(
+                            "release_download_failed",
+                            "The app release could not be downloaded",
+                        ) from err
+                    except BuildFeedError as err:
+                        raise _verification_error(artifact) from err
+                # Start this window conservatively before sending the upload.
+                expires_at = time.monotonic() + _STAGED_APK_TTL_SECONDS
+                staged = await carrier.async_stage_apk(apk)
+                health = (
+                    self._coordinator.data.health if self._coordinator.data else None
                 )
+                panel_changed = health is None or not reports_package(
+                    health.package, package_id
+                )
+                staged_mismatch = (
+                    staged.package != package_id
+                    or staged.signer != _RELEASE_SIGNER_CERTIFICATE_SHA256
+                    or staged.version != artifact.version
+                )
+                if panel_changed or staged_mismatch:
+                    with contextlib.suppress(HaPaneldError):
+                        await carrier.async_discard_apk(staged.token)
+                    if panel_changed:
+                        raise _update_error(
+                            "panel_changed_during_update",
+                            "The panel changed while preparing the update",
+                        )
+                    raise _update_error(
+                        "staged_app_mismatch",
+                        "The staged app does not match the signed release details",
+                    )
 
             async def commit() -> None:
                 try:
                     await self._offer.async_admit(artifact)
                 except HomeAssistantError:
-                    with contextlib.suppress(HaPaneldError):
-                        await carrier.async_discard_apk(staged.token)
+                    if pending is None:
+                        with contextlib.suppress(HaPaneldError):
+                            await carrier.async_discard_apk(staged.token)
                     raise
-                await carrier.async_commit_apk(staged.token)
+                if pending is None:
+                    await carrier.async_commit_apk(staged.token)
+                    return
+                if (
+                    self._coordinator.client is not client
+                    or time.monotonic() >= expires_at
+                ):
+                    raise CannotConnectError
+                await carrier.async_commit_apk(
+                    staged.token, expected_binding=pending.binding
+                )
 
-            await _retry_unstarted_install(commit)
+            try:
+                if pending is None:
+                    await _retry_unstarted_install(commit)
+                else:
+                    await commit()
+            except SignedUpdateApprovalRequiredError as err:
+                if (
+                    self._coordinator.client is client
+                    and client.signed_commit_binding() == err.binding
+                    and time.monotonic() < expires_at
+                ):
+                    self._pending_commit = _PendingSignedCommit(
+                        artifact, staged, client, err.binding, before, expires_at
+                    )
+                raise
         except UploadDisabledError as err:
             raise _update_error(
                 "upload_disabled", "The panel does not accept app uploads"
@@ -325,6 +388,7 @@ class BuildDelivery:
         apk: bytes | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
+        self._pending_commit = None
         descriptor = artifact.descriptor
         snapshot: PanelSnapshot | None = self._coordinator.data
         if not self._offer.allowed(artifact):
