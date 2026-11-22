@@ -133,6 +133,14 @@ async def _retry(
             "now reports that WebView is current",
             "current",
         ),
+        pytest.param(
+            "deferred",
+            "install_unavailable:no_space",
+            "eligible",
+            "now reports that WebView is current",
+            "current_with_receipt",
+            id="current-with-stale-storage-receipt",
+        ),
     ],
 )
 async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_cause(
@@ -182,6 +190,8 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
                 raise TimeoutError
             if evidence_mode == "current":
                 return observation(eligible=False)
+            if evidence_mode == "current_with_receipt":
+                return {**terminal, "reason": "current", "eligible": False}
         return terminal
 
     async def open_repair(client: Any) -> dict[str, Any]:
@@ -217,6 +227,26 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             in menu["description_placeholders"]["webview_guide_url"]
         )
         assert operations.count("webview.install") == (1 if route == "eligible" else 0)
+
+        if evidence_mode == "current_with_receipt":
+            placeholders = menu["description_placeholders"]
+            assert "Free some internal storage" not in placeholders["webview_guidance"]
+            response = await client.post(
+                f"/api/repairs/issues/fix/{menu['flow_id']}",
+                json={"next_step_id": "support_report"},
+            )
+            assert response.status == 200
+            report = (await response.json())["description_placeholders"]["report"]
+            assert ".webview.reason: current" in report
+            assert ".webview.transaction_state: deferred" in report
+            assert ".webview.transaction_reason: install_unavailable" in report
+            assert ".webview.transaction_cause: no_space" in report
+            response = await client.post(
+                f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
+            )
+            assert response.status == 200
+            menu = await response.json()
+            assert advice in menu["description_placeholders"]["webview_guidance"]
 
         # The next failure differs: show its fresh cause rather than the first one.
         terminal["transaction"].pop("cause", None)

@@ -407,8 +407,10 @@ class InstallerFailureFlow(RepairsFlow):
         webview_guidance = strings[f"{prefix}.webview_recovery_{action}"].replace(
             "{webview_site}", f"https://{WEBVIEW_HOST}"
         )
+        # A current provider can still report its earlier transaction receipt.
         if (
-            reason != "download_failed"
+            action != "current"
+            and reason != "download_failed"
             and isinstance(cause, str)
             and cause in PANEL_INSTALL_FAILURE_REASONS
         ):
