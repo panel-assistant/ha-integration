@@ -686,3 +686,36 @@ async def test_state_selector_authority_matches_saved_view_render_positions(
     assert result.available
     assert (_FIRST in result.static) is rendered
     assert result.state_selectors is rendered
+
+
+@pytest.mark.parametrize("outer_option", ["first", "count", "show_empty"])
+async def test_outer_auto_entities_options_cannot_authorize_an_overbroad_first_set(
+    first_set_peer: HandoverPeer,
+    hass_read_only_user: Any,
+    outer_option: str,
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    peer.hass.states.async_set(_SECOND, "idle", {"is_volume_muted": True})
+    config = _dynamic_config()
+    card = config["views"][0]["cards"][0]
+    if outer_option == "first":
+        card["sort"] = {"first": 2}
+    elif outer_option == "count":
+        card["sort"] = {"count": 1}
+    elif outer_option == "show_empty":
+        card["show_empty"] = False
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    await first._first_native_status(peer, "held")
+    before, stored = await _document_and_store(peer)
+    assert before == stored
+    offers = await rework._selected_offers(peer)
+    # Unsupported options retain the existing unbounded-finding hold;
+    # they do not inherit the qualified family's membership authority.
+    assert offers == []
+    assert before["static"] == []
+    assert before["state_selectors"] is False
+    assert any(row["type"] == "unbounded_selector" for row in before["findings"])
+    assert await _document_and_store(peer) == (before, stored)

@@ -216,7 +216,8 @@ def _state_selector(value: Any) -> bool:
     card = value.get("card")
     filters = value.get("filter")
     return (
-        value.get("type") == "custom:auto-entities"
+        value.keys() <= {"type", "card", "filter", "card_param"}
+        and value.get("type") == "custom:auto-entities"
         and filters == {"include": [{"attributes": {"is_volume_muted": True}}]}
         # JSON booleans compare strictly in auto-entities. Python dictionary
         # equality alone would also accept the distinct numeric criterion 1.
