@@ -38,6 +38,7 @@ from .entity_filter_analyzer import (
     async_analyze_dashboard,
     finding_id,
     is_entity_id,
+    uses_state_selectors,
 )
 from .entity_filter_evidence import _valid_date
 from .entity_filter_streamline import uses_streamline
@@ -69,6 +70,7 @@ _MANUAL_REFRESH_REASONS = {
     "resources",
     "lovelace_updated",
     "state_structure",
+    "state_selector",
     "state_changed",
     "entity_registry_updated",
     "device_registry_updated",
@@ -994,6 +996,9 @@ def _valid(doc: Any, key: str) -> bool:
         type(doc.get(name)) is not bool for name in ("structural", "analysis_available")
     ):
         return False
+    # Documents saved before selector support omit this optional dependency flag.
+    if "state_selectors" in doc and type(doc["state_selectors"]) is not bool:
+        return False
     if doc.get("source_hash") is not None and (
         not isinstance(doc["source_hash"], str)
         or re.fullmatch(r"[a-f0-9]{64}", doc["source_hash"]) is None
@@ -1059,6 +1064,7 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
         "analyzed_at": None,
         "last_change": None,
         "structural": False,
+        "state_selectors": False,
     }
 
 
@@ -3526,9 +3532,16 @@ class EntityFilterDocuments:
                         )
                     )
                 )
+                if reason == "state_selector":
+                    relevant = bool(document.get("state_selectors"))
                 relevant |= bool(self._renames.get((key, document["incarnation"])))
                 if relevant:
-                    if reason not in {"lovelace_updated", "resources", "state_changed"}:
+                    if reason not in {
+                        "lovelace_updated",
+                        "resources",
+                        "state_changed",
+                        "state_selector",
+                    }:
                         self._fence_context(key)
                     self._manual_mutation_epochs[key] = (
                         self._manual_mutation_epochs.get(key, 0) + 1
@@ -3772,6 +3785,7 @@ class EntityFilterDocuments:
 
         loaded: dict[str, LoadedDashboard] = {}
         details: dict[str, tuple[str, bool, set[str]]] = {}
+        state_sources: dict[str, bool] = {}
         manual_captures: dict[str, tuple[str, int, int]] = {}
         source_fences: dict[str, tuple[Any, ...]] = {}
         edit_captures: dict[str, tuple[Any, ...]] = {}
@@ -3816,6 +3830,13 @@ class EntityFilterDocuments:
                     )
                 )
                 detail = await self.hass.async_add_executor_job(_source, source)
+                state_sources[key] = await self.hass.async_add_executor_job(
+                    uses_state_selectors,
+                    [
+                        source.config,
+                        source.streamline.templates if source.streamline else None,
+                    ],
+                )
             except Exception:
                 failed.add(key)
                 return False
@@ -3860,6 +3881,7 @@ class EntityFilterDocuments:
                         or any("registry" in r for r in reasons)
                     )
                 )
+                or ("state_selector" in reasons and state_sources.get(key, False))
                 or "resources" in reasons
                 or (
                     registry[key]["mode"] == "yaml"
@@ -4202,6 +4224,7 @@ class EntityFilterDocuments:
                             or any("registry" in r for r in reasons)
                         )
                     )
+                    or ("state_selector" in reasons and state_sources.get(key, False))
                     or "resources" in reasons
                     or (
                         registry[key]["mode"] == "yaml"
@@ -4277,6 +4300,7 @@ class EntityFilterDocuments:
                             or binding_changed
                             or audit_invalidated
                             or "resources" in reasons
+                            or ("state_selector" in reasons and result.state_selectors)
                         )
                         doc["static_base"] = sorted(static)
                         broad_expansions = {
@@ -4293,6 +4317,7 @@ class EntityFilterDocuments:
                             findings=[asdict(f) for f in result.findings],
                             source_hash=source_hash,
                             structural=structural,
+                            state_selectors=result.state_selectors,
                             analysis_available=True,
                             analyzed_at=now.isoformat(),
                         )
@@ -4467,6 +4492,7 @@ class EntityFilterDocuments:
                 except AnalysisUnavailable:
                     pass
             state_structure = False
+            state_selector = False
             if event.event_type == "call_service":
                 if (
                     event.data.get("domain") != "lovelace"
@@ -4528,8 +4554,24 @@ class EntityFilterDocuments:
                 old_state = event.data.get("old_state")
                 new_state = event.data.get("new_state")
                 existence_changed = old_state is None or new_state is None
-                # The analyzer uses state existence and friendly_name for its
-                # structural superset, never values or other state attributes.
+                selector_changed = bool(
+                    old_state and old_state.attributes.get("is_volume_muted") is True
+                ) != bool(
+                    new_state and new_state.attributes.get("is_volume_muted") is True
+                )
+                if selector_changed:
+                    for key in self._pending_analyses | self.documents.keys():
+                        if key in self._pending_analyses or self.documents[key].get(
+                            "state_selectors"
+                        ):
+                            # Pending source may introduce its first attribute
+                            # selector. Retire the PRE-load capture before any
+                            # analyzer, permission or confirmed-write await ends.
+                            self._fence_context(key)
+                            state_selector = True
+                # Structural supersets use existence and friendly_name. The
+                # qualified family separately tracks boolean-muted membership;
+                # raw states and unrelated attributes cannot change that rule.
                 metadata_changed = existence_changed or (
                     old_state.attributes.get("friendly_name")
                     != new_state.attributes.get("friendly_name")
@@ -4563,7 +4605,7 @@ class EntityFilterDocuments:
                     or event.data.get("entity_id") in doc.get("renames", {})
                     for doc in self.documents.values()
                 )
-                if not state_structure and not tracked:
+                if not state_structure and not state_selector and not tracked:
                     return
             elif event.event_type.endswith("registry_updated") and not any(
                 doc["structural"] for doc in self.documents.values()
@@ -4579,7 +4621,15 @@ class EntityFilterDocuments:
                 entity_id = event.data.get("entity_id")
                 if isinstance(entity_id, str):
                     self._candidate_changes.add(entity_id)
-            self.schedule("state_structure" if state_structure else event.event_type)
+            if state_selector and state_structure:
+                self._reasons.add("state_selector")
+            self.schedule(
+                "state_structure"
+                if state_structure
+                else "state_selector"
+                if state_selector
+                else event.event_type
+            )
 
         for event in (
             "lovelace_updated",

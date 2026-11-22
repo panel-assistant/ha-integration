@@ -107,6 +107,8 @@ class AnalysisResult:
     # Potential explicit approvals; never part of the automatic static result.
     broad_expansions: dict[str, frozenset[str]] = field(default_factory=dict)
     streamline: StreamlineInputs | None = None
+    # Current-state selectors require a fresh owner analysis when states change.
+    state_selectors: bool = False
 
 
 @dataclass(frozen=True)
@@ -116,6 +118,7 @@ class _Entity:
     floors: frozenset[str] = frozenset()
     labels: frozenset[str] = frozenset()
     device: str | None = None
+    is_volume_muted: bool = False
 
 
 @dataclass
@@ -135,6 +138,7 @@ class _Plan:
     streamline: dict[str, Any] = field(default_factory=dict)
     streamline_stack: list[str] = field(default_factory=list)
     streamline_expansions: int = 0
+    state_selectors: bool = False
 
     def finding(
         self,
@@ -202,6 +206,43 @@ def _dynamic(value: Any) -> bool:
         return any(_dynamic(v) for v in value.values())
     if isinstance(value, list):
         return any(_dynamic(v) for v in value)
+    return False
+
+
+def _state_selector(value: Any) -> bool:
+    """Recognize only the selected, literal auto-entities state predicate."""
+    if not isinstance(value, dict):
+        return False
+    card = value.get("card")
+    filters = value.get("filter")
+    return (
+        value.get("type") == "custom:auto-entities"
+        and filters == {"include": [{"attributes": {"is_volume_muted": True}}]}
+        # JSON booleans compare strictly in auto-entities. Python dictionary
+        # equality alone would also accept the distinct numeric criterion 1.
+        and filters["include"][0]["attributes"]["is_volume_muted"] is True
+        and isinstance(card, dict)
+        and card.get("type") == "entities"
+        and card.keys() <= {"type", "title"}
+        and ("title" not in card or isinstance(card["title"], str))
+        and not _dynamic(card)
+        and value.get("card_param", "entities") == "entities"
+    )
+
+
+def uses_state_selectors(value: Any) -> bool:
+    """Whether saved inputs contain the supported current-state selector.
+
+    This detects the boolean is_volume_muted declaration, including an empty
+    or over-budget result. Other state rules remain unsupported; structural
+    selectors retain their existing state-independent superset behavior.
+    """
+    if isinstance(value, dict):
+        return _state_selector(value) or any(
+            uses_state_selectors(child) for child in value.values()
+        )
+    if isinstance(value, list):
+        return any(uses_state_selectors(child) for child in value)
     return False
 
 
@@ -466,6 +507,8 @@ def _walk(
         if not isinstance(filters, dict):
             filters = {}
         includes = _rules(filters.get("include"))
+        state_selector = _state_selector(value)
+        plan.state_selectors |= state_selector
         excluded: set[str] = set()
         excludes = filters.get("exclude", [])
         for index, rule in enumerate(
@@ -510,7 +553,17 @@ def _walk(
                 plan.literals.update(
                     _explicit(rule.get("entity_id")) - plan.known.keys()
                 )
-                ids, usable, _ = _match(rule, plan)
+                if state_selector:
+                    # Snapshot values are captured on Core's loop before this
+                    # executor walk. Registry membership alone adds no entity.
+                    ids = {
+                        entity_id
+                        for entity_id in plan.states
+                        if plan.known[entity_id].is_volume_muted
+                    }
+                    usable = True
+                else:
+                    ids, usable, _ = _match(rule, plan)
                 if usable:
                     generated.update(
                         plan.expand(ids - excluded, view, source, "selector")
@@ -681,6 +734,7 @@ def _snapshot(hass: HomeAssistant) -> tuple[dict[str, _Entity], frozenset[str]]:
             frozenset({floor.floor_id.lower(), floor.name.lower()} if floor else ()),
             frozenset(label_ids | label_names),
             entry.device_id if entry else None,
+            state.attributes.get("is_volume_muted") is True if state else False,
         )
     return known, frozenset(states)
 
@@ -801,4 +855,5 @@ async def async_analyze_dashboard(
         loaded_source,
         plan.broad_expansions if available else {},
         inputs,
+        plan.state_selectors,
     )
