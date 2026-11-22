@@ -71,18 +71,22 @@ from .ha_url import DATA_INSTANCE_ID, async_connection_urls
 from .lifecycle import DATA_LIFECYCLE
 from .native import shown_elsewhere
 from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
+from .rest_api_fallback import async_fallback_public_key
 from .transport_binding import (
     _may_ask_to_bind,
     async_bind_user,
     async_delete_binding_issue,
     async_raise_binding_issue,
     async_record_binding_request,
+    async_unbind_user,
 )
 from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_ENTITY_FILTER,
     CAPABILITY_LOCAL_ADB_COMMANDS,
+    CAPABILITY_MANAGEMENT,
     CAPABILITY_NOTIFICATION_RICH,
+    CAPABILITY_REST_API_OPTIONAL,
     CAPABILITY_VOICE,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
@@ -680,6 +684,14 @@ def _accept_hello(
             session.voice_stream_client_id,
             partial(_send_event, connection, msg["id"]),
         )
+    if (
+        msg.get("rest_api_fallback") == 1
+        and {CAPABILITY_MANAGEMENT, CAPABILITY_REST_API_OPTIONAL} <= capabilities
+        and entry.unique_id == did
+    ):
+        result["rest_api_fallback_key"] = async_fallback_public_key(
+            hass, entry, user_id
+        )
     connection.send_result(msg["id"], result)
     from .shared_settings import async_get_shared_settings
 
@@ -976,8 +988,6 @@ def async_setup_transport(hass: HomeAssistant) -> None:
         for entry in hass.config_entries.async_entries(DOMAIN):
             async_delete_binding_issue(hass, entry.entry_id, user_id)
             if entry.data.get(CONF_TRANSPORT_USER_ID) == user_id:
-                data = dict(entry.data)
-                del data[CONF_TRANSPORT_USER_ID]
-                hass.config_entries.async_update_entry(entry, data=data)
+                async_unbind_user(hass, entry)
 
     hass.bus.async_listen(EVENT_USER_REMOVED, _user_removed)

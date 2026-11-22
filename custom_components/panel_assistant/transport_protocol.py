@@ -77,9 +77,8 @@ CAPABILITY_NOTIFICATION_RICH: Final = "notification_rich_v1"
 # Granted separately to explicitly selected native diagnostic panels.
 CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
 # A panel that offers this may switch its REST API off for every caller but
-# itself and the address its session to this Home Assistant connected to, unless
-# its owner turns the API on. Panel Assistant reaches the panel over the session
-# and makes its HTTP fallback calls from that address, so it grants this.
+# itself and its bound Home Assistant, unless its owner turns the API on.
+# This grant travels independently of the optional updater signing key.
 CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
@@ -515,6 +514,8 @@ HELLO_SCHEMA: Final = vol.Schema(
             }
         ),
         vol.Optional("http_port"): _strict_int(1024, 65535),
+        # An optional offer keeps the ordinary capability list within its bound.
+        vol.Optional("rest_api_fallback"): _strict_int(1, 1),
         # The shared-settings revision the panel last applied, or {} for none;
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,

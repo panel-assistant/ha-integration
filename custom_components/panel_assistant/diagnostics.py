@@ -12,7 +12,7 @@ from homeassistant.helpers import device_registry as dr
 from . import HaPaneldConfigEntry
 from .address import MANAGED_DIRECT_ENDPOINT
 from .build import INTEGRATION_BUILD
-from .const import CONF_CUTOVER, CONF_TRANSPORT_USER_ID, DOMAIN
+from .const import CONF_CUTOVER, CONF_REST_API_FALLBACK, CONF_TRANSPORT_USER_ID, DOMAIN
 from .coordinator import PanelSnapshot
 from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_shadow import async_collect_shadow
@@ -26,6 +26,7 @@ _ENTRY_KEYS_TO_REDACT = {
     CONF_ADDRESS,
     CONF_TRANSPORT_USER_ID,
     CONF_CUTOVER,
+    CONF_REST_API_FALLBACK,
     MANAGED_DIRECT_ENDPOINT,
     "did",
     "identity_pending",

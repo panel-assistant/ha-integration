@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from aiohttp import ClientConnectionError
+from aiohttp import ClientConnectionError, web
+from aiohttp.test_utils import TestServer
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.client import (
@@ -24,6 +27,7 @@ from custom_components.panel_assistant.client import (
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
+    async_panel_clientsession,
     is_newer_stable_version,
     normalize_address,
     parse_health_response,
@@ -1163,10 +1167,6 @@ async def test_health_read_remembers_the_actual_http_peer(
     hass: HomeAssistant, socket_enabled: None, close_after_reply: bool
 ) -> None:
     """A completed short HTTP response still supplies legacy hostname evidence."""
-    from aiohttp import web
-    from aiohttp.test_utils import TestServer
-
-    from custom_components.panel_assistant.client import async_panel_clientsession
 
     async def health(request: web.Request) -> web.Response:
         response = web.Response(body=HEALTH_FIXTURE.read_bytes())
@@ -1183,6 +1183,125 @@ async def test_health_read_remembers_the_actual_http_peer(
         assert health.http_peer == (str(client.health_url), "127.0.0.1")
         assert client.health_peer == health.http_peer
         assert "http_peer" not in health.as_dict()
+
+
+@pytest.mark.parametrize(
+    "variant",
+    [
+        "signed",
+        "legacy",
+        "foreign_panel",
+        "foreign_legacy_panel",
+        "status_query",
+        "moved",
+        "rebound",
+        "redirect",
+    ],
+)
+async def test_paired_updater_http_uses_the_current_panels_one_time_challenge(
+    hass: HomeAssistant, socket_enabled: None, variant: str
+) -> None:
+    did = "d" * 64
+    key = ec.generate_private_key(ec.SECP256R1())
+    credentials = (did, f"{key.private_numbers().private_value:064x}")
+    challenge = "a" * 64
+    requests = []
+    commit_path = "/api/v1/install/apk/commit"
+    update_policy = {"protocolMin": 2, "protocolMax": 4, "prerelease": False}
+
+    async def health(request: web.Request) -> web.Response:
+        nonlocal credentials
+        requests.append("challenge")
+        assert dict(request.query) == {"rest_api_challenge": "1"}
+        assert "X-Panel-REST-Proof" not in request.headers
+        # PA reads live policy after the challenge rather than using a cached grant.
+        update_policy["prerelease"] = True
+        if variant == "moved":
+            client.address = normalize_address("192.0.2.1")
+        if variant == "rebound":
+            credentials = (did, "b" * 64)
+        reported = "e" * 64 if variant.startswith("foreign_") else did
+        extra = (
+            ""
+            if variant in ("legacy", "foreign_legacy_panel")
+            else f" rest_api_challenge={challenge}"
+        )
+        return web.Response(
+            text="ha-paneld 1.1.0 panel=test build=1234 cfg=0123abcd"
+            f" did={reported}{extra}\n"
+        )
+
+    async def commit(request: web.Request) -> web.Response:
+        requests.append("commit")
+        form = await request.post()
+        assert form["token"] == "staged-token"
+        if variant == "legacy":
+            assert "X-Panel-REST-Challenge" not in request.headers
+            assert "X-Panel-REST-Proof" not in request.headers
+            assert "X-Panel-REST-Update" not in request.headers
+        else:
+            assert request.headers["X-Panel-REST-Challenge"] == challenge
+            update = f"2:4:1:{form['token']}"
+            assert request.headers["X-Panel-REST-Update"] == update
+            key.public_key().verify(
+                bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
+                f"rest-api-v1\n{challenge}\nPOST\n{commit_path}\n{update}".encode(),
+                ec.ECDSA(hashes.SHA256()),
+            )
+        if variant == "redirect":
+            raise web.HTTPTemporaryRedirect("/other")
+        return web.json_response({"status": "started"})
+
+    async def status(request: web.Request) -> web.Response:
+        requests.append("status")
+        target = "/api/v1/status?home_proof=1&setup_foreground=1"
+        assert request.raw_path == target
+        assert "X-Panel-REST-Update" not in request.headers
+        assert request.headers["X-Panel-REST-Challenge"] == challenge
+        key.public_key().verify(
+            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
+            f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
+            ec.ECDSA(hashes.SHA256()),
+        )
+        return web.Response(body=STATUS_FIXTURE.read_bytes())
+
+    async def other(request: web.Request) -> web.Response:
+        pytest.fail("An authenticated commit must never follow a redirect")
+
+    app = web.Application()
+    app.router.add_get("/api/v1/health", health)
+    app.router.add_get("/api/v1/status", status)
+    app.router.add_post(commit_path, commit)
+    app.router.add_post("/other", other)
+    async with TestServer(app, host="127.0.0.1") as server:
+        client = HaPaneldClient(
+            async_panel_clientsession(hass),
+            normalize_address(f"127.0.0.1:{server.port}"),
+            rest_api_fallback=lambda: credentials,
+            rest_api_update_policy=lambda: update_policy,
+        )
+        if variant == "status_query":
+            result = await client.async_get_status(
+                home_proof=True, setup_foreground=True
+            )
+            assert result.warning_count == 1
+            assert requests == ["challenge", "status"]
+        elif variant in ("signed", "legacy"):
+            await client.async_commit_apk("staged-token")
+            assert requests == ["challenge", "commit"]
+        elif variant == "redirect":
+            with pytest.raises(CannotConnectError):
+                await client.async_commit_apk("staged-token")
+            assert requests == ["challenge", "commit"]
+        else:
+            error = (
+                InvalidResponseError
+                if variant.startswith("foreign_")
+                else CannotConnectError
+            )
+            with pytest.raises(error):
+                await client.async_commit_apk("staged-token")
+            assert requests == ["challenge"]
 
 
 @pytest.mark.parametrize(

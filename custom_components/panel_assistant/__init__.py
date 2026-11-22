@@ -91,11 +91,13 @@ from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
 )
+from .rest_api_fallback import fallback_credentials
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_apply_update_policy, async_get_sessions
 from .ui_relay import async_setup_ui_relay
 from .update_coordinator import PanelUpdateCoordinator, PanelUpdateSnapshot
+from .update_policy import policy_for
 from .voice import (
     async_follow_voice,
     async_load_voice,
@@ -376,7 +378,18 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .identity import reconcile_identity
 
     address = normalize_address(entry.data[CONF_ADDRESS])
-    client = HaPaneldClient(async_panel_clientsession(hass), address)
+
+    def current_fallback_credentials() -> tuple[str, str] | None:
+        if hass.config_entries.async_get_entry(entry.entry_id) is entry:
+            return fallback_credentials(entry)
+        return None
+
+    client = HaPaneldClient(
+        async_panel_clientsession(hass),
+        address,
+        rest_api_fallback=current_fallback_credentials,
+        rest_api_update_policy=lambda: policy_for(entry),
+    )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
     update_coordinator = PanelUpdateCoordinator(hass, client, entry.entry_id)
     # A stored address that does not answer is no reason to refuse the entry.

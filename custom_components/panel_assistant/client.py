@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field, replace
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any, NoReturn
@@ -49,6 +49,7 @@ from .release import (
     is_build_version_name,
     strict_json_hooks,
 )
+from .rest_api_fallback import HEX_32_BYTES, REST_CHALLENGE_FIELD, signed_headers
 
 if TYPE_CHECKING:
     from aiohttp.connector import Connection
@@ -77,6 +78,16 @@ _RESTART_PATTERN = re.compile(
 _ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
 _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
+_REST_FALLBACK_ROUTES = frozenset(
+    {
+        ("GET", STATUS_PATH),
+        ("GET", INSTALL_STATUS_PATH),
+        ("POST", BACKUP_PATH),
+        ("POST", APK_STAGE_PATH),
+        ("POST", APK_COMMIT_PATH),
+        ("POST", APK_DISCARD_PATH),
+    }
+)
 _KNOWN_HEALTH_FIELDS = frozenset(
     {
         "panel",
@@ -97,6 +108,7 @@ _KNOWN_HEALTH_FIELDS = frozenset(
         "ha_net_age",
         "pa_restarting",
         "adb",
+        REST_CHALLENGE_FIELD,
     }
 )
 _LIFECYCLE_STATES = frozenset(
@@ -749,10 +761,19 @@ def async_panel_clientsession(hass: HomeAssistant) -> ClientSession:
 class HaPaneldClient:
     """Bounded client for one ha-paneld panel's stable control-plane contracts."""
 
-    def __init__(self, session: ClientSession, address: PanelAddress) -> None:
+    def __init__(
+        self,
+        session: ClientSession,
+        address: PanelAddress,
+        *,
+        rest_api_fallback: Callable[[], tuple[str, str] | None] | None = None,
+        rest_api_update_policy: Callable[[], Mapping[str, int | bool]] | None = None,
+    ) -> None:
         """Initialize the client with Home Assistant's shared web session."""
         self._session = session
         self._address = address
+        self._rest_api_fallback = rest_api_fallback
+        self._rest_api_update_policy = rest_api_update_policy
         self.address_revision = 0
         self.health_peer: tuple[str, str] | None = None
 
@@ -783,6 +804,70 @@ class HaPaneldClient:
         """Return the panel-owned component-operation status endpoint."""
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
 
+    async def _async_request_headers(
+        self,
+        method: str,
+        url: URL,
+        form: dict[str, str] | bytes | None = None,
+    ) -> dict[str, str]:
+        """Use a fresh challenge only for the paired panel's updater calls."""
+        headers = {"Cache-Control": "no-cache"}
+        credentials = self._rest_api_fallback
+        if (
+            (method, url.path) not in _REST_FALLBACK_ROUTES
+            or credentials is None
+            or (paired := credentials()) is None
+        ):
+            return headers
+
+        revision = self.address_revision
+        challenge_body = await self._async_get_bounded(
+            url.with_path(HEALTH_PATH).with_query({REST_CHALLENGE_FIELD: "1"}),
+            MAX_HEALTH_RESPONSE_BYTES,
+        )
+        if self.address_revision != revision or credentials() != paired:
+            raise CannotConnectError
+
+        try:
+            body = challenge_body.decode("ascii")
+        except UnicodeDecodeError as err:
+            raise InvalidResponseError from err
+        challenge = next(
+            (
+                token.partition("=")[2]
+                for token in body.rstrip("\n").split(" ")
+                if token.startswith(f"{REST_CHALLENGE_FIELD}=")
+            ),
+            None,
+        )
+        did, private_key = paired
+        if parse_health_response(body).discovery_id != did:
+            raise InvalidResponseError
+        # The same panel can still answer the original request after a downgrade.
+        if challenge is None:
+            return headers
+        if HEX_32_BYTES.fullmatch(challenge) is None:
+            raise InvalidResponseError
+        target = url.raw_path_qs
+        if (method, url.path) == ("POST", APK_COMMIT_PATH):
+            token = form.get("token", "") if isinstance(form, dict) else ""
+            if _TOKEN_PATTERN.fullmatch(token) is None:
+                raise InvalidResponseError
+            if self._rest_api_update_policy is None:
+                raise CannotConnectError
+            policy = self._rest_api_update_policy()
+            update = (
+                f"{policy['protocolMin']}:{policy['protocolMax']}:"
+                f"{int(policy['prerelease'])}:{token}"
+            )
+            headers["X-Panel-REST-Update"] = update
+            target = f"{target}\n{update}"
+        try:
+            headers.update(signed_headers(private_key, challenge, method, target))
+        except ValueError as err:
+            raise InvalidResponseError from err
+        return headers
+
     async def _async_get_bounded(
         self,
         url: URL,
@@ -790,12 +875,13 @@ class HaPaneldClient:
         *,
         on_peer: Callable[[str], None] | None = None,
     ) -> bytes:
+        headers = await self._async_request_headers("GET", url)
         started = False
         try:
             async with self._session.get(
                 url,
                 allow_redirects=False,
-                headers={"Cache-Control": "no-cache"},
+                headers=headers,
                 timeout=ClientTimeout(total=DEFAULT_TIMEOUT_SECONDS),
             ) as response:
                 started = True
@@ -836,12 +922,13 @@ class HaPaneldClient:
         maximum_bytes: int,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> tuple[int, bytes]:
+        headers = await self._async_request_headers("POST", url, form)
         try:
             async with self._session.post(
                 url,
                 data=form,
                 allow_redirects=False,
-                headers={"Cache-Control": "no-cache"},
+                headers=headers,
                 timeout=ClientTimeout(total=timeout_seconds),
             ) as response:
                 chunks: list[bytes] = []
