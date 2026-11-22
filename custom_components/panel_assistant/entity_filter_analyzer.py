@@ -107,6 +107,8 @@ class AnalysisResult:
     # Potential explicit approvals; never part of the automatic static result.
     broad_expansions: dict[str, frozenset[str]] = field(default_factory=dict)
     streamline: StreamlineInputs | None = None
+    # Current-state selectors require a fresh owner analysis when states change.
+    state_selectors: bool = False
 
 
 @dataclass(frozen=True)
@@ -116,6 +118,7 @@ class _Entity:
     floors: frozenset[str] = frozenset()
     labels: frozenset[str] = frozenset()
     device: str | None = None
+    is_volume_muted: bool = False
 
 
 @dataclass
@@ -135,6 +138,7 @@ class _Plan:
     streamline: dict[str, Any] = field(default_factory=dict)
     streamline_stack: list[str] = field(default_factory=list)
     streamline_expansions: int = 0
+    state_selectors: bool = False
 
     def finding(
         self,
@@ -203,6 +207,44 @@ def _dynamic(value: Any) -> bool:
     if isinstance(value, list):
         return any(_dynamic(v) for v in value)
     return False
+
+
+def _state_selector(value: Any) -> bool:
+    """Recognize only the selected, literal auto-entities state predicate."""
+    if not isinstance(value, dict):
+        return False
+    card = value.get("card")
+    filters = value.get("filter")
+    return (
+        value.keys() <= {"type", "card", "filter", "card_param"}
+        and value.get("type") == "custom:auto-entities"
+        and filters == {"include": [{"attributes": {"is_volume_muted": True}}]}
+        # JSON booleans compare strictly in auto-entities. Python dictionary
+        # equality alone would also accept the distinct numeric criterion 1.
+        and filters["include"][0]["attributes"]["is_volume_muted"] is True
+        and isinstance(card, dict)
+        and card.get("type") == "entities"
+        and card.keys() <= {"type", "title"}
+        and ("title" not in card or isinstance(card["title"], str))
+        and not _dynamic(card)
+        and value.get("card_param", "entities") == "entities"
+    )
+
+
+def uses_state_selectors(
+    config: Any, streamline: StreamlineInputs | None = None
+) -> bool:
+    """Whether rendered saved cards use the supported current-state selector.
+
+    This detects the boolean is_volume_muted declaration, including an empty
+    or over-budget result, through the same render positions and bounded
+    Streamline expansions as analysis. Unused definitions and arbitrary card-
+    shaped metadata do not create this dependency. Call in an executor.
+    """
+    return bool(
+        isinstance(config, dict)
+        and _build_plan(config, {}, frozenset(), streamline).state_selectors
+    )
 
 
 def _safe_regex(source: str) -> bool:
@@ -402,7 +444,13 @@ def _streamline_card(definition: dict[str, Any], variables: Any) -> Any:
 
 
 def _walk(
-    value: Any, plan: _Plan, view: str, path: str, injected: set[str] | None = None
+    value: Any,
+    plan: _Plan,
+    view: str,
+    path: str,
+    injected: set[str] | None = None,
+    *,
+    render_context: str | None = None,
 ) -> None:
     if isinstance(value, str):
         literals = {
@@ -427,11 +475,34 @@ def _walk(
             plan.finding("opaque_expression", view, path, "runtime expression")
         return
     if isinstance(value, list):
+        child_context = {"cards": "card", "sections": "section"}.get(
+            render_context or ""
+        )
         for index, item in enumerate(value):
-            _walk(item, plan, view, f"{path}[{index}]", injected)
+            _walk(
+                item,
+                plan,
+                view,
+                f"{path}[{index}]",
+                injected,
+                render_context=(
+                    "card"
+                    if render_context == "first-card" and index == 0
+                    else child_context
+                ),
+            )
         return
     if not isinstance(value, dict):
         return
+    if render_context is not None and (
+        "visibility" in value
+        or "strategy" in value
+        or (value.get("disabled") is not None and value.get("disabled") is not False)
+    ):
+        # No visibility or strategy evaluator qualifies the new predicate.
+        # Keep the existing conservative scans, without granting descendants
+        # authority from a container that may never render them.
+        render_context = None
     kind = value.get("type")
     generated = _explicit(value.get("entities")) | (injected or set())
     if isinstance(value.get("strategy"), dict):
@@ -450,7 +521,14 @@ def _walk(
             if expanded is not None:
                 plan.streamline_stack.append(name)
                 plan.streamline_expansions += 1
-                _walk(expanded, plan, view, path + ".expanded", injected)
+                _walk(
+                    expanded,
+                    plan,
+                    view,
+                    path + ".expanded",
+                    injected,
+                    render_context="card" if render_context == "card" else None,
+                )
                 plan.streamline_stack.pop()
             else:
                 plan.finding("runtime_coverage", view, path, "invalid inline template")
@@ -466,6 +544,8 @@ def _walk(
         if not isinstance(filters, dict):
             filters = {}
         includes = _rules(filters.get("include"))
+        state_selector = render_context == "card" and _state_selector(value)
+        plan.state_selectors |= state_selector
         excluded: set[str] = set()
         excludes = filters.get("exclude", [])
         for index, rule in enumerate(
@@ -510,7 +590,17 @@ def _walk(
                 plan.literals.update(
                     _explicit(rule.get("entity_id")) - plan.known.keys()
                 )
-                ids, usable, _ = _match(rule, plan)
+                if state_selector:
+                    # Snapshot values are captured on Core's loop before this
+                    # executor walk. Registry membership alone adds no entity.
+                    ids = {
+                        entity_id
+                        for entity_id in plan.states
+                        if plan.known[entity_id].is_volume_muted
+                    }
+                    usable = True
+                else:
+                    ids, usable, _ = _match(rule, plan)
                 if usable:
                     generated.update(
                         plan.expand(ids - excluded, view, source, "selector")
@@ -586,7 +676,62 @@ def _walk(
             )
             else None
         )
-        _walk(item, plan, view, f"{path}.{key}", child_ids)
+        # Existing literal and structural scans stay conservative everywhere.
+        # The new state predicate is authorized only in actual render slots;
+        # arbitrary metadata inside a rendered card is not another card slot.
+        child_context = None
+        if render_context == "view":
+            view_type = value.get("type")
+            if view_type is None or view_type == "":
+                if value.get("panel") is True:
+                    view_type = "panel"
+                elif value.get("panel") not in (None, False):
+                    view_type = None
+                elif isinstance(value.get("sections"), list):
+                    view_type = "sections"
+                elif value.get("sections") is not None:
+                    view_type = None
+                else:
+                    view_type = "masonry" if "cards" in value else "sections"
+            if "strategy" not in value:
+                if key == "cards" and view_type in ("masonry", "sidebar", "panel"):
+                    child_context = "first-card" if view_type == "panel" else "cards"
+                elif key == "sections" and view_type == "sections":
+                    child_context = "sections"
+                elif view_type == "sections":
+                    if key in ("header", "footer"):
+                        child_context = "card-slot"
+                    elif key == "sidebar":
+                        child_context = "view-sidebar"
+        elif render_context == "card-slot" and key == "card":
+            child_context = "card"
+        elif render_context == "view-sidebar" and key == "sections":
+            child_context = "sections"
+        elif (
+            render_context == "section"
+            and key == "cards"
+            and value.get("type") in (None, "", "grid")
+            and "strategy" not in value
+        ):
+            child_context = "cards"
+        elif render_context == "card":
+            if key == "cards" and kind in (
+                "horizontal-stack",
+                "vertical-stack",
+                "grid",
+            ):
+                child_context = "cards"
+            # Conditional/entity-filter/auto-entities wrappers can suppress
+            # their child. Without their own qualified visibility evaluator,
+            # they do not confer the new predicate's authority on that child.
+        _walk(
+            item,
+            plan,
+            view,
+            f"{path}.{key}",
+            child_ids,
+            render_context=child_context,
+        )
 
 
 def _build_plan(
@@ -631,7 +776,13 @@ def _build_plan(
     for index, value in enumerate(views):
         if isinstance(value, dict):
             view = str(value.get("path") or f"views[{index}]")
-            _walk(value, plan, view, f"dashboard.views[{index}]")
+            _walk(
+                value,
+                plan,
+                view,
+                f"dashboard.views[{index}]",
+                render_context="view" if "strategy" not in config else None,
+            )
     plan.literals = {i for i in plan.literals if is_entity_id(i)}
     plan.static.update(plan.literals & known.keys())
     return plan
@@ -681,6 +832,7 @@ def _snapshot(hass: HomeAssistant) -> tuple[dict[str, _Entity], frozenset[str]]:
             frozenset({floor.floor_id.lower(), floor.name.lower()} if floor else ()),
             frozenset(label_ids | label_names),
             entry.device_id if entry else None,
+            state.attributes.get("is_volume_muted") is True if state else False,
         )
     return known, frozenset(states)
 
@@ -801,4 +953,5 @@ async def async_analyze_dashboard(
         loaded_source,
         plan.broad_expansions if available else {},
         inputs,
+        plan.state_selectors,
     )
