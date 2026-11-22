@@ -494,6 +494,15 @@ def _walk(
         return
     if not isinstance(value, dict):
         return
+    if render_context is not None and (
+        "visibility" in value
+        or "strategy" in value
+        or (value.get("disabled") is not None and value.get("disabled") is not False)
+    ):
+        # No visibility or strategy evaluator qualifies the new predicate.
+        # Keep the existing conservative scans, without granting descendants
+        # authority from a container that may never render them.
+        render_context = None
     kind = value.get("type")
     generated = _explicit(value.get("entities")) | (injected or set())
     if isinstance(value.get("strategy"), dict):
@@ -689,6 +698,15 @@ def _walk(
                     child_context = "first-card" if view_type == "panel" else "cards"
                 elif key == "sections" and view_type == "sections":
                     child_context = "sections"
+                elif view_type == "sections":
+                    if key in ("header", "footer"):
+                        child_context = "card-slot"
+                    elif key == "sidebar":
+                        child_context = "view-sidebar"
+        elif render_context == "card-slot" and key == "card":
+            child_context = "card"
+        elif render_context == "view-sidebar" and key == "sections":
+            child_context = "sections"
         elif (
             render_context == "section"
             and key == "cards"
@@ -703,12 +721,9 @@ def _walk(
                 "grid",
             ):
                 child_context = "cards"
-            elif key == "card" and kind in (
-                "conditional",
-                "entity-filter",
-                "custom:auto-entities",
-            ):
-                child_context = "card"
+            # Conditional/entity-filter/auto-entities wrappers can suppress
+            # their child. Without their own qualified visibility evaluator,
+            # they do not confer the new predicate's authority on that child.
         _walk(
             item,
             plan,

@@ -782,3 +782,89 @@ async def test_outer_auto_entities_options_cannot_authorize_an_overbroad_first_s
     assert before["state_selectors"] is False
     assert any(row["type"] == "unbounded_selector" for row in before["findings"])
     assert await _document_and_store(peer) == (before, stored)
+
+
+@pytest.mark.parametrize("slot", ["header", "footer", "sidebar"])
+async def test_sections_render_slots_offer_the_selected_dynamic_membership(
+    first_set_peer: HandoverPeer, hass_read_only_user: Any, slot: str
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    peer.hass.states.async_set(_SECOND, "idle", {"is_volume_muted": False})
+    selector = _dynamic_config()["views"][0]["cards"][0]
+    view: dict[str, Any] = {"path": "room", "type": "sections", "sections": []}
+    if slot == "sidebar":
+        view["sidebar"] = {"sections": [{"type": "grid", "cards": [selector]}]}
+    else:
+        view[slot] = {"card": selector}
+    await _save(peer.hass, {"views": [view]})
+    await _settle(peer.hass)
+    await first._first_native_status(peer, "held")
+    before, stored = await _document_and_store(peer)
+    assert before == stored
+    ids = sorted([_FIRST, _PIN])
+    assert await rework._selected_offers(peer) == [_expected_offer(peer, ids)]
+    after, stored = await _document_and_store(peer)
+    assert after == stored
+    assert after["static"] == [_FIRST]
+    assert after["state_selectors"] is True and after["findings"] == []
+    assert after["pins"] == [_PIN]
+    assert after["observed"] == {} and after["audits"] == {}
+    assert after["manual_entries"] == before["manual_entries"]
+
+
+@pytest.mark.parametrize("wrapper", ["auto_entities", "conditional", "entity_filter"])
+async def test_conditional_wrappers_cannot_authorize_their_dynamic_child(
+    first_set_peer: HandoverPeer, hass_read_only_user: Any, wrapper: str
+) -> None:
+    peer = first_set_peer
+    hass_read_only_user.mock_policy({"entities": True})
+    peer.hass.states.async_set(_FIRST, "idle", {"is_volume_muted": True})
+    selector = _dynamic_config()["views"][0]["cards"][0]
+    config = _dynamic_config()
+    peer.hass.states.async_set("sensor.wrapper_gate", "off")
+    peer.hass.states.async_set(_CENTRAL, "off")
+    if wrapper == "auto_entities":
+        outer = {
+            "type": "custom:auto-entities",
+            "show_empty": False,
+            "filter": {"include": [{"domain": "zero_matching_domain"}]},
+            "card": selector,
+        }
+    elif wrapper == "conditional":
+        outer = {
+            "type": "conditional",
+            "conditions": [
+                {
+                    "condition": "state",
+                    "entity": "sensor.wrapper_gate",
+                    "state": "on",
+                }
+            ],
+            "card": selector,
+        }
+    else:
+        outer = {
+            "type": "entity-filter",
+            "entities": ["sensor.wrapper_gate"],
+            "state_filter": ["on"],
+            "show_empty": False,
+            "card": selector,
+        }
+    config["views"][0]["cards"] = [outer]
+    await _save(peer.hass, config)
+    await _settle(peer.hass)
+    await _edit(peer.service, _CENTRAL, "pinned")
+    await first._first_native_status(peer, "held")
+    before, stored = await _document_and_store(peer)
+    assert before == stored
+    raw = deepcopy(peer.evidence)
+    assert await rework._selected_offers(peer) == []
+    assert _FIRST not in before["static"]
+    assert before["state_selectors"] is False
+    assert before["findings"]
+    assert before["pins"] == [_CENTRAL]
+    assert before["observed"] == {} and before["audits"] == {}
+    assert await _document_and_store(peer) == (before, stored)
+    assert peer.evidence == raw
