@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from time import monotonic
 
@@ -43,6 +43,7 @@ from .client import (
     InvalidResponseError,
     PanelAddress,
     PanelHealth,
+    normalize_address,
     parse_health_response,
 )
 from .const import (
@@ -125,6 +126,8 @@ class PanelSnapshot:
     health: PanelHealth
     status: PanelStatus | None
     status_error: str | None
+    # Session token for native status, address revision for HTTP status.
+    status_carrier: str | int | None = field(default=None, repr=False)
 
 
 class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
@@ -318,10 +321,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
 
     @property
     def reported_storage_usage(self) -> StorageUsage | None:
-        """Return what the latest successful poll says about panel storage."""
+        """Return the latest storage report while its carrier is current."""
         if (
             self.last_update_success
-            and (self.reachable or self.connected)
             and (entry := self._entry()) is not None
             and self.data is not None
             # The entry can adopt a replacement identity while the old poll
@@ -329,7 +331,19 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             and self.data.health.discovery_id == entry.unique_id
             and self.data.status is not None
         ):
-            return self.data.status.storage_usage
+            carrier = self.data.status_carrier
+            if isinstance(carrier, int):
+                current = (
+                    self.reachable is True
+                    and carrier == self._address_revision
+                    and normalize_address(entry.data[CONF_ADDRESS])
+                    == self.client.address
+                )
+            else:
+                session = self._session()
+                current = session is not None and session.token == carrier
+            if current:
+                return self.data.status.storage_usage
         return None
 
     @property
@@ -852,7 +866,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
             await async_reconcile_webview_issue(self.hass, entry, status)
-        return PanelSnapshot(health=health, status=status, status_error=None)
+        return PanelSnapshot(
+            health=health,
+            status=status,
+            status_error=None,
+            status_carrier=session.token,
+        )
 
     async def async_verify_address(self) -> bool:
         """Prove the outbound address when a job needs it despite a session.
@@ -1030,7 +1049,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
             await async_reconcile_webview_issue(self.hass, entry, status)
-        return PanelSnapshot(health=health, status=status, status_error=None)
+        return PanelSnapshot(
+            health=health,
+            status=status,
+            status_error=None,
+            status_carrier=status_revision,
+        )
 
     async def _async_refresh(
         self,

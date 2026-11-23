@@ -567,6 +567,7 @@ async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     address = normalize_address(entry.data[CONF_ADDRESS])
     if address != runtime_data.client.address:
         runtime_data.client.address = address
+        runtime_data.coordinator.async_update_listeners()
         await runtime_data.coordinator.async_request_refresh()
 
 
