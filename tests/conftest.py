@@ -1,6 +1,6 @@
 """Shared pytest fixtures for ha-paneld."""
 
-from collections.abc import Generator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from copy import deepcopy
 from functools import cache
 from pathlib import Path
@@ -23,6 +23,7 @@ from custom_components.panel_assistant import (
     feed_coordinator,
     profile_discovery_runtime,
     profile_library,
+    repairs_failure,
     update_policy,
 )
 from custom_components.panel_assistant.client import (
@@ -119,6 +120,30 @@ def hass_config_dir(tmp_path_factory: pytest.TempPathFactory) -> str:
             ignore=ignore_patterns(".storage"),
         )
     return str(path)
+
+
+@pytest.fixture
+def hass_storage(hass_storage: dict[str, Any]) -> Generator[dict[str, Any]]:
+    """Keep conditional report saves on the fixture's in-memory backend.
+
+    That backend has no file to rename. The real storage tests override this
+    fixture to exercise the atomic rename in their own config directories.
+    """
+
+    async def save_if_current(
+        store: repairs_failure._AcknowledgedStore,
+        data: dict[str, Any],
+        when: Callable[[], bool],
+    ) -> bool:
+        if not when():
+            return False
+        await store.async_save(data)
+        return True
+
+    with patch.object(
+        repairs_failure._AcknowledgedStore, "async_save_if_current", save_if_current
+    ):
+        yield hass_storage
 
 
 @pytest.fixture(autouse=True)

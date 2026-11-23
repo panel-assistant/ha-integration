@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import secrets
 import traceback
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from hashlib import sha256
+from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_ADDRESS
@@ -18,7 +21,9 @@ from homeassistant.const import __version__ as ha_version
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.json import prepare_save_json
 from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 
 from .app_identity import PACKAGE_ID, reports_package
 from .build import INTEGRATION_BUILD
@@ -239,10 +244,46 @@ class UpdateReportStorageError(HomeAssistantError):
         )
 
 
+def _stage_conditional_report(path: str, data: dict[str, Any]) -> str:
+    """Prepare a private snapshot beside the Store file without replacing it."""
+    _, content = prepare_save_json(data)
+    if isinstance(content, str):
+        content = content.encode()
+    staged_path: str | None = None
+    try:
+        with NamedTemporaryFile(
+            dir=os.path.dirname(path), prefix=".failure-report-", delete=False
+        ) as staged:
+            staged_path = staged.name
+            staged.write(content)
+            staged.flush()
+            os.fsync(staged.fileno())
+            return staged_path
+    except OSError:
+        if staged_path is not None:
+            with suppress(OSError):
+                os.unlink(staged_path)
+        raise
+
+
+def _finish_conditional_report(staged: str, committed: bool) -> None:
+    if not committed:
+        with suppress(FileNotFoundError):
+            os.unlink(staged)
+        return
+    directory = os.open(os.path.dirname(staged), os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 class _AcknowledgedStore(Store[dict[str, Any]]):
     """Track whether Core finished the atomic write requested by its caller."""
 
     _written: dict[str, Any] | None = None
+    _clear_when: Callable[[], bool] | None = None
+    _clear_committed = False
 
     async def async_save(self, data: dict[str, Any]) -> None:
         # Core normally defers shutdown writes and only logs filesystem and
@@ -256,10 +297,47 @@ class _AcknowledgedStore(Store[dict[str, Any]]):
         finally:
             self._written = None
 
+    async def async_save_if_current(
+        self, data: dict[str, Any], when: Callable[[], bool]
+    ) -> bool:
+        self._clear_when = when
+        try:
+            await self.async_save(data)
+            return self._clear_committed
+        finally:
+            self._clear_when = None
+            self._clear_committed = False
+
     async def _async_write_data(self, data: dict[str, Any]) -> None:
-        # Core 2026.8 and newer use this hook before any error is logged
-        # and suppressed. Keep Core's storage format, migration and atomic IO.
-        await super()._async_write_data(data)
+        # Both supported Core versions use this hook after invalidating their
+        # caches. Preserve Core's storage envelope and other Store writes.
+        if (when := self._clear_when) is None:
+            await super()._async_write_data(data)
+        else:
+            try:
+                staged = await self.hass.async_add_executor_job(
+                    _stage_conditional_report, self.path, data
+                )
+                try:
+                    # HA authority changes on this loop. Only the atomic rename
+                    # shares its turn with the proof; all staging and sync I/O
+                    # happen off the loop. Until rename, the old file survives.
+                    if not self.hass.is_stopping and when():
+                        os.replace(staged, self.path)
+                        self._clear_committed = True
+                finally:
+                    try:
+                        await self.hass.async_add_executor_job(
+                            _finish_conditional_report, staged, self._clear_committed
+                        )
+                    except OSError:
+                        # A successful rename already changed the live Store.
+                        # Keep memory and Repairs aligned even if sync fails.
+                        _LOGGER.warning(
+                            "Could not finish update report write", exc_info=True
+                        )
+            except OSError as err:
+                raise WriteError(str(err)) from err
         self._written = data["data"]
 
 
@@ -403,24 +481,12 @@ class _FailureStore:
                             "events": [submission],
                             "owner_cleared": True,
                         }
-                if when is not None:
-                    # Keep the prior record in the same atomic snapshot until
-                    # the proof survives the write. If it retires (or HA stops),
-                    # reload sees the pending record without a rollback write.
-                    await self.store.async_save(
-                        {
-                            **updated,
-                            _PENDING_CLEAR: {
-                                "issue_id": issue_id,
-                                "record": records[issue_id],
-                            },
-                        }
-                    )
-                    if not when(records[issue_id]):
-                        return
-                    # This check authorizes the final write under the store lock.
-                    # Until atomic replacement, the prepared snapshot recovers.
-                await self.store.async_save(updated)
+                if when is None:
+                    await self.store.async_save(updated)
+                elif not await self.store.async_save_if_current(
+                    updated, lambda: when(records[issue_id])
+                ):
+                    return
                 self.records = updated
             if after_clear is not None:
                 after_clear()
@@ -1039,8 +1105,15 @@ async def async_clear_update_failure_if_installed(
                 return
             proved_record = record
 
+    caller = asyncio.current_task()
+    prior_cancellations = caller.cancelling() if caller is not None else 0
+
     def reached(record: dict[str, Any]) -> bool:
         nonlocal cleared_event
+        # The shield lets the write settle, but a cancellation requested
+        # before publication retires its proof even before the caller resumes.
+        if caller is not None and caller.cancelling() > prior_cancellations:
+            return False
         if is_current is not None and not is_current():
             return False
         events = record.get("events", [])

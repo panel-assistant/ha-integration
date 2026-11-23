@@ -11,11 +11,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.file import WriteError
 
+from custom_components.panel_assistant import repairs_failure
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import (
     CannotConnectError,
@@ -169,9 +171,27 @@ async def test_failed_store_write_prevents_commit(
     )
 
 
+def _pause_after_conditional_report_staging(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, report_path: str
+) -> tuple[asyncio.Event, Event]:
+    staged = asyncio.Event()
+    resume = Event()
+    stage = repairs_failure._stage_conditional_report
+
+    def stage_then_pause(path: str, data: dict[str, Any]) -> str:
+        temporary = stage(path, data)
+        if path == report_path:
+            hass.loop.call_soon_threadsafe(staged.set)
+            assert resume.wait(10)
+        return temporary
+
+    monkeypatch.setattr(repairs_failure, "_stage_conditional_report", stage_then_pause)
+    return staged, resume
+
+
 @pytest.mark.usefixtures("repairs_ready")
 @pytest.mark.parametrize("retirement", ["keep-report", "owner-clear", "cancel"])
-async def test_retired_completion_during_delete_preserves_goal(
+async def test_retired_completion_during_staging_preserves_goal(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     retirement: str,
@@ -193,20 +213,11 @@ async def test_retired_completion_during_delete_preserves_goal(
 
     hass.data.pop(_DATA_KEY)
     original = await async_failure_events(hass, issue_id)
-    store = _failure_store(hass).store
-    target, name = _atomic_writer(store)
-    write = getattr(target, name)
-    after_delete = asyncio.Event()
-    allow_return = Event()
+    staged, resume = _pause_after_conditional_report_staging(
+        hass, monkeypatch, _failure_store(hass).store.path
+    )
     valid_proof = True
 
-    def pause_after_delete(mode, data):
-        write(mode, data)
-        if not after_delete.is_set() and issue_id not in json.loads(data)["data"]:
-            hass.loop.call_soon_threadsafe(after_delete.set)
-            assert allow_return.wait(5)
-
-    monkeypatch.setattr(target, name, pause_after_delete)
     clear = asyncio.create_task(
         async_clear_update_failure_if_installed(
             hass,
@@ -220,7 +231,7 @@ async def test_retired_completion_during_delete_preserves_goal(
     )
     explicit = None
     try:
-        await asyncio.wait_for(after_delete.wait(), 5)
+        await asyncio.wait_for(staged.wait(), 10)
         valid_proof = False
         if retirement == "owner-clear":
             explicit = asyncio.create_task(async_clear_failure(hass, issue_id))
@@ -230,7 +241,7 @@ async def test_retired_completion_during_delete_preserves_goal(
             await asyncio.sleep(0)
             assert not clear.done()
     finally:
-        allow_return.set()
+        resume.set()
     if retirement == "cancel":
         with pytest.raises(asyncio.CancelledError):
             await clear
@@ -255,13 +266,20 @@ async def test_retired_completion_during_delete_preserves_goal(
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")
 @pytest.mark.parametrize(
-    "restore_fails", [False, True], ids=["writable", "write-refused"]
+    "change",
+    [
+        "before-publish-reachability",
+        "before-publish-address",
+        "after-publish",
+        "publish-refused",
+        "legacy-prepared",
+    ],
 )
-async def test_retired_repair_proof_survives_failed_storage_rollback(
+async def test_conditional_repair_clear_at_atomic_publish(
     hass: HomeAssistant,
     added: list[Any],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    restore_fails: bool,
+    change: str,
 ) -> None:
     entity, client = _stable_entity(hass)
     coordinator = entity.coordinator
@@ -298,19 +316,11 @@ async def test_retired_repair_proof_survives_failed_storage_rollback(
     )
     ready = PanelStatus(0, 0, home_ui={"state": "ready"}, install_capability="api")
     client.async_get_status.return_value = ready
+    original_data = dict(entry.data)
+    original_events = await async_failure_events(hass, issue_id)
     store = _failure_store(hass).store
-    target, name = _atomic_writer(store)
-    write = getattr(target, name)
-    attempted_clear = asyncio.Event()
-    allow_return = Event()
-
-    def pause_clear_then_refuse_writes(mode, data):
-        if restore_fails and attempted_clear.is_set():
-            raise WriteError("fixture blocks storage writes after clear begins")
-        write(mode, data)
-        if issue_id not in json.loads(data)["data"] and not attempted_clear.is_set():
-            hass.loop.call_soon_threadsafe(attempted_clear.set)
-            assert allow_return.wait(10)
+    report_path = store.path
+    atomic_replace = repairs_failure.os.replace
 
     async def restart_report():
         hass.data.pop(_DATA_KEY)
@@ -319,14 +329,62 @@ async def test_retired_repair_proof_survives_failed_storage_rollback(
         return registry.async_get_issue(DOMAIN, issue_id)
 
     with monkeypatch.context() as patch:
-        patch.setattr(target, name, pause_clear_then_refuse_writes)
-        refresh = asyncio.create_task(coordinator.async_refresh())
-        try:
-            await asyncio.wait_for(attempted_clear.wait(), 10)
-            coordinator.reachable = False
-        finally:
-            allow_return.set()
-        await asyncio.wait_for(refresh, 10)
+        if change.startswith("before-publish"):
+            staged, resume = _pause_after_conditional_report_staging(
+                hass, patch, report_path
+            )
+            refresh = asyncio.create_task(coordinator.async_refresh())
+            try:
+                await asyncio.wait_for(staged.wait(), 10)
+                if change == "before-publish-address":
+                    hass.config_entries.async_update_entry(
+                        entry, data={**entry.data, CONF_ADDRESS: "moved.local"}
+                    )
+                else:
+                    coordinator.reachable = False
+            finally:
+                resume.set()
+            await asyncio.wait_for(refresh, 10)
+            if change == "before-publish-address":
+                hass.config_entries.async_update_entry(entry, data=original_data)
+        elif change == "legacy-prepared":
+            # The previous format carried the sole valid report in this slot.
+            records = json.loads(
+                await hass.async_add_executor_job(Path(report_path).read_text)
+            )["data"]
+            records["_pending_conditional_clear"] = {
+                "issue_id": issue_id,
+                "record": records.pop(issue_id),
+            }
+            await store.async_save(records)
+        else:
+            attempted = False
+
+            def observe_replace(source, destination, *args, **kwargs):
+                nonlocal attempted
+                if destination != report_path:
+                    return atomic_replace(source, destination, *args, **kwargs)
+                attempted = True
+                if change == "publish-refused":
+                    raise OSError("fixture blocks atomic report publication")
+                atomic_replace(source, destination, *args, **kwargs)
+                coordinator.reachable = False
+
+            patch.setattr(repairs_failure.os, "replace", observe_replace)
+            await coordinator.async_refresh()
+            assert attempted, "the final report publish boundary was not reached"
+
+        if change == "after-publish":
+            assert registry.async_get_issue(DOMAIN, issue_id) is None
+            assert await async_failure_events(hass, issue_id) == []
+            assert await restart_report() is None, (
+                "retiring proof revived the already cleared Repair"
+            )
+            assert await async_failure_events(hass, issue_id) == []
+            client.async_commit_apk.assert_awaited_once()
+            return
+        assert registry.async_get_issue(DOMAIN, issue_id) is not None
+        assert await async_failure_events(hass, issue_id) == original_events
         restored = await restart_report()
         assert restored is not None, "retired proof erased the durable APK Repair"
         assert (restored.data or {}).get("install_reason") == "no_space"
