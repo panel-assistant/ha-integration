@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})",
-          "binding_installation_changed": "Esta solicitud de cuenta ya no está vigente para el panel. Revisa cualquier nueva solicitud antes de permitir que se conecte otra cuenta.",
+          "binding_installation_changed": "Esta solicitud de cuenta ya no está vigente para el panel.\n\nPara solucionarlo:\n1. Revisa cualquier nueva solicitud en [Reparaciones](/config/repairs) antes de permitir que se conecte otra cuenta.\n\n[Más información]({learn_more_url})",
           "user_unavailable": "El usuario que ha hecho la solicitud ya no existe o está desactivado; no se ha cambiado nada.\n\nPara solucionarlo:\n1. [Comprueba el inicio de sesión del panel]({configure_url}).\n2. Inicia sesión con la cuenta activa que quieras que use este panel y después confirma solo una solicitud que reconozcas.\n\n[Más información]({learn_more_url})"
         }
       }

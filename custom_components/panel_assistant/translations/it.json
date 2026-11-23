@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})",
-          "binding_installation_changed": "Questa richiesta di collegamento dell’account al pannello non è più valida. Controlla ogni nuova richiesta prima di consentire a un altro account di collegarsi.",
+          "binding_installation_changed": "Questa richiesta di collegamento dell’account al pannello non è più valida.\n\nPer risolvere:\n1. Controlla ogni nuova richiesta in [Riparazioni](/config/repairs) prima di consentire a un altro account di collegarsi.\n\n[Scopri di più]({learn_more_url})",
           "user_unavailable": "L'utente che ha effettuato la richiesta non esiste più o è disattivato; non è stato modificato nulla.\n\nPer risolvere:\n1. [Controlla l'accesso del pannello]({configure_url}).\n2. Effettua l'accesso con l'account attivo che vuoi usare su questo pannello, poi conferma solo una richiesta che riconosci.\n\n[Scopri di più]({learn_more_url})"
         }
       }

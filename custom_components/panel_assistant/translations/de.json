@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte](/config/integrations/integration/panel_assistant), wenn du es erneut hinzufügen möchtest.\n2. Schließe andernfalls diesen Dialog.\n\n[Mehr erfahren]({learn_more_url})",
-          "binding_installation_changed": "Diese Kontoanfrage ist für das Panel nicht mehr aktuell. Prüfe jede neue Anfrage, bevor du einem anderen Konto die Verbindung erlaubst.",
+          "binding_installation_changed": "Diese Kontoanfrage ist für das Panel nicht mehr aktuell.\n\nSo behebst du das Problem:\n1. Prüfe eine neue Anfrage unter [Reparaturen](/config/repairs), bevor du einem anderen Konto die Verbindung erlaubst.\n\n[Mehr erfahren]({learn_more_url})",
           "user_unavailable": "Der anfragende Benutzer existiert nicht mehr oder ist deaktiviert; es wurde nichts geändert.\n\nSo behebst du das Problem:\n1. [Prüfe die Anmeldung des Panels]({configure_url}).\n2. Melde dich mit dem aktiven Konto an, das dieses Panel verwenden soll, und bestätige dann nur eine Anfrage, die du zuordnen kannst.\n\n[Mehr erfahren]({learn_more_url})"
         }
       }

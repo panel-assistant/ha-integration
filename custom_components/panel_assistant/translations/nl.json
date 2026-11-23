@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})",
-          "binding_installation_changed": "Dit accountverzoek is niet meer geldig voor het paneel. Controleer elk nieuw verzoek voordat je een ander account toestaat verbinding te maken.",
+          "binding_installation_changed": "Dit accountverzoek is niet meer geldig voor het paneel.\n\nOm dit op te lossen:\n1. Controleer elk nieuw verzoek in [Reparaties](/config/repairs) voordat je een ander account toestaat verbinding te maken.\n\n[Meer informatie]({learn_more_url})",
           "user_unavailable": "De gebruiker die het verzoek heeft gedaan, bestaat niet meer of is gedeactiveerd; er is niets gewijzigd.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Meld je aan met het actieve account dat je voor dit paneel wilt gebruiken en bevestig daarna alleen een verzoek dat je herkent.\n\n[Meer informatie]({learn_more_url})"
         }
       }

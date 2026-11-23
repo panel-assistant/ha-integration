@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Tento panel již není nastaven v Home Assistant.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant](/config/integrations/integration/panel_assistant), pokud ho chcete znovu přidat.\n2. Jinak tento dialog zavřete.\n\n[Další informace]({learn_more_url})",
-          "binding_installation_changed": "Tato žádost o připojení účtu už pro panel neplatí. Než povolíte připojení jiného účtu, zkontrolujte novou žádost.",
+          "binding_installation_changed": "Tato žádost o připojení účtu už pro panel neplatí.\n\nPostup opravy:\n1. Před povolením připojení jiného účtu zkontrolujte novou žádost v části [Opravy](/config/repairs).\n\n[Další informace]({learn_more_url})",
           "user_unavailable": "Žádající uživatel již neexistuje nebo je deaktivovaný; nic se nezměnilo.\n\nPostup opravy:\n1. [Zkontrolujte přihlášení panelu]({configure_url}).\n2. Přihlaste se aktivním účtem, který má tento panel používat, a poté potvrďte pouze požadavek, který poznáváte.\n\n[Další informace]({learn_more_url})"
         }
       }

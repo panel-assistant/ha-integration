@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Ce panneau n’est plus configuré dans Home Assistant.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant](/config/integrations/integration/panel_assistant) si vous souhaitez l’ajouter à nouveau.\n2. Sinon, fermez cette boîte de dialogue.\n\n[En savoir plus]({learn_more_url})",
-          "binding_installation_changed": "Cette demande de connexion au panneau n’est plus d’actualité. Examinez toute nouvelle demande avant d’autoriser un autre compte à se connecter.",
+          "binding_installation_changed": "Cette demande de connexion au panneau n’est plus d’actualité.\n\nPour corriger le problème :\n1. Examinez toute nouvelle demande dans [Réparations](/config/repairs) avant d’autoriser un autre compte à se connecter.\n\n[En savoir plus]({learn_more_url})",
           "user_unavailable": "L’utilisateur à l’origine de la demande n’existe plus ou est désactivé ; rien n’a été modifié.\n\nPour corriger le problème :\n1. [Vérifiez la connexion du panneau]({configure_url}).\n2. Connectez-vous avec le compte actif que ce panneau doit utiliser, puis confirmez uniquement une demande que vous reconnaissez.\n\n[En savoir plus]({learn_more_url})"
         }
       }

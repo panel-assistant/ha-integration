@@ -1199,7 +1199,7 @@
         },
         "abort": {
           "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
-          "binding_installation_changed": "This account request is no longer current for the panel. Review any new request before allowing another account to connect.",
+          "binding_installation_changed": "This account request is no longer current for the panel.\n\nTo fix:\n1. Review any new request in [Repairs](/config/repairs) before allowing another account to connect.\n\n[Learn more]({learn_more_url})",
           "user_unavailable": "The requesting user no longer exists or is deactivated; nothing was changed.\n\nTo fix:\n1. [Check the panel’s sign-in]({configure_url}).\n2. Sign in with the active account you want this panel to use, then confirm only a request you recognise.\n\n[Learn more]({learn_more_url})"
         }
       }
