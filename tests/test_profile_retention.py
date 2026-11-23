@@ -56,8 +56,9 @@ from .test_embed import (
     session_panels,
 )
 from .test_panel_backup_store import _archive, _entries
+from .test_profile_assignments import _assign
+from .test_profile_convergence import NativeProfiles, native
 from .test_profile_convergence import live as managed_live
-from .test_profile_convergence import native
 
 
 def _catalog(revision: int, rollback_ref: dict[str, str] | None) -> dict[str, Any]:
@@ -214,6 +215,135 @@ async def test_offline_panel_rollback_remains_readable_and_blocks_owner_delete(
     hass.data[DOMAIN].pop(DATA_PROFILES)
     await async_setup_device_profiles(hass)
     await _assert_rollback_preserved(admin, original["key"])
+
+
+@pytest.mark.parametrize(
+    ("native_outcome", "convergence_state"),
+    [
+        ("healthy-adoption", "applied"),
+        ("advanced-activation", "pending"),
+        ("incompatible", "rejected"),
+        ("receipt-persist-failed", "error"),
+    ],
+)
+async def test_managed_apply_settles_catalogue_custody(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    managed_live: SessionPanel,
+    native: NativeProfiles,
+    native_outcome: str,
+    convergence_state: str,
+) -> None:
+    if setup_worker := async_get_profile_convergence(hass):
+        await setup_worker.async_stop()
+    unrelated = (await _save(admin))["profile"]
+    desired_yaml = YAML.replace("id: owner-test", "id: followed-profile")
+    desired = (await _save(admin, desired_yaml))["profile"]
+    ref = desired["ref"]
+    bundled = {
+        "ref": {"id": "generic", "revision": "0" * 64},
+        "origin": "bundled",
+        "schema": 2,
+        "compatible": True,
+    }
+    imported = {**bundled, "origin": "imported", "ref": ref}
+    pin = {"mode": "pinned", "ref": ref}
+    native.status = {**_catalog(7, None), "profiles": [bundled], "active": bundled}
+    if native_outcome in {"healthy-adoption", "advanced-activation"}:
+        native.status["profiles"].append(imported)
+    if native_outcome == "healthy-adoption":
+        native.status.update(active=imported, selection=pin)
+
+    async def inventory(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": native.status}
+
+    async def managed_apply(event: dict[str, Any]) -> dict[str, Any]:
+        args = event["args"]
+        native.applies.append(args)
+        if native_outcome != "receipt-persist-failed":
+            native.receipt = {
+                **{
+                    field: args[field]
+                    for field in ("assignment_id", "intent_id", "sequence")
+                },
+                "ref": ref,
+                "state": convergence_state,
+            }
+        if native_outcome == "advanced-activation":
+            native.status.update(
+                catalog_revision=8,
+                selection=pin,
+                activation={
+                    "state": "pending",
+                    "generation": 8,
+                    "previous": {"mode": "auto"},
+                    "desired": pin,
+                },
+            )
+        if native_outcome == "incompatible":
+            assert native.receipt is not None
+            native.receipt["error"] = "profile-incompatible"
+        reply = native.result()
+        if native_outcome in {"incompatible", "receipt-persist-failed"}:
+            error = (
+                "profile-incompatible"
+                if native_outcome == "incompatible"
+                else native_outcome
+            )
+            reply["result"].update(ok=False, error=error)
+        return reply
+
+    managed_live.answers.update(
+        {"profiles": inventory, "profiles.managed_apply": managed_apply}
+    )
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+        "catalog"
+    ] == native.status
+    assert _can_delete(await _ok(admin, "list"), unrelated["key"])
+
+    profiles = hass.data[DOMAIN][DATA_PROFILES]
+    worker = ProfileConvergence(hass, profiles)
+    unsubscribe = profiles.async_listen(worker.changed)
+    try:
+        async with asyncio.timeout(10):
+            await worker.async_start()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            await _assign(admin, "panel", entry.entry_id, desired["key"])
+            await hass.async_block_till_done(wait_background_tasks=True)
+        assert len(native.applies) == 1
+        assert native.applies[0]["expected_catalog_revision"] == 7
+        assert native.applies[0]["body"] == desired_yaml
+        view = await _ok(admin, "list")
+        panel = next(row for row in view["panels"] if row["entry_id"] == entry.entry_id)
+        assert panel["convergence"]["state"] == convergence_state
+        assert panel["convergence"]["desired_ref"] == ref
+        assert panel["convergence"]["applied_ref"] == (
+            ref if native_outcome == "healthy-adoption" else bundled["ref"]
+        )
+    finally:
+        unsubscribe()
+        await worker.async_stop()
+
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+        "catalog"
+    ] == native.status
+    if native_outcome == "receipt-persist-failed":
+        await _assert_rollback_preserved(admin, unrelated["key"])
+        native.status["catalog_revision"] = 8
+        await _ok(admin, "panel", entry_id=entry.entry_id)
+
+    view = await _ok(admin, "list")
+    deleted = await _request(
+        admin, "delete", key=unrelated["key"], expected_generation=view["generation"]
+    )
+    assert (deleted["success"], _can_delete(view, unrelated["key"])) == (True, True), (
+        deleted.get("error")
+    )
+    assert not (await _request(admin, "get", key=unrelated["key"]))["success"]
+    assert (await _ok(admin, "get", key=desired["key"]))["profile"][
+        "yaml"
+    ] == desired_yaml
 
 
 @pytest.mark.parametrize("source", ["inspect", "managed-worker"])

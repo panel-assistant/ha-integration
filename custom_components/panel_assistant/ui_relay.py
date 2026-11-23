@@ -357,6 +357,67 @@ def _profile_refusal_unchanged(
     return op in _PROFILE_IMPORTS and revision < minimum_revision
 
 
+def _managed_profile_unchanged(args: dict[str, Any], result: dict[str, Any]) -> bool:
+    """Recognize exact managed receipts that prove no catalogue advance."""
+    expected = args.get("expected_catalog_revision")
+    status = result.get("status")
+    receipt = result.get("receipt")
+    if (
+        type(expected) is not int
+        or expected < 0
+        or not isinstance(status, dict)
+        or type(status.get("catalog_revision")) is not int
+        or status["catalog_revision"] != expected
+        or not isinstance(receipt, dict)
+        or type(receipt.get("sequence")) is not int
+        or any(
+            field not in args or receipt.get(field) != args[field]
+            for field in ("assignment_id", "intent_id", "sequence")
+        )
+        or "ref" not in receipt
+    ):
+        return False
+
+    ref = receipt["ref"]
+    if ref is not None:
+        from .profile_migration import _ref
+
+        try:
+            _, revision = _ref(ref)
+            body = args.get("body")
+            if (
+                not isinstance(body, str)
+                or hashlib.sha256(body.encode()).hexdigest() != revision
+            ):
+                return False
+        except ValueError:
+            return False
+
+    if result.get("ok") is False:
+        return (
+            receipt.get("state") == "rejected"
+            and result.get("error") == receipt.get("error") == "profile-incompatible"
+        )
+
+    activation = status.get("activation")
+    active = status.get("active")
+    selection = status.get("selection")
+    return (
+        ref is not None
+        and result.get("ok") is True
+        and result.get("error") is None
+        and receipt.get("state") == "applied"
+        and receipt.get("error") is None
+        and isinstance(activation, dict)
+        and activation.get("state") == "active"
+        and isinstance(active, dict)
+        and active.get("ref") == ref
+        and isinstance(selection, dict)
+        and selection.get("mode") == "pinned"
+        and selection.get("ref") == ref
+    )
+
+
 async def _async_record_profile_reply(
     library: ProfileLibrary,
     session: PanelSession,
@@ -444,7 +505,10 @@ async def _async_record_profile_reply(
             and result.get("ok") is True
             and result.get("restart_required") is False
             and (
-                result.get("presentation_code") == "profile-selection-unchanged"
+                (
+                    op in _PROFILE_CAS_MUTATIONS
+                    and result.get("presentation_code") == "profile-selection-unchanged"
+                )
                 or (
                     op in _PROFILE_IMPORTS
                     and result.get("presentation_code") == "profile-imported"
@@ -453,12 +517,20 @@ async def _async_record_profile_reply(
                 )
             )
         )
-        if applied_unchanged or _profile_refusal_unchanged(
-            op,
-            args.get("expected_catalog_revision"),
-            outcome,
-            result,
-            mutation.minimum_revision,
+        if (
+            applied_unchanged
+            or (
+                op == "profiles.managed_apply"
+                and applied
+                and _managed_profile_unchanged(args, result)
+            )
+            or _profile_refusal_unchanged(
+                op,
+                args.get("expected_catalog_revision"),
+                outcome,
+                result,
+                mutation.minimum_revision,
+            )
         ):
             unchanged_mutation = mutation
     await library.async_record_catalog(
