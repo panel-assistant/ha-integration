@@ -1821,9 +1821,9 @@ async def test_overlapping_replacements_leave_the_newest_playing_whole(
     assert len(set(told)) == 3
     assert outcomes == ["preempted", "preempted", "played"]
     assert [end["stream_id"] for end in wire.ends] == told
-    for index, stream_id in enumerate(told):
-        if index < len(speaker.streams):
-            assert speaker.streams[index].label == stream_id
+    # The middle request can be preempted after dispatch but before it emits any PCM.
+    labels = [output.label for output in speaker.streams]
+    assert labels in (told, [told[0], told[-1]])
     # One stream owned the panel; none ran on untracked.
     assert live == [tracked]
 
