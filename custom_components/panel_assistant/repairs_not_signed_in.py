@@ -92,7 +92,6 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
                 "panel": panel_display_name(hass, entry),
                 "panel_logs": f"{panel_page}logs",
                 "panel_connection": f"{panel_page}configure#cfg-ha_url",
-                "panel_adb": f"{panel_page}configure#cfg-network_adb",
             },
             data={"entry_id": entry.entry_id},
         )

@@ -500,10 +500,9 @@ async def test_closed_adb_changes_nothing_and_tells_the_owner_once(
         assert issue.translation_key == "ha_certificate_untrusted_owner"
         assert_repair_links(issue)
         text = await _text(hass, issue)
-        assert "[Network ADB](http://panel.local:8888/configure#cfg-network_adb)" in (
-            text
-        )
-        assert "Panel Assistant cannot hand the panel the certificate" in text
+        assert "[Home Assistant address on the panel]" in text
+        assert "cfg-network_adb" not in text
+        assert "Panel Assistant could not deliver the certificate automatically" in text
         (warning,) = _logged(caplog, logging.WARNING)
         assert "adb_closed" in warning
 
@@ -790,8 +789,16 @@ async def test_adb_the_panel_app_keeps_off_is_named_as_such(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A panel whose own lease holds ADB off says so in its status."""
-    _panel_at_socket(monkeypatch, None)
+    """Recover on the first poll that reports the held ADB lease released."""
+    panel = FakePanel()
+    available = False
+
+    def connect() -> FakePanel:
+        if not available:
+            raise ConnectionRefusedError
+        return panel
+
+    opened = _panel_at_socket(monkeypatch, connect)
     held = _reported(
         ["ha_trusted_certificates_v1"],
         network_adb={"managed": True, "owner_switch_wait_s": 120},
@@ -803,3 +810,21 @@ async def test_adb_the_panel_app_keeps_off_is_named_as_such(
     assert _issue(hass, entry).translation_key == "ha_certificate_untrusted_owner"
     (warning,) = _logged(caplog, logging.WARNING)
     assert "adb_kept_off" in warning
+    assert len(opened) == 1
+    assert not panel.requests
+
+    # A status without an explicit managed flag does not shorten the backoff.
+    with _reporting(UNTRUSTED):
+        await _polls(hass, freezer, 1)
+    assert len(opened) == 1
+
+    available = True
+    released = _reported(
+        ["ha_trusted_certificates_v1"],
+        network_adb={"managed": False, "owner_switch_wait_s": None},
+    )
+    with _reporting(released):
+        await _polls(hass, freezer, 1)
+    assert len(opened) == 2
+    assert panel.form(panel.requests[0]) == {"ha_trusted_certificates": [CERT_A + "\n"]}
+    assert _issue(hass, entry).translation_key == "ha_certificate_untrusted"

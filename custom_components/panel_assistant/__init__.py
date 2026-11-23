@@ -58,6 +58,7 @@ from .install_executor import (
     async_resume_loaded_install_jobs,
 )
 from .lifecycle import async_setup_lifecycle
+from .local_https import CONF_LOCAL_HTTPS, async_setup_local_https
 from .native import CONF_NATIVE_ENTITIES, NATIVE_ONLY_PLATFORMS
 from .notifications import (
     async_add_notify_target,
@@ -108,6 +109,7 @@ CONFIG_SCHEMA = vol.Schema(
         vol.Optional(DOMAIN): vol.Schema(
             {
                 vol.Optional(CONF_BUILD_FEED): cv.string,
+                vol.Optional(CONF_LOCAL_HTTPS): cv.boolean,
                 vol.Optional(CONF_NATIVE_ENTITIES): cv.boolean,
             }
         )
@@ -225,6 +227,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             hass.async_create_background_task(
                 coordinator.async_refresh(), f"{DOMAIN} first build feed read"
             )
+    if config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS, False):
+        await async_setup_local_https(hass)
     # Last, so a resumed install downloads from the feed configured above. With
     # or without a configured panel: a first install a restart interrupted is
     # otherwise looked at by nothing until someone adds a panel.

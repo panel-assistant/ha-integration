@@ -88,9 +88,7 @@ _REASON_TEXT: Final = {
     RecoveryReason.ADDRESS_UNKNOWN: "the panel's address could not be confirmed",
     RecoveryReason.ADB_CLOSED: "the panel's network ADB does not answer",
     RecoveryReason.ADB_KEPT_OFF: (
-        "the panel app keeps network ADB off while this Home Assistant manages "
-        "it; its own Network ADB switch reopens it once the panel has been "
-        "without Home Assistant for a few minutes"
+        "the panel app still holds the network ADB lease and keeps ADB off"
     ),
     RecoveryReason.ADB_KEY_REFUSED: "the panel does not accept this Home "
     "Assistant's ADB key",
@@ -201,7 +199,19 @@ class CertificateRecovery:
         if not states_feature(self._hass, coordinator, entry.entry_id):
             self._failed(entry, recovery, RecoveryReason.NO_FEATURE, wait=False)
             return
-        if recovery.not_before is not None and dt_util.utcnow() < recovery.not_before:
+        # After waiting for a managed lease, the panel's next status can report
+        # it has released ADB. Retry on that poll so it can reconnect promptly.
+        status = coordinator.data.status
+        reopened = (
+            recovery.reason is RecoveryReason.ADB_KEPT_OFF
+            and status is not None
+            and status.network_adb_managed is False
+        )
+        if (
+            not reopened
+            and recovery.not_before is not None
+            and dt_util.utcnow() < recovery.not_before
+        ):
             return
         # One attempt at a time, and none while an install, update or repair
         # works on the panel: the claim is held until the outcome is recorded.

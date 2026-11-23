@@ -61,6 +61,7 @@ from yarl import URL
 from .client import HaPaneldClient, HaPaneldError
 from .const import DOMAIN
 from .ha_certificate import async_handover_address
+from .local_https import async_local_https
 from .transport_protocol import FEATURE_HA_TRUSTED_CERTIFICATES
 
 _LOGGER = logging.getLogger(__name__)
@@ -145,13 +146,13 @@ async def _async_takes_certificates(
 ) -> bool:
     """Whether the panel states it takes Home Assistant's certificate.
 
-    Asked only where the answer can matter: a Home Assistant that serves no
-    TLS itself has no certificate to hand over. A panel that does not say,
+    Asked only where the answer can matter: when Core serves TLS or the
+    Panel Assistant HTTPS site is active. A panel that does not say,
     including one whose status cannot be read, gets the address alone; an
     older panel would refuse the whole handover for the unknown key.
     """
     api = hass.config.api
-    if api is None or not api.use_ssl:
+    if async_local_https(hass) is None and (api is None or not api.use_ssl):
         return False
     try:
         status = await client.async_get_status()

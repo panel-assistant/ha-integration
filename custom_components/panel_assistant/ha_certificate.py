@@ -17,11 +17,11 @@ What is delivered, and why it is authoritative:
   one. It can carry the issuing CA, which keeps panels working across leaf
   renewals, and it shows a renewed certificate before Core restarts into it.
 
-Only certificate blocks ever leave Home Assistant; private keys are dropped
-when the file is read. A Home Assistant on plain HTTP, including one behind a
-TLS reverse proxy, serves no certificate of its own, so nothing is delivered
-and nothing is said: the proxy's certificate is not Panel Assistant's to vouch
-for.
+Only certificate blocks ever leave Home Assistant. For the optional Panel
+Assistant TLS site on plain HTTP Core, only the setup handover sends that
+site's separate authority. Its rotating server certificates continue to
+validate against the same authority. Session and ADB delivery continue to
+use Core's certificate, when Core serves TLS.
 
 Where it goes:
 
@@ -58,6 +58,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.ssl import client_context_no_verify
 
 from .const import DOMAIN
+from .local_https import async_local_https
 from .transport_protocol import (
     ERR_PANEL_UNAVAILABLE,
     FEATURE_HA_TRUSTED_CERTIFICATES,
@@ -360,13 +361,17 @@ async def async_handover_address(
     """The address and certificates to hand a panel being set up.
 
     A panel that does not take the certificate gets the address alone, as
-    before. One that does gets the bundle with an HTTPS address, and, when
+    before. One that does gets the optional TLS site's address and authority
+    when that site is listening. Otherwise it gets Core's bundle with an
+    HTTPS address, and, when
     Core serves TLS with no internal URL set (so Core offers no local address
     at all), ``https://<local address>:<port>`` when the served certificate
     names that address: an address it cannot verify is worse than asking.
     """
     if not panel_takes_certificates:
         return ha_url, None
+    if (listener := async_local_https(hass)) is not None:
+        return listener.url, listener.certificate
     if ha_url is not None and not ha_url.startswith("https://"):
         return ha_url, None
     candidate: tuple[str, int] | None = None
