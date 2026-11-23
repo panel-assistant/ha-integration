@@ -23,6 +23,7 @@ from .device import panel_display_name
 from .panel_backup import async_get_panel_backups
 from .profile_migration import _catalog as _migration_catalog
 from .profile_migration import _ref as _migration_ref
+from .transport_sessions import PanelSession, async_get_sessions, async_sidebar_changed
 from .ui_relay import live_ui_session
 
 _LOGGER = logging.getLogger(__name__)
@@ -132,6 +133,43 @@ def _custom_ref_keys(*records: Any) -> set[str]:
             pending.extend(value.values())
         elif isinstance(value, list):
             pending.extend(value)
+    return keys
+
+
+def _complete_catalog(catalog: dict[str, Any]) -> bool:
+    """Require every dependency field before accepting evidence of absence."""
+    activation = catalog.get("activation")
+    if (
+        not {"active", "rollback_ref"} <= catalog.keys()
+        or not isinstance(activation, dict)
+        or not {"previous", "desired"} <= activation.keys()
+    ):
+        return False
+    try:
+        # Issues are presentation metadata and carry no profile dependencies.
+        _migration_catalog({**catalog, "issues": []})
+    except ValueError:
+        return False
+    return True
+
+
+def _observed_catalog_keys(catalog: dict[str, Any]) -> set[str]:
+    """Keep valid positive dependencies even from a partial catalogue."""
+    profiles = catalog.get("profiles")
+    activation = catalog.get("activation")
+    records = [catalog.get("selection"), catalog.get("active")]
+    if isinstance(profiles, list):
+        records.extend(profiles[:256])
+    if isinstance(activation, dict):
+        records.extend((activation.get("previous"), activation.get("desired")))
+    refs = (record.get("ref") for record in records if isinstance(record, dict))
+    keys = set()
+    for ref in (*refs, catalog.get("rollback_ref")):
+        try:
+            profile_id, revision = _migration_ref(ref)
+        except ValueError:
+            continue
+        keys.add(f"custom:{profile_id}:{revision}")
     return keys
 
 
@@ -275,6 +313,7 @@ class ProfileLibrary:
         self._effective: dict[str, dict[str, Any]] = {}
         self._intents: dict[str, dict[str, Any]] = {}
         self._catalogs: dict[str, dict[str, Any]] = {}
+        self._catalog_observations: dict[str, dict[str, Any]] = {}
         self._deferred_clears: dict[str, dict[str, Any]] = {}
         self._sequence = 0
         self._listeners: list[Callable[[], None]] = []
@@ -318,6 +357,7 @@ class ProfileLibrary:
             effective = deepcopy(managed.get("effective", {}))
             intents = deepcopy(managed.get("intents", {}))
             catalogs = deepcopy(managed.get("catalogs", {}))
+            observations = deepcopy(managed.get("catalog_observations", {}))
             deferred_clears = deepcopy(managed.get("deferred_clears", {}))
             sequence = managed.get("sequence", 0)
             if "sequence" not in managed and isinstance(intents, dict):
@@ -355,11 +395,13 @@ class ProfileLibrary:
                 sequence=sequence,
                 deferred_clears=deferred_clears,
             )
+            self._validate_catalog_observations(observations)
             self._custom, self._retained, self._recovery = profiles, retained, recovery
             self._assignments, self._migrations = assignments, migrations
             self._installation = installation
             self._heads, self._members, self._effective = heads, members, effective
             self._intents, self._catalogs = intents, catalogs
+            self._catalog_observations = observations
             self._sequence = sequence
             self._deferred_clears = deferred_clears
             self.generation = generation
@@ -452,6 +494,26 @@ class ProfileLibrary:
             ):
                 raise ValueError("Missing or inconsistent migration recovery data.")
 
+    @staticmethod
+    def _validate_catalog_observations(observations: Any) -> None:
+        if not isinstance(observations, dict):
+            raise ValueError("Invalid profile catalogue observations.")
+        for entry_id, observation in observations.items():
+            if (
+                not isinstance(entry_id, str)
+                or not isinstance(observation, dict)
+                or not isinstance(observation.get("did"), str)
+                or type(observation.get("revision")) is not int
+                or observation["revision"] < 0
+                or not isinstance(observation.get("keys"), list)
+            ):
+                raise ValueError("Invalid profile catalogue observation.")
+            for key in observation["keys"]:
+                if not isinstance(key, str) or not key.startswith("custom:"):
+                    raise ValueError("Invalid observed profile revision.")
+                _, profile_id, revision = key.split(":")
+                _migration_ref({"id": profile_id, "revision": revision})
+
     def _expected(self, expected_generation: int) -> None:
         if self._load_error:
             raise ValueError(
@@ -478,6 +540,7 @@ class ProfileLibrary:
         effective: dict[str, dict[str, Any]] | None = None,
         intents: dict[str, dict[str, Any]] | None = None,
         catalogs: dict[str, dict[str, Any]] | None = None,
+        catalog_observations: dict[str, dict[str, Any]] | None = None,
         cleared_assignment: tuple[str, str] | None = None,
         resolve_entry: str | None = None,
         recovered_pin: dict[str, Any] | None = None,
@@ -502,11 +565,15 @@ class ProfileLibrary:
             ":".join((*cleared_assignment, "")) if cleared_assignment else ""
         )
         # The desired revision and every known follower change in the same write.
-        for entry_id in (
-            set(catalogs)
-            | set(intents)
-            | {a["target"] for a in assignments if a["scope"] == "panel"}
-        ):
+        affected = set()
+        if catalog_observations is None:
+            catalog_observations = self._catalog_observations
+            affected = (
+                set(catalogs)
+                | set(intents)
+                | {a["target"] for a in assignments if a["scope"] == "panel"}
+            )
+        for entry_id in affected:
             previous = intents.get(entry_id, {})
             catalog = catalogs.get(entry_id, {})
             restore_pin = recovered_pin if entry_id == resolve_entry else None
@@ -663,6 +730,7 @@ class ProfileLibrary:
                 "effective": effective,
                 "intents": intents,
                 "catalogs": catalogs,
+                "catalog_observations": catalog_observations,
                 "deferred_clears": deferred_clears,
                 "sequence": sequence,
             },
@@ -674,11 +742,10 @@ class ProfileLibrary:
         self._assignments, self._migrations = assignments, migrations
         self._heads, self._members, self._effective = heads, members, effective
         self._intents, self._catalogs = intents, catalogs
+        self._catalog_observations = catalog_observations
         self._deferred_clears = deferred_clears
         self._sequence = sequence
         self.generation = generation
-        from .transport_sessions import async_get_sessions, async_sidebar_changed
-
         # A panel catalogue read here (the convergence worker's) that shows a
         # change a pushed list has not announced moves that panel's revision,
         # so an open Profiles tab reads it again: a managed apply can settle
@@ -934,7 +1001,10 @@ class ProfileLibrary:
         if (backups := async_get_panel_backups(self.hass)) is not None:
             panel_ids.update(
                 entry_id
-                for entry_id in self._catalogs.keys() - panel_ids
+                for entry_id in (
+                    self._catalogs.keys() | self._catalog_observations.keys()
+                )
+                - panel_ids
                 if backups.snapshots(entry_id)
             )
         protected.update(
@@ -943,12 +1013,13 @@ class ProfileLibrary:
                 self._deferred_clears,
                 self._migrations,
                 self._recovery,
-                *(
-                    self._catalogs[entry_id]
-                    for entry_id in panel_ids & self._catalogs.keys()
-                ),
             )
         )
+        for entry_id in panel_ids:
+            if (observation := self._catalog_observations.get(entry_id)) is not None:
+                protected.update(observation["keys"])
+            else:
+                protected.update(_custom_ref_keys(self._catalogs.get(entry_id)))
         return protected
 
     def _central_only(self) -> bool:
@@ -961,6 +1032,7 @@ class ProfileLibrary:
             or self._effective
             or self._intents
             or self._catalogs
+            or self._catalog_observations
             or self._deferred_clears
             or self._sequence
         ):
@@ -1337,6 +1409,59 @@ class ProfileLibrary:
             "applied_ref": deepcopy(intent.get("applied_ref")),
             **result,
         }
+
+    async def async_record_catalog(
+        self, session: PanelSession, catalog: dict[str, Any]
+    ) -> bool:
+        """Persist authenticated deletion evidence without resolving followers."""
+        keys = _observed_catalog_keys(catalog)
+        complete = _complete_catalog(catalog)
+        entry_id = session.entry_id
+        async with self._lock:
+            if async_get_sessions(self.hass).get(entry_id) is not session:
+                return False
+            if self._load_error or (not complete and not keys):
+                return True
+            revision = catalog.get("catalog_revision")
+            previous = self._catalog_observations.get(entry_id)
+            if previous is None:
+                legacy = self._catalogs.get(entry_id, {})
+                old_revision = legacy.get("catalog_revision")
+                old_keys = _observed_catalog_keys(legacy)
+            else:
+                old_revision = (
+                    previous["revision"] if previous["did"] == session.did else None
+                )
+                old_keys = set(previous["keys"])
+            if type(old_revision) is not int or old_revision < 0:
+                old_revision = None
+            if type(revision) is not int or revision < 0:
+                revision = old_revision if old_revision is not None else 0
+            if old_revision is not None and revision < old_revision:
+                # Don't show outdated references that this installation no longer keeps.
+                return keys <= old_keys
+            if not complete or revision == old_revision:
+                keys.update(old_keys)
+            observation = {
+                "did": session.did,
+                "revision": revision,
+                "keys": sorted(keys),
+            }
+            if previous != observation:
+                await self._commit(
+                    self._custom,
+                    self._retained,
+                    self._recovery,
+                    self._assignments,
+                    self._migrations,
+                    catalog_observations={
+                        **self._catalog_observations,
+                        entry_id: observation,
+                    },
+                    advance=False,
+                    notify=False,
+                )
+            return True
 
     async def async_follow_intent(
         self, entry_id: str, catalog: dict[str, Any] | None

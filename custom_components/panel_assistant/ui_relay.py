@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import logging
 import mimetypes
 import re
@@ -256,9 +257,36 @@ async def async_manage(
                 for held in lent:
                     async_get_blobs(hass).discard(held)
             return result
-    return await _async_manage(
+    outcome, data = await _async_manage(
         hass, session, op, args, origin, deadline_ms, command_id, lent
     )
+    if op == "profiles" and outcome.outcome == OUTCOME_APPLIED:
+        await _async_record_profile_catalog(hass, session, outcome.result, data)
+    return outcome, data
+
+
+async def _async_record_profile_catalog(
+    hass: HomeAssistant, session: PanelSession, result: Any, data: bytes | None
+) -> None:
+    """Keep exact deletion evidence before returning a native catalogue."""
+    from .profile_library import DATA_PROFILES, ProfileLibrary
+
+    library: ProfileLibrary | None = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
+    if library is None:
+        return
+    if data is not None:
+        try:
+            if len(data) > 8 * 1024 * 1024:
+                raise ValueError("Profile response exceeds 8 MiB.")
+            result = json.loads(data)
+        except (ValueError, RecursionError) as err:
+            raise HomeAssistantError(
+                "The panel returned an invalid profile response."
+            ) from err
+    if isinstance(result, dict) and not await library.async_record_catalog(
+        session, result
+    ):
+        raise HomeAssistantError("The panel catalogue changed. Refresh and retry.")
 
 
 async def _async_manage(

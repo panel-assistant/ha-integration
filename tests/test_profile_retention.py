@@ -4,6 +4,7 @@
 
 from typing import Any
 
+import pytest
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -19,6 +20,41 @@ from custom_components.panel_assistant.profile_library import DATA_PROFILES
 
 from .test_device_profiles import YAML, _ok, _request, _save, admin, library
 from .test_embed import SessionPanel, entry, live, panel, session_panels
+
+
+def _catalog(revision: int, rollback_ref: dict[str, str] | None) -> dict[str, Any]:
+    return {
+        "catalog_revision": revision,
+        "profiles": [],
+        "selection": {"mode": "auto"},
+        "active": None,
+        "activation": {
+            "state": "active",
+            "generation": revision,
+            "previous": None,
+            "desired": None,
+        },
+        "rollback_ref": rollback_ref,
+        "rollback_auto": False,
+    }
+
+
+def _can_delete(snapshot: dict[str, Any], key: str) -> bool:
+    return next(p["can_delete"] for p in snapshot["profiles"] if p["key"] == key)
+
+
+async def _assert_rollback_preserved(admin: Any, key: str) -> None:
+    before = await _ok(admin, "list")
+    blocked = await _request(
+        admin, "delete", key=key, expected_generation=before["generation"]
+    )
+    current = await _request(admin, "get", key=key)
+    assert not blocked["success"], (_can_delete(before, key), current)
+    assert blocked["error"]["code"] == "profile_invalid"
+    assert not _can_delete(before, key)
+    assert await _ok(admin, "list") == before
+    assert current["success"], current
+    assert current["result"]["profile"]["yaml"] == YAML
 
 
 async def test_central_edits_prune_superseded_yaml_and_preserve_independent_copy(
@@ -96,15 +132,7 @@ async def test_offline_panel_rollback_remains_readable_and_blocks_owner_delete(
     if setup_worker := async_get_profile_convergence(hass):
         await setup_worker.async_stop()
     original = (await _save(admin))["profile"]
-    catalog = {
-        "catalog_revision": 7,
-        "profiles": [],
-        "selection": {"mode": "auto"},
-        "active": None,
-        "activation": {"state": "active", "previous": None, "desired": None},
-        "rollback_ref": original["ref"],
-        "rollback_auto": False,
-    }
+    catalog = _catalog(7, original["ref"])
 
     async def answer(event: dict[str, Any]) -> dict[str, Any]:
         return {"outcome": "applied", "result": catalog}
@@ -122,13 +150,109 @@ async def test_offline_panel_rollback_remains_readable_and_blocks_owner_delete(
 
     hass.data[DOMAIN].pop(DATA_PROFILES)
     await async_setup_device_profiles(hass)
+    await _assert_rollback_preserved(admin, original["key"])
+
+
+@pytest.mark.parametrize("complete", [True, False], ids=["complete", "partial"])
+async def test_inspect_rollback_blocks_delete_and_survives_store_reload(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    complete: bool,
+) -> None:
+    if setup_worker := async_get_profile_convergence(hass):
+        await setup_worker.async_stop()
+    saved = await _save(admin)
+    original = saved["profile"]
     key = original["key"]
-    before = await _ok(admin, "list")
-    blocked = await _request(
-        admin, "delete", key=key, expected_generation=before["generation"]
+    await _ok(
+        admin,
+        "save",
+        yaml=YAML + "# edit while the panel can still roll back to the prior version\n",
+        edit_key=key,
+        expected_generation=saved["generation"],
     )
-    assert not blocked["success"], blocked
-    assert blocked["error"]["code"] == "profile_invalid"
-    assert not next(p for p in before["profiles"] if p["key"] == key)["can_delete"]
-    assert await _ok(admin, "list") == before
     assert (await _ok(admin, "get", key=key))["profile"]["yaml"] == YAML
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+
+    catalog = _catalog(7, original["ref"])
+    if not complete:
+        del catalog["active"]
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    live.answers["profiles"] = answer
+    observed = await _ok(admin, "panel", entry_id=entry.entry_id)
+    assert observed["catalog"]["rollback_ref"] == original["ref"]
+    assert (await _ok(admin, "list"))["generation"] == before["generation"]
+    await _assert_rollback_preserved(admin, key)
+
+    await live.ws.close()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    offline = await _ok(admin, "list")
+    assert any(
+        p["entry_id"] == entry.entry_id and not p["online"] for p in offline["panels"]
+    )
+    await _assert_rollback_preserved(admin, key)
+
+
+@pytest.mark.parametrize("source", ["inspect", "worker"])
+async def test_only_newer_complete_evidence_releases_observed_rollback(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    source: str,
+) -> None:
+    if setup_worker := async_get_profile_convergence(hass):
+        await setup_worker.async_stop()
+    original = (await _save(admin))["profile"]
+    key = original["key"]
+    catalog = _catalog(7, original["ref"])
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    live.answers["profiles"] = answer
+    worker = ProfileConvergence(hass, hass.data[DOMAIN][DATA_PROFILES])
+    try:
+        await worker.async_start()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await _assert_rollback_preserved(admin, key)
+
+        for revision in (6, 7):
+            catalog = _catalog(revision, None)
+            assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+                "catalog"
+            ] == catalog
+            await _assert_rollback_preserved(admin, key)
+
+        catalog = _catalog(8, None)
+        del catalog["rollback_ref"]
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+        await _assert_rollback_preserved(admin, key)
+
+        catalog = _catalog(8, None)
+        if source == "inspect":
+            assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+                "catalog"
+            ] == catalog
+        else:
+            worker.converge(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+        before = await _ok(admin, "list")
+        assert _can_delete(before, key)
+        await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+        deleted = await _request(admin, "get", key=key)
+        assert not deleted["success"]
+        assert deleted["error"]["code"] == "profile_invalid"
+    finally:
+        await worker.async_stop()
