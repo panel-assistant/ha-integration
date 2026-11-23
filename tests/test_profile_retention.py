@@ -3,11 +3,15 @@
 # ruff: noqa: F401, F811 -- shared HA and authenticated native-session fixtures.
 
 import asyncio
+import json
 from dataclasses import replace
+from io import BytesIO
 from typing import Any
 from unittest.mock import AsyncMock, patch
+from zipfile import ZipFile
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -18,6 +22,10 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import (
     async_setup_device_profiles,
+)
+from custom_components.panel_assistant.panel_backup import (
+    TRIGGER_MANUAL,
+    async_get_panel_backups,
 )
 from custom_components.panel_assistant.profile_convergence import (
     ProfileConvergence,
@@ -44,6 +52,7 @@ from .test_embed import (
     panel,
     session_panels,
 )
+from .test_panel_backup_store import _archive, _entries
 from .test_profile_convergence import live as managed_live
 from .test_profile_convergence import native
 
@@ -1096,5 +1105,173 @@ async def test_unchanged_selections_allow_complete_same_revision_to_release_yaml
         admin, "delete", key=key, expected_generation=before["generation"]
     )
     assert _can_delete(before, key) and deletion["success"], deletion
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
+@pytest.mark.parametrize("fault_phase", ["none", "primary", "both"])
+async def test_removed_panel_backup_keeps_cold_rollback_yaml_until_expiry(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+    fault_phase: str,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    freezer.move_to("2026-11-01T00:00:00Z")
+    original = (await _save(admin))["profile"]
+    key, ref = original["key"], original["ref"]
+    assert _can_delete(await _ok(admin, "list"), key)
+    backups = async_get_panel_backups(hass)
+    assert backups is not None
+    contents = _entries(_archive("2026-11-01T00:00:00Z"))
+    manifest = json.loads(contents["manifest.json"])
+    contents["manifest.json"] = json.dumps({**manifest, "owner_profile": ref}).encode()
+    archive = BytesIO()
+    with ZipFile(archive, "w") as backup_file:
+        for name, data in contents.items():
+            backup_file.writestr(name, data)
+    snapshot = await backups.async_add(
+        entry.entry_id, archive.getvalue(), trigger=TRIGGER_MANUAL
+    )
+
+    store = hass.data[DOMAIN][DATA_PROFILES].store
+    write = Store._async_write_data
+    sent = False
+    failed: set[str] = set()
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        nonlocal sent
+        sent = True
+        return {"outcome": "applied", "result": _catalog(8, ref)}
+
+    async def fail_write(storage: Store[Any], document: dict[str, Any]) -> None:
+        target = storage is store or (
+            fault_phase == "both" and storage.key.startswith(store.key)
+        )
+        if sent and target and storage.key not in failed:
+            failed.add(storage.key)
+            raise WriteError("could not store the Inspect receipt")
+        await write(storage, document)
+
+    live.answers["profiles"] = inspect
+    with monkeypatch.context() as fault:
+        if fault_phase != "none":
+            fault.setattr(Store, "_async_write_data", fail_write)
+        inspected = await _request(admin, "panel", entry_id=entry.entry_id)
+    assert sent
+    assert len(failed) == {"none": 0, "primary": 1, "both": 2}[fault_phase]
+    assert inspected["success"] is (fault_phase == "none"), inspected
+    if fault_phase != "none":
+        assert inspected["error"]["code"] == "profile_unavailable"
+    await _assert_rollback_preserved(admin, key)
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    assert [kept.id for kept in backups.snapshots(entry.entry_id)] == [snapshot.id]
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    await _assert_rollback_preserved(admin, key)
+
+    freezer.move_to("2026-12-02T00:00:00Z")
+    await backups.async_prune()
+    assert not backups.snapshots(entry.entry_id)
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
+@pytest.mark.parametrize("receipt", ["unavailable", "persist_failed", "staged"])
+async def test_rollback_receipt_releases_only_when_no_change_is_known(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    receipt: str,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    key = (await _save(admin))["profile"]["key"]
+    catalog = _catalog(7, None)
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def rollback(event: dict[str, Any]) -> dict[str, Any]:
+        assert event["args"]["expected_catalog_revision"] == 7
+        if receipt == "staged":
+            response = _selection_receipt(8)
+            response["status"] = 202
+            response["result"].update(
+                restart_required=True,
+                presentation_code="profile-selection-staged",
+                presentation_params={},
+            )
+            return response
+        status = dict(catalog)
+        del status["profiles"]
+        unavailable = receipt == "unavailable"
+        issue = {
+            "severity": "error",
+            "path": "last_known_good" if unavailable else "activation",
+            "message": "No previous proven selection is available."
+            if unavailable
+            else "Could not persist the staged selection.",
+            "presentation_code": "rollback-unavailable"
+            if unavailable
+            else "selection-persist-failed",
+            "presentation_params": {},
+        }
+        return {
+            "outcome": "refused",
+            "code": "invalid_value",
+            "status": 422,
+            "result": {
+                "ok": False,
+                "error": "profile-mutation-rejected",
+                "catalog_revision": 7,
+                "status": status,
+                "issues": [issue],
+            },
+        }
+
+    live.answers.update({"profiles": inspect, "profiles.rollback": rollback})
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    assert _can_delete(await _ok(admin, "list"), key)
+    rolled = await _ok(
+        admin,
+        "rollback",
+        entry_id=entry.entry_id,
+        expected_catalog_revision=7,
+        confirm=True,
+    )
+    if receipt == "staged":
+        assert rolled["outcome"] == "applied"
+        assert rolled["result"]["restart_required"] is True
+    else:
+        assert rolled["outcome"] == "refused" and rolled["status"] == 422
+        assert rolled["result"]["issues"][0]["presentation_code"] == (
+            "rollback-unavailable"
+            if receipt == "unavailable"
+            else "selection-persist-failed"
+        )
+    for _ in range(2):
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+    if receipt != "unavailable":
+        await _assert_rollback_preserved(admin, key)
+        catalog = _catalog(9, None)
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
     missing = await _request(admin, "get", key=key)
     assert not missing["success"] and missing["error"]["code"] == "profile_invalid"

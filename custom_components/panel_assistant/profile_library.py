@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import yaml  # type: ignore[import-untyped]
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
@@ -1177,10 +1178,34 @@ class ProfileLibrary:
                 return self._describe(profile, self._delete_protected_keys())
         raise ValueError("No such profile revision.")
 
+    def _catalog_custody_panels(self) -> dict[str, ConfigEntry | None]:
+        """Find configured panels and removed entries with retained snapshots."""
+        panels: dict[str, ConfigEntry | None] = {
+            entry.entry_id: entry
+            for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+        if (backups := async_get_panel_backups(self.hass)) is not None:
+            panels.update(
+                (entry_id, None)
+                for entry_id in backups.panels()
+                if entry_id not in panels and backups.snapshots(entry_id)
+            )
+        return panels
+
+    @staticmethod
+    def _catalog_matches_panel(
+        entry: ConfigEntry | None, evidence: dict[str, Any]
+    ) -> bool:
+        from .transport import _panel_did
+
+        # The backup index retains the original config entry ID.
+        return entry is None or _panel_did(entry) == evidence["did"]
+
     def _delete_protected_keys(self) -> set[str]:
         """Keep stored recovery evidence and the head of any retained history."""
         protected = {a["key"] for a in self._assignments} | self._effective.keys()
-        if self._has_catalog_uncertainty():
+        panels = self._catalog_custody_panels()
+        if self._has_catalog_uncertainty(panels):
             protected.update(profile["key"] for profile in self._custom)
         protected.update(
             self._heads[logical]
@@ -1190,18 +1215,6 @@ class ProfileLibrary:
         protected.update(intent["key"] for intent in self._intents.values())
         for migration in self._migrations.values():
             protected.update(migration["keys"])
-        panel_ids = {
-            entry.entry_id for entry in self.hass.config_entries.async_entries(DOMAIN)
-        }
-        if (backups := async_get_panel_backups(self.hass)) is not None:
-            panel_ids.update(
-                entry_id
-                for entry_id in (
-                    self._catalogs.keys() | self._catalog_observations.keys()
-                )
-                - panel_ids
-                if backups.snapshots(entry_id)
-            )
         protected.update(
             _custom_ref_keys(
                 self._intents,
@@ -1210,11 +1223,25 @@ class ProfileLibrary:
                 self._recovery,
             )
         )
-        for entry_id in panel_ids:
-            if (observation := self._catalog_observations.get(entry_id)) is not None:
+        for entry_id, entry in panels.items():
+            observation = self._catalog_observations.get(entry_id)
+            if observation is not None:
                 protected.update(observation["keys"])
             else:
                 protected.update(_custom_ref_keys(self._catalogs.get(entry_id)))
+            fallback = self._catalog_evidence["observations"].get(entry_id)
+            if fallback is None or not self._catalog_matches_panel(entry, fallback):
+                continue
+            complete = (
+                observation.get("complete_revision")
+                if observation is not None and observation["did"] == fallback["did"]
+                else None
+            )
+            protected.update(
+                key
+                for key, seen in fallback["keys"].items()
+                if complete is None or seen >= complete
+            )
         return protected
 
     def _central_only(self) -> bool:
@@ -1605,7 +1632,7 @@ class ProfileLibrary:
             **result,
         }
 
-    def _has_catalog_uncertainty(self) -> bool:
+    def _has_catalog_uncertainty(self, panels: dict[str, ConfigEntry | None]) -> bool:
         if self._catalog_evidence_load_error:
             return True
         markers = (
@@ -1613,15 +1640,11 @@ class ProfileLibrary:
             self._catalog_read_pending,
             self._catalog_evidence["pending"],
         )
-        if not any(markers):
-            return False
-        from .transport import _panel_did
-
         return any(
-            pending[entry.entry_id]["did"] == _panel_did(entry)
-            for entry in self.hass.config_entries.async_entries(DOMAIN)
+            self._catalog_matches_panel(entry, pending[entry_id])
+            for entry_id, entry in panels.items()
             for pending in markers
-            if entry.entry_id in pending
+            if entry_id in pending
         )
 
     def begin_catalog_request(

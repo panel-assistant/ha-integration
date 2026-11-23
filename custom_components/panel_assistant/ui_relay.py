@@ -104,17 +104,19 @@ MAX_BUNDLE_BYTES: Final = 64 * 1024 * 1024
 MAX_BUNDLE_FILES: Final = 4096
 
 _OP = re.compile(r"[a-z][a-z0-9_.]{0,63}")
-_PROFILE_STATUS_REPLIES: Final = frozenset(
+_PROFILE_IMPORTS: Final = frozenset({"profiles.import", "profiles.save"})
+_PROFILE_CAS_MUTATIONS: Final = frozenset(
     {
-        "profiles.import",
-        "profiles.save",
         "profiles.select",
         "profiles.activate",
         "profiles.rollback",
         "profiles.delete",
-        "profiles.managed_status",
-        "profiles.managed_apply",
     }
+)
+_PROFILE_STATUS_REPLIES: Final = (
+    _PROFILE_IMPORTS
+    | _PROFILE_CAS_MUTATIONS
+    | {"profiles.managed_status", "profiles.managed_apply"}
 )
 _COMMAND_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _CHANNEL = re.compile(r"[a-z][a-z0-9_]{0,47}")
@@ -290,6 +292,71 @@ async def async_manage(
     )
 
 
+def _profile_refusal_unchanged(
+    op: str,
+    expected: Any,
+    outcome: CommandOutcome,
+    result: dict[str, Any],
+    minimum_revision: int,
+) -> bool:
+    """Recognize native refusals with evidence that the catalogue did not change."""
+    if (
+        outcome.outcome != OUTCOME_REFUSED
+        or not (
+            outcome.status in (409, 422)
+            or (outcome.status is None and outcome.code == OUTCOME_FAILED)
+        )
+        or result.get("ok") is not False
+        or result.get("error") != "profile-mutation-rejected"
+    ):
+        return False
+    revision = result.get("catalog_revision")
+    status = result.get("status")
+    issues = result.get("issues")
+    if (
+        type(revision) is not int
+        or revision < 0
+        or not isinstance(status, dict)
+        or type(status.get("catalog_revision")) is not int
+        or status["catalog_revision"] != revision
+        or not isinstance(issues, list)
+        or not all(
+            isinstance(issue, dict)
+            and issue.get("severity") in ("info", "warning", "error")
+            and isinstance(issue.get("path"), str)
+            and issue["path"].strip()
+            and isinstance(issue.get("message"), str)
+            and issue["message"].strip()
+            for issue in issues
+        )
+        or not any(issue["severity"] == "error" for issue in issues)
+    ):
+        return False
+
+    # Native plain mutations advance the revision before changing the
+    # catalogue, or atomically with selection. Keep ambiguous storage
+    # failures fenced even if their returned status has not advanced.
+    if any(
+        issue.get("presentation_code")
+        in (
+            "catalog-reservation-failed",
+            "profile-delete-failed",
+            "profile-store-failed",
+            "selection-persist-failed",
+        )
+        for issue in issues
+    ):
+        return False
+    if op in _PROFILE_CAS_MUTATIONS and type(expected) is int:
+        return revision == expected or any(
+            issue.get("severity") == "error"
+            and issue.get("path") == "catalog_revision"
+            and issue.get("presentation_code") == "catalog-stale"
+            for issue in issues
+        )
+    return op in _PROFILE_IMPORTS and revision < minimum_revision
+
+
 async def _async_record_profile_reply(
     library: ProfileLibrary,
     session: PanelSession,
@@ -365,42 +432,33 @@ async def _async_record_profile_reply(
         catalogue.update(status)
     references: tuple[Any, ...] = ()
     if applied and result.get("ok") is True:
-        if op in {"profiles.import", "profiles.save"}:
+        if op in _PROFILE_IMPORTS:
             references = (result.get("imported_ref"),)
         elif op in {"profiles.select", "profiles.activate"}:
             references = (result.get("ref"),)
     unchanged_mutation = None
     if mutation is not None:
         revision = catalogue["catalog_revision"]
-        issues = result.get("issues")
-        if (
+        applied_unchanged = (
             applied
             and result.get("ok") is True
             and result.get("restart_required") is False
             and (
                 result.get("presentation_code") == "profile-selection-unchanged"
                 or (
-                    op in {"profiles.import", "profiles.save"}
+                    op in _PROFILE_IMPORTS
                     and result.get("presentation_code") == "profile-imported"
                     and type(revision) is int
                     and revision < mutation.minimum_revision
                 )
             )
-        ) or (
-            outcome.outcome == OUTCOME_REFUSED
-            and (
-                outcome.status == 409
-                or (outcome.status is None and outcome.code == OUTCOME_FAILED)
-            )
-            and result.get("ok") is False
-            and result.get("error") == "profile-mutation-rejected"
-            and isinstance(issues, list)
-            and any(
-                isinstance(issue, dict)
-                and issue.get("path") == "catalog_revision"
-                and issue.get("presentation_code") == "catalog-stale"
-                for issue in issues
-            )
+        )
+        if applied_unchanged or _profile_refusal_unchanged(
+            op,
+            args.get("expected_catalog_revision"),
+            outcome,
+            result,
+            mutation.minimum_revision,
         ):
             unchanged_mutation = mutation
     await library.async_record_catalog(
@@ -540,7 +598,7 @@ async def _async_manage(
                 assert inventory_epoch is not None
                 expected = (
                     None
-                    if op in {"profiles.import", "profiles.save"}
+                    if op in _PROFILE_IMPORTS
                     else args.get("expected_catalog_revision")
                 )
                 prepared_mutation = await library.async_prepare_catalog_mutation(
