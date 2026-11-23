@@ -66,7 +66,12 @@ from .voice import (
     satellite_unique_id,
     satellites,
 )
-from .voice_stream import OUTCOME_FAILED, Listener, async_get_voice_stream
+from .voice_stream import (
+    OUTCOME_FAILED,
+    OUTCOME_PLAYED,
+    Listener,
+    async_get_voice_stream,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -551,13 +556,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             run.send(play | {"stream": True, "stream_id": stream_id})
             return True
 
+        def _ended(outcome: str) -> None:
+            if self._reply_run is run:
+                if outcome != OUTCOME_PLAYED:
+                    self._continue_conversation = False
+                self.tts_response_finished()
+
         listener = Listener(
             session.voice_stream_client_id,
             _play,
             listen_after=play["continue_conversation"],
-            ended=lambda _outcome: (
-                self.tts_response_finished() if self._reply_run is run else None
-            ),
+            ended=_ended,
         )
         if (
             voice_stream is None

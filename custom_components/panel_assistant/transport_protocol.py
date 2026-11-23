@@ -537,7 +537,10 @@ HELLO_SCHEMA: Final = vol.Schema(
         ),
         # The panel's Sendspin public key, offered with ``voice_stream_session``.
         vol.Optional("voice_stream_session"): vol.Schema(
-            {vol.Required("client_id"): _pattern(_SENDSPIN_KEY)},
+            {
+                vol.Required("client_id"): _pattern(_SENDSPIN_KEY),
+                vol.Optional("speaker_ready"): vol.All(_strict_bool, True),
+            },
             extra=vol.REMOVE_EXTRA,
         ),
     },
