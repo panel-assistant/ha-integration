@@ -118,7 +118,7 @@ def panel_auth_matches(
 
 
 @callback
-def is_retired_setup_grant(
+def is_replaced_setup_grant(
     hass: HomeAssistant, entry: ConfigEntry, user_id: str, refresh_id: str | None
 ) -> bool:
     accounts = get_local_accounts(hass)
@@ -163,18 +163,6 @@ def _eligible(hass: HomeAssistant, entry: ConfigEntry, session: PanelSession) ->
     )
 
 
-def _exclusive(hass: HomeAssistant, entry_id: str, refresh_id: str) -> bool:
-    sessions = async_get_sessions(hass)
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.entry_id == entry_id:
-            continue
-        # Keep the last authenticated evidence for panels currently offline.
-        other = sessions.get(entry.entry_id) or sessions.latest(entry.entry_id)
-        if other is not None and other.connection.refresh_token_id == refresh_id:
-            return False
-    return True
-
-
 def _finish_setup(hass: HomeAssistant, entry: ConfigEntry) -> None:
     data = dict(entry.data)
     if data.pop(CONF_LOCAL_ACCOUNT_SETUP_DID, None) is not None:
@@ -197,7 +185,6 @@ async def _offer(
         or not old.user.is_active
         or not old.user.is_admin
         or old.token_type != TOKEN_TYPE_NORMAL
-        or not _exclusive(hass, entry.entry_id, refresh_id)
     ):
         return
     try:
@@ -243,26 +230,39 @@ async def _offer(
         _finish_setup(hass, entry)
 
 
-async def _activate(
+async def async_activate_local_account(
     hass: HomeAssistant,
-    accounts: LocalAccounts,
     entry: ConfigEntry,
-    session: PanelSession,
-    refresh_id: str,
-) -> None:
-    if _attached_binding(entry, accounts) is None or not await accounts.async_activate(
-        entry.entry_id, refresh_id
-    ):
-        return
+    user_id: str,
+    refresh_id: str | None,
+) -> bool:
+    """Record that the panel proved its managed grant."""
+    accounts = get_local_accounts(hass)
     binding = _attached_binding(entry, accounts)
+    return (
+        accounts is not None
+        and binding is not None
+        and binding.refresh_id == refresh_id
+        and binding.user_id == user_id
+        and await accounts.async_activate(entry.entry_id, binding.refresh_id)
+    )
+
+
+@callback
+def async_bind_local_account(
+    hass: HomeAssistant, entry: ConfigEntry, user_id: str, refresh_id: str | None
+) -> bool:
+    """Apply the active binding before issuing the replacement session and key."""
+    binding = _attached_binding(entry, get_local_accounts(hass))
     if (
-        not _current(hass, entry, session)
-        or binding is None
+        binding is None
         or binding.refresh_id != refresh_id
-        or entry.data.get(CONF_TRANSPORT_USER_ID)
-        not in (binding.previous_user_id, binding.user_id)
+        or binding.user_id != user_id
+        or not binding.active
     ):
-        return
+        return False
+    # Restored panels can share a setup grant with offline panels. Keep that
+    # grant in Core and replace only the account accepted by this entry.
     data = dict(entry.data)
     data.pop(CONF_LOCAL_ACCOUNT_SETUP_DID, None)
     if data.get(CONF_TRANSPORT_USER_ID) != binding.user_id:
@@ -271,14 +271,7 @@ async def _activate(
     data[CONF_LOCAL_ACCOUNT_REFRESH_ID] = binding.refresh_id
     if data != entry.data:
         hass.config_entries.async_update_entry(entry, data=data)
-    await accounts.async_retire_previous(
-        entry.entry_id,
-        can_retire=lambda: (
-            _current(hass, entry, session)
-            and entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) == refresh_id
-            and _exclusive(hass, entry.entry_id, binding.previous_refresh_id)
-        ),
-    )
+    return True
 
 
 @callback
@@ -287,20 +280,7 @@ def async_local_account_hello(
 ) -> None:
     """Resume a handoff only after the authenticated hello was accepted."""
     accounts = get_local_accounts(hass)
-    if accounts is None:
-        return
-    binding = _attached_binding(entry, accounts)
-    if (
-        binding is not None
-        and binding.user_id == session.user_id
-        and binding.refresh_id == session.connection.refresh_token_id
-    ):
-        hass.async_create_task(
-            _activate(hass, accounts, entry, session, binding.refresh_id),
-            eager_start=False,
-        )
-        return
-    if not _eligible(hass, entry, session):
+    if accounts is None or not _eligible(hass, entry, session):
         return
 
     running: dict[str, asyncio.Task[None]] = hass.data[DOMAIN].setdefault(_RUNNING, {})

@@ -36,6 +36,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
 from custom_components.panel_assistant.const import (
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_REST_API_FALLBACK,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -1576,17 +1577,19 @@ async def test_home_assistants_own_account_is_never_bound(
     assert _issue(hass, entry.entry_id) is None
 
 
+@pytest.mark.parametrize("setup_as_admin", [False, True], ids=["readonly", "admin"])
 async def test_a_usb_installed_panel_connects_with_nothing_to_confirm(
     hass: HomeAssistant,
     hass_client: Any,
     hass_ws_client: WsClientFactory,
-    hass_read_only_access_token: str,
+    hass_owner_user: Any,
     hass_read_only_user: Any,
+    setup_as_admin: bool,
 ) -> None:
     """The USB handover adds the panel; its own sign-in then connects it.
 
-    Driven through the browser installer's handover endpoint and the panel's
-    real hello, with only the panel's HTTP answers stubbed.
+    The address-only handover preserves the setup grant even when the panel
+    connects with a normal administrator grant and supports account handoff.
     """
     from custom_components.panel_assistant.browser_delivery import (
         async_register_browser_delivery,
@@ -1628,11 +1631,23 @@ async def test_a_usb_installed_panel_connects_with_nothing_to_confirm(
         (added,) = hass.config_entries.async_entries(DOMAIN)
         assert added.state is ConfigEntryState.LOADED
 
-        panel = await hass_ws_client(hass, hass_read_only_access_token)
-        response = await _send(panel, _hello())
+        assert added.unique_id == DID
+        assert CONF_LOCAL_ACCOUNT_SETUP_DID not in added.data
+
+        setup_user = hass_owner_user if setup_as_admin else hass_read_only_user
+        setup_grant = await hass.auth.async_create_refresh_token(
+            setup_user, "http://panel.local:8888/"
+        )
+        panel = await hass_ws_client(
+            hass, hass.auth.async_create_access_token(setup_grant)
+        )
+        response = await _send(panel, _hello(capabilities=["management"]))
+        await hass.async_block_till_done()
 
     assert response["success"], response
-    assert added.data.get(CONF_TRANSPORT_USER_ID) == hass_read_only_user.id
+    assert response["result"]["connection"]["user_id"] == setup_user.id
+    assert added.data[CONF_TRANSPORT_USER_ID] == setup_user.id
+    assert hass.auth.async_get_refresh_token(setup_grant.id) is setup_grant
     assert _issue(hass, added.entry_id) is None
 
 

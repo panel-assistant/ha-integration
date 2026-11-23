@@ -7,9 +7,14 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from aiohttp import web
+from aiohttp.test_utils import TestServer
+from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives.serialization import load_der_public_key
 from homeassistant.auth.const import GROUP_ID_ADMIN
 from homeassistant.auth.models import RefreshToken, User
 from homeassistant.config_entries import ConfigEntryState
@@ -48,10 +53,15 @@ def hass_storage() -> dict[str, Any]:
 
 
 async def _setup(
-    hass: HomeAssistant, previous: RefreshToken, did: str, *, fresh: bool = True
+    hass: HomeAssistant,
+    previous: RefreshToken,
+    did: str,
+    *,
+    fresh: bool = True,
+    address: str | None = None,
 ) -> MockConfigEntry:
     data: dict[str, Any] = {
-        CONF_ADDRESS: f"panel-{did[0]}.local",
+        CONF_ADDRESS: address or f"panel-{did[0]}.local",
         "installation_identity": True,
         CONF_TRANSPORT_USER_ID: previous.user.id,
     }
@@ -122,8 +132,21 @@ def _open(offer: dict[str, Any], bootstrap: str) -> dict[str, str]:
     return json.loads(plaintext)
 
 
-async def _offered(client: Any, previous: RefreshToken, did: str) -> dict[str, Any]:
-    hello = await _hello_as(client, did)
+async def _offered(
+    client: Any, previous: RefreshToken, did: str, *, paired: bool = False
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    hello = await (
+        _send(
+            client,
+            _hello(
+                did=did,
+                capabilities=["management", "rest_api_optional"],
+                rest_api_fallback=1,
+            ),
+        )
+        if paired
+        else _hello_as(client, did)
+    )
     assert (
         hello["success"]
         and hello["result"]["connection"]["user_id"] == previous.user.id
@@ -135,11 +158,11 @@ async def _offered(client: Any, previous: RefreshToken, did: str) -> dict[str, A
     assert reply["success"]
     offer = await _operation(client, "local_account.offer")
     assert previous.token not in json.dumps(offer)
-    return offer
+    return offer, hello["result"]
 
 
 @pytest.mark.usefixtures("forced_socket_cleanup")
-async def test_fresh_panels_switch_independently_and_retire_exact_setup_grants(
+async def test_fresh_panels_switch_independently_and_revoke_only_managed_grants(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_client_no_auth: Any,
@@ -160,7 +183,7 @@ async def test_fresh_panels_switch_independently_and_retire_exact_setup_grants(
         access = await _exchange(http, previous.token)
         assert access is not None
         old_socket = await hass_ws_client(hass, access)
-        offer = await _offered(old_socket, previous, did)
+        offer, _ = await _offered(old_socket, previous, did)
         grant = _open(offer, previous.token)
         assert grant["client_id"] == _CLIENT_ID
         assert grant["refresh_token"] not in json.dumps(offer)
@@ -185,7 +208,10 @@ async def test_fresh_panels_switch_independently_and_retire_exact_setup_grants(
         assert entry.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
         assert CONF_LOCAL_ACCOUNT_SETUP_DID not in entry.data
         assert entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID)
-        assert await _exchange(http, previous.token) is None
+        obsolete_socket = await hass_ws_client(hass, access)
+        retired = await _hello_as(obsolete_socket, did, management=False)
+        assert retired["error"]["code"] == "panel_user_mismatch"
+        assert await _exchange(http, previous.token) is not None
         assert _issue(hass, entry.entry_id) is None
         return candidate, grant["refresh_token"]
 
@@ -234,6 +260,122 @@ async def test_fresh_panels_switch_independently_and_retire_exact_setup_grants(
     assert await hass.auth.async_get_user(managed.id) is managed
 
 
+@pytest.mark.parametrize("older_online", [False, True])
+async def test_restored_setup_grant_still_works_for_older_panel_after_cutover(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    hass_owner_user: User,
+    older_online: bool,
+) -> None:
+    assert await async_setup_component(hass, "auth", {})
+    shared = await hass.auth.async_create_refresh_token(hass_owner_user, _CLIENT_ID)
+    # After a Core restart, the older entry can be loaded with no remembered
+    # session. A fresh panel restored from its backup has the exact same grant.
+    older = await _setup(hass, shared, OTHER_DID, fresh=False)
+    fresh = await _setup(hass, shared, DID)
+    http = await hass_client_no_auth()
+    access = await _exchange(http, shared.token)
+    assert access is not None
+    if older_online:
+        older_socket = await hass_ws_client(hass, access)
+        assert (await _hello_as(older_socket, OTHER_DID, management=False))["success"]
+    old_socket = await hass_ws_client(hass, access)
+    offer, _ = await _offered(old_socket, shared, DID)
+    grant = _open(offer, shared.token)
+    await old_socket.close()
+    candidate = await _exchange(http, grant["refresh_token"])
+    assert candidate is not None
+    new_socket = await hass_ws_client(hass, candidate)
+    assert (await _hello_as(new_socket, DID, management=False))["success"]
+    await hass.async_block_till_done()
+    assert fresh.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
+
+    access = await _exchange(http, shared.token)
+    assert access is not None
+    older_socket = await hass_ws_client(hass, access)
+    assert (await _hello_as(older_socket, OTHER_DID, management=False))["success"]
+    assert older.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
+    refused = await _hello_as(older_socket, DID, management=False)
+    assert refused["error"]["code"] == "panel_user_mismatch"
+    assert _issue(hass, fresh.entry_id) is None
+
+
+@pytest.mark.parametrize("previous_pair", [False, True])
+async def test_first_managed_hello_can_sign_rest_fallback(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    hass_owner_user: User,
+    previous_pair: bool,
+) -> None:
+    assert await async_setup_component(hass, "auth", {})
+    previous = await hass.auth.async_create_refresh_token(hass_owner_user, _CLIENT_ID)
+    verifier: ec.EllipticCurvePublicKey | None = None
+    challenges: set[str] = set()
+    signed_requests: list[str] = []
+    issued = 0
+
+    async def health(request: web.Request) -> web.Response:
+        nonlocal issued
+        body = (
+            f"ha-paneld 1.1.0-rc1 panel=alpha build=1000 cfg=1a2b3c4d did={DID}"
+            " identity=install proto=5-5 pkg=io.panelassistant.android"
+        )
+        if request.query.get("rest_api_challenge") == "1":
+            issued += 1
+            challenge = f"{issued:064x}"
+            challenges.add(challenge)
+            body += f" rest_api_challenge={challenge}"
+        return web.Response(text=body + "\n")
+
+    async def status(request: web.Request) -> web.Response:
+        challenge = request.headers.get("X-Panel-REST-Challenge", "")
+        if verifier is None or challenge not in challenges:
+            raise web.HTTPForbidden
+        challenges.remove(challenge)
+        try:
+            verifier.verify(
+                bytes.fromhex(request.headers.get("X-Panel-REST-Proof", "")),
+                f"rest-api-v1\n{challenge}\nGET\n{request.raw_path}".encode(),
+                ec.ECDSA(hashes.SHA256()),
+            )
+        except (InvalidSignature, ValueError) as err:
+            raise web.HTTPForbidden from err
+        signed_requests.append(request.raw_path)
+        return web.json_response({"warnings": [], "capabilities": []})
+
+    paired_hello = _hello(
+        capabilities=["management", "rest_api_optional"], rest_api_fallback=1
+    )
+    app = web.Application()
+    app.router.add_get("/api/v1/health", health)
+    app.router.add_get("/api/v1/status", status)
+    async with TestServer(app, host="127.0.0.1") as server:
+        entry = await _setup(hass, previous, DID, address=f"127.0.0.1:{server.port}")
+        access = hass.auth.async_create_access_token(previous)
+        old_socket = await hass_ws_client(hass, access)
+        offer, old_hello = await _offered(
+            old_socket, previous, DID, paired=previous_pair
+        )
+        grant = _open(offer, previous.token)
+        await old_socket.close()
+        http = await hass_client_no_auth()
+        candidate = await _exchange(http, grant["refresh_token"])
+        assert candidate is not None
+        new_socket = await hass_ws_client(hass, candidate)
+        hello = await _send(new_socket, paired_hello)
+        assert hello["success"]
+        key = hello["result"]["rest_api_fallback_key"]
+        parsed = load_der_public_key(bytes.fromhex(key))
+        assert isinstance(parsed, ec.EllipticCurvePublicKey)
+        verifier = parsed
+        await hass.async_block_till_done()
+        await entry.runtime_data.coordinator.client.async_get_status()
+        assert signed_requests == ["/api/v1/status"]
+        assert key != old_hello.get("rest_api_fallback_key")
+
+
 @pytest.mark.parametrize("old_app", [False, True])
 async def test_refused_handoff_keeps_setup_sign_in(
     hass: HomeAssistant,
@@ -253,7 +395,7 @@ async def test_refused_handoff_keeps_setup_sign_in(
         assert (await _hello_as(client, DID))["success"]
         offer = await _operation(client, "local_account.probe")
     else:
-        offer = await _offered(client, previous, DID)
+        offer, _ = await _offered(client, previous, DID)
         candidate = _open(offer, previous.token)["refresh_token"]
     reply = await _send(
         client,

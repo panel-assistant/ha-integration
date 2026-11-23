@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -482,43 +481,6 @@ class LocalAccounts:
         return _managed_user(user) and (
             self.hass.auth.async_get_refresh_token(binding.refresh_id) is refresh
         )
-
-    async def async_retire_previous(
-        self, entry_id: str, *, can_retire: Callable[[], bool] | None = None
-    ) -> bool:
-        """Retire the exact old grant once the caller confirms the active cutover."""
-        async with self._lock:
-            binding = self.binding(entry_id)
-            if binding is None or not binding.active:
-                return False
-            row = self._bindings[entry_id]
-            if any(
-                other.previous_refresh_id == binding.previous_refresh_id
-                and other.status != "active"
-                for other in self._bindings.values()
-            ):
-                return False
-            if not await self._candidate_is_durable(binding, row):
-                return False
-            previous = self.hass.auth.async_get_refresh_token(
-                binding.previous_refresh_id
-            )
-            if previous is not None:
-                if (
-                    previous.user.id != binding.previous_user_id
-                    or previous.token_type != TOKEN_TYPE_NORMAL
-                    or previous.client_id != row.client_id
-                    or can_retire is None
-                    or not can_retire()
-                ):
-                    return False
-                self.hass.auth.async_remove_refresh_token(previous)
-            return await self._wait_auth(
-                binding.previous_user_id,
-                row.client_id,
-                binding.previous_refresh_id,
-                present=False,
-            )
 
     async def async_discard(
         self, entry_id: str, *, refresh_id: str | None = None

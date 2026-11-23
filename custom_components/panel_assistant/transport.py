@@ -70,8 +70,10 @@ from .device import panel_display_name
 from .ha_url import DATA_INSTANCE_ID, async_connection_urls
 from .lifecycle import DATA_LIFECYCLE
 from .local_account_transport import (
+    async_activate_local_account,
+    async_bind_local_account,
     async_local_account_hello,
-    is_retired_setup_grant,
+    is_replaced_setup_grant,
     panel_auth_matches,
 )
 from .native import shown_elsewhere
@@ -388,7 +390,7 @@ def ws_hello(
         may_ask = (
             bound_id != user_id
             and _may_ask_to_bind(hass, connection)
-            and not is_retired_setup_grant(
+            and not is_replaced_setup_grant(
                 hass, entry, user_id, connection.refresh_token_id
             )
         )
@@ -406,9 +408,13 @@ def ws_hello(
                 "An administrator has not confirmed this user for this panel.",
             )
             return
-    if "local_adb" in msg["capabilities"] and "management" in msg["capabilities"]:
+    local_adb = (
+        "local_adb" in msg["capabilities"] and "management" in msg["capabilities"]
+    )
+    if local_adb or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id:
         task = hass.async_create_task(
-            _accept_local_hello(hass, connection, msg, entry, high), eager_start=False
+            _accept_pending_hello(hass, connection, msg, entry, high, local_adb),
+            eager_start=False,
         )
         cancel = task.cancel
         connection.subscriptions[msg["id"]] = cancel
@@ -422,14 +428,16 @@ def ws_hello(
         _accept_hello(hass, connection, msg, entry, high)
 
 
-async def _accept_local_hello(
+async def _accept_pending_hello(
     hass: HomeAssistant,
     connection: ActiveConnection,
     msg: dict[str, Any],
     entry: ConfigEntry,
     high: int,
+    local_adb: bool,
 ) -> None:
-    """Read install custody before granting a capability that can close ADB."""
+    """Complete any asynchronous admission required for this authenticated hello."""
+    from .identity import CONF_IDENTITY_PENDING, is_installation
     from .install_jobs import async_get_install_job_manager
 
     # Registering the pending subscription precedes this task's first turn.
@@ -437,45 +445,69 @@ async def _accept_local_hello(
     pending = connection.subscriptions.get(msg["id"])
     if pending is None:
         return
-    allowed = False
-    try:
-        async with asyncio.timeout(10):
-            manager = await async_get_install_job_manager(hass)
-            jobs = await manager.async_list()
-        address = entry.data.get("address")
-        allowed = not any(
-            not receipt.is_terminal
-            and address in (receipt.target.address, receipt.target.pinned_address)
-            for receipt in jobs
-        )
-    except Exception:
-        _LOGGER.debug(
-            "Local panel commands deferred while install custody is unreadable"
-        )
-    # The bounded store read may yield. Admission is still this exact loaded
-    # entry and binding when the grant is made, never the earlier snapshot.
-    from .identity import CONF_IDENTITY_PENDING, is_installation
+    user_id = connection.user.id
+    refresh_id = connection.refresh_token_id
 
-    if connection.subscriptions.get(msg["id"]) is not pending:
-        return
-    try:
-        current = _entry_for_did(hass, msg["did"])
-    except SharedPanelIdentityError:
-        current = None
-    if (
-        current is not entry
-        or entry.data.get(CONF_IDENTITY_PENDING) is not None
-        or (high >= 3 and not is_installation(entry))
-        or not panel_auth_matches(
-            hass, entry, connection.user.id, connection.refresh_token_id
+    def admitted() -> bool:
+        """Use the current loaded entry and binding after intervening I/O."""
+        if connection.subscriptions.get(msg["id"]) is not pending:
+            return False
+        try:
+            current = _entry_for_did(hass, msg["did"])
+        except SharedPanelIdentityError:
+            return False
+        return (
+            current is entry
+            and entry.data.get(CONF_IDENTITY_PENDING) is None
+            and (high < 3 or is_installation(entry))
+            and panel_auth_matches(hass, entry, user_id, refresh_id)
+            and not getattr(
+                getattr(getattr(entry, "runtime_data", None), "coordinator", None),
+                "identity_mismatch",
+                False,
+            )
         )
-        or getattr(
-            getattr(getattr(entry, "runtime_data", None), "coordinator", None),
-            "identity_mismatch",
-            False,
-        )
-    ):
+
+    if not admitted():
         connection.send_error(msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed.")
+        return
+    if entry.data.get(CONF_TRANSPORT_USER_ID) != user_id and not (
+        await async_activate_local_account(hass, entry, user_id, refresh_id)
+    ):
+        if connection.subscriptions.get(msg["id"]) is pending:
+            connection.send_error(
+                msg["id"], ERR_SESSION_UNKNOWN, "The panel account is not ready."
+            )
+        return
+    allowed = not local_adb
+    if local_adb and connection.subscriptions.get(msg["id"]) is pending:
+        # Read install custody before granting a channel that can close ADB.
+        try:
+            async with asyncio.timeout(10):
+                manager = await async_get_install_job_manager(hass)
+                jobs = await manager.async_list()
+            address = entry.data.get("address")
+            allowed = not any(
+                not receipt.is_terminal
+                and address in (receipt.target.address, receipt.target.pinned_address)
+                for receipt in jobs
+            )
+        except Exception:
+            _LOGGER.debug(
+                "Local panel commands deferred while install custody is unreadable"
+            )
+    if not admitted():
+        if connection.subscriptions.get(msg["id"]) is pending:
+            connection.send_error(
+                msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed."
+            )
+        return
+    if entry.data.get(
+        CONF_TRANSPORT_USER_ID
+    ) != user_id and not async_bind_local_account(hass, entry, user_id, refresh_id):
+        connection.send_error(
+            msg["id"], ERR_SESSION_UNKNOWN, "The panel account is not ready."
+        )
         return
     _accept_hello(hass, connection, msg, entry, high, local_adb_allowed=allowed)
 

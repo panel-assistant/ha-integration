@@ -85,33 +85,6 @@ async def test_shared_user_and_entry_credentials_survive_store_reload(
     assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
 
 
-async def test_retirement_requires_usable_candidate_and_no_other_pending_panel(
-    hass: HomeAssistant,
-) -> None:
-    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
-    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
-    unrelated = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
-
-    accounts = await async_local_accounts(hass)
-    first = await accounts.async_prepare("panel-a", bootstrap)
-    other = await accounts.async_prepare("panel-b", bootstrap)
-    assert first is not None and other is not None
-    assert not await accounts.async_retire_previous("panel-a", can_retire=lambda: True)
-    assert await accounts.async_activate("panel-a", first.id)
-    assert not await accounts.async_retire_previous("panel-a", can_retire=lambda: True)
-    assert await accounts.async_activate("panel-b", other.id)
-    assert not await accounts.async_retire_previous("panel-a")
-    assert not await accounts.async_retire_previous("panel-a", can_retire=lambda: False)
-    assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
-
-    assert await accounts.async_retire_previous("panel-a", can_retire=lambda: True)
-    assert await accounts.async_retire_previous("panel-b")
-    assert hass.auth.async_get_refresh_token(bootstrap.id) is None
-    assert hass.auth.async_get_refresh_token(unrelated.id) is unrelated
-    assert hass.auth.async_get_refresh_token(first.id) is first
-    assert hass.auth.async_get_refresh_token(other.id) is other
-
-
 async def test_failed_pa_write_never_admits_and_grant_is_reused_on_retry(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
