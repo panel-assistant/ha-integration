@@ -1,6 +1,7 @@
 import { formatFrontendMessage, frontendMessages } from './frontend-localization.mjs';
 import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.mjs';
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
+import { backupSize } from './panel-backups.mjs';
 
 // Start with the fleet's observed profiles and assignments. The selected profile's usage follows
 // its content; compact cards keep panel tools next and fleet update exceptions after them.
@@ -8,12 +9,14 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <section class="card">
   <h2 id="pr-title"></h2>
   <div class="frow frow-field"><label id="pr-library-label" class="flabel" for="pr-library"></label><div class="fctl"><select id="pr-library"></select><label class="profile-filter" for="pr-view"><input id="pr-view" type="checkbox"><span class="toggle"></span><span id="pr-view-label"></span></label></div></div>
+  <p id="pr-library-size" class="note" hidden></p>
   <div class="profile-toolbar profile-toolbar-start">
     <div class="profile-actions">
       <div class="profile-action-group">
         <button id="pr-new" class="pbtn" type="button"></button>
         <button id="pr-fork" class="pbtn" type="button"></button>
         <button id="pr-discard" class="pbtn" type="button"></button>
+        <button id="pr-delete" class="pbtn" type="button"></button>
       </div>
       <div class="profile-action-group">
         <button id="pr-validate" class="pbtn" type="button"></button>
@@ -107,7 +110,7 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 </details>
 </div>
 </div>`;
-const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
+const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', delete:'delete', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -147,7 +150,7 @@ const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My pan
 export class ProfilesLibrary {
   #root; #host; #shown=false; #loaded=false; #profiles=[]; #panels=[]; #generation=0; #key=''; #target=''; #catalog=null;
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
-  #writable=false; #storage=''; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
+  #writable=false; #storage=''; #storedYamlBytes=null; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #typeChosen=false; #view='fleet'; #fleetReading=false; #fleetRead=false;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
@@ -222,9 +225,9 @@ export class ProfilesLibrary {
     this.#$('reload').addEventListener('click',()=>{if(!this.#busy)this.load();});
     this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
     this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
-    this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#key)this.#get(this.#key);else{this.#setText('',false);this.render();}});
+    this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#profiles.some(p=>p.key===this.#key))this.#get(this.#key);else{this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);this.render();}});
     this.#$('validate').addEventListener('click',()=>this.#validate());
-    for(const action of ['save','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export'])this.#$(action).addEventListener('click',()=>this.#run(action));
+    for(const action of ['save','delete','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export'])this.#$(action).addEventListener('click',()=>this.#run(action));
   }
   show() {
     if (!this.#shown) {
@@ -480,6 +483,10 @@ export class ProfilesLibrary {
     if(Number.isInteger(view.generation)&&view.generation<this.#generation)return;
     this.#profiles=view.profiles??[];this.#panels=view.panels??[];this.#generation=view.generation;this.#loaded=true;
     this.#writable=view.writable!==false;this.#storage=view.storage_status??'';
+    this.#storedYamlBytes=view.stored_yaml_bytes??null;
+    if(this.#key&&!this.#dirty&&!this.#profiles.some(p=>p.key===this.#key)){
+      this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);
+    }
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
     this.#discovery=view.discovery??null;
     // A panel coming online starts a new online period: what it reported before is no longer current.
@@ -616,17 +623,26 @@ export class ProfilesLibrary {
     const selected=this.#profiles.find(p=>p.key===key);
     if(['preview','deliver','activate','assign-type','assign-panel'].includes(action)&&(!selected||this.#dirty))return;
     if(['assign-type','assign-panel'].includes(action)&&selected?.is_head===false)return;
-    if(['save','capture','assign-type','clear-type','assign-panel','clear-panel','migrate','reconcile'].includes(action)&&!this.#writable)return;
+    if(['save','delete','capture','assign-type','clear-type','assign-panel','clear-panel','migrate','reconcile'].includes(action)&&!this.#writable)return;
     if(['assign-type','clear-type'].includes(action)&&!this.#$('type').value)return;
     if(['inspect','preview','deliver','capture','activate','assign-panel','clear-panel','reconcile','migrate','migration'].includes(action)&&!target)return;
     if(action==='export'&&!this.#$('recovery').value)return;
     if(action==='activate'&&!this.#canActivate())return;
     if(action==='save'&&!this.#dirty)return;
+    if(action==='delete') {
+      if(this.#dirty||selected?.can_delete!==true)return;
+      if(!window.confirm(formatFrontendMessage(this.#m.deleteConfirm,{profile:selected.display_name})))return;
+    }
     this.#busy=true;this.#status=this.#m.working;this.#error=false;this.render();
     try {
       let view;
       if(action==='inspect') {await this.#inspect(target);await this.#readDesired(target);this.#status=this.#m.refreshed;}
-      else if(['assign-type','clear-type','assign-panel','clear-panel'].includes(action)) {
+      else if(action==='delete') {
+        view=await this.#ws('delete',{key,expected_generation:this.#generation});
+        this.#key='';this.#editKey='';this.#copy=this.#dirty;
+        if(!this.#dirty)this.#setText('',false);
+        this.#apply(view);this.#status=this.#dirty?this.#m.unsaved:this.#m.deleted;
+      } else if(['assign-type','clear-type','assign-panel','clear-panel'].includes(action)) {
         const scope=action.endsWith('type')?'type':'panel';
         view=await this.#ws('assign',{scope,target:scope==='type'?this.#$('type').value:target,key:action.startsWith('clear')?null:key,expected_generation:this.#generation});
         this.#apply(view);await this.#readDesired(target);this.#status=this.#m.assignmentSaved;
@@ -782,6 +798,11 @@ export class ProfilesLibrary {
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
+    setHidden(this.#$('library-size'),this.#storedYamlBytes===null);
+    if(this.#storedYamlBytes!==null) {
+      const size=backupSize(this.#storedYamlBytes,this.#host.hass()?.language);
+      setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size}));
+    }
     // A refused change (an unsaved draft) puts the switch back on the view still shown.
     if(this.#$('view').checked!==(this.#view==='fleet'))this.#$('view').checked=this.#view==='fleet';
     setText(this.#$('view-label'),m.viewFleetOnly);
@@ -861,6 +882,7 @@ export class ProfilesLibrary {
     setText(this.#$('validate-note'),online?'':m.validationNeedsPanel);
     setHidden(this.#$('validate-note'),online);
     setDisabled(this.#$('save'),blocked||!this.#dirty||!this.#loaded||!this.#writable);
+    setDisabled(this.#$('delete'),blocked||this.#dirty||!this.#writable||selected?.can_delete!==true);
     setDisabled(this.#$('inspect'),blocked||!online);
     setDisabled(this.#$('capture'),blocked||!online||!profiles.length||this.#dirty||!this.#writable);
     for(const scope of ['type','panel']) {
