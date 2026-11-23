@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.panel_assistant import entity_filter_documents as documents
 from custom_components.panel_assistant.entity_filter_delivery_plan import (
     async_plan_panel_filter,
 )
@@ -19,6 +20,7 @@ from tests.test_entity_filter_seed import (
     _panel,
     _ready,
     _seed,
+    _yes,
 )
 from tests.test_entity_filter_shadow_transport import ShadowPeer
 from tests.test_entity_filter_shadow_transport import peer as peer
@@ -27,6 +29,7 @@ from tests.test_transport import entry as entry
 
 mixed_load = mixed.mixed_load
 runtime_owner = first.runtime_owner
+_NORMAL_DOCUMENT_DEBOUNCE = documents.DEBOUNCE_SECONDS
 
 
 async def _selection(
@@ -245,6 +248,9 @@ async def test_current_consumption_preserves_previously_selected_children_only(
 
     monkeypatch.setattr(panel, "result", result)
     await mixed._observe(panel)
+    # The shared setup accelerates source debounce to 10 ms. Restore production
+    # timing before the report itself schedules raw-evidence persistence.
+    monkeypatch.setattr(documents, "DEBOUNCE_SECONDS", _NORMAL_DOCUMENT_DEBOUNCE)
     # Settle the earlier seed/status notifications before acquiring a new render.
     assert await first._select_and_settle(panel) == []
     await panel.service.async_refresh()
@@ -263,3 +269,53 @@ async def test_current_consumption_preserves_previously_selected_children_only(
             }
         ]
     assert await first._select_and_settle(panel) == expected
+
+
+@pytest.mark.parametrize("removal", ["home_unpin", "secondary_exclusion"])
+async def test_first_offer_keeps_saved_member_used_only_on_second_dashboard(
+    hass: HomeAssistant,
+    peer: ShadowPeer,
+    hass_read_only_user: Any,
+    hass_ws_client: WsClientFactory,
+    removal: str,
+) -> None:
+    """Prior selection is per panel; proof of use can be on another scoped view."""
+    await _ready(hass, peer, hass_read_only_user)
+    await _second_dashboard(hass, peer, hass_ws_client)
+    saved = ("light.alpha", "sensor.temperature", "sensor.unreferenced")
+    await _seed(
+        hass,
+        peer,
+        _panel(hass, peer, subscribed=saved, auto_static=False, auto_runtime=False),
+    )
+    # Alpha also has an actual card, but its permission has since been revoked.
+    hass_read_only_user.mock_policy(
+        {
+            "entities": {
+                "entity_ids": {"sensor.temperature": True, "sensor.unreferenced": True}
+            }
+        }
+    )
+    assert await _selection(hass, peer, first=True) == {"sensor.temperature"}
+    if removal == "home_unpin":
+        await _edit(peer.service, "sensor.temperature", "pinned")
+        await _edit(peer.service, "sensor.temperature", "automatic")
+    else:
+        secondary = await peer.service.async_get_document("second-dashboard")
+        async with peer.service.lock:
+            confirmed = peer.service.manual_exclusion_confirmation(
+                secondary, "sensor.temperature"
+            )
+        await peer.service.async_set_manual_mode(
+            "second-dashboard",
+            "sensor.temperature",
+            "excluded",
+            incarnation=secondary["incarnation"],
+            edit_revision=secondary["edit_revision"],
+            actor_id="central-admin",
+            authorize=_yes,
+            exclusion_confirmation=confirmed,
+        )
+    assert await _selection(hass, peer, first=True) == set()
+    # The next reconciliation must also honor the actual administrator edit.
+    assert await _selection(hass, peer) == {"sensor.unreferenced"}

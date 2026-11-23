@@ -63,24 +63,11 @@ def _panel_members(
     document: dict[str, Any],
     policy: dict[str, Any],
     *,
-    home: bool,
     first: bool,
     consumed: tuple[str, ...],
 ) -> tuple[str, ...]:
     """Apply one panel's migrated add preferences to this scoped dashboard."""
     selected = set(_ids(document["pins"]))
-    if home:
-        # A later explicit unpin removes any legacy-only claim. A current card
-        # may still select that entity under this panel's enabled add policy.
-        automatic = {
-            entity_id
-            for entity_id, change in document.get("manual_entries", {}).items()
-            if change["mode"] == "automatic"
-        }
-        baseline = set(_ids(policy["baseline"])) - automatic
-        if first:
-            baseline.intersection_update(set(_ids(document["static"])) | set(consumed))
-        selected.update(baseline)
     if policy["auto_static"]:
         selected.update(_ids(document["static"]))
     if policy["auto_runtime"]:
@@ -130,6 +117,9 @@ async def _snapshot(
     # reuse the same per-panel policy for every reachable dashboard.
     home = scope[0]
     policy = None
+    baseline: set[str] = set()
+    saved_uses: set[str] = set()
+    saved_removals: set[str] = set()
     required_static: set[str] = set()
     for key in (home, *(other for other in keys if other != home)):
         document = await service.async_get_document(key)
@@ -186,7 +176,24 @@ async def _snapshot(
                 ),
                 None,
             )
+            if policy is not None:
+                baseline = set(_ids(policy["baseline"]))
         if policy is not None:
+            # The old panel stored one set across its dashboards. Associate a
+            # surviving legacy member with its current source or render where it
+            # is used. An explicit home removal governs the original seed.
+            removed = set(_ids(document["exclusions"])) | {
+                entity_id
+                for entity_id, change in document.get("manual_entries", {}).items()
+                if change["mode"] == "automatic"
+            }
+            if key == home:
+                baseline.difference_update(removed)
+            saved_removals.update(baseline & removed)
+            saved_uses.update(
+                baseline.intersection(set(_ids(document["static"])) | set(consumed))
+                - removed
+            )
             if static_only and not policy["auto_static"] and not policy["baseline"]:
                 # A formerly unfiltered target has no owner-approved subset to
                 # preserve. Hold rather than newly hide a readable configured card.
@@ -194,7 +201,10 @@ async def _snapshot(
                     set(document["static"]) - set(document["exclusions"])
                 )
             membership = _panel_members(
-                document, policy, home=key == home, first=static_only, consumed=consumed
+                document,
+                policy,
+                first=static_only,
+                consumed=consumed,
             )
         elif static_only:
             initial = (
@@ -206,6 +216,12 @@ async def _snapshot(
         else:
             membership = _ids(document["effective"])
         rows.append((fence, membership, binding_revision))
+    if baseline:
+        # First acquisition needs current use. A filtered reconciliation may
+        # keep previously selected orphans unless a central edit removed them.
+        saved = saved_uses if static_only else saved_uses | (baseline - saved_removals)
+        home_fence, home_ids, revision = rows[0]
+        rows[0] = home_fence, tuple(sorted(set(home_ids) | saved)), revision
     if required_static:
         offered = {entity_id for _, membership, _ in rows for entity_id in membership}
         if any(
