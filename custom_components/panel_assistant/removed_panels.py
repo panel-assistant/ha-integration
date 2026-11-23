@@ -34,7 +34,10 @@ class RemovedPanels:
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize an empty list backed by Home Assistant's storage."""
         self._store: Store[dict[str, Any]] = Store(
-            hass, REMOVED_PANELS_STORAGE_VERSION, REMOVED_PANELS_STORAGE_KEY
+            hass,
+            REMOVED_PANELS_STORAGE_VERSION,
+            REMOVED_PANELS_STORAGE_KEY,
+            atomic_writes=True,
         )
         # Identity to removal time and managed-grant flag, oldest first.
         self._removed: dict[str, tuple[str, bool]] = {}
@@ -76,8 +79,10 @@ class RemovedPanels:
             await self._async_save()
 
     def _trim(self) -> None:
-        while len(self._removed) > MAX_REMOVED_PANELS:
-            del self._removed[next(iter(self._removed))]
+        # Managed removals remain needed for explicit re-add until the panel returns.
+        ordinary = [did for did, (_, managed) in self._removed.items() if not managed]
+        for did in ordinary[:-MAX_REMOVED_PANELS]:
+            del self._removed[did]
 
     async def _async_save(self) -> None:
         await self._store.async_save(

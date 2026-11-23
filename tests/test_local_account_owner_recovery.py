@@ -27,7 +27,10 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
-from custom_components.panel_assistant.removed_panels import RemovedPanels
+from custom_components.panel_assistant.removed_panels import (
+    MAX_REMOVED_PANELS,
+    RemovedPanels,
+)
 from custom_components.panel_assistant.transport import DATA_REMOVED_PANELS
 
 from . import config_flow_helpers, test_native
@@ -166,8 +169,11 @@ async def test_first_add_after_restart_listens_for_recovered_panel(
     hass_read_only_access_token: str,
     aioclient_mock: Any,
 ) -> None:
-    """With no remaining entries, Add starts the hello handler for local sign-in."""
-    await RemovedPanels(hass).async_add(DID, managed=True)
+    """After ordinary removal history fills up, the first Add can still recover."""
+    removals = RemovedPanels(hass)
+    await removals.async_add(DID, managed=True)
+    for index in range(MAX_REMOVED_PANELS + 1):
+        await removals.async_add(f"{index:064x}")
     assert DOMAIN not in hass.config.components
     with panel_patches():
         form = await _start_step(hass, "add_panel")
