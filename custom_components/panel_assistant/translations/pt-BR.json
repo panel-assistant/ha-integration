@@ -652,11 +652,17 @@
           "available_change_bytes": {
             "name": "Variação do espaço livre (B)"
           },
+          "available_baseline_at": {
+            "name": "Data e hora da medição de referência (espaço livre)"
+          },
           "apk_bytes": {
             "name": "Arquivos APK instalados (B)"
           },
           "apk_change_bytes": {
             "name": "Variação do tamanho dos arquivos APK instalados (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Data e hora da medição de referência (arquivos APK instalados)"
           },
           "compiled_code_bytes": {
             "name": "Código compilado no diretório do pacote instalado (B)"
@@ -664,11 +670,17 @@
           "compiled_code_change_bytes": {
             "name": "Variação do tamanho do código compilado no diretório do pacote instalado (B)"
           },
+          "compiled_code_baseline_at": {
+            "name": "Data e hora da medição de referência (código compilado no diretório do pacote instalado)"
+          },
           "sqlite_main_bytes": {
             "name": "Banco de dados principal do SQLite (B)"
           },
           "sqlite_main_change_bytes": {
             "name": "Variação do tamanho do banco de dados principal do SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Data e hora da medição de referência (banco de dados principal do SQLite)"
           },
           "sqlite_wal_bytes": {
             "name": "Log de gravação antecipada (WAL) do SQLite (B)"
@@ -676,11 +688,17 @@
           "sqlite_wal_change_bytes": {
             "name": "Variação do tamanho do log de gravação antecipada (WAL) do SQLite (B)"
           },
+          "sqlite_wal_baseline_at": {
+            "name": "Data e hora da medição de referência (log de gravação antecipada (WAL) do SQLite)"
+          },
           "webview_http_cache_bytes": {
             "name": "Cache HTTP do WebView (B)"
           },
           "webview_http_cache_change_bytes": {
             "name": "Variação do tamanho do cache HTTP do WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Data e hora da medição de referência (cache HTTP do WebView)"
           },
           "webview_profile_bytes": {
             "name": "Dados do perfil do WebView (B)"
@@ -688,11 +706,17 @@
           "webview_profile_change_bytes": {
             "name": "Variação do tamanho dos dados do perfil do WebView (B)"
           },
+          "webview_profile_baseline_at": {
+            "name": "Data e hora da medição de referência (dados do perfil do WebView)"
+          },
           "screenshots_bytes": {
             "name": "Capturas de tela (B)"
           },
           "screenshots_change_bytes": {
             "name": "Variação do tamanho das capturas de tela (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Data e hora da medição de referência (capturas de tela)"
           },
           "logs_bytes": {
             "name": "Fila de logs do painel e relatórios de falha do WebView (B)"
@@ -700,11 +724,17 @@
           "logs_change_bytes": {
             "name": "Variação do tamanho da fila de logs do painel e dos relatórios de falha do WebView (B)"
           },
+          "logs_baseline_at": {
+            "name": "Data e hora da medição de referência (fila de logs do painel e relatórios de falha do WebView)"
+          },
           "transient_stages_bytes": {
             "name": "Arquivos temporários de trabalho do app identificados (B)"
           },
           "transient_stages_change_bytes": {
             "name": "Variação do tamanho dos arquivos temporários de trabalho do app identificados (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Data e hora da medição de referência (arquivos temporários de trabalho do app identificados)"
           },
           "owner_action": {
             "name": "Aviso de armazenamento",

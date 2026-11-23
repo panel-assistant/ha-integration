@@ -130,6 +130,15 @@ def _with_counter_baselines(
     sample: StorageUsage, baselines: dict[str, CounterBaseline]
 ) -> dict[str, CounterBaseline]:
     starts = dict(baselines)
+    free_start = starts.get("available")
+    if (
+        free_start is not None
+        and sample.total_bytes is not None
+        and sample.total_bytes != free_start.total_bytes
+    ):
+        # A confirmed capacity change ends the old comparison even if this
+        # report has no free-space count to begin the next one.
+        del starts["available"]
     for key, value in _comparable_counters(sample).items():
         if value is None:
             continue
@@ -239,10 +248,13 @@ class PanelStorage:
             if not latest.has_measurement:
                 latest = baseline
             if baseline.has_measurement:
-                # Recover starts from the two raw reports saved by older versions.
-                starts = _with_counter_baselines(baseline, {})
-                starts.update(
-                    _load_counter_baselines(record.get("counter_baselines"), latest)
+                saved_starts = record.get("counter_baselines")
+                # A missing key in a saved map can mean the volume was resized.
+                # Only legacy records without a map need the raw starting report.
+                starts = (
+                    _load_counter_baselines(saved_starts, latest)
+                    if isinstance(saved_starts, dict)
+                    else _with_counter_baselines(baseline, {})
                 )
                 self._panels[entry.entry_id] = (
                     entry.unique_id,

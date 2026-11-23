@@ -459,11 +459,17 @@
           "available_change_bytes": {
             "name": "Variación del espacio libre (B)"
           },
+          "available_baseline_at": {
+            "name": "Fecha de la medición de referencia (espacio libre)"
+          },
           "apk_bytes": {
             "name": "Archivos APK instalados (B)"
           },
           "apk_change_bytes": {
             "name": "Variación del tamaño de los archivos APK instalados (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Fecha de la medición de referencia (archivos APK instalados)"
           },
           "compiled_code_bytes": {
             "name": "Código compilado en el directorio del paquete instalado (B)"
@@ -471,11 +477,17 @@
           "compiled_code_change_bytes": {
             "name": "Variación del tamaño del código compilado en el directorio del paquete instalado (B)"
           },
+          "compiled_code_baseline_at": {
+            "name": "Fecha de la medición de referencia (código compilado en el directorio del paquete instalado)"
+          },
           "sqlite_main_bytes": {
             "name": "Base de datos principal de SQLite (B)"
           },
           "sqlite_main_change_bytes": {
             "name": "Variación del tamaño de la base de datos principal de SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Fecha de la medición de referencia (base de datos principal de SQLite)"
           },
           "sqlite_wal_bytes": {
             "name": "Registro de escritura anticipada (WAL) de SQLite (B)"
@@ -483,11 +495,17 @@
           "sqlite_wal_change_bytes": {
             "name": "Variación del tamaño del registro de escritura anticipada (WAL) de SQLite (B)"
           },
+          "sqlite_wal_baseline_at": {
+            "name": "Fecha de la medición de referencia (registro de escritura anticipada (WAL) de SQLite)"
+          },
           "webview_http_cache_bytes": {
             "name": "Caché HTTP de WebView (B)"
           },
           "webview_http_cache_change_bytes": {
             "name": "Variación del tamaño de la caché HTTP de WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Fecha de la medición de referencia (caché HTTP de WebView)"
           },
           "webview_profile_bytes": {
             "name": "Datos del perfil de WebView (B)"
@@ -495,11 +513,17 @@
           "webview_profile_change_bytes": {
             "name": "Variación del tamaño de los datos del perfil de WebView (B)"
           },
+          "webview_profile_baseline_at": {
+            "name": "Fecha de la medición de referencia (datos del perfil de WebView)"
+          },
           "screenshots_bytes": {
             "name": "Capturas de pantalla (B)"
           },
           "screenshots_change_bytes": {
             "name": "Variación del tamaño de las capturas de pantalla (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Fecha de la medición de referencia (capturas de pantalla)"
           },
           "logs_bytes": {
             "name": "Cola de registros del panel e informes de fallos de WebView (B)"
@@ -507,11 +531,17 @@
           "logs_change_bytes": {
             "name": "Variación del tamaño de la cola de registros del panel y los informes de fallos de WebView (B)"
           },
+          "logs_baseline_at": {
+            "name": "Fecha de la medición de referencia (cola de registros del panel e informes de fallos de WebView)"
+          },
           "transient_stages_bytes": {
             "name": "Archivos temporales de trabajo de la aplicación identificados (B)"
           },
           "transient_stages_change_bytes": {
             "name": "Variación del tamaño de los archivos temporales de trabajo de la aplicación identificados (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Fecha de la medición de referencia (archivos temporales de trabajo de la aplicación identificados)"
           },
           "owner_action": {
             "name": "Advertencia de almacenamiento",

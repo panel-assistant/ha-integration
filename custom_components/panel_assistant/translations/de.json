@@ -459,11 +459,17 @@
           "available_change_bytes": {
             "name": "Änderung des freien Speicherplatzes (B)"
           },
+          "available_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (freier Speicherplatz)"
+          },
           "apk_bytes": {
             "name": "Installierte APK-Dateien (B)"
           },
           "apk_change_bytes": {
             "name": "Größenänderung der installierten APK-Dateien (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (Installierte APK-Dateien)"
           },
           "compiled_code_bytes": {
             "name": "Kompilierter Code im Verzeichnis des installierten Pakets (B)"
@@ -471,11 +477,17 @@
           "compiled_code_change_bytes": {
             "name": "Größenänderung des kompilierten Codes im Verzeichnis des installierten Pakets (B)"
           },
+          "compiled_code_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (Kompilierter Code im Verzeichnis des installierten Pakets)"
+          },
           "sqlite_main_bytes": {
             "name": "SQLite-Hauptdatenbank (B)"
           },
           "sqlite_main_change_bytes": {
             "name": "Größenänderung der SQLite-Hauptdatenbank (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (SQLite-Hauptdatenbank)"
           },
           "sqlite_wal_bytes": {
             "name": "SQLite-Schreibprotokoll (WAL) (B)"
@@ -483,11 +495,17 @@
           "sqlite_wal_change_bytes": {
             "name": "Größenänderung des SQLite-Schreibprotokolls (WAL) (B)"
           },
+          "sqlite_wal_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (SQLite-Schreibprotokoll (WAL))"
+          },
           "webview_http_cache_bytes": {
             "name": "HTTP-Cache der WebView (B)"
           },
           "webview_http_cache_change_bytes": {
             "name": "Größenänderung des HTTP-Caches der WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (HTTP-Cache der WebView)"
           },
           "webview_profile_bytes": {
             "name": "WebView-Profildaten (B)"
@@ -495,11 +513,17 @@
           "webview_profile_change_bytes": {
             "name": "Größenänderung der WebView-Profildaten (B)"
           },
+          "webview_profile_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (WebView-Profildaten)"
+          },
           "screenshots_bytes": {
             "name": "Bildschirmfotos (B)"
           },
           "screenshots_change_bytes": {
             "name": "Größenänderung der Bildschirmfotos (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (Bildschirmfotos)"
           },
           "logs_bytes": {
             "name": "Protokollwarteschlange des Panels und WebView-Absturzberichte (B)"
@@ -507,11 +531,17 @@
           "logs_change_bytes": {
             "name": "Größenänderung der Protokollwarteschlange des Panels und der WebView-Absturzberichte (B)"
           },
+          "logs_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (Protokollwarteschlange des Panels und WebView-Absturzberichte)"
+          },
           "transient_stages_bytes": {
             "name": "Erkannte temporäre Arbeitsdateien der App (B)"
           },
           "transient_stages_change_bytes": {
             "name": "Größenänderung der erkannten temporären Arbeitsdateien der App (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung (Erkannte temporäre Arbeitsdateien der App)"
           },
           "owner_action": {
             "name": "Speicherwarnung",

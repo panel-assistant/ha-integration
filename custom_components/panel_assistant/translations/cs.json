@@ -652,11 +652,17 @@
           "available_change_bytes": {
             "name": "Změna volného místa (B)"
           },
+          "available_baseline_at": {
+            "name": "Čas výchozího měření (volné místo)"
+          },
           "apk_bytes": {
             "name": "Nainstalované soubory APK (B)"
           },
           "apk_change_bytes": {
             "name": "Změna velikosti nainstalovaných souborů APK (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Čas výchozího měření (nainstalované soubory APK)"
           },
           "compiled_code_bytes": {
             "name": "Zkompilovaný kód v adresáři balíčku (B)"
@@ -664,11 +670,17 @@
           "compiled_code_change_bytes": {
             "name": "Změna velikosti zkompilovaného kódu v adresáři balíčku (B)"
           },
+          "compiled_code_baseline_at": {
+            "name": "Čas výchozího měření (zkompilovaný kód v adresáři balíčku)"
+          },
           "sqlite_main_bytes": {
             "name": "Hlavní databáze SQLite (B)"
           },
           "sqlite_main_change_bytes": {
             "name": "Změna velikosti hlavní databáze SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Čas výchozího měření (hlavní databáze SQLite)"
           },
           "sqlite_wal_bytes": {
             "name": "Protokol zápisu napřed SQLite (WAL) (B)"
@@ -676,11 +688,17 @@
           "sqlite_wal_change_bytes": {
             "name": "Změna velikosti protokolu zápisu napřed SQLite (WAL) (B)"
           },
+          "sqlite_wal_baseline_at": {
+            "name": "Čas výchozího měření (protokol zápisu napřed SQLite (WAL))"
+          },
           "webview_http_cache_bytes": {
             "name": "Mezipaměť HTTP komponenty WebView (B)"
           },
           "webview_http_cache_change_bytes": {
             "name": "Změna velikosti mezipaměti HTTP komponenty WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Čas výchozího měření (mezipaměť HTTP komponenty WebView)"
           },
           "webview_profile_bytes": {
             "name": "Data profilu WebView (B)"
@@ -688,11 +706,17 @@
           "webview_profile_change_bytes": {
             "name": "Změna velikosti dat profilu WebView (B)"
           },
+          "webview_profile_baseline_at": {
+            "name": "Čas výchozího měření (data profilu WebView)"
+          },
           "screenshots_bytes": {
             "name": "Snímky obrazovky (B)"
           },
           "screenshots_change_bytes": {
             "name": "Změna velikosti snímků obrazovky (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Čas výchozího měření (snímky obrazovky)"
           },
           "logs_bytes": {
             "name": "Fronta protokolů panelu a hlášení o selhání WebView (B)"
@@ -700,11 +724,17 @@
           "logs_change_bytes": {
             "name": "Změna velikosti fronty protokolů panelu a hlášení o selhání WebView (B)"
           },
+          "logs_baseline_at": {
+            "name": "Čas výchozího měření (fronta protokolů panelu a hlášení o selhání WebView)"
+          },
           "transient_stages_bytes": {
             "name": "Rozpoznané dočasné pracovní soubory aplikace (B)"
           },
           "transient_stages_change_bytes": {
             "name": "Změna velikosti rozpoznaných dočasných pracovních souborů aplikace (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Čas výchozího měření (rozpoznané dočasné pracovní soubory aplikace)"
           },
           "owner_action": {
             "name": "Upozornění k úložišti",

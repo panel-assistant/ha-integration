@@ -243,10 +243,38 @@ async def test_partial_startup_samples_start_independent_storage_trends(
     assert "available_baseline_at" not in different_volume.attributes
     assert different_volume.attributes["sqlite_wal_change_bytes"] == 200_000
 
-    await _http_refresh(
-        hass, entry, _status({**newest, "measured_at_ms": LATER + 3000})
+    same_volume = _usage(LATER + 3000, 310_000_000, sqlite_wal=812_000)
+    same_volume["total_bytes"] = changed_total["total_bytes"]
+    await _http_refresh(hass, entry, _status(same_volume))
+    resized = _state(hass, entry)
+    assert resized.attributes["available_change_bytes"] == -15_000_000
+    assert (
+        resized.attributes["available_baseline_at"]
+        == different_volume.attributes["measured_at"]
     )
-    assert _state(hass, entry).attributes["available_change_bytes"] == -50_000_000
+    assert resized.attributes["sqlite_wal_change_bytes"] == 300_000
+
+    returned_total = _usage(LATER + 4000, 290_000_000, sqlite_wal=862_000)
+    await _http_refresh(hass, entry, _status(returned_total))
+    returned = _state(hass, entry)
+    assert returned.attributes["available_change_bytes"] is None
+    assert "available_baseline_at" not in returned.attributes
+    assert returned.attributes["sqlite_wal_change_bytes"] == 350_000
+
+    latest = _usage(LATER + 5000, 280_000_000, sqlite_wal=912_000)
+    latest["categories"]["screenshots"] = 20_000
+    await _http_refresh(hass, entry, _status(latest))
+    resumed = _state(hass, entry)
+    assert resumed.attributes["available_change_bytes"] == -10_000_000
+    assert (
+        resumed.attributes["available_baseline_at"]
+        == returned.attributes["measured_at"]
+    )
+    assert resumed.attributes["sqlite_wal_change_bytes"] == 400_000
+    assert (
+        resumed.attributes["sqlite_wal_baseline_at"]
+        == measured.attributes["measured_at"]
+    )
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert entry.entry_id in hass_storage[STORAGE_KEY]["data"]
@@ -255,13 +283,52 @@ async def test_partial_startup_samples_start_independent_storage_trends(
         "storage_usage_history"
     ]
     assert history["baseline"]["measured_at_ms"] == FIRST + 1000
-    assert history["latest"]["measured_at_ms"] == LATER + 3000
-    assert history["changes_bytes"]["available"] == -50_000_000
-    assert history["changes_bytes"]["sqlite_wal"] == 100_000
+    assert history["latest"]["measured_at_ms"] == LATER + 5000
+    assert history["changes_bytes"]["available"] == -10_000_000
+    assert history["changes_bytes"]["sqlite_wal"] == 400_000
     assert history["changes_bytes"]["screenshots"] == 20_000
-    assert history["baseline_at_ms_by_counter"]["available"] == LATER
+    assert history["baseline_at_ms_by_counter"]["available"] == LATER + 4000
     assert history["baseline_at_ms_by_counter"]["sqlite_wal"] == LATER
     assert history["baseline_at_ms_by_counter"]["screenshots"] == FIRST + 1000
+
+
+async def test_incomplete_capacity_reports_preserve_only_comparable_history(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _status(_usage(FIRST, 400_000_000)))
+    first = _state(hass, entry)
+
+    unknown_total = _usage(FIRST + 1000, 380_000_000)
+    unknown_total["total_bytes"] = None
+    await _http_refresh(hass, entry, _status(unknown_total))
+    assert _state(hass, entry).attributes["available_change_bytes"] is None
+
+    await _http_refresh(hass, entry, _status(_usage(LATER, 350_000_000)))
+    comparable = _state(hass, entry)
+    assert comparable.attributes["available_change_bytes"] == -50_000_000
+    assert (
+        comparable.attributes["available_baseline_at"]
+        == first.attributes["measured_at"]
+    )
+
+    changed_total = _unknown_usage(LATER + 1000)
+    changed_total["total_bytes"] = 2_000_000_000
+    await _http_refresh(hass, entry, _status(changed_total))
+    changed = _state(hass, entry)
+    assert changed.state == "unknown"
+    assert changed.attributes["total_bytes"] == 2_000_000_000
+    assert changed.attributes["available_change_bytes"] is None
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await async_setup_panel_storage(hass)
+    history = (await async_get_config_entry_diagnostics(hass, entry))[
+        "storage_usage_history"
+    ]
+    assert history["latest"]["measured_at_ms"] == LATER + 1000
+    assert history["changes_bytes"]["available"] is None
+    assert "available" not in history["baseline_at_ms_by_counter"]
+    assert history["baseline_at_ms_by_counter"]["sqlite_wal"] == FIRST
 
 
 @pytest.mark.parametrize("legacy_screenshots", [None, 0])

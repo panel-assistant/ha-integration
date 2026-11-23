@@ -459,11 +459,17 @@
           "available_change_bytes": {
             "name": "Verandering in vrije ruimte (B)"
           },
+          "available_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (vrije ruimte)"
+          },
           "apk_bytes": {
             "name": "Geïnstalleerde APK-bestanden (B)"
           },
           "apk_change_bytes": {
             "name": "Grootteverandering van de geïnstalleerde APK-bestanden (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (geïnstalleerde APK-bestanden)"
           },
           "compiled_code_bytes": {
             "name": "Gecompileerde code in de map van het geïnstalleerde pakket (B)"
@@ -471,11 +477,17 @@
           "compiled_code_change_bytes": {
             "name": "Grootteverandering van de gecompileerde code in de map van het geïnstalleerde pakket (B)"
           },
+          "compiled_code_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (gecompileerde code in de map van het geïnstalleerde pakket)"
+          },
           "sqlite_main_bytes": {
             "name": "SQLite-hoofddatabase (B)"
           },
           "sqlite_main_change_bytes": {
             "name": "Grootteverandering van de SQLite-hoofddatabase (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (SQLite-hoofddatabase)"
           },
           "sqlite_wal_bytes": {
             "name": "SQLite-schrijfjournaal (WAL) (B)"
@@ -483,11 +495,17 @@
           "sqlite_wal_change_bytes": {
             "name": "Grootteverandering van het SQLite-schrijfjournaal (WAL) (B)"
           },
+          "sqlite_wal_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (SQLite-schrijfjournaal (WAL))"
+          },
           "webview_http_cache_bytes": {
             "name": "HTTP-cache van WebView (B)"
           },
           "webview_http_cache_change_bytes": {
             "name": "Grootteverandering van de HTTP-cache van WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (HTTP-cache van WebView)"
           },
           "webview_profile_bytes": {
             "name": "Profielgegevens van WebView (B)"
@@ -495,11 +513,17 @@
           "webview_profile_change_bytes": {
             "name": "Grootteverandering van de profielgegevens van WebView (B)"
           },
+          "webview_profile_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (profielgegevens van WebView)"
+          },
           "screenshots_bytes": {
             "name": "Schermafbeeldingen (B)"
           },
           "screenshots_change_bytes": {
             "name": "Grootteverandering van de schermafbeeldingen (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (schermafbeeldingen)"
           },
           "logs_bytes": {
             "name": "Logboekwachtrij van het paneel en crashrapporten van WebView (B)"
@@ -507,11 +531,17 @@
           "logs_change_bytes": {
             "name": "Grootteverandering van de logboekwachtrij van het paneel en de crashrapporten van WebView (B)"
           },
+          "logs_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (logboekwachtrij van het paneel en crashrapporten van WebView)"
+          },
           "transient_stages_bytes": {
             "name": "Herkende tijdelijke werkbestanden van de app (B)"
           },
           "transient_stages_change_bytes": {
             "name": "Grootteverandering van de herkende tijdelijke werkbestanden van de app (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (herkende tijdelijke werkbestanden van de app)"
           },
           "owner_action": {
             "name": "Opslagwaarschuwing",
