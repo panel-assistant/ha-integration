@@ -18,12 +18,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN
 from .device import panel_display_name
 from .panel_backup import async_get_panel_backups
 from .profile_migration import _catalog as _migration_catalog
 from .profile_migration import _ref as _migration_ref
-from .transport_sessions import PanelSession, async_get_sessions, async_sidebar_changed
+from .transport_protocol import REASON_SUPERSEDED
+from .transport_sessions import (
+    REASON_CONNECTION_CLOSED,
+    PanelSession,
+    async_get_sessions,
+    async_sidebar_changed,
+)
 from .ui_relay import live_ui_session
 
 _LOGGER = logging.getLogger(__name__)
@@ -314,6 +320,9 @@ class ProfileLibrary:
         self._intents: dict[str, dict[str, Any]] = {}
         self._catalogs: dict[str, dict[str, Any]] = {}
         self._catalog_observations: dict[str, dict[str, Any]] = {}
+        self._pending_catalog_refs: dict[
+            object, tuple[PanelSession, int | None, set[str]]
+        ] = {}
         self._deferred_clears: dict[str, dict[str, Any]] = {}
         self._sequence = 0
         self._listeners: list[Callable[[], None]] = []
@@ -505,20 +514,31 @@ class ProfileLibrary:
                 or not isinstance(observation.get("did"), str)
                 or type(observation.get("revision")) is not int
                 or observation["revision"] < 0
-                or not isinstance(observation.get("keys"), list)
             ):
                 raise ValueError("Invalid profile catalogue observation.")
+            revision = observation["revision"]
             complete_revision = observation.get("complete_revision")
             if complete_revision is not None and (
                 type(complete_revision) is not int
-                or not 0 <= complete_revision <= observation["revision"]
+                or not 0 <= complete_revision <= revision
             ):
                 raise ValueError("Invalid complete profile catalogue revision.")
-            for key in observation["keys"]:
-                if not isinstance(key, str) or not key.startswith("custom:"):
+            keys = observation.get("keys")
+            if isinstance(keys, list):
+                # Old snapshots only knew the latest revision across all keys.
+                keys = observation["keys"] = dict.fromkeys(keys, revision)
+            if not isinstance(keys, dict):
+                raise ValueError("Invalid observed profile revisions.")
+            for key, last_seen in keys.items():
+                if (
+                    not isinstance(key, str)
+                    or not key.startswith("custom:")
+                    or type(last_seen) is not int
+                    or not 0 <= last_seen <= revision
+                ):
                     raise ValueError("Invalid observed profile revision.")
-                _, profile_id, revision = key.split(":")
-                _migration_ref({"id": profile_id, "revision": revision})
+                _, profile_id, digest = key.split(":")
+                _migration_ref({"id": profile_id, "revision": digest})
 
     def _expected(self, expected_generation: int) -> None:
         if self._load_error:
@@ -554,7 +574,7 @@ class ProfileLibrary:
         notify: bool = True,
     ) -> None:
         self._validate_state(custom, retained, recovery, assignments, migrations)
-        shown = self.view()
+        shown = self.view(include_pending=False)
         observed = {entry: _catalog_shown(c) for entry, c in self._catalogs.items()}
         heads = deepcopy(self._heads if heads is None else heads)
         members = deepcopy(self._members if members is None else members)
@@ -761,7 +781,7 @@ class ProfileLibrary:
                 async_get_sessions(self.hass).catalog_changed(entry)
         # A commit that changes what the Profiles tab shows is news to it; the
         # worker's bookkeeping commits that change nothing send nothing.
-        if self.view() != shown:
+        if self.view(include_pending=False) != shown:
             async_sidebar_changed(self.hass, "profiles")
         if notify:
             for listener in tuple(self._listeners):
@@ -990,7 +1010,7 @@ class ProfileLibrary:
                 return self._describe(profile, self._delete_protected_keys())
         raise ValueError("No such profile revision.")
 
-    def _delete_protected_keys(self) -> set[str]:
+    def _delete_protected_keys(self, *, include_pending: bool = True) -> set[str]:
         """Keep stored recovery evidence and the head of any retained history."""
         protected = {a["key"] for a in self._assignments} | self._effective.keys()
         protected.update(
@@ -1026,6 +1046,22 @@ class ProfileLibrary:
                 protected.update(observation["keys"])
             else:
                 protected.update(_custom_ref_keys(self._catalogs.get(entry_id)))
+        if include_pending:
+            for session, revision, keys in self._pending_catalog_refs.values():
+                if not self._owns_catalog_reply(session):
+                    continue
+                observation = self._catalog_observations.get(session.entry_id, {})
+                complete_revision = (
+                    observation.get("complete_revision")
+                    if observation.get("did") == session.did
+                    else None
+                )
+                if (
+                    revision is None
+                    or complete_revision is None
+                    or revision >= complete_revision
+                ):
+                    protected.update(keys)
         return protected
 
     def _central_only(self) -> bool:
@@ -1080,9 +1116,9 @@ class ProfileLibrary:
                 return deepcopy(document)
         raise ValueError("No such recovery revision.")
 
-    def view(self) -> dict[str, Any]:
+    def view(self, *, include_pending: bool = True) -> dict[str, Any]:
         """List revisions and known panels without requiring a panel connection."""
-        delete_protected = self._delete_protected_keys()
+        delete_protected = self._delete_protected_keys(include_pending=include_pending)
         return {
             "generation": self.generation,
             "writable": not self._load_error,
@@ -1416,6 +1452,26 @@ class ProfileLibrary:
             **result,
         }
 
+    def _owns_catalog_reply(self, session: PanelSession) -> bool:
+        """Check that an authenticated reply still belongs to this device entry."""
+        from .transport import _panel_did
+
+        entry = self.hass.config_entries.async_get_entry(session.entry_id)
+        latest = async_get_sessions(self.hass).latest(session.entry_id)
+        return (
+            entry is not None
+            and entry.domain == DOMAIN
+            and _panel_did(entry) == session.did
+            and entry.data.get(CONF_TRANSPORT_USER_ID) == session.user_id
+            and latest is not None
+            and latest.did == session.did
+            and latest.user_id == session.user_id
+            and (
+                (latest is session and session.closed_at is None)
+                or session.close_reason in {REASON_CONNECTION_CLOSED, REASON_SUPERSEDED}
+            )
+        )
+
     async def async_record_catalog(
         self,
         session: PanelSession,
@@ -1425,45 +1481,75 @@ class ProfileLibrary:
         references: tuple[Any, ...] = (),
     ) -> bool:
         """Persist authenticated deletion evidence without resolving followers."""
+        if not self._owns_catalog_reply(session):
+            return False
         keys = _observed_catalog_keys(catalog, *references)
         complete = allow_release and _complete_catalog(catalog)
+        revision = catalog.get("catalog_revision")
+        if type(revision) is not int or revision < 0:
+            revision = None
+        pending = object()
+        # Delete may already be queued behind a Store write. It must see newly
+        # reported dependencies even if they cannot be written first.
+        if keys:
+            self._pending_catalog_refs[pending] = (session, revision, keys)
+        try:
+            return await self._async_persist_catalog(session, revision, keys, complete)
+        finally:
+            self._pending_catalog_refs.pop(pending, None)
+
+    async def _async_persist_catalog(
+        self,
+        session: PanelSession,
+        revision: int | None,
+        keys: set[str],
+        complete: bool,
+    ) -> bool:
         entry_id = session.entry_id
         async with self._lock:
-            if async_get_sessions(self.hass).get(entry_id) is not session:
+            if not self._owns_catalog_reply(session):
                 return False
+            live = async_get_sessions(self.hass).get(entry_id) is session
+            complete = complete and live
             if self._load_error or (not complete and not keys):
-                return True
-            revision = catalog.get("catalog_revision")
+                return live
             previous = self._catalog_observations.get(entry_id)
             complete_revision = None
             if previous is None:
                 legacy = self._catalogs.get(entry_id, {})
-                old_revision = legacy.get("catalog_revision")
-                old_keys = _observed_catalog_keys(legacy)
+                legacy_revision = legacy.get("catalog_revision")
+                old_revision = (
+                    legacy_revision
+                    if type(legacy_revision) is int and legacy_revision >= 0
+                    else 0
+                )
+                old_keys = dict.fromkeys(_observed_catalog_keys(legacy), old_revision)
+            elif previous["did"] == session.did:
+                old_revision = previous["revision"]
+                complete_revision = previous.get("complete_revision")
+                old_keys = previous["keys"]
             else:
-                old_revision = None
-                if previous["did"] == session.did:
-                    old_revision = previous["revision"]
-                    complete_revision = previous.get("complete_revision")
-                old_keys = set(previous["keys"])
-            if type(old_revision) is not int or old_revision < 0:
-                old_revision = None
-            if type(revision) is not int or revision < 0:
-                revision = old_revision if old_revision is not None else 0
+                old_revision = 0
+                old_keys = {} if complete else dict.fromkeys(previous["keys"], 0)
+            if revision is None:
+                revision = old_revision
             if complete_revision is not None and revision < complete_revision:
                 # Don't show outdated references that this installation no longer keeps.
-                return keys <= old_keys
-            if complete and (old_revision is None or revision > old_revision):
+                return live and keys <= old_keys.keys()
+            if complete:
                 complete_revision = revision
+                observed = {
+                    key: seen for key, seen in old_keys.items() if seen >= revision
+                }
             else:
-                keys.update(old_keys)
+                observed = old_keys.copy()
+            for key in keys:
+                observed[key] = max(observed.get(key, 0), revision)
             observation = {
                 "did": session.did,
-                "revision": max(old_revision, revision)
-                if old_revision is not None
-                else revision,
+                "revision": max(old_revision, revision),
                 "complete_revision": complete_revision,
-                "keys": sorted(keys),
+                "keys": observed,
             }
             if previous != observation:
                 await self._commit(
@@ -1479,7 +1565,7 @@ class ProfileLibrary:
                     advance=False,
                     notify=False,
                 )
-            return True
+            return live
 
     async def async_follow_intent(
         self, entry_id: str, catalog: dict[str, Any] | None
