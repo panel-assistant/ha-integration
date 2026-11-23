@@ -36,12 +36,17 @@ class RemovedPanels:
         self._store: Store[dict[str, Any]] = Store(
             hass, REMOVED_PANELS_STORAGE_VERSION, REMOVED_PANELS_STORAGE_KEY
         )
-        # Identity to removal time, oldest first.
-        self._removed: dict[str, str] = {}
+        # Identity to removal time and managed-grant flag, oldest first.
+        self._removed: dict[str, tuple[str, bool]] = {}
 
     def __contains__(self, did: object) -> bool:
         """Return whether a panel's entry was removed."""
         return did in self._removed
+
+    def managed(self, did: str) -> bool:
+        """Whether removal revoked an issued panel grant."""
+        record = self._removed.get(did)
+        return record is not None and record[1]
 
     async def async_load(self) -> None:
         """Read the stored list, ignoring anything malformed."""
@@ -55,13 +60,13 @@ class RemovedPanels:
                 and is_valid_discovery_id(did)
                 and isinstance(removed_at := item.get("removed_at"), str)
             ):
-                self._removed[did] = removed_at
+                self._removed[did] = (removed_at, item.get("managed") is True)
         self._trim()
 
-    async def async_add(self, did: str) -> None:
+    async def async_add(self, did: str, *, managed: bool = False) -> None:
         """Remember a removed panel as the newest, and save."""
         self._removed.pop(did, None)
-        self._removed[did] = dt_util.utcnow().isoformat()
+        self._removed[did] = (dt_util.utcnow().isoformat(), managed)
         self._trim()
         await self._async_save()
 
@@ -78,23 +83,24 @@ class RemovedPanels:
         await self._store.async_save(
             {
                 "panels": [
-                    {"did": did, "removed_at": removed_at}
-                    for did, removed_at in self._removed.items()
+                    {"did": did, "removed_at": removed_at, "managed": managed}
+                    for did, (removed_at, managed) in self._removed.items()
                 ]
             }
         )
 
 
-def _removed_panels(hass: HomeAssistant) -> RemovedPanels:
-    removed: RemovedPanels = hass.data[DOMAIN][DATA_REMOVED_PANELS]
+async def async_load_removed_panels(hass: HomeAssistant) -> RemovedPanels:
+    """Load removal records, including for Add before the first entry starts."""
+    data = hass.data.setdefault(DOMAIN, {})
+    removed: RemovedPanels | None = data.get(DATA_REMOVED_PANELS)
+    if removed is None:
+        loaded = RemovedPanels(hass)
+        await loaded.async_load()
+        # Another flow can finish its read or record a removal while ours waits.
+        result: RemovedPanels = data.setdefault(DATA_REMOVED_PANELS, loaded)
+        return result
     return removed
-
-
-async def async_load_removed_panels(hass: HomeAssistant) -> None:
-    """Load the removed panels before any hello can ask about one."""
-    removed = RemovedPanels(hass)
-    await removed.async_load()
-    hass.data.setdefault(DOMAIN, {})[DATA_REMOVED_PANELS] = removed
 
 
 async def async_forget_removed_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -103,18 +109,22 @@ async def async_forget_removed_panel(hass: HomeAssistant, entry: ConfigEntry) ->
     if did is None:
         return
     try:
-        await _removed_panels(hass).async_discard(did)
+        removed = await async_load_removed_panels(hass)
+        await removed.async_discard(did)
     except Exception:
         _LOGGER.warning("The removed panels could not be saved", exc_info=True)
 
 
-async def async_remember_removed_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remember_removed_panel(
+    hass: HomeAssistant, entry: ConfigEntry, *, managed: bool = False
+) -> None:
     """Remember a removed entry's panel, so its next hello is told. Never raises."""
     did = _panel_did(entry)
     if did is None or not is_valid_discovery_id(did):
         return
     try:
-        await _removed_panels(hass).async_add(did)
+        removed = await async_load_removed_panels(hass)
+        await removed.async_add(did, managed=managed)
     except Exception:
         _LOGGER.warning(
             "The removal of %s could not be saved for its panel",

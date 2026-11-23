@@ -66,6 +66,10 @@
           "connect_found": "Łączy panel z Home Assistant bez wcześniejszego kończenia jego własnej konfiguracji."
         }
       },
+      "reconnect_removed": {
+        "title": "Połącz ponownie usunięty panel",
+        "description": "Na panelu pod adresem {address} otwórz ustawienia i wybierz „Połączenie z Home Assistant”. Sprawdź adres Home Assistant i zaloguj się ponownie za pomocą opcji „Logowanie przez przeglądarkę”. Dokończ konfigurację na panelu, a następnie wybierz tutaj „Prześlij”."
+      },
       "panel_setup": {
         "title": "Zakończ konfigurację panelu",
         "description": "Dokończ konfigurację panelu na [stronie konfiguracji]({setup_url}), a następnie wybierz Zatwierdź, aby połączyć panel z Home Assistant."
@@ -138,6 +142,7 @@
       "updating_webview": "Aktualizowanie silnika przeglądarki panelu pod adresem {address}…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant czeka, aż panel zakończy konfigurację i połączy się po ponownym zalogowaniu.",
       "panel_setup_not_finished": "Konfiguracja panelu nie została jeszcze ukończona. Dokończ konfigurację na stronie konfiguracji, a następnie ponownie wybierz Zatwierdź.",
       "panel_setup_refused": "Panel odmówił podania, czy jego konfiguracja została zakończona. Odpowiedział: {refusal}. Wybierz Prześlij, aby spróbować ponownie.",
       "old_app_installed": "Ten panel nadal korzysta ze starej aplikacji ha-paneld. Wykonaj [kroki bezpiecznego przywracania]({old_app_help_url}): wyeksportuj ustawienia, odinstaluj starą aplikację, usuń istniejący wpis panelu w Panel Assistant, jeśli jest obecny, a następnie dodaj panel za pomocą aktualnej wersji Panel Assistant. Dokończ konfigurację panelu i wybierz Prześlij w Home Assistant, zaimportuj ustawienia, a następnie ponownie zaloguj się do Home Assistant. Sprawdź podgląd importu; ustawienia MQTT nie są przenoszone.",
@@ -1194,6 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Ten panel nie jest już skonfigurowany w Home Assistant.\n\nAby rozwiązać problem:\n1. [Otwórz urządzenia Panel Assistant](/config/integrations/integration/panel_assistant), jeśli chcesz dodać go ponownie.\n2. W przeciwnym razie zamknij to okno.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "binding_installation_changed": "Ta prośba o połączenie konta z panelem nie jest już aktualna. Sprawdź każdą nową prośbę, zanim zezwolisz na połączenie innego konta.",
           "user_unavailable": "Użytkownik, który wysłał prośbę, już nie istnieje lub został dezaktywowany; niczego nie zmieniono.\n\nAby rozwiązać problem:\n1. [Sprawdź logowanie na panelu]({configure_url}).\n2. Zaloguj się na aktywne konto, którego ten panel ma używać, a następnie potwierdź tylko prośbę, którą rozpoznajesz.\n\n[Dowiedz się więcej]({learn_more_url})"
         }
       }

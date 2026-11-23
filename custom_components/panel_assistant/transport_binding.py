@@ -12,6 +12,7 @@ confirming it moves the panel to that account.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Final
 
@@ -84,35 +85,63 @@ def _may_ask_to_bind(hass: HomeAssistant, connection: ActiveConnection) -> bool:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class BindingRequest:
+    """An ordinary user's recent hello before an entry exists."""
+
+    user_id: str
+    asked_at: datetime
+    setup_proof: str | None = field(repr=False)
+    refresh_id: str | None = field(repr=False)
+
+
 @callback
-def async_record_binding_request(hass: HomeAssistant, did: str, user_id: str) -> None:
+def async_record_binding_request(
+    hass: HomeAssistant,
+    did: str,
+    user_id: str,
+    *,
+    setup_proof: str | None = None,
+    refresh_id: str | None = None,
+) -> None:
     """Remember the account a panel asked to connect as before binding."""
-    requests: dict[str, tuple[str, datetime]] = hass.data.setdefault(
-        DOMAIN, {}
-    ).setdefault(DATA_BINDING_REQUESTS, {})
-    requests[did] = (user_id, dt_util.utcnow())
-    for stale in sorted(requests, key=lambda panel: requests[panel][1])[
+    requests: dict[str, BindingRequest] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        DATA_BINDING_REQUESTS, {}
+    )
+    if setup_proof is None:
+        pending = async_fresh_binding_request(hass, did)
+        if pending is not None and pending.setup_proof is not None:
+            # Ordinary retries cannot displace or renew a pending recovery grant.
+            return
+    requests[did] = BindingRequest(user_id, dt_util.utcnow(), setup_proof, refresh_id)
+    for stale in sorted(requests, key=lambda panel: requests[panel].asked_at)[
         :-MAX_BINDING_REQUESTS
     ]:
         del requests[stale]
 
 
 @callback
-def async_binding_request(hass: HomeAssistant, did: str | None) -> str | None:
-    """Return the account a panel asked to connect as, while that is still fresh."""
+def async_fresh_binding_request(
+    hass: HomeAssistant, did: str | None
+) -> BindingRequest | None:
+    """Return a recent request and its optional exact setup-read grant."""
     if did is None:
         return None
-    requests: dict[str, tuple[str, datetime]] = hass.data.get(DOMAIN, {}).get(
+    requests: dict[str, BindingRequest] = hass.data.get(DOMAIN, {}).get(
         DATA_BINDING_REQUESTS, {}
     )
     record = requests.get(did)
-    if record is None:
-        return None
-    user_id, asked_at = record
-    if dt_util.utcnow() - asked_at > BINDING_REQUEST_TTL:
+    if record is not None and dt_util.utcnow() - record.asked_at > BINDING_REQUEST_TTL:
         del requests[did]
         return None
-    return user_id
+    return record
+
+
+@callback
+def async_binding_request(hass: HomeAssistant, did: str | None) -> str | None:
+    """Return the account a panel asked to connect as, while that is still fresh."""
+    record = async_fresh_binding_request(hass, did)
+    return record.user_id if record is not None else None
 
 
 async def async_confirmable_user(

@@ -2,9 +2,12 @@
 
 from dataclasses import replace
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
 
 import pytest
+from aiohttp import ClientSession, web
+from aiohttp.test_utils import TestServer
 from homeassistant.auth.models import RefreshToken, User
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
@@ -12,12 +15,20 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    HaPaneldClient,
+    PanelAddress,
+    RequestRefusedError,
+)
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.removed_panels import RemovedPanels
+from custom_components.panel_assistant.transport import DATA_REMOVED_PANELS
 
 from . import config_flow_helpers, test_native
 from .config_flow_helpers import _connect_found, _start_step
@@ -32,8 +43,10 @@ from .test_transport import (
     DID,
     OTHER_DID,
     WsClientFactory,
+    _hello,
     _issue,
     _issue_id,
+    _send,
     _start_fix_flow,
     _submit_fix_flow,
 )
@@ -147,6 +160,117 @@ async def test_fresh_installation_requires_owner_to_remove_old_entry_at_same_add
         assert hello["success"], hello
 
 
+async def test_first_add_after_restart_listens_for_recovered_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    aioclient_mock: Any,
+) -> None:
+    """With no remaining entries, Add starts the hello handler for local sign-in."""
+    await RemovedPanels(hass).async_add(DID, managed=True)
+    assert DOMAIN not in hass.config.components
+    with panel_patches():
+        form = await _start_step(hass, "add_panel")
+        form = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: STORED}
+        )
+        assert form["step_id"] == "reconnect_removed"
+        socket = await hass_ws_client(hass, hass_read_only_access_token)
+        proof = str(uuid4())
+        refused = await _send(socket, _hello(did=DID, readd_setup_proof=proof))
+        assert refused["error"]["code"] == "entry_removed"
+        aioclient_mock.get(
+            "http://192.168.1.23:8888/api/v1/setup", json={"complete": True}
+        )
+        added = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+        assert added["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert (await _hello_as(socket, DID, management=False))["success"]
+        assert any(
+            headers.get("X-Panel-Readd-Setup-Proof") == proof
+            for _, _, _, headers in aioclient_mock.mock_calls
+            if headers
+        )
+
+
+@pytest.mark.parametrize("changed_identity", [False, True])
+async def test_offline_managed_panel_needs_local_signin_to_add_again(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+    changed_identity: bool,
+) -> None:
+    """Setup and a new ordinary hello are both required after offline removal."""
+    entry, previous, managed, http = offline_panel
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert await _exchange(http, managed) is None
+    assert await _exchange(http, previous.token) is not None
+    hass.data[DOMAIN].pop(DATA_REMOVED_PANELS)
+    with (
+        panel_patches(),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_readd_setup_complete",
+            new_callable=AsyncMock,
+        ) as setup,
+    ):
+        form = await _start_step(hass, "add_panel")
+        form = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: "192.168.1.23"}
+        )
+        assert form["step_id"] == "reconnect_removed"
+        setup.return_value = True
+        form = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+        assert form["errors"] == {"base": "reconnect_pending"}
+        assert not hass.config_entries.async_entries(DOMAIN)
+
+        user = await hass.auth.async_create_user("Panel sign-in")
+        signin = await hass.auth.async_create_refresh_token(user, previous.client_id)
+        access = await _exchange(http, signin.token)
+        assert access is not None
+        socket = await hass_ws_client(hass, access)
+        refused = await _hello_as(socket, DID, management=False)
+        assert refused["error"]["code"] == "entry_removed"
+
+        form = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+        assert form["errors"] == {"base": "reconnect_pending"}
+        setup.assert_not_awaited()
+        proof = str(uuid4())
+        refused = await _send(socket, _hello(did=DID, readd_setup_proof=proof))
+        assert refused["error"]["code"] == "entry_removed"
+        previous_access = await _exchange(http, previous.token)
+        assert previous_access is not None
+        ordinary = await hass_ws_client(hass, previous_access)
+        refused = await _hello_as(ordinary, DID, management=False)
+        assert refused["error"]["code"] == "entry_removed"
+        setup.side_effect = RequestRefusedError(403, "rest_api_off")
+        form = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+        assert form["errors"] == {"base": "reconnect_pending"}
+        assert not hass.config_entries.async_entries(DOMAIN)
+        setup.assert_awaited_once_with(proof)
+        setup.side_effect = None
+        health = replace(
+            test_native.HEALTH, discovery_id=OTHER_DID if changed_identity else DID
+        )
+        with patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=health),
+        ):
+            added = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+            if changed_identity:
+                assert added["reason"] == "invalid_discovery"
+                assert not hass.config_entries.async_entries(DOMAIN)
+                return
+            assert added["type"] is FlowResultType.CREATE_ENTRY
+            await hass.async_block_till_done()
+        panel = added["result"]
+        assert panel.unique_id == DID
+        assert panel.entry_id != entry.entry_id
+        assert panel.data[CONF_TRANSPORT_USER_ID] == user.id
+        assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in panel.data
+        assert CONF_LOCAL_ACCOUNT_SETUP_DID not in panel.data
+        assert (await _hello_as(socket, DID, management=False))["success"]
+
+
 @pytest.mark.usefixtures("repairs")
 @pytest.mark.parametrize(
     "change", ["managed_reconnected", "request_recreated", "installation_changed"]
@@ -194,3 +318,39 @@ async def test_open_setup_repair_cannot_override_managed_custody_after_a_change(
     assert entry.data[CONF_TRANSPORT_USER_ID] != previous.user.id
     assert entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID] == grant_id
     assert await _exchange(http, managed) is not None
+
+
+async def test_readd_proof_is_confined_to_setup(socket_enabled: None) -> None:
+    """A recovery retry checks the narrow setup reply and never forwards its proof."""
+    proof = str(uuid4())
+    header = "X-Panel-Readd-Setup-Proof"
+    requests: list[tuple[str, str | None]] = []
+    replies = iter(
+        [
+            None,
+            {"complete": 1},
+            {"complete": True, "info": {}},
+            {"complete": False},
+            {"complete": True},
+        ]
+    )
+
+    async def panel(request: web.Request) -> web.Response:
+        requests.append((request.path, request.headers.get(header)))
+        if request.path == "/api/v1/setup":
+            reply = next(replies)
+            if reply is None:
+                raise web.HTTPFound("/redirected")
+            return web.json_response(reply)
+        return web.json_response({})
+
+    app = web.Application()
+    app.router.add_get("/{path:.*}", panel)
+    async with TestServer(app) as server, ClientSession() as session:
+        client = HaPaneldClient(session, PanelAddress("127.0.0.1", server.port))
+        with pytest.raises(CannotConnectError):
+            await client.async_get_readd_setup_complete(proof)
+        for expected in (False, False, False, True):
+            assert (await client.async_get_readd_setup_complete(proof)) is expected
+        await client.async_get_display()
+    assert requests == [("/api/v1/setup", proof)] * 5 + [("/api/v1/display", None)]

@@ -44,6 +44,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.setup import async_setup_component
 
 from . import local_adb
 from .adb_credentials import (
@@ -156,6 +157,7 @@ from .removal import (
     async_read_firmware,
     async_remove_app,
 )
+from .removed_panels import async_load_removed_panels
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_removal import async_request_removal
 from .repairs_update_route import async_confirm_update_route, help_parameters
@@ -166,6 +168,7 @@ from .transport_binding import (
     async_binding_request,
     async_confirmable_user,
     async_discard_binding_request,
+    async_fresh_binding_request,
 )
 from .update_policy import prereleases_allowed
 
@@ -240,6 +243,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
 
     _pending_reinstall_entry: ConfigEntry | None = None
     _pending_address: PanelAddress | None = None
+    _recovery_did: str | None = None
     _pending_health: PanelHealth | None = None
     _pending_discovery_id: str | None = None
     _pending_friendly_name: str | None = None
@@ -797,6 +801,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="old_app_installed",
                 description_placeholders=_OLD_APP_PLACEHOLDERS,
             )
+        if await self._async_managed_readd(self._pending_health):
+            return await self.async_step_reconnect_removed()
         try:
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
@@ -813,6 +819,39 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 "address": self._pending_address.stored_value,
                 "version": self._pending_health.version,
             },
+        )
+
+    async def _async_managed_readd(self, health: PanelHealth) -> bool:
+        """Look for a revoked grant only when the owner is adding this panel."""
+        return (
+            self._pending_job_id is None
+            and (
+                self.source == SOURCE_USER
+                or CONFIRMED in self.context.get("title_placeholders", {})
+            )
+            and health.discovery_id is not None
+            and (await async_load_removed_panels(self.hass)).managed(
+                health.discovery_id
+            )
+        )
+
+    async def async_step_reconnect_removed(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Wait for sign-in on the removed panel, then repeat its identity check."""
+        if self._pending_health is None or self._pending_address is None:
+            return self.async_abort(reason="unknown")
+        if user_input is not None:
+            return await self.async_step_connect_found()
+        errors = {"base": "reconnect_pending"} if self._recovery_did is not None else {}
+        self._recovery_did = self._pending_health.discovery_id
+        # Removing the last entry and restarting can leave no hello handler.
+        await async_setup_component(self.hass, DOMAIN, {})
+        return self.async_show_form(
+            step_id="reconnect_removed",
+            errors=errors,
+            data_schema=vol.Schema({}),
+            description_placeholders={"address": self._pending_address.stored_value},
         )
 
     async def async_step_found_unconfigured(
@@ -944,6 +983,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         self._pending_reinstall_entry = None
         self._pending_address = None
         self._pending_health = None
+        self._recovery_did = None
         self._pending_probe = None
         self._pending_probe_state = None
         self._pending_release = None
@@ -1213,6 +1253,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 "Unexpected exception while confirming existing ha-paneld"
             )
             return self._show_add_panel_form(back, {"base": "unknown"})
+        if self._recovery_did is not None and health.discovery_id != self._recovery_did:
+            return self.async_abort(reason="invalid_discovery")
         return await self._async_create_panel_entry(self._pending_address, health)
 
     async def async_step_choose_version(
@@ -2076,6 +2118,32 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="old_app_installed",
                 description_placeholders=_OLD_APP_PLACEHOLDERS,
             )
+        if self._recovery_did is not None or await self._async_managed_readd(health):
+            self._pending_address = address
+            self._pending_health = health
+            request = async_fresh_binding_request(self.hass, self._recovery_did)
+            if request and request.setup_proof and request.refresh_id:
+                try:
+                    complete = (
+                        await self._found_client().async_get_readd_setup_complete(
+                            request.setup_proof
+                        )
+                    )
+                except HaPaneldError:
+                    complete = False
+                refresh = self.hass.auth.async_get_refresh_token(request.refresh_id)
+                if (
+                    complete
+                    and refresh
+                    and refresh.user.is_active
+                    and refresh.user.id == request.user_id
+                    and async_fresh_binding_request(self.hass, self._recovery_did)
+                    is request
+                ):
+                    return self._async_finish_panel_entry(
+                        address, health, request.user_id
+                    )
+            return await self.async_step_reconnect_removed()
         if not await self._async_new_panel_setup_complete(address):
             self._pending_address = address
             self._pending_health = health

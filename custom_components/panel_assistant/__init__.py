@@ -638,9 +638,25 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
     The panel is remembered so its next hello learns of the removal.
     """
+    from .const import CONF_LOCAL_ACCOUNT_REFRESH_ID
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
+    from .local_account import async_local_accounts
+    from .transport import _panel_did
+    from .transport_binding import async_discard_binding_request
 
+    accounts = await async_local_accounts(hass)
+    managed = entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None or (
+        accounts.binding(entry.entry_id) is not None
+    )
+    if managed:
+        async_discard_binding_request(hass, _panel_did(entry))
+    await async_remember_removed_panel(hass, entry, managed=managed)
+    try:
+        if not await accounts.async_discard(entry.entry_id) and managed:
+            _LOGGER.warning("Could not verify removal of the managed panel grant")
+    except Exception:
+        _LOGGER.exception("Could not finish removal of the managed panel grant")
     if (filters := async_get_filter_runtime(hass)) is not None:
         await filters.async_detach(entry.entry_id, forget=True, entry=entry)
     if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
@@ -653,17 +669,12 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     async_dismiss_removal_notification(hass, entry.entry_id)
     async_delete_merged_identity_issue(hass, entry)
     async_get_sessions(hass).forget_entry(entry.entry_id)
-    from .local_account import get_local_accounts
-
-    if (accounts := get_local_accounts(hass)) is not None:
-        await accounts.async_discard(entry.entry_id)
     from .bluetooth_proxy import async_get_bluetooth_proxies
 
     async_get_bluetooth_proxies(hass).remove(entry.entry_id)
     # The panel's Sendspin key goes with its entry; a re-added panel gets a new one.
     if (voice_stream := async_get_voice_stream(hass)) is not None:
         await voice_stream.async_revoke(entry.entry_id)
-    await async_remember_removed_panel(hass, entry)
     # Its backups stay a while, so they can be restored onto its replacement.
     if (backups := async_get_panel_backups(hass)) is not None:
         try:

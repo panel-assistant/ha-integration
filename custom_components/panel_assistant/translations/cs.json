@@ -66,6 +66,10 @@
           "connect_found": "Připojí panel k Home Assistant, aniž byste museli nejdřív dokončit jeho vlastní nastavení."
         }
       },
+      "reconnect_removed": {
+        "title": "Znovu připojit odebraný panel",
+        "description": "Na panelu na adrese {address} otevřete nastavení a vyberte „Připojení k Home Assistant“. Zkontrolujte adresu Home Assistant a znovu se přihlaste pomocí volby „Přihlášení v prohlížeči“. Dokončete nastavení na panelu a zde vyberte „Odeslat“."
+      },
       "panel_setup": {
         "title": "Dokončit nastavení panelu",
         "description": "Complete the panel's [setup page]({setup_url}), then select Submit to connect the panel to Home Assistant."
@@ -138,6 +142,7 @@
       "updating_webview": "Aktualizuje se jádro prohlížeče panelu na adrese {address}…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant čeká, až panel dokončí nastavení a připojí se s novým přihlášením.",
       "panel_setup_not_finished": "Panel ještě nedokončil nastavení. Dokončete stránku nastavení a poté znovu vyberte Odeslat.",
       "panel_setup_refused": "Panel odmítl sdělit, zda je jeho nastavení dokončeno. Odpověděl: {refusal}. Vyberte Odeslat a zkuste to znovu.",
       "old_app_installed": "Na tomto panelu stále běží stará aplikace ha-paneld. Postupujte podle [kroků bezpečné obnovy]({old_app_help_url}): exportujte její nastavení, odinstalujte starou aplikaci, odstraňte její stávající záznam v Panel Assistant, pokud existuje, a poté panel přidejte pomocí aktuálního Panel Assistant. Dokončete nastavení panelu a v Home Assistant vyberte Odeslat, importujte nastavení a poté se znovu přihlaste k Home Assistant. Zkontrolujte náhled importu; nastavení MQTT se nepřenáší.",
@@ -1194,6 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Tento panel již není nastaven v Home Assistant.\n\nPostup opravy:\n1. [Otevřete zařízení Panel Assistant](/config/integrations/integration/panel_assistant), pokud ho chcete znovu přidat.\n2. Jinak tento dialog zavřete.\n\n[Další informace]({learn_more_url})",
+          "binding_installation_changed": "Tato žádost o připojení účtu už pro panel neplatí. Než povolíte připojení jiného účtu, zkontrolujte novou žádost.",
           "user_unavailable": "Žádající uživatel již neexistuje nebo je deaktivovaný; nic se nezměnilo.\n\nPostup opravy:\n1. [Zkontrolujte přihlášení panelu]({configure_url}).\n2. Přihlaste se aktivním účtem, který má tento panel používat, a poté potvrďte pouze požadavek, který poznáváte.\n\n[Další informace]({learn_more_url})"
         }
       }

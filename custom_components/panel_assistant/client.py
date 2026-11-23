@@ -863,8 +863,13 @@ class HaPaneldClient:
         maximum_bytes: int,
         *,
         on_peer: Callable[[str], None] | None = None,
+        readd_setup_proof: str | None = None,
     ) -> bytes:
         headers = await self._async_read_headers(url)
+        if readd_setup_proof is not None:
+            if url != self.address.base_url.with_path(SETUP_PATH):
+                raise InvalidResponseError
+            headers["X-Panel-Readd-Setup-Proof"] = readd_setup_proof
         started = False
         try:
             async with self._session.get(
@@ -877,7 +882,10 @@ class HaPaneldClient:
                 if response.status != 200:
                     if 400 <= response.status < 500:
                         raise RequestRefusedError(
-                            response.status, await _refusal_reason(response)
+                            response.status,
+                            await _refusal_reason(response)
+                            if readd_setup_proof is None
+                            else "",
                         )
                     raise CannotConnectError
                 if on_peer is not None and isinstance(
@@ -1038,6 +1046,16 @@ class HaPaneldClient:
     async def async_get_setup_complete(self) -> bool:
         """Whether the panel's own setup wizard reports itself finished."""
         return (await self.async_get_setup_state()).complete
+
+    async def async_get_readd_setup_complete(self, proof: str) -> bool:
+        """Read setup completion with the grant from the panel's new sign-in."""
+        body = await self._async_get_bounded(
+            self.address.base_url.with_path(SETUP_PATH),
+            _MAX_SETUP_BYTES,
+            readd_setup_proof=proof,
+        )
+        document = _load_json_object(body)
+        return document.keys() == {"complete"} and document["complete"] is True
 
     async def async_get_configured_ha_url(self) -> str | None:
         """Read the saved server only when the panel reports a configured account."""

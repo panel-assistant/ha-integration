@@ -66,6 +66,10 @@
           "connect_found": "Conecta el panel a Home Assistant sin terminar antes su propia configuración."
         }
       },
+      "reconnect_removed": {
+        "title": "Volver a conectar el panel eliminado",
+        "description": "En el panel con dirección {address}, abre los ajustes y selecciona «Conexión con Home Assistant». Comprueba la dirección de Home Assistant y vuelve a identificarte con «Inicio de sesión en el navegador». Completa los pasos de configuración que aparezcan en el panel y selecciona «Enviar» aquí."
+      },
       "panel_setup": {
         "title": "Termina la configuración del panel",
         "description": "Completa la [página de configuración]({setup_url}) del panel y luego selecciona Enviar para conectar el panel a Home Assistant."
@@ -138,6 +142,7 @@
       "updating_webview": "Actualizando el motor del navegador del panel en {address}…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant está esperando a que el panel termine la configuración y se conecte con la nueva sesión.",
       "panel_setup_not_finished": "El panel aún no ha terminado su configuración. Completa la página de configuración y luego selecciona Enviar de nuevo.",
       "panel_setup_refused": "El panel se ha negado a indicar si su configuración ha terminado. Ha respondido: {refusal}. Selecciona Enviar para volver a intentarlo.",
       "old_app_installed": "Este panel aún ejecuta la antigua aplicación ha-paneld. Sigue los [pasos de recuperación segura]({old_app_help_url}): exporta sus ajustes, desinstala la aplicación antigua, elimina su entrada de Panel Assistant si existe y, después, añádelo con la versión actual de Panel Assistant. Termina la configuración del panel y selecciona Enviar en Home Assistant, importa los ajustes y vuelve a iniciar sesión en Home Assistant. Revisa la vista previa de la importación; los ajustes de MQTT no se transfieren.",
@@ -1194,6 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Este panel ya no está configurado en Home Assistant.\n\nPara solucionarlo:\n1. [Abre los dispositivos de Panel Assistant](/config/integrations/integration/panel_assistant) si quieres volver a añadirlo.\n2. En caso contrario, cierra este diálogo.\n\n[Más información]({learn_more_url})",
+          "binding_installation_changed": "Esta solicitud de cuenta ya no está vigente para el panel. Revisa cualquier nueva solicitud antes de permitir que se conecte otra cuenta.",
           "user_unavailable": "El usuario que ha hecho la solicitud ya no existe o está desactivado; no se ha cambiado nada.\n\nPara solucionarlo:\n1. [Comprueba el inicio de sesión del panel]({configure_url}).\n2. Inicia sesión con la cuenta activa que quieras que use este panel y después confirma solo una solicitud que reconozcas.\n\n[Más información]({learn_more_url})"
         }
       }

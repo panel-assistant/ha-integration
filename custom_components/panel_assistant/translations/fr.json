@@ -66,6 +66,10 @@
           "connect_found": "Connecte le panneau à Home Assistant sans terminer d'abord sa propre configuration."
         }
       },
+      "reconnect_removed": {
+        "title": "Reconnecter le panneau supprimé",
+        "description": "Sur le panneau à l’adresse {address}, ouvrez les paramètres et sélectionnez « Connexion à Home Assistant ». Vérifiez l’adresse de Home Assistant, puis identifiez-vous à nouveau via « Connexion par navigateur ». Terminez la configuration sur le panneau, puis sélectionnez « Valider » ici."
+      },
       "panel_setup": {
         "title": "Terminer la configuration du panneau",
         "description": "Complétez la [page de configuration]({setup_url}) du panneau, puis sélectionnez Valider pour connecter le panneau à Home Assistant."
@@ -138,6 +142,7 @@
       "updating_webview": "Mise à jour du moteur de navigateur du panneau à l’adresse {address}…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant attend que le panneau termine sa configuration et se connecte avec sa nouvelle session.",
       "panel_setup_not_finished": "Le panneau n’a pas encore terminé sa configuration. Complétez la page de configuration, puis sélectionnez à nouveau Valider.",
       "panel_setup_refused": "Le panneau a refusé d’indiquer si sa configuration est terminée. Il a répondu : {refusal}. Sélectionnez Envoyer pour réessayer.",
       "old_app_installed": "Ce panneau utilise encore l’ancienne application ha-paneld. Suivez les [étapes de récupération sécurisée]({old_app_help_url}) : exportez ses paramètres, désinstallez l’ancienne application, supprimez son entrée Panel Assistant si elle existe, puis ajoutez-le avec la version actuelle de Panel Assistant. Terminez la configuration du panneau et sélectionnez Valider dans Home Assistant, importez les paramètres, puis reconnectez-vous à Home Assistant. Vérifiez l’aperçu de l’importation ; les paramètres MQTT ne sont pas transférés.",
@@ -1194,6 +1199,7 @@
         },
         "abort": {
           "entry_removed": "Ce panneau n’est plus configuré dans Home Assistant.\n\nPour corriger le problème :\n1. [Ouvrez les appareils Panel Assistant](/config/integrations/integration/panel_assistant) si vous souhaitez l’ajouter à nouveau.\n2. Sinon, fermez cette boîte de dialogue.\n\n[En savoir plus]({learn_more_url})",
+          "binding_installation_changed": "Cette demande de connexion au panneau n’est plus d’actualité. Examinez toute nouvelle demande avant d’autoriser un autre compte à se connecter.",
           "user_unavailable": "L’utilisateur à l’origine de la demande n’existe plus ou est désactivé ; rien n’a été modifié.\n\nPour corriger le problème :\n1. [Vérifiez la connexion du panneau]({configure_url}).\n2. Connectez-vous avec le compte actif que ce panneau doit utiliser, puis confirmez uniquement une demande que vous reconnaissez.\n\n[En savoir plus]({learn_more_url})"
         }
       }

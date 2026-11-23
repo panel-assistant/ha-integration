@@ -340,11 +340,6 @@ def ws_hello(
         return
     if entry is None:
         _follow_refused_panel(hass, connection, msg)
-        if _may_ask_to_bind(hass, connection):
-            # There is no entry to bind yet, so remember the account instead.
-            # The entry the add flow creates for this panel is bound to it, if it
-            # is still a live account then; nobody is asked.
-            async_record_binding_request(hass, did, connection.user.id)
         # An entry added again that failed setup still owns the panel, which then
         # retries as an unknown panel rather than slowly as a removed one.
         held = any(
@@ -356,6 +351,15 @@ def ws_hello(
             if did in _removed_panels(hass) and not held
             else ERR_UNKNOWN_PANEL
         )
+        if _may_ask_to_bind(hass, connection):
+            proof = msg.get("readd_setup_proof") if code == ERR_ENTRY_REMOVED else None
+            async_record_binding_request(
+                hass,
+                did,
+                connection.user.id,
+                setup_proof=proof,
+                refresh_id=connection.refresh_token_id if proof is not None else None,
+            )
         if not held:
             # An entry that is not loaded yet, or is disabled, is not news.
             async_record_refused_hello(
