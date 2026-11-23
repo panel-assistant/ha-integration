@@ -113,6 +113,10 @@ _PROFILE_CAS_MUTATIONS: Final = frozenset(
         "profiles.delete",
     }
 )
+_MANAGED_ACTIVATION_REFUSALS: Final = (
+    "activation-device-mismatch",
+    "activation-touchscreen-grab-forbidden",
+)
 _PROFILE_STATUS_REPLIES: Final = (
     _PROFILE_IMPORTS
     | _PROFILE_CAS_MUTATIONS
@@ -393,29 +397,35 @@ def _managed_profile_unchanged(args: dict[str, Any], result: dict[str, Any]) -> 
         except ValueError:
             return False
 
-    if result.get("ok") is False:
-        return (
-            receipt.get("state") == "rejected"
-            and result.get("error") == receipt.get("error") == "profile-incompatible"
-        )
+    ok = result.get("ok")
+    state = receipt.get("state")
+    error = receipt.get("error")
+    if ok is False and state == "rejected" and result.get("error") == error:
+        if error == "profile-incompatible":
+            return True
+        if ref is not None and error in _MANAGED_ACTIVATION_REFUSALS:
+            return True
 
     activation = status.get("activation")
     active = status.get("active")
     selection = status.get("selection")
-    return (
-        ref is not None
-        and result.get("ok") is True
-        and result.get("error") is None
-        and receipt.get("state") == "applied"
-        and receipt.get("error") is None
-        and isinstance(activation, dict)
-        and activation.get("state") == "active"
-        and isinstance(active, dict)
-        and active.get("ref") == ref
-        and isinstance(selection, dict)
-        and selection.get("mode") == "pinned"
-        and selection.get("ref") == ref
-    )
+    if (
+        ref is None
+        or result.get("error") is not None
+        or not isinstance(activation, dict)
+        or activation.get("state") not in ("active", "rolled_back")
+        or not isinstance(active, dict)
+        or active.get("ref") != ref
+        or not isinstance(selection, dict)
+        or selection.get("mode") != "pinned"
+        or selection.get("ref") != ref
+    ):
+        return False
+
+    # An already pinned revision needs no restart, whether or not it is healthy.
+    if ok is True:
+        return state == "applied" and error is None and activation["state"] == "active"
+    return ok is False and state == "rejected" and error == "profile-not-healthy"
 
 
 async def _async_record_profile_reply(
@@ -517,13 +527,17 @@ async def _async_record_profile_reply(
                 )
             )
         )
+        managed_unchanged = (
+            op == "profiles.managed_apply"
+            and applied
+            and _managed_profile_unchanged(args, result)
+        )
+        if managed_unchanged and result.get("error") in _MANAGED_ACTIVATION_REFUSALS:
+            # Runtime activation checks only run for a compatible imported revision.
+            references = (result["receipt"]["ref"],)
         if (
             applied_unchanged
-            or (
-                op == "profiles.managed_apply"
-                and applied
-                and _managed_profile_unchanged(args, result)
-            )
+            or managed_unchanged
             or _profile_refusal_unchanged(
                 op,
                 args.get("expected_catalog_revision"),

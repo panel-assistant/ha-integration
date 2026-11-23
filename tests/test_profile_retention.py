@@ -223,6 +223,9 @@ async def test_offline_panel_rollback_remains_readable_and_blocks_owner_delete(
         ("healthy-adoption", "applied"),
         ("advanced-activation", "pending"),
         ("incompatible", "rejected"),
+        ("profile-not-healthy", "rejected"),
+        ("activation-device-mismatch", "rejected"),
+        ("activation-touchscreen-grab-forbidden", "rejected"),
         ("receipt-persist-failed", "error"),
     ],
 )
@@ -249,11 +252,19 @@ async def test_managed_apply_settles_catalogue_custody(
     }
     imported = {**bundled, "origin": "imported", "ref": ref}
     pin = {"mode": "pinned", "ref": ref}
-    native.status = {**_catalog(7, None), "profiles": [bundled], "active": bundled}
-    if native_outcome in {"healthy-adoption", "advanced-activation"}:
+    activation_refused = native_outcome.startswith("activation-")
+    native.status = {
+        **_catalog(7, ref if activation_refused else None),
+        "profiles": [bundled],
+        "active": bundled,
+    }
+    already_pinned = native_outcome in {"healthy-adoption", "profile-not-healthy"}
+    if already_pinned or activation_refused or native_outcome == "advanced-activation":
         native.status["profiles"].append(imported)
-    if native_outcome == "healthy-adoption":
+    if already_pinned:
         native.status.update(active=imported, selection=pin)
+    if native_outcome == "profile-not-healthy":
+        native.status["activation"]["state"] = "rolled_back"
 
     async def inventory(event: dict[str, Any]) -> dict[str, Any]:
         return {"outcome": "applied", "result": native.status}
@@ -281,11 +292,20 @@ async def test_managed_apply_settles_catalogue_custody(
                     "desired": pin,
                 },
             )
-        if native_outcome == "incompatible":
+        if convergence_state == "rejected":
             assert native.receipt is not None
-            native.receipt["error"] = "profile-incompatible"
+            native.receipt["error"] = (
+                "profile-incompatible"
+                if native_outcome == "incompatible"
+                else native_outcome
+            )
         reply = native.result()
-        if native_outcome in {"incompatible", "receipt-persist-failed"}:
+        if native_outcome == "profile-not-healthy":
+            reply["result"]["ok"] = False
+        elif activation_refused or native_outcome in {
+            "incompatible",
+            "receipt-persist-failed",
+        }:
             error = (
                 "profile-incompatible"
                 if native_outcome == "incompatible"
@@ -318,9 +338,13 @@ async def test_managed_apply_settles_catalogue_custody(
         panel = next(row for row in view["panels"] if row["entry_id"] == entry.entry_id)
         assert panel["convergence"]["state"] == convergence_state
         assert panel["convergence"]["desired_ref"] == ref
-        assert panel["convergence"]["applied_ref"] == (
-            ref if native_outcome == "healthy-adoption" else bundled["ref"]
-        )
+        if native_outcome == "profile-not-healthy":
+            assert panel["convergence"]["error"] == native_outcome
+            assert panel["convergence"]["applied_ref"] is None
+        else:
+            assert panel["convergence"]["applied_ref"] == (
+                ref if native_outcome == "healthy-adoption" else bundled["ref"]
+            )
     finally:
         unsubscribe()
         await worker.async_stop()
