@@ -22,7 +22,7 @@ from homeassistant.components.websocket_api.decorators import (
 )
 from homeassistant.core import HomeAssistant, callback
 
-from .client import UpdateBusyError
+from .client import PanelSessionRequiredError, UpdateBusyError
 from .const import DOMAIN
 from .panel_backup import (
     TRIGGER_BEFORE_RESTORE,
@@ -58,7 +58,7 @@ def _version_code(hass: HomeAssistant, entry_id: str) -> int | None:
 
 
 def _backup_of(hass: HomeAssistant, entry_id: str) -> _Backup:
-    """The panel's backup and fingerprint: its session first, its address second."""
+    """The panel's backup and fingerprint, with an HTTP fallback for legacy panels."""
     from .session_carrier import SessionFirst
 
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -79,6 +79,15 @@ def _send_busy(connection: ActiveConnection, msg_id: int) -> None:
         msg_id,
         "panel_busy",
         "The panel is busy with another operation; nothing was changed.",
+    )
+
+
+def _send_not_connected(connection: ActiveConnection, msg_id: int) -> None:
+    """The owner can retry after the panel reconnects."""
+    connection.send_error(
+        msg_id,
+        "panel_not_connected",
+        "Wait for the panel to reconnect to Home Assistant, then try again.",
     )
 
 
@@ -160,6 +169,9 @@ async def ws_back_up_now(
     except UpdateBusyError:
         _send_busy(connection, msg["id"])
         return
+    except PanelSessionRequiredError:
+        _send_not_connected(connection, msg["id"])
+        return
     except Exception as err:  # the owner is told; nothing was kept
         _LOGGER.info("Backing up %s failed: %r", entry_id, err)
         connection.send_error(
@@ -230,6 +242,9 @@ async def ws_restore(
         except UpdateBusyError:
             _send_busy(connection, msg["id"])
             return
+        except PanelSessionRequiredError:
+            _send_not_connected(connection, msg["id"])
+            return
         except Exception as err:  # refused: nothing has changed on the panel
             _LOGGER.info("Backing up %s before a restore failed: %r", entry_id, err)
             connection.send_error(
@@ -244,11 +259,7 @@ async def ws_restore(
         _send_busy(connection, msg["id"])
         return
     except SessionNotServedError:
-        connection.send_error(
-            msg["id"],
-            "panel_not_connected",
-            "The panel needs to be connected to Panel Assistant to restore.",
-        )
+        _send_not_connected(connection, msg["id"])
         return
     except Exception as err:  # the panel's own reason where it gave one
         _LOGGER.info("Restoring %s failed: %r", entry_id, err)

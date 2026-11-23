@@ -966,6 +966,9 @@
     "failed": {
       "message": "El panel no pudo ejecutar la orden"
     },
+    "panel_session_required": {
+      "message": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente."
+    },
     "voice_wake_words_rejected": {
       "message": "El panel no aceptó las palabras de activación"
     },
@@ -2004,6 +2007,7 @@
           "removal_package_state_unknown": "El panel no pudo leer qué apps están instaladas ni cuál es su pantalla de inicio. No se ha quitado nada. Vuelve a intentarlo en un momento.",
           "removal_home_not_handed": "El panel no confirmó que otro lanzador tomara su pantalla de inicio, así que Panel Assistant no se ha quitado. Instala un lanzador o vuelve a activar el del fabricante y vuelve a intentarlo.",
           "removal_hand_back_unsupported": "La aplicación Panel Assistant de este panel es demasiado antigua para devolver su pantalla de inicio. No se ha quitado nada. Actualízala primero y después vuelve a intentarlo.",
+          "removal_session_required": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente.",
           "removal_app_unreachable": "Panel Assistant no respondió y sigue siendo la pantalla de inicio del panel, así que quitarlo ahora dejaría el panel sin pantalla de inicio. No se ha quitado nada. Inicia Panel Assistant en el panel y vuelve a intentarlo.",
           "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta."
         }
@@ -2160,6 +2164,7 @@
       "removal_package_state_unknown": "El panel no pudo leer qué apps están instaladas ni cuál es su pantalla de inicio. No se ha quitado nada. Vuelve a intentarlo en un momento.",
       "removal_home_not_handed": "El panel no confirmó que otro lanzador tomara su pantalla de inicio, así que Panel Assistant no se ha quitado. Instala un lanzador o vuelve a activar el del fabricante y vuelve a intentarlo.",
       "removal_hand_back_unsupported": "La aplicación Panel Assistant de este panel es demasiado antigua para devolver su pantalla de inicio. No se ha quitado nada. Actualízala primero y después vuelve a intentarlo.",
+      "removal_session_required": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente.",
       "removal_app_unreachable": "Panel Assistant no respondió y sigue siendo la pantalla de inicio del panel, así que quitarlo ahora dejaría el panel sin pantalla de inicio. No se ha quitado nada. Inicia Panel Assistant en el panel y vuelve a intentarlo.",
       "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta.",
       "panel_not_connected": "El panel aún no se ha conectado. Completa los pasos en su página de configuración y pulsa Listo de nuevo."

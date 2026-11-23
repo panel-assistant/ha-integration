@@ -85,6 +85,16 @@ def repairs(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return calls
 
 
+@pytest.fixture
+def legacy_panel_entry(hass: HomeAssistant) -> None:
+    MockConfigEntry(
+        domain=DOMAIN,
+        entry_id="entry-id",
+        title="Test panel",
+        data={CONF_ADDRESS: "panel.local"},
+    ).add_to_hass(hass)
+
+
 def _entity(
     hass: HomeAssistant,
     *,
@@ -247,6 +257,7 @@ async def test_recovered_stalled_update_creates_repair_without_requeue(
     assert repairs.record.await_args.kwargs["observed_before"] == ("0.9.9", 101)
 
 
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_recovered_update_accepts_newer_health_when_offer_advanced(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -323,6 +334,7 @@ async def test_recovered_update_accepts_newer_health_when_offer_advanced(
     assert refreshes == 2
 
 
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_recovered_feed_update_accepts_higher_code_with_same_name(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -445,6 +457,7 @@ async def test_recovered_terminal_before_running_is_unknown(
     repairs.clear.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_verified_panel_success_clears_previous_repair(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, repairs: SimpleNamespace
 ) -> None:
@@ -1036,6 +1049,7 @@ async def test_installing_older_named_feed_build_keeps_newer_failure_repair(
     ] == "newer update failed"
 
 
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_invalid_request_does_not_create_repair(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -1051,6 +1065,7 @@ async def test_invalid_request_does_not_create_repair(
 
 
 @pytest.mark.parametrize("failure", ["download", "stage", "verification"])
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_valid_feed_update_failure_before_commit_creates_repair(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -1125,6 +1140,7 @@ async def test_valid_feed_update_failure_before_commit_creates_repair(
     repairs.clear.assert_not_awaited()
 
 
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_accepted_staged_update_failure_creates_repair(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -1159,6 +1175,7 @@ async def test_accepted_staged_update_failure_creates_repair(
 @pytest.mark.parametrize(
     "versions", [("0.9.9-rc1", "0.9.9-rc2"), ("0.9.9-rc9", "0.9.9-rc10")]
 )
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_recovered_prerelease_advance_completes_without_repair(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
@@ -1202,6 +1219,7 @@ async def test_recovered_prerelease_advance_completes_without_repair(
 
 
 @pytest.mark.parametrize("outcome", ["not_started", "dashboard_missing"])
+@pytest.mark.usefixtures("legacy_panel_entry")
 async def test_reachable_panel_unproved_update_reports_incomplete(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,

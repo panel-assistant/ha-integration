@@ -28,7 +28,7 @@ from .adb_protocol import (
     InstallAdbErrorCode,
     LaunchOutcome,
 )
-from .client import HaPaneldError, is_valid_discovery_id
+from .client import HaPaneldError, PanelSessionRequiredError, is_valid_discovery_id
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .install_adb import (
     async_installed_artifact_size,
@@ -47,10 +47,11 @@ from .release import ReleaseArtifact
 from .repairs_failure import async_clear_adb_authorization
 from .repairs_permission import turned_off_reporter
 from .repairs_upgrade import speaks_this_protocol
+from .rest_api_fallback import paired_session_required
 from .session_carrier import SessionFirst
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
-from .update_errors import adb_authorization_error
+from .update_errors import adb_authorization_error, panel_session_error
 from .update_offer import UpdateOffer
 
 # Which way the last update reached the panel, shown on the entity.
@@ -85,8 +86,8 @@ def session_route(
 ) -> bool:
     """Whether the panel's session can carry an update, whatever its address does.
 
-    Only a panel that installs for itself. The session is the first route; the
-    address carries a call only when the session cannot.
+    Only a panel that installs for itself. Older panels can still use their
+    address when the session cannot carry a call.
     """
     return (
         session_manages(async_get_sessions(hass).get(entry_id))
@@ -101,26 +102,35 @@ async def async_install_route(
     offer: UpdateOffer,
     panel_name: Callable[[], str],
 ) -> tuple[str | None, AdbInstallTarget | None, AdbCredential | None]:
-    """Choose the panel's session, then its address, then authorized ADB."""
-    snapshot: PanelSnapshot | None = coordinator.data
-    if snapshot is not None and session_route(hass, entry_id, coordinator):
+    """Admit the native installer, an authorized rootless route, or legacy HTTP."""
+    paired = paired_session_required(hass.config_entries.async_get_entry(entry_id))
+    if session_route(hass, entry_id, coordinator):
         return ROUTE_SESSION, None, None
-    if snapshot is None or not coordinator.reachable:
+    if paired and not session_manages(async_get_sessions(hass).get(entry_id)):
+        raise panel_session_error()
+    if coordinator.data is None or not coordinator.reachable:
         return None, None, None
     capability = api_capability(coordinator.data)
     if capability is None:
         try:
             # Older panels exported this exact privileged-route observation
             # as the dashboard's `shot` bit before the typed status field.
-            if await SessionFirst(
-                hass, entry_id, lambda: coordinator.client
-            ).async_get_legacy_install_capability():
-                return ROUTE_STAGED, None, None
+            carrier = SessionFirst(hass, entry_id, lambda: coordinator.client)
+            if await carrier.async_get_legacy_install_capability():
+                route = ROUTE_SESSION if carrier.requires_session else ROUTE_STAGED
+                return route, None, None
+        except PanelSessionRequiredError as err:
+            raise panel_session_error() from err
         except HaPaneldError:
-            pass
+            if paired:
+                raise
     elif capability == "api":
         return ROUTE_STAGED, None, None
     adb = await async_adb_route(hass, entry_id, coordinator, offer, panel_name)
+    if paired_session_required(
+        hass.config_entries.async_get_entry(entry_id)
+    ) and not session_manages(async_get_sessions(hass).get(entry_id)):
+        raise panel_session_error()
     if adb is None:
         return None, None, None
     return ROUTE_ADB, *adb
@@ -280,6 +290,10 @@ async def async_observe_update_route(
     hass: HomeAssistant, entry_id: str, coordinator: HaPaneldDataUpdateCoordinator
 ) -> bool | None:
     """Check route recovery independently of a pending signed update."""
+    if paired_session_required(
+        hass.config_entries.async_get_entry(entry_id)
+    ) and not session_manages(async_get_sessions(hass).get(entry_id)):
+        return None
     try:
         capability = api_capability(coordinator.data)
         if capability == "api":

@@ -33,6 +33,7 @@ from aiosendspin.noise import (
     b64url_decode,
     psk_id_for,
 )
+from aiosendspin.server.group import SendspinGroup
 from aiosendspin.server.push_stream import PushStream
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
 from homeassistant.components.assist_satellite import AssistSatelliteEntity
@@ -54,7 +55,7 @@ from custom_components.panel_assistant.voice_stream import (
 )
 
 from .test_native import panel_patches
-from .test_transport import DID, HEALTH, OTHER_DID, WsClientFactory, _receive
+from .test_transport import DID, HEALTH, OTHER_DID, WsClientFactory, _receive, _send
 from .test_transport_commands import Panel as NativePanel
 from .test_transport_commands import (
     _call,
@@ -162,9 +163,9 @@ async def _until(condition: Callable[[], bool], seconds: float = 5) -> None:
 class Wire:
     """A panel's session connection, read by one pump as the app reads it.
 
-    ``sendspin`` events go to the panel's Sendspin socket and
-    ``voice_stream_end`` events to ``ends``; every other message waits for the
-    test. ``timeline`` keeps every message in arrival order.
+    ``sendspin`` events go to the panel's Sendspin socket, and progress and
+    terminal events go to their own lists. ``timeline`` keeps every message in
+    arrival order.
     """
 
     def __init__(self, client: Any, subscription: int, token: str) -> None:
@@ -173,6 +174,7 @@ class Wire:
         self.token = token
         self.timeline: list[dict[str, Any]] = []
         self.ends: list[dict[str, Any]] = []
+        self.progress: list[dict[str, Any]] = []
         self.frame_bytes = 0
         self.socket: PanelSocket | None = None
         self._frames: set[int] = set()
@@ -198,14 +200,18 @@ class Wire:
             if message.get("id") == self.subscription and event.get("kind") in (
                 "sendspin",
                 "voice_stream_end",
+                "voice_stream_progress",
             ):
-                _voice_stream_event_conforms(event)
-                if event["kind"] == "voice_stream_end":
-                    self.ends.append(event)
+                if event["kind"] == "voice_stream_progress":
+                    self.progress.append(event)
                 else:
-                    assert self.socket is not None
-                    self.frame_bytes += len(event["frame"])
-                    self.socket.deliver(event, len(self.timeline) - 1)
+                    _voice_stream_event_conforms(event)
+                    if event["kind"] == "voice_stream_end":
+                        self.ends.append(event)
+                    else:
+                        assert self.socket is not None
+                        self.frame_bytes += len(event["frame"])
+                        self.socket.deliver(event, len(self.timeline) - 1)
                 continue
             if event.get("kind") == "session_closed" and self.socket is not None:
                 # The panel's Sendspin connection ends with its session.
@@ -685,6 +691,7 @@ async def test_a_session_without_the_grant_cannot_send_frames(
     for message in (
         {"type": "panel_assistant/voice_stream_frame", "frame": "AA==", "text": False},
         {"type": "panel_assistant/voice_stream_stop", "stream_id": "abc"},
+        {"type": "panel_assistant/voice_stream_ready", "stream_id": "abc"},
         {"type": "panel_assistant/voice_stream_reset"},
     ):
         await client.send_json_auto_id(message | {"session": token})
@@ -1329,6 +1336,251 @@ async def test_a_reply_streams_to_the_answering_panel_only(
 # The media player's announcements, and one replacing another.
 
 
+async def _native_voice_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    token: str,
+    wires: list[tuple[Wire, Speaker]],
+    *,
+    speaker: Speaker | None = None,
+    offer: dict[str, Any] | None = None,
+) -> tuple[NativePanel, Wire, Speaker]:
+    speaker = speaker or Speaker()
+    client = await hass_ws_client(hass, token)
+    await client.send_json_auto_id(
+        _native_hello(["state", "events", "commands", "approval", CAPABILITY])
+        | {CAPABILITY: {"client_id": speaker.client_id} | (offer or {})}
+    )
+    hello = await _receive(client)
+    assert hello["success"], hello
+    panel = NativePanel(client, hello)
+    wire = Wire(client, panel.subscription, panel.token)
+    wires.append((wire, speaker))
+    await panel.sync(hass)
+    await speaker.connect(wire, hello["result"][CAPABILITY])
+    await _ready(hass, speaker)
+    return panel, wire, speaker
+
+
+def _play_native_announcement(
+    hass: HomeAssistant, base: str, name: str
+) -> asyncio.Task[Any]:
+    from .test_media_player import _player
+
+    return _call(
+        hass,
+        "media_player",
+        "play_media",
+        {
+            "entity_id": _player(hass),
+            "media_content_id": f"{base}/test_voice_stream/{name}",
+            "media_content_type": "music",
+            "announce": True,
+        },
+    )
+
+
+async def _stream_command(panel: NativePanel) -> dict[str, Any]:
+    command = await panel.command()
+    assert (await panel.answer(command["command_id"], "applied"))["success"]
+    value: dict[str, Any] = command["value"]
+    _voice_stream_event_conforms(value)
+    assert value["stream"] is True
+    return value
+
+
+async def _speaker_ready(panel: NativePanel, stream_id: str) -> None:
+    answer = await _send(
+        panel.client,
+        {
+            "type": "panel_assistant/voice_stream_ready",
+            "session": panel.token,
+            "stream_id": stream_id,
+        },
+    )
+    assert answer["success"], answer
+
+
+@LINGERING
+async def test_native_announcement_waits_for_the_exact_speaker_ready_receipt(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The command can be applied while the predecessor still holds the speaker."""
+    panel, wire, speaker = await _native_voice_panel(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        wires,
+        offer={"speaker_ready": True},
+    )
+    starts: list[SendspinGroup] = []
+    prepared: list[bytes] = []
+    start_stream, prepare_audio = SendspinGroup.start_stream, PushStream.prepare_audio
+    commit_audio = PushStream.commit_audio
+    first_commit = asyncio.Event()
+    release_commit = asyncio.Event()
+
+    def record_start(group: SendspinGroup) -> PushStream:
+        starts.append(group)
+        return start_stream(group)
+
+    def record_pcm(push: PushStream, pcm: bytes, fmt: Any) -> None:
+        prepared.append(pcm)
+        prepare_audio(push, pcm, fmt)
+
+    async def hold_first_commit(push: PushStream) -> int:
+        if not first_commit.is_set():
+            first_commit.set()
+            await release_commit.wait()
+        return await commit_audio(push)
+
+    monkeypatch.setattr(SendspinGroup, "start_stream", record_start)
+    monkeypatch.setattr(PushStream, "prepare_audio", record_pcm)
+    monkeypatch.setattr(PushStream, "commit_audio", hold_first_commit)
+    monkeypatch.setitem(CLIPS, "speech", _clip(2.2))
+    call = _play_native_announcement(hass, base, "speech")
+    try:
+        value = await _stream_command(panel)
+        stream_id = value["stream_id"]
+        # An applied command result is not admission to the physical speaker.
+        assert not starts
+        assert panel.result[CAPABILITY]["speaker_ready"] is True
+        await _speaker_ready(panel, "old_stream")
+        other_socket = await hass_ws_client(hass, hass_read_only_access_token)
+        reply = await _send(
+            other_socket,
+            {
+                "type": "panel_assistant/voice_stream_ready",
+                "session": panel.token,
+                "stream_id": stream_id,
+            },
+        )
+        assert reply["error"]["code"] == "session_unknown", reply
+        assert not starts
+        assert not speaker.streams
+        assert not wire.progress
+
+        await _speaker_ready(panel, stream_id)
+        async with asyncio.timeout(5):
+            await first_commit.wait()
+        await panel.nothing_sent()
+        assert not wire.progress
+    finally:
+        release_commit.set()
+    async with asyncio.timeout(5):
+        await call
+    await _until(lambda: bool(wire.ends))
+    assert wire.ends[0]["outcome"] == "played"
+    await speaker.ended(1)
+
+    assert len(starts) == 1
+    assert b"".join(prepared) == _pcm("speech")
+    assert speaker.seconds(0) == _whole(_pcm("speech"))
+    _heard_in_order(wire, speaker, 0, stream_id)
+    assert (
+        wire.progress == [{"kind": "voice_stream_progress", "stream_id": stream_id}] * 3
+    )
+
+
+@LINGERING
+@pytest.mark.parametrize(
+    ("cancel", "outcome"), [(True, "preempted"), (False, "failed")]
+)
+async def test_native_announcement_ends_while_waiting_for_speaker_without_url_replay(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+    monkeypatch: pytest.MonkeyPatch,
+    cancel: bool,
+    outcome: str,
+) -> None:
+    panel, wire, speaker = await _native_voice_panel(
+        hass,
+        hass_ws_client,
+        hass_read_only_access_token,
+        wires,
+        offer={"speaker_ready": True},
+    )
+    if not cancel:
+        monkeypatch.setattr(voice_stream_module, "SPEAKER_READY_TIMEOUT", 0.25)
+    call = _play_native_announcement(hass, base, "speech")
+    value = await _stream_command(panel)
+    stream_id = value["stream_id"]
+    if cancel:
+        reply = await _send(
+            panel.client,
+            {
+                "type": "panel_assistant/voice_stream_stop",
+                "session": panel.token,
+                "stream_id": stream_id,
+            },
+        )
+        assert reply["success"], reply
+    await _until(lambda: bool(wire.ends), seconds=2)
+    await _speaker_ready(panel, stream_id)
+    async with asyncio.timeout(2):
+        await call
+    await panel.nothing_sent()
+
+    assert [(end["stream_id"], end["outcome"]) for end in wire.ends] == [
+        (stream_id, outcome)
+    ]
+    assert not speaker.streams
+    assert not wire.progress
+
+
+@LINGERING
+async def test_native_announcement_receipt_cannot_cross_a_session_replacement(
+    hass: HomeAssistant,
+    native: MockConfigEntry,  # noqa: F811
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    base: str,
+    wires: list[tuple[Wire, Speaker]],
+) -> None:
+    token = hass_read_only_access_token
+    panel, old_wire, old_speaker = await _native_voice_panel(
+        hass, hass_ws_client, token, wires, offer={"speaker_ready": True}
+    )
+    prior_call = _play_native_announcement(hass, base, "chime")
+    prior = await _stream_command(panel)
+    replacement, new_wire, new_speaker = await _native_voice_panel(
+        hass,
+        hass_ws_client,
+        token,
+        wires,
+        speaker=Speaker(identity=old_speaker.identity),
+        offer={"speaker_ready": True},
+    )
+    async with asyncio.timeout(5):
+        await prior_call
+    assert not old_wire.progress
+    assert not old_speaker.streams
+
+    call = _play_native_announcement(hass, base, "speech")
+    value = await _stream_command(replacement)
+    await _speaker_ready(replacement, prior["stream_id"])
+    assert not new_speaker.streams
+    await _speaker_ready(replacement, value["stream_id"])
+    async with asyncio.timeout(5):
+        await call
+    await _until(lambda: bool(new_wire.ends))
+    assert new_wire.ends[0]["outcome"] == "played"
+    await new_speaker.ended(1)
+
+    assert new_speaker.seconds(0) == _whole(_pcm("speech"))
+    _heard_in_order(new_wire, new_speaker, 0, value["stream_id"])
+
+
 @LINGERING
 @pytest.mark.parametrize("at_drain", [False, True])
 async def test_a_newer_media_announcement_ends_the_older_stream_first(
@@ -1342,20 +1594,9 @@ async def test_a_newer_media_announcement_ends_the_older_stream_first(
     at_drain: bool,
 ) -> None:
     """The old stream's end reaches the panel before the new stream's play."""
-    speaker = Speaker()
-    client = await hass_ws_client(hass, hass_read_only_access_token)
-    await client.send_json_auto_id(
-        _native_hello(["state", "events", "commands", "approval", CAPABILITY])
-        | {CAPABILITY: {"client_id": speaker.client_id}}
+    panel, wire, speaker = await _native_voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires
     )
-    hello = await _receive(client)
-    assert hello["success"], hello
-    panel = NativePanel(client, hello)
-    wire = Wire(client, panel.subscription, panel.token)
-    wires.append((wire, speaker))
-    await panel.sync(hass)
-    await speaker.connect(wire, hello["result"][CAPABILITY])
-    await _ready(hass, speaker)
     voice_stream = async_get_voice_stream(hass)
     assert voice_stream is not None
     player = voice_stream.server.get_client(speaker.client_id)
@@ -1371,26 +1612,12 @@ async def test_a_newer_media_announcement_ends_the_older_stream_first(
 
     if at_drain:
         monkeypatch.setattr(player, "wait_role_drained", hold_first_drain)
-    from .test_media_player import _player
 
     async def announce(name: str) -> dict[str, Any]:
-        call = _call(
-            hass,
-            "media_player",
-            "play_media",
-            {
-                "entity_id": _player(hass),
-                "media_content_id": f"{base}/test_voice_stream/{name}",
-                "media_content_type": "music",
-                "announce": True,
-            },
-        )
-        command = await panel.command()
-        assert (await panel.answer(command["command_id"], "applied"))["success"]
+        call = _play_native_announcement(hass, base, name)
+        value = await _stream_command(panel)
         async with asyncio.timeout(5):
             await call
-        value: dict[str, Any] = command["value"]
-        _voice_stream_event_conforms(value)
         return value
 
     clip = "speech" if at_drain else "long"
@@ -1425,6 +1652,8 @@ async def test_a_newer_media_announcement_ends_the_older_stream_first(
     else:
         assert speaker.seconds(0) < 6.0  # of 8 s
     assert speaker.seconds(1) == _whole(_pcm("speech"))
+    assert "speaker_ready" not in panel.result[CAPABILITY]
+    assert wire.progress == []
 
 
 # ---------------------------------------------------------------------------
@@ -1592,9 +1821,9 @@ async def test_overlapping_replacements_leave_the_newest_playing_whole(
     assert len(set(told)) == 3
     assert outcomes == ["preempted", "preempted", "played"]
     assert [end["stream_id"] for end in wire.ends] == told
-    for index, stream_id in enumerate(told):
-        if index < len(speaker.streams):
-            assert speaker.streams[index].label == stream_id
+    # The middle request can be preempted after dispatch but before it emits any PCM.
+    labels = [output.label for output in speaker.streams]
+    assert labels in (told, [told[0], told[-1]])
     # One stream owned the panel; none ran on untracked.
     assert live == [tracked]
 

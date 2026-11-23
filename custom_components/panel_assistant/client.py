@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, replace
 from ipaddress import ip_address
 from typing import TYPE_CHECKING, Any, NoReturn
@@ -81,17 +81,12 @@ _ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
 _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
 _SAVED_ACCOUNT_QUERY = "saved_account=1"
-_REST_FALLBACK_ROUTES = frozenset(
+_SIGNED_READ_ROUTES = frozenset(
     {
-        ("GET", f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}"),
-        ("GET", INFO_PATH),
-        ("GET", STATUS_PATH),
-        ("GET", INSTALL_STATUS_PATH),
-        ("POST", BACKUP_PATH),
-        ("POST", HAND_BACK_HOME_PATH),
-        ("POST", APK_STAGE_PATH),
-        ("POST", APK_COMMIT_PATH),
-        ("POST", APK_DISCARD_PATH),
+        f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}",
+        INFO_PATH,
+        STATUS_PATH,
+        INSTALL_STATUS_PATH,
     }
 )
 _KNOWN_HEALTH_FIELDS = frozenset(
@@ -146,6 +141,10 @@ class CannotConnectError(HaPaneldError):
     """Raised when a panel cannot be reached."""
 
 
+class PanelSessionRequiredError(CannotConnectError):
+    """Raised when a paired panel needs its management session for a write."""
+
+
 class RequestRefusedError(CannotConnectError):
     """Raised when the panel answers a read with a refusal (HTTP 4xx).
 
@@ -190,22 +189,6 @@ class UploadDisabledError(StagingUnavailableError):
 
 class UpdateApprovalRequiredError(UpdateRejectedError):
     """Raised when Hardened mode requires physical panel approval before retry."""
-
-
-@dataclass(frozen=True, slots=True, repr=False)
-class SignedCommitBinding:
-    """The entry binding and address generation of a signed commit."""
-
-    address_revision: int
-    credentials: tuple[str, str]
-
-
-class SignedUpdateApprovalRequiredError(UpdateApprovalRequiredError):
-    """A signed HTTP commit returned a definite on-panel approval request."""
-
-    def __init__(self, binding: SignedCommitBinding) -> None:
-        super().__init__()
-        self.binding = binding
 
 
 class HandBackRefusedError(UpdateRejectedError):
@@ -724,7 +707,6 @@ _MAX_DISPLAY_BYTES = 16 * 1024
 # bounded probe, so this waits out that probe rather than the default request.
 _HANDOVER_TIMEOUT_SECONDS = 20.0
 _TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9._~-]{1,256}$")
-_APPROVAL_ID_PATTERN = re.compile(r"[a-f0-9]{32}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -790,13 +772,13 @@ class HaPaneldClient:
         address: PanelAddress,
         *,
         rest_api_fallback: Callable[[], tuple[str, str] | None] | None = None,
-        rest_api_update_policy: Callable[[], Mapping[str, int | bool]] | None = None,
+        session_required: Callable[[], bool] | None = None,
     ) -> None:
         """Initialize the client with Home Assistant's shared web session."""
         self._session = session
         self._address = address
         self._rest_api_fallback = rest_api_fallback
-        self._rest_api_update_policy = rest_api_update_policy
+        self._session_required = session_required
         self.address_revision = 0
         self.health_peer: tuple[str, str] | None = None
 
@@ -827,28 +809,15 @@ class HaPaneldClient:
         """Return the panel-owned component-operation status endpoint."""
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
 
-    def signed_commit_binding(self) -> SignedCommitBinding | None:
-        """Return this client's current signing and address scope."""
-        if self._rest_api_fallback is not None and (
-            paired := self._rest_api_fallback()
-        ):
-            return SignedCommitBinding(self.address_revision, paired)
-        return None
-
-    async def _async_request_headers(
-        self,
-        method: str,
-        url: URL,
-        form: dict[str, str] | bytes | None = None,
-    ) -> dict[str, str]:
-        """Use a fresh challenge for the allowed direct calls to a paired panel."""
+    async def _async_read_headers(self, url: URL) -> dict[str, str]:
+        """Use a fresh challenge for the allowed direct reads of a paired panel."""
         headers = {"Cache-Control": "no-cache"}
         credentials = self._rest_api_fallback
         target = url.raw_path_qs
         # Sign only the saved-account read on the config endpoint.
         route = target if url.path == CONFIG_PATH else url.path
         if (
-            (method, route) not in _REST_FALLBACK_ROUTES
+            route not in _SIGNED_READ_ROUTES
             or credentials is None
             or (paired := credentials()) is None
         ):
@@ -882,21 +851,8 @@ class HaPaneldClient:
             return headers
         if HEX_32_BYTES.fullmatch(challenge) is None:
             raise InvalidResponseError
-        if (method, url.path) == ("POST", APK_COMMIT_PATH):
-            token = form.get("token", "") if isinstance(form, dict) else ""
-            if _TOKEN_PATTERN.fullmatch(token) is None:
-                raise InvalidResponseError
-            if self._rest_api_update_policy is None:
-                raise CannotConnectError
-            policy = self._rest_api_update_policy()
-            update = (
-                f"{policy['protocolMin']}:{policy['protocolMax']}:"
-                f"{int(policy['prerelease'])}:{token}"
-            )
-            headers["X-Panel-REST-Update"] = update
-            target = f"{target}\n{update}"
         try:
-            headers.update(signed_headers(private_key, challenge, method, target))
+            headers.update(signed_headers(private_key, challenge, "GET", target))
         except ValueError as err:
             raise InvalidResponseError from err
         return headers
@@ -908,7 +864,7 @@ class HaPaneldClient:
         *,
         on_peer: Callable[[str], None] | None = None,
     ) -> bytes:
-        headers = await self._async_request_headers("GET", url)
+        headers = await self._async_read_headers(url)
         started = False
         try:
             async with self._session.get(
@@ -954,17 +910,18 @@ class HaPaneldClient:
         form: dict[str, str] | bytes,
         maximum_bytes: int,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
-        *,
-        headers: dict[str, str] | None = None,
     ) -> tuple[int, bytes]:
-        if headers is None:
-            headers = await self._async_request_headers("POST", url, form)
+        if (self._session_required is not None and self._session_required()) or (
+            self._rest_api_fallback is not None
+            and self._rest_api_fallback() is not None
+        ):
+            raise PanelSessionRequiredError
         try:
             async with self._session.post(
                 url,
                 data=form,
                 allow_redirects=False,
-                headers=headers,
+                headers={"Cache-Control": "no-cache"},
                 timeout=ClientTimeout(total=timeout_seconds),
             ) as response:
                 chunks: list[bytes] = []
@@ -1255,36 +1212,17 @@ class HaPaneldClient:
             raise UpdateRejectedError
         raise CannotConnectError
 
-    async def async_commit_apk(
-        self, token: str, *, expected_binding: SignedCommitBinding | None = None
-    ) -> None:
+    async def async_commit_apk(self, token: str) -> None:
         """Install exactly the staged upload the caller inspected."""
-        binding = self.signed_commit_binding()
-        if expected_binding is not None and binding != expected_binding:
-            raise CannotConnectError
-        url = self.address.base_url.with_path(APK_COMMIT_PATH)
-        form = {"token": token}
-        headers = await self._async_request_headers("POST", url, form)
-        signed = "X-Panel-REST-Update" in headers
-        if expected_binding is not None and not signed:
-            raise CannotConnectError
         status, body = await self._async_post_bounded(
-            url, form, MAX_INSTALL_RESPONSE_BYTES, headers=headers
+            self.address.base_url.with_path(APK_COMMIT_PATH),
+            {"token": token},
+            MAX_INSTALL_RESPONSE_BYTES,
         )
         if status == 200:
             parse_update_start_response(body)
             return
         if status == 202:
-            if signed and binding is not None:
-                document = _load_json_object(body)
-                approval_id = document.get("approval_id")
-                if (
-                    document.get("ok") is False
-                    and document.get("error") == "approval-required"
-                    and isinstance(approval_id, str)
-                    and _APPROVAL_ID_PATTERN.fullmatch(approval_id) is not None
-                ):
-                    raise SignedUpdateApprovalRequiredError(binding)
             parse_update_approval_response(body)
         if status == 403:
             raise UploadDisabledError

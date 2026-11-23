@@ -14,7 +14,6 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
 from custom_components.panel_assistant import feed_coordinator, release, update_policy
@@ -22,7 +21,7 @@ from custom_components.panel_assistant.app_identity import (
     LAUNCH_COMPONENTS,
     PACKAGE_ID,
 )
-from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS, DOMAIN
+from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 
 from . import test_build_feed as feed_http
@@ -176,13 +175,12 @@ async def _panel(
     with_feed: bool = True,
     prerelease: bool = False,
 ) -> tuple[Any, Any]:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        options={CONF_PRERELEASE_PANEL_BUILDS: prerelease},
-    )
-    entry.add_to_hass(hass)
     entity, client = await lan._entity(hass, monkeypatch, github, package=PACKAGE_ID)
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_PRERELEASE_PANEL_BUILDS: prerelease}
+    )
     snapshot = entity.coordinator.data
     entity.coordinator.data = replace(
         snapshot,

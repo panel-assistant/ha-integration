@@ -128,10 +128,11 @@ async def _exercise_reconnected_recovery(
         return LaunchOutcome.STARTED
 
     monkeypatch.setattr(update_route, "async_launch_installed_app", launch)
+    carrier = entity._delivery._carrier(hass)
     if not expect_recovery:
         with pytest.raises(HomeAssistantError) as error:
             await entity._delivery.async_wait_for_build(
-                hass, artifact, ("1000", original.health.package)
+                hass, artifact, ("1000", original.health.package), carrier=carrier
             )
         assert error.value.translation_key == "update_not_complete"
         # Tried once after the restart grace and once when the wait ends, each
@@ -140,7 +141,7 @@ async def _exercise_reconnected_recovery(
         assert launches == []
         return
     await entity._delivery.async_wait_for_build(
-        hass, artifact, ("1000", original.health.package)
+        hass, artifact, ("1000", original.health.package), carrier=carrier
     )
     assert probes[0] == 240
     assert launches == [(300, target, credential.signer, artifact.descriptor)]

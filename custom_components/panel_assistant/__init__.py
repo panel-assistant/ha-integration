@@ -91,13 +91,12 @@ from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
 )
-from .rest_api_fallback import current_fallback_credentials
+from .rest_api_fallback import current_fallback_credentials, paired_session_required
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_apply_update_policy, async_get_sessions
 from .ui_relay import async_setup_ui_relay
 from .update_coordinator import PanelUpdateCoordinator, PanelUpdateSnapshot
-from .update_policy import policy_for
 from .voice import (
     async_follow_voice,
     async_load_voice,
@@ -386,7 +385,10 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         async_panel_clientsession(hass),
         address,
         rest_api_fallback=lambda: current_fallback_credentials(hass, entry),
-        rest_api_update_policy=lambda: policy_for(entry),
+        session_required=lambda: (
+            hass.config_entries.async_get_entry(entry.entry_id) is not entry
+            or paired_session_required(entry)
+        ),
     )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
     update_coordinator = PanelUpdateCoordinator(hass, client, entry.entry_id)

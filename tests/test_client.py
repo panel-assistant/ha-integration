@@ -20,6 +20,7 @@ from custom_components.panel_assistant.client import (
     InvalidAddressError,
     InvalidResponseError,
     PanelHealth,
+    PanelSessionRequiredError,
     RequestRefusedError,
     StagedApk,
     StagingUnavailableError,
@@ -1186,140 +1187,116 @@ async def test_health_read_remembers_the_actual_http_peer(
 
 
 @pytest.mark.parametrize(
-    "variant",
+    ("variant", "error"),
     [
-        "signed",
-        "legacy",
-        "foreign_panel",
-        "foreign_legacy_panel",
-        "status_query",
-        "legacy_info",
-        "moved",
-        "rebound",
-        "redirect",
+        ("signed", None),
+        ("legacy", None),
+        ("legacy_info", None),
+        ("foreign_panel", InvalidResponseError),
+        ("foreign_legacy_panel", InvalidResponseError),
+        ("moved", CannotConnectError),
+        ("rebound", CannotConnectError),
     ],
 )
-async def test_paired_updater_http_uses_the_current_panels_one_time_challenge(
-    hass: HomeAssistant, socket_enabled: None, variant: str
+async def test_paired_diagnostic_reads_use_only_the_current_panels_challenge(
+    variant: str, error: type[Exception] | None
 ) -> None:
     did = "d" * 64
     key = ec.generate_private_key(ec.SECP256R1())
     credentials = (did, f"{key.private_numbers().private_value:064x}")
     challenge = "a" * 64
-    requests = []
-    commit_path = "/api/v1/install/apk/commit"
-    update_policy = {"protocolMin": 2, "protocolMax": 4, "prerelease": False}
-
-    async def health(request: web.Request) -> web.Response:
-        nonlocal credentials
-        requests.append("challenge")
-        assert dict(request.query) == {"rest_api_challenge": "1"}
-        assert "X-Panel-REST-Proof" not in request.headers
-        # PA reads live policy after the challenge rather than using a cached grant.
-        update_policy["prerelease"] = True
-        if variant == "moved":
-            client.address = normalize_address("192.0.2.1")
-        if variant == "rebound":
-            credentials = (did, "b" * 64)
-        reported = "e" * 64 if variant.startswith("foreign_") else did
-        extra = (
-            ""
-            if variant in ("legacy", "foreign_legacy_panel")
-            else f" rest_api_challenge={challenge}"
-        )
-        return web.Response(
-            text="ha-paneld 1.1.0 panel=test build=1234 cfg=0123abcd"
+    reported = "e" * 64 if variant.startswith("foreign_") else did
+    extra = (
+        ""
+        if variant in ("legacy", "foreign_legacy_panel")
+        else f" rest_api_challenge={challenge}"
+    )
+    health = FakeResponse(
+        body=(
+            "ha-paneld 1.1.0 panel=test build=1234 cfg=0123abcd"
             f" did={reported}{extra}\n"
-        )
+        ).encode()
+    )
 
-    async def commit(request: web.Request) -> web.Response:
-        requests.append("commit")
-        form = await request.post()
-        assert form["token"] == "staged-token"
-        if variant == "legacy":
-            assert "X-Panel-REST-Challenge" not in request.headers
-            assert "X-Panel-REST-Proof" not in request.headers
-            assert "X-Panel-REST-Update" not in request.headers
-        else:
-            assert request.headers["X-Panel-REST-Challenge"] == challenge
-            update = f"2:4:1:{form['token']}"
-            assert request.headers["X-Panel-REST-Update"] == update
-            key.public_key().verify(
-                bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
-                f"rest-api-v1\n{challenge}\nPOST\n{commit_path}\n{update}".encode(),
-                ec.ECDSA(hashes.SHA256()),
-            )
-        if variant == "redirect":
-            raise web.HTTPTemporaryRedirect("/other")
-        return web.json_response({"status": "started"})
+    class ChangingSession(FakeSession):
+        def get(self, url: Any, **kwargs: Any) -> FakeResponse:
+            nonlocal credentials
+            if url.path == "/api/v1/health":
+                if variant == "moved":
+                    client.address = normalize_address("192.0.2.2")
+                if variant == "rebound":
+                    credentials = (did, "b" * 64)
+            return super().get(url, **kwargs)
 
-    async def status(request: web.Request) -> web.Response:
-        requests.append("status")
-        target = "/api/v1/status?home_proof=1&setup_foreground=1"
-        assert request.raw_path == target
-        assert "X-Panel-REST-Update" not in request.headers
-        assert request.headers["X-Panel-REST-Challenge"] == challenge
-        key.public_key().verify(
-            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
-            f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
-            ec.ECDSA(hashes.SHA256()),
-        )
-        return web.Response(body=STATUS_FIXTURE.read_bytes())
+    response = (
+        b'{"shot": true}' if variant == "legacy_info" else STATUS_FIXTURE.read_bytes()
+    )
+    session = ChangingSession([health, FakeResponse(body=response)], allow_post=False)
+    client = HaPaneldClient(
+        session,
+        normalize_address("192.0.2.1"),
+        rest_api_fallback=lambda: credentials,
+    )
+    if error is not None:
+        with pytest.raises(error):
+            await client.async_get_status(home_proof=True, setup_foreground=True)
+        assert [url.raw_path_qs for url, _ in session.requests] == [
+            "/api/v1/health?rest_api_challenge=1"
+        ]
+        return
 
-    async def info(request: web.Request) -> web.Response:
-        requests.append("info")
+    if variant == "legacy_info":
+        assert await client.async_get_legacy_install_capability() is True
         target = "/api/v1/info"
-        assert request.raw_path == target
-        assert "X-Panel-REST-Update" not in request.headers
-        assert request.headers["X-Panel-REST-Challenge"] == challenge
+    else:
+        status = await client.async_get_status(home_proof=True, setup_foreground=True)
+        assert status.warning_count == 1
+        target = "/api/v1/status?home_proof=1&setup_foreground=1"
+    assert [url.raw_path_qs for url, _ in session.requests] == [
+        "/api/v1/health?rest_api_challenge=1",
+        target,
+    ]
+    assert session.requests[0][1]["headers"] == {"Cache-Control": "no-cache"}
+    headers = session.requests[1][1]["headers"]
+    if variant == "legacy":
+        assert headers == {"Cache-Control": "no-cache"}
+    else:
+        assert headers["X-Panel-REST-Challenge"] == challenge
         key.public_key().verify(
-            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
+            bytes.fromhex(headers["X-Panel-REST-Proof"]),
             f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
             ec.ECDSA(hashes.SHA256()),
         )
-        return web.json_response({"shot": True})
 
-    async def other(request: web.Request) -> web.Response:
-        pytest.fail("An authenticated commit must never follow a redirect")
 
-    app = web.Application()
-    app.router.add_get("/api/v1/health", health)
-    app.router.add_get("/api/v1/status", status)
-    app.router.add_get("/api/v1/info", info)
-    app.router.add_post(commit_path, commit)
-    app.router.add_post("/other", other)
-    async with TestServer(app, host="127.0.0.1") as server:
-        client = HaPaneldClient(
-            async_panel_clientsession(hass),
-            normalize_address(f"127.0.0.1:{server.port}"),
-            rest_api_fallback=lambda: credentials,
-            rest_api_update_policy=lambda: update_policy,
-        )
-        if variant == "status_query":
-            result = await client.async_get_status(
-                home_proof=True, setup_foreground=True
-            )
-            assert result.warning_count == 1
-            assert requests == ["challenge", "status"]
-        elif variant == "legacy_info":
-            assert await client.async_get_legacy_install_capability() is True
-            assert requests == ["challenge", "info"]
-        elif variant in ("signed", "legacy"):
-            await client.async_commit_apk("staged-token")
-            assert requests == ["challenge", "commit"]
-        elif variant == "redirect":
-            with pytest.raises(CannotConnectError):
-                await client.async_commit_apk("staged-token")
-            assert requests == ["challenge", "commit"]
-        else:
-            error = (
-                InvalidResponseError
-                if variant.startswith("foreign_")
-                else CannotConnectError
-            )
-            with pytest.raises(error):
-                await client.async_commit_apk("staged-token")
-            assert requests == ["challenge"]
+@pytest.mark.parametrize(
+    ("method", "args"),
+    [
+        ("async_backup_panel", ()),
+        ("async_stage_apk", (b"apk",)),
+        ("async_commit_apk", ("staged-token",)),
+        ("async_discard_apk", ("staged-token",)),
+        ("async_hand_back_home", ()),
+        ("async_set_voice_wake_words", (["hey_jarvis"],)),
+        ("async_hand_over_ha_url", ("http://homeassistant.local",)),
+        ("async_install_webview", ("request-id", "a" * 64)),
+    ],
+)
+@pytest.mark.parametrize("persisted_session_requirement", [False, True])
+async def test_paired_client_rejects_http_writes_before_fetching_a_challenge(
+    method: str, args: tuple[Any, ...], persisted_session_requirement: bool
+) -> None:
+    session = FakeSession(allow_post=False)
+    credentials = None if persisted_session_requirement else ("d" * 64, "1" * 64)
+    client = HaPaneldClient(
+        session,
+        normalize_address("192.0.2.1"),
+        rest_api_fallback=lambda: credentials,
+        session_required=lambda: persisted_session_requirement,
+    )
+    with pytest.raises(PanelSessionRequiredError):
+        await getattr(client, method)(*args)
+    assert not session.requests
 
 
 @pytest.mark.parametrize(

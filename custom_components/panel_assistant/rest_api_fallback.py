@@ -10,10 +10,19 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import CONF_REST_API_FALLBACK, CONF_TRANSPORT_USER_ID
+from .const import CONF_REST_API_FALLBACK, CONF_SESSION_WRITES, CONF_TRANSPORT_USER_ID
 
 REST_CHALLENGE_FIELD = "rest_api_challenge"
 HEX_32_BYTES = re.compile(r"[a-f0-9]{64}")
+
+
+def paired_session_required(entry: ConfigEntry | None) -> bool:
+    """A panel that negotiated native management keeps using it across disconnects."""
+    return (
+        entry is None
+        or entry.data.get(CONF_SESSION_WRITES) is True
+        or CONF_REST_API_FALLBACK in entry.data
+    )
 
 
 def fallback_credentials(entry: ConfigEntry) -> tuple[str, str] | None:

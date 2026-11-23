@@ -44,6 +44,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.session_loss import SESSION_LOST_GRACE
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_binding import (
@@ -1146,6 +1147,7 @@ async def test_rest_fallback_key_requires_explicit_supported_hello(
     assert hello["success"]
     assert "rest_api_fallback_key" not in hello["result"]
     assert CONF_REST_API_FALLBACK not in entry.data
+    assert not paired_session_required(entry)
 
 
 async def test_diagnostics_show_the_session_without_identity(
@@ -1168,6 +1170,7 @@ async def test_diagnostics_show_the_session_without_identity(
     assert isinstance(public_key, ec.EllipticCurvePublicKey)
     assert isinstance(public_key.curve, ec.SECP256R1)
     await panel.close()
+    assert paired_session_required(entry)
 
     panel = await hass_ws_client(hass, hass_read_only_access_token)
     hello = await _send(panel, offer)
@@ -1818,6 +1821,7 @@ async def test_administrator_rebinds_and_the_old_session_ends(
     }
     assert entry.data[CONF_TRANSPORT_USER_ID] == hass_admin_user.id
     assert CONF_REST_API_FALLBACK not in entry.data
+    assert paired_session_required(entry)
     new_hello = await _send(new, offer)
     assert new_hello["result"]["rest_api_fallback_key"] != verifier
     refused = await _send(old, offer)

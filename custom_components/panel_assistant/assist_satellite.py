@@ -43,10 +43,11 @@ from yarl import URL
 
 from . import HaPaneldConfigEntry
 from .browser_panel import STATIC_URL
-from .client import HaPaneldError
+from .client import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
-from .transport_protocol import CAPABILITY_VOICE, MANAGE_SETTINGS
+from .rest_api_fallback import paired_session_required
+from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -66,7 +67,12 @@ from .voice import (
     satellite_unique_id,
     satellites,
 )
-from .voice_stream import OUTCOME_FAILED, Listener, async_get_voice_stream
+from .voice_stream import (
+    OUTCOME_FAILED,
+    OUTCOME_PLAYED,
+    Listener,
+    async_get_voice_stream,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -374,14 +380,25 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                     MANAGE_SETTINGS,
                     settings={"voice_wake_words": json.dumps(wake_words)},
                 )
+            elif paired_session_required(entry):
+                raise PanelSessionRequiredError
             else:
-                # A panel without management on its session takes it over HTTP.
                 await entry.runtime_data.coordinator.client.async_set_voice_wake_words(
                     wake_words
                 )
         except (HaPaneldError, HomeAssistantError) as err:
+            retry = isinstance(err, PanelSessionRequiredError) or (
+                isinstance(err, HomeAssistantError)
+                and err.translation_key == ERR_PANEL_UNAVAILABLE
+                and paired_session_required(entry)
+                and session is not None
+                and session.closed_at is not None
+            )
             raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="voice_wake_words_rejected"
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "panel_session_required" if retry else "voice_wake_words_rejected"
+                ),
             ) from err
 
     @callback
@@ -551,13 +568,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             run.send(play | {"stream": True, "stream_id": stream_id})
             return True
 
+        def _ended(outcome: str) -> None:
+            if self._reply_run is run:
+                if outcome != OUTCOME_PLAYED:
+                    self._continue_conversation = False
+                self.tts_response_finished()
+
         listener = Listener(
             session.voice_stream_client_id,
             _play,
             listen_after=play["continue_conversation"],
-            ended=lambda _outcome: (
-                self.tts_response_finished() if self._reply_run is run else None
-            ),
+            ended=_ended,
         )
         if (
             voice_stream is None

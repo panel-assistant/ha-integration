@@ -326,6 +326,51 @@ async def test_wake_words_are_written_over_a_managing_session_without_http(
     over_http.assert_not_awaited()
 
 
+async def test_paired_wake_words_require_reconnection_before_a_write(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,
+) -> None:
+    websocket = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(
+        websocket,
+        {
+            **_hello(["state", "events", "voice", "management", "rest_api_optional"]),
+            "rest_api_fallback": 1,
+        },
+    )
+    assert hello["success"], hello
+    assert "rest_api_fallback_key" in hello["result"]
+    panel = Panel(websocket, hello)
+    assert (await panel.configure())["success"]
+    await hass.async_block_till_done()
+    entity_id = _satellite(hass, entry)
+    await websocket.close()
+    await hass.async_block_till_done()
+    assert async_get_sessions(hass).get(entry.entry_id) is None
+
+    admin = await hass_ws_client(hass)
+    with patch(
+        "custom_components.panel_assistant.client.HaPaneldClient.async_set_voice_wake_words",
+        AsyncMock(),
+    ) as written:
+        # Core invokes the setter for an empty selection even when the current
+        # session supplying the list of available wake words has disappeared.
+        response = await _send(
+            admin,
+            {
+                "type": "assist_satellite/set_wake_words",
+                "entity_id": entity_id,
+                "wake_word_ids": [],
+            },
+        )
+    assert response["success"] is False
+    assert response["error"]["translation_domain"] == DOMAIN
+    assert response["error"]["translation_key"] == "panel_session_required"
+    written.assert_not_awaited()
+
+
 async def test_rejected_wake_words_return_a_translatable_error_to_the_selector(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,

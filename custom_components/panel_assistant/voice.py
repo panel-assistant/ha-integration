@@ -30,8 +30,9 @@ Three requests and one event kind carry it, all on the panel's session:
   Assistant hands every pipeline one colour, kept for all panels, so a
   pipeline looks the same wherever it answers.
 - ``voice_stream_frame`` carries one Sendspin message from a panel granted
-  ``voice_stream_session``, and ``voice_stream_stop`` takes it off the stream
-  it names (see ``voice_stream.py``).
+  ``voice_stream_session``. ``voice_stream_ready`` admits audio after the
+  panel has reserved its speaker, and ``voice_stream_stop`` takes it off the
+  stream it names (see ``voice_stream.py``).
 
 A binary handler lives for one turn, never a session, because a connection has
 only 255 of them.
@@ -99,6 +100,7 @@ COMMAND_VOICE_PLAYED: Final = f"{DOMAIN}/voice_played"
 OUTCOME_STOPPED: Final = "stopped"
 COMMAND_VOICE_STREAM_FRAME: Final = f"{DOMAIN}/voice_stream_frame"
 COMMAND_VOICE_STREAM_RESET: Final = f"{DOMAIN}/voice_stream_reset"
+COMMAND_VOICE_STREAM_READY: Final = f"{DOMAIN}/voice_stream_ready"
 COMMAND_VOICE_STREAM_STOP: Final = f"{DOMAIN}/voice_stream_stop"
 EVENT_VOICE_ANNOUNCE: Final = "voice_announce"
 EVENT_VOICE_COLORS: Final = "voice_colors"
@@ -306,6 +308,10 @@ VOICE_STREAM_STOP_SCHEMA: Final = vol.Schema(
         vol.Required("stream_id"): vol.Match(STREAM_ID_PATTERN),
     },
     extra=vol.REMOVE_EXTRA,
+)
+
+VOICE_STREAM_READY_SCHEMA: Final = VOICE_STREAM_STOP_SCHEMA.extend(
+    {vol.Required("type"): COMMAND_VOICE_STREAM_READY}
 )
 
 VOICE_PLAYED_SCHEMA: Final = vol.Schema(
@@ -614,6 +620,19 @@ async def ws_voice_stream_reset(
     connection.send_result(msg["id"], {})
 
 
+@callback
+@websocket_command(vol.All(VOICE_STREAM_READY_SCHEMA))
+def ws_voice_stream_ready(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Mark the named stream ready on the panel's current audio connection."""
+    if (found := _stream_session(hass, connection, msg)) is None:
+        return
+    voice_stream, token = found
+    voice_stream.mark_speaker_ready(token, msg["stream_id"])
+    connection.send_result(msg["id"], {})
+
+
 @websocket_command(vol.All(VOICE_STREAM_STOP_SCHEMA))
 @async_response
 async def ws_voice_stream_stop(
@@ -634,6 +653,7 @@ def async_setup_voice(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_voice_run)
     websocket_api.async_register_command(hass, ws_voice_played)
     websocket_api.async_register_command(hass, ws_voice_stream_frame)
+    websocket_api.async_register_command(hass, ws_voice_stream_ready)
     websocket_api.async_register_command(hass, ws_voice_stream_stop)
     websocket_api.async_register_command(hass, ws_voice_stream_reset)
 

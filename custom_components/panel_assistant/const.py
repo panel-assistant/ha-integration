@@ -99,6 +99,7 @@ CONF_TRANSPORT_USER_ID = "transport_user_id"
 CONF_LOCAL_ACCOUNT_SETUP_DID = "local_account_setup_did"
 CONF_LOCAL_ACCOUNT_REFRESH_ID = "local_account_refresh_id"
 CONF_REST_API_FALLBACK = "rest_api_fallback"
+CONF_SESSION_WRITES = "session_writes"
 # The entry option that chose who owned a panel's entities while MQTT could.
 # Nothing reads it; the entry migration to minor version 2 drops it.
 CONF_AUTHORITY = "authority"

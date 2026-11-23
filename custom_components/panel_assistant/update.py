@@ -71,11 +71,13 @@ from .repairs_update_route import (
 )
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview
+from .rest_api_fallback import paired_session_required
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
     _update_error,
+    panel_session_error,
     refusal_error,
     route_unavailable_reason,
 )
@@ -270,10 +272,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         return session_route(self.hass, self._entry_id, self.coordinator)
 
     def _has_install_route(self) -> bool:
-        if (
-            session_manages(async_get_sessions(self.hass).get(self._entry_id))
-            and self._offer.adb_artifact() is not None
-        ):
+        managing = session_manages(async_get_sessions(self.hass).get(self._entry_id))
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if paired_session_required(entry) and not managing:
+            return False
+        if managing and self._offer.adb_artifact() is not None:
             # Offer the update without probing an otherwise idle address.
             # The requested job still proves and admits its actual route.
             return True
@@ -824,6 +827,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 "settings, uninstall the old app, add the panel again, import "
                 "settings and sign in again",
             )
+        if paired_session_required(entry) and not session_manages(
+            async_get_sessions(self.hass).get(self._entry_id)
+        ):
+            raise panel_session_error()
         if version in (None, self.latest_version) and self._webview_only_offer(
             self._app_latest_version()
         ):

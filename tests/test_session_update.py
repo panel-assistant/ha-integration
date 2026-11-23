@@ -12,17 +12,11 @@ import contextlib
 import hashlib
 import json
 from collections.abc import Callable, Iterator
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from aiohttp import web
-from aiohttp.test_utils import TestServer
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
 from homeassistant.components import persistent_notification
-from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -45,7 +39,6 @@ from custom_components.panel_assistant.client import (
     HaPaneldError,
     InvalidResponseError,
     UpdateBusyError,
-    normalize_address,
 )
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
@@ -61,6 +54,7 @@ from custom_components.panel_assistant.repairs_failure import panel_failure_issu
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
+from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
@@ -123,6 +117,7 @@ class FakePanel:
         self._http_client = http_client
         self._token = token
         self.build = OLD
+        self.offer_optional_rest = False
         self.ops: list[str] = []
         self.fetched: bytes | None = None
         # op -> answer that replaces the app's own; called with the request's args.
@@ -156,11 +151,16 @@ class FakePanel:
         if self.http is None:
             self.http = await self._http_client(self._token)
         self._ws = await self._ws_client(self.hass, self._token)
+        rest = (
+            {"capabilities": [*MANAGED, "rest_api_optional"], "rest_api_fallback": 1}
+            if self.offer_optional_rest
+            else {"capabilities": MANAGED}
+        )
         await self._ws.send_json_auto_id(
             {
                 **HELLO,
                 "app": {"version": build[0], "version_code": build[2]},
-                "capabilities": MANAGED,
+                **rest,
             }
         )
         hello = await self._ws.receive_json()
@@ -808,191 +808,137 @@ async def test_a_commit_waiting_for_approval_asks_for_it(
     assert entity.installed_version == OLD[0]
 
 
-@pytest.mark.parametrize("outcome", ["approved", "expired", "ambiguous"])
-async def test_signed_http_approval_resumes_only_the_live_staged_update(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-    trust: None,  # noqa: F811
-    key: Any,  # noqa: F811
-    hass_ws_client: Any,
-    hass_client: Any,
-    hass_read_only_user: Any,
-    hass_read_only_access_token: str,
-    socket_enabled: None,
-    outcome: str,
-) -> None:
-    entity, _panel = await _session_panel(
-        hass,
-        monkeypatch,
-        key,
-        hass_ws_client,
-        hass_client,
-        hass_read_only_user,
-        hass_read_only_access_token,
-    )
-    monkeypatch.setattr(
-        panel_update, "async_update_webview", AsyncMock(return_value=None)
-    )
-    client = await hass_ws_client(hass, hass_read_only_access_token)
-    await client.send_json_auto_id(
-        {
-            **HELLO,
-            "capabilities": [*MANAGED, "rest_api_optional"],
-            "rest_api_fallback": 1,
-        }
-    )
-    hello = await client.receive_json()
-    assert hello["success"]
-    verifier = serialization.load_der_public_key(
-        bytes.fromhex(hello["result"]["rest_api_fallback_key"])
-    )
-    assert isinstance(verifier, ec.EllipticCurvePublicKey)
-    await client.close()
+@pytest.fixture
+async def paired(
+    hass: HomeAssistant, offline: Any
+) -> tuple[HaPaneldUpdateEntity, FakePanel]:
+    """A current panel that negotiated a management route independent of REST."""
+    entity, panel = offline
+    await panel.close()
     await hass.async_block_till_done()
-    assert async_get_sessions(hass).get(entity._entry_id) is None
+    panel.offer_optional_rest = True
+    await panel.connect()
+    await entity.coordinator.async_refresh()
+    # The update must wait even if Home Assistant has a recent address proof.
+    entity.coordinator.reachable = True
+    assert paired_session_required(
+        hass.config_entries.async_get_entry(entity._entry_id)
+    )
+    assert entity.latest_version == VERSION
+    return entity, panel
 
-    now = 0.0
-    monkeypatch.setattr(update_staging, "time", SimpleNamespace(monotonic=lambda: now))
-    challenges: set[str] = set()
-    nonce = 0
-    backups = 0
-    staged: list[str] = []
-    commits: list[tuple[str, str]] = []
-    installs: list[str] = []
-    approved: str | None = None
-    running = OLD
 
-    def verify(request: web.Request, policy: str | None = None) -> str:
-        challenge = request.headers["X-Panel-REST-Challenge"]
-        challenges.remove(challenge)
-        target = request.raw_path if policy is None else f"{request.raw_path}\n{policy}"
-        verifier.verify(
-            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
-            f"rest-api-v1\n{challenge}\n{request.method}\n{target}".encode(),
-            ec.ECDSA(hashes.SHA256()),
-        )
-        return challenge
+@pytest.mark.parametrize(
+    "interrupted",
+    [
+        "disconnected",
+        "backup",
+        "install.apk",
+        "install.apk.commit",
+        "ambiguous",
+        "ambiguous-backup",
+    ],
+)
+async def test_a_paired_update_waits_for_the_panel_session(
+    hass: HomeAssistant,
+    paired: tuple[HaPaneldUpdateEntity, FakePanel],
+    interrupted: str,
+) -> None:
+    entity, panel = paired
+    stages = ("backup", "install.apk", "install.apk.commit")
+    malformed = {"ambiguous": "install.apk.commit", "ambiguous-backup": "backup"}
+    interrupted_op = malformed.get(interrupted, interrupted)
+    reached = asyncio.Event()
 
-    async def health(request: web.Request) -> web.Response:
-        nonlocal nonce
-        body = _health(*running).strip() + " setup_complete=1"
-        if request.query.get("rest_api_challenge") == "1":
-            nonce += 1
-            challenge = f"{nonce:064x}"
-            challenges.add(challenge)
-            body += f" rest_api_challenge={challenge}"
-        return web.Response(text=f"{body}\n")
+    async def unanswered(_args: dict[str, Any]) -> list[Answer]:
+        reached.set()
+        await asyncio.Future[None]()
+        return []
 
-    async def status(request: web.Request) -> web.Response:
-        verify(request)
-        return web.json_response({**_STATUS, "home_ui": _HOME})
+    async def ambiguous(_args: dict[str, Any]) -> list[Answer]:
+        return [("applied", None, {})]
 
-    async def install_status(request: web.Request) -> web.Response:
-        verify(request)
-        return web.json_response({"running": False, "component": "", "message": ""})
-
-    async def backup(request: web.Request) -> web.Response:
-        nonlocal backups
-        verify(request)
-        backups += 1
-        return web.Response(body=_backup())
-
-    async def stage(request: web.Request) -> web.Response:
-        verify(request)
-        assert await request.read() == APK
-        token = f"stage-{len(staged) + 1}"
-        staged.append(token)
-        return web.json_response(
-            {
-                "ok": True,
-                "token": token,
-                "package": PACKAGE_ID,
-                "version": VERSION,
-                "signer": SIGNER,
-            }
-        )
-
-    async def commit(request: web.Request) -> web.Response:
-        nonlocal running
-        token = str((await request.post())["token"])
-        update = request.headers["X-Panel-REST-Update"]
-        assert update.split(":")[3] == token
-        challenge = verify(request, update)
-        commits.append((token, challenge))
-        assert token == staged[-1]
-        if token != approved:
-            return web.json_response(
-                {"ok": False, "error": "approval-required", "approval_id": "1" * 32},
-                status=202,
-            )
-        installs.append(token)
-        if outcome == "ambiguous":
-            return web.Response(text="unreadable install reply")
-        running = NEW
-        return web.json_response({"status": "started"})
-
-    async def no_discard(_request: web.Request) -> web.Response:
-        pytest.fail("An update awaiting approval must keep the staging token")
-
-    routes = web.Application()
-    routes.router.add_get("/api/v1/health", health)
-    routes.router.add_get("/api/v1/status", status)
-    routes.router.add_get("/api/v1/install/status", install_status)
-    routes.router.add_post("/api/v1/backup", backup)
-    routes.router.add_post("/api/v1/install/apk", stage)
-    routes.router.add_post("/api/v1/install/apk/commit", commit)
-    routes.router.add_post("/api/v1/install/apk/discard", no_discard)
-    async with TestServer(routes, host="127.0.0.1") as server:
-        address = f"127.0.0.1:{server.port}"
-        entry = hass.config_entries.async_get_entry(entity._entry_id)
-        assert entry is not None
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_ADDRESS: address}
-        )
-        entity.coordinator.client.address = normalize_address(address)
-        await entity.coordinator.async_refresh()
-        assert entity.installed_version == OLD[0]
-        assert entity.latest_version == VERSION
-
-        first = await _refused(entity)
-        assert first.translation_key == "update_approval_required"
-        assert backups == 1
-        assert staged == ["stage-1"]
-        assert [token for token, _ in commits] == staged
-        assert installs == []
-
-        approved = "stage-1"
-        if outcome == "expired":
-            now += 601
-            assert (
-                await _refused(entity)
-            ).translation_key == "update_approval_required"
-            assert staged == ["stage-1", "stage-2"]
-            assert [token for token, _ in commits] == staged
-            assert backups == 2
-            assert installs == []
+    with (
+        patch(
+            "custom_components.panel_assistant.update_route.async_adb_route",
+            new_callable=AsyncMock,
+        ) as admit_adb,
+        patch.object(update_staging, "async_adb_route", new_callable=AsyncMock) as adb,
+        patch.object(
+            update_staging, "async_relaunch_stopped_app", new_callable=AsyncMock
+        ) as relaunch,
+    ):
+        if interrupted == "disconnected":
+            await panel.close()
+            await hass.async_block_till_done()
+            error = await _refused(entity)
+        elif interrupted in malformed:
+            panel.answers[interrupted_op] = ambiguous
+            error = await _refused(entity)
         else:
-            if outcome == "ambiguous":
-                assert (await _refused(entity)).translation_key == "update_not_accepted"
-            else:
-                await _install(entity)
-                assert entity.installed_version == VERSION
-            assert staged == ["stage-1"]
-            assert [token for token, _ in commits] == ["stage-1", "stage-1"]
-            assert backups == 1
-            assert installs == ["stage-1"]
-            if outcome == "ambiguous":
-                # After a lost reply, even an explicit action cannot reuse it again.
-                assert (
-                    await _refused(entity)
-                ).translation_key == "update_approval_required"
-                assert [token for token, _ in commits] == [
-                    "stage-1",
-                    "stage-1",
-                    "stage-2",
-                ]
-                assert installs == ["stage-1"]
-        assert len({challenge for _, challenge in commits}) == len(commits)
+            panel.answers[interrupted_op] = unanswered
+            update = asyncio.create_task(_refused(entity))
+            async with asyncio.timeout(5):
+                await reached.wait()
+            await panel.close()
+            error = await update
+
+        expected_stages = (
+            list(stages[: stages.index(interrupted_op) + 1])
+            if interrupted_op in stages
+            else []
+        )
+        assert [op for op in panel.ops if op in stages] == expected_stages
+        assert error.translation_key == "panel_session_required"
+        assert not entity.in_progress
+        assert entity.installed_version == OLD[0]
+        assert not async_get_blobs(hass)._transfers
+        panel.answers.clear()
+        panel.approve_first = {"install.apk.commit"}
+        if interrupted not in malformed:
+            assert async_get_sessions(hass).get(entity._entry_id) is None
+            await panel.connect()
+            await entity.coordinator.async_refresh()
+        await _install(entity)
+
+        assert [op for op in panel.ops if op in stages] == [*expected_stages, *stages]
+        assert entity.installed_version == VERSION
+        assert entity.extra_state_attributes == {
+            "update_route": "pulled_from_home_assistant"
+        }
+        assert not async_get_blobs(hass)._transfers
+        for name in _HTTP_STAGING_CALLS:
+            getattr(HaPaneldClient, name).assert_not_awaited()
+        admit_adb.assert_not_awaited()
+        adb.assert_not_awaited()
+        relaunch.assert_not_awaited()
+
+
+async def test_a_paired_update_retries_after_native_approval_expires(
+    paired: tuple[HaPaneldUpdateEntity, FakePanel],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entity, panel = paired
+    monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.2)
+    monkeypatch.setattr(session_carrier, "APPROVAL_SECONDS", 0.2)
+
+    async def pending(_args: dict[str, Any]) -> list[Answer]:
+        return [("pending_approval", None, None)]
+
+    panel.answers["install.apk.commit"] = pending
+    assert (await _refused(entity)).translation_key == "update_approval_required"
+    assert panel.ops.count("install.apk.commit") == 1
+    assert entity.installed_version == OLD[0]
+
+    del panel.answers["install.apk.commit"]
+    panel.approve_first = {"install.apk.commit"}
+    await _install(entity)
+
+    assert panel.ops.count("install.apk") == 2
+    assert panel.ops.count("install.apk.commit") == 2
+    assert entity.installed_version == VERSION
+    for name in _HTTP_STAGING_CALLS:
+        getattr(HaPaneldClient, name).assert_not_awaited()
 
 
 async def test_a_refused_commit_maps_like_its_http_status(
@@ -1198,9 +1144,6 @@ async def test_a_busy_panel_refuses_a_restore_as_busy(
     hass: HomeAssistant, offline: Any
 ) -> None:
     """The panel answers {status: busy} while another operation holds it."""
-    from custom_components.panel_assistant.client import UpdateBusyError
-    from custom_components.panel_assistant.session_carrier import SessionCarrier
-
     entity, panel = offline
     panel.restore_answer = ("refused", "failed", {"status": "busy"})
     with pytest.raises(UpdateBusyError):
