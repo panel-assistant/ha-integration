@@ -66,16 +66,23 @@ def catalog(stock: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@pytest.mark.parametrize("pinned", [False, True])
+@pytest.mark.parametrize(
+    ("pinned", "custom_copies"),
+    [(False, 0), (True, 0), (False, 17)],
+    ids=["auto", "pinned", "auto-with-custom-history"],
+)
 async def test_supplied_auto_is_durable_current_without_native_selection_or_restart(
     hass: HomeAssistant,
-    library: None,
+    admin: Any,
     entry: MockConfigEntry,
     live: SessionPanel,
     native: NativeProfiles,
     pinned: bool,
+    custom_copies: int,
 ) -> None:
     await stop_setup_worker(hass)
+    for index in range(custom_copies):
+        await _save(admin, YAML + f"# independent copy {index}\n")
     profiles = await async_get_profile_library(hass)
     stock = supplied(profiles)
     observed = catalog(stock)
@@ -1005,7 +1012,7 @@ async def test_changed_stock_applies_and_follows_our_pin_but_preserves_local_exc
         await worker.async_stop()
 
 
-async def test_retention_limit_refuses_enrollment_before_corrupting_durable_state(
+async def test_supplied_enrollment_keeps_history_beyond_the_former_limit(
     hass: HomeAssistant,
     library: None,
     entry: MockConfigEntry,
@@ -1028,15 +1035,16 @@ async def test_retention_limit_refuses_enrollment_before_corrupting_durable_stat
     updated = ProfileLibrary(hass)
     await updated.async_load()
     assert updated.view()["writable"]
-    store = Store(hass, 1, f"{DOMAIN}.device_profiles")
-    before = await store.async_load()
-    with pytest.raises(ValueError, match="16 per id"):
-        await updated.async_follow_intent(entry.entry_id, catalog(latest))
-    assert await store.async_load() == before
-    assert updated.convergence(entry.entry_id)["state"] == "unassigned"
+    intent = await updated.async_follow_intent(entry.entry_id, catalog(latest))
+    assert intent is not None
+    assert intent["source"] == "supplied"
+    assert intent["ref"] == latest["ref"]
     restored = ProfileLibrary(hass)
     await restored.async_load()
     assert restored.view()["writable"]
+    assert restored.convergence(entry.entry_id)["desired_ref"] == latest["ref"]
+    for revision in [*retained, latest]:
+        assert restored.get(revision["key"])["yaml"] == revision["yaml"]
 
 
 @pytest.mark.parametrize("owned_pin", [False, True])
