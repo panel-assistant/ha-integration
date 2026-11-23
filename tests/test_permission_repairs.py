@@ -39,6 +39,7 @@ from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateCoordinator
 from tests.test_repair_links import assert_repair_links
 
+from .config_flow_helpers import DESCRIPTOR
 from .test_lan_staged_update import _backup
 from .test_transport import HEALTH as NATIVE_HEALTH
 from .test_transport import WsClientFactory
@@ -369,7 +370,14 @@ async def test_successful_panel_update_keeps_its_dashboard_and_permission_warnin
         "app.apk",
         "https://github.com/app.apk",
         "a" * 64,
-        descriptor=SimpleNamespace(package_id=PACKAGE_ID, version_code=101),
+        descriptor=replace(
+            DESCRIPTOR,
+            release_tag="v0.9.10",
+            version_name="0.9.10",
+            version_code=101,
+            apk_name="app.apk",
+            apk_size=len(b"apk"),
+        ),
         protocol_min=5,
         protocol_max=5,
     )
