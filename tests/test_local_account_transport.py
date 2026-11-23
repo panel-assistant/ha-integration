@@ -20,10 +20,13 @@ from homeassistant.auth.models import RefreshToken, User
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant import local_account
 from custom_components.panel_assistant.blob import async_get_blobs
+from custom_components.panel_assistant.client import CannotConnectError
 from custom_components.panel_assistant.const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -32,6 +35,7 @@ from custom_components.panel_assistant.const import (
 )
 
 from . import test_native
+from .test_availability import MOVED, STORED, _health_by_host, _poll
 from .test_native import panel_patches
 from .test_transport import (
     DID,
@@ -39,9 +43,13 @@ from .test_transport import (
     WsClientFactory,
     _hello,
     _issue,
+    _issue_id,
     _send,
+    _start_fix_flow,
+    _submit_fix_flow,
 )
 from .test_transport import forced_socket_cleanup as forced_socket_cleanup
+from .test_transport import repairs as repairs
 from .test_transport_commands import _result
 
 _CLIENT_ID = "http://panel.local:8888/"
@@ -59,6 +67,7 @@ async def _setup(
     *,
     fresh: bool = True,
     address: str | None = None,
+    legacy_did: str | None = None,
 ) -> MockConfigEntry:
     data: dict[str, Any] = {
         CONF_ADDRESS: address or f"panel-{did[0]}.local",
@@ -71,7 +80,11 @@ async def _setup(
     entry.add_to_hass(hass)
     with (
         patch.object(
-            test_native, "HEALTH", replace(test_native.HEALTH, discovery_id=did)
+            test_native,
+            "HEALTH",
+            replace(
+                test_native.HEALTH, discovery_id=did, legacy_discovery_id=legacy_did
+            ),
         ),
         panel_patches(),
     ):
@@ -258,6 +271,163 @@ async def test_fresh_panels_switch_independently_and_revoke_only_managed_grants(
     ] is False
     assert await _exchange(http, b_refresh) is None
     assert await hass.auth.async_get_user(managed.id) is managed
+
+
+async def _managed_panel(hass, hass_ws_client, http, owner):
+    setup = await hass.auth.async_create_refresh_token(owner, _CLIENT_ID)
+    entry = await _setup(hass, setup, DID, address=STORED, legacy_did="c" * 64)
+    setup_access = await _exchange(http, setup.token)
+    assert setup_access is not None
+    old_socket = await hass_ws_client(hass, setup_access)
+    offer, _ = await _offered(old_socket, setup, DID)
+    managed = _open(offer, setup.token)["refresh_token"]
+    await old_socket.close()
+    managed_access = await _exchange(http, managed)
+    assert managed_access is not None
+    socket = await hass_ws_client(hass, managed_access)
+    assert (await _hello_as(socket, DID, management=False))["success"]
+    await hass.async_block_till_done()
+    return entry, setup, managed, socket
+
+
+@pytest.mark.parametrize("source", ["stored_health", "refused_hello"])
+async def test_copied_managed_grant_cannot_adopt_fresh_installation(
+    hass, hass_ws_client, hass_client_no_auth, hass_owner_user, source
+):
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    entry, _setup_grant, managed, socket = await _managed_panel(
+        hass, hass_ws_client, http, hass_owner_user
+    )
+    await socket.close()
+    await hass.async_block_till_done()
+    original_grant_id = entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID]
+    registry = er.async_get(hass)
+    entity = registry.async_get_or_create(
+        "switch", DOMAIN, f"{DID}_relay9", config_entry=entry
+    )
+    clone_health = replace(
+        test_native.HEALTH, discovery_id=OTHER_DID, legacy_discovery_id="c" * 64
+    )
+    if source == "stored_health":
+        await _poll(hass, entry, {STORED: clone_health})
+        assert not entry.runtime_data.coordinator.last_update_success
+    else:
+        await _poll(hass, entry, {STORED: CannotConnectError()})
+        access = await _exchange(http, managed)
+        assert access is not None
+        clone = await hass_ws_client(hass, access)
+        with patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            _health_by_host(
+                {
+                    STORED: CannotConnectError(),
+                    MOVED: clone_health,
+                    "127.0.0.1": CannotConnectError(),
+                }
+            ),
+        ):
+            result = await _send(clone, _hello(did=OTHER_DID, addresses=[MOVED]))
+            assert result["error"]["code"] == "unknown_panel"
+            await hass.async_block_till_done()
+
+    assert entry.unique_id == DID
+    assert entry.data[CONF_ADDRESS] == STORED
+    assert entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID] == original_grant_id
+    assert registry.async_get(entity.entity_id).unique_id == entity.unique_id
+    assert _issue(hass, entry.entry_id) is None
+    assert await _exchange(http, managed) is not None
+
+
+@pytest.mark.parametrize("live", [False, True], ids=["stale-hello", "live-session"])
+async def test_managed_address_recovery_requires_live_authorized_session(
+    hass, hass_ws_client, hass_client_no_auth, hass_owner_user, live
+):
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    entry, _setup_grant, managed, socket = await _managed_panel(
+        hass, hass_ws_client, http, hass_owner_user
+    )
+    access = await _exchange(http, managed)
+    assert access is not None
+    moved = await hass_ws_client(hass, access)
+    response = await _send(moved, _hello(did=DID, addresses=[MOVED]))
+    assert response["success"]
+    await socket.close()
+    await hass.async_block_till_done()
+    if not live:
+        await moved.close()
+        await hass.async_block_till_done()
+
+    await _poll(
+        hass,
+        entry,
+        {
+            STORED: CannotConnectError(),
+            MOVED: replace(test_native.HEALTH, discovery_id=DID),
+            "127.0.0.1": CannotConnectError(),
+        },
+    )
+    assert entry.data[CONF_ADDRESS] == (MOVED if live else STORED)
+    assert entry.unique_id == DID
+
+
+@pytest.mark.usefixtures("repairs")
+@pytest.mark.parametrize("activation", ["complete", "active-journal"])
+async def test_offline_managed_panel_requires_confirmation_of_restored_setup_grant(
+    hass, hass_ws_client, hass_client_no_auth, hass_client, hass_owner_user, activation
+):
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    entry, setup, managed, socket = await _managed_panel(
+        hass, hass_ws_client, http, hass_owner_user
+    )
+    await socket.close()
+    await hass.async_block_till_done()
+    if activation == "active-journal":
+        # Activation's private journal was saved, but the Core entry write did
+        # not survive the restart. Reload the actual journal with pre-bind data.
+        data = dict(entry.data)
+        data.pop(CONF_LOCAL_ACCOUNT_REFRESH_ID)
+        data[CONF_LOCAL_ACCOUNT_SETUP_DID] = DID
+        data[CONF_TRANSPORT_USER_ID] = setup.user.id
+        hass.config_entries.async_update_entry(entry, data=data)
+        hass.data.pop(local_account._DATA)
+        await local_account.async_local_accounts(hass)
+        stranger = await hass.auth.async_create_refresh_token(setup.user, _CLIENT_ID)
+        stranger_access = await _exchange(http, stranger.token)
+        stranger_socket = await hass_ws_client(hass, stranger_access)
+        rejected = await _hello_as(stranger_socket, DID, management=False)
+        assert rejected["error"]["code"] == "panel_user_mismatch"
+        assert _issue(hass, entry.entry_id) is None
+
+    access = await _exchange(http, setup.token)
+    assert access is not None
+    restored = await hass_ws_client(hass, access)
+    custody = dict(entry.data)
+
+    refused = await _hello_as(restored, DID, management=False)
+    assert refused["error"]["code"] == "panel_user_mismatch"
+    assert entry.data == custody
+    assert await _exchange(http, managed) is not None
+
+    owner = await hass_client(access)
+    status, form = await _start_fix_flow(owner, _issue_id(hass, entry.entry_id))
+    assert status == 200
+    assert form["step_id"] == (
+        "confirm_bind" if activation == "active-journal" else "confirm_rebind"
+    )
+    result = await _submit_fix_flow(owner, form["flow_id"])
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    assert (await _hello_as(restored, DID, management=False))["success"]
+    assert entry.unique_id == DID
+    assert entry.data[CONF_ADDRESS] == STORED
+    assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
+    assert CONF_LOCAL_ACCOUNT_SETUP_DID not in entry.data
+    assert await _exchange(http, managed) is None
+    assert await _exchange(http, setup.token) is not None
 
 
 @pytest.mark.parametrize("older_online", [False, True])

@@ -110,6 +110,7 @@ from .identity import (
     CONF_INSTALL_IDENTITY,
     accept_health,
     has_historical_owner,
+    has_local_account_custody,
     is_installation,
     reinstalled,
 )
@@ -2061,6 +2062,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     unclaimed, {CONF_ADDRESS: address.stored_value}
                 )
             await self.async_set_unique_id(health.discovery_id, raise_on_progress=False)
+            current = self.hass.config_entries.async_entry_for_domain_unique_id(
+                DOMAIN, health.discovery_id
+            )
+            if current is not None and has_local_account_custody(current):
+                return self.async_abort(reason="already_configured")
             if not replace_ignore:
                 self._abort_if_unique_id_configured(
                     updates={CONF_ADDRESS: address.stored_value}, reload_on_update=False

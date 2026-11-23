@@ -38,6 +38,7 @@ from .identity import (
     ISSUE_IDENTITY,
     can_confirm_identity,
     confirm_identity,
+    has_local_account_custody,
     is_installation,
 )
 from .install_executor import async_get_install_executor
@@ -76,12 +77,15 @@ from .repairs_root import ISSUE_PANEL_ROOT_LOST, PanelRootLostFlow, root_issue_i
 from .repairs_webview import async_update_webview
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
+    ISSUE_DATA_FORMER_SETUP,
     ISSUE_DATA_USER_ID,
     ISSUE_PANEL_USER_MISMATCH,
     async_bind_user,
     async_confirmable_user,
     async_delete_binding_issue,
+    binding_issue_id,
 )
+from .transport_sessions import async_get_sessions
 from .webview import WEBVIEW_HOST
 
 ABORT_ENTRY_REMOVED = "entry_removed"
@@ -234,13 +238,36 @@ class PanelUserBindingFlow(RepairsFlow):
     administrator binds exactly the user they were shown.
     """
 
-    def __init__(self, entry_id: str, user_id: str) -> None:
+    def __init__(
+        self, entry_id: str, user_id: str, *, former_setup: bool = False
+    ) -> None:
         """Remember the entry and the user this flow was started for."""
         self._entry_id = entry_id
         self._user_id = user_id
         # The binding the shown form described. Submitting it binds only if the
         # entry is still bound that way.
         self._shown_binding: object = _NOT_SHOWN
+        self._shown_did: object = _NOT_SHOWN
+        self._former_setup = former_setup
+        self._shown_former_setup: ir.IssueEntry | None = None
+
+    def _former_setup_issue_current(self, entry: ConfigEntry) -> bool:
+        """Require the offline request still to be current after seeing the form."""
+        issue = ir.async_get(self.hass).async_get_issue(
+            DOMAIN, binding_issue_id(self._entry_id)
+        )
+        if (
+            not has_local_account_custody(entry)
+            or async_get_sessions(self.hass).get(entry.entry_id) is not None
+            or issue is None
+            or (data := issue.data) is None
+            or data.get(ISSUE_DATA_FORMER_SETUP) is not True
+            or data.get(ISSUE_DATA_USER_ID) != self._user_id
+        ):
+            return False
+        if self._shown_former_setup is None:
+            self._shown_former_setup = issue
+        return self._shown_former_setup is issue
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -275,7 +302,15 @@ class PanelUserBindingFlow(RepairsFlow):
         if entry is None:
             async_delete_binding_issue(self.hass, self._entry_id)
             return self.async_abort(reason=ABORT_ENTRY_REMOVED)
+        if self._shown_did is _NOT_SHOWN:
+            self._shown_did = entry.unique_id
         user = await async_confirmable_user(self.hass, self._user_id)
+        if (
+            self.hass.config_entries.async_get_entry(self._entry_id) is not entry
+            or entry.unique_id != self._shown_did
+            or (self._former_setup and not self._former_setup_issue_current(entry))
+        ):
+            return self.async_abort(reason="binding_installation_changed")
         if user is None:
             # Core keeps an issue whose flow aborts, but a request that can
             # never be confirmed is only noise. A newer request stays.
@@ -287,7 +322,9 @@ class PanelUserBindingFlow(RepairsFlow):
                 # Someone changed the binding while this form was open, so the
                 # administrator confirmed something that is no longer true.
                 return await self.async_step_init()
-            async_bind_user(self.hass, entry, user.id)
+            async_bind_user(
+                self.hass, entry, user.id, release_local_account=self._former_setup
+            )
             return self.async_create_entry(data={})
 
         self._shown_binding = bound_id
@@ -824,4 +861,6 @@ async def async_create_fix_flow(
         or not isinstance(user_id, str)
     ):
         raise UnknownStep
-    return PanelUserBindingFlow(entry_id, user_id)
+    return PanelUserBindingFlow(
+        entry_id, user_id, former_setup=values.get(ISSUE_DATA_FORMER_SETUP) is True
+    )

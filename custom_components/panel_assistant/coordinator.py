@@ -53,7 +53,13 @@ from .const import (
 )
 from .feed_coordinator import async_get_feed_coordinator
 from .ha_facts import async_get_ha_facts
-from .identity import accept_health, is_installation, reinstalled
+from .identity import (
+    accept_health,
+    has_local_account_custody,
+    is_installation,
+    reinstalled,
+)
+from .local_account_transport import panel_auth_matches
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_permission import (
     async_reconcile_permission_issue,
@@ -519,9 +525,24 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 del data[MANAGED_DIRECT_ENDPOINT]
                 self.hass.config_entries.async_update_entry(entry, data=data)
 
+    def _session_owns_address(
+        self, entry: ConfigEntry, session: PanelSession | None
+    ) -> bool:
+        if not has_local_account_custody(entry):
+            return True
+        return (
+            session is not None
+            and session.did == entry.unique_id
+            and panel_auth_matches(
+                self.hass, entry, session.user_id, session.connection.refresh_token_id
+            )
+        )
+
     def _follow_managed_address(
         self, session: PanelSession, entry: ConfigEntry
     ) -> None:
+        if not self._session_owns_address(entry, session):
+            return
         address = self.client.address
         direct_host = self._known_direct_host(entry, session.did)
         endpoint = managed_endpoint(
@@ -1067,6 +1088,46 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             webview_completed=webview_completed,
         )
 
+    async def async_recover_managed_hello(
+        self,
+        entry: ConfigEntry,
+        did: str,
+        remote: str | None,
+        reported: tuple[str, ...],
+        http_port: int | None,
+        is_current: Callable[[], bool],
+    ) -> bool:
+        """Recheck a same-installation endpoint after proof of its exact grant."""
+        stored = self.client.address
+        revision = self._address_revision
+        stored_value = entry.data[CONF_ADDRESS]
+        session = self._session()
+        candidates = (stored, *session_candidates(remote, stored, reported, http_port))
+        answers = await async_probe_addresses(self.hass, candidates)
+        if (
+            not is_current()
+            or self._entry() is not entry
+            or self._session() is not session
+            or self._address_revision != revision
+            or entry.data[CONF_ADDRESS] != stored_value
+        ):
+            return False
+        for candidate, health in zip(candidates, answers, strict=True):
+            if (
+                health is not None
+                and health.installation_identity
+                and health.discovery_id == did == entry.unique_id
+                and accept_health(self.hass, entry, health)
+            ):
+                self._move_endpoint(candidate, did)
+                self.hass.config_entries.async_update_entry(
+                    entry, data={**entry.data, CONF_ADDRESS: candidate.stored_value}
+                )
+                self.identity_mismatch = False
+                self.reachable = False
+                return True
+        return False
+
     async def _async_recover_address(
         self,
         *,
@@ -1093,7 +1154,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             return None
         stored = self.client.address
         rejected = [stored] if stored_failed else []
-        if not is_installation(entry):
+        if not is_installation(entry) or not self._session_owns_address(entry, session):
             self._record_endpoint_results(entry, rejected=rejected)
             return None
         if session is not None:
@@ -1134,6 +1195,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             or entry.unique_id != did
             or not is_installation(entry)
             or (session is not None and did != session.did)
+            or not self._session_owns_address(entry, session)
         ):
             return None
 

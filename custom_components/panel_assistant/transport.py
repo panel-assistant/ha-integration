@@ -68,11 +68,13 @@ from .const import (
 from .contract import catalogue_entry, catalogue_entry_for_channel
 from .device import panel_display_name
 from .ha_url import DATA_INSTANCE_ID, async_connection_urls
+from .identity import has_local_account_custody
 from .lifecycle import DATA_LIFECYCLE
 from .local_account_transport import (
     async_activate_local_account,
     async_bind_local_account,
     async_local_account_hello,
+    is_active_managed_grant,
     is_replaced_setup_grant,
     panel_auth_matches,
 )
@@ -373,9 +375,18 @@ def ws_hello(
     from .identity import CONF_IDENTITY_PENDING, is_installation
 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    endpoint_mismatch = getattr(coordinator, "identity_mismatch", False)
+    user_id = connection.user.id
+    refresh_id = connection.refresh_token_id
+    authenticated = panel_auth_matches(hass, entry, user_id, refresh_id)
+    recover_endpoint = (
+        endpoint_mismatch
+        and authenticated
+        and is_active_managed_grant(hass, entry, user_id, refresh_id)
+    )
     if (
         entry.data.get(CONF_IDENTITY_PENDING) is not None
-        or getattr(coordinator, "identity_mismatch", False)
+        or (endpoint_mismatch and not recover_endpoint)
         or (not is_installation(entry) and high >= 3)
     ):
         connection.send_error(
@@ -384,24 +395,26 @@ def ws_hello(
             "The panel identity is not confirmed at this endpoint.",
         )
         return
-    user_id = connection.user.id
     bound_id = entry.data.get(CONF_TRANSPORT_USER_ID)
-    if not panel_auth_matches(hass, entry, user_id, connection.refresh_token_id):
+    if not authenticated:
+        former_setup = is_replaced_setup_grant(hass, entry, user_id, refresh_id)
         may_ask = (
-            bound_id != user_id
+            (bound_id != user_id or former_setup)
             and _may_ask_to_bind(hass, connection)
-            and not is_replaced_setup_grant(
-                hass, entry, user_id, connection.refresh_token_id
+            and (
+                not former_setup or async_get_sessions(hass).get(entry.entry_id) is None
             )
         )
-        if bound_id is None and may_ask:
+        if bound_id is None and may_ask and not has_local_account_custody(entry):
             # A new panel is bound to the account it signs in as, so an install
             # never stops to ask. Only another account asking for a bound panel
             # goes to an administrator.
             async_bind_user(hass, entry, user_id)
         else:
             if may_ask:
-                async_raise_binding_issue(hass, entry, user_id)
+                async_raise_binding_issue(
+                    hass, entry, user_id, former_setup=former_setup
+                )
             connection.send_error(
                 msg["id"],
                 ERR_PANEL_USER_MISMATCH,
@@ -411,9 +424,15 @@ def ws_hello(
     local_adb = (
         "local_adb" in msg["capabilities"] and "management" in msg["capabilities"]
     )
-    if local_adb or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id:
+    if (
+        local_adb
+        or recover_endpoint
+        or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id
+    ):
         task = hass.async_create_task(
-            _accept_pending_hello(hass, connection, msg, entry, high, local_adb),
+            _accept_pending_hello(
+                hass, connection, msg, entry, high, local_adb, recover_endpoint
+            ),
             eager_start=False,
         )
         cancel = task.cancel
@@ -435,6 +454,7 @@ async def _accept_pending_hello(
     entry: ConfigEntry,
     high: int,
     local_adb: bool,
+    recover_endpoint: bool,
 ) -> None:
     """Complete any asynchronous admission required for this authenticated hello."""
     from .identity import CONF_IDENTITY_PENDING, is_installation
@@ -448,7 +468,7 @@ async def _accept_pending_hello(
     user_id = connection.user.id
     refresh_id = connection.refresh_token_id
 
-    def admitted() -> bool:
+    def admitted(*, checking_endpoint: bool = False) -> bool:
         """Use the current loaded entry and binding after intervening I/O."""
         if connection.subscriptions.get(msg["id"]) is not pending:
             return False
@@ -461,16 +481,38 @@ async def _accept_pending_hello(
             and entry.data.get(CONF_IDENTITY_PENDING) is None
             and (high < 3 or is_installation(entry))
             and panel_auth_matches(hass, entry, user_id, refresh_id)
-            and not getattr(
-                getattr(getattr(entry, "runtime_data", None), "coordinator", None),
-                "identity_mismatch",
-                False,
+            and (
+                (
+                    checking_endpoint
+                    and is_active_managed_grant(hass, entry, user_id, refresh_id)
+                )
+                or not getattr(
+                    getattr(getattr(entry, "runtime_data", None), "coordinator", None),
+                    "identity_mismatch",
+                    False,
+                )
             )
         )
 
-    if not admitted():
+    if not admitted(checking_endpoint=recover_endpoint):
         connection.send_error(msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed.")
         return
+    if recover_endpoint:
+        coordinator = entry.runtime_data.coordinator
+        recovered = await coordinator.async_recover_managed_hello(
+            entry,
+            msg["did"],
+            connection.remote if isinstance(connection.remote, str) else None,
+            tuple(msg.get("addresses", ())),
+            msg.get("http_port"),
+            lambda: admitted(checking_endpoint=True),
+        )
+        if not recovered or not admitted():
+            if connection.subscriptions.get(msg["id"]) is pending:
+                connection.send_error(
+                    msg["id"], ERR_UNKNOWN_PANEL, "The panel endpoint is unverified."
+                )
+            return
     if entry.data.get(CONF_TRANSPORT_USER_ID) != user_id and not (
         await async_activate_local_account(hass, entry, user_id, refresh_id)
     ):
@@ -540,7 +582,7 @@ def _follow_refused_panel(
         ]
     )
     for candidate in entries:
-        if not panel_auth_matches(
+        if has_local_account_custody(candidate) or not panel_auth_matches(
             hass, candidate, connection.user.id, connection.refresh_token_id
         ):
             continue
@@ -570,7 +612,13 @@ def _accept_hello(
     user_id = connection.user.id
     async_forget_refused_hello(hass, did)
     async_delete_merged_identity_issue(hass, entry)
-    async_delete_binding_issue(hass, entry.entry_id, user_id)
+    refresh_id = connection.refresh_token_id
+    async_delete_binding_issue(
+        hass,
+        entry.entry_id,
+        user_id,
+        also_former_setup=is_active_managed_grant(hass, entry, user_id, refresh_id),
+    )
 
     # Every capability this integration implements that the panel offered.
     offered = frozenset(msg["capabilities"])
@@ -1035,7 +1083,9 @@ def async_setup_transport(hass: HomeAssistant) -> None:
         async_get_sessions(hass).close_user(user_id, REASON_USER_REMOVED)
         for entry in hass.config_entries.async_entries(DOMAIN):
             async_delete_binding_issue(hass, entry.entry_id, user_id)
-            if entry.data.get(CONF_TRANSPORT_USER_ID) == user_id:
+            if entry.data.get(
+                CONF_TRANSPORT_USER_ID
+            ) == user_id and not has_local_account_custody(entry):
                 async_unbind_user(hass, entry)
 
     hass.bus.async_listen(EVENT_USER_REMOVED, _user_removed)

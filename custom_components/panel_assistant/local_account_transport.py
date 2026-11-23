@@ -118,6 +118,26 @@ def panel_auth_matches(
 
 
 @callback
+def is_active_managed_grant(
+    hass: HomeAssistant, entry: ConfigEntry, user_id: str, refresh_id: str | None
+) -> bool:
+    """Recognize the enrolled grant after either durable activation write."""
+    if refresh_id is None or not _managed_grant(hass, user_id, refresh_id):
+        return False
+    bound = entry.data.get(CONF_TRANSPORT_USER_ID)
+    if entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) == refresh_id:
+        return bound == user_id
+    binding = _attached_binding(entry, get_local_accounts(hass))
+    return (
+        binding is not None
+        and binding.active
+        and binding.user_id == user_id
+        and binding.refresh_id == refresh_id
+        and bound in (binding.previous_user_id, binding.user_id)
+    )
+
+
+@callback
 def is_replaced_setup_grant(
     hass: HomeAssistant, entry: ConfigEntry, user_id: str, refresh_id: str | None
 ) -> bool:

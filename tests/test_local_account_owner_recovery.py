@@ -1,0 +1,196 @@
+"""Owner recovery without automatic managed identity or address transfer."""
+
+from dataclasses import replace
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from homeassistant.auth.models import RefreshToken, User
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant.const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
+
+from . import config_flow_helpers, test_native
+from .config_flow_helpers import _connect_found, _start_step
+from .test_local_account_transport import (
+    STORED,
+    _exchange,
+    _hello_as,
+    _managed_panel,
+)
+from .test_native import panel_patches
+from .test_transport import (
+    DID,
+    OTHER_DID,
+    WsClientFactory,
+    _issue,
+    _issue_id,
+    _start_fix_flow,
+    _submit_fix_flow,
+)
+from .test_transport import forced_socket_cleanup as forced_socket_cleanup
+from .test_transport import repairs as repairs
+
+install_network_pin = config_flow_helpers.install_network_pin
+install_release_catalog = config_flow_helpers.install_release_catalog
+
+pytestmark = pytest.mark.usefixtures("forced_socket_cleanup")
+
+
+@pytest.fixture
+def hass_storage() -> dict[str, Any]:
+    return {}
+
+
+@pytest.fixture
+async def offline_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    hass_owner_user: User,
+) -> tuple[MockConfigEntry, RefreshToken, str, Any]:
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    entry, setup, managed, socket = await _managed_panel(
+        hass, hass_ws_client, http, hass_owner_user
+    )
+    assert _issue(hass, entry.entry_id) is None
+    await socket.close()
+    await hass.async_block_till_done()
+    return entry, setup, managed, http
+
+
+async def test_add_panel_does_not_move_managed_entry_on_public_health(
+    hass: HomeAssistant,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+) -> None:
+    """A public health reply with the right DID cannot move a managed entry."""
+    entry, _, managed, http = offline_panel
+    original = dict(entry.data)
+
+    with panel_patches():
+        form = await _start_step(hass, "add_panel")
+        result = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: "192.168.1.23"}
+        )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.unique_id == DID
+    assert entry.data[CONF_ADDRESS] == STORED
+    assert dict(entry.data) == original
+    assert _issue(hass, entry.entry_id) is None
+    assert await _exchange(http, managed) is not None
+
+
+async def test_fresh_installation_requires_owner_to_remove_old_entry_at_same_address(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+) -> None:
+    """The reset panel signs in ordinarily and the owner adds it as a new panel."""
+    entry, previous, managed, http = offline_panel
+    assert entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID)
+    fresh_health = replace(
+        test_native.HEALTH, discovery_id=OTHER_DID, legacy_discovery_id="c" * 64
+    )
+    with patch.object(test_native, "HEALTH", fresh_health), panel_patches():
+        form = await _start_step(hass, "add_panel")
+        retained = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: STORED}
+        )
+        assert retained["type"] is FlowResultType.ABORT
+        assert retained["reason"] == "already_configured"
+        assert entry.unique_id == DID
+        assert entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID)
+        assert _issue(hass, entry.entry_id) is None
+
+        await hass.config_entries.async_remove(entry.entry_id)
+        assert hass.config_entries.async_get_entry(entry.entry_id) is None
+        assert await _exchange(http, managed) is None
+        assert await _exchange(http, previous.token) is not None
+
+        user = await hass.auth.async_create_user("New panel sign-in")
+        signin = await hass.auth.async_create_refresh_token(user, previous.client_id)
+        access = await _exchange(http, signin.token)
+        assert access is not None
+        socket = await hass_ws_client(hass, access)
+        refused = await _hello_as(socket, OTHER_DID, management=False)
+        assert refused["error"]["code"] == "unknown_panel"
+
+        form = await _start_step(hass, "add_panel")
+        found = await hass.config_entries.flow.async_configure(
+            form["flow_id"], {CONF_ADDRESS: STORED}
+        )
+        added = await _connect_found(hass, found)
+        assert added["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+
+        panel = added["result"]
+        assert hass.config_entries.async_entries(DOMAIN) == [panel]
+        assert panel.entry_id != entry.entry_id
+        assert panel.unique_id == OTHER_DID
+        assert panel.data[CONF_TRANSPORT_USER_ID] == user.id
+        assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in panel.data
+        assert CONF_LOCAL_ACCOUNT_SETUP_DID not in panel.data
+        assert _issue(hass, panel.entry_id) is None
+        hello = await _hello_as(socket, OTHER_DID, management=False)
+        assert hello["success"], hello
+
+
+@pytest.mark.usefixtures("repairs")
+@pytest.mark.parametrize(
+    "change", ["managed_reconnected", "request_recreated", "installation_changed"]
+)
+async def test_open_setup_repair_cannot_override_managed_custody_after_a_change(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+    change: str,
+) -> None:
+    """An offline-owner request expires when custody or identity changes."""
+    entry, previous, managed, http = offline_panel
+    old_access = await _exchange(http, previous.token)
+    assert old_access is not None
+    restored = await hass_ws_client(hass, old_access)
+    refused = await _hello_as(restored, DID, management=False)
+    assert refused["error"]["code"] == "panel_user_mismatch"
+
+    owner = await hass_client(old_access)
+    status, form = await _start_fix_flow(owner, _issue_id(hass, entry.entry_id))
+    assert status == 200
+    assert form["step_id"] == "confirm_rebind"
+    assert form["description_placeholders"]["user"] == previous.user.name
+    grant_id = entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID]
+
+    if change == "installation_changed":
+        hass.config_entries.async_update_entry(entry, unique_id=OTHER_DID)
+    else:
+        managed_access = await _exchange(http, managed)
+        assert managed_access is not None
+        socket = await hass_ws_client(hass, managed_access)
+        assert (await _hello_as(socket, DID, management=False))["success"]
+        assert _issue(hass, entry.entry_id) is None
+        if change == "request_recreated":
+            await socket.close()
+            await hass.async_block_till_done()
+            refused = await _hello_as(restored, DID, management=False)
+            assert refused["error"]["code"] == "panel_user_mismatch"
+            assert _issue(hass, entry.entry_id) is not None
+
+    result = await _submit_fix_flow(owner, form["flow_id"])
+    assert result["type"] == "abort"
+    assert result["reason"] == "binding_installation_changed"
+    assert entry.data[CONF_TRANSPORT_USER_ID] != previous.user.id
+    assert entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID] == grant_id
+    assert await _exchange(http, managed) is not None

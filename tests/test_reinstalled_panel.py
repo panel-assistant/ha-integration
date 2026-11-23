@@ -251,8 +251,8 @@ async def test_a_reinstalled_panel_that_also_moved_rejoins_from_its_hello(
     assert entry.runtime_data.coordinator.available
 
 
-@pytest.mark.parametrize("moved", [False, True])
-async def test_managed_grant_rejoins_only_its_reinstalled_panel(
+@pytest.mark.parametrize("moved", [False, True], ids=["same-address", "moved"])
+async def test_managed_reconnect_rechecks_its_installation_after_address_mismatch(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_client_no_auth: Any,
@@ -285,31 +285,36 @@ async def test_managed_grant_rejoins_only_its_reinstalled_panel(
     grant_id = entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID]
     await managed.close()
 
-    # Reinstall mints a new DID while keeping this device's recorded link.
-    if moved:
-        network.answers[STORED] = CannotConnectError()
-        network.answers[MOVED] = _health(NEW)
-        await _poll(hass, entry)
-        recovered = await hass_ws_client(hass, access)
-        try:
-            first = await _hello_from(hass, recovered, addresses=[MOVED])
-        finally:
-            await recovered.close()
-        assert first["error"]["code"] == "unknown_panel"
-        assert entry.data[CONF_ADDRESS] == MOVED
-    else:
-        network.answers[STORED] = _health(NEW)
-        await _poll(hass, entry)
-    assert _adopted(hass, entry)
+    # The old endpoint now answers as an installation with the same factory link.
+    network.answers[STORED] = _health(NEW)
+    network.answers[MOVED] = _health(NEW)
+    await _poll(hass, entry)
+    assert not entry.runtime_data.coordinator.last_update_success
+    assert entry.unique_id == OLD
+    assert entry.data[CONF_ADDRESS] == STORED
 
-    access = await _exchange(http, backed_up["refresh_token"])
-    assert access is not None
-    recovered = await hass_ws_client(hass, access)
-    rejected = await _hello_from(hass, recovered, OTHER)
-    assert rejected["error"]["code"] == "panel_user_mismatch"
-    accepted = await _hello_from(hass, recovered)
+    restored_setup = await hass_ws_client(hass, setup_access)
+    response = await _hello_from(hass, restored_setup, OLD, addresses=[MOVED])
+    assert response["error"]["code"] == "unknown_panel"
+
+    original = await hass_ws_client(hass, access)
+    wrong_health = await _hello_from(hass, original, OLD, addresses=[MOVED])
+    assert wrong_health["error"]["code"] == "unknown_panel"
+    assert entry.data[CONF_ADDRESS] == STORED
+
+    # The exact grant can reconnect as the existing installation when health
+    # proves that DID on the old route or an address supplied by this hello.
+    recovered_address = MOVED if moved else STORED
+    network.answers[recovered_address] = _health(OLD)
+    accepted = await _hello_from(hass, original, OLD, addresses=[MOVED])
     assert accepted["success"], accepted
     assert accepted["result"]["connection"]["user_id"] == backed_up["user_id"]
+    assert entry.unique_id == OLD
+    assert entry.data[CONF_ADDRESS] == recovered_address
+    assert _wifi(hass) == f"{OLD}_wifi"
+    another_entry = await hass_ws_client(hass, access)
+    rejected = await _hello_from(hass, another_entry, OTHER)
+    assert rejected["error"]["code"] == "panel_user_mismatch"
     assert entry.data[CONF_LOCAL_ACCOUNT_REFRESH_ID] == grant_id
     assert await _exchange(http, setup.token) is not None
 

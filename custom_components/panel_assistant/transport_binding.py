@@ -24,6 +24,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import CONF_REST_API_FALLBACK, CONF_TRANSPORT_USER_ID, DOMAIN, help_url
 from .device import panel_display_name, sidebar_url
+from .identity import has_local_account_custody
 from .transport_protocol import (
     ERR_PANEL_USER_MISMATCH,
     REASON_BINDING_CHANGED,
@@ -40,6 +41,7 @@ DATA_BINDING_REQUESTS: Final = "binding_requests"
 ISSUE_PANEL_USER_MISMATCH: Final = ERR_PANEL_USER_MISMATCH
 ISSUE_DATA_ENTRY_ID: Final = "entry_id"
 ISSUE_DATA_USER_ID: Final = "user_id"
+ISSUE_DATA_FORMER_SETUP: Final = "former_setup"
 
 
 # ---------------------------------------------------------------------------
@@ -127,15 +129,25 @@ def async_discard_binding_request(hass: HomeAssistant, did: str | None) -> None:
 
 @callback
 def async_raise_binding_issue(
-    hass: HomeAssistant, entry: ConfigEntry, user_id: str
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    user_id: str,
+    *,
+    former_setup: bool = False,
 ) -> None:
     """Ask an administrator whether this user may connect as the entry's panel."""
     from .foreign_ha import async_clear_foreign_ha_issue
 
     async_clear_foreign_ha_issue(hass, entry.entry_id)
     issue_id = binding_issue_id(entry.entry_id)
+    data: dict[str, str | int | float | None] = {
+        ISSUE_DATA_ENTRY_ID: entry.entry_id,
+        ISSUE_DATA_USER_ID: user_id,
+    }
+    if former_setup:
+        data[ISSUE_DATA_FORMER_SETUP] = True
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
-    if issue is not None and (issue.data or {}).get(ISSUE_DATA_USER_ID) != user_id:
+    if issue is not None and issue.data != data:
         # Replacing an issue keeps its dismissal, and any signed-in user may
         # dismiss one. A request from someone new must be seen again.
         ir.async_delete_issue(hass, DOMAIN, issue_id)
@@ -143,7 +155,7 @@ def async_raise_binding_issue(
         hass,
         DOMAIN,
         issue_id,
-        data={ISSUE_DATA_ENTRY_ID: entry.entry_id, ISSUE_DATA_USER_ID: user_id},
+        data=data,
         is_fixable=True,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
@@ -159,23 +171,41 @@ def async_raise_binding_issue(
 
 @callback
 def async_delete_binding_issue(
-    hass: HomeAssistant, entry_id: str, user_id: str | None = None
+    hass: HomeAssistant,
+    entry_id: str,
+    user_id: str | None = None,
+    *,
+    also_former_setup: bool = False,
 ) -> None:
-    """Delete an entry's binding issue, or only one that proposes this user."""
+    """Delete a matching binding request, including obsolete setup Recovery."""
     issue_id = binding_issue_id(entry_id)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     if issue is None:
         return
-    if user_id is None or (issue.data or {}).get(ISSUE_DATA_USER_ID) == user_id:
+    data = issue.data or {}
+    if (
+        user_id is None
+        or data.get(ISSUE_DATA_USER_ID) == user_id
+        or (also_former_setup and data.get(ISSUE_DATA_FORMER_SETUP) is True)
+    ):
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 @callback
-def async_bind_user(hass: HomeAssistant, entry: ConfigEntry, user_id: str) -> None:
+def async_bind_user(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    user_id: str,
+    *,
+    release_local_account: bool = False,
+) -> None:
     """Bind an entry to a user, ending another user's session on it."""
     from .local_account_transport import async_release_local_account
 
-    if entry.data.get(CONF_TRANSPORT_USER_ID) not in (None, user_id):
+    bound = entry.data.get(CONF_TRANSPORT_USER_ID)
+    if release_local_account or (
+        bound != user_id and (bound is not None or has_local_account_custody(entry))
+    ):
         async_release_local_account(hass, entry)
     sessions = async_get_sessions(hass)
     session = sessions.get(entry.entry_id)
