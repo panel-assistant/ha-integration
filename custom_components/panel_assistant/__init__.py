@@ -649,8 +649,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     managed = entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None or (
         accounts.binding(entry.entry_id) is not None
     )
-    if managed:
-        async_discard_binding_request(hass, _panel_did(entry))
+    async_discard_binding_request(hass, _panel_did(entry))
     await async_remember_removed_panel(hass, entry, managed=managed)
     try:
         if not await accounts.async_discard(entry.entry_id) and managed:

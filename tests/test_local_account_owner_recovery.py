@@ -1,6 +1,7 @@
 """Owner recovery without automatic managed identity or address transfer."""
 
 from dataclasses import replace
+from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -9,6 +10,7 @@ import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
 from homeassistant.auth.models import RefreshToken, User
+from homeassistant.config_entries import SOURCE_ZEROCONF
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -34,12 +36,13 @@ from custom_components.panel_assistant.removed_panels import (
 from custom_components.panel_assistant.transport import DATA_REMOVED_PANELS
 
 from . import config_flow_helpers, test_native
-from .config_flow_helpers import _connect_found, _start_step
+from .config_flow_helpers import _connect_found, _start_step, _zeroconf_info
 from .test_local_account_transport import (
     STORED,
     _exchange,
     _hello_as,
     _managed_panel,
+    _setup,
 )
 from .test_native import panel_patches
 from .test_transport import (
@@ -274,6 +277,119 @@ async def test_offline_managed_panel_needs_local_signin_to_add_again(
         assert panel.data[CONF_TRANSPORT_USER_ID] == user.id
         assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in panel.data
         assert CONF_LOCAL_ACCOUNT_SETUP_DID not in panel.data
+        assert (await _hello_as(socket, DID, management=False))["success"]
+
+
+@pytest.mark.parametrize(
+    ("discovery", "admission"),
+    [
+        (False, "confirmed"),
+        (True, "confirmed"),
+        (False, "wrong"),
+        (False, "expired"),
+        (False, "revoked"),
+        (False, "legacy"),
+    ],
+)
+async def test_ordinary_removed_panel_readd(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_owner_user: User,
+    hass_client_no_auth: Any,
+    aioclient_mock: Any,
+    freezer: Any,
+    discovery: bool,
+    admission: str,
+) -> None:
+    """Ordinary removal accepts a fresh scoped proof and still accepts legacy Add."""
+    assert await async_setup_component(hass, "auth", {})
+    http = await hass_client_no_auth()
+    previous = await hass.auth.async_create_refresh_token(
+        hass_owner_user, "http://panel.local:8888/"
+    )
+    entry = await _setup(hass, previous, DID, fresh=False, address=STORED)
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    assert await _exchange(http, previous.token) is not None
+    user = await hass.auth.async_create_user("Panel replacement sign-in")
+    signin = await hass.auth.async_create_refresh_token(user, previous.client_id)
+    access = await _exchange(http, signin.token)
+    assert access is not None
+    socket = await hass_ws_client(hass, access)
+    proof = str(uuid4())
+    if admission != "legacy":
+        setup_state = AsyncMock(
+            side_effect=RequestRefusedError(403, '{"error":"rest_api_off"}')
+        )
+    else:
+        setup_state = HaPaneldClient.async_get_setup_state
+    aioclient_mock.get(
+        "http://192.168.1.23:8888/api/v1/setup",
+        status=403 if admission == "wrong" else 200,
+        json={"complete": True},
+    )
+
+    with (
+        panel_patches(),
+        patch.object(HaPaneldClient, "async_get_setup_state", setup_state),
+    ):
+        if discovery:
+            form = await hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": SOURCE_ZEROCONF},
+                data=_zeroconf_info(discovery_id=DID),
+            )
+            assert form["step_id"] == "confirm_discovery"
+            assert not hass.config_entries.async_entries(DOMAIN)
+            found = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+        else:
+            form = await _start_step(hass, "add_panel")
+            found = await hass.config_entries.flow.async_configure(
+                form["flow_id"], {CONF_ADDRESS: "192.168.1.23"}
+            )
+
+        refused = await _send(
+            socket,
+            _hello(
+                did=DID,
+                **({"readd_setup_proof": proof} if admission != "legacy" else {}),
+            ),
+        )
+        assert refused["error"]["code"] == "entry_removed"
+        if admission == "expired":
+            freezer.tick(timedelta(minutes=31))
+        elif admission == "revoked":
+            hass.auth.async_remove_refresh_token(signin)
+
+        if admission == "legacy":
+            result = await _connect_found(hass, found)
+        else:
+            assert found["step_id"] == "reconnect_removed"
+            assert not hass.config_entries.async_entries(DOMAIN)
+            result = await hass.config_entries.flow.async_configure(
+                found["flow_id"], {}
+            )
+
+        scoped_requests = [
+            (str(url), headers.get("X-Panel-Readd-Setup-Proof"))
+            for _, url, _, headers in aioclient_mock.mock_calls
+            if headers and "X-Panel-Readd-Setup-Proof" in headers
+        ]
+        assert scoped_requests == (
+            [("http://192.168.1.23:8888/api/v1/setup", proof)]
+            if admission in {"confirmed", "wrong"}
+            else []
+        )
+        if admission in {"wrong", "expired", "revoked"}:
+            assert result["step_id"] == "reconnect_removed"
+            assert result["errors"] == {"base": "reconnect_pending"}
+            assert not hass.config_entries.async_entries(DOMAIN)
+            return
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        added = result["result"]
+        assert added.unique_id == DID
+        assert added.entry_id != entry.entry_id
+        assert added.data[CONF_TRANSPORT_USER_ID] == user.id
         assert (await _hello_as(socket, DID, management=False))["success"]
 
 

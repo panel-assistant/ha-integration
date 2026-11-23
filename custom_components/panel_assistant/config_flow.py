@@ -157,7 +157,7 @@ from .removal import (
     async_read_firmware,
     async_remove_app,
 )
-from .removed_panels import async_load_removed_panels
+from .removed_panels import RemovedPanels, async_load_removed_panels
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_removal import async_request_removal
 from .repairs_update_route import async_confirm_update_route, help_parameters
@@ -165,7 +165,7 @@ from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .status import PanelStatus
 from .transport import _panel_did
 from .transport_binding import (
-    async_binding_request,
+    BindingRequest,
     async_confirmable_user,
     async_discard_binding_request,
     async_fresh_binding_request,
@@ -801,11 +801,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="old_app_installed",
                 description_placeholders=_OLD_APP_PLACEHOLDERS,
             )
-        if await self._async_managed_readd(self._pending_health):
-            return await self.async_step_reconnect_removed()
+        did = self._pending_health.discovery_id
+        removed = await self._async_removed_for_add(did)
+        if removed is not None and did is not None:
+            request = async_fresh_binding_request(self.hass, did)
+            if removed.managed(did) or (request and request.setup_proof):
+                return await self.async_step_reconnect_removed()
         try:
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
+        except RequestRefusedError as err:
+            if removed is not None and err.status == 403:
+                return await self.async_step_reconnect_removed()
+            needs_user = True
         except HaPaneldError:
             needs_user = True
         return self.async_show_menu(
@@ -821,19 +829,19 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
-    async def _async_managed_readd(self, health: PanelHealth) -> bool:
-        """Look for a revoked grant only when the owner is adding this panel."""
-        return (
-            self._pending_job_id is None
-            and (
-                self.source == SOURCE_USER
-                or CONFIRMED in self.context.get("title_placeholders", {})
+    async def _async_removed_for_add(self, did: str | None) -> RemovedPanels | None:
+        """Read removal history only when the owner is adding this panel."""
+        if (
+            did is None
+            or self._pending_job_id is not None
+            or (
+                self.source != SOURCE_USER
+                and CONFIRMED not in self.context.get("title_placeholders", {})
             )
-            and health.discovery_id is not None
-            and (await async_load_removed_panels(self.hass)).managed(
-                health.discovery_id
-            )
-        )
+        ):
+            return None
+        removed = await async_load_removed_panels(self.hass)
+        return removed if did in removed else None
 
     async def async_step_reconnect_removed(
         self, user_input: dict[str, Any] | None = None
@@ -2118,38 +2126,68 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 reason="old_app_installed",
                 description_placeholders=_OLD_APP_PLACEHOLDERS,
             )
-        if self._recovery_did is not None or await self._async_managed_readd(health):
-            self._pending_address = address
-            self._pending_health = health
-            request = async_fresh_binding_request(self.hass, self._recovery_did)
-            if request and request.setup_proof and request.refresh_id:
-                try:
-                    complete = (
-                        await self._found_client().async_get_readd_setup_complete(
-                            request.setup_proof
-                        )
-                    )
-                except HaPaneldError:
-                    complete = False
-                refresh = self.hass.auth.async_get_refresh_token(request.refresh_id)
+        did = health.discovery_id
+        removed = await self._async_removed_for_add(did)
+        setup_complete = False
+        if removed is not None and did is not None:
+            request = async_fresh_binding_request(self.hass, did)
+            requires_proof = removed.managed(did)
+            if not requires_proof and not (request and request.setup_proof):
+                self._setup_refusal = None
+                setup_complete = await self._async_new_panel_setup_complete(address)
+                request = async_fresh_binding_request(self.hass, did)
+            if (
+                requires_proof
+                or (request and request.setup_proof)
+                or (
+                    self._setup_refusal is not None
+                    and self._setup_refusal.status == 403
+                )
+            ):
+                self._pending_address = address
+                self._pending_health = health
                 if (
-                    complete
-                    and refresh
-                    and refresh.user.is_active
-                    and refresh.user.id == request.user_id
-                    and async_fresh_binding_request(self.hass, self._recovery_did)
-                    is request
+                    request is not None
+                    and await self._async_confirm_readd_request(did, request)
+                    and did in removed
                 ):
                     return self._async_finish_panel_entry(
                         address, health, request.user_id
                     )
-            return await self.async_step_reconnect_removed()
-        if not await self._async_new_panel_setup_complete(address):
+                return await self.async_step_reconnect_removed()
+        else:
+            setup_complete = await self._async_new_panel_setup_complete(address)
+        if not setup_complete:
             self._pending_address = address
             self._pending_health = health
             return await self.async_step_panel_setup()
         return self._async_finish_panel_entry(
             address, health, await self._async_asking_user_id(health)
+        )
+
+    async def _async_confirm_readd_request(
+        self, did: str, request: BindingRequest
+    ) -> bool:
+        """Confirm setup on the panel while the exact requesting grant is still live."""
+        if (
+            not request.setup_proof
+            or not request.refresh_id
+            or self.hass.auth.async_get_refresh_token(request.refresh_id) is None
+        ):
+            return False
+        try:
+            complete = await self._found_client().async_get_readd_setup_complete(
+                request.setup_proof
+            )
+        except HaPaneldError:
+            return False
+        refresh = self.hass.auth.async_get_refresh_token(request.refresh_id)
+        return (
+            complete
+            and refresh is not None
+            and refresh.user.is_active
+            and refresh.user.id == request.user_id
+            and async_fresh_binding_request(self.hass, did) is request
         )
 
     async def _async_new_panel_setup_complete(self, address: PanelAddress) -> bool:
@@ -2173,9 +2211,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         existed yet. An account that has since gone, been deactivated or turned
         out to be Home Assistant's own is not bound.
         """
-        user = await async_confirmable_user(
-            self.hass, async_binding_request(self.hass, health.discovery_id)
-        )
+        request = async_fresh_binding_request(self.hass, health.discovery_id)
+        if request is None or request.setup_proof is not None:
+            return None
+        user = await async_confirmable_user(self.hass, request.user_id)
         return None if user is None else user.id
 
     def _async_finish_panel_entry(
