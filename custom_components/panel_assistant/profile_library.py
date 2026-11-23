@@ -923,14 +923,14 @@ class ProfileLibrary:
                 "sequence": sequence,
             },
         }
-        previous = None
+        preimage = None
         if delete_undo is not None:
-            previous = await self.store.async_load()
-            documents = previous.get("profiles") if previous is not None else None
+            preimage = await self.store.async_load()
+            documents = preimage.get("profiles") if preimage is not None else None
             position = delete_undo["position"]
             if (
-                previous is None
-                or previous.get("generation") != self.generation
+                preimage is None
+                or preimage.get("generation") != self.generation
                 or not isinstance(documents, list)
                 or position >= len(documents)
                 or documents[position] != delete_undo["yaml"]
@@ -945,7 +945,7 @@ class ProfileLibrary:
                     raise ValueError(_RETAINED_REVISION)
                 self._deleting = None
         except HomeAssistantError, OSError, ValueError:
-            if previous is not None:
+            if preimage is not None:
                 assert delete_undo is not None
                 key = delete_undo["key"]
                 pending = [
@@ -954,29 +954,29 @@ class ProfileLibrary:
                     if key in keys and self._current_catalog_evidence(session, revision)
                 ]
                 if pending:
-                    previous = (
-                        deepcopy(previous)
-                        if "managed" in previous
+                    preimage = (
+                        deepcopy(preimage)
+                        if "managed" in preimage
                         else self._restore_prepared_delete(saved, delete_undo)
                     )
                     for session, revision in pending:
                         self._remember_delete_reference(
-                            previous,
+                            preimage,
                             key,
                             session.entry_id,
                             session.did,
                             revision,
                             positive=True,
                         )
-                    self._catalog_observations = previous["managed"][
+                    self._catalog_observations = preimage["managed"][
                         "catalog_observations"
                     ]
-                await self._async_rollback_delete(previous)
+                await self._async_rollback_delete(preimage)
                 if pending:
                     async_sidebar_changed(self.hass, "profiles")
             raise
         except asyncio.CancelledError:
-            if previous is not None:
+            if preimage is not None:
                 # The Store's executor may still have a write to finish. Keep
                 # undo durable and let the next load settle the outcome.
                 self._load_error = True
@@ -989,13 +989,13 @@ class ProfileLibrary:
         self._deferred_clears = deferred_clears
         self._sequence = sequence
         self.generation = generation
-        if previous is not None:
+        if preimage is not None:
             # Publishing the verified write above is the commit point. Replies
             # observed during cleanup see the already removed revision.
             try:
                 await self._async_remove_delete_undo()
             except HomeAssistantError, OSError:
-                await self._async_rollback_delete(previous)
+                await self._async_rollback_delete(preimage)
                 await self.async_load()
                 raise HomeAssistantError(
                     "The profile removal could not be finalized."
@@ -1791,6 +1791,7 @@ class ProfileLibrary:
             if complete_revision is not None and revision < complete_revision:
                 # Don't show outdated references that this installation no longer keeps.
                 return live and keys <= old_keys.keys()
+            observed: dict[str, int | None]
             if complete:
                 complete_revision = revision
                 observed = {
