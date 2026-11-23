@@ -194,15 +194,9 @@ async def _offer(
     if not _eligible(hass, entry, session):
         return
     if probe.outcome != OUTCOME_APPLIED:
-        binding = accounts.binding(entry.entry_id)
-        may_finish = binding is None or (
-            not binding.active
-            and binding.previous_refresh_id == refresh_id
-            and await accounts.async_discard(
-                entry.entry_id, refresh_id=binding.refresh_id
-            )
-        )
-        if may_finish and _eligible(hass, entry, session):
+        if await accounts.async_discard_setup_offer(entry.entry_id, old) and _eligible(
+            hass, entry, session
+        ):
             _finish_setup(hass, entry)
         return
     try:

@@ -109,8 +109,8 @@ from .ha_url import async_offer_ha_url
 from .identity import (
     CONF_INSTALL_IDENTITY,
     accept_health,
+    has_historical_owner,
     is_installation,
-    migration_candidate,
     reinstalled,
 )
 from .install_adb import async_installed_artifact_size, async_preflight_install
@@ -1879,11 +1879,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             and retained is None
             and self._pending_reinstall_entry is None
             and not self._address_is_configured(receipt.target.address)
-            and not any(
-                reinstalled(self.hass, entry, health)
-                or migration_candidate(entry, health)
-                for entry in self.hass.config_entries.async_entries(DOMAIN)
-            )
+            and not has_historical_owner(self.hass, health)
         ):
             data[CONF_LOCAL_ACCOUNT_SETUP_DID] = health.discovery_id
 

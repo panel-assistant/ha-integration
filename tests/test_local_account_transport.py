@@ -430,3 +430,68 @@ async def test_existing_panel_receives_no_account_probe(
         "Panel Assistant"
     ) == 0
     assert _issue(hass, entry.entry_id) is None
+
+
+@pytest.mark.usefixtures("forced_socket_cleanup")
+@pytest.mark.parametrize("supports_handoff", [False, True])
+async def test_setup_sign_in_again_retires_pending_offer(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    hass_owner_user: User,
+    supports_handoff: bool,
+) -> None:
+    assert await async_setup_component(hass, "auth", {})
+    previous = await hass.auth.async_create_refresh_token(hass_owner_user, _CLIENT_ID)
+    entry = await _setup(hass, previous, DID, address="127.0.0.1:1")
+    other = await _setup(hass, previous, OTHER_DID, address="127.0.0.1:2")
+    http = await hass_client_no_auth()
+    previous_access = hass.auth.async_create_access_token(previous)
+    other_socket = await hass_ws_client(hass, previous_access)
+    other_offer, _ = await _offered(other_socket, previous, OTHER_DID)
+    other_grant = _open(other_offer, previous.token)["refresh_token"]
+    await other_socket.close()
+    old_socket = await hass_ws_client(hass, previous_access)
+    stale_offer, _ = await _offered(old_socket, previous, DID)
+    stale_grant = _open(stale_offer, previous.token)["refresh_token"]
+    stale_access = await _exchange(http, stale_grant)
+    assert stale_access is not None
+    stale_socket = await hass_ws_client(hass, stale_access)
+    await old_socket.close()
+
+    current = await hass.auth.async_create_refresh_token(hass_owner_user, _CLIENT_ID)
+    current_access = await _exchange(http, current.token)
+    assert current_access is not None
+    current_socket = await hass_ws_client(hass, current_access)
+    if supports_handoff:
+        offer, _ = await _offered(current_socket, current, DID)
+        grant = _open(offer, current.token)
+        assert grant["refresh_token"] != stale_grant
+        access = await _exchange(http, grant["refresh_token"])
+        assert access is not None
+        active = await hass_ws_client(hass, access)
+        assert (await _hello_as(active, DID, management=False))["success"]
+        assert entry.data[CONF_TRANSPORT_USER_ID] == grant["user_id"]
+    else:
+        assert (await _hello_as(current_socket, DID))["success"]
+        probe = await _operation(current_socket, "local_account.probe")
+        reply = await _send(
+            current_socket,
+            _result(
+                probe["session"], probe["command_id"], "refused", code="not_commandable"
+            ),
+        )
+        assert reply["success"]
+        await hass.async_block_till_done()
+        assert entry.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
+        assert CONF_LOCAL_ACCOUNT_REFRESH_ID not in entry.data
+
+    assert CONF_LOCAL_ACCOUNT_SETUP_DID not in entry.data
+    assert await _exchange(http, stale_grant) is None
+    await stale_socket.receive(timeout=3)
+    assert stale_socket.closed
+    assert await _exchange(http, previous.token) is not None
+    assert await _exchange(http, current.token) is not None
+    assert await _exchange(http, other_grant) is not None
+    assert other.data[CONF_TRANSPORT_USER_ID] == hass_owner_user.id
+    assert _issue(hass, entry.entry_id) is None

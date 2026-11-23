@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from .client import PanelHealth, is_valid_discovery_id
-from .const import CONF_CUTOVER, DOMAIN, help_url
+from .const import CONF_CUTOVER, CONF_LOCAL_ACCOUNT_REFRESH_ID, DOMAIN, help_url
 
 CONF_INSTALL_IDENTITY = "installation_identity"
 CONF_PREVIOUS_IDENTITY = "previous_installation_identity"
@@ -50,6 +50,31 @@ def _native_identities(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
         )
         if item.platform == DOMAIN and re.fullmatch(r"[0-9a-f]{64}_.+", item.unique_id)
     }
+
+
+def has_historical_owner(hass: HomeAssistant, health: PanelHealth) -> bool:
+    """Whether any saved identity could belong to this installation.
+
+    A shared legacy link is too ambiguous for adoption. It still rules out
+    automatic account handoff because the panel may have an existing owner.
+    """
+    identities = {health.discovery_id, health.legacy_discovery_id} - {None}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        cutover = entry.data.get(CONF_CUTOVER)
+        pending = entry.data.get(CONF_IDENTITY_PENDING)
+        recorded = (
+            entry.unique_id,
+            entry.data.get(CONF_LEGACY_DID),
+            entry.data.get(CONF_PREVIOUS_IDENTITY),
+            cutover.get("did") if isinstance(cutover, dict) else None,
+            pending.get("did") if isinstance(pending, dict) else None,
+            pending.get("legacy_did") if isinstance(pending, dict) else None,
+        )
+        if any(did in recorded for did in identities) or identities.intersection(
+            _native_identities(hass, entry)
+        ):
+            return True
+    return False
 
 
 def migration_candidate(entry: ConfigEntry, health: PanelHealth) -> bool:
@@ -541,8 +566,10 @@ def _adopt_reinstalled(hass: HomeAssistant, entry: ConfigEntry, did: str) -> boo
     try:
         if not adopt_moved_identity(hass, entry, did):
             return _reject_health(hass, entry)
-        # A reinstalled app binds the account it now signs in as, on every route.
-        async_unbind_user(hass, entry)
+        # A full restore on this device can recover its exact managed grant.
+        # Ordinary and unfinished sign-ins bind again after the reinstall.
+        if not entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID):
+            async_unbind_user(hass, entry)
         # A removal the owner asked for but never confirmed targeted the old app.
         ir.async_delete_issue(hass, DOMAIN, removal_issue_id(entry.entry_id))
         async_dismiss_removal_notification(hass, entry.entry_id)

@@ -149,6 +149,61 @@ async def test_failed_core_write_never_returns_the_runtime_grant(
     assert set(candidate.user.refresh_tokens) == {baseline.id, candidate.id}
 
 
+@pytest.mark.parametrize(
+    "fault_status",
+    [pytest.param("discarding", id="record"), pytest.param(None, id="forget")],
+)
+async def test_replacing_pending_offer_waits_for_durable_retirement(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, fault_status: str | None
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    previous = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    current = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    outsider = await hass.auth.async_create_user("Other", group_ids=[GROUP_ID_ADMIN])
+    outsider_grant = await hass.auth.async_create_refresh_token(
+        outsider, client_id=_CLIENT_ID
+    )
+    entry = _fresh_entry(hass)
+    accounts = await async_local_accounts(hass)
+    stale = await accounts.async_prepare(entry.entry_id, previous)
+    assert stale is not None
+    assert await accounts.async_prepare(entry.entry_id, outsider_grant) is None
+    assert hass.auth.async_get_refresh_token(stale.id) is stale
+    write = Store._async_write_data
+    faults: list[str | None] = []
+
+    async def fail_retirement(store: Store[dict[str, Any]], data: dict) -> None:
+        if store.key == _STORAGE_KEY:
+            row = data["data"]["bindings"].get(entry.entry_id)
+            status = row["status"] if row is not None else None
+            if status == fault_status:
+                faults.append(status)
+                raise WriteError("Synthetic enrollment retirement write failure")
+        await write(store, data)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", fail_retirement)
+        assert await accounts.async_prepare(entry.entry_id, current) is None
+        assert faults == [fault_status]
+        if fault_status == "discarding":
+            assert list(stale.user.refresh_tokens) == [stale.id]
+        else:
+            assert not stale.user.refresh_tokens
+            assert not await accounts.async_activate(entry.entry_id, stale.id)
+
+    resumed = LocalAccounts(hass)
+    await resumed.async_load()
+    replacement = await resumed.async_prepare(entry.entry_id, current)
+    assert replacement is not None and replacement.id != stale.id
+    assert replacement.user is stale.user
+    assert list(replacement.user.refresh_tokens) == [replacement.id]
+    assert not await resumed.async_activate(entry.entry_id, stale.id)
+    assert await resumed.async_activate(entry.entry_id, replacement.id)
+    assert hass.auth.async_get_refresh_token(previous.id) is previous
+    assert hass.auth.async_get_refresh_token(current.id) is current
+    assert hass.auth.async_get_refresh_token(outsider_grant.id) is outsider_grant
+
+
 async def test_interrupted_removal_finishes_on_load(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:

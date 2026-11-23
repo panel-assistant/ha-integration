@@ -358,47 +358,56 @@ class LocalAccounts:
         ]
         return (matches[0] if len(matches) == 1 else None), len(matches) > 1
 
+    async def _durable_setup_client(self, refresh: RefreshToken) -> str | None:
+        client_id = refresh.client_id
+        if (
+            not self._available
+            or self.hass.state in {CoreState.stopping, CoreState.final_write}
+            or refresh.user.id == self._user_id
+            or refresh.token_type != TOKEN_TYPE_NORMAL
+            or not client_id
+            or len(client_id) > 1024
+            or self.hass.auth.async_get_refresh_token(refresh.id) is not refresh
+            or not await self._wait_auth(refresh.user.id, client_id, refresh.id)
+            or self.hass.auth.async_get_refresh_token(refresh.id) is not refresh
+        ):
+            return None
+        return client_id
+
     async def async_prepare(
         self, entry_id: str, old_refresh: RefreshToken
     ) -> RefreshToken | None:
         """Prepare or resume a replacement for the exact authenticated session."""
         async with self._lock:
-            client_id = old_refresh.client_id
             old_user_id = old_refresh.user.id
-            if (
-                not self._available
-                or self.hass.state in {CoreState.stopping, CoreState.final_write}
-                or not _identifier(entry_id)
-                or old_user_id == self._user_id
-                or old_refresh.token_type != TOKEN_TYPE_NORMAL
-                or not client_id
-                or len(client_id) > 1024
-                or self.hass.auth.async_get_refresh_token(old_refresh.id)
-                is not old_refresh
-            ):
+            if not _identifier(entry_id):
                 return None
 
             row = self._bindings.get(entry_id)
-            if row is not None and row.status == "discarding":
-                if not await self._discard(entry_id, row):
-                    return None
-                row = None
             if row is not None and (
                 row.status == "active"
                 or row.previous_user_id != old_user_id
-                or row.previous_refresh_id != old_refresh.id
-                or row.client_id != client_id
+                or (
+                    row.previous_refresh_id == old_refresh.id
+                    and row.client_id != old_refresh.client_id
+                )
             ):
                 return None
             if row is None and len(self._bindings) >= _MAX_BINDINGS:
                 return None
-            if not await self._wait_auth(old_user_id, client_id, old_refresh.id):
+            if (client_id := await self._durable_setup_client(old_refresh)) is None:
                 return None
-            if (
-                self.hass.auth.async_get_refresh_token(old_refresh.id)
-                is not old_refresh
+            if row is not None and (
+                row.status == "discarding" or row.previous_refresh_id != old_refresh.id
             ):
-                return None
+                # The setup user signed in again. Retire its pending offer before
+                # making another, while keeping both setup grants intact.
+                if not await self._discard(entry_id, row) or (
+                    self.hass.auth.async_get_refresh_token(old_refresh.id)
+                    is not old_refresh
+                ):
+                    return None
+                row = None
             if (user := await self._async_user()) is None:
                 return None
 
@@ -492,6 +501,22 @@ class LocalAccounts:
                 return self._available
             if refresh_id is not None and (
                 row.refresh_id != refresh_id or row.status == "active"
+            ):
+                return False
+            return await self._discard(entry_id, row)
+
+    async def async_discard_setup_offer(
+        self, entry_id: str, setup_refresh: RefreshToken
+    ) -> bool:
+        """Retire an unfinished handoff after its setup user declined it."""
+        async with self._lock:
+            row = self._bindings.get(entry_id)
+            if row is None:
+                return self._available
+            if (
+                row.status == "active"
+                or row.previous_user_id != setup_refresh.user.id
+                or await self._durable_setup_client(setup_refresh) is None
             ):
                 return False
             return await self._discard(entry_id, row)
