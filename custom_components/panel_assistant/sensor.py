@@ -84,6 +84,8 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
             is not None
         ):
             return "another_home_assistant"
+        if self.coordinator.certificate_untrusted:
+            return "certificate_untrusted"
         if self.coordinator.unreached_ha_url is not None:
             return "cannot_reach_home_assistant"
         if self.coordinator.not_signed_in:

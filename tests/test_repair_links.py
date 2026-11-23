@@ -128,7 +128,11 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "device_setup_unfinished",
     }
     assert fault_issues and fault_issues == set(pinned)
-    assert len(set(pinned.values())) == len(fault_issues)
+    assert (
+        pinned["ha_certificate_untrusted"] == pinned["ha_certificate_untrusted_owner"]
+    )
+    distinct_repairs = fault_issues - {"ha_certificate_untrusted_owner"}
+    assert len({pinned[key] for key in distinct_repairs}) == len(distinct_repairs)
     assert all("#" in destination for destination in pinned.values())
 
 

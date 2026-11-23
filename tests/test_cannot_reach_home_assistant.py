@@ -355,3 +355,126 @@ async def test_a_panel_waiting_for_its_account_to_be_confirmed_is_left_to_that(
     assert _warnings(caplog) == []
     assert _repairs(hass, entry) == set()
     assert _status(hass, entry) == "online"
+
+
+async def test_a_panel_that_connected_once_and_then_cannot_is_told_what_to_allow(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    caplog: pytest.LogCaptureFixture,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """A firewall change after the first connection gets the same Repair.
+
+    The panel connected, then lost its path to Home Assistant while Home
+    Assistant can still read it. It keeps its account, so it is told the
+    address and port to allow, never to sign in again.
+    """
+    aioclient_mock.get(
+        f"{SAVED}/api/panel_assistant/instance",
+        json={"instance_id": hass.data[DOMAIN][DATA_INSTANCE_ID]},
+    )
+    # Connected only after the grace, so only the loss can start it again.
+    freezer.tick(timedelta(minutes=5))
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(client)
+    await hass.async_block_till_done()
+    await client.close()
+    await hass.async_block_till_done()
+
+    with _saved_account(SAVED + "/"):
+        await _polls(hass, freezer, 3)
+        assert _repairs(hass, entry) == set()
+        await _polls(hass, freezer, 3)
+
+        assert _repairs(hass, entry) == {"cannot_reach_home_assistant"}
+        assert _status(hass, entry) == "cannot_reach_home_assistant"
+        (warning,) = _warnings(caplog)
+        assert "alpha" in warning and SAVED in warning
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(client)
+    await hass.async_block_till_done()
+    assert _repairs(hass, entry) == set()
+    assert _status(hass, entry) == "online"
+
+
+async def test_a_panel_refusing_the_certificate_is_told_so_and_nothing_else(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    aioclient_mock: Any,
+    caplog: pytest.LogCaptureFixture,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    """The status a signed-in panel reported on a self-signed Home Assistant.
+
+    Its session waits on ``transport_failure`` and its renderer is blocked on
+    ``tls_trust``. Neither signing in nor opening a firewall would help.
+    """
+    saved = "https://192.0.2.50:8123"
+    aioclient_mock.get(f"{saved}/api/panel_assistant/instance", exc=ClientError())
+    reported = parse_status_response(
+        json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "panel_assistant_transport": {
+                    "phase": "waiting",
+                    "refusal": "transport_failure",
+                },
+                "renderer": {
+                    "mode": "builtin",
+                    "state": "blocked",
+                    "outcome": "transport_failed",
+                    "fault": "tls_trust",
+                    "fault_detail": "CertificateException",
+                    "transport": "https",
+                    "rendered": False,
+                },
+            }
+        )
+    )
+    with (
+        _saved_account(saved),
+        patch.object(
+            HaPaneldClient, "async_get_status", AsyncMock(return_value=reported)
+        ),
+    ):
+        await _polls(hass, freezer, 6)
+
+    assert _status(hass, entry) == "certificate_untrusted"
+    assert _repairs(hass, entry) == set()
+    assert _warnings(caplog) == []
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, f"ha_certificate_untrusted_{entry.entry_id}"
+    )
+    assert issue is not None
+    assert not issue.is_fixable and not issue.is_persistent
+    assert_repair_links(issue)
+    strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+    # No feature stated, so Panel Assistant cannot hand the certificate over.
+    assert issue.translation_key == "ha_certificate_untrusted_owner"
+    prefix = f"component.{DOMAIN}.issues.{issue.translation_key}."
+    text = "\n".join(
+        strings[prefix + part].format(**issue.translation_placeholders)
+        for part in ("title", "description")
+    )
+    assert "alpha does not trust Home Assistant\u2019s certificate" in text
+    assert "http://panel.local:8888/logs" in text
+    assert "sign in to this Home Assistant" not in text
+
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+    await _open(client)
+    await hass.async_block_till_done()
+
+    assert (
+        ir.async_get(hass).async_get_issue(
+            DOMAIN, f"ha_certificate_untrusted_{entry.entry_id}"
+        )
+        is None
+    )
+    assert _status(hass, entry) == "online"

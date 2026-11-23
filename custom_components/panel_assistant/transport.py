@@ -600,6 +600,7 @@ def _accept_hello(
         local_adb_deferred=not local_adb_allowed,
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
+        features=frozenset(msg["features"]),
         notification_audio=(
             CAPABILITY_NOTIFICATION_RICH in capabilities
             and msg.get("notification_audio") is True
@@ -700,6 +701,10 @@ def _accept_hello(
 
     async_get_shared_settings(hass).converge(session)
     presence.converge(session)
+
+    from .ha_certificate import async_get_ha_certificates
+
+    async_get_ha_certificates(hass).deliver(session)
     from .profile_convergence import async_get_profile_convergence
 
     if (profiles := async_get_profile_convergence(hass)) is not None:

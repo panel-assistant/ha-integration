@@ -24,6 +24,7 @@ from .const import (
     MIN_ANDROID_INTEGER,
 )
 from .release import strict_json_hooks
+from .transport_protocol import _CODE_PATTERN, MAX_FEATURES
 from .webview import WebViewStatus, parse_webview
 
 type StatusValue = str | bool | int | float | list[str] | None
@@ -45,6 +46,8 @@ class PanelStatus:
     warning_count: int
     capability_count: int
     install_capability: str | None = None
+    #: What the panel supports without a grant, as its hello's ``features``.
+    features: frozenset[str] = frozenset()
     zigbee_gateway: ComponentStatus | None = None
     storage_health: ComponentStatus | None = None
     renderer: ComponentStatus | None = None
@@ -75,6 +78,7 @@ class PanelStatus:
             "warning_count": self.warning_count,
             "capability_count": self.capability_count,
             "install_capability": self.install_capability,
+            "features": sorted(self.features),
             "root_lost_since_boot": self.root_lost_since_boot,
             "screen_lock_secure": self.screen_lock_secure,
             "transport_refusal": self.transport_refusal,
@@ -551,6 +555,17 @@ def _validate_original_arrays(root: Mapping[str, object]) -> tuple[int, int]:
     return len(warnings), len(capabilities)
 
 
+def _features(value: object) -> frozenset[str]:
+    """Keep the stated feature codes; anything malformed states none."""
+    if not isinstance(value, list) or len(value) > MAX_FEATURES:
+        return frozenset()
+    if not all(
+        isinstance(code, str) and _CODE_PATTERN.fullmatch(code) for code in value
+    ):
+        return frozenset()
+    return frozenset(value)
+
+
 def _transport_refusal(value: object) -> str | None:
     refusal = value.get("refusal") if isinstance(value, dict) else None
     if isinstance(refusal, str) and re.fullmatch(r"[a-z_]{1,64}", refusal):
@@ -612,6 +627,7 @@ def parse_status_response(body: str) -> PanelStatus:
         warning_count=warning_count,
         capability_count=capability_count,
         install_capability=install_capability,
+        features=_features(parsed.get("features")),
         root_lost_since_boot=_nullable_boolean(parsed.get("root_lost_since_boot")),
         screen_lock_secure=_nullable_boolean(parsed.get("screen_lock_secure")),
         transport_refusal=_transport_refusal(parsed.get("panel_assistant_transport")),
