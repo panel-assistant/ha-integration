@@ -435,6 +435,93 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Vrije opslagruimte op het paneel",
+        "state_attributes": {
+          "current_report": {
+            "name": "Momenteel gemeld door het paneel"
+          },
+          "measured_at": {
+            "name": "Gemeten op"
+          },
+          "baseline_at": {
+            "name": "Tijdstip van de referentiemeting"
+          },
+          "health_checked_at": {
+            "name": "Opslagconditie gecontroleerd op"
+          },
+          "last_reported_available_bytes": {
+            "name": "Laatst gemelde vrije ruimte (B)"
+          },
+          "total_bytes": {
+            "name": "Capaciteit van het gegevensvolume (B)"
+          },
+          "available_change_bytes": {
+            "name": "Verandering in vrije ruimte (B)"
+          },
+          "apk_bytes": {
+            "name": "Geïnstalleerde APK-bestanden (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Grootteverandering van de geïnstalleerde APK-bestanden (B)"
+          },
+          "compiled_code_bytes": {
+            "name": "Gecompileerde code in de map van het geïnstalleerde pakket (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Grootteverandering van de gecompileerde code in de map van het geïnstalleerde pakket (B)"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite-hoofddatabase (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Grootteverandering van de SQLite-hoofddatabase (B)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite-schrijfjournaal (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Grootteverandering van het SQLite-schrijfjournaal (WAL) (B)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "HTTP-cache van WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Grootteverandering van de HTTP-cache van WebView (B)"
+          },
+          "webview_profile_bytes": {
+            "name": "Profielgegevens van WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Grootteverandering van de profielgegevens van WebView (B)"
+          },
+          "screenshots_bytes": {
+            "name": "Schermafbeeldingen (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Grootteverandering van de schermafbeeldingen (B)"
+          },
+          "logs_bytes": {
+            "name": "Logboekwachtrij van het paneel en crashrapporten van WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Grootteverandering van de logboekwachtrij van het paneel en de crashrapporten van WebView (B)"
+          },
+          "transient_stages_bytes": {
+            "name": "Herkende tijdelijke werkbestanden van de app (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Grootteverandering van de herkende tijdelijke werkbestanden van de app (B)"
+          },
+          "owner_action": {
+            "name": "Opslagwaarschuwing",
+            "state": {
+              "database_failure": "Controleer de nieuwste back-up van het paneel en bekijk de diagnose Opslagconditie voordat je de paneelconfiguratie wijzigt.",
+              "review_pressure": "Controleer de vrije ruimte, de groei van het SQLite-schrijfjournaal (WAL) en de tijdelijke werkbestanden voordat je het paneel bijwerkt of de configuratie wijzigt."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Opslagconditie",
         "state": {

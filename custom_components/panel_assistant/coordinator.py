@@ -54,6 +54,7 @@ from .const import (
 from .feed_coordinator import async_get_feed_coordinator
 from .ha_facts import async_get_ha_facts
 from .identity import accept_health, is_installation, reinstalled
+from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_permission import (
     async_reconcile_permission_issue,
@@ -198,6 +199,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     @callback
     def async_update_listeners(self) -> None:
         """Tell the entities, then the sidebar, whose panel list reads this poll."""
+        if (
+            (sample := self.reported_storage_usage) is not None
+            and (entry := self._entry()) is not None
+            and (storage := async_get_panel_storage(self.hass)) is not None
+        ):
+            storage.async_observe(entry.entry_id, entry.unique_id, sample)
         super().async_update_listeners()
         if self._entry_id is not None:
             async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
@@ -308,6 +315,22 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 and session_available(self.hass, self._entry_id)
             )
         )
+
+    @property
+    def reported_storage_usage(self) -> StorageUsage | None:
+        """Return what the latest successful poll says about panel storage."""
+        if (
+            self.last_update_success
+            and (self.reachable or self.connected)
+            and (entry := self._entry()) is not None
+            and self.data is not None
+            # The entry can adopt a replacement identity while the old poll
+            # finishes. Its counters cannot become the new panel's baseline.
+            and self.data.health.discovery_id == entry.unique_id
+            and self.data.status is not None
+        ):
+            return self.data.status.storage_usage
+        return None
 
     @property
     def not_signed_in(self) -> bool:

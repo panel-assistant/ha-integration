@@ -628,6 +628,93 @@
           "not_signed_in": "Nepřihlášen k Home Assistant"
         }
       },
+      "panel_available_storage": {
+        "name": "Volné místo v panelu",
+        "state_attributes": {
+          "current_report": {
+            "name": "Aktuálně hlášeno panelem"
+          },
+          "measured_at": {
+            "name": "Čas měření"
+          },
+          "baseline_at": {
+            "name": "Čas výchozího měření"
+          },
+          "health_checked_at": {
+            "name": "Čas kontroly stavu úložiště"
+          },
+          "last_reported_available_bytes": {
+            "name": "Naposledy hlášené volné místo (B)"
+          },
+          "total_bytes": {
+            "name": "Kapacita datového svazku (B)"
+          },
+          "available_change_bytes": {
+            "name": "Změna volného místa (B)"
+          },
+          "apk_bytes": {
+            "name": "Nainstalované soubory APK (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Změna velikosti nainstalovaných souborů APK (B)"
+          },
+          "compiled_code_bytes": {
+            "name": "Zkompilovaný kód v adresáři balíčku (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Změna velikosti zkompilovaného kódu v adresáři balíčku (B)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Hlavní databáze SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Změna velikosti hlavní databáze SQLite (B)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Protokol zápisu napřed SQLite (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Změna velikosti protokolu zápisu napřed SQLite (WAL) (B)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Mezipaměť HTTP komponenty WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Změna velikosti mezipaměti HTTP komponenty WebView (B)"
+          },
+          "webview_profile_bytes": {
+            "name": "Data profilu WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Změna velikosti dat profilu WebView (B)"
+          },
+          "screenshots_bytes": {
+            "name": "Snímky obrazovky (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Změna velikosti snímků obrazovky (B)"
+          },
+          "logs_bytes": {
+            "name": "Fronta protokolů panelu a hlášení o selhání WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Změna velikosti fronty protokolů panelu a hlášení o selhání WebView (B)"
+          },
+          "transient_stages_bytes": {
+            "name": "Rozpoznané dočasné pracovní soubory aplikace (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Změna velikosti rozpoznaných dočasných pracovních souborů aplikace (B)"
+          },
+          "owner_action": {
+            "name": "Upozornění k úložišti",
+            "state": {
+              "database_failure": "Před změnou nastavení panelu zkontrolujte jeho nejnovější zálohu a diagnostiku Stav úložiště.",
+              "review_pressure": "Před aktualizací panelu nebo změnou jeho nastavení zkontrolujte volné místo, nárůst protokolu SQLite WAL a dočasné pracovní soubory."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Stav úložiště",
         "state": {

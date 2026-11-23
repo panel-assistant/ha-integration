@@ -435,6 +435,93 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "面板可用存储空间",
+        "state_attributes": {
+          "current_report": {
+            "name": "面板当前报告的数据"
+          },
+          "measured_at": {
+            "name": "测量时间"
+          },
+          "baseline_at": {
+            "name": "基准测量时间"
+          },
+          "health_checked_at": {
+            "name": "存储健康状况检查时间"
+          },
+          "last_reported_available_bytes": {
+            "name": "上次报告的可用空间 (B)"
+          },
+          "total_bytes": {
+            "name": "数据卷容量 (B)"
+          },
+          "available_change_bytes": {
+            "name": "可用空间变化量 (B)"
+          },
+          "apk_bytes": {
+            "name": "已安装的 APK 文件 (B)"
+          },
+          "apk_change_bytes": {
+            "name": "已安装的 APK 文件大小变化量 (B)"
+          },
+          "compiled_code_bytes": {
+            "name": "已安装软件包目录中的编译代码 (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "已安装软件包目录中编译代码的大小变化量 (B)"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite 主数据库 (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "SQLite 主数据库大小变化量 (B)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite 预写日志（WAL） (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "SQLite 预写日志（WAL）大小变化量 (B)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "WebView HTTP 缓存 (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "WebView HTTP 缓存大小变化量 (B)"
+          },
+          "webview_profile_bytes": {
+            "name": "WebView 配置文件数据 (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "WebView 配置文件数据大小变化量 (B)"
+          },
+          "screenshots_bytes": {
+            "name": "屏幕截图 (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "屏幕截图大小变化量 (B)"
+          },
+          "logs_bytes": {
+            "name": "面板日志队列和 WebView 崩溃报告 (B)"
+          },
+          "logs_change_bytes": {
+            "name": "面板日志队列和 WebView 崩溃报告的大小变化量 (B)"
+          },
+          "transient_stages_bytes": {
+            "name": "已识别的应用临时工作文件 (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "已识别的应用临时工作文件大小变化量 (B)"
+          },
+          "owner_action": {
+            "name": "存储警告",
+            "state": {
+              "database_failure": "更改面板配置之前，请检查最新的面板备份，并查看“存储健康状况”诊断信息。",
+              "review_pressure": "更新面板或更改其配置之前，请检查可用空间、SQLite 预写日志（WAL）的增长情况和临时工作文件。"
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "存储健康状况",
         "state": {

@@ -435,6 +435,93 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Espacio libre del panel",
+        "state_attributes": {
+          "current_report": {
+            "name": "Informado actualmente por el panel"
+          },
+          "measured_at": {
+            "name": "Fecha de medición"
+          },
+          "baseline_at": {
+            "name": "Fecha de la medición de referencia"
+          },
+          "health_checked_at": {
+            "name": "Fecha de comprobación del estado del almacenamiento"
+          },
+          "last_reported_available_bytes": {
+            "name": "Último espacio libre informado (B)"
+          },
+          "total_bytes": {
+            "name": "Capacidad del volumen de datos (B)"
+          },
+          "available_change_bytes": {
+            "name": "Variación del espacio libre (B)"
+          },
+          "apk_bytes": {
+            "name": "Archivos APK instalados (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Variación del tamaño de los archivos APK instalados (B)"
+          },
+          "compiled_code_bytes": {
+            "name": "Código compilado en el directorio del paquete instalado (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Variación del tamaño del código compilado en el directorio del paquete instalado (B)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Base de datos principal de SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Variación del tamaño de la base de datos principal de SQLite (B)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Registro de escritura anticipada (WAL) de SQLite (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Variación del tamaño del registro de escritura anticipada (WAL) de SQLite (B)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Caché HTTP de WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Variación del tamaño de la caché HTTP de WebView (B)"
+          },
+          "webview_profile_bytes": {
+            "name": "Datos del perfil de WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Variación del tamaño de los datos del perfil de WebView (B)"
+          },
+          "screenshots_bytes": {
+            "name": "Capturas de pantalla (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Variación del tamaño de las capturas de pantalla (B)"
+          },
+          "logs_bytes": {
+            "name": "Cola de registros del panel e informes de fallos de WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Variación del tamaño de la cola de registros del panel y los informes de fallos de WebView (B)"
+          },
+          "transient_stages_bytes": {
+            "name": "Archivos temporales de trabajo de la aplicación identificados (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Variación del tamaño de los archivos temporales de trabajo de la aplicación identificados (B)"
+          },
+          "owner_action": {
+            "name": "Advertencia de almacenamiento",
+            "state": {
+              "database_failure": "Comprueba la última copia de seguridad del panel y revisa el diagnóstico Estado del almacenamiento antes de cambiar la configuración del panel.",
+              "review_pressure": "Revisa el espacio libre, el crecimiento del registro WAL de SQLite y los archivos temporales de trabajo antes de actualizar el panel o cambiar su configuración."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Estado del almacenamiento",
         "state": {

@@ -435,6 +435,93 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Freier Speicherplatz auf dem Panel",
+        "state_attributes": {
+          "current_report": {
+            "name": "Wird aktuell vom Panel gemeldet"
+          },
+          "measured_at": {
+            "name": "Gemessen am"
+          },
+          "baseline_at": {
+            "name": "Zeitpunkt der Ausgangsmessung"
+          },
+          "health_checked_at": {
+            "name": "Speicherzustand zuletzt geprüft am"
+          },
+          "last_reported_available_bytes": {
+            "name": "Zuletzt gemeldeter freier Speicherplatz (B)"
+          },
+          "total_bytes": {
+            "name": "Kapazität des Datenvolume (B)"
+          },
+          "available_change_bytes": {
+            "name": "Änderung des freien Speicherplatzes (B)"
+          },
+          "apk_bytes": {
+            "name": "Installierte APK-Dateien (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Größenänderung der installierten APK-Dateien (B)"
+          },
+          "compiled_code_bytes": {
+            "name": "Kompilierter Code im Verzeichnis des installierten Pakets (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Größenänderung des kompilierten Codes im Verzeichnis des installierten Pakets (B)"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite-Hauptdatenbank (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Größenänderung der SQLite-Hauptdatenbank (B)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite-Schreibprotokoll (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Größenänderung des SQLite-Schreibprotokolls (WAL) (B)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "HTTP-Cache der WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Größenänderung des HTTP-Caches der WebView (B)"
+          },
+          "webview_profile_bytes": {
+            "name": "WebView-Profildaten (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Größenänderung der WebView-Profildaten (B)"
+          },
+          "screenshots_bytes": {
+            "name": "Bildschirmfotos (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Größenänderung der Bildschirmfotos (B)"
+          },
+          "logs_bytes": {
+            "name": "Protokollwarteschlange des Panels und WebView-Absturzberichte (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Größenänderung der Protokollwarteschlange des Panels und der WebView-Absturzberichte (B)"
+          },
+          "transient_stages_bytes": {
+            "name": "Erkannte temporäre Arbeitsdateien der App (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Größenänderung der erkannten temporären Arbeitsdateien der App (B)"
+          },
+          "owner_action": {
+            "name": "Speicherwarnung",
+            "state": {
+              "database_failure": "Prüfe die letzte Sicherung des Panels und die Diagnose Speicherzustand, bevor du die Panel-Konfiguration änderst.",
+              "review_pressure": "Prüfe den freien Speicherplatz, das Wachstum des SQLite-Schreibprotokolls (WAL) und die temporären Arbeitsdateien, bevor du das Panel aktualisierst oder seine Konfiguration änderst."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Speicherzustand",
         "state": {

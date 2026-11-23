@@ -628,6 +628,93 @@
           "not_signed_in": "Not signed in to Home Assistant"
         }
       },
+      "panel_available_storage": {
+        "name": "Panel free storage",
+        "state_attributes": {
+          "current_report": {
+            "name": "Currently reported by panel"
+          },
+          "measured_at": {
+            "name": "Measured at"
+          },
+          "baseline_at": {
+            "name": "Baseline measured at"
+          },
+          "health_checked_at": {
+            "name": "Storage health checked at"
+          },
+          "last_reported_available_bytes": {
+            "name": "Last reported free space (B)"
+          },
+          "total_bytes": {
+            "name": "Data volume capacity (B)"
+          },
+          "available_change_bytes": {
+            "name": "Free space change (B)"
+          },
+          "apk_bytes": {
+            "name": "Installed APK files (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Installed APK files change (B)"
+          },
+          "compiled_code_bytes": {
+            "name": "Installed package compiled code (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Installed package compiled code change (B)"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite main database (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "SQLite main database change (B)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite write-ahead log (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "SQLite write-ahead log change (B)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "WebView HTTP cache (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "WebView HTTP cache change (B)"
+          },
+          "webview_profile_bytes": {
+            "name": "WebView profile data (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "WebView profile data change (B)"
+          },
+          "screenshots_bytes": {
+            "name": "Screenshots (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Screenshots change (B)"
+          },
+          "logs_bytes": {
+            "name": "Panel log spool and WebView crash reports (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Panel log spool and WebView crash reports change (B)"
+          },
+          "transient_stages_bytes": {
+            "name": "Recognized app staging files (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Recognized app staging files change (B)"
+          },
+          "owner_action": {
+            "name": "Storage warning",
+            "state": {
+              "database_failure": "Check your latest panel backup and review the Storage health diagnostic before changing the panel configuration.",
+              "review_pressure": "Review free space, SQLite write-ahead log growth, and temporary stages before updating the panel or changing its configuration."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Storage health",
         "state": {

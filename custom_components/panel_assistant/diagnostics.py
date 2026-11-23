@@ -16,6 +16,7 @@ from .const import CONF_CUTOVER, CONF_REST_API_FALLBACK, CONF_TRANSPORT_USER_ID,
 from .coordinator import PanelSnapshot
 from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_shadow import async_collect_shadow
+from .panel_storage import async_get_panel_storage
 from .repairs_restart import restart_pending
 from .transport_sessions import session_diagnostics
 
@@ -47,6 +48,9 @@ async def async_get_config_entry_diagnostics(
     """Return redacted diagnostics for a config entry."""
     transport = session_diagnostics(hass, entry.entry_id)
     documents = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+    storage = async_get_panel_storage(hass)
+    history = storage.get(entry.entry_id, entry.unique_id) if storage else None
+    runtime = getattr(entry, "runtime_data", None)
     return {
         **_diagnostics(entry),
         "entity_filter": documents.diagnostics() if documents is not None else None,
@@ -55,6 +59,17 @@ async def async_get_config_entry_diagnostics(
         "restart_pending": restart_pending(hass),
         "presence_sources": _presence(hass),
         "transport": transport,
+        "storage_usage_history": (
+            {
+                **history.as_dict(),
+                "current_report": (
+                    runtime is not None
+                    and runtime.coordinator.reported_storage_usage == history.latest
+                ),
+            }
+            if history is not None
+            else None
+        ),
     }
 
 

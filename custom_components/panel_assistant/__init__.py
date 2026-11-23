@@ -70,6 +70,7 @@ from .panel_backup import async_get_panel_backups, async_setup_panel_backups
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
+from .panel_storage import async_get_panel_storage, async_setup_panel_storage
 from .presence_sources import (
     async_get_presence_sources,
     async_setup_presence_commands,
@@ -192,6 +193,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_reconcile_issues(hass)
     # Before the commands exist, so no hello is answered without them.
     await async_load_removed_panels(hass)
+    await async_setup_panel_storage(hass)
     await async_setup_panel_backups(hass)
     async_setup_panel_backup_ws(hass)
     # Once started, so Home Assistant's own backup schedule can be read.
@@ -591,6 +593,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
         if (search := async_get_known_panel_search(hass)) is not None:
             search.entry_unloaded(entry.entry_id)
+        if (storage := async_get_panel_storage(hass)) is not None:
+            await storage.async_flush(entry.entry_id)
     return unloaded
 
 
@@ -637,6 +641,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         await filters.async_detach(entry.entry_id, forget=True, entry=entry)
     if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
         await documents.async_remove_panel(entry.entry_id)
+    if (storage := async_get_panel_storage(hass)) is not None:
+        await storage.async_forget(entry.entry_id)
     await async_delete_entry_issues(hass, entry.entry_id)
     async_remove_notify_target(hass, entry.entry_id)
     async_clear_foreign_ha_issue(hass, entry.entry_id)
