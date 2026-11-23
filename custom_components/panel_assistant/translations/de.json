@@ -4,13 +4,24 @@
     "remove_from_panel_notification_title": "Panel Assistant von {panel} entfernen",
     "remove_from_panel_notification_message": "Um Panel Assistant von {panel} zu entfernen, öffne [Reparaturen]({repairs_url}) und bestätige dort. Auf dem Panel hat sich noch nichts geändert.",
     "webview_recovery_unknown": "Der WebView-Status des Panels konnte nicht gelesen werden. Lass es verbunden und wähle dann Erneut versuchen. Wenn der Fehler weiterhin auftritt, speichere einen Supportbericht, bevor du ihn löschst.",
+    "webview_retry_guide": "Befolge die [WebView-Update-Anleitung für dein Modell]({webview_guide_url}).",
     "webview_recovery_current": "Das Panel meldet jetzt, dass WebView aktuell ist. Wähle Erneut versuchen, um dies zu prüfen und den Fehler ohne erneute Installation von WebView zu löschen.",
     "webview_recovery_installer": "Die App hat keinen erlaubten Weg, WebView zu installieren. Wiederholtes Auswählen von Erneut versuchen kann diese Berechtigung nicht erteilen. Aktualisiere WebView anhand der Anleitung für dein Modell manuell und wähle dann Erneut versuchen zur Überprüfung. Bei einem NSPanel Pro mit Originalfirmware erfolgt dies über ADB; allein das Aktivieren von ADB erteilt der App keine Installationsberechtigung.",
     "webview_recovery_refused": "Android hat die Installation von WebView abgelehnt. Befolge die WebView-Update-Anleitung für dein Modell und prüfe die Kompatibilität von Paket, Android-Version und Signatur. Speichere einen Supportbericht, wenn die Installation weiterhin abgelehnt wird; wiederholte Versuche können eine Paketinkompatibilität nicht beheben.",
     "webview_recovery_mismatch": "Die heruntergeladene WebView entsprach nicht dem verifizierten Update. Lass das Panel verbunden und wähle Erneut versuchen, um es erneut herunterzuladen. Speichere einen Supportbericht, wenn dies erneut auftritt; installiere keine ungeprüfte APK.",
     "webview_recovery_uncertain": "Das Installationsergebnis konnte nicht bestätigt werden. Lass das Panel verbunden und wähle Erneut versuchen: Zuerst wird die installierte WebView geprüft. Ein neuer Versuch beginnt nur, wenn die Voraussetzungen für ein Update weiterhin erfüllt sind.",
     "webview_recovery_retry": "Der WebView-Vorgang wurde unterbrochen oder konnte seine Vorbereitung nicht abschließen. Prüfe die Verbindung und den verfügbaren Speicher des Panels und wähle dann Erneut versuchen. Speichere einen Supportbericht, wenn dies erneut auftritt.",
-    "webview_recovery_download": "Das Panel konnte sein WebView-Update nicht von panel-assistant.io herunterladen, daher wurde es nicht installiert. Erlaube Home Assistant den Zugriff auf {webview_site}, damit es das Update herunterladen und an das Panel weitergeben kann, oder erlaube dem Panel den Zugriff und wähle dann Erneut versuchen. Das Home Assistant-Protokoll nennt den Grund für den abgebrochenen Download."
+    "webview_recovery_download": "Das Panel konnte sein WebView-Update nicht von panel-assistant.io herunterladen, daher wurde es nicht installiert. Erlaube Home Assistant den Zugriff auf {webview_site}, damit es das Update herunterladen und an das Panel weitergeben kann, oder erlaube dem Panel den Zugriff und wähle dann Erneut versuchen. Das Home Assistant-Protokoll nennt den Grund für den abgebrochenen Download.",
+    "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
+    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
+    "panel_install_recovery_version_downgrade": "Android refused to install an older version. Check the installed version on the panel and choose a newer supported update.",
+    "panel_install_recovery_invalid_apk": "Android rejected the update file as invalid. Use the recovery guide to check package and Android version compatibility. Save a Support report if the problem persists.",
+    "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing."
   },
   "config": {
     "flow_title": "{name}",
@@ -983,6 +994,9 @@
     }
   },
   "exceptions": {
+    "update_report_storage_failed": {
+      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+    },
     "notification_invalid": {
       "message": "Die Benachrichtigungsanfrage ist ungültig: {reason}"
     },
@@ -1108,6 +1122,9 @@
     },
     "panel_identity_conflict": {
       "message": "Die Identität des Panels steht im Konflikt mit seinen gespeicherten Entitäten"
+    },
+    "update_failed_on_panel": {
+      "message": "The update on {panel} did not complete. {reason}"
     }
   },
   "issues": {
@@ -1235,7 +1252,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1278,7 +1295,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1321,7 +1338,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1364,7 +1381,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1407,7 +1424,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1450,7 +1467,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1493,7 +1510,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1536,7 +1553,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1579,7 +1596,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1622,7 +1639,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1665,7 +1682,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1699,6 +1716,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1709,7 +1736,85 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Updates erlauben",
+            "description": "Home Assistant benötigt die Android-Zustimmung, bevor es {panel} aktualisieren kann.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Wähle **OK**, aktiviere dann auf {panel} **Von diesem Computer immer zulassen** und tippe auf **Zulassen**.\n3. Wähle nach der Zustimmung in dieser Reparatur **Erneut versuchen**, um das Update erneut zu versuchen.\n\n[Mehr erfahren]({learn_more_url})"
+          }
+        },
+        "progress": {
+          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
+          "authorize_adb": "Die Android-Zustimmung auf {panel} ist noch erforderlich.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n\nNach der Zustimmung wird der Vorgang automatisch fortgesetzt.\n\n[Mehr erfahren]({learn_more_url})"
+        },
+        "error": {
+          "retry_target_changed": "Das Panel stimmt nicht mehr mit dem gespeicherten Ziel überein. Prüfe es vor einem erneuten Versuch.",
+          "retry_release_changed": "Die gewählte Version stimmt nicht mehr mit der gespeicherten Version überein. Wähle einen neuen Installationsversuch.",
+          "retry_credential_changed": "Die ADB-Zugangsdaten von Home Assistant haben sich geändert. Prüfe das Panel vor einem erneuten Versuch.",
+          "retry_panel_ambiguous": "Die installierte App auf dem Panel konnte nicht überprüft werden. Es wurde keine neue Installation gestartet.",
+          "retry_cannot_prove_safe": "Das Panel konnte für einen sicheren erneuten Versuch nicht ausreichend geprüft werden. Versuche es später erneut.",
+          "retry_update_unavailable": "Die Update-Steuerung des Panels ist nicht verfügbar. Prüfe die Verbindung und versuche es erneut.",
+          "retry_finalization": "Die App ist bereit, aber Home Assistant konnte das Hinzufügen des Panels nicht abschließen. Versuche es erneut.",
+          "retry_failed": "Der erneute Versuch ist fehlgeschlagen. Einzelheiten stehen im Supportbericht.",
+          "retry_panel_busy": "Dieses Panel ist noch mit einem Update oder einer anderen Aufgabe beschäftigt. Warte, bis es fertig ist, und versuche es dann erneut. Wenn ein Update gelingt, schließt sich diese Reparatur von selbst.",
+          "retry_no_longer_needed": "Diese Installation muss nicht mehr wiederholt werden. Öffne die Reparatur erneut, falls der Fehler zurückkehrt.",
+          "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
+          "invalid_install_address": "Gib nur den Hostnamen oder die IP-Adresse des Panels ein.",
+          "install_resolution_failed": "Home Assistant konnte diese Paneladresse nicht auflösen. Prüfe die Adresse und das lokale DNS und versuche es erneut.",
+          "install_resolution_timeout": "Bei der lokalen Namensauflösung trat eine Zeitüberschreitung auf, bevor die Paneladresse sicher festgelegt werden konnte. Prüfe das lokale DNS und versuche es erneut.",
+          "install_too_many_addresses": "Dieser Hostname wurde in zu viele Adressen aufgelöst, um ihn sicher festzulegen. Verwende einen dedizierten lokalen Hostnamen oder eine private IP-Adresse.",
+          "unsafe_install_target": "Die Installation ist nur auf einer privaten lokalen IPv4-Adresse oder einer Unique-Local-IPv6-Adresse zulässig. Es wurde keine ADB-Verbindung versucht.",
+          "install_target_changed": "Der Hostname wird nicht mehr in dieselbe festgelegte Paneladresse aufgelöst. Es wurden weder ein ADB-Schlüssel noch eine Installation gesendet. Prüfe die Adresse und beginne erneut.",
+          "adb_unreachable": "Das Panel hat geantwortet, aber auf seinem Android-Debug-Bridge-Port (5555) kam keine Antwort. Aktiviere auf dem Panel Android Debug Bridge und erlaube den Zugriff über das Netzwerk, und versuche es erneut. Wenn du das Panel an den Computer anschließen kannst, auf dem du gerade surfst, installiere stattdessen über USB.",
+          "adb_lease": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+          "adb_lease_switch_now": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies jetzt, da es seit einigen Minuten keine Verbindung zu Home Assistant hat. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+          "adb_lease_switch": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies, sobald es seit einigen Minuten keine Verbindung zu Home Assistant hat, also in etwa weiteren {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+          "adb_still_unauthorized": "Das Panel hat diese Home Assistant-Instanz noch nicht akzeptiert. Bestätige die ADB-Aufforderung auf dem Panel und versuche es erneut.",
+          "adb_credential_error": "Home Assistant konnte seine ADB-Anmeldedaten nicht sicher laden oder dauerhaft speichern. Es wurde keine Änderung am Panel versucht. Prüfe vor einem erneuten Versuch den Speicher und die Protokolle von Home Assistant.",
+          "retained_or_ambiguous": "Das Panel enthält möglicherweise einen zurückbehaltenen Paketeintrag von Panel Assistant, oder es konnte nicht nachgewiesen werden, dass das Paket nicht vorhanden ist. Am Panel wurde nichts geändert. Versuche es einmal erneut, falls die Verbindung instabil war; folge andernfalls den Schritten unter {recovery_address}. Deinstalliere die App nicht und setze sie nicht zurück, wenn keine verifizierte Sicherung vorhanden ist.",
+          "unknown": "Unerwarteter Fehler",
+          "panel_identity_changed": "Die Adresse antwortet nicht mehr als dieses konfigurierte Panel. Prüfe das Panel und seine Adresse vor einem erneuten Versuch."
+        },
+        "abort": {
+          "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet.\n\nSo behebst du das Problem:\n1. [Öffne die Panel Assistant-Geräte](/config/integrations/integration/panel_assistant), wenn du es erneut hinzufügen möchtest.\n2. Schließe andernfalls diesen Dialog.\n\n[Mehr erfahren]({learn_more_url})"
+        }
+      }
+    },
+    "installer_failure_update_panel": {
+      "title": "Das Update auf {panel} wurde nicht abgeschlossen",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Panel-Fehler beheben",
+            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
+          "support_report": {
+            "title": "Supportbericht",
+            "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "clear_error": {
+            "title": "Fehler löschen",
+            "description": "Das Löschen dieses Fehlers entfernt seinen gespeicherten Bericht, ohne das Panel zu ändern.\n\nSo behebst du das Problem:\n1. [Speichere zuerst einen Supportbericht]({guide_url}), falls du ihn benötigst.\n2. Wähle **OK**, um diesen Fehler und den Bericht zu entfernen.\n\n[Mehr erfahren]({learn_more_url})"
+          },
+          "retry_error": {
+            "title": "Erneuter Versuch unvollständig",
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates erlauben",
@@ -1767,6 +1872,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1777,7 +1892,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates erlauben",
@@ -1835,6 +1950,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1845,7 +1970,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\n{webview_guidance}\n\nSo behebst du das Problem:\n1. Befolge die [WebView-Update-Anleitung für dein Modell]({webview_guide_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates erlauben",
@@ -1901,6 +2026,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1911,7 +2046,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           }
         },
         "progress": {
@@ -1982,6 +2117,16 @@
               "clear_error": "Fehler löschen"
             }
           },
+          "retry_menu": {
+            "title": "Panel-Fehler beheben",
+            "description": "Die Installation oder das Update wurde nicht abgeschlossen.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **Supportbericht**, um die Ursache zu prüfen, und nach deren Behebung **Erneut versuchen**.\n\n[Mehr erfahren]({learn_more_url})",
+            "menu_options": {
+              "retry": "Erneut versuchen",
+              "authorize_adb": "Updates erlauben",
+              "support_report": "Supportbericht",
+              "clear_error": "Fehler löschen"
+            }
+          },
           "support_report": {
             "title": "Supportbericht",
             "description": "Dieser Bericht enthält die gespeicherten Details der fehlgeschlagenen Installation oder des Updates.\n\nSo behebst du das Problem:\n1. Lies, [wie du diesen Supportbericht verwendest]({guide_url}).\n2. Prüfe den Bericht auf private Informationen und kopiere ihn dann in ein [neues Issue zur Panel Assistant-Integration]({issue_url}).\n\n{report}\n\n[Mehr erfahren]({learn_more_url})"
@@ -1992,7 +2137,7 @@
           },
           "retry_error": {
             "title": "Erneuter Versuch unvollständig",
-            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Der erneute Versuch wurde nicht abgeschlossen. Daher bleiben dieser Fehler und sein Bericht in Reparaturen erhalten.{retry_guidance}\n\nSo behebst du das Problem:\n1. Folge den [Schritten zur Wiederherstellung]({repair_url}).\n2. Wähle **OK** und dann **Supportbericht**, um die Ursache vor einem weiteren Versuch zu prüfen.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates erlauben",

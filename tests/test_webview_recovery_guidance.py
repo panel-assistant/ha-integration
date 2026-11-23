@@ -11,6 +11,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import EntityPlatform
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant.const import DOMAIN, update_unique_id
@@ -113,6 +114,13 @@ async def _retry(
     + [
         (
             "deferred",
+            "install_unavailable:no_space",
+            "insufficient_storage",
+            "Free some internal storage",
+            "normal",
+        ),
+        (
+            "deferred",
             "operation_failed",
             "eligible",
             "status could not be read",
@@ -124,6 +132,30 @@ async def _retry(
             "eligible",
             "now reports that WebView is current",
             "current",
+        ),
+        pytest.param(
+            "submitted_unknown",
+            "reply_lost:unknown_reply",
+            "eligible",
+            "checks the installed WebView first",
+            "readback_unavailable",
+            id="unknown-reply-with-unavailable-read",
+        ),
+        pytest.param(
+            "deferred",
+            "install_unavailable:no_space",
+            "eligible",
+            "Free some internal storage",
+            "no_install_route",
+            id="storage-with-lost-install-route",
+        ),
+        pytest.param(
+            "deferred",
+            "install_unavailable:no_space",
+            "eligible",
+            "now reports that WebView is current",
+            "current_with_receipt",
+            id="current-with-stale-storage-receipt",
         ),
     ],
 )
@@ -166,6 +198,11 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
     if cause:
         terminal["transaction"]["cause"] = cause
     operations: list[str] = []
+    observed_reason = {
+        "current_with_receipt": "current",
+        "readback_unavailable": "readback_unavailable",
+        "no_install_route": "no_install_route",
+    }.get(evidence_mode)
 
     async def manage(_hass: Any, _session: Any, operation: str, **_: Any) -> Any:
         operations.append(operation)
@@ -174,6 +211,8 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
                 raise TimeoutError
             if evidence_mode == "current":
                 return observation(eligible=False)
+            if observed_reason is not None:
+                return {**terminal, "reason": observed_reason, "eligible": False}
         return terminal
 
     async def open_repair(client: Any) -> dict[str, Any]:
@@ -204,24 +243,64 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         client = await hass_client()
         menu = await open_repair(client)
         assert advice in menu["description_placeholders"]["webview_guidance"]
+        if evidence_mode == "readback_unavailable":
+            assert (
+                "free internal storage"
+                not in menu["description_placeholders"]["webview_guidance"]
+            )
+        if evidence_mode == "current_with_receipt":
+            assert (
+                "Free some internal storage"
+                not in menu["description_placeholders"]["webview_guidance"]
+            )
         assert (
             "/go/update-webview?"
             in menu["description_placeholders"]["webview_guide_url"]
         )
         assert operations.count("webview.install") == (1 if route == "eligible" else 0)
 
+        if observed_reason is not None:
+            response = await client.post(
+                f"/api/repairs/issues/fix/{menu['flow_id']}",
+                json={"next_step_id": "support_report"},
+            )
+            assert response.status == 200
+            report = (await response.json())["description_placeholders"]["report"]
+            assert f".webview.reason: {observed_reason}" in report
+            assert f".webview.transaction_state: {state}" in report
+            assert f".webview.transaction_reason: {reason}" in report
+            assert f".webview.transaction_cause: {cause}" in report
+            response = await client.post(
+                f"/api/repairs/issues/fix/{menu['flow_id']}", json={}
+            )
+            assert response.status == 200
+            menu = await response.json()
+            assert advice in menu["description_placeholders"]["webview_guidance"]
+
         # The next failure differs: show its fresh cause rather than the first one.
+        terminal["transaction"].pop("cause", None)
         terminal["transaction"]["reason"] = "install_refused"
         terminal["transaction"]["state"] = "rejected"
+        if route == "insufficient_storage":
+            terminal["eligible"] = True
+            terminal["reason"] = "eligible"
         result = await _retry(hass, client, menu)
         assert result["step_id"] == "retry_error"
         assert (
-            "Android refused" if route == "eligible" else "no permitted route"
-        ) in result["description_placeholders"]["webview_guidance"]
-        saved = (await async_failure_events(hass, issue_id))[-1]
+            "Android refused" in result["description_placeholders"]["webview_guidance"]
+        )
+        strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
+        description = strings[
+            f"component.{DOMAIN}.issues.installer_failure_update_webview.fix_flow.step.retry_error.description"
+        ].format(**result["description_placeholders"])
+        assert "Android refused" in description
+        guide = result["description_placeholders"]["webview_guide_url"]
+        assert f"[model-specific WebView update guide]({guide})" in description
+        events = await async_failure_events(hass, issue_id)
+        saved = events[-1]
         assert saved["kind"] == "retry_hold"
         assert saved["webview"]["transaction_reason"] == "install_refused"
-        assert operations.count("webview.install") == (2 if route == "eligible" else 0)
+        assert operations.count("webview.install") == (2 if route == "eligible" else 1)
         entity._delivery.async_deliver_build.assert_awaited_once()
 
         # Registry loss/restart and a panel-name refresh must retain WebView wording.
@@ -244,9 +323,13 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             json={"next_step_id": "support_report"},
         )
         report = (await response.json())["description_placeholders"]["report"]
-        assert "events[2].webview.transaction_reason: install_refused" in report
+        latest = f"events[{len(events) - 1}]"
+        report_lines = report.splitlines()
+        assert f"{latest}.kind: retry_hold" in report_lines
+        assert f"{latest}.webview.transaction_state: rejected" in report_lines
+        assert f"{latest}.webview.transaction_reason: install_refused" in report_lines
 
-        if reason == "install_unavailable":
+        if reason == "install_unavailable" and route == "eligible":
             # A safety hold can replace the issue under a still-open WebView
             # dialog; it still needs every placeholder and must not install.
             open_menu = await open_repair(client)

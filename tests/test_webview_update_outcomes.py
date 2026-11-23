@@ -19,6 +19,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import repairs_webview
+from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
@@ -90,7 +91,7 @@ async def _install(
 async def test_failed_observation_repair_clears_once_the_panel_runs_the_target(
     hass: HomeAssistant,
 ) -> None:
-    """Nothing was submitted, so reaching the target build ends the Repair."""
+    """An observation-only WebView failure can clear with fresh app and HOME proof."""
     entity, client, entry, issue_id = _native(hass)
     client.async_get_status.side_effect = ConnectionError("unreachable")
 
@@ -101,10 +102,23 @@ async def test_failed_observation_repair_clears_once_the_panel_runs_the_target(
     with pytest.raises(HomeAssistantError):
         await _install(hass, entity, entry, manage)
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
-    # The coordinator's health poll after the panel reconnected on the new build.
-    await async_clear_update_failure_if_installed(
-        hass, entry.entry_id, "0.9.10", 102, verified_current_code=102
+    coordinator = entity.coordinator
+    coordinator._entry_id = entry.entry_id
+    client.address = normalize_address(entry.data[CONF_ADDRESS])
+    client.async_get_health = AsyncMock(
+        return_value=replace(coordinator.data.health, discovery_id=entry.unique_id)
     )
+    client.async_get_status.side_effect = None
+    provider_status = status(observation())
+    client.async_get_status.return_value = replace(
+        provider_status, home_ui={"state": "waiting"}
+    )
+    await coordinator.async_refresh()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    client.async_get_status.return_value = replace(
+        provider_status, home_ui={"state": "ready"}
+    )
+    await coordinator.async_refresh()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 

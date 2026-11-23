@@ -213,16 +213,21 @@ class StableReleaseCoordinator(DataUpdateCoordinator[ReleaseArtifact | None]):
         )
 
     def artifact_for(
-        self, package_id: str, *, allow_prerelease: bool | None = None
+        self,
+        package_id: str,
+        *,
+        allow_prerelease: bool | None = None,
+        version: str | None = None,
     ) -> ReleaseArtifact | None:
-        """Return the newest authenticated compatible APK for this policy."""
+        """Return the newest authenticated compatible APK, optionally by version."""
         if allow_prerelease is None:
             allow_prerelease = prereleases_allowed()
         return max(
             (
                 candidate
                 for candidate in self.candidates_for(package_id)
-                if build_allowed(
+                if (version is None or candidate.version == version)
+                and build_allowed(
                     candidate.version,
                     candidate.protocol_min,
                     candidate.protocol_max,

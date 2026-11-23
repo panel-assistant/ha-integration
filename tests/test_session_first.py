@@ -27,6 +27,10 @@ from custom_components.panel_assistant.client import (
     parse_health_response,
 )
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.repairs_failure import (
+    async_support_report,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
@@ -177,6 +181,9 @@ async def test_a_commit_the_session_left_unanswered_is_never_sent_again(
     assert error.translation_key == "update_not_accepted"
     assert panel.ops.count("install.apk.commit") == 1
     client.async_commit_apk.assert_not_awaited()
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    report = await async_support_report(hass, issue_id)
+    assert report is not None and ".apk_submission: True" in report
 
 
 async def test_a_refusal_after_the_commit_shows_at_once_over_the_session(

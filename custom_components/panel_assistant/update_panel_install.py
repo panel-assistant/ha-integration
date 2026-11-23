@@ -43,12 +43,17 @@ _PERMISSION_REPAIR_ATTEMPTS = 12
 _PERMISSION_REPAIR_RETRY_SECONDS = 15
 
 
+def install_connection_unstarted(error: CannotConnectError) -> bool:
+    """Only an aiohttp connection failure proves a commit was never sent."""
+    return isinstance(error.__cause__, ClientConnectorError)
+
+
 async def _retry_unstarted_install(start: Callable[[], Awaitable[None]]) -> None:
     """Retry once only when no connection was made to the panel."""
     try:
         await start()
     except CannotConnectError as err:
-        if not isinstance(err.__cause__, ClientConnectorError):
+        if not install_connection_unstarted(err):
             raise
         await asyncio.sleep(1)
         await start()

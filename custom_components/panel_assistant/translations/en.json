@@ -4,13 +4,24 @@
     "remove_from_panel_notification_title": "Remove Panel Assistant from {panel}",
     "remove_from_panel_notification_message": "To remove Panel Assistant from {panel}, open [Repairs]({repairs_url}) and confirm there. Nothing has changed on the panel yet.",
     "webview_recovery_unknown": "The panel's WebView status could not be read. Keep it connected, then select Try again. If it still fails, save a Support report before clearing this error.",
+    "webview_retry_guide": "Follow the [model-specific WebView update guide]({webview_guide_url}).",
     "webview_recovery_current": "The panel now reports that WebView is current. Select Try again to verify it and clear this error without reinstalling WebView.",
     "webview_recovery_installer": "The app has no permitted route to install WebView. Repeating Try again cannot grant that permission. Follow the model-specific WebView update guide to update it manually, then select Try again to verify. On a stock NSPanel Pro this uses ADB; enabling ADB alone does not grant the app installation permission.",
     "webview_recovery_refused": "Android refused the WebView installation. Follow the model-specific WebView update guide and check the package, Android version and signing compatibility. Save a Support report if it still refuses; repeated retries cannot resolve a package incompatibility.",
     "webview_recovery_mismatch": "The downloaded WebView did not match the verified update. Keep the panel connected and select Try again to download it again. If this repeats, save a Support report; do not install an unverified APK.",
     "webview_recovery_uncertain": "The installation result could not be confirmed. Keep the panel connected and select Try again: it checks the installed WebView first and starts a fresh attempt only if an update is still eligible.",
     "webview_recovery_retry": "The WebView operation was interrupted or could not finish its preparation. Check the panel's connection and available storage, then select Try again. Save a Support report if it repeats.",
-    "webview_recovery_download": "The panel could not download its WebView update from panel-assistant.io, so it was not installed. Allow Home Assistant to reach {webview_site}, so it can download the update and hand it to the panel, or allow the panel to reach it, then select Try again. The Home Assistant log names what stopped the download."
+    "webview_recovery_download": "The panel could not download its WebView update from panel-assistant.io, so it was not installed. Allow Home Assistant to reach {webview_site}, so it can download the update and hand it to the panel, or allow the panel to reach it, then select Try again. The Home Assistant log names what stopped the download.",
+    "panel_install_recovery_daemon_busy": "The root helper is busy with package maintenance. Wait for it to finish, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_no_space": "Android ran out of room to install the update. Free some internal storage on the panel, then select Try again. Keep Panel Assistant and its data on the panel.",
+    "panel_install_recovery_staging_failed": "The panel could not prepare the update file. Check the panel’s internal storage, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_upload_failed": "The update file did not reach the panel’s installer intact. Keep the panel connected, then select Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_signature_mismatch": "Android rejected the update’s signature. Check the recovery guide for an update with the same signature as the installed package. Keep the installed package and its data.",
+    "panel_install_recovery_version_downgrade": "Android refused to install an older version. Check the installed version on the panel and choose a newer supported update.",
+    "panel_install_recovery_invalid_apk": "Android rejected the update file as invalid. Use the recovery guide to check package and Android version compatibility. Save a Support report if the problem persists.",
+    "panel_install_recovery_pm_failed": "Android could not install the update. Check the panel’s internal storage and follow the recovery guide before selecting Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_unknown_reply": "The panel’s installer did not explain the result. Check the installed version and free internal storage on the panel before selecting Try again. Save a Support report if it keeps failing.",
+    "panel_install_recovery_helper_failure": "The panel’s installer reported a failure without a reason. Check how much internal storage is free on the panel, then select Try again. Save a Support report if it keeps failing."
   },
   "config": {
     "flow_title": "{name}",
@@ -992,6 +1003,9 @@
     "health_address_retired": {
       "message": "The panel's address changed while its health was being read"
     },
+    "update_report_storage_failed": {
+      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+    },
     "update_unavailable": {
       "message": "The requested Panel Assistant update is unavailable"
     },
@@ -1108,6 +1122,9 @@
     },
     "panel_identity_conflict": {
       "message": "Panel identity conflicts with its saved entities"
+    },
+    "update_failed_on_panel": {
+      "message": "The update on {panel} did not complete. {reason}"
     }
   },
   "issues": {
@@ -1235,7 +1252,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1278,7 +1295,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1321,7 +1338,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1364,7 +1381,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1407,7 +1424,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1450,7 +1467,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1493,7 +1510,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1536,7 +1553,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1579,7 +1596,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1622,7 +1639,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1665,7 +1682,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1699,6 +1716,16 @@
               "clear_error": "Clear error"
             }
           },
+          "retry_menu": {
+            "title": "Resolve panel error",
+            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
           "support_report": {
             "title": "Support report",
             "description": "This report contains the saved details of the failed installation or update.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n{report}\n\n[Learn more]({learn_more_url})"
@@ -1709,7 +1736,85 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Allow updates",
+            "description": "Home Assistant needs Android approval before it can update {panel}.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. Select **Submit**, then on {panel} tick **Always allow from this computer** and tap **Allow**.\n3. After approval, select **Try again** from this Repair to retry the update.\n\n[Learn more]({learn_more_url})"
+          }
+        },
+        "progress": {
+          "retrying": "Home Assistant is checking the panel and retrying the saved operation. If the panel shows \"Send app for a security check?\" from Google Play Protect, tap one of its buttons on the panel; the retry waits until you do.\n\nTo fix:\n1. Read the [retry guidance]({repair_url}) if needed.\n2. Wait here for the result before deciding what to do next.\n\n[Learn more]({learn_more_url})",
+          "authorize_adb": "Android approval on {panel} is still needed.\n\nTo fix:\n1. Read the [ADB approval steps]({approval_url}).\n2. On {panel}, tick **Always allow from this computer**, then tap **Allow**.\n\nThis continues automatically after approval.\n\n[Learn more]({learn_more_url})"
+        },
+        "error": {
+          "retry_target_changed": "The panel no longer matches the saved target. Check it before retrying.",
+          "retry_release_changed": "The selected release no longer matches the saved release. Choose a new install attempt.",
+          "retry_credential_changed": "Home Assistant's ADB credential has changed. Check the panel before retrying.",
+          "retry_panel_ambiguous": "The installed app on the panel could not be verified. No new installation was started.",
+          "retry_cannot_prove_safe": "The panel could not be checked well enough for a safe retry. Try again later.",
+          "retry_update_unavailable": "The panel's update control is unavailable. Check its connection and try again.",
+          "retry_finalization": "The app is ready, but Home Assistant could not finish adding the panel. Try again.",
+          "retry_failed": "The retry failed. The support report has details.",
+          "retry_panel_busy": "This panel is still busy with an update or another task. Wait for it to finish, then try again. If an update succeeds, this repair closes by itself.",
+          "retry_no_longer_needed": "This installation no longer needs a retry. Reopen the repair if an error returns.",
+          "cannot_connect": "Unable to connect to a valid Panel Assistant health endpoint.",
+          "invalid_install_address": "Enter only the panel hostname or IP address.",
+          "install_resolution_failed": "Home Assistant could not resolve this panel address. Check the address and local DNS, then try again.",
+          "install_resolution_timeout": "Local name resolution timed out before the panel address could be pinned safely. Check local DNS, then try again.",
+          "install_too_many_addresses": "This hostname resolved to too many addresses to pin safely. Use a dedicated local hostname or private IP address.",
+          "unsafe_install_target": "Installation is allowed only to a private local IPv4 address or a unique-local IPv6 address. No ADB connection was attempted.",
+          "install_target_changed": "The hostname no longer resolves to the same pinned panel address. No ADB key or installation was sent. Check the address and start again.",
+          "adb_unreachable": "The panel answered, but nothing answered on its Android Debug Bridge port (5555). On the panel, turn on Android Debug Bridge and allow it over the network, then try again. If you can plug the panel into the computer you are browsing on, install over USB instead.",
+          "adb_lease": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, let the panel reach Home Assistant again (its connection to Home Assistant's own port). Or restart the panel: the Android Debug Bridge is open after a restart until the panel connects to Home Assistant again. If the panel is in Hardened mode, switch it back to Relaxed mode at the panel itself first; then you can turn on Network ADB on its own settings page (port 8888).",
+          "adb_lease_switch_now": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, turn on Network ADB on the panel's own settings page (port 8888), under System (an advanced setting). The panel allows this now. If Keep ADB off is on there, this switches it off. Or let the panel reach Home Assistant again (its connection to Home Assistant's own port).",
+          "adb_lease_switch": "The panel app answered, but the Android Debug Bridge is off on this panel and the panel cannot reach Home Assistant. To get it back, let the panel reach Home Assistant again (its connection to Home Assistant's own port). Or, on the panel's own settings page (port 8888), turn on Network ADB under System (an advanced setting); the panel allows this once it has been without its connection to Home Assistant for a few minutes, about {minutes} more from now. Or restart the panel: the Android Debug Bridge is open after a restart until the panel connects to Home Assistant again.",
+          "adb_still_unauthorized": "The panel has not accepted this Home Assistant instance yet. Approve the ADB prompt on the panel, then try again.",
+          "adb_credential_error": "Home Assistant could not safely load or persist its ADB credential. No panel change was attempted. Check the Home Assistant storage and logs before retrying.",
+          "retained_or_ambiguous": "The panel may contain a retained Panel Assistant package record or its package state could not be proven absent. No panel change was made. Retry once if the connection was unstable; otherwise follow the steps at {recovery_address}. Do not uninstall or reset the app without a verified backup.",
+          "unknown": "Unexpected error",
+          "panel_identity_changed": "The address no longer answers as this configured panel. Check the panel and its address before retrying."
+        },
+        "abort": {
+          "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})"
+        }
+      }
+    },
+    "installer_failure_update_panel": {
+      "title": "The update on {panel} did not complete",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Resolve panel error",
+            "description": "Home Assistant could not confirm that Panel Assistant finished updating.\n\nTo fix:\n1. Read the [recovery guide]({repair_url}).\n2. {panel_install_guidance}\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
+          "retry_menu": {
+            "title": "Resolve panel error",
+            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report contains the saved details of the failed installation or update.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n{report}\n\n[Learn more]({learn_more_url})"
+          },
+          "clear_error": {
+            "title": "Clear error",
+            "description": "Clearing this error deletes its saved report without changing the panel.\n\nTo fix:\n1. [Save a support report]({guide_url}) first if you need it.\n2. Select **Submit** to remove this error and report.\n\n[Learn more]({learn_more_url})"
+          },
+          "retry_error": {
+            "title": "Retry incomplete",
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Allow updates",
@@ -1767,6 +1872,16 @@
               "clear_error": "Clear error"
             }
           },
+          "retry_menu": {
+            "title": "Resolve panel error",
+            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
           "support_report": {
             "title": "Support report",
             "description": "This report contains the saved details of the failed installation or update.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n{report}\n\n[Learn more]({learn_more_url})"
@@ -1777,7 +1892,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Allow updates",
@@ -1835,6 +1950,16 @@
               "clear_error": "Clear error"
             }
           },
+          "retry_menu": {
+            "title": "Resolve panel error",
+            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
           "support_report": {
             "title": "Support report",
             "description": "This report contains the saved details of the failed installation or update.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n{report}\n\n[Learn more]({learn_more_url})"
@@ -1845,7 +1970,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\n{webview_guidance}\n\nTo fix:\n1. Follow the [model-specific WebView update guide]({webview_guide_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Allow updates",
@@ -1901,6 +2026,16 @@
               "clear_error": "Clear error"
             }
           },
+          "retry_menu": {
+            "title": "Resolve panel error",
+            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
           "support_report": {
             "title": "Support report",
             "description": "This report contains the saved details of the failed installation or update.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n{report}\n\n[Learn more]({learn_more_url})"
@@ -1911,7 +2046,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           }
         },
         "progress": {
@@ -1982,6 +2117,16 @@
               "clear_error": "Clear error"
             }
           },
+          "retry_menu": {
+            "title": "Resolve panel error",
+            "description": "The install or update did not finish.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Support report** to check the cause, then **Try again** when it is resolved.\n\n[Learn more]({learn_more_url})",
+            "menu_options": {
+              "retry": "Try again",
+              "authorize_adb": "Allow updates",
+              "support_report": "Support report",
+              "clear_error": "Clear error"
+            }
+          },
           "support_report": {
             "title": "Support report",
             "description": "This report contains the saved details of the failed installation or update.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n{report}\n\n[Learn more]({learn_more_url})"
@@ -1992,7 +2137,7 @@
           },
           "retry_error": {
             "title": "Retry incomplete",
-            "description": "Retry could not finish, so this error and its report remain in Repairs.\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
+            "description": "Retry could not finish, so this error and its report remain in Repairs.{retry_guidance}\n\nTo fix:\n1. Follow the [recovery steps]({repair_url}).\n2. Select **Submit**, then **Support report** to check the cause before retrying.\n\n[Learn more]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Allow updates",

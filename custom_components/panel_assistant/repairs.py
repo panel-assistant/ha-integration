@@ -19,8 +19,9 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.translation import async_get_translations
 
-from .build_feed import parse_build_request
+from .build_feed import build_label, parse_build_request
 from .client import (
+    PANEL_INSTALL_FAILURE_REASONS,
     CannotConnectError,
     HaPaneldClient,
     InvalidAddressError,
@@ -45,20 +46,25 @@ from .install_executor import async_get_install_executor
 from .install_jobs import async_get_install_job_manager
 from .install_receipt import InstallPhase
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .release import ReleaseResolutionError
+from .release import ReleaseArtifact, ReleaseResolutionError, is_feed_build_tag
 from .release_catalog import async_resolve_install_choice
 from .repairs_failure import (
     ISSUE_ADB_AUTHORIZATION,
     ISSUE_INSTALLER_FAILURE,
     RetrySafetyHold,
+    UpdateReportStorageError,
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_update_failure_if_installed,
     async_delete_issue_and_report,
     async_failure_events,
     async_record_retry_hold,
+    async_record_webview_completion,
     async_retry_install_job,
     async_support_report,
+    requires_app_completion_proof,
+    saved_apk_update,
+    saved_panel_install_reason,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -86,6 +92,8 @@ from .transport_binding import (
     binding_issue_id,
 )
 from .transport_sessions import async_get_sessions
+from .update_errors import PanelInstallFailureError
+from .update_offer import stable_retry_artifact
 from .webview import WEBVIEW_HOST
 
 ABORT_ENTRY_REMOVED = "entry_removed"
@@ -348,14 +356,17 @@ class InstallerFailureFlow(RepairsFlow):
 
     def __init__(self) -> None:
         self._retry_task: asyncio.Task[str | None] | None = None
+        self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        entry_id = update_failure_entry_id(
-            self.issue_id, await async_failure_events(self.hass, self.issue_id)
-        )
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if issue is not None and self._initial_issue_key is None:
+            self._initial_issue_key = issue.translation_key
+        events = await async_failure_events(self.hass, self.issue_id)
+        entry_id = update_failure_entry_id(self.issue_id, events)
         if entry_id is not None and not self.hass.config_entries.async_get_entry(
             entry_id
         ):
@@ -364,38 +375,62 @@ class InstallerFailureFlow(RepairsFlow):
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
-        placeholders = await self._async_webview_guidance()
+        # Keep the native options open under the original translation key,
+        # while replacing the earlier failure's menu after an update Retry.
+        show_current_issue = (
+            entry_id is not None
+            and issue is not None
+            and issue.translation_key != self._initial_issue_key
+        )
+        placeholders = await self._async_recovery_guidance(
+            events[-1] if events else {}, show_current_issue=show_current_issue
+        )
         if entry is not None:
             placeholders["panel"] = panel_display_name(self.hass, entry)
         return self.async_show_menu(
-            step_id="init",
+            step_id="retry_menu" if show_current_issue else "init",
             menu_options=options,
             description_placeholders=placeholders,
         )
 
-    async def _async_webview_guidance(self) -> dict[str, str]:
+    async def async_step_retry_menu(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Refresh the update menu under the original Repair namespace."""
+        return await self.async_step_init()
+
+    async def _async_recovery_guidance(
+        self,
+        latest: dict[str, Any],
+        retry_result: str | None = None,
+        *,
+        show_current_issue: bool = False,
+    ) -> dict[str, str]:
         """Explain the latest saved panel observation without starting more work."""
         # A retry can replace the registry issue while its original WebView
         # dialog stays open. Supply a fallback even for that older dialog;
         # other installer descriptions simply do not use these placeholders.
-        events = await async_failure_events(self.hass, self.issue_id)
-        latest = events[-1] if events else {}
         value = latest.get("webview")
         webview = value if isinstance(value, dict) else {}
         reason = webview.get("transaction_reason")
+        cause = webview.get("transaction_cause")
+        submitted_unknown = webview.get("transaction_state") == "submitted_unknown"
+        reply_uncertain = submitted_unknown and cause == "unknown_reply"
         action = "unknown"
         if webview.get("reason") == "current":
             action = "current"
+        elif reply_uncertain:
+            action = "uncertain"
         elif (
             webview.get("reason") == "no_install_route"
             or reason == "install_unavailable"
         ):
             action = "installer"
-        elif reason == "install_refused":
+        elif reason in {"install_refused", "package_manager_rejected"}:
             action = "refused"
         elif reason == "artifact_mismatch":
             action = "mismatch"
-        elif webview.get("transaction_state") == "submitted_unknown":
+        elif submitted_unknown:
             action = "uncertain"
         elif reason == "download_failed" and webview.get("transaction_cause") not in {
             None,
@@ -414,13 +449,70 @@ class InstallerFailureFlow(RepairsFlow):
         strings = await async_get_translations(
             self.hass, self.hass.config.language, "common", [DOMAIN]
         )
-        prefix = f"component.{DOMAIN}.common.webview_recovery_"
+        prefix = f"component.{DOMAIN}.common"
+        webview_guidance = strings[f"{prefix}.webview_recovery_{action}"].replace(
+            "{webview_site}", f"https://{WEBVIEW_HOST}"
+        )
+        # Keep the provider's current or unconfirmed state ahead of its
+        # historical installer receipt in the guidance.
+        if (
+            action != "current"
+            and not reply_uncertain
+            and reason != "download_failed"
+            and isinstance(cause, str)
+            and cause in PANEL_INSTALL_FAILURE_REASONS
+        ):
+            webview_guidance = strings[f"{prefix}.panel_install_recovery_{cause}"]
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        install_reason = (
+            saved_panel_install_reason(issue.data or {}) if issue is not None else None
+        )
+        panel_install_guidance = strings[
+            f"{prefix}.panel_install_recovery_{install_reason or 'helper_failure'}"
+        ]
+        # The frontend continues using the issue key from when the dialog
+        # opened, so changed updates show their latest advice in either step.
+        issue_key = issue.translation_key if issue is not None else None
+        webview_guide_url = help_url("update-webview")
+        retry_install_reason = install_reason if show_current_issue else None
+        show_webview = (
+            show_current_issue and issue_key == "installer_failure_update_webview"
+        )
+        if retry_result == "retry_failed":
+            retry_install_reason = saved_panel_install_reason(latest)
+            show_webview = latest.get("translation_key") == "update_webview_unfinished"
+        retry_guidance = ""
+        if retry_install_reason is not None:
+            retry_guidance = strings[
+                f"{prefix}.panel_install_recovery_{retry_install_reason}"
+            ]
+        elif show_webview:
+            guide = strings[f"{prefix}.webview_retry_guide"].format(
+                webview_guide_url=webview_guide_url
+            )
+            retry_guidance = f"{webview_guidance}\n\n{guide}"
+        elif show_current_issue and issue_key == "installer_failure_retry_hold":
+            errors = await async_get_translations(
+                self.hass, self.hass.config.language, "issues", [DOMAIN]
+            )
+            error_prefix = f"component.{DOMAIN}.issues.{issue_key}.fix_flow.error"
+            retry_guidance = errors.get(
+                f"{error_prefix}.{latest.get('reason')}",
+                errors[f"{error_prefix}.retry_failed"],
+            )
+        links = (issue.translation_placeholders or {}) if issue is not None else {}
         return {
             # Hassfest refuses a URL in a string: the site arrives as a placeholder.
-            "webview_guidance": strings[f"{prefix}{action}"].replace(
-                "{webview_site}", f"https://{WEBVIEW_HOST}"
-            ),
-            "webview_guide_url": help_url("update-webview"),
+            "webview_guidance": webview_guidance,
+            "webview_guide_url": webview_guide_url,
+            "panel_install_guidance": panel_install_guidance,
+            "retry_guidance": f"\n\n{retry_guidance}" if retry_guidance else "",
+            # The original dialog still has the earlier issue's help links.
+            **{
+                key: links[key]
+                for key in ("repair_url", "learn_more_url")
+                if key in links
+            },
         }
 
     def _adb_entry(self) -> ConfigEntry | None:
@@ -471,15 +563,27 @@ class InstallerFailureFlow(RepairsFlow):
         return await self.async_step_init()
 
     async def async_step_support_report(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
+        *,
+        storage_error: bool = False,
     ) -> RepairsFlowResult:
         if user_input is not None:
             return await self.async_step_init()
+        report = await async_support_report(self.hass, self.issue_id)
+        if storage_error:
+            strings = await async_get_translations(
+                self.hass, self.hass.config.language, "exceptions", [DOMAIN]
+            )
+            message = strings[
+                f"component.{DOMAIN}.exceptions.update_report_storage_failed.message"
+            ]
+            report = f"{message}\n\n{report}"
         return self.async_show_form(
             step_id="support_report",
             data_schema=vol.Schema({}),
             description_placeholders={
-                "report": await async_support_report(self.hass, self.issue_id),
+                "report": report,
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,
                 "issue_url": REPORT_ISSUE_URL,
             },
@@ -492,7 +596,10 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_show_form(
                 step_id="clear_error", data_schema=vol.Schema({})
             )
-        await async_clear_failure(self.hass, self.issue_id)
+        try:
+            await async_clear_failure(self.hass, self.issue_id)
+        except UpdateReportStorageError:
+            return await self.async_step_support_report(storage_error=True)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -525,11 +632,13 @@ class InstallerFailureFlow(RepairsFlow):
         task = self._retry_task
         if task is None:
             return await self.async_step_init()
+        self._retry_task = None
         try:
             reason = task.result()
+        except UpdateReportStorageError:
+            return await self.async_step_support_report(storage_error=True)
         except Exception:
             reason = "retry_failed"
-        self._retry_task = None
         if reason == "_update_completed":
             if (
                 ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
@@ -538,13 +647,19 @@ class InstallerFailureFlow(RepairsFlow):
                 return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason is None:
-            await async_clear_failure(self.hass, self.issue_id)
+            try:
+                await async_clear_failure(self.hass, self.issue_id)
+            except UpdateReportStorageError:
+                return await self.async_step_support_report(storage_error=True)
             return self.async_create_entry(data={})
+        events = await async_failure_events(self.hass, self.issue_id)
         return self.async_show_form(
             step_id="retry_error",
             data_schema=vol.Schema({}),
             errors={"base": reason},
-            description_placeholders=await self._async_webview_guidance(),
+            description_placeholders=await self._async_recovery_guidance(
+                events[-1] if events else {}, reason
+            ),
         )
 
     async def async_step_retry_error(
@@ -581,6 +696,11 @@ class InstallerFailureFlow(RepairsFlow):
                 if result["type"] is FlowResultType.CREATE_ENTRY:
                     return None
                 return "retry_finalization"
+            # A pre-submission Retry can change the displayed failure without
+            # changing the APK target whose completion still needs proof.
+            goal = saved_apk_update(events)
+            if goal is not None:
+                previous = goal
             entry_id = previous["entry_id"]
             entity_id = er.async_get(self.hass).async_get_entity_id(
                 Platform.UPDATE, DOMAIN, update_unique_id(entry_id)
@@ -613,7 +733,9 @@ class InstallerFailureFlow(RepairsFlow):
                 )
                 or (
                     target_code is None
-                    and is_version_at_least(installed.partition(" build ")[0], target)
+                    and is_version_at_least(
+                        installed.partition(" build ")[0], target.removeprefix("v")
+                    )
                     is True
                 )
             )
@@ -635,35 +757,78 @@ class InstallerFailureFlow(RepairsFlow):
                     # does: the app is current, the WebView is offered later.
                     if reason not in (None, "webview_download_deferred"):
                         raise HomeAssistantError(reason)
-                    await async_clear_update_failure_if_installed(
-                        self.hass,
-                        entry_id,
-                        installed.partition(" build ")[0],
-                        parse_build_request(installed),
-                        verified_success=True,
-                        webview_completed=True,
-                    )
-                    return "_update_completed"
+                    if goal is not None:
+                        await async_record_webview_completion(
+                            self.hass, self.issue_id, previous
+                        )
+                    else:
+                        await async_clear_update_failure_if_installed(
+                            self.hass,
+                            entry_id,
+                            installed.partition(" build ")[0],
+                            parse_build_request(installed),
+                            verified_success=True,
+                            webview_completed=True,
+                        )
                 finally:
                     release_panel_operation(self.hass, entry_id)
+                coordinator = getattr(
+                    getattr(entry, "runtime_data", None), "coordinator", None
+                )
+                if goal is not None and isinstance(
+                    coordinator, HaPaneldDataUpdateCoordinator
+                ):
+                    await coordinator.async_refresh()
+                return "_update_completed"
             if (
                 state is not None
                 and state.state == STATE_OFF
                 and isinstance(installed, str)
                 and offered == installed
             ):
-                if previous.get("webview_pending") or not app_reached:
+                if previous.get("webview_pending"):
+                    return "retry_cannot_prove_safe"
+                if requires_app_completion_proof(self.hass, self.issue_id, previous):
+                    entry = self.hass.config_entries.async_get_entry(entry_id)
+                    coordinator = getattr(
+                        getattr(entry, "runtime_data", None), "coordinator", None
+                    )
+                    if isinstance(coordinator, HaPaneldDataUpdateCoordinator):
+                        await coordinator.async_refresh()
+                        if (
+                            ir.async_get(self.hass).async_get_issue(
+                                DOMAIN, self.issue_id
+                            )
+                            is None
+                        ):
+                            return "_update_completed"
+                    return "retry_failed"
+                if not app_reached:
                     # A missing offer is not proof that the saved app target landed.
                     return "retry_cannot_prove_safe"
                 # The panel reached the saved target and nothing newer is offered;
                 # asking Home Assistant to install would only be refused.
                 return None
-            current_retry = (
-                isinstance(offered, str)
-                and offered != installed
-                and offered != previous.get("target_version")
-            )
             saved_artifact = previous.get("artifact")
+            pin: tuple[str, ReleaseArtifact] | None = None
+            if isinstance(saved_artifact, dict):
+                tag = saved_artifact.get("tag")
+                stable = isinstance(tag, str) and not is_feed_build_tag(tag)
+                descriptor = saved_artifact.get("descriptor")
+                saved_version = saved_artifact.get("version")
+                if stable and isinstance(descriptor, dict):
+                    code = descriptor.get("version_code")
+                    if (
+                        isinstance(saved_version, str)
+                        and isinstance(code, int)
+                        and offered in (saved_version, build_label(saved_version, code))
+                    ):
+                        # HA appends the code to a stable offer after seeing
+                        # the same version name on the panel.
+                        target = offered
+            current_retry = (
+                isinstance(offered, str) and offered != installed and offered != target
+            )
             if isinstance(saved_artifact, dict) and not current_retry:
                 tag = saved_artifact.get("tag")
                 if not isinstance(tag, str):
@@ -676,9 +841,14 @@ class InstallerFailureFlow(RepairsFlow):
                     saved_artifact, sort_keys=True
                 ):
                     raise RetrySafetyHold("retry_release_changed")
+                if not is_feed_build_tag(tag):
+                    pin = (entry_id, current)
             service_data = {"entity_id": entity_id}
-            if not current_retry and isinstance(previous.get("target_version"), str):
-                service_data["version"] = previous["target_version"]
+            # Stable-only update entities accept their authenticated current
+            # offer through HA's versionless install service.
+            if not current_retry and pin is None and isinstance(target, str):
+                service_data["version"] = target
+            token = stable_retry_artifact.set(pin)
             try:
                 await self.hass.services.async_call(
                     Platform.UPDATE,
@@ -695,10 +865,18 @@ class InstallerFailureFlow(RepairsFlow):
                 ):
                     return "retry_panel_busy"
                 raise
+            finally:
+                stable_retry_artifact.reset(token)
             return "_update_completed"
         except RetrySafetyHold as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             return err.reason
+        except UpdateReportStorageError:
+            # The failed Store cannot record a more recent Retry report.
+            raise
+        except PanelInstallFailureError:
+            # The update entity recorded the new terminal result and owner action.
+            return "retry_failed"
         except Exception as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             return "retry_failed"

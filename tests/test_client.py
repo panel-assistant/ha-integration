@@ -1041,6 +1041,8 @@ async def test_commit_accepts_a_started_install() -> None:
     ("status", "body", "error"),
     [
         (200, b'{"status":"busy"}', UpdateBusyError),
+        (200, b'{"status":"unexpected"}', InvalidResponseError),
+        (202, b'{"error":"unrecognized"}', InvalidResponseError),
         (
             202,
             b'{"error":"approval-required","approval_id":"opaque"}',

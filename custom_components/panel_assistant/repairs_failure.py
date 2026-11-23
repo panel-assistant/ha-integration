@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import secrets
 import traceback
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from hashlib import sha256
+from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_ADDRESS
@@ -18,14 +21,27 @@ from homeassistant.const import __version__ as ha_version
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.json import prepare_save_json
 from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
 
+from .app_identity import PACKAGE_ID, reports_package
 from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
-from .client import InvalidResponseError, is_newer_stable_version, is_version_at_least
+from .client import (
+    LEGACY_HELPER_FAILURE,
+    PANEL_INSTALL_FAILURE_REASONS,
+    HaPaneldError,
+    InvalidResponseError,
+    is_newer_stable_version,
+    is_version_at_least,
+)
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN, INTEGRATION_VERSION, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
+from .panel_operations import panel_operation_active
+from .release import is_install_release_tag
+from .status import PanelStatus, home_ui_allows
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
@@ -34,12 +50,15 @@ from .webview import parse_webview
 
 if TYPE_CHECKING:
     from .install_receipt import InstallJobReceipt
+    from .release import ReleaseArtifact
 
 _LOGGER = logging.getLogger(__name__)
 
 ISSUE_INSTALLER_FAILURE = "installer_failure"
+ISSUE_UPDATE_PANEL_FAILURE = "installer_failure_update_panel"
 ISSUE_ADB_AUTHORIZATION = "adb_update_authorization"
 _STORE_KEY = f"{DOMAIN}.failure_repairs"
+_PENDING_CLEAR = "_pending_conditional_clear"
 _DATA_KEY = f"{DOMAIN}.failure_repair_store"
 _MAX_EVENTS = 16
 _PANEL_LOG_TIMEOUT = 3.0
@@ -213,20 +232,156 @@ def async_clear_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
         _issue(hass, issue_id, panel_display_name(hass, entry), "update", "")
 
 
+class UpdateReportStorageError(HomeAssistantError):
+    """Home Assistant could not confirm a panel update report write."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Home Assistant could not save the panel update report. "
+            "Check the Home Assistant logs, then try again.",
+            translation_domain=DOMAIN,
+            translation_key="update_report_storage_failed",
+        )
+
+
+def _stage_conditional_report(path: str, data: dict[str, Any]) -> str:
+    """Prepare a private snapshot beside the Store file without replacing it."""
+    _, content = prepare_save_json(data)
+    if isinstance(content, str):
+        content = content.encode()
+    staged_path: str | None = None
+    try:
+        with NamedTemporaryFile(
+            dir=os.path.dirname(path), prefix=".failure-report-", delete=False
+        ) as staged:
+            staged_path = staged.name
+            staged.write(content)
+            staged.flush()
+            os.fsync(staged.fileno())
+            return staged_path
+    except OSError:
+        if staged_path is not None:
+            with suppress(OSError):
+                os.unlink(staged_path)
+        raise
+
+
+def _finish_conditional_report(staged: str, committed: bool) -> None:
+    if not committed:
+        with suppress(FileNotFoundError):
+            os.unlink(staged)
+        return
+    directory = os.open(os.path.dirname(staged), os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+class _AcknowledgedStore(Store[dict[str, Any]]):
+    """Track whether Core finished the atomic write requested by its caller."""
+
+    _written: dict[str, Any] | None = None
+    _clear_when: Callable[[], bool] | None = None
+    _clear_committed = False
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        # Core normally defers shutdown writes and only logs filesystem and
+        # serialization failures. An APK goal needs an acknowledged write.
+        if self.hass.is_stopping:
+            raise UpdateReportStorageError
+        try:
+            await super().async_save(data)
+            if self._written is not data:
+                raise UpdateReportStorageError
+        finally:
+            self._written = None
+
+    async def async_save_if_current(
+        self, data: dict[str, Any], when: Callable[[], bool]
+    ) -> bool:
+        self._clear_when = when
+        try:
+            await self.async_save(data)
+            return self._clear_committed
+        finally:
+            self._clear_when = None
+            self._clear_committed = False
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        # Both supported Core versions use this hook after invalidating their
+        # caches. Preserve Core's storage envelope and other Store writes.
+        if (when := self._clear_when) is None:
+            await super()._async_write_data(data)
+        else:
+            try:
+                staged = await self.hass.async_add_executor_job(
+                    _stage_conditional_report, self.path, data
+                )
+                try:
+                    # HA authority changes on this loop. Only the atomic rename
+                    # shares its turn with the proof; all staging and sync I/O
+                    # happen off the loop. Until rename, the old file survives.
+                    if not self.hass.is_stopping and when():
+                        os.replace(staged, self.path)
+                        self._clear_committed = True
+                finally:
+                    try:
+                        await self.hass.async_add_executor_job(
+                            _finish_conditional_report, staged, self._clear_committed
+                        )
+                    except OSError:
+                        # A successful rename already changed the live Store.
+                        # Keep memory and Repairs aligned even if sync fails.
+                        _LOGGER.warning(
+                            "Could not finish update report write", exc_info=True
+                        )
+            except OSError as err:
+                raise WriteError(str(err)) from err
+        self._written = data["data"]
+
+
 class _FailureStore:
     """Serialize the small private history; the issue itself holds no report."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        self.store = Store[dict[str, Any]](
+        self.store = _AcknowledgedStore(
             hass, 1, _STORE_KEY, private=True, atomic_writes=True
         )
         self.lock = asyncio.Lock()
         self.records: dict[str, dict[str, Any]] | None = None
+        self.submissions: dict[str, tuple[dict[str, Any], asyncio.Task[Any]]] = {}
+
+    def mark_submission(
+        self, issue_id: str, event: dict[str, Any], owner: asyncio.Task[Any]
+    ) -> None:
+        """Recognize only this operation's in-flight APK marker on owner Clear."""
+        pending = (event, owner)
+        self.submissions[issue_id] = pending
+
+        def retire(_task: asyncio.Task[Any]) -> None:
+            if self.submissions.get(issue_id) is pending:
+                self.submissions.pop(issue_id)
+
+        owner.add_done_callback(retire)
 
     async def load(self) -> dict[str, dict[str, Any]]:
         if self.records is None:
             saved = await self.store.async_load()
             self.records = saved if isinstance(saved, dict) else {}
+            if _PENDING_CLEAR in self.records:
+                self.records = self.records.copy()
+                pending = self.records.pop(_PENDING_CLEAR)
+                if isinstance(pending, dict):
+                    issue_id = pending.get("issue_id")
+                    record = pending.get("record")
+                    if (
+                        isinstance(issue_id, str)
+                        and issue_id.startswith(f"{ISSUE_INSTALLER_FAILURE}_")
+                        and isinstance(record, dict)
+                        and isinstance(record.get("events"), list)
+                    ):
+                        self.records.setdefault(issue_id, record)
         return self.records
 
     async def append(
@@ -244,20 +399,61 @@ class _FailureStore:
             events = previous.get("events", [])
             if not isinstance(events, list):
                 events = []
-            updated = {
-                **records,
-                issue_id: {"events": [*events[-(_MAX_EVENTS - 1) :], event]},
-            }
+            recent = [*events, event]
+            if len(recent) > _MAX_EVENTS:
+                # Drop the oldest diagnostics first, keeping the submitted goal
+                # and last concrete panel reason in their chronological order.
+                pinned = {id(saved_apk_update(events)), id(saved_typed_update(events))}
+                excess = len(recent) - _MAX_EVENTS
+                kept = []
+                for saved in recent:
+                    if excess and id(saved) not in pinned:
+                        excess -= 1
+                    else:
+                        kept.append(saved)
+                recent = kept
+            updated = {**records, issue_id: {"events": recent}}
             await self.store.async_save(updated)
             self.records = updated
             if after_save is not None:
                 after_save()
+
+    async def replace_event(
+        self,
+        issue_id: str,
+        event: dict[str, Any],
+        replacement: dict[str, Any] | None,
+    ) -> None:
+        """Change an event only while that exact saved observation survives."""
+        async with self.lock:
+            records = await self.load()
+            events = records.get(issue_id, {}).get("events", [])
+            for index, saved in enumerate(events):
+                if saved is event:
+                    events = [*events]
+                    events[index : index + 1] = (
+                        [] if replacement is None else [replacement]
+                    )
+                    updated = {**records, issue_id: {"events": events}}
+                    try:
+                        await self.store.async_save(updated)
+                    except UpdateReportStorageError:
+                        if replacement is not None:
+                            raise
+                        # An unsent target must not survive a transient write
+                        # failure during retraction. A persistent error leaves
+                        # the conservative on-disk goal intact.
+                        await self.store.async_save(updated)
+                    self.records = updated
+                    return
 
     async def clear(
         self,
         issue_id: str,
         after_clear: Callable[[], None] | None = None,
         when: Callable[[dict[str, Any]], bool] | None = None,
+        *,
+        preserve_submission: bool = False,
     ) -> None:
         async with self.lock:
             records = await self.load()
@@ -267,7 +463,30 @@ class _FailureStore:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
                 }
-                await self.store.async_save(updated)
+                if preserve_submission and (pending := self.submissions.get(issue_id)):
+                    submission, owner = pending
+                    events = records[issue_id].get("events")
+                    if (
+                        not owner.done()
+                        and isinstance(events, list)
+                        and events
+                        and events[-1] is submission
+                        and panel_operation_active(
+                            self.store.hass, submission["entry_id"]
+                        )
+                    ):
+                        # Dismiss the old report without erasing a command whose
+                        # result this operation may still need to reconcile.
+                        updated[issue_id] = {
+                            "events": [submission],
+                            "owner_cleared": True,
+                        }
+                if when is None:
+                    await self.store.async_save(updated)
+                elif not await self.store.async_save_if_current(
+                    updated, lambda: when(records[issue_id])
+                ):
+                    return
                 self.records = updated
             if after_clear is not None:
                 after_clear()
@@ -307,6 +526,7 @@ def _issue(
     entry_id: str | None = None,
     *,
     transfer_rate: str | None = None,
+    install_reason: str | None = None,
 ) -> None:
     if kind == "install" and reason in _INSTALL_CAUSES:
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_{reason}"
@@ -316,6 +536,8 @@ def _issue(
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update_webview"
     elif kind == "update" and transfer_rate is not None:
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update_slow_transfer"
+    elif kind == "update" and install_reason is not None:
+        translation_key = ISSUE_UPDATE_PANEL_FAILURE
     elif kind == "update":
         translation_key = f"{ISSUE_INSTALLER_FAILURE}_update"
     elif kind == "retry_hold":
@@ -327,6 +549,7 @@ def _issue(
     anchor = (
         translation_key.removesuffix("_webview")
         .removesuffix("_slow_transfer")
+        .removesuffix("_panel")
         .replace("_health_unreachable", "_health_check_failed")
     )
     if translation_key == "installer_failure_adb_authorization" and entry_id:
@@ -348,7 +571,13 @@ def _issue(
             "approval_url": help_url("repair", issue="adb_update_authorization"),
             **({"transfer_rate": transfer_rate} if transfer_rate is not None else {}),
         },
-        data={"key": issue_id, **({"entry_id": entry_id} if entry_id else {})},
+        data={
+            "key": issue_id,
+            **({"entry_id": entry_id} if entry_id else {}),
+            **(
+                {"install_reason": install_reason} if install_reason is not None else {}
+            ),
+        },
     )
 
 
@@ -398,8 +627,14 @@ async def async_record_update_bundle(
     entry_id: str,
     target_version: str,
     artifact: dict[str, Any] | None,
+    *,
+    app_verified: bool = False,
 ) -> None:
-    """Retain unfinished components before an app restart can interrupt the bundle."""
+    """Retain the bundle intent, or hand an already verified app to WebView."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    paired = bool(entry and entry.data.get(CONF_TRANSPORT_USER_ID))
+    if app_verified and not paired:
+        return
     events = await async_failure_events(
         hass, panel_failure_issue_id(f"update:{entry_id}")
     )
@@ -408,15 +643,12 @@ async def async_record_update_bundle(
     )
     if previous is not None and isinstance(previous.get("target_version"), str):
         saved = previous["target_version"]
-        old_code, new_code = (
-            parse_build_request(saved),
-            parse_build_request(target_version),
-        )
+        old_code = _saved_target_code(saved, previous.get("artifact"))
+        new_code = _saved_target_code(target_version, artifact)
         if (old_code is not None and new_code is not None and old_code > new_code) or (
             old_code is None and is_newer_stable_version(saved, target_version)
         ):
             return
-    entry = hass.config_entries.async_get_entry(entry_id)
     await async_record_update_failure(
         hass,
         entry_id,
@@ -424,10 +656,86 @@ async def async_record_update_bundle(
         target_version,
         RuntimeError("The combined app and WebView update is unfinished"),
         artifact=artifact,
-        webview_pending=bool(entry and entry.data.get(CONF_TRANSPORT_USER_ID)),
+        webview_pending=paired,
+        app_verified=app_verified,
         # A normal update is not a failure: only a startup that finds this
         # record left behind turns it into the Repair.
         raise_issue=False,
+    )
+
+
+async def _async_finish_repair_write(task: asyncio.Task[None]) -> None:
+    """Settle a Store change even if its caller receives another cancellation."""
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            continue
+    task.result()
+
+
+async def async_record_apk_submission(
+    hass: HomeAssistant, entry_id: str, target_version: str, artifact: ReleaseArtifact
+) -> Callable[[], Awaitable[None]]:
+    """Persist the exact goal before a package-changing request can escape HA."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    address = entry.data.get(CONF_ADDRESS) if entry is not None else None
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    store = _failure_store(hass)
+    event: dict[str, Any] = {
+        "kind": "update",
+        "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "address": address,
+        "target_version": target_version,
+        "artifact": asdict(artifact),
+        "entry_id": entry_id,
+        "reason": "The APK submission still needs verification",
+        "apk_submission": True,
+    }
+
+    async def discard() -> None:
+        retract = hass.async_create_task(
+            store.replace_event(issue_id, event, None),
+            "Retract unstarted panel APK submission",
+        )
+        try:
+            await asyncio.shield(retract)
+        except asyncio.CancelledError:
+            await _async_finish_repair_write(retract)
+            raise
+
+    if entry is not None and isinstance(address, str):
+        event["panel"] = panel_display_name(hass, entry)
+        owner = asyncio.current_task()
+        assert owner is not None
+        write = hass.async_create_task(
+            store.append(
+                issue_id,
+                event,
+                lambda: store.mark_submission(issue_id, event, owner),
+                when=lambda: hass.config_entries.async_get_entry(entry_id) is entry,
+            ),
+            "Save panel APK submission",
+        )
+        try:
+            await asyncio.shield(write)
+        except asyncio.CancelledError:
+            # The write can reach disk even when its caller is cancelled.
+            # Nothing was dispatched. Settle the write and undo this exact
+            # event before releasing the operation.
+            await _async_finish_repair_write(write)
+            await discard()
+            raise
+
+    return discard
+
+
+async def async_record_webview_completion(
+    hass: HomeAssistant, issue_id: str, event: dict[str, Any]
+) -> None:
+    """Record a verified provider result without waiving the app target proof."""
+    await _failure_store(hass).replace_event(
+        issue_id, event, {**event, "webview_pending": False}
     )
 
 
@@ -461,7 +769,6 @@ async def _async_failure_webview(hass: HomeAssistant, entry_id: str) -> dict[str
             "transaction_state": status.transaction_state,
             "transaction_reason": status.transaction_reason,
         }
-        # Only a failed download names a cause (app 1.0.3 and later).
         if status.transaction_cause is not None:
             observed["transaction_cause"] = status.transaction_cause
         return observed
@@ -480,8 +787,11 @@ async def async_record_update_failure(
     observed_before: tuple[str, int | None] | None = None,
     webview_pending: bool = False,
     raise_issue: bool = True,
+    app_verified: bool = False,
 ) -> None:
     """Retain the cause that Home Assistant's update toast otherwise loses."""
+    from .update_errors import PanelInstallFailureError
+
     entry = hass.config_entries.async_get_entry(entry_id)
     address = entry.data.get(CONF_ADDRESS) if entry else None
     if entry is None or not isinstance(address, str):
@@ -499,6 +809,10 @@ async def async_record_update_failure(
         "target_version": target_version,
         "exception": "".join(traceback.format_exception(error))[-12000:],
     }
+    if app_verified:
+        event["app_verified"] = True
+    if isinstance(error, PanelInstallFailureError):
+        event["install_reason"] = error.install_reason
     # The update service wraps transport failures for its toast. Keep only
     # structured transfer details in the Repair, never raw exception messages.
     cause: BaseException | None = error
@@ -543,6 +857,7 @@ async def async_record_update_failure(
             if getattr(error, "translation_key", None) == "adb_authorization_required"
             else None,
             transfer_rate=_slow_transfer_rate(event),
+            install_reason=saved_panel_install_reason(event),
         ),
         # An entry removed during the awaits above keeps neither report nor Repair.
         lambda: hass.config_entries.async_get_entry(entry_id) is entry,
@@ -556,6 +871,69 @@ def _slow_transfer_rate(event: dict[str, Any]) -> str | None:
         if isinstance(rate, (int, float)) and rate >= 0:
             return f"{rate / 1000:.0f}"
     return None
+
+
+def saved_panel_install_reason(event: dict[str, Any]) -> str | None:
+    """Read a fixed panel cause, including old reports with only a result line."""
+    reason = event.get("install_reason")
+    if isinstance(reason, str) and (
+        reason in PANEL_INSTALL_FAILURE_REASONS or reason == "helper_failure"
+    ):
+        return reason
+    message = event.get("reason")
+    if (
+        event.get("translation_key") == "update_refused_by_panel"
+        and isinstance(message, str)
+        and message.endswith(f" refused the update: {LEGACY_HELPER_FAILURE}")
+    ):
+        return "helper_failure"
+    return None
+
+
+def saved_typed_update(events: object) -> dict[str, Any] | None:
+    """Find the latest concrete APK result independently of Retry diagnostics."""
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and saved_panel_install_reason(event) is not None
+        ),
+        None,
+    )
+
+
+def saved_apk_update(events: object) -> dict[str, Any] | None:
+    """Find the APK whose submission or saved terminal result requires proof."""
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and isinstance(event.get("target_version"), str)
+            and (
+                event.get("apk_submission") is True
+                or _verified_app_bundle(event)
+                or saved_panel_install_reason(event) is not None
+            )
+        ),
+        None,
+    )
+
+
+def _verified_app_bundle(event: dict[str, Any]) -> bool:
+    # Older combined-updater receipts attached the selected artifact after
+    # proving the app; WebView-only and preflight errors never set both.
+    return event.get("app_verified") is True or (
+        event.get("translation_key") == "update_webview_unfinished"
+        and isinstance(event.get("artifact"), dict)
+    )
 
 
 def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> None:
@@ -588,6 +966,88 @@ def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> Non
         transfer_rate=(issue.translation_placeholders or {}).get("transfer_rate")
         if issue.translation_key == "installer_failure_update_slow_transfer"
         else None,
+        install_reason=saved_panel_install_reason(issue.data or {}),
+    )
+
+
+def requires_app_completion_proof(
+    hass: HomeAssistant, issue_id: str, event: dict[str, Any] | None
+) -> bool:
+    """Keep typed Repairs under app completion rules, including during Retry."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    return (
+        issue is not None and issue.translation_key == ISSUE_UPDATE_PANEL_FAILURE
+    ) or (
+        event is not None
+        and (
+            event.get("apk_submission") is True
+            or _verified_app_bundle(event)
+            or saved_panel_install_reason(event) is not None
+        )
+    )
+
+
+def _latest_update(events: object) -> dict[str, Any] | None:
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict) and event.get("kind") == "update"
+        ),
+        None,
+    )
+
+
+def _saved_target_code(target: str, artifact: object) -> int | None:
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    if isinstance(descriptor, dict) and isinstance(
+        code := descriptor.get("version_code"), int
+    ):
+        return code
+    return parse_build_request(target)
+
+
+def _matches_failed_app(
+    event: dict[str, Any],
+    version: str,
+    code: int | None,
+    package: str | None,
+    verified_successor: bool,
+    verified_stable_code: int | None,
+) -> bool:
+    target = event.get("target_version")
+    if not isinstance(target, str):
+        return False
+    target_version = target.partition(" build ")[0].removeprefix("v")
+    artifact = event.get("artifact")
+    target_code = _saved_target_code(target, artifact)
+    target_package = PACKAGE_ID
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    if isinstance(descriptor, dict) and isinstance(descriptor.get("package_id"), str):
+        target_package = descriptor["package_id"]
+    if not reports_package(package, target_package):
+        return False
+    # Old stable receipts have only a version label. Only a signed stable
+    # descriptor for this version can supply their missing build identity.
+    exact_code = target_code if target_code is not None else verified_stable_code
+    if version == target_version and code is not None and code == exact_code:
+        return True
+    if not verified_successor:
+        return False
+    if target_code is not None:
+        if (
+            isinstance(artifact, dict)
+            and is_install_release_tag(artifact.get("tag"))
+            and version != target_version
+            and not is_newer_stable_version(version, target_version)
+        ):
+            return False
+        return code is not None and code > target_code
+    return (
+        version != target_version
+        and is_version_at_least(version, target_version) is True
     )
 
 
@@ -601,28 +1061,65 @@ async def async_clear_update_failure_if_installed(
     verified_current_code: int | None = None,
     is_current: Callable[[], bool] | None = None,
     webview_completed: bool = False,
+    app_completed: bool = False,
+    installed_package: str | None = None,
+    verified_successor: bool = False,
+    verified_stable_code: int | None = None,
+    read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
 ) -> None:
     """Resolve a saved failure only after this panel reaches its failed build."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     # A record can exist without its Repair (an update still running, or one
     # restored at startup), so the record decides, not the registry.
     cleared_event: dict[str, Any] | None = None
+    proved_record: dict[str, Any] | None = None
+    store = _failure_store(hass)
+
+    # Fetch live readiness outside the storage lock. Only the inspected report
+    # can be resolved with this observation.
+    if read_home_proof is not None:
+        async with store.lock:
+            record = (await store.load()).get(issue_id, {})
+        events = record.get("events")
+        previous = saved_apk_update(events) or _latest_update(events)
+        if requires_app_completion_proof(hass, issue_id, previous):
+            if (
+                previous is None
+                or panel_operation_active(hass, entry_id)
+                or (is_current is not None and not is_current())
+                or (previous.get("webview_pending") and not webview_completed)
+                or not _matches_failed_app(
+                    previous,
+                    installed_version,
+                    installed_code,
+                    installed_package,
+                    verified_successor,
+                    verified_stable_code,
+                )
+            ):
+                return
+            try:
+                if not home_ui_allows(await read_home_proof()):
+                    return
+            except HaPaneldError:
+                return
+            proved_record = record
+
+    caller = asyncio.current_task()
+    prior_cancellations = caller.cancelling() if caller is not None else 0
 
     def reached(record: dict[str, Any]) -> bool:
         nonlocal cleared_event
+        # The shield lets the write settle, but a cancellation requested
+        # before publication retires its proof even before the caller resumes.
+        if caller is not None and caller.cancelling() > prior_cancellations:
+            return False
         if is_current is not None and not is_current():
             return False
         events = record.get("events", [])
         if not isinstance(events, list):
             return False
-        previous = next(
-            (
-                event
-                for event in reversed(events)
-                if isinstance(event, dict) and event.get("kind") == "update"
-            ),
-            None,
-        )
+        previous = saved_apk_update(events) or _latest_update(events)
         cleared_event = previous
         if (
             previous is not None
@@ -630,6 +1127,21 @@ async def async_clear_update_failure_if_installed(
             and not webview_completed
         ):
             return False
+        if previous is not None and requires_app_completion_proof(
+            hass, issue_id, previous
+        ):
+            if not app_completed:
+                return record is proved_record and not panel_operation_active(
+                    hass, entry_id
+                )
+            return _matches_failed_app(
+                previous,
+                installed_version,
+                installed_code,
+                installed_package,
+                verified_successor,
+                verified_stable_code,
+            )
         target = previous.get("target_version") if previous is not None else None
         if not isinstance(target, str):
             if previous is None:
@@ -677,16 +1189,43 @@ async def async_clear_update_failure_if_installed(
                     )
                 except ValueError:
                     pass
-            _LOGGER.warning(
-                "Cleared update failure for %s after observing target build %s; "
-                "elapsed since failure: %s",
-                cleared_event.get("panel", entry_id),
-                cleared_event.get("target_version") or "unknown",
-                elapsed,
-            )
+            target = cleared_event.get("target_version") or "unknown"
+            panel = cleared_event.get("panel", entry_id)
+            if proved_record is not None and not _matches_failed_app(
+                cleared_event,
+                installed_version,
+                installed_code,
+                installed_package,
+                False,
+                verified_stable_code,
+            ):
+                _LOGGER.warning(
+                    "Cleared update failure for %s after verifying successor %s (%s); "
+                    "failed target: %s; elapsed since failure: %s",
+                    panel,
+                    installed_version,
+                    installed_code,
+                    target,
+                    elapsed,
+                )
+            else:
+                _LOGGER.warning(
+                    "Cleared update failure for %s after observing target build %s; "
+                    "elapsed since failure: %s",
+                    panel,
+                    target,
+                    elapsed,
+                )
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
-    await _failure_store(hass).clear(issue_id, cleared, reached)
+    clear = hass.async_create_task(
+        store.clear(issue_id, cleared, reached), "Resolve proved panel update"
+    )
+    try:
+        await asyncio.shield(clear)
+    except asyncio.CancelledError:
+        await _async_finish_repair_write(clear)
+        raise
 
 
 async def async_failure_events(
@@ -726,7 +1265,7 @@ async def async_failure_events(
 
 async def async_clear_failure(hass: HomeAssistant, issue_id: str) -> None:
     """Clear the stored report when the owner clears the repair."""
-    await _failure_store(hass).clear(issue_id)
+    await _failure_store(hass).clear(issue_id, preserve_submission=True)
 
 
 async def async_delete_issue_and_report(hass: HomeAssistant, issue_id: str) -> None:
@@ -769,21 +1308,67 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     store = _failure_store(hass)
     async with store.lock:
-        if ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None:
+        issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        records = await store.load()
+        record = records.get(issue_id, {})
+        if record.get("owner_cleared") is True:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            return
+        if issue is not None and issue.translation_key not in {
+            "installer_failure_update",
+            "installer_failure_retry_hold",
+            ISSUE_UPDATE_PANEL_FAILURE,
+        }:
             return
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None:
             return
-        records = await store.load()
-        events = records.get(issue_id, {}).get("events", [])
+        events = record.get("events", [])
         if (
             not isinstance(events, list)
             or update_failure_entry_id(issue_id, events) != entry_id
         ):
             return
-        latest = next(
-            (event for event in reversed(events) if isinstance(event, dict)), {}
-        )
+        saved = (event for event in reversed(events) if isinstance(event, dict))
+        latest = next(saved, {})
+        # The old Retry wrapped the same helper failure in a generic hold.
+        # The wrapper had no release or artifact fields of its own.
+        if (
+            latest.get("kind") == "retry_hold"
+            and latest.get("reason") == "retry_failed"
+        ):
+            previous = next(saved, {})
+            error = latest.get("exception")
+            previous_reason = previous.get("reason")
+            if (
+                previous.get("kind") == "update"
+                and previous.get("translation_key") == "update_refused_by_panel"
+                and saved_panel_install_reason(previous) == "helper_failure"
+                and latest.get("entry_id")
+                == latest.get("previous")
+                == previous.get("entry_id")
+                == entry_id
+                and latest.get("address")
+                == previous.get("address")
+                == entry.data.get(CONF_ADDRESS)
+                and isinstance(previous.get("target_version"), str)
+                and isinstance(previous_reason, str)
+                and isinstance(error, str)
+                and error.rstrip().endswith(f": {previous_reason}")
+            ):
+                latest = previous
+        install_reason = saved_panel_install_reason(latest)
+        if issue is not None and install_reason is None:
+            goal = saved_apk_update(events)
+            if (
+                issue.translation_key != ISSUE_UPDATE_PANEL_FAILURE
+                or goal is None
+                or (
+                    goal.get("apk_submission") is not True
+                    and not _verified_app_bundle(goal)
+                )
+            ):
+                return
         kind = (
             "retry_hold"
             if latest.get("kind") == "retry_hold"
@@ -797,8 +1382,9 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
             panel_display_name(hass, entry),
             kind,
             reason,
-            entry_id,
+            entry_id if install_reason is None else None,
             transfer_rate=_slow_transfer_rate(latest),
+            install_reason=install_reason,
         )
 
 

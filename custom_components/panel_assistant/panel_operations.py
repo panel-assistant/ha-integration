@@ -35,6 +35,12 @@ def claim_panel_operation(hass: HomeAssistant, entry_id: str) -> bool:
 
 
 @callback
+def panel_operation_active(hass: HomeAssistant, entry_id: str) -> bool:
+    """Return whether an app-changing operation owns this panel."""
+    return entry_id in hass.data.get(DOMAIN, {}).get(DATA_PANEL_OPERATIONS, ())
+
+
+@callback
 def release_panel_operation(hass: HomeAssistant, entry_id: str) -> None:
     """End the reservation taken by claim_panel_operation."""
     _operations(hass).discard(entry_id)

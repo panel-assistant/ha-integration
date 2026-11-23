@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Collection
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 from time import monotonic
 
 from homeassistant.config_entries import ConfigEntry
@@ -52,7 +53,11 @@ from .const import (
     DOMAIN,
     MAX_STATUS_RESPONSE_BYTES,
 )
-from .feed_coordinator import async_get_feed_coordinator
+from .feed_coordinator import (
+    DATA_STABLE_RELEASE,
+    StableReleaseCoordinator,
+    async_get_feed_coordinator,
+)
 from .ha_facts import async_get_ha_facts
 from .identity import (
     accept_health,
@@ -70,6 +75,7 @@ from .repairs_proximity import async_reconcile_proximity_issue
 from .repairs_root import async_reconcile_root_issue
 from .repairs_webview import async_reconcile_webview_issue
 from .saved_account import SavedAccount
+from .session_carrier import SessionCarrier
 from .session_loss import SessionLossLog
 from .status import PanelStatus, parse_status_response
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, MANAGE_SNAPSHOT
@@ -910,9 +916,22 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         ):
             session.backup_approval_free = True
             async_sidebar_changed(self.hass, "backups")
-        await self._async_clear_update_failure(
-            health, webview_completed=_webview_done(status)
-        )
+        if entry is not None:
+            identity = entry.unique_id
+            carrier = SessionCarrier(self.hass, entry.entry_id)
+            await self._async_clear_update_failure(
+                health,
+                webview_completed=_webview_done(status),
+                read_home_proof=partial(
+                    carrier.async_get_status, home_proof=True, session=session
+                ),
+                is_current=lambda: (
+                    not self.identity_mismatch
+                    and self._entry() is entry
+                    and entry.unique_id == identity
+                    and self._session() is session
+                ),
+            )
         # An entry removed during the awaits above has no owner left to clear
         # a Repair raised from this observation.
         if self._entry() is not entry:
@@ -1065,10 +1084,34 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._refused_hellos.clear()
         status_carrier = self._http_status_carrier
         status_revision, _ = status_carrier
+        status_client_address = self.client.address
         status_entry_address = entry.data[CONF_ADDRESS] if entry is not None else None
         status_identity = entry.unique_id if entry is not None else None
+
+        def status_current() -> bool:
+            return (
+                self._entry() is entry
+                and self._address_revision == status_revision
+                and self.client.address == status_client_address
+                and (
+                    entry is None
+                    or (
+                        entry.data[CONF_ADDRESS] == status_entry_address
+                        and entry.unique_id == status_identity
+                    )
+                )
+            )
+
+        def proof_current() -> bool:
+            return (
+                self.reachable is True
+                and not self.identity_mismatch
+                and status_current()
+                and self._http_status_carrier == status_carrier
+            )
+
         if self._entry_id is not None:
-            await self._async_clear_update_failure(health)
+            await self._async_clear_update_failure(health, is_current=proof_current)
             async_delete_address_issue(self.hass, self._entry_id)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
@@ -1087,27 +1130,23 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             return PanelSnapshot(
                 health=health, status=None, status_error="invalid_response"
             )
-        # An entry removal, move or identity change after health was accepted
-        # retires the observation before it can clear a commissioning warning.
-        if (
-            self._entry() is not entry
-            or self._address_revision != status_revision
-            or (
-                entry is not None
-                and (
-                    entry.data[CONF_ADDRESS] != status_entry_address
-                    or entry.unique_id != status_identity
-                )
+        # An entry removal, move or identity change retires the observation.
+        if not status_current():
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="health_address_retired"
             )
-        ):
+        await self._async_clear_update_failure(
+            health,
+            is_current=proof_current,
+            webview_completed=_webview_done(status),
+            read_home_proof=partial(self.client.async_get_status, home_proof=True),
+        )
+        if not status_current():
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
         if self._http_status_carrier != status_carrier:
             return PanelSnapshot(health=health, status=None, status_error="unavailable")
-        if self._entry_id is not None and _webview_done(status):
-            # The earlier health-only clear could not see the WebView finish.
-            await self._async_clear_update_failure(health, webview_completed=True)
         if entry is not None:
             async_reconcile_permission_issue(self.hass, entry, status)
             async_reconcile_proximity_issue(self.hass, entry, status)
@@ -1141,6 +1180,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         *,
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
+        read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
     ) -> None:
         """Withdraw a failed-update repair once the panel runs the build it named.
 
@@ -1169,6 +1209,40 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             else None
         )
         current_code = current.version_code if current is not None else None
+        verified_successor = current is not None and (
+            current.version_name == health.version and current_code == installed_code
+        )
+        verified_stable_code = None
+        if (
+            read_home_proof is not None
+            and installed_code is not None
+            and health.package
+        ):
+            catalogue = self.hass.data.get(DOMAIN, {}).get(DATA_STABLE_RELEASE)
+            if (
+                isinstance(catalogue, StableReleaseCoordinator)
+                and catalogue.last_update_success
+            ):
+                allow_prerelease = prereleases_allowed(self._entry())
+                newest = catalogue.artifact_for(
+                    health.package, allow_prerelease=allow_prerelease
+                )
+                release = (
+                    newest
+                    if newest is not None and newest.version == health.version
+                    else catalogue.artifact_for(
+                        health.package,
+                        allow_prerelease=allow_prerelease,
+                        version=health.version,
+                    )
+                )
+                if (
+                    release is not None
+                    and release.descriptor is not None
+                    and release.descriptor.version_code == installed_code
+                ):
+                    verified_stable_code = installed_code
+                    verified_successor |= release is newest
         await async_clear_update_failure_if_installed(
             self.hass,
             self._entry_id,
@@ -1177,6 +1251,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             verified_current_code=current_code,
             is_current=is_current,
             webview_completed=webview_completed,
+            installed_package=health.package,
+            verified_successor=verified_successor,
+            verified_stable_code=verified_stable_code,
+            read_home_proof=read_home_proof,
         )
 
     async def async_recover_managed_hello(

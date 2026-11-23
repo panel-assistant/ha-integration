@@ -204,6 +204,7 @@ async def route_with_repair(connected_route, hass):
         pytest.param(True, None, id="delivered"),
         pytest.param(True, "build_wait", id="moved"),
         pytest.param(True, "backup", id="moved_during_backup"),
+        pytest.param(False, "backup_disconnect", id="moved_during_backup_disconnected"),
         pytest.param(True, "before_update", id="moved_before_update"),
     ],
 )
@@ -223,8 +224,13 @@ async def test_connected_adb_update_clears_repair_only_after_delivery(
     route.probe_target.return_value = route.probe
 
     async def backup_panel(_carrier):
-        if address_change == "backup":
+        if address_change in {"backup", "backup_disconnect"}:
             move_entry()
+        if address_change == "backup_disconnect":
+            sessions = async_get_sessions(hass)
+            session = sessions.get(entry.entry_id)
+            assert session is not None
+            sessions.close(session, "disconnected")
         return await route.client.async_backup_panel()
 
     monkeypatch.setattr(SessionCarrier, "async_backup_panel", backup_panel)
@@ -240,6 +246,15 @@ async def test_connected_adb_update_clears_repair_only_after_delivery(
 
     if address_change == "before_update":
         move_entry()
+
+    if address_change == "backup_disconnect":
+        with pytest.raises(HomeAssistantError) as raised:
+            await route.entity.async_install(None, False)
+        assert raised.value.translation_key == "update_unavailable"
+        route.adb_install.assert_not_awaited()
+        wait_for_build.assert_not_awaited()
+        assert issue() is not None
+        return
 
     if delivery_succeeds:
         await route.entity.async_install(None, False)

@@ -116,6 +116,10 @@ class SessionUnknownCommandError(SessionNotServedError):
     """The managing session explicitly did not recognize the operation."""
 
 
+class SessionApprovalPendingError(UpdateApprovalRequiredError):
+    """The sent APK command can still resume after physical approval."""
+
+
 class SessionUnansweredError(CannotConnectError):
     """The session carried the call but no answer came back in time.
 
@@ -228,6 +232,8 @@ class SessionCarrier:
             )
         except HomeAssistantError as err:
             if err.translation_key == transport_protocol.ERR_APPROVAL_PENDING:
+                if op == OP_COMMIT:
+                    raise SessionApprovalPendingError from err
                 raise UpdateApprovalRequiredError from err
             # Sent on a session that was current a moment ago: it timed out or
             # the session ended, so the panel may have acted on it.
@@ -573,6 +579,8 @@ class SessionCarrier:
             return
         if _refusal(outcome.result, "status") == "disabled":
             raise UploadDisabledError
+        if outcome.status is None or outcome.status >= 500:
+            raise SessionUnansweredError
         raise UpdateRejectedError
 
     async def async_discard_apk(self, token: str) -> None:
@@ -668,12 +676,27 @@ class SessionFirst:
             lambda client: client.async_stage_apk(apk),
         )
 
-    async def async_commit_apk(self, token: str) -> None:
-        """Install the staged upload."""
+    async def async_commit_apk(
+        self,
+        token: str,
+        *,
+        before_http: Callable[[], Awaitable[None]] | None = None,
+    ) -> None:
+        """Install exactly the staged upload; never send it twice.
+
+        Both carriers share the staged token. The HTTP caller may recheck its
+        authority after the session definitively did not serve the command.
+        """
+
+        async def commit_over_http(client: HaPaneldClient) -> None:
+            if before_http is not None:
+                await before_http()
+            await client.async_commit_apk(token)
+
         await self._first(
             "install.apk.commit",
             lambda: self._session.async_commit_apk(token),
-            lambda client: client.async_commit_apk(token),
+            commit_over_http,
             repeatable=False,
         )
 

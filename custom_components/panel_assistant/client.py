@@ -340,6 +340,7 @@ class PanelInstallStatus:
     restore_interrupted: bool = False
     restore_recovered: bool = False
     legacy_restore_status: bool = False
+    install_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -585,6 +586,20 @@ def is_version_at_least(version: str, minimum: str) -> bool | None:
 
 
 _MAX_INSTALL_MESSAGE_LENGTH = 512
+LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
+PANEL_INSTALL_FAILURE_REASONS = frozenset(
+    {
+        "daemon_busy",
+        "no_space",
+        "staging_failed",
+        "upload_failed",
+        "signature_mismatch",
+        "version_downgrade",
+        "invalid_apk",
+        "pm_failed",
+        "unknown_reply",
+    }
+)
 
 
 def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
@@ -617,11 +632,24 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
     interrupted = custody is True or (
         not running and isinstance(result, dict) and result.get("interrupted") is True
     )
+    install_reason = None
+    if (
+        not running
+        and component == "APK"
+        and isinstance(presentation, dict)
+        and presentation.get("code")
+        in ("install-retryable-failure", "install-durable-rejection")
+        and isinstance(params := presentation.get("params"), dict)
+        and isinstance(reason := params.get("install_reason"), str)
+        and reason in PANEL_INSTALL_FAILURE_REASONS
+    ):
+        install_reason = reason
     return PanelInstallStatus(
         running=running,
         component=component,
         awaiting_confirmation=awaiting,
         message=message,
+        install_reason=install_reason,
         restore_interrupted=interrupted,
         restore_recovered=not interrupted
         and (
@@ -645,7 +673,7 @@ def parse_update_start_response(body: bytes) -> None:
         return
     if status == "busy":
         raise UpdateBusyError
-    raise UpdateRejectedError
+    raise InvalidResponseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -676,11 +704,13 @@ def _optional_string(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-def parse_update_approval_response(body: bytes) -> NoReturn:
+def parse_update_approval_response(
+    body: bytes, *, unrecognized: type[HaPaneldError] = UpdateRejectedError
+) -> NoReturn:
     """Recognize the one non-success response that requires a physical retry."""
     if _load_json_object(body).get("error") == "approval-required":
         raise UpdateApprovalRequiredError
-    raise UpdateRejectedError
+    raise unrecognized
 
 
 _MAX_LEGACY_INFO_BYTES = 256 * 1024
@@ -1241,7 +1271,7 @@ class HaPaneldClient:
             parse_update_start_response(body)
             return
         if status == 202:
-            parse_update_approval_response(body)
+            parse_update_approval_response(body, unrecognized=InvalidResponseError)
         if status == 403:
             raise UploadDisabledError
         if 400 <= status < 500:
