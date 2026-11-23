@@ -654,16 +654,27 @@ class SessionFirst:
             lambda client: client.async_stage_apk(apk),
         )
 
-    async def async_commit_apk(self, token: str) -> None:
-        """Install exactly the staged upload; never sent twice.
+    async def async_commit_apk(
+        self,
+        token: str,
+        *,
+        before_http: Callable[[], Awaitable[None]] | None = None,
+    ) -> None:
+        """Install exactly the staged upload; never send it twice.
 
-        Both carriers share the panel's one store of staged uploads, so a
-        token staged over one is committed over the other.
+        Both carriers share the staged token. The HTTP caller may recheck its
+        authority after the session definitively did not serve the command.
         """
+
+        async def commit_over_http(client: HaPaneldClient) -> None:
+            if before_http is not None:
+                await before_http()
+            await client.async_commit_apk(token)
+
         await self._first(
             "install.apk.commit",
             lambda: self._session.async_commit_apk(token),
-            lambda client: client.async_commit_apk(token),
+            commit_over_http,
             repeatable=False,
         )
 

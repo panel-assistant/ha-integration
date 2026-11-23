@@ -766,7 +766,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     carrier.async_get_status, home_proof=True, session=session
                 ),
                 is_current=lambda: (
-                    self._entry() is entry
+                    not self.identity_mismatch
+                    and self._entry() is entry
                     and entry.unique_id == identity
                     and self._session() is session
                 ),
@@ -912,8 +913,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 )
             )
 
+        def proof_current() -> bool:
+            return self.reachable and not self.identity_mismatch and status_current()
+
         if self._entry_id is not None:
-            await self._async_clear_update_failure(health, is_current=status_current)
+            await self._async_clear_update_failure(health, is_current=proof_current)
             async_delete_address_issue(self.hass, self._entry_id)
             if not self.connected:
                 sessions = async_get_sessions(self.hass)
@@ -937,7 +941,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             )
         await self._async_clear_update_failure(
             health,
-            is_current=status_current,
+            is_current=proof_current,
             webview_completed=_webview_done(status),
             read_home_proof=partial(self.client.async_get_status, home_proof=True),
         )

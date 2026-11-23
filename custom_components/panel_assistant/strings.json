@@ -881,6 +881,9 @@
     "health_address_retired": {
       "message": "The panel's address changed while its health was being read"
     },
+    "update_report_storage_failed": {
+      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+    },
     "update_unavailable": {
       "message": "The requested Panel Assistant update is unavailable"
     },

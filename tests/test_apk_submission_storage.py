@@ -1,0 +1,412 @@
+"""Exercise APK dispatch and Repair cleanup against real Core storage."""
+
+import asyncio
+import json
+from dataclasses import replace
+from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN
+from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util.file import WriteError
+
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    UpdateRejectedError,
+    parse_panel_install_status,
+)
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
+from custom_components.panel_assistant.repairs_failure import (
+    _DATA_KEY,
+    UpdateReportStorageError,
+    _failure_store,
+    async_clear_failure,
+    async_clear_update_failure_if_installed,
+    async_failure_events,
+    async_record_apk_submission,
+    async_restore_update_failure,
+    panel_failure_issue_id,
+    saved_apk_update,
+)
+
+from .test_panel_install_failure_repair import (
+    _register_update,
+    _stable_entity,
+    added,  # noqa: F401
+    delivery,  # noqa: F401
+    repairs_ready,  # noqa: F401
+)
+
+
+@pytest.fixture
+def hass_storage():
+    """Disable the plugin's mock so the real Store writes the test config directory."""
+    return {}
+
+
+def _atomic_writer(store):
+    """Return the real filesystem boundary for either Core storage IO layout."""
+    if hasattr(store, "_io"):
+        return store._io, "_write"
+    return store, "_write_prepared_data"
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize("failure", ["write-error", "read-only", "stopping"])
+async def test_failed_store_write_prevents_commit(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    first_health = coordinator.data.health
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=first_health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    original_terminal = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+    client.async_get_panel_install_status.return_value = original_terminal
+
+    async def install() -> None:
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await install()
+    client.async_commit_apk.assert_awaited_once()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    newer = replace(
+        release,
+        tag="v0.9.11",
+        version="0.9.11",
+        descriptor=replace(release.descriptor, version_name="0.9.11", version_code=103),
+    )
+    catalogue._candidates[newer.tag, PACKAGE_ID] = newer
+    entity.async_write_ha_state()
+    assert entity.latest_version == newer.version
+    client.async_stage_apk.return_value = replace(
+        client.async_stage_apk.return_value, version=newer.version
+    )
+
+    store = _failure_store(hass).store
+    target, name = _atomic_writer(store)
+    write = getattr(target, name)
+    attempted = asyncio.Event()
+
+    def refuse_successor_marker(mode, data):
+        events = json.loads(data)["data"][issue_id]["events"]
+        if any(
+            event.get("apk_submission") and event["target_version"] == newer.version
+            for event in events
+        ):
+            raise WriteError("fixture failed to persist new APK target")
+        write(mode, data)
+
+    async def observe_commit(token):
+        attempted.set()
+        records = json.loads(
+            await hass.async_add_executor_job(Path(store.path).read_text)
+        )["data"]
+        print(
+            "DURABLE_GOAL_AT_COMMIT",
+            saved_apk_update(records[issue_id]["events"])["target_version"],
+        )
+        raise UpdateRejectedError("fixture stops at the commit boundary")
+
+    client.async_commit_apk.side_effect = observe_commit
+    if failure == "write-error":
+        monkeypatch.setattr(target, name, refuse_successor_marker)
+    elif failure == "read-only":
+        store.make_read_only()
+    else:
+        hass.set_state(CoreState.stopping)
+    try:
+        with pytest.raises(HomeAssistantError):
+            await asyncio.wait_for(install(), 10)
+    finally:
+        if failure == "stopping":
+            hass.set_state(CoreState.running)
+    assert not attempted.is_set(), "APK commit attempted without a durable target"
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert (
+        saved_apk_update(await async_failure_events(hass, issue_id))["target_version"]
+        == release.version
+    )
+    assert (
+        saved_apk_update(
+            json.loads(await hass.async_add_executor_job(Path(store.path).read_text))[
+                "data"
+            ][issue_id]["events"]
+        )["target_version"]
+        == release.version
+    )
+
+
+@pytest.mark.usefixtures("repairs_ready")
+@pytest.mark.parametrize("retirement", ["keep-report", "owner-clear", "cancel"])
+async def test_retired_completion_during_delete_preserves_goal(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    retirement: str,
+    added: list[Any],  # noqa: F811
+) -> None:
+    entity, _ = _stable_entity(hass)
+    await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    artifact = catalogue.artifact_for(PACKAGE_ID)
+    assert artifact is not None and artifact.descriptor is not None
+    await async_record_apk_submission(hass, entry.entry_id, artifact.version, artifact)
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    await async_restore_update_failure(hass, entry.entry_id)
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    store = _failure_store(hass).store
+    original = await hass.async_add_executor_job(Path(store.path).read_bytes)
+    target, name = _atomic_writer(store)
+    write = getattr(target, name)
+    after_delete = asyncio.Event()
+    allow_return = Event()
+    valid_proof = True
+
+    def pause_after_delete(mode, data):
+        write(mode, data)
+        if not after_delete.is_set() and issue_id not in json.loads(data)["data"]:
+            hass.loop.call_soon_threadsafe(after_delete.set)
+            assert allow_return.wait(5)
+
+    monkeypatch.setattr(target, name, pause_after_delete)
+    clear = asyncio.create_task(
+        async_clear_update_failure_if_installed(
+            hass,
+            entry.entry_id,
+            artifact.version,
+            artifact.descriptor.version_code,
+            installed_package=PACKAGE_ID,
+            app_completed=True,
+            is_current=lambda: valid_proof,
+        )
+    )
+    explicit = None
+    try:
+        await asyncio.wait_for(after_delete.wait(), 5)
+        valid_proof = False
+        if retirement == "owner-clear":
+            explicit = asyncio.create_task(async_clear_failure(hass, issue_id))
+            await asyncio.sleep(0)
+        elif retirement == "cancel":
+            clear.cancel()
+            await asyncio.sleep(0)
+            assert not clear.done()
+    finally:
+        allow_return.set()
+    if retirement == "cancel":
+        with pytest.raises(asyncio.CancelledError):
+            await clear
+    else:
+        await clear
+    if explicit is not None:
+        await explicit
+        assert (
+            issue_id
+            not in json.loads(
+                await hass.async_add_executor_job(Path(store.path).read_bytes)
+            )["data"]
+        )
+    else:
+        assert registry.async_get_issue(DOMAIN, issue_id) is not None
+        assert (
+            await hass.async_add_executor_job(Path(store.path).read_bytes) == original
+        )
+        hass.data.pop(_DATA_KEY)
+        assert saved_apk_update(await async_failure_events(hass, issue_id)) is not None
+
+
+@pytest.mark.parametrize("persistent", [False, True], ids=["transient", "persistent"])
+async def test_retracting_unsent_apk_handles_write_failure(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    added: list[Any],  # noqa: F811
+    persistent: bool,
+) -> None:
+    entity, _ = _stable_entity(hass)
+    await _register_update(hass, entity, added)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    artifact = catalogue.artifact_for(PACKAGE_ID)
+    assert artifact is not None
+    issue_id = panel_failure_issue_id("update:entry-id")
+    discard = await async_record_apk_submission(
+        hass, "entry-id", artifact.version, artifact
+    )
+    store = _failure_store(hass).store
+    target, name = _atomic_writer(store)
+    write = getattr(target, name)
+    failed_writes = 0
+
+    def fail_retraction(mode, data):
+        nonlocal failed_writes
+        if persistent or not failed_writes:
+            failed_writes += 1
+            raise WriteError("could not retract pending target")
+        write(mode, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(target, name, fail_retraction)
+        if persistent:
+            with pytest.raises(UpdateReportStorageError, match="could not save"):
+                await asyncio.wait_for(discard(), 5)
+        else:
+            await asyncio.wait_for(discard(), 5)
+    hass.data.pop(_DATA_KEY)
+    if persistent:
+        assert failed_writes == 2
+        assert saved_apk_update(await async_failure_events(hass, issue_id)) is not None
+    else:
+        assert failed_writes == 1
+        assert await async_failure_events(hass, issue_id) == []
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize("ambiguous", [False, True], ids=["definite", "ambiguous"])
+async def test_owner_clear_while_successor_submission_waits(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    hass_client: Any,
+    ambiguous: bool,
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    first_health = coordinator.data.health
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=first_health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    original_terminal = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+    client.async_get_panel_install_status.return_value = original_terminal
+
+    async def install() -> None:
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await install()
+    client.async_commit_apk.assert_awaited_once()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    newer = replace(
+        release,
+        tag="v0.9.11",
+        version="0.9.11",
+        descriptor=replace(release.descriptor, version_name="0.9.11", version_code=103),
+    )
+    catalogue._candidates[newer.tag, PACKAGE_ID] = newer
+    entity.async_write_ha_state()
+    assert entity.latest_version == newer.version
+    client.async_stage_apk.return_value = replace(
+        client.async_stage_apk.return_value, version=newer.version
+    )
+
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    flow = (await response.json())["flow_id"]
+    url = f"/api/repairs/issues/fix/{flow}"
+    response = await admin.post(url, json={"next_step_id": "clear_error"})
+    assert response.status == 200
+    assert (await response.json())["step_id"] == "clear_error"
+    hold_transport = asyncio.Event()
+    requested = asyncio.Event()
+
+    async def hold_commit(_token):
+        requested.set()
+        await hold_transport.wait()
+        if ambiguous:
+            raise CannotConnectError("commit reply lost")
+        raise UpdateRejectedError("panel refused the APK before it committed")
+
+    client.async_commit_apk.side_effect = hold_commit
+    pending = asyncio.create_task(install())
+    try:
+        await asyncio.wait_for(requested.wait(), 5)
+        assert (
+            saved_apk_update(await async_failure_events(hass, issue_id))[
+                "target_version"
+            ]
+            == newer.version
+        )
+        response = await admin.post(url, json={})
+        assert response.status == 200
+        assert (await response.json())["type"] == "create_entry"
+        assert issues.async_get_issue(DOMAIN, issue_id) is None
+        live_store = hass.data.pop(_DATA_KEY)
+        try:
+            events = await async_failure_events(hass, issue_id)
+            on_disk = saved_apk_update(events)
+            assert on_disk is not None, (
+                "manual clear dropped the target with commit waiting"
+            )
+            assert on_disk["target_version"] == newer.version
+            assert events == [on_disk]
+            assert "install_reason" not in on_disk
+            await async_restore_update_failure(hass, entry.entry_id)
+            assert issues.async_get_issue(DOMAIN, issue_id) is None
+        finally:
+            hass.data[_DATA_KEY] = live_store
+    finally:
+        hold_transport.set()
+        with pytest.raises(HomeAssistantError):
+            await pending
+
+    hass.data.pop(_DATA_KEY)
+    events = await async_failure_events(hass, issue_id)
+    assert any(event.get("apk_submission") is True for event in events) is ambiguous
+    assert all(event.get("install_reason") != "no_space" for event in events)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None

@@ -226,15 +226,65 @@ def async_clear_adb_authorization(hass: HomeAssistant, entry_id: str) -> None:
         _issue(hass, issue_id, panel_display_name(hass, entry), "update", "")
 
 
+class UpdateReportStorageError(HomeAssistantError):
+    """Home Assistant could not confirm a panel update report write."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Home Assistant could not save the panel update report. "
+            "Check the Home Assistant logs, then try again.",
+            translation_domain=DOMAIN,
+            translation_key="update_report_storage_failed",
+        )
+
+
+class _AcknowledgedStore(Store[dict[str, Any]]):
+    """Track whether Core finished the atomic write requested by its caller."""
+
+    _written: dict[str, Any] | None = None
+
+    async def async_save(self, data: dict[str, Any]) -> None:
+        # Core normally defers shutdown writes and only logs filesystem and
+        # serialization failures. An APK goal needs an acknowledged write.
+        if self.hass.is_stopping:
+            raise UpdateReportStorageError
+        try:
+            await super().async_save(data)
+            if self._written is not data:
+                raise UpdateReportStorageError
+        finally:
+            self._written = None
+
+    async def _async_write_data(self, data: dict[str, Any]) -> None:
+        # Core 2026.8 and newer use this hook before any error is logged
+        # and suppressed. Keep Core's storage format, migration and atomic IO.
+        await super()._async_write_data(data)
+        self._written = data["data"]
+
+
 class _FailureStore:
     """Serialize the small private history; the issue itself holds no report."""
 
     def __init__(self, hass: HomeAssistant) -> None:
-        self.store = Store[dict[str, Any]](
+        self.store = _AcknowledgedStore(
             hass, 1, _STORE_KEY, private=True, atomic_writes=True
         )
         self.lock = asyncio.Lock()
         self.records: dict[str, dict[str, Any]] | None = None
+        self.submissions: dict[str, tuple[dict[str, Any], asyncio.Task[Any]]] = {}
+
+    def mark_submission(
+        self, issue_id: str, event: dict[str, Any], owner: asyncio.Task[Any]
+    ) -> None:
+        """Recognize only this operation's in-flight APK marker on owner Clear."""
+        pending = (event, owner)
+        self.submissions[issue_id] = pending
+
+        def retire(_task: asyncio.Task[Any]) -> None:
+            if self.submissions.get(issue_id) is pending:
+                self.submissions.pop(issue_id)
+
+        owner.add_done_callback(retire)
 
     async def load(self) -> dict[str, dict[str, Any]]:
         if self.records is None:
@@ -293,7 +343,15 @@ class _FailureStore:
                         [] if replacement is None else [replacement]
                     )
                     updated = {**records, issue_id: {"events": events}}
-                    await self.store.async_save(updated)
+                    try:
+                        await self.store.async_save(updated)
+                    except UpdateReportStorageError:
+                        if replacement is not None:
+                            raise
+                        # An unsent target must not survive a transient write
+                        # failure during retraction. A persistent error leaves
+                        # the conservative on-disk goal intact.
+                        await self.store.async_save(updated)
                     self.records = updated
                     return
 
@@ -302,6 +360,8 @@ class _FailureStore:
         issue_id: str,
         after_clear: Callable[[], None] | None = None,
         when: Callable[[dict[str, Any]], bool] | None = None,
+        *,
+        preserve_submission: bool = False,
     ) -> None:
         async with self.lock:
             records = await self.load()
@@ -311,7 +371,30 @@ class _FailureStore:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
                 }
+                if preserve_submission and (pending := self.submissions.get(issue_id)):
+                    submission, owner = pending
+                    events = records[issue_id].get("events")
+                    if (
+                        not owner.done()
+                        and isinstance(events, list)
+                        and events
+                        and events[-1] is submission
+                        and panel_operation_active(
+                            self.store.hass, submission["entry_id"]
+                        )
+                    ):
+                        # Dismiss the old report without erasing a command whose
+                        # result this operation may still need to reconcile.
+                        updated[issue_id] = {
+                            "events": [submission],
+                            "owner_cleared": True,
+                        }
                 await self.store.async_save(updated)
+                if when is not None and not when(records[issue_id]):
+                    # The proof can retire while the filesystem write runs.
+                    # Restore before unlocking so a waiting owner Clear wins.
+                    await self.store.async_save(records)
+                    return
                 self.records = updated
             if after_clear is not None:
                 after_clear()
@@ -531,10 +614,13 @@ async def async_record_apk_submission(
 
     if entry is not None and isinstance(address, str):
         event["panel"] = panel_display_name(hass, entry)
+        owner = asyncio.current_task()
+        assert owner is not None
         write = hass.async_create_task(
             store.append(
                 issue_id,
                 event,
+                lambda: store.mark_submission(issue_id, event, owner),
                 when=lambda: hass.config_entries.async_get_entry(entry_id) is entry,
             ),
             "Save panel APK submission",
@@ -1033,7 +1119,14 @@ async def async_clear_update_failure_if_installed(
                 )
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
-    await store.clear(issue_id, cleared, reached)
+    clear = hass.async_create_task(
+        store.clear(issue_id, cleared, reached), "Resolve proved panel update"
+    )
+    try:
+        await asyncio.shield(clear)
+    except asyncio.CancelledError:
+        await _async_finish_repair_write(clear)
+        raise
 
 
 async def async_failure_events(
@@ -1073,7 +1166,7 @@ async def async_failure_events(
 
 async def async_clear_failure(hass: HomeAssistant, issue_id: str) -> None:
     """Clear the stored report when the owner clears the repair."""
-    await _failure_store(hass).clear(issue_id)
+    await _failure_store(hass).clear(issue_id, preserve_submission=True)
 
 
 async def async_delete_issue_and_report(hass: HomeAssistant, issue_id: str) -> None:
@@ -1117,6 +1210,11 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
     store = _failure_store(hass)
     async with store.lock:
         issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+        records = await store.load()
+        record = records.get(issue_id, {})
+        if record.get("owner_cleared") is True:
+            ir.async_delete_issue(hass, DOMAIN, issue_id)
+            return
         if issue is not None and issue.translation_key not in {
             "installer_failure_update",
             "installer_failure_retry_hold",
@@ -1126,8 +1224,7 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None:
             return
-        records = await store.load()
-        events = records.get(issue_id, {}).get("events", [])
+        events = record.get("events", [])
         if (
             not isinstance(events, list)
             or update_failure_entry_id(issue_id, events) != entry_id

@@ -38,6 +38,12 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
+from custom_components.panel_assistant.identity import (
+    CONF_INSTALL_IDENTITY,
+    CONF_LEGACY_DID,
+    accept_health,
+    adopt_moved_identity,
+)
 from custom_components.panel_assistant.repairs_failure import (
     _DATA_KEY,
     async_failure_events,
@@ -71,6 +77,11 @@ from .test_update import _connection_refused
         ("interrupted-rejection-save", 102, 103, "first"),
         ("commit-denied", 103, 102, "first"),
         ("address-changed-before-commit", 103, 102, "first"),
+        ("address-changed-while-staging", 103, 102, "first"),
+        ("identity-mismatch", 102, 103, "first"),
+        ("identity-rekey", 102, 103, "first"),
+        ("adb-identity-mismatch", 102, 103, "first"),
+        ("adb-identity-rekey", 102, 103, "first"),
         ("connect-not-sent", 103, 102, "first"),
         ("untyped", 102, 103, "second"),
         ("untyped", 103, 102, "second"),
@@ -108,6 +119,30 @@ async def test_dispatched_repair_target(
     assert entry is not None
     coordinator._entry_id = entry.entry_id
     entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    identity_changes = "identity-" in response_mode
+    original_identity = "a" * 64
+    next_identity = "b" * 64
+    legacy_identity = "c" * 64
+    if identity_changes:
+        hass.config_entries.async_update_entry(
+            entry,
+            unique_id=original_identity,
+            data={
+                **entry.data,
+                CONF_INSTALL_IDENTITY: True,
+                CONF_LEGACY_DID: legacy_identity,
+            },
+        )
+        initial = replace(
+            initial,
+            health=replace(
+                initial.health,
+                discovery_id=original_identity,
+                legacy_discovery_id=legacy_identity,
+                installation_identity=True,
+            ),
+        )
+        coordinator.data = initial
     client.address = "panel.local"
     client.async_get_health = AsyncMock(return_value=initial.health)
     adb_install = None
@@ -204,7 +239,10 @@ async def test_dispatched_repair_target(
             raise UpdateApprovalRequiredError("approval required")
         if response_mode == "connect-not-sent":
             raise _connection_refused()
-        if response_mode in {"lost-ack", "address-changed-before-commit"}:
+        if identity_changes or response_mode in {
+            "lost-ack",
+            "address-changed-before-commit",
+        }:
             raise CannotConnectError("commit response did not arrive")
         if response_mode == "malformed-ack":
             parse_update_start_response(b'{"status":"future-started"}')
@@ -253,6 +291,46 @@ async def test_dispatched_repair_target(
         monkeypatch.setattr(
             update_staging, "async_record_apk_submission", save_then_move
         )
+    if response_mode == "address-changed-while-staging":
+
+        async def stage_then_move(*_args: Any, **_kwargs: Any) -> Any:
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_ADDRESS: "moved-panel.local"}
+            )
+            return client.async_stage_apk.return_value
+
+        client.async_stage_apk.side_effect = stage_then_move
+
+    if identity_changes:
+        storage = hass.data[_DATA_KEY].store
+        save = storage.async_save
+        identity_changed = False
+
+        async def save_then_change_identity(records: dict[str, Any]) -> None:
+            nonlocal identity_changed
+            await save(records)
+            event = records[issue_id]["events"][-1]
+            if (
+                identity_changed
+                or not event.get("apk_submission")
+                or event["target_version"] != second.version
+            ):
+                return
+            identity_changed = True
+            if response_mode.endswith("mismatch"):
+                # A linked reinstallation is recognized but cannot take over
+                # an entry while the original update still holds the panel.
+                health = replace(initial.health, discovery_id=next_identity)
+                assert not accept_health(hass, entry, health)
+                assert coordinator.identity_mismatch
+                assert entry.unique_id == original_identity
+            else:
+                assert adopt_moved_identity(hass, entry, next_identity, reload=False)
+                assert not coordinator.identity_mismatch
+                assert entry.unique_id == next_identity
+            assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+
+        monkeypatch.setattr(storage, "async_save", save_then_change_identity)
     admin = await hass_client()
 
     async def open_repair() -> dict[str, Any]:
@@ -262,6 +340,7 @@ async def test_dispatched_repair_target(
         assert result.status == 200
         return await result.json()
 
+    package_commands = 0
     if adb_install is not None:
         no_lan = replace(ready, install_capability="none")
         coordinator.data = replace(coordinator.data, status=no_lan)
@@ -270,9 +349,11 @@ async def test_dispatched_repair_target(
         entity.async_write_ha_state()
 
         async def adb_result(*_args: Any, before_install: Any) -> InstallOutcome:
+            nonlocal package_commands
             if response_mode == "adb-before-install":
                 raise InstallAdbError(InstallAdbErrorCode.STAGE_VERIFICATION_FAILED)
             await before_install()
+            package_commands += 1
             if response_mode == "adb-result-lost":
                 raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
             return InstallOutcome.REFUSED
@@ -327,6 +408,11 @@ async def test_dispatched_repair_target(
             await hass.services.async_call(
                 UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
             )
+    elif identity_changes or response_mode == "address-changed-while-staging":
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call(
+                UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+            )
     elif response_mode.startswith("interrupted-"):
         with pytest.raises(CancelledError):
             await hass.services.async_call(
@@ -335,15 +421,24 @@ async def test_dispatched_repair_target(
     else:
         retry = await _retry(hass, admin, await open_repair())
         assert retry.get("step_id") == "retry_error"
-    if response_mode == "address-changed-before-commit":
+    if response_mode.startswith("address-changed-"):
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_ADDRESS: "panel.local"}
         )
+    if identity_changes:
+        assert identity_changed
+        assert commit_tokens == ["token-1"]
+        assert package_commands == 0
+        client.async_discard_apk.assert_not_awaited()
+        if entry.unique_id != original_identity:
+            assert adopt_moved_identity(hass, entry, original_identity, reload=False)
+        assert accept_health(hass, entry, initial.health)
     expected_tokens = (
         ["token-1"]
-        if interrupted_save
-        or response_mode
-        in {"stage-lost", "interrupted-stage", "address-changed-before-commit"}
+        if identity_changes
+        or interrupted_save
+        or response_mode.startswith("address-changed-")
+        or response_mode in {"stage-lost", "interrupted-stage"}
         else ["token-1", "second-apk"]
     )
     if adb_install is not None:
@@ -457,13 +552,12 @@ async def test_dispatched_repair_target(
             assert bool(await async_failure_events(hass, issue_id)) == (not completed)
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert not await async_failure_events(hass, issue_id)
-    if (
-        interrupted_save
-        or interrupted_retraction
-        or response_mode == "address-changed-before-commit"
-    ):
+    if interrupted_save or interrupted_retraction:
         client.async_discard_apk.assert_awaited_once_with("second-apk")
-    elif response_mode in {"interrupted-commit", "lost-ack"}:
+    elif response_mode.startswith("address-changed-") or response_mode in {
+        "interrupted-commit",
+        "lost-ack",
+    }:
         client.async_discard_apk.assert_not_awaited()
 
 

@@ -17,6 +17,7 @@ from pathlib import Path
 from tempfile import mkstemp
 
 from homeassistant.components import persistent_notification
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -78,6 +79,8 @@ from .update_route import (
 
 # A panel's refusal of a build its own order ranks lower (panelUpdateRefusal).
 _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
+
+type _PanelTarget = tuple[ConfigEntry | None, str | None, str | None]
 
 
 def _write_update_apk(apk: bytes) -> Path:
@@ -151,25 +154,33 @@ class BuildDelivery:
         self._record_route = record_route
         self._panel_name = panel_name
 
-    async def _record_admitted_submission(
-        self, hass: HomeAssistant, artifact: ReleaseArtifact
-    ) -> Callable[[], Awaitable[None]]:
+    def _panel_target(self, hass: HomeAssistant) -> _PanelTarget:
         entry = hass.config_entries.async_get_entry(self._entry_id)
-        address = entry.data.get(CONF_ADDRESS) if entry is not None else None
+        if entry is None:
+            return None, None, None
+        return entry, entry.data.get(CONF_ADDRESS), entry.unique_id
+
+    def _panel_target_current(self, hass: HomeAssistant, target: _PanelTarget) -> bool:
+        return (
+            not self._coordinator.identity_mismatch
+            and self._panel_target(hass) == target
+        )
+
+    async def _record_admitted_submission(
+        self, hass: HomeAssistant, artifact: ReleaseArtifact, target: _PanelTarget
+    ) -> Callable[[], Awaitable[None]]:
         discard = await async_record_apk_submission(
             hass, self._entry_id, self._offer.label(artifact), artifact
         )
-        # The durable write can yield while the entry or update policy changes.
-        # This is still before dispatch, so a refusal retracts only this goal.
+        # The durable write and consent check can yield while Home Assistant
+        # withdraws or rekeys the panel's installation at the same address.
         try:
-            if hass.config_entries.async_get_entry(self._entry_id) is not entry or (
-                entry is not None and entry.data.get(CONF_ADDRESS) != address
-            ):
+            await self._offer.async_admit(artifact)
+            if not self._panel_target_current(hass, target):
                 raise _update_error(
                     "panel_changed_during_update",
                     "The panel changed while preparing the update",
                 )
-            await self._offer.async_admit(artifact)
         except HomeAssistantError, asyncio.CancelledError:
             await discard()
             raise
@@ -211,6 +222,7 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
+        panel = self._panel_target(hass)
         await self._async_backup_panel(hass)
         if apk is None:
             try:
@@ -223,11 +235,24 @@ class BuildDelivery:
                 ) from err
             except BuildFeedError as err:
                 raise _verification_error(artifact) from err
+        if not self._panel_target_current(hass, panel):
+            raise _update_error(
+                "panel_changed_during_update",
+                "The panel changed while preparing the update",
+            )
         try:
             staged = await carrier.async_stage_apk(apk)
+
+            async def discard_staged() -> None:
+                if self._panel_target_current(hass, panel):
+                    with contextlib.suppress(HaPaneldError):
+                        await carrier.async_discard_apk(staged.token)
+
             health = self._coordinator.data.health if self._coordinator.data else None
-            panel_changed = health is None or not reports_package(
-                health.package, package_id
+            panel_changed = (
+                not self._panel_target_current(hass, panel)
+                or health is None
+                or not reports_package(health.package, package_id)
             )
             staged_mismatch = (
                 staged.package != package_id
@@ -235,8 +260,7 @@ class BuildDelivery:
                 or staged.version != artifact.version
             )
             if panel_changed or staged_mismatch:
-                with contextlib.suppress(HaPaneldError):
-                    await carrier.async_discard_apk(staged.token)
+                await discard_staged()
                 if panel_changed:
                     raise _update_error(
                         "panel_changed_during_update",
@@ -249,13 +273,23 @@ class BuildDelivery:
 
             async def commit() -> None:
                 try:
-                    discard = await self._record_admitted_submission(hass, artifact)
+                    discard = await self._record_admitted_submission(
+                        hass, artifact, panel
+                    )
                 except HomeAssistantError, asyncio.CancelledError:
-                    with contextlib.suppress(HaPaneldError):
-                        await carrier.async_discard_apk(staged.token)
+                    await discard_staged()
                     raise
+
+                async def admit_http() -> None:
+                    if not self._panel_target_current(hass, panel):
+                        await discard()
+                        raise _update_error(
+                            "panel_changed_during_update",
+                            "The panel changed while preparing the update",
+                        )
+
                 try:
-                    await carrier.async_commit_apk(staged.token)
+                    await carrier.async_commit_apk(staged.token, before_http=admit_http)
                 except SessionApprovalPendingError:
                     # The submitted command may still resume after approval.
                     raise
@@ -266,8 +300,7 @@ class BuildDelivery:
                         try:
                             await discard()
                         except asyncio.CancelledError:
-                            with contextlib.suppress(HaPaneldError):
-                                await carrier.async_discard_apk(staged.token)
+                            await discard_staged()
                             raise
                     raise
 
@@ -381,6 +414,7 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
+        panel = self._panel_target(hass)
         backup_busy = await self._async_backup_panel(hass)
         if backup_busy:
             # An active Configure operation is invisible to install status.
@@ -405,7 +439,8 @@ class BuildDelivery:
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
         if (
-            not self._offer.allowed(artifact)
+            not self._panel_target_current(hass, panel)
+            or not self._offer.allowed(artifact)
             or fresh_target != target
             or fresh_credential is None
             or fresh_credential.generation_id != credential.generation_id
@@ -427,7 +462,7 @@ class BuildDelivery:
                     raise _update_error(
                         "update_busy", "The panel is busy with another operation"
                     )
-            await self._record_admitted_submission(hass, artifact)
+            await self._record_admitted_submission(hass, artifact, panel)
 
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:

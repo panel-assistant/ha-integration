@@ -872,6 +872,9 @@
     }
   },
   "exceptions": {
+    "update_report_storage_failed": {
+      "message": "Home Assistant could not save the panel update report. Check the Home Assistant logs, then try again."
+    },
     "notification_invalid": {
       "message": "La solicitud de notificación no es válida: {reason}"
     },

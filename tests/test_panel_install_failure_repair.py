@@ -557,6 +557,18 @@ async def test_typed_failure_health_waits_for_fresh_home_proof(
     assert issues.async_get_issue(DOMAIN, issue_id) is not None
     assert "New update failure" in await async_support_report(hass, issue_id)
 
+    async def lose_contact() -> None:
+        coordinator.reachable = False
+
+    async def quarantine_identity() -> None:
+        coordinator.identity_mismatch = True
+
+    for retire_proof in (lose_contact, quarantine_identity):
+        during_proof = retire_proof
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        assert "New update failure" in await async_support_report(hass, issue_id)
+
     async def retire_address() -> None:
         client.address = "other-panel.local"
 

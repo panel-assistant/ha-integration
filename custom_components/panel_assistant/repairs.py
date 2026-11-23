@@ -51,6 +51,7 @@ from .repairs_failure import (
     ISSUE_ADB_AUTHORIZATION,
     ISSUE_INSTALLER_FAILURE,
     RetrySafetyHold,
+    UpdateReportStorageError,
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_update_failure_if_installed,
@@ -525,15 +526,27 @@ class InstallerFailureFlow(RepairsFlow):
         return await self.async_step_init()
 
     async def async_step_support_report(
-        self, user_input: dict[str, Any] | None = None
+        self,
+        user_input: dict[str, Any] | None = None,
+        *,
+        storage_error: bool = False,
     ) -> RepairsFlowResult:
         if user_input is not None:
             return await self.async_step_init()
+        report = await async_support_report(self.hass, self.issue_id)
+        if storage_error:
+            strings = await async_get_translations(
+                self.hass, self.hass.config.language, "exceptions", [DOMAIN]
+            )
+            message = strings[
+                f"component.{DOMAIN}.exceptions.update_report_storage_failed.message"
+            ]
+            report = f"{message}\n\n{report}"
         return self.async_show_form(
             step_id="support_report",
             data_schema=vol.Schema({}),
             description_placeholders={
-                "report": await async_support_report(self.hass, self.issue_id),
+                "report": report,
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,
                 "issue_url": REPORT_ISSUE_URL,
             },
@@ -546,7 +559,10 @@ class InstallerFailureFlow(RepairsFlow):
             return self.async_show_form(
                 step_id="clear_error", data_schema=vol.Schema({})
             )
-        await async_clear_failure(self.hass, self.issue_id)
+        try:
+            await async_clear_failure(self.hass, self.issue_id)
+        except UpdateReportStorageError:
+            return await self.async_step_support_report(storage_error=True)
         return self.async_create_entry(data={})
 
     async def async_step_retry(
@@ -579,11 +595,13 @@ class InstallerFailureFlow(RepairsFlow):
         task = self._retry_task
         if task is None:
             return await self.async_step_init()
+        self._retry_task = None
         try:
             reason = task.result()
+        except UpdateReportStorageError:
+            return await self.async_step_support_report(storage_error=True)
         except Exception:
             reason = "retry_failed"
-        self._retry_task = None
         if reason == "_update_completed":
             if (
                 ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
@@ -592,7 +610,10 @@ class InstallerFailureFlow(RepairsFlow):
                 return await self.async_step_init()
             return self.async_create_entry(data={})
         if reason is None:
-            await async_clear_failure(self.hass, self.issue_id)
+            try:
+                await async_clear_failure(self.hass, self.issue_id)
+            except UpdateReportStorageError:
+                return await self.async_step_support_report(storage_error=True)
             return self.async_create_entry(data={})
         events = await async_failure_events(self.hass, self.issue_id)
         return self.async_show_form(
@@ -813,6 +834,9 @@ class InstallerFailureFlow(RepairsFlow):
         except RetrySafetyHold as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
             return err.reason
+        except UpdateReportStorageError:
+            # The failed Store cannot record a more recent Retry report.
+            raise
         except PanelInstallFailureError:
             # The update entity recorded the new terminal result and owner action.
             return "retry_failed"
