@@ -941,6 +941,20 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         or policy != _add_policy(settings_after, after)
     ):
         raise _Unavailable("native_inventory_changed")
+    if capture.status["applied"]["authority"] == "panel":
+        from .entity_filter_runtime import async_get_filter_runtime
+
+        runtime = async_get_filter_runtime(hass)
+        # Fleet acquisition must establish both switches. The private, explicitly
+        # selected first-set experiment predates these fields on its test peer.
+        runtime_adds = (
+            policy[1]
+            if policy is not None
+            else runtime is not None and runtime.enrollment_configured(entry_id)
+        )
+        if runtime_adds:
+            # New dependencies can currently qualify only on an unfiltered panel.
+            raise _Unavailable("runtime_discovery_required")
     snapshot = SeedPanelSnapshot(
         entry_id=entry_id,
         session=session,

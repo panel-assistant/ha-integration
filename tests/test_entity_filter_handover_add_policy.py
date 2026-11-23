@@ -47,6 +47,11 @@ async def test_filtered_handover_stores_native_split_with_exact_baseline(
             )
 
     result = await panel.finish(panel.start(), settings)
+    if runtime:
+        assert result.reason == "runtime_discovery_required"
+        live, disk = await handover._document_and_store(panel)
+        assert live == disk and not live["seeded"]
+        return
     assert result.status == "prepared", result.reason
     live, disk = await handover._document_and_store(panel)
     assert live == disk

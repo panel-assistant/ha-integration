@@ -129,6 +129,11 @@ class EntityFilterRuntime:
             slot.publisher.notify()
 
     @callback
+    def enrollment_configured(self, entry_id: str) -> bool:
+        """Return the durable household selection, including transient disconnects."""
+        return entry_id in self._enrolled
+
+    @callback
     def enrollment_active(self, entry_id: str) -> bool:
         """Grant native filtering only while the enrolled entry has a current owner."""
         slot = self._entries.get(entry_id)
