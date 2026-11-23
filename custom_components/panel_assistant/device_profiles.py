@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from typing import Any
 
@@ -62,9 +62,13 @@ async def _async_json_manage(
     entry_id: str,
     op: str,
     args: dict[str, Any],
+    *,
+    before_dispatch: Callable[[], Awaitable[None]] | None = None,
 ) -> CommandOutcome:
     """Resolve the native transport's large JSON response representation."""
-    outcome, data = await async_browser_manage(hass, connection, entry_id, op, args)
+    outcome, data = await async_browser_manage(
+        hass, connection, entry_id, op, args, before_dispatch=before_dispatch
+    )
     if data is None:
         return outcome
     try:
@@ -92,7 +96,7 @@ async def _deliver(
     entry_id: str,
     profile: dict[str, Any],
     catalog: dict[str, Any] | None = None,
-    before_import: Callable[[], None] | None = None,
+    before_import: Callable[[], Awaitable[None]] | None = None,
 ) -> dict[str, Any]:
     """Observe exact existing refs, otherwise preview and import without selection."""
     if catalog is None:
@@ -138,13 +142,14 @@ async def _deliver(
     ):
         return {"outcome": "refused", "code": "profile_invalid", "result": preview}
     if before_import is not None:
-        before_import()
+        await before_import()
     outcome = await _async_json_manage(
         hass,
         connection,
         entry_id,
         "profiles.import",
         {"body": profile["yaml"], "preview_token": preview["preview_token"]},
+        before_dispatch=before_import,
     )
     if outcome.outcome == "applied" and (
         not isinstance(outcome.result, dict)
@@ -176,7 +181,7 @@ async def _reconcile(
     if library.generation != generation:
         raise ProfileConflict("The assignments changed. Refresh before delivery.")
 
-    def check_assignment() -> None:
+    async def check_assignment() -> None:
         if library.generation != generation:
             raise ProfileConflict("The assignments changed. Refresh before delivery.")
 
@@ -304,7 +309,12 @@ async def ws_profiles(
                     results.append(
                         await _reconcile(hass, connection, library, target, generation)
                     )
-                except ProfileConflict:
+                except ProfileConflict as err:
+                    if library.generation == generation:
+                        results.append(
+                            {"entry_id": target, "state": "pending", "reason": str(err)}
+                        )
+                        continue
                     results.extend(
                         {
                             "entry_id": remaining,
