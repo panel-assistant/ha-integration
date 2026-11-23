@@ -4,11 +4,14 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, PropertyMock, patch
 
 import pytest
+from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN
+from homeassistant.components.update import SERVICE_INSTALL
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, State
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -18,9 +21,10 @@ from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
+from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 
 from .http_fakes import FakeResponse, FakeSession
-from .test_availability import MOVED, STORED, _load
+from .test_availability import MOVED, STORED, UPDATE_ENTITY, _load
 from .test_forwarded_port_address import FORWARDED, REPORTED, _Network
 from .test_management import (
     HEALTH_LINE,
@@ -636,6 +640,127 @@ async def test_http_storage_waits_for_status_at_an_automatically_adopted_endpoin
             new_status.release.set()
             await refresh
             await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.entity_id == current.entity_id
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert fresh.attributes["available_change_bytes"] == -50_000_000
+    assert "owner_action" not in fresh.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["storage_usage_history"]["current_report"] is True
+    assert diagnostics["storage_usage_history"]["latest"]["measured_at_ms"] == LATER
+
+
+async def test_current_http_storage_remains_visible_during_a_health_read(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _pressure_status(FIRST, 400_000_000))
+    health_requested = asyncio.Event()
+    release_health = asyncio.Event()
+
+    async def read_health() -> Any:
+        health_requested.set()
+        await release_health.wait()
+        return HEALTH
+
+    client = entry.runtime_data.client
+    with (
+        patch.object(client, "async_get_health", read_health),
+        patch.object(
+            client,
+            "_session",
+            FakeSession(FakeResponse(body=_status(_usage(LATER, 350_000_000)))),
+        ),
+    ):
+        refresh = asyncio.create_task(entry.runtime_data.coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(health_requested.wait(), timeout=5)
+            current = _state(hass, entry)
+            assert current.state == "400000000"
+            assert current.attributes["current_report"] is True
+            assert current.attributes["owner_action"] == "review_pressure"
+            diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+            assert diagnostics["storage_usage_history"]["current_report"] is True
+        finally:
+            release_health.set()
+            await refresh
+            await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert "owner_action" not in fresh.attributes
+
+
+async def test_update_install_retires_http_storage_until_fresh_status(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=FORWARDED)
+    coordinator = entry.runtime_data.coordinator
+    client = entry.runtime_data.client
+    network = _Network()
+    late_status = _PendingStatus(_pressure_status(LATER + 1000, 100_000_000))
+    http = FakeSession(FakeResponse(body=_pressure_status(FIRST, 400_000_000)))
+    with (
+        patch.object(HaPaneldClient, "async_get_health", network.read),
+        patch.object(client, "_session", http),
+        patch.object(
+            HaPaneldUpdateEntity,
+            "latest_version",
+            new_callable=PropertyMock,
+            return_value="9.9.9",
+        ),
+    ):
+        ws = await hass_ws_client(hass, hass_read_only_access_token)
+        response = await _send(ws, _hello(http_port=8888, addresses=[REPORTED]))
+        assert response["success"]
+        await hass.async_block_till_done()
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert coordinator.connected
+        assert coordinator.reachable
+        current = _state(hass, entry)
+        assert current.state == "400000000"
+        assert current.attributes["current_report"] is True
+        assert current.attributes["owner_action"] == "review_pressure"
+
+        http.responses = [
+            FakeResponse(content=late_status),
+            FakeResponse(body=_status(_usage(LATER, 350_000_000))),
+        ]
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(late_status.requested.wait(), timeout=5)
+            network.answering.clear()
+            with pytest.raises(HomeAssistantError) as exc:
+                await hass.services.async_call(
+                    UPDATE_DOMAIN,
+                    SERVICE_INSTALL,
+                    {"entity_id": UPDATE_ENTITY},
+                    blocking=True,
+                )
+            assert exc.value.translation_key == "update_unavailable"
+            assert coordinator.connected
+            assert not coordinator.reachable
+            await _assert_historical_storage(hass, entry, 400_000_000)
+
+            network.answering.add(FORWARDED)
+            assert await coordinator.async_verify_address()
+            assert entry.data[CONF_ADDRESS] == FORWARDED
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            late_status.release.set()
+            await refresh
+            await hass.async_block_till_done()
+
+        await _assert_historical_storage(hass, entry, 400_000_000)
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
 
     fresh = _state(hass, entry)
     assert fresh.entity_id == current.entity_id

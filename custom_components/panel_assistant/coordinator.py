@@ -126,8 +126,8 @@ class PanelSnapshot:
     health: PanelHealth
     status: PanelStatus | None
     status_error: str | None
-    # Session token for native status, address revision for HTTP status.
-    status_carrier: str | int | None = field(default=None, repr=False)
+    # Native session token or HTTP address revision and proof generation.
+    status_carrier: str | tuple[int, int] | None = field(default=None, repr=False)
 
 
 class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
@@ -176,6 +176,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._recovery_starts: dict[str | None, int] = {}
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self._reachability: tuple[int, bool | None] = (self._address_revision, True)
+        self._http_status_generation = 0
         self._endpoint_evidence_scope: tuple[int, str | None] | None = None
         self._rejected_endpoints: dict[PanelAddress, None] = {}
         self._verified_http_peer: tuple[int, str, str] | None = None
@@ -245,6 +246,38 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     @reachable.setter
     def reachable(self, proof: bool | None) -> None:
         self._reachability = self._address_revision, proof
+        if proof is not True:
+            self._retire_http_status(self._http_status_carrier)
+
+    @property
+    def _http_status_carrier(self) -> tuple[int, int]:
+        return self._address_revision, self._http_status_generation
+
+    @callback
+    def async_installation_changed(self) -> None:
+        """Retire reports as soon as the entry accepts another installation."""
+        self._http_status_generation += 1
+        self.async_update_listeners()
+
+    @callback
+    def async_withdraw_identity(self) -> None:
+        """Retire HTTP status and controls while the identity is unresolved."""
+        self.identity_mismatch = True
+        self.client.health_peer = None
+        self._http_status_generation += 1
+        self.async_set_update_error(UpdateFailed("Panel identity changed"))
+
+    def _retire_http_status(self, carrier: tuple[int, int]) -> None:
+        if carrier != self._http_status_carrier:
+            return
+        self._http_status_generation += 1
+        if (
+            (snapshot := self.data) is not None
+            and snapshot.status_carrier == carrier
+            and snapshot.status is not None
+            and snapshot.status.storage_usage is not None
+        ):
+            self.async_update_listeners()
 
     def rejected_endpoints(
         self, address: PanelAddress, did: str
@@ -324,6 +357,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         """Return the latest storage report while its carrier is current."""
         if (
             self.last_update_success
+            and not self.identity_mismatch
             and (entry := self._entry()) is not None
             and self.data is not None
             # The entry can adopt a replacement identity while the old poll
@@ -332,10 +366,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             and self.data.status is not None
         ):
             carrier = self.data.status_carrier
-            if isinstance(carrier, int):
+            if isinstance(carrier, tuple):
                 current = (
-                    self.reachable is True
-                    and carrier == self._address_revision
+                    carrier == self._http_status_carrier
                     and normalize_address(entry.data[CONF_ADDRESS])
                     == self.client.address
                 )
@@ -727,7 +760,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             self._port_probe = (session, monotonic() + _PORT_PROBE_INTERVAL)
             # Only the stored address failing as well needs the owner.
             await self._async_recover_address(report=False)
-        self.reachable = False
+        # Availability waits for health, while an existing storage report
+        # stays current until the poll actually loses proof.
+        self._reachability = self._address_revision, False
         snapshot = await self._async_poll_address()
         if self._awaiting_session() and (entry := self._entry()) is not None:
             await self._saved_account.async_read(
@@ -931,6 +966,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         if retired():
             return None
         if health is None or health.discovery_id != session.did:
+            self.reachable = False
             # Recovery fences its own answer (entry, address and session) after
             # its I/O, and moves the address when it adopts one.
             health = await self._async_recover_address(
@@ -973,11 +1009,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         try:
             health = await self.client.async_get_health()
         except HaPaneldError as err:
-            recovered = (
-                None
-                if retired()
-                else await self._async_recover_address(stored_failed=True)
-            )
+            recovered = None
+            if not retired():
+                self.reachable = False
+                recovered = await self._async_recover_address(stored_failed=True)
             if recovered is None:
                 raise UpdateFailed(
                     translation_domain=DOMAIN,
@@ -997,6 +1032,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             self.identity_mismatch = True
             self.client.health_peer = None
             self._record_endpoint_results(entry, rejected=(self.client.address,))
+            self.reachable = False
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             )
@@ -1006,7 +1042,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self._remember_http_peer(health)
         self.identity_mismatch = False
         self._refused_hellos.clear()
-        status_revision = self._address_revision
+        status_carrier = self._http_status_carrier
+        status_revision, _ = status_carrier
         status_entry_address = entry.data[CONF_ADDRESS] if entry is not None else None
         status_identity = entry.unique_id if entry is not None else None
         if self._entry_id is not None:
@@ -1022,8 +1059,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         try:
             status = await self.client.async_get_status()
         except CannotConnectError:
+            self._retire_http_status(status_carrier)
             return PanelSnapshot(health=health, status=None, status_error="unavailable")
         except InvalidResponseError:
+            self._retire_http_status(status_carrier)
             return PanelSnapshot(
                 health=health, status=None, status_error="invalid_response"
             )
@@ -1043,6 +1082,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_address_retired"
             )
+        if self._http_status_carrier != status_carrier:
+            return PanelSnapshot(health=health, status=None, status_error="unavailable")
         if self._entry_id is not None and _webview_done(status):
             # The earlier health-only clear could not see the WebView finish.
             await self._async_clear_update_failure(health, webview_completed=True)
@@ -1056,7 +1097,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             health=health,
             status=status,
             status_error=None,
-            status_carrier=status_revision,
+            status_carrier=status_carrier,
         )
 
     async def _async_refresh(
