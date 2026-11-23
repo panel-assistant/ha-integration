@@ -160,12 +160,12 @@ async def test_removal_without_a_session_names_the_lease_and_the_ways_back(
     assert fake.installed and fake.hand_back_requests == 0
 
 
-async def test_paired_removal_reads_the_lease_when_rest_is_disabled(
+async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
     hass: HomeAssistant,
     socket_enabled: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A lost session leaves the pinned app to report a managed ADB lease."""
+    """ADB authorization can still read the paired app's lease over signed HTTP."""
     key = ec.generate_private_key(ec.SECP256R1())
     challenge = "1" * 64
     requests = []
@@ -209,29 +209,35 @@ async def test_paired_removal_reads_the_lease_when_rest_is_disabled(
             },
         )
         address = PanelAddress("127.0.0.1", server.port)
-        monkeypatch.setattr(
-            removal,
-            "async_pin_install_target",
-            AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
+        health = config_flow.PanelHealth.__new__(config_flow.PanelHealth)
+        entry.runtime_data = SimpleNamespace(
+            coordinator=SimpleNamespace(data=SimpleNamespace(health=health))
         )
         monkeypatch.setattr(
-            removal,
-            "async_get_durable_adb_credential",
+            config_flow,
+            "async_pin_entry_target",
+            AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
+        )
+        monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
+        monkeypatch.setattr(
+            config_flow,
+            "async_get_adb_credential",
             AsyncMock(return_value=SimpleNamespace(signer=object())),
         )
         monkeypatch.setattr(
-            removal,
-            "async_probe_install_target",
+            config_flow,
+            "async_wait_for_adb_allow",
             AsyncMock(
                 return_value=InstallTargetProbe(InstallTargetState.ADB_UNREACHABLE)
             ),
         )
+        placeholders: dict[str, str] = {}
+        error = await config_flow.async_authorize_existing_panel_adb(
+            hass, entry, placeholders
+        )
 
-        with pytest.raises(removal.RemovalError) as error:
-            await removal.async_remove_app(hass, entry)
-
-    assert error.value.reason == "adb_lease_switch"
-    assert error.value.placeholders == {"minutes": "4"}
+    assert error == "adb_lease_switch"
+    assert placeholders == {"minutes": "4"}
     assert requests == ["challenge", "status"]
 
 
