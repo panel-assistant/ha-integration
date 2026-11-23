@@ -109,16 +109,18 @@ from .voice_stream import async_get_voice_stream, async_setup_voice_stream
 from .wake_words import async_delete_wake_word_issues
 
 PLATFORMS = [Platform.SENSOR, Platform.UPDATE, *NATIVE_ONLY_PLATFORMS]
-# Panels are config entries. YAML holds only development options: an optional
-# build feed, without which nothing is fetched from anywhere but GitHub
-# releases. ``native_entities`` is still accepted, so a configuration that
-# names it keeps loading, and ignored: every panel is native.
+# Panels are config entries. YAML can enroll existing entries in central filtering
+# and configure an optional build feed. The legacy native_entities key is ignored.
+CONF_ENTITY_FILTER_ENTRIES = "entity_filter_entries"
 CONFIG_SCHEMA = vol.Schema(
     {
         vol.Optional(DOMAIN): vol.Schema(
             {
                 vol.Optional(CONF_BUILD_FEED): cv.string,
                 vol.Optional(CONF_NATIVE_ENTITIES): cv.boolean,
+                vol.Optional(CONF_ENTITY_FILTER_ENTRIES): [
+                    vol.All(str, vol.Length(min=1, max=64))
+                ],
             }
         )
     },
@@ -207,7 +209,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_setup_entity_filter(hass)
     from .entity_filter_runtime import async_setup_filter_runtime
 
-    async_setup_filter_runtime(hass)
+    async_setup_filter_runtime(
+        hass,
+        enrolled=frozenset(config.get(DOMAIN, {}).get(CONF_ENTITY_FILTER_ENTRIES, ())),
+    )
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_presence_commands(hass)

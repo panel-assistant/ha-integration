@@ -1,8 +1,4 @@
-"""Default-disabled entry ownership for confirmed filter publication.
-
-Enabling this owner is an internal integration seam. Normal setup retains the
-inert default and grants no transport capability or observation qualification.
-"""
+"""Own confirmed filter publication for selected panel entries."""
 
 from __future__ import annotations
 
@@ -26,7 +22,7 @@ from .entity_filter_handover import (
 )
 from .entity_filter_observations import ObservationError, validate_applied
 from .entity_filter_publication import PanelFilterPublisher
-from .transport_protocol import REASON_ENTRY_UNLOADED
+from .transport_protocol import REASON_ENTRY_UNLOADED, REASON_SUPERSEDED
 from .transport_sessions import (
     DATA_TRANSPORT,
     CommandOutcome,
@@ -52,9 +48,16 @@ class _Entry:
 class EntityFilterRuntime:
     """Own publishers, bounded budgets and cleanup for exact loaded entries."""
 
-    def __init__(self, hass: HomeAssistant, *, enabled: bool = False) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        *,
+        enabled: bool = False,
+        enrolled: frozenset[str] = frozenset(),
+    ) -> None:
         self._hass = hass
         self._enabled = enabled
+        self._enrolled = enrolled
         self._selected: frozenset[str] | None = None
         self._stopped = False
         self._entries: dict[str, _Entry] = {}
@@ -65,14 +68,15 @@ class EntityFilterRuntime:
             EVENT_HOMEASSISTANT_STOP, self.async_stop
         )
 
+    def _selects(self, entry_id: str) -> bool:
+        return entry_id in self._enrolled or (
+            self._enabled if self._selected is None else entry_id in self._selected
+        )
+
     @callback
     def attach(self, entry: ConfigEntry) -> Callable[[], None]:
         """Attach once during setup; the returned cleanup is entry-specific."""
-        if (
-            (not self._enabled and self._selected is None)
-            or self._stopped
-            or (self._selected is not None and entry.entry_id not in self._selected)
-        ):
+        if self._stopped or not self._selects(entry.entry_id):
             return lambda: None
         if (previous := self._entries.get(entry.entry_id)) is not None:
             if previous.entry is entry:
@@ -101,6 +105,16 @@ class EntityFilterRuntime:
         )
         self._entries[entry.entry_id] = slot
         try:
+            if entry.entry_id in self._enrolled:
+                from .entity_filter_transport import (
+                    async_register_native_filter_commands,
+                )
+
+                async_register_native_filter_commands(self._hass)
+                sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
+                session = sessions.get(entry.entry_id) if sessions is not None else None
+                if session is not None and "entity_filter" not in session.capabilities:
+                    sessions.close(session, REASON_SUPERSEDED)
             publisher.start()
         except BaseException:
             self._detach(slot)
@@ -115,12 +129,20 @@ class EntityFilterRuntime:
             slot.publisher.notify()
 
     @callback
+    def enrollment_active(self, entry_id: str) -> bool:
+        """Grant native filtering only while the enrolled entry has a current owner."""
+        slot = self._entries.get(entry_id)
+        return entry_id in self._enrolled and slot is not None and self._current(slot)
+
+    @callback
     def consumption_selected(self, entry_id: str) -> bool:
         """Limit finite render evidence to an explicitly selected live entry."""
         slot = self._entries.get(entry_id)
         return (
-            self._selected is not None
-            and entry_id in self._selected
+            (
+                entry_id in self._enrolled
+                or (self._selected is not None and entry_id in self._selected)
+            )
             and slot is not None
             and self._current(slot)
         )
@@ -338,9 +360,8 @@ class EntityFilterRuntime:
 
     def _current(self, slot: _Entry) -> bool:
         return (
-            (self._enabled or self._selected is not None)
-            and not self._stopped
-            and (self._selected is None or slot.entry.entry_id in self._selected)
+            not self._stopped
+            and self._selects(slot.entry.entry_id)
             and self._entries.get(slot.entry.entry_id) is slot
             and self._hass.config_entries.async_get_entry(slot.entry.entry_id)
             is slot.entry
@@ -507,13 +528,16 @@ def async_get_filter_runtime(hass: HomeAssistant) -> EntityFilterRuntime | None:
 
 @callback
 def async_setup_filter_runtime(
-    hass: HomeAssistant, *, enabled: bool = False
+    hass: HomeAssistant,
+    *,
+    enabled: bool = False,
+    enrolled: frozenset[str] = frozenset(),
 ) -> EntityFilterRuntime:
-    """Create the inert default once; enabling is an internal caller decision."""
+    """Create the owner once, with the installation's configured entry IDs."""
     domain = hass.data.setdefault(DOMAIN, {})
     owner = async_get_filter_runtime(hass)
     if owner is None:
-        owner = EntityFilterRuntime(hass, enabled=enabled)
+        owner = EntityFilterRuntime(hass, enabled=enabled, enrolled=enrolled)
         domain[DATA_FILTER_RUNTIME] = owner
     return owner
 
@@ -539,7 +563,7 @@ def async_select_filter_runtime(
         entries.append(entry)
     owner._selected = selected
     for slot in tuple(owner._entries.values()):
-        if slot.entry.entry_id not in selected:
+        if not owner._selects(slot.entry.entry_id):
             owner._detach(slot)
     for entry in entries:
         owner.attach(entry)
