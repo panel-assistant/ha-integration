@@ -291,7 +291,10 @@ async def test_managed_grant_rejoins_only_its_reinstalled_panel(
         network.answers[MOVED] = _health(NEW)
         await _poll(hass, entry)
         recovered = await hass_ws_client(hass, access)
-        first = await _hello_from(hass, recovered, addresses=[MOVED])
+        try:
+            first = await _hello_from(hass, recovered, addresses=[MOVED])
+        finally:
+            await recovered.close()
         assert first["error"]["code"] == "unknown_panel"
         assert entry.data[CONF_ADDRESS] == MOVED
     else:
