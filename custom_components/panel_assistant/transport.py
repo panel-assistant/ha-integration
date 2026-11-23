@@ -534,7 +534,9 @@ def _accept_hello(
         # Typed helper commands travel only on the local channel itself.
         capabilities -= {CAPABILITY_LOCAL_ADB_COMMANDS}
     voice_stream = async_get_voice_stream(hass)
-    stream_client_id = (msg.get("voice_stream_session") or {}).get("client_id")
+    stream_offer = msg.get("voice_stream_session", {})
+    stream_client_id = stream_offer.get("client_id")
+    speaker_ready = stream_offer.get("speaker_ready") is True
     if stream_client_id is None or voice_stream is None:
         capabilities -= {CAPABILITY_VOICE_STREAM_SESSION}
     descriptors = {item["channel"]: item for item in msg["channels"]}
@@ -645,7 +647,7 @@ def _accept_hello(
         assert voice_stream is not None and stream_client_id is not None
         session.voice_stream_client_id = stream_client_id
         result["voice_stream_session"] = voice_stream.grant(
-            stream_client_id, entry.entry_id
+            stream_client_id, entry.entry_id, speaker_ready=speaker_ready
         )
     if "logs" in capabilities:
         from .panel_logs import async_get_log_router, validate_policy
@@ -683,6 +685,7 @@ def _accept_hello(
             session.token,
             session.voice_stream_client_id,
             partial(_send_event, connection, msg["id"]),
+            speaker_ready=speaker_ready,
         )
     if (
         msg.get("rest_api_fallback") == 1

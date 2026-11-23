@@ -30,6 +30,7 @@ from pytest_homeassistant_custom_component.common import (
     setup_test_component_platform,
 )
 
+from custom_components.panel_assistant import voice_stream as voice_stream_module
 from custom_components.panel_assistant.voice_stream import async_get_voice_stream
 
 from .test_native import panel_patches
@@ -46,13 +47,16 @@ from .test_voice import (  # noqa: F401  (fixtures)
     pipeline,
 )
 from .test_voice_stream import (  # noqa: F401  (fixtures)
+    CAPABILITY,
     CLIPS,
     LINGERING,
+    Speaker,
     _clip,
     _ClipView,
     _fetched,
     _second_entry,
     _until,
+    _voice_hello,
     _voice_panel,
     base,
     wires,
@@ -662,6 +666,51 @@ async def test_a_follow_up_that_never_starts_lets_the_room_go(
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=5))
     await hass.async_block_till_done()
     assert speaker.level == LEVEL
+
+
+@LINGERING
+async def test_a_streamed_reply_without_speaker_admission_restores_room_volume(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    entry: MockConfigEntry,  # noqa: F811
+    pipeline: FakePipeline,  # noqa: F811
+    base: str,  # noqa: F811
+    wires,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sendspin = Speaker()
+    hello = _voice_hello(sendspin)
+    hello[CAPABILITY]["speaker_ready"] = True
+    panel, wire, _ = await _voice_panel(
+        hass, hass_ws_client, hass_read_only_access_token, wires, sendspin, hello=hello
+    )
+    satellite = _satellite(hass, entry)
+    speaker = Player("speaker")
+    await _room(hass, satellite, speaker)
+    _reply(pipeline, follow_up=True)
+    pipeline.events[-2] = PipelineEvent(
+        PipelineEventType.TTS_END,
+        {"tts_output": {"url": f"{base}/test_voice_stream/speech"}},
+    )
+    monkeypatch.setattr(voice_stream_module, "SPEAKER_READY_TIMEOUT", 0.5)
+
+    run_id, handler = await _run(panel, "hey_jarvis")
+    await panel.client.send_bytes(bytes([handler]) + b"\x01\x02" * 160)
+    await _until(lambda: speaker.level < LEVEL)
+    await panel.client.send_bytes(bytes([handler]))
+    events = await _turn_events(panel, run_id)
+    play = events[-2]
+    assert play["kind"] == "play"
+    assert play["stream"] is True
+    assert play["continue_conversation"] is True
+    assert [(event["stream_id"], event["outcome"]) for event in wire.ends] == [
+        (play["stream_id"], "failed")
+    ]
+    await hass.async_block_till_done()
+    assert hass.states.get(satellite).state == "idle"
+    assert speaker.level == LEVEL
+    assert len(speaker.changes) == 2
 
 
 async def test_a_reply_the_panel_never_reports_lets_the_room_go_with_a_warning(
