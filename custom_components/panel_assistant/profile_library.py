@@ -153,7 +153,7 @@ def _complete_catalog(catalog: dict[str, Any]) -> bool:
     return all(issue["severity"] != "error" for issue in snapshot["issues"])
 
 
-def _observed_catalog_keys(catalog: dict[str, Any]) -> set[str]:
+def _observed_catalog_keys(catalog: dict[str, Any], *references: Any) -> set[str]:
     """Keep valid positive dependencies even from a partial catalogue."""
     profiles = catalog.get("profiles")
     activation = catalog.get("activation")
@@ -164,7 +164,7 @@ def _observed_catalog_keys(catalog: dict[str, Any]) -> set[str]:
         records.extend((activation.get("previous"), activation.get("desired")))
     refs = (record.get("ref") for record in records if isinstance(record, dict))
     keys = set()
-    for ref in (*refs, catalog.get("rollback_ref")):
+    for ref in (*refs, catalog.get("rollback_ref"), *references):
         try:
             profile_id, revision = _migration_ref(ref)
         except ValueError:
@@ -508,6 +508,12 @@ class ProfileLibrary:
                 or not isinstance(observation.get("keys"), list)
             ):
                 raise ValueError("Invalid profile catalogue observation.")
+            complete_revision = observation.get("complete_revision")
+            if complete_revision is not None and (
+                type(complete_revision) is not int
+                or not 0 <= complete_revision <= observation["revision"]
+            ):
+                raise ValueError("Invalid complete profile catalogue revision.")
             for key in observation["keys"]:
                 if not isinstance(key, str) or not key.startswith("custom:"):
                     raise ValueError("Invalid observed profile revision.")
@@ -1416,9 +1422,10 @@ class ProfileLibrary:
         catalog: dict[str, Any],
         *,
         allow_release: bool = True,
+        references: tuple[Any, ...] = (),
     ) -> bool:
         """Persist authenticated deletion evidence without resolving followers."""
-        keys = _observed_catalog_keys(catalog)
+        keys = _observed_catalog_keys(catalog, *references)
         complete = allow_release and _complete_catalog(catalog)
         entry_id = session.entry_id
         async with self._lock:
@@ -1428,27 +1435,34 @@ class ProfileLibrary:
                 return True
             revision = catalog.get("catalog_revision")
             previous = self._catalog_observations.get(entry_id)
+            complete_revision = None
             if previous is None:
                 legacy = self._catalogs.get(entry_id, {})
                 old_revision = legacy.get("catalog_revision")
                 old_keys = _observed_catalog_keys(legacy)
             else:
-                old_revision = (
-                    previous["revision"] if previous["did"] == session.did else None
-                )
+                old_revision = None
+                if previous["did"] == session.did:
+                    old_revision = previous["revision"]
+                    complete_revision = previous.get("complete_revision")
                 old_keys = set(previous["keys"])
             if type(old_revision) is not int or old_revision < 0:
                 old_revision = None
             if type(revision) is not int or revision < 0:
                 revision = old_revision if old_revision is not None else 0
-            if old_revision is not None and revision < old_revision:
+            if complete_revision is not None and revision < complete_revision:
                 # Don't show outdated references that this installation no longer keeps.
                 return keys <= old_keys
-            if not complete or revision == old_revision:
+            if complete and (old_revision is None or revision > old_revision):
+                complete_revision = revision
+            else:
                 keys.update(old_keys)
             observation = {
                 "did": session.did,
-                "revision": revision,
+                "revision": max(old_revision, revision)
+                if old_revision is not None
+                else revision,
+                "complete_revision": complete_revision,
                 "keys": sorted(keys),
             }
             if previous != observation:

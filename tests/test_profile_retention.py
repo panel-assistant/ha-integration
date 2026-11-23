@@ -347,3 +347,103 @@ async def test_only_newer_complete_evidence_releases_observed_rollback(
         assert deleted["error"]["code"] == "profile_invalid"
     finally:
         await worker.async_stop()
+
+
+@pytest.mark.parametrize("action", ["select_auto", "deliver"])
+async def test_native_mutation_status_preserves_rollback_until_clean_inventory(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    action: str,
+) -> None:
+    if setup_worker := async_get_profile_convergence(hass):
+        await setup_worker.async_stop()
+    saved = await _save(admin)
+    original = saved["profile"]
+    key, ref = original["key"], original["ref"]
+    edited = await _ok(
+        admin,
+        "save",
+        yaml=YAML + "# subsequent revision\n",
+        edit_key=key,
+        expected_generation=saved["generation"],
+    )
+    head = edited["profile"]
+    assert _can_delete(await _ok(admin, "list"), key)
+    catalog = _catalog(8, ref)
+    if action == "select_auto":
+        catalog["activation"].update(
+            state="pending",
+            previous={"mode": "pinned", "ref": ref},
+            desired={"mode": "auto"},
+        )
+
+    async def mutate(event: dict[str, Any]) -> dict[str, Any]:
+        status = {
+            field: value for field, value in catalog.items() if field != "profiles"
+        }
+        result = {
+            "ok": True,
+            "restart_required": status["activation"]["state"] == "pending",
+            "catalog_revision": status["catalog_revision"],
+            "status": status,
+        }
+        if action == "deliver":
+            result["imported_ref"] = head["ref"]
+        return {"outcome": "applied", "result": result}
+
+    async def preview(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {
+                "compatible": True,
+                "preview_token": "authenticated-preview",
+                "content_sha256": head["ref"]["revision"],
+            },
+        }
+
+    async def read_catalog(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    live.answers.update(
+        {
+            "profiles": read_catalog,
+            "profiles.select": mutate,
+            "profiles.preview": preview,
+            "profiles.import": mutate,
+        }
+    )
+
+    async def edit_panel(expected_revision: int) -> dict[str, Any]:
+        args = (
+            {"key": head["key"]}
+            if action == "deliver"
+            else {"expected_catalog_revision": expected_revision, "confirm": True}
+        )
+        reply = await _ok(admin, action, entry_id=entry.entry_id, **args)
+        assert reply["outcome"] == "applied" and reply["result"]["ok"]
+        if action == "deliver":
+            assert reply["result"]["imported_ref"] == head["ref"]
+        return reply["result"]["status"]
+
+    assert (await edit_panel(7))["rollback_ref"] == ref
+    await _assert_rollback_preserved(admin, key)
+
+    bundled = {
+        "ref": {"id": "bundled-profile", "revision": "0" * 64},
+        "origin": "bundled",
+        "schema": 2,
+        "compatible": True,
+    }
+    catalog = {**_catalog(9, None), "active": bundled, "profiles": [bundled]}
+    assert (await edit_panel(9))["rollback_ref"] is None
+    await _assert_rollback_preserved(admin, key)
+
+    catalog = {**catalog, "catalog_revision": 10}
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+    deleted = await _request(admin, "get", key=key)
+    assert not deleted["success"] and deleted["error"]["code"] == "profile_invalid"
