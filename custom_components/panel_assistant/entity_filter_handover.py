@@ -135,6 +135,7 @@ class _PreparedDelivery:
     plan: PanelFilterPlan
     transport: EntityFilterDelivery
     first_set_target: tuple[str, str, str] | None = None
+    legacy_add_policy: tuple[bool, bool] | None = None
 
     def current(self) -> bool:
         """Check published identity cheaply; final authorization owns the lock."""
@@ -328,6 +329,27 @@ def _home_setting(values: dict[str, Any], expected: str) -> None:
     settings = values.get("settings")
     if not isinstance(settings, dict) or settings.get("home_dashboard") != expected:
         raise _Unavailable("native_home_changed")
+
+
+def _add_policy(
+    values: dict[str, Any], status: dict[str, Any]
+) -> tuple[bool, bool] | None:
+    """Read current settings; filtered status independently reports the same choices."""
+    policy = None
+    for source, prefix in (
+        (values["settings"], "dashboard_entity_"),
+        (status.get("learning", {}), ""),
+    ):
+        static, runtime = prefix + "auto_static", prefix + "auto_runtime"
+        if static not in source and runtime not in source:
+            continue  # Older callers may expose neither setting.
+        pair = (source.get(static), source.get(runtime))
+        if type(pair[0]) is not bool or type(pair[1]) is not bool:
+            raise _Unavailable("native_add_policy_unavailable")
+        if policy is not None and pair != policy:
+            raise _Unavailable("native_inventory_changed")
+        policy = pair
+    return policy
 
 
 def _filter_status(value: dict[str, Any], capture: _Capture) -> None:
@@ -912,9 +934,12 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
     settings_after = await async_manage(hass, session, "config.values")
     _home_setting(settings_after, capture.panel["home"])
     _evidence(after_evidence, capture, after, first_set=first_set)
-    if evidence != after_evidence or _native_status_snapshot(
-        before
-    ) != _native_status_snapshot(after):
+    policy = _add_policy(settings_before, before)
+    if (
+        evidence != after_evidence
+        or _native_status_snapshot(before) != _native_status_snapshot(after)
+        or policy != _add_policy(settings_after, after)
+    ):
         raise _Unavailable("native_inventory_changed")
     snapshot = SeedPanelSnapshot(
         entry_id=entry_id,
@@ -928,6 +953,9 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         stream=stream,
         filtering_enabled=True,
         automatic=True,
+        auto_static=policy[0] if policy is not None else None,
+        auto_runtime=policy[1] if policy is not None else None,
+        add_policy_unavailable=policy is None,
         subscribed=subscribed,
         manual=manual,
         acknowledgements=(),
@@ -954,6 +982,7 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         if (
             _native_status_snapshot(final_status) != _native_status_snapshot(before)
             or final_evidence != evidence
+            or policy != _add_policy(final_settings, final_status)
         ):
             return False
         user = await hass.auth.async_get_user(capture.user_id)
@@ -1027,6 +1056,14 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "identity_or_permission_changed"
             )
+        if plan.status == "diagnostic" and capture.consumption is not None:
+            # A confirmed render may use children outside the saved membership.
+            document = capture.service.documents[capture.consumption.dashboard]
+            required = set(capture.consumption.entity_ids) - set(document["exclusions"])
+            if not required.issubset(plan.entity_ids):
+                return PanelHandoverPreparation(
+                    entry_id, "unavailable", "first_set_selection_incomplete", plan
+                )
     if plan.status != "diagnostic":
         return PanelHandoverPreparation(entry_id, "unavailable", plan.reason, plan)
     if not set(subscribed).issubset(plan.entity_ids):
@@ -1046,6 +1083,7 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
             (capture.instance, "/" + capture.home, evidence["custody_cohort"]["sha256"])
             if first_set
             else None,
+            legacy_add_policy=policy if snapshot.authority == "panel" else None,
         ),
     )
 
@@ -1058,7 +1096,13 @@ async def _prepare_server_reconciliation(
     if applied["authority"] != "server" or applied["stream"] != "filtered":
         raise _Unavailable("target_not_commandable")
     if not any(
-        row == entry_id or (isinstance(row, dict) and row.get("entry_id") == entry_id)
+        isinstance(row, dict)
+        and row.get("entry_id") == entry_id
+        and (
+            "add_policy" in row
+            or row.get("add_policy_unavailable_build")
+            == capture.session.app_version_code
+        )
         for row in capture.document.get("seeded", [])
     ):
         raise _Unavailable("seed_required")
@@ -1106,11 +1150,8 @@ async def async_apply_prepared_handover(
         current=delivery.current,
         authorize=delivery.authorize,
         first_set_target=delivery.first_set_target,
-        **(
-            {"consumption": consumption.apply_identity}
-            if consumption is not None
-            else {}
-        ),
+        legacy_add_policy=delivery.legacy_add_policy,
+        consumption=consumption.apply_identity if consumption is not None else None,
     )
 
 

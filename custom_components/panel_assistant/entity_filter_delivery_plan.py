@@ -59,6 +59,45 @@ def _ids(values: Any) -> tuple[str, ...]:
     return tuple(sorted({i.strip() for i in values if i.strip()}))
 
 
+def _panel_members(
+    document: dict[str, Any],
+    policy: dict[str, Any],
+    *,
+    home: bool,
+    first: bool,
+    consumed: tuple[str, ...],
+) -> tuple[str, ...]:
+    """Apply one panel's migrated add preferences to this scoped dashboard."""
+    selected = set(_ids(document["pins"]))
+    if home:
+        # A later explicit unpin removes any legacy-only claim. A current card
+        # may still select that entity under this panel's enabled add policy.
+        automatic = {
+            entity_id
+            for entity_id, change in document.get("manual_entries", {}).items()
+            if change["mode"] == "automatic"
+        }
+        baseline = set(_ids(policy["baseline"])) - automatic
+        if first:
+            baseline.intersection_update(set(_ids(document["static"])) | set(consumed))
+        selected.update(baseline)
+    if policy["auto_static"]:
+        selected.update(_ids(document["static"]))
+    if policy["auto_runtime"]:
+        if first:
+            selected.update(consumed)
+        else:
+            # Other panels can seed their old IDs into the same observed map.
+            # Only a qualified runtime observation carries the unfiltered mark.
+            selected.update(
+                entity_id
+                for entity_id, row in document["observed"].items()
+                if row.get("unfiltered") is True
+            )
+    selected.difference_update(_ids(document["exclusions"]))
+    return tuple(sorted(selected))
+
+
 async def _snapshot(
     service: Any,
     entry_id: str,
@@ -87,7 +126,12 @@ async def _snapshot(
     if any(key in unavailable for key in ("adapter", "index", *keys)):
         raise _Unavailable("document_unavailable")
     rows = []
-    for key in keys:
+    # Scope discovery starts at this panel's home. Read its seed once and
+    # reuse the same per-panel policy for every reachable dashboard.
+    home = scope[0]
+    policy = None
+    required_static: set[str] = set()
+    for key in (home, *(other for other in keys if other != home)):
         document = await service.async_get_document(key)
         if document is None or document.get("analysis_available") is not True:
             raise _Unavailable("document_unavailable")
@@ -133,22 +177,43 @@ async def _snapshot(
             if consumption is not None and key == consumption.dashboard
             else ()
         )
-        membership = (
-            tuple(
-                sorted(
-                    (
-                        set(_ids(document["static"]))
-                        | set(_ids(document["pins"]))
-                        | set(consumed)
-                    )
-                    - set(_ids(document["exclusions"]))
-                )
+        if key == home:
+            policy = next(
+                (
+                    row.get("add_policy")
+                    for row in document.get("seeded", ())
+                    if isinstance(row, dict) and row["entry_id"] == entry_id
+                ),
+                None,
             )
-            if static_only
-            else _ids(document["effective"])
-        )
+        if policy is not None:
+            if static_only and not policy["auto_static"] and not policy["baseline"]:
+                # A formerly unfiltered target has no owner-approved subset to
+                # preserve. Hold rather than newly hide a readable configured card.
+                required_static.update(
+                    set(document["static"]) - set(document["exclusions"])
+                )
+            membership = _panel_members(
+                document, policy, home=key == home, first=static_only, consumed=consumed
+            )
+        elif static_only:
+            initial = (
+                set(_ids(document["static"]))
+                | set(_ids(document["pins"]))
+                | set(consumed)
+            ) - set(_ids(document["exclusions"]))
+            membership = tuple(sorted(initial))
+        else:
+            membership = _ids(document["effective"])
         rows.append((fence, membership, binding_revision))
-    return keys, tuple(rows)
+    if required_static:
+        offered = {entity_id for _, membership, _ in rows for entity_id in membership}
+        if any(
+            user.permissions.check_entity(i, POLICY_READ)
+            for i in required_static - offered
+        ):
+            raise _Unavailable("first_set_selection_incomplete")
+    return keys, tuple(sorted(rows, key=lambda row: row[0].dashboard))
 
 
 async def async_plan_panel_filter(

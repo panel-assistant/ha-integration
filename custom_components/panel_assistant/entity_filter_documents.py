@@ -138,6 +138,9 @@ class SeedPanelSnapshot:
     manual: tuple[SeedManualIntent, ...]
     acknowledgements: tuple[SeedFindingGroup, ...] = ()
     history: str = "unknown"
+    auto_static: bool | None = None
+    auto_runtime: bool | None = None
+    add_policy_unavailable: bool = False
 
 
 @dataclass(frozen=True)
@@ -769,6 +772,24 @@ def _seed_digest(value: Any) -> bool:
     return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
 
 
+def _sorted_seed_ids(ids: Any) -> bool:
+    return (
+        isinstance(ids, list)
+        and len(ids) <= MAX_ENTITY_IDS
+        and all(isinstance(i, str) and is_entity_id(i) for i in ids)
+        and ids == sorted(set(ids))
+    )
+
+
+def _selected_seed_baselines(doc: dict[str, Any]) -> set[str]:
+    return {
+        entity_id
+        for row in doc["seeded"]
+        if isinstance(row, dict) and "add_policy" in row
+        for entity_id in row["add_policy"]["baseline"]
+    }
+
+
 def _valid_seeded(doc: dict[str, Any]) -> bool:
     rows = doc.get("seeded", [])
     groups = doc.get("imported_finding_acknowledgements", {})
@@ -793,7 +814,13 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
             continue
         if (
             not isinstance(row, dict)
-            or set(row) - {"pin_ownership_version", "pin_ownership_unresolved"}
+            or set(row)
+            - {
+                "pin_ownership_version",
+                "pin_ownership_unresolved",
+                "add_policy",
+                "add_policy_unavailable_build",
+            }
             != {
                 "entry_id",
                 "custody_hash",
@@ -855,15 +882,26 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
             ):
                 return False
             group_keys.add(_finding_group(group))
-        for name in ("imported_pins", "imported_exclusions"):
-            ids = row[name]
+        if "add_policy_unavailable_build" in row and (
+            "add_policy" in row
+            or type(row["add_policy_unavailable_build"]) is not int
+            or not 0 <= row["add_policy_unavailable_build"] <= 2**31 - 1
+        ):
+            return False
+        if "add_policy" in row:
+            policy = row["add_policy"]
             if (
-                not isinstance(ids, list)
-                or len(ids) > MAX_ENTITY_IDS
-                or any(not isinstance(i, str) or not is_entity_id(i) for i in ids)
-                or ids != sorted(set(ids))
+                not isinstance(policy, dict)
+                or set(policy) != {"auto_static", "auto_runtime", "baseline"}
+                or type(policy["auto_static"]) is not bool
+                or type(policy["auto_runtime"]) is not bool
+                or not _sorted_seed_ids(policy["baseline"])
             ):
                 return False
+        if not all(
+            _sorted_seed_ids(row[k]) for k in ("imported_pins", "imported_exclusions")
+        ):
+            return False
     for key, group in groups.items():
         if (
             not isinstance(group, dict)
@@ -910,6 +948,14 @@ def _validate_seed_inventory(inventory: SeedInventory) -> None:
             or panel.history not in ("never_served", "previously_served", "unknown")
             or type(panel.filtering_enabled) is not bool
             or type(panel.automatic) is not bool
+            or type(panel.add_policy_unavailable) is not bool
+            or (panel.add_policy_unavailable and panel.auto_static is not None)
+            or not (
+                (panel.auto_static is None and panel.auto_runtime is None)
+                or (
+                    type(panel.auto_static) is bool and type(panel.auto_runtime) is bool
+                )
+            )
             or type(panel.subscribed) is not tuple
             or len(panel.subscribed) > MAX_ENTITY_IDS
             or any(
@@ -2316,6 +2362,16 @@ class EntityFilterDocuments:
                 )
             elif handles[entry_id][1] is not target.connection:
                 raise ManualEditError("inventory_changed")
+            unsupported_build = (
+                target.session.app_version_code
+                if target.add_policy_unavailable
+                else None
+            )
+            policy_facts = sorted(
+                (panel.entry_id, panel.auto_static, panel.auto_runtime)
+                for panel in inventory.panels
+                if panel.auto_static is not None
+            )
             handover = _retired_digest(
                 b"pa-entity-filter-seed-handover-v1\0",
                 [
@@ -2331,6 +2387,12 @@ class EntityFilterDocuments:
                     sorted((i.entity_id, i.pinned, i.excluded) for i in target.manual),
                     sorted((g.type, g.view) for g in target.acknowledgements),
                     admission[5:],
+                    *([policy_facts] if policy_facts else []),
+                    *(
+                        [{"add_policy_unavailable_build": unsupported_build}]
+                        if unsupported_build is not None
+                        else []
+                    ),
                     sorted(
                         (
                             panel.entry_id,
@@ -2365,6 +2427,15 @@ class EntityFilterDocuments:
             )
             if settle_only:
                 previous = None
+            previous_policy = (
+                previous.get("add_policy") if isinstance(previous, dict) else None
+            )
+            if (
+                previous_policy is not None
+                and target.authority == "panel"
+                and target.auto_static is None
+            ):
+                raise ManualEditError("invalid_seed")
             seed_manual = () if settle_only else target.manual
             aliases = current.get("renames", {})
             ownership_state: dict[str, Any] = {
@@ -2711,6 +2782,24 @@ class EntityFilterDocuments:
                         "imported_exclusions": sorted(prior_exclusions),
                         **ownership_state,
                     }
+                    if target.auto_static is not None:
+                        # After a server restore, its first filtered receipt proves
+                        # current membership only. Once a baseline exists, only a
+                        # new locally filtered handover may replace it.
+                        baseline = sorted(target.subscribed)
+                        if previous_policy is not None and (
+                            target.stream != "filtered" or target.authority == "server"
+                        ):
+                            baseline = previous_policy["baseline"]
+                        record["add_policy"] = {
+                            "auto_static": target.auto_static,
+                            "auto_runtime": target.auto_runtime,
+                            "baseline": baseline,
+                        }
+                    elif previous_policy is not None:
+                        record["add_policy"] = previous_policy
+                    elif unsupported_build is not None:
+                        record["add_policy_unavailable_build"] = unsupported_build
                     candidate["seeded"] = [
                         row
                         for row in candidate["seeded"]
@@ -4221,6 +4310,7 @@ class EntityFilterDocuments:
                     | set(doc["pins"])
                     | set(doc["exclusions"])
                     | set(doc.get("inactive_exclusions", {}))
+                    | _selected_seed_baselines(doc)
                     | set(doc["observed"])
                 )
                 for old, new in transitions:
@@ -4304,6 +4394,14 @@ class EntityFilterDocuments:
                     if not _move_manual(doc, old, new):
                         manual_conflict = conflict
                         break
+                    for row in doc["seeded"]:
+                        policy = (
+                            row.get("add_policy") if isinstance(row, dict) else None
+                        )
+                        if policy is not None and old in policy["baseline"]:
+                            policy["baseline"] = sorted(
+                                (set(policy["baseline"]) - {old}) | {new}
+                            )
                     for field in (
                         ("candidates",)
                         if selector_rename_pending
@@ -4678,6 +4776,7 @@ class EntityFilterDocuments:
                             | set(doc["pins"])
                             | set(doc["exclusions"])
                             | set(doc["observed"])
+                            | _selected_seed_baselines(doc)
                             | doc.get("manual_entries", {}).keys()
                             | doc.get("inactive_exclusions", {}).keys()
                             | set(doc.get("renames", {}).values())
