@@ -31,6 +31,7 @@ from .client import (
     UpdateApprovalRequiredError,
     check_vendor_brightness_restore,
 )
+from .rest_api_fallback import current_fallback_credentials
 from .transport_protocol import (
     CAPABILITY_LOCAL_ADB,
     CAPABILITY_LOCAL_ADB_COMMANDS,
@@ -621,10 +622,14 @@ async def async_held_lease(
     """
     if entry is not None and session_for(hass, entry) is not None:
         return None
+    if client is None:
+        client = HaPaneldClient(
+            async_get_clientsession(hass),
+            address,
+            rest_api_fallback=lambda: current_fallback_credentials(hass, entry),
+        )
     try:
-        status = await (
-            client or HaPaneldClient(async_get_clientsession(hass), address)
-        ).async_get_status()
+        status = await client.async_get_status()
     except HaPaneldError, OSError, TimeoutError:
         return None
     if status.network_adb_managed is False or (

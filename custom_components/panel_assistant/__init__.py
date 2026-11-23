@@ -91,7 +91,7 @@ from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
 )
-from .rest_api_fallback import fallback_credentials
+from .rest_api_fallback import current_fallback_credentials
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_apply_update_policy, async_get_sessions
@@ -382,15 +382,10 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
     address = normalize_address(entry.data[CONF_ADDRESS])
 
-    def current_fallback_credentials() -> tuple[str, str] | None:
-        if hass.config_entries.async_get_entry(entry.entry_id) is entry:
-            return fallback_credentials(entry)
-        return None
-
     client = HaPaneldClient(
         async_panel_clientsession(hass),
         address,
-        rest_api_fallback=current_fallback_credentials,
+        rest_api_fallback=lambda: current_fallback_credentials(hass, entry),
         rest_api_update_policy=lambda: policy_for(entry),
     )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
