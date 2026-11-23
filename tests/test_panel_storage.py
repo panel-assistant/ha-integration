@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.panel_assistant.client import HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
@@ -20,17 +21,30 @@ from custom_components.panel_assistant.panel_storage import async_setup_panel_st
 
 from .http_fakes import FakeResponse, FakeSession
 from .test_availability import MOVED, STORED, _load
+from .test_forwarded_port_address import FORWARDED, REPORTED, _Network
 from .test_management import (
     HEALTH_LINE,
     MANAGED,
     _connect,
     _http_blocked,
 )
-from .test_transport import HEALTH, WsClientFactory
+from .test_transport import DID, HEALTH, WsClientFactory, _hello, _send
 
 FIRST = 1795219200000
 LATER = FIRST + 86400000
 STORAGE_KEY = f"{DOMAIN}.panel_storage"
+
+
+class _PendingStatus:
+    def __init__(self, payload: bytes) -> None:
+        self.requested = asyncio.Event()
+        self.release = asyncio.Event()
+        self.payload = payload
+
+    async def iter_chunked(self, _limit: int) -> AsyncIterator[bytes]:
+        self.requested.set()
+        await self.release.wait()
+        yield self.payload
 
 
 def _status(sample: dict[str, Any] | None = None, **extra: Any) -> bytes:
@@ -516,19 +530,8 @@ async def test_http_storage_waits_for_status_at_the_edited_endpoint(
     assert _state(hass, entry).state == "400000000"
     assert _state(hass, entry).attributes["owner_action"] == "review_pressure"
 
-    class PendingStatus:
-        def __init__(self, payload: bytes) -> None:
-            self.requested = asyncio.Event()
-            self.release = asyncio.Event()
-            self.payload = payload
-
-        async def iter_chunked(self, _limit: int) -> AsyncIterator[bytes]:
-            self.requested.set()
-            await self.release.wait()
-            yield self.payload
-
-    old_status = PendingStatus(_pressure_status(LATER + 1000, 100_000_000))
-    new_status = PendingStatus(_status(_usage(LATER, 350_000_000)))
+    old_status = _PendingStatus(_pressure_status(LATER + 1000, 100_000_000))
+    new_status = _PendingStatus(_status(_usage(LATER, 350_000_000)))
     coordinator = entry.runtime_data.coordinator
     client = entry.runtime_data.client
     new_url = client.status_url.with_host(MOVED)
@@ -574,6 +577,68 @@ async def test_http_storage_waits_for_status_at_the_edited_endpoint(
             await hass.async_block_till_done()
 
     fresh = _state(hass, entry)
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert fresh.attributes["available_change_bytes"] == -50_000_000
+    assert "owner_action" not in fresh.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["storage_usage_history"]["current_report"] is True
+    assert diagnostics["storage_usage_history"]["latest"]["measured_at_ms"] == LATER
+
+
+async def test_http_storage_waits_for_status_at_an_automatically_adopted_endpoint(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=FORWARDED)
+    coordinator = entry.runtime_data.coordinator
+    client = entry.runtime_data.client
+    network = _Network()
+    new_url = client.status_url.with_host(REPORTED).with_port(8888)
+    new_status = _PendingStatus(_status(_usage(LATER, 350_000_000)))
+    with (
+        patch.object(HaPaneldClient, "async_get_health", network.read),
+        patch.object(
+            client,
+            "_session",
+            FakeSession(
+                {
+                    str(client.status_url): FakeResponse(
+                        body=_pressure_status(FIRST, 400_000_000)
+                    ),
+                    str(new_url): FakeResponse(content=new_status),
+                }
+            ),
+        ),
+    ):
+        ws = await hass_ws_client(hass, hass_read_only_access_token)
+        response = await _send(ws, _hello(http_port=8888, addresses=[REPORTED]))
+        assert response["success"], response
+        await hass.async_block_till_done()
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert entry.data[CONF_ADDRESS] == FORWARDED
+        current = _state(hass, entry)
+        assert current.state == "400000000"
+        assert current.attributes["current_report"] is True
+        assert current.attributes["owner_action"] == "review_pressure"
+
+        network.answering = {REPORTED}
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(new_status.requested.wait(), timeout=5)
+            assert entry.data[CONF_ADDRESS] == REPORTED
+            assert _state(hass, entry).entity_id == current.entity_id
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            new_status.release.set()
+            await refresh
+            await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.entity_id == current.entity_id
     assert fresh.state == "350000000"
     assert fresh.attributes["current_report"] is True
     assert fresh.attributes["available_change_bytes"] == -50_000_000

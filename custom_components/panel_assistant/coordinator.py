@@ -584,6 +584,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             direct_host if endpoint.host == address.host else None,
             http_peer,
         )
+        moved = endpoint != address
         data = dict(entry.data)
         if listener is not None:
             data[MANAGED_DIRECT_ENDPOINT] = {
@@ -591,9 +592,9 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 CONF_ADDRESS: endpoint.stored_value,
                 "listener": listener,
             }
-        elif endpoint != address or direct_host is None:
+        elif moved or direct_host is None:
             data.pop(MANAGED_DIRECT_ENDPOINT, None)
-        if endpoint != address:
+        if moved:
             data[CONF_ADDRESS] = endpoint.stored_value
             # Config-entry listeners can run as soon as the address is committed.
             self._move_endpoint(endpoint, session.did)
@@ -602,6 +603,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             )
         if data != entry.data:
             self.hass.config_entries.async_update_entry(entry, data=data)
+        if moved:
+            self.async_update_listeners()
 
     async def _async_update_data(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
@@ -1216,6 +1219,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         self.hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_ADDRESS: candidate.stored_value}
         )
+        # Retire the old route's status while the replacement status is pending.
+        self.async_update_listeners()
         _LOGGER.info(
             "%s is now polled at its verified session-reported endpoint",
             entry.title,
