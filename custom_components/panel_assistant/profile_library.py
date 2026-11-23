@@ -1980,8 +1980,6 @@ class ProfileLibrary:
         read_preparation: int | None = None,
     ) -> bool:
         """Persist authenticated deletion evidence without resolving followers."""
-        if not self._owns_catalog_reply(session):
-            return False
         keys = _observed_catalog_keys(catalog, *references)
         complete = allow_release and _complete_catalog(catalog)
         revision = catalog.get("catalog_revision")
@@ -2035,6 +2033,11 @@ class ProfileLibrary:
         entry_id = session.entry_id
         async with self._lock:
             if not self._owns_catalog_reply(session):
+                if read_preparation is not None:
+                    # Keep the reservation when this reply cannot settle its owner.
+                    raise HomeAssistantError(
+                        "The panel catalogue changed. Refresh and retry."
+                    )
                 return False
             live = async_get_sessions(self.hass).get(entry_id) is session
             state = self._catalog_mutations.get((entry_id, session.did))
@@ -2115,8 +2118,7 @@ class ProfileLibrary:
                 uncertain.pop(entry_id)
             retired = None
             if (
-                live
-                and unchanged_mutation is not None
+                unchanged_mutation is not None
                 and (
                     retired := self._unchanged_catalog_mutation(
                         session, unchanged_mutation

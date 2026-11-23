@@ -47,6 +47,7 @@ from .test_embed import (
     _connect_panel,
     _load_entry,
     _receive,
+    _ui,
     entry,
     live,
     panel,
@@ -1109,6 +1110,17 @@ async def test_unchanged_selections_allow_complete_same_revision_to_release_yaml
     assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
 
 
+def _backup_with_profile(ref: dict[str, str]) -> bytes:
+    contents = _entries(_archive("2026-11-01T00:00:00Z"))
+    manifest = json.loads(contents["manifest.json"])
+    contents["manifest.json"] = json.dumps({**manifest, "owner_profile": ref}).encode()
+    archive = BytesIO()
+    with ZipFile(archive, "w") as backup_file:
+        for name, data in contents.items():
+            backup_file.writestr(name, data)
+    return archive.getvalue()
+
+
 @pytest.mark.parametrize("fault_phase", ["none", "primary", "both"])
 async def test_removed_panel_backup_keeps_cold_rollback_yaml_until_expiry(
     hass: HomeAssistant,
@@ -1127,15 +1139,8 @@ async def test_removed_panel_backup_keeps_cold_rollback_yaml_until_expiry(
     assert _can_delete(await _ok(admin, "list"), key)
     backups = async_get_panel_backups(hass)
     assert backups is not None
-    contents = _entries(_archive("2026-11-01T00:00:00Z"))
-    manifest = json.loads(contents["manifest.json"])
-    contents["manifest.json"] = json.dumps({**manifest, "owner_profile": ref}).encode()
-    archive = BytesIO()
-    with ZipFile(archive, "w") as backup_file:
-        for name, data in contents.items():
-            backup_file.writestr(name, data)
     snapshot = await backups.async_add(
-        entry.entry_id, archive.getvalue(), trigger=TRIGGER_MANUAL
+        entry.entry_id, _backup_with_profile(ref), trigger=TRIGGER_MANUAL
     )
 
     store = hass.data[DOMAIN][DATA_PROFILES].store
@@ -1186,24 +1191,133 @@ async def test_removed_panel_backup_keeps_cold_rollback_yaml_until_expiry(
     assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
 
 
-@pytest.mark.parametrize("receipt", ["unavailable", "persist_failed", "staged"])
+@pytest.mark.parametrize("retained_backup", [True, False], ids=["backup", "no-backup"])
+async def test_queued_panel_export_preserves_yaml_for_retained_backup(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+    retained_backup: bool,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    freezer.move_to("2026-11-01T00:00:00Z")
+    saved = (await _save(admin))["profile"]
+    key, ref = saved["key"], saved["ref"]
+    assert _can_delete(await _ok(admin, "list"), key)
+    backups = async_get_panel_backups(hass)
+    assert backups is not None
+    if retained_backup:
+        await backups.async_add(
+            entry.entry_id, _backup_with_profile(ref), trigger=TRIGGER_MANUAL
+        )
+
+    library = hass.data[DOMAIN][DATA_PROFILES]
+    record = library.async_record_catalog
+    recording, resume = asyncio.Event(), asyncio.Event()
+
+    async def delay_receipt(*args: Any, **kwargs: Any) -> bool:
+        recording.set()
+        await resume.wait()
+        return await record(*args, **kwargs)
+
+    async def export(event: dict[str, Any]) -> dict[str, Any]:
+        blob = await live.upload(event, saved["yaml"].encode())
+        return {
+            "outcome": "applied",
+            "result": {"blob": {**blob, "type": "application/yaml"}},
+        }
+
+    live.answers["profiles.revision"] = export
+    browser = await hass_ws_client(hass)
+    with monkeypatch.context() as patches:
+        patches.setattr(library, "async_record_catalog", delay_receipt)
+        async with asyncio.timeout(10), asyncio.TaskGroup() as tasks:
+            tasks.create_task(
+                _ui(
+                    browser,
+                    entry.entry_id,
+                    {
+                        "op": "profiles.revision",
+                        "kind": "manage",
+                        "command_id": "removal-queue",
+                        "args": ref,
+                    },
+                )
+            )
+            try:
+                await recording.wait()
+                before = await _ok(admin, "list")
+                blocked = await _request(
+                    admin, "delete", key=key, expected_generation=before["generation"]
+                )
+                assert (
+                    not blocked["success"]
+                    and blocked["error"]["code"] == "profile_conflict"
+                )
+                await hass.config_entries.async_remove(entry.entry_id)
+                assert hass.config_entries.async_get_entry(entry.entry_id) is None
+            finally:
+                resume.set()
+    assert bool(backups.snapshots(entry.entry_id)) is retained_backup
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+
+    if retained_backup:
+        await _assert_rollback_preserved(admin, key)
+        freezer.move_to("2026-12-02T00:00:00Z")
+        await backups.async_prune()
+        assert not backups.snapshots(entry.entry_id)
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
+@pytest.mark.parametrize(
+    ("receipt", "disconnect"),
+    [
+        ("unavailable", False),
+        ("persist_failed", False),
+        ("staged", False),
+        pytest.param("unavailable", True, id="disconnected-unavailable"),
+        pytest.param("persist_failed", True, id="disconnected-persist-failed"),
+    ],
+)
 async def test_rollback_receipt_releases_only_when_no_change_is_known(
     hass: HomeAssistant,
     admin: Any,
     entry: MockConfigEntry,
     live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    monkeypatch: pytest.MonkeyPatch,
     receipt: str,
+    disconnect: bool,
 ) -> None:
     if worker := async_get_profile_convergence(hass):
         await worker.async_stop()
     key = (await _save(admin))["profile"]["key"]
     catalog = _catalog(7, None)
+    dispatched = asyncio.Event()
+    may_reply = asyncio.Event()
+    if not disconnect:
+        may_reply.set()
 
     async def inspect(event: dict[str, Any]) -> dict[str, Any]:
         return {"outcome": "applied", "result": catalog}
 
     async def rollback(event: dict[str, Any]) -> dict[str, Any]:
         assert event["args"]["expected_catalog_revision"] == 7
+        dispatched.set()
+        await may_reply.wait()
         if receipt == "staged":
             response = _selection_receipt(8)
             response["status"] = 202
@@ -1243,13 +1357,47 @@ async def test_rollback_receipt_releases_only_when_no_change_is_known(
     live.answers.update({"profiles": inspect, "profiles.rollback": rollback})
     assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
     assert _can_delete(await _ok(admin, "list"), key)
-    rolled = await _ok(
-        admin,
-        "rollback",
-        entry_id=entry.entry_id,
-        expected_catalog_revision=7,
-        confirm=True,
-    )
+
+    async def request_rollback() -> dict[str, Any]:
+        return await _ok(
+            admin,
+            "rollback",
+            entry_id=entry.entry_id,
+            expected_catalog_revision=7,
+            confirm=True,
+        )
+
+    if disconnect:
+        library = hass.data[DOMAIN][DATA_PROFILES]
+        record = library.async_record_catalog
+        received = asyncio.Event()
+
+        async def mark_receipt(*args: Any, **kwargs: Any) -> bool:
+            received.set()
+            return await record(*args, **kwargs)
+
+        with monkeypatch.context() as patches:
+            async with asyncio.timeout(5), asyncio.TaskGroup() as tasks:
+                request = tasks.create_task(request_rollback())
+                await dispatched.wait()
+                async with library._lock:
+                    patches.setattr(library, "async_record_catalog", mark_receipt)
+                    may_reply.set()
+                    await received.wait()
+                    await _disconnect_native(hass, entry.entry_id, live)
+        rolled = request.result()
+        replacement = await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+        )
+        replacement.answers["profiles"] = inspect
+    else:
+        rolled = await request_rollback()
     if receipt == "staged":
         assert rolled["outcome"] == "applied"
         assert rolled["result"]["restart_required"] is True
