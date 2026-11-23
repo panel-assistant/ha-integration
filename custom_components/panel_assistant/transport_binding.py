@@ -204,13 +204,18 @@ def async_bind_user(
     user_id: str,
     *,
     release_local_account: bool = False,
+    preserve_setup: bool = False,
 ) -> None:
-    """Bind an entry to a user, ending another user's session on it."""
+    """Bind an entry to a user, preserving eligibility on its fresh setup bind."""
     from .local_account_transport import async_release_local_account
 
     bound = entry.data.get(CONF_TRANSPORT_USER_ID)
     if release_local_account or (
-        bound != user_id and (bound is not None or has_local_account_custody(entry))
+        bound != user_id
+        and (
+            bound is not None
+            or (has_local_account_custody(entry) and not preserve_setup)
+        )
     ):
         async_release_local_account(hass, entry)
     sessions = async_get_sessions(hass)

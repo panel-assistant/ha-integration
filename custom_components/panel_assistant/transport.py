@@ -54,6 +54,8 @@ from homeassistant.util import dt as dt_util
 
 from .client import is_valid_discovery_id
 from .const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     INTEGRATION_VERSION,
@@ -405,11 +407,20 @@ def ws_hello(
                 not former_setup or async_get_sessions(hass).get(entry.entry_id) is None
             )
         )
-        if bound_id is None and may_ask and not has_local_account_custody(entry):
+        fresh_setup = (
+            is_installation(entry)
+            and entry.unique_id == entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) == did
+            and entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is None
+        )
+        if (
+            bound_id is None
+            and may_ask
+            and (fresh_setup or not has_local_account_custody(entry))
+        ):
             # A new panel is bound to the account it signs in as, so an install
             # never stops to ask. Only another account asking for a bound panel
             # goes to an administrator.
-            async_bind_user(hass, entry, user_id)
+            async_bind_user(hass, entry, user_id, preserve_setup=fresh_setup)
         else:
             if may_ask:
                 async_raise_binding_issue(
