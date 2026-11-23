@@ -468,10 +468,8 @@ async def async_record_update_bundle(
     )
     if previous is not None and isinstance(previous.get("target_version"), str):
         saved = previous["target_version"]
-        old_code, new_code = (
-            parse_build_request(saved),
-            parse_build_request(target_version),
-        )
+        old_code = _saved_target_code(saved, previous.get("artifact"))
+        new_code = _saved_target_code(target_version, artifact)
         if (old_code is not None and new_code is not None and old_code > new_code) or (
             old_code is None and is_newer_stable_version(saved, target_version)
         ):
@@ -793,6 +791,15 @@ def _latest_update(events: object) -> dict[str, Any] | None:
     )
 
 
+def _saved_target_code(target: str, artifact: object) -> int | None:
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    if isinstance(descriptor, dict) and isinstance(
+        code := descriptor.get("version_code"), int
+    ):
+        return code
+    return parse_build_request(target)
+
+
 def _matches_failed_app(
     event: dict[str, Any],
     version: str,
@@ -805,15 +812,12 @@ def _matches_failed_app(
     if not isinstance(target, str):
         return False
     target_version = target.partition(" build ")[0].removeprefix("v")
-    target_code = parse_build_request(target)
-    target_package = PACKAGE_ID
     artifact = event.get("artifact")
+    target_code = _saved_target_code(target, artifact)
+    target_package = PACKAGE_ID
     descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
-    if isinstance(descriptor, dict):
-        if isinstance(descriptor.get("version_code"), int):
-            target_code = descriptor["version_code"]
-        if isinstance(descriptor.get("package_id"), str):
-            target_package = descriptor["package_id"]
+    if isinstance(descriptor, dict) and isinstance(descriptor.get("package_id"), str):
+        target_package = descriptor["package_id"]
     if not reports_package(package, target_package):
         return False
     # Old stable receipts have only a version label. Only a signed stable

@@ -296,7 +296,8 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
         assert "Android refused" in description
         guide = result["description_placeholders"]["webview_guide_url"]
         assert f"[model-specific WebView update guide]({guide})" in description
-        saved = (await async_failure_events(hass, issue_id))[-1]
+        events = await async_failure_events(hass, issue_id)
+        saved = events[-1]
         assert saved["kind"] == "retry_hold"
         assert saved["webview"]["transaction_reason"] == "install_refused"
         assert operations.count("webview.install") == (2 if route == "eligible" else 1)
@@ -322,7 +323,11 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             json={"next_step_id": "support_report"},
         )
         report = (await response.json())["description_placeholders"]["report"]
-        assert "events[2].webview.transaction_reason: install_refused" in report
+        latest = f"events[{len(events) - 1}]"
+        report_lines = report.splitlines()
+        assert f"{latest}.kind: retry_hold" in report_lines
+        assert f"{latest}.webview.transaction_state: rejected" in report_lines
+        assert f"{latest}.webview.transaction_reason: install_refused" in report_lines
 
         if reason == "install_unavailable" and route == "eligible":
             # A safety hold can replace the issue under a still-open WebView

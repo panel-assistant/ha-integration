@@ -18,6 +18,7 @@ from custom_components.panel_assistant import (
     repairs,
     update,
     update_progress,
+    update_staging,
 )
 from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
@@ -66,6 +67,7 @@ from .test_update import _connection_refused
         ("interrupted-stage", 102, 103, "first"),
         ("interrupted-commit", 102, 103, "second"),
         ("commit-denied", 103, 102, "first"),
+        ("address-changed-before-commit", 103, 102, "first"),
         ("connect-not-sent", 103, 102, "first"),
         ("untyped", 102, 103, "second"),
         ("untyped", 103, 102, "second"),
@@ -199,7 +201,7 @@ async def test_dispatched_repair_target(
             raise UpdateApprovalRequiredError("approval required")
         if response_mode == "connect-not-sent":
             raise _connection_refused()
-        if response_mode == "lost-ack":
+        if response_mode in {"lost-ack", "address-changed-before-commit"}:
             raise CannotConnectError("commit response did not arrive")
         if response_mode == "malformed-ack":
             parse_update_start_response(b'{"status":"future-started"}')
@@ -234,6 +236,20 @@ async def test_dispatched_repair_target(
             pytest.fail(f"Unexpected dispatch for {response_mode}")
 
     client.async_commit_apk.side_effect = second_commit
+    if response_mode == "address-changed-before-commit":
+        # The Store save can yield after stage and before the command is sent.
+        record_submission = update_staging.async_record_apk_submission
+
+        async def save_then_move(*args: Any) -> Any:
+            discard = await record_submission(*args)
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_ADDRESS: "moved-panel.local"}
+            )
+            return discard
+
+        monkeypatch.setattr(
+            update_staging, "async_record_apk_submission", save_then_move
+        )
     admin = await hass_client()
 
     async def open_repair() -> dict[str, Any]:
@@ -278,9 +294,14 @@ async def test_dispatched_repair_target(
     else:
         retry = await _retry(hass, admin, await open_repair())
         assert retry.get("step_id") == "retry_error"
+    if response_mode == "address-changed-before-commit":
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_ADDRESS: "panel.local"}
+        )
     expected_tokens = (
         ["token-1"]
-        if response_mode in {"stage-lost", "interrupted-stage"}
+        if response_mode
+        in {"stage-lost", "interrupted-stage", "address-changed-before-commit"}
         else ["token-1", "second-apk"]
     )
     if adb_install is not None:

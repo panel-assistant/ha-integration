@@ -11,12 +11,13 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from functools import partial
 from pathlib import Path
 from tempfile import mkstemp
 
 from homeassistant.components import persistent_notification
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -150,6 +151,30 @@ class BuildDelivery:
         self._record_route = record_route
         self._panel_name = panel_name
 
+    async def _record_admitted_submission(
+        self, hass: HomeAssistant, artifact: ReleaseArtifact
+    ) -> Callable[[], Awaitable[None]]:
+        entry = hass.config_entries.async_get_entry(self._entry_id)
+        address = entry.data.get(CONF_ADDRESS) if entry is not None else None
+        discard = await async_record_apk_submission(
+            hass, self._entry_id, self._offer.label(artifact), artifact
+        )
+        # The durable write can yield while the entry or update policy changes.
+        # This is still before dispatch, so a refusal retracts only this goal.
+        try:
+            if hass.config_entries.async_get_entry(self._entry_id) is not entry or (
+                entry is not None and entry.data.get(CONF_ADDRESS) != address
+            ):
+                raise _update_error(
+                    "panel_changed_during_update",
+                    "The panel changed while preparing the update",
+                )
+            await self._offer.async_admit(artifact)
+        except HomeAssistantError:
+            await discard()
+            raise
+        return discard
+
     def _carrier(self, hass: HomeAssistant) -> SessionFirst:
         """The panel calls of the update: its session first, HTTP as the fallback."""
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
@@ -224,14 +249,11 @@ class BuildDelivery:
 
             async def commit() -> None:
                 try:
-                    await self._offer.async_admit(artifact)
+                    discard = await self._record_admitted_submission(hass, artifact)
                 except HomeAssistantError:
                     with contextlib.suppress(HaPaneldError):
                         await carrier.async_discard_apk(staged.token)
                     raise
-                discard = await async_record_apk_submission(
-                    hass, self._entry_id, self._offer.label(artifact), artifact
-                )
                 try:
                     await carrier.async_commit_apk(staged.token)
                 except SessionApprovalPendingError:
@@ -401,10 +423,7 @@ class BuildDelivery:
                     raise _update_error(
                         "update_busy", "The panel is busy with another operation"
                     )
-            await self._offer.async_admit(artifact)
-            await async_record_apk_submission(
-                hass, self._entry_id, self._offer.label(artifact), artifact
-            )
+            await self._record_admitted_submission(hass, artifact)
 
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
