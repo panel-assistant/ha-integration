@@ -1437,6 +1437,105 @@ async def test_queued_panel_export_preserves_yaml_for_retained_backup(
 
 
 @pytest.mark.parametrize(
+    ("action", "op", "code"),
+    [
+        ("rollback", "profiles.rollback", "approval_denied"),
+        ("rollback", "profiles.rollback", "approval_timeout"),
+        ("select_auto", "profiles.select", "approval_denied"),
+        pytest.param("rollback", "profiles.rollback", None, id="missing-final-reply"),
+    ],
+)
+async def test_native_approval_refusal_releases_only_the_confirmed_attempt(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    action: str,
+    op: str,
+    code: str | None,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    key = (await _save(admin))["profile"]["key"]
+    bundled = {
+        "ref": {"id": "generic", "revision": "0" * 64},
+        "origin": "bundled",
+        "schema": 2,
+        "compatible": True,
+    }
+    catalog = {
+        **_catalog(7, bundled["ref"]),
+        "selection": {"mode": "pinned", "ref": bundled["ref"]},
+        "profiles": [bundled],
+        "active": bundled,
+    }
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def approval(event: dict[str, Any]) -> dict[str, Any]:
+        await live.pending_approval(event)
+        if code is None:
+            await _disconnect_native(hass, entry.entry_id, live)
+            raise asyncio.CancelledError
+        return {"outcome": "refused", "code": code, "status": 400}
+
+    live.answers.update({"profiles": inspect, op: approval})
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    assert _can_delete(await _ok(admin, "list"), key)
+    async with asyncio.timeout(5):
+        attempt = await _request(
+            admin,
+            action,
+            entry_id=entry.entry_id,
+            expected_catalog_revision=7,
+            confirm=True,
+        )
+    event = await live.event(op)
+    assert event["args"]["expected_catalog_revision"] == 7
+    if code is None:
+        assert (
+            not attempt["success"] and attempt["error"]["code"] == "profile_unavailable"
+        )
+        replacement = await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+        )
+        replacement.answers["profiles"] = inspect
+    else:
+        assert attempt["success"], attempt
+        assert attempt["result"] == {"outcome": "refused", "code": code, "status": 400}
+
+    for _ in range(2):
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+    if code is None:
+        await _assert_rollback_preserved(admin, key)
+        catalog["catalog_revision"] = 8
+        await _ok(admin, "panel", entry_id=entry.entry_id)
+
+    before = await _ok(admin, "list")
+    deleted = await _request(
+        admin, "delete", key=key, expected_generation=before["generation"]
+    )
+    assert deleted["success"], (_can_delete(before, key), deleted)
+    assert _can_delete(before, key)
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
+@pytest.mark.parametrize(
     ("receipt", "disconnect"),
     [
         ("unavailable", False),

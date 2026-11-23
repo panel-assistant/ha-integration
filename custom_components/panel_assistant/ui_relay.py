@@ -441,6 +441,20 @@ async def _async_record_profile_reply(
     read_preparation: int | None,
 ) -> None:
     """Keep exact deletion evidence from the authenticated native reply."""
+    if (
+        mutation is not None
+        and outcome.outcome == OUTCOME_REFUSED
+        and outcome.code in ("approval_denied", "approval_timeout")
+        and outcome.status in (None, 400)
+        and outcome.result is None
+        and data is None
+    ):
+        # The panel's approval dispatcher ends this attempt before the operation runs.
+        try:
+            await library.async_cancel_catalog_mutation(session, mutation)
+        except HomeAssistantError, OSError:
+            _LOGGER.debug("Could not clear the refused profile request", exc_info=True)
+        return
     applied = outcome.outcome == OUTCOME_APPLIED and (
         outcome.status is None or 200 <= outcome.status < 300
     )
