@@ -887,7 +887,9 @@ async def _subscribed(hass: HomeAssistant, capture: _Capture) -> tuple[str, ...]
             return tuple(ids)
 
 
-async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparation:
+async def _prepare(
+    hass: HomeAssistant, entry_id: str, *, custody_only: bool = False
+) -> PanelHandoverPreparation:
     capture = await _capture(hass, entry_id, allow_first_status=True)
     session = capture.session
     first_set = not capture.status or capture.status["applied"]["stream"] != "filtered"
@@ -941,7 +943,7 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
         or policy != _add_policy(settings_after, after)
     ):
         raise _Unavailable("native_inventory_changed")
-    if capture.status["applied"]["authority"] == "panel":
+    if not custody_only and capture.status["applied"]["authority"] == "panel":
         from .entity_filter_runtime import async_get_filter_runtime
 
         runtime = async_get_filter_runtime(hass)
@@ -1051,6 +1053,10 @@ async def _prepare(hass: HomeAssistant, entry_id: str) -> PanelHandoverPreparati
                 ),
             ),
         )
+    if custody_only:
+        # The confirmed inventory resolves ownership for the waiting target.
+        # This peer keeps its current filter and gets no delivery preparation.
+        return PanelHandoverPreparation(entry_id, "prepared", None)
     plan = await async_plan_panel_filter(
         hass,
         entry_id,
@@ -1200,7 +1206,7 @@ async def _prepare_with_owner_refresh(
         if not owners or entry_id in owners:
             raise _Unavailable(err.code) from err
         for owner in owners:
-            refreshed = await _prepare(hass, owner)
+            refreshed = await _prepare(hass, owner, custody_only=True)
             if refreshed.status != "prepared":
                 raise _Unavailable(err.code) from err
     # Every peer prepare repeats the existing native inventory and authorization
