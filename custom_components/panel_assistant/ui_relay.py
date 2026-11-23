@@ -300,6 +300,7 @@ async def _async_record_profile_reply(
     *,
     inventory_epoch: int | None,
     mutation: CatalogMutation | None,
+    read_preparation: int | None,
 ) -> None:
     """Keep exact deletion evidence from the authenticated native reply."""
     applied = outcome.outcome == OUTCOME_APPLIED and (
@@ -325,6 +326,7 @@ async def _async_record_profile_reply(
                 {},
                 allow_release=False,
                 references=({"id": args.get("id"), "revision": revision},),
+                read_preparation=read_preparation,
             )
         return
     if not applied and (
@@ -350,7 +352,10 @@ async def _async_record_profile_reply(
         return
     if op == "profiles":
         if not await library.async_record_catalog(
-            session, result, inventory_epoch=inventory_epoch
+            session,
+            result,
+            inventory_epoch=inventory_epoch,
+            read_preparation=read_preparation,
         ):
             raise HomeAssistantError("The panel catalogue changed. Refresh and retry.")
         return
@@ -404,6 +409,7 @@ async def _async_record_profile_reply(
         allow_release=False,
         references=references,
         unchanged_mutation=unchanged_mutation,
+        read_preparation=read_preparation,
     )
 
 
@@ -451,6 +457,7 @@ async def _async_manage(
     dispatched = False
     inventory_epoch: int | None = None
     prepared_mutation: CatalogMutation | None = None
+    read_preparation: int | None = None
     reply: tuple[CommandOutcome, bytes | None] | None = None
     recorded: asyncio.Task[HomeAssistantError | None] | None = None
 
@@ -458,7 +465,12 @@ async def _async_manage(
         nonlocal admitted
         if admitted and library is not None:
             admitted = False
-            library.end_catalog_request(session, mutation=mutation)
+            library.end_catalog_request(
+                session,
+                mutation=mutation,
+                mutation_epoch=inventory_epoch,
+                read_preparation=read_preparation,
+            )
 
     def release() -> None:
         for held in (token, *lent):
@@ -497,7 +509,10 @@ async def _async_manage(
                 data,
                 inventory_epoch=inventory_epoch,
                 mutation=prepared_mutation,
+                read_preparation=read_preparation,
             )
+            if read_preparation is not None:
+                await library.async_finish_catalog_read(session, read_preparation)
         except HomeAssistantError as err:
             # The browser may have gone away before the final outcome arrived.
             return err
@@ -533,9 +548,11 @@ async def _async_manage(
                     expected_catalog_revision=expected,
                     mutation_epoch=inventory_epoch,
                 )
+            else:
+                read_preparation = await library.async_prepare_catalog_read(session)
         if before_dispatch is not None:
             await before_dispatch()
-        if (mutation or before_dispatch is not None) and (
+        if (library is not None or before_dispatch is not None) and (
             async_get_sessions(hass).get(session.entry_id) is not session
         ):
             raise HomeAssistantError(
@@ -560,8 +577,13 @@ async def _async_manage(
             return response(outcome)
     finally:
         try:
-            if not dispatched and prepared_mutation is not None and library is not None:
-                await library.async_cancel_catalog_mutation(session, prepared_mutation)
+            if not dispatched and library is not None:
+                if prepared_mutation is not None:
+                    await library.async_cancel_catalog_mutation(
+                        session, prepared_mutation
+                    )
+                if read_preparation is not None:
+                    await library.async_finish_catalog_read(session, read_preparation)
         except HomeAssistantError:
             _LOGGER.debug("Could not clear the unsent profile request", exc_info=True)
         finally:

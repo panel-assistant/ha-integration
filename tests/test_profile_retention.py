@@ -11,6 +11,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -521,9 +522,11 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
     catalog = _catalog(7, ref)
     status = _catalog(8, ref)
     del status["profiles"]
+    request_entered = asyncio.Event()
     reply_permitted = asyncio.Event()
 
     async def mutate(event: dict[str, Any]) -> dict[str, Any]:
+        request_entered.set()
         await reply_permitted.wait()
         return {
             "outcome": "applied",
@@ -531,6 +534,9 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
         }
 
     async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        if catalog["rollback_ref"] is None:
+            request_entered.set()
+            await reply_permitted.wait()
         return {"outcome": "applied", "result": catalog}
 
     live.answers.update({"profiles.select": mutate, "profiles": inspect})
@@ -562,7 +568,11 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
         async with asyncio.TaskGroup() as tasks:
             try:
                 async with asyncio.timeout(5):
-                    if case != "superseded_read":
+                    if case == "superseded_read":
+                        request = tasks.create_task(
+                            _request(admin, "panel", entry_id=entry.entry_id)
+                        )
+                    else:
                         request = tasks.create_task(
                             _request(
                                 admin,
@@ -572,15 +582,11 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
                                 confirm=True,
                             )
                         )
-                        await live.event("profiles.select")
+                    await request_entered.wait()
                     patches.setattr(library.store, "async_load", hold_store)
                     patches.setattr(library, "async_record_catalog", mark_receipt)
                     tasks.create_task(_save(writer, YAML + "# independent write\n"))
                     await store_entered.wait()
-                    if case == "superseded_read":
-                        request = tasks.create_task(
-                            _request(admin, "panel", entry_id=entry.entry_id)
-                        )
                     reply_permitted.set()
                     await receipt_entered.wait()
                     if case == "disconnected":
@@ -937,3 +943,158 @@ async def test_failed_second_panel_receipt_keeps_rollback_until_its_own_clean_sc
     assert (await _ok(admin, "get", key=independent["key"]))["profile"][
         "yaml"
     ] == independent_yaml
+
+
+@pytest.mark.parametrize("fault_phase", ["none", "receipt", "preflight"])
+async def test_inspect_receipt_preserves_exact_rollback_after_reload(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    monkeypatch: pytest.MonkeyPatch,
+    fault_phase: str,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    original = (await _save(admin))["profile"]
+    key, ref = original["key"], original["ref"]
+    assert _can_delete(await _ok(admin, "list"), key)
+    store = hass.data[DOMAIN][DATA_PROFILES].store
+    write = Store._async_write_data
+    catalog = _catalog(8, ref)
+    sent_receipt = False
+    failed = False
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        nonlocal sent_receipt
+        sent_receipt = True
+        return {"outcome": "applied", "result": catalog}
+
+    async def fail_write(storage: Store[Any], document: dict[str, Any]) -> None:
+        nonlocal failed
+        fail_preflight = fault_phase == "preflight" and storage.key.startswith(
+            store.key
+        )
+        fail_receipt = storage is store and sent_receipt and not failed
+        if fail_preflight or (fault_phase == "receipt" and fail_receipt):
+            failed = True
+            raise WriteError("could not persist the Inspect evidence")
+        await write(storage, document)
+
+    live.answers["profiles"] = answer
+    if fault_phase == "preflight":
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+        await _save(admin, YAML.replace("owner-test", "independent"))
+        sent_receipt = False
+        catalog = _catalog(9, ref)
+    received_before = sum(event.get("op") == "profiles" for event in live.events)
+    with monkeypatch.context() as fault:
+        if fault_phase != "none":
+            fault.setattr(Store, "_async_write_data", fail_write)
+        inspected = await _request(admin, "panel", entry_id=entry.entry_id)
+    if fault_phase == "preflight":
+        await hass.async_block_till_done()
+        assert not sent_receipt
+        assert sum(event.get("op") == "profiles" for event in live.events) == (
+            received_before
+        )
+    else:
+        assert sent_receipt
+    if fault_phase != "none":
+        assert failed
+        assert not inspected["success"]
+        assert inspected["error"]["code"] == "profile_unavailable"
+    else:
+        assert inspected["success"]
+        assert inspected["result"]["catalog"] == catalog
+
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    await _assert_rollback_preserved(admin, key)
+
+    catalog = _catalog(10, None)
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
+@pytest.mark.parametrize("requests", [1, 2], ids=["one", "overlapping"])
+async def test_unchanged_selections_allow_complete_same_revision_to_release_yaml(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    requests: int,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    key = (await _save(admin))["profile"]["key"]
+    catalog = _catalog(7, None)
+
+    async def inventory(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def select(browser: Any) -> dict[str, Any]:
+        return await _ok(
+            browser,
+            "select_auto",
+            entry_id=entry.entry_id,
+            expected_catalog_revision=7,
+            confirm=True,
+        )
+
+    live.answers["profiles"] = inventory
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    assert _can_delete(await _ok(admin, "list"), key)
+
+    browsers = [admin]
+    if requests == 2:
+        browsers.append(await hass_ws_client(hass))
+    unchanged = _selection_receipt(7)
+    unchanged["result"].update(
+        restart_required=False,
+        presentation_code="profile-selection-unchanged",
+        presentation_params={},
+    )
+    # Receive both commands on the panel socket before sending either result.
+    assert live.task is not None
+    live.task.cancel()
+    await asyncio.gather(live.task, return_exceptions=True)
+    try:
+        async with asyncio.TaskGroup() as group:
+            selections = [group.create_task(select(browser)) for browser in browsers]
+            commands = []
+            while len(commands) < requests:
+                message = await _receive(live.ws)
+                if message["type"] != "event":
+                    continue
+                event = message["event"]
+                assert event["op"] == "profiles.select"
+                assert event["args"]["expected_catalog_revision"] == 7
+                assert event["args"]["auto"] is True
+                commands.append(event)
+            assert len({command["command_id"] for command in commands}) == requests
+            for command in reversed(commands):
+                await live.send_result(command, **unchanged)
+    finally:
+        live.task = asyncio.create_task(live.run())
+
+    for selection in selections:
+        receipt = selection.result()["result"]
+        assert receipt["presentation_code"] == "profile-selection-unchanged"
+        assert receipt["catalog_revision"] == 7
+
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    before = await _ok(admin, "list")
+    deletion = await _request(
+        admin, "delete", key=key, expected_generation=before["generation"]
+    )
+    assert _can_delete(before, key) and deletion["success"], deletion
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
