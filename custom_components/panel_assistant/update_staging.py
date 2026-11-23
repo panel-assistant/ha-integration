@@ -470,7 +470,7 @@ class BuildDelivery:
                 "update_not_complete", "The panel update did not complete"
             ) from err
         self._record_route(ROUTE_ADB, artifact.tag)
-        await self.async_wait_for_build(hass, artifact, before)
+        await self.async_wait_for_build(hass, artifact, before, carrier=carrier)
         if entry is None:
             return
         try:
@@ -491,12 +491,13 @@ class BuildDelivery:
         artifact: ReleaseArtifact,
         before: tuple[str, str | None],
         *,
+        carrier: SessionFirst,
         watch_refusal: bool = False,
-        carrier: SessionFirst | None = None,
     ) -> None:
         """Wait for exactly the committed build, then remember its number.
 
-        An app that installed but never came back is started once over
+        Paired panels wait for their native session. A legacy app that
+        installed but never came back is started once over
         authorized ADB, and the owner is told it had stopped. Where no ADB
         lease has to lapse first, that start is tried as soon as the app has
         been absent for the restart grace, not when the whole wait ends.
@@ -505,7 +506,7 @@ class BuildDelivery:
 
         async def relaunch() -> bool:
             nonlocal started
-            if started or (carrier is not None and carrier.requires_session):
+            if started or carrier.requires_session:
                 return False
             started = await async_relaunch_stopped_app(
                 hass, self._coordinator, artifact, self._panel_name
@@ -541,7 +542,7 @@ class BuildDelivery:
         except HomeAssistantError as err:
             if err.translation_key != "update_not_complete":
                 raise
-            if carrier is not None and carrier.requires_session:
+            if carrier.requires_session:
                 if not session_manages(async_get_sessions(hass).get(self._entry_id)):
                     raise panel_session_error() from err
                 raise

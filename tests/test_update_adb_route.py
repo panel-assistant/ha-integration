@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import storage
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
@@ -29,6 +30,7 @@ from custom_components.panel_assistant import (
     adb_credentials,
     install_network,
     provisioning,
+    update_progress,
     update_route,
     update_staging,
 )
@@ -51,7 +53,7 @@ from custom_components.panel_assistant.client import (
     UpdateBusyError,
     normalize_address,
 )
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
 from custom_components.panel_assistant.coordinator import (
     HaPaneldDataUpdateCoordinator,
     PanelSnapshot,
@@ -71,7 +73,12 @@ from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.session_carrier import SessionCarrier
 from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.transport_sessions import (
+    PanelSession,
+    async_get_sessions,
+)
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
@@ -653,6 +660,161 @@ async def test_adb_package_manager_refusal_reports_panel_action(
     route.adb_install.assert_awaited_once()
     route.launch.assert_not_awaited()
     assert route.entity.extra_state_attributes == {}
+
+
+@pytest.mark.parametrize(
+    ("paired", "reconnect"),
+    [
+        pytest.param(True, False, id="paired"),
+        pytest.param(True, True, id="paired-reconnect"),
+        pytest.param(False, False, id="legacy"),
+    ],
+)
+async def test_rootless_adb_update_recovery_after_launch(
+    route: SimpleNamespace,
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    paired: bool,
+    reconnect: bool,
+) -> None:
+    """A paired panel must reconnect before retrying a rootless ADB update."""
+    coordinator = route.entity.coordinator
+    sessions = async_get_sessions(hass)
+    session = replacement = None
+    if paired:
+        did = "a" * 64
+        hass.config_entries.async_update_entry(
+            route.entry,
+            unique_id=did,
+            data={**route.entry.data, CONF_SESSION_WRITES: True},
+        )
+        health = _health(discovery_id=did)
+        coordinator.data = replace(coordinator.data, health=health)
+        route.pinned_health.return_value = health
+        session = PanelSession(
+            route.entry.entry_id,
+            did,
+            "before-launch",
+            SimpleNamespace(subscriptions={}, send_message=MagicMock()),
+            1,
+            "owner",
+            5,
+            health.version,
+            health.version_code,
+            "c" * 64,
+            frozenset({"management"}),
+            {},
+            dt_util.utcnow(),
+        )
+        sessions.open(session)
+        if reconnect:
+            replacement = replace(
+                session,
+                token="after-launch",
+                connection=SimpleNamespace(subscriptions={}, send_message=MagicMock()),
+                app_version_code=772,
+            )
+            monkeypatch.setattr(
+                SessionCarrier,
+                "async_get_status",
+                AsyncMock(
+                    return_value=PanelStatus(
+                        warning_count=0,
+                        capability_count=0,
+                        home_ui={
+                            "state": "ready",
+                            "reason": "dashboard",
+                            "evidence": "x",
+                        },
+                    )
+                ),
+            )
+        monkeypatch.setattr(
+            SessionCarrier, "async_backup_panel", AsyncMock(return_value=_backup())
+        )
+        monkeypatch.setattr(
+            SessionCarrier,
+            "async_get_panel_install_status",
+            AsyncMock(return_value=PanelInstallStatus(running=False, component="")),
+        )
+
+    async def install(_target, _signer, _descriptor, _apk_path, *, before_install):
+        await before_install()
+        return InstallOutcome.INSTALLED
+
+    async def launch(*_args, **_kwargs):
+        if session is not None:
+            sessions.close(session, "connection_lost")
+        coordinator.reachable = False
+        coordinator.last_update_success = False
+        return LaunchOutcome.STARTED
+
+    route.adb_install.side_effect = install
+    route.launch.side_effect = launch
+    recovery_pin = AsyncMock(return_value=route.pinned)
+    monkeypatch.setattr(update_route, "async_pin_install_target", recovery_pin)
+    monkeypatch.setattr(
+        update_route, "async_installed_artifact_size", AsyncMock(return_value=10)
+    )
+    recovery_launch = AsyncMock(return_value=LaunchOutcome.STARTED)
+    monkeypatch.setattr(update_route, "async_launch_installed_app", recovery_launch)
+
+    now = 0.0
+
+    async def advance(seconds: float) -> None:
+        nonlocal now
+        now += seconds
+        if (
+            replacement is not None
+            and now >= 120
+            and sessions.get(replacement.entry_id) is None
+        ):
+            sessions.open(replacement)
+            coordinator.data = replace(
+                coordinator.data,
+                health=replace(
+                    coordinator.data.health, build="returned", version_code=772
+                ),
+            )
+            coordinator.last_update_success = True
+
+    monkeypatch.setattr(
+        update_progress,
+        "asyncio",
+        SimpleNamespace(
+            get_running_loop=lambda: SimpleNamespace(time=lambda: now),
+            sleep=advance,
+        ),
+    )
+
+    try:
+        if reconnect:
+            await route.entity.async_install(None, False)
+            assert sessions.get(route.entry.entry_id) is replacement
+            assert route.entity.installed_version == "0.9.7-rc4 build 772"
+        else:
+            with pytest.raises(HomeAssistantError) as caught:
+                await route.entity.async_install(None, False)
+            if paired:
+                assert caught.value.translation_key == "panel_session_required"
+                assert "reconnect to Home Assistant, then try again" in str(
+                    caught.value
+                )
+            else:
+                assert caught.value.translation_key == "update_not_complete"
+    finally:
+        if live_session := sessions.get(route.entry.entry_id):
+            sessions.close(live_session, "connection_lost")
+        sessions.clear_restart_notice(route.entry.entry_id)
+
+    route.adb_install.assert_awaited_once()
+    route.launch.assert_awaited_once()
+    assert not route.entity.in_progress
+    if paired:
+        recovery_launch.assert_not_awaited()
+        recovery_pin.assert_not_awaited()
+    else:
+        recovery_launch.assert_awaited_once()
 
 
 async def test_an_adb_update_keeps_file_work_off_the_event_loop(

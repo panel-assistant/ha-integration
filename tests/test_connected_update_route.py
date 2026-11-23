@@ -229,7 +229,7 @@ async def test_connected_adb_update_clears_repair_only_after_delivery(
 
     monkeypatch.setattr(SessionCarrier, "async_backup_panel", backup_panel)
 
-    async def finish_delivery(*args):
+    async def finish_delivery(*args, **kwargs):
         if not delivery_succeeds:
             raise RuntimeError("build did not return")
         if address_change == "build_wait":
@@ -263,7 +263,7 @@ async def test_connected_adb_update_requires_current_credential_to_clear_repair(
         SessionCarrier, "async_backup_panel", route.client.async_backup_panel
     )
 
-    async def confirm_build(*args):
+    async def confirm_build(*args, **kwargs):
         assert issue() is not None
         if key_change == "removed":
             route.get_credential.side_effect = (

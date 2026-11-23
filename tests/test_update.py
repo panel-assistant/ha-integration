@@ -299,7 +299,10 @@ async def test_matching_update_health_requires_ready_home_proof(
 
     with pytest.raises(HomeAssistantError, match="did not complete"):
         await entity._delivery.async_wait_for_build(
-            hass, artifact, ("1000", "io.panelassistant.android")
+            hass,
+            artifact,
+            ("1000", "io.panelassistant.android"),
+            carrier=entity._delivery._carrier(hass),
         )
     client.async_get_status.assert_awaited()
 
