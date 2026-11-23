@@ -232,6 +232,7 @@
           "restarting_reboot": "正在重启（系统重启）",
           "another_home_assistant": "已登录另一个 Home Assistant",
           "cannot_reach_home_assistant": "无法访问 Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "尚未登录 Home Assistant"
         }
       },
@@ -2335,6 +2336,14 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} 无法访问 Home Assistant",
       "description": "{panel} 已登录，正在尝试连接到 {home_assistant} 上的 Home Assistant，但尚未收到它发起的连接，因此其控件和侧边栏页面未显示。重新登录无济于事。\n\n解决方法：\n1. 允许面板通过 TCP 端口 {port} 访问 {host}：防火墙或隔离网络必须允许面板向 Home Assistant 发起连接。面板的[日志页面]({panel_logs})会显示每次尝试。\n2. 如果 {home_assistant} 不是此 Home Assistant 的地址，请[在面板上更改它]({panel_connection})。\n3. 等待面板连接；连接后，此修复项会自动消失。"
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. The panel’s [Logs page]({panel_logs}) shows each refused connection."
+    },
+    "ha_certificate_untrusted_owner": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts.\n3. Check the panel’s [Logs page]({panel_logs}) if it still cannot connect. This Repair clears when the session returns."
     }
   },
   "options": {

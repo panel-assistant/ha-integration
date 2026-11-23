@@ -80,6 +80,13 @@ CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
 # itself and its bound Home Assistant, unless its owner turns the API on.
 # This grant travels independently of the optional updater signing key.
 CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
+# Panel features: codes a panel states in its hello's ``features`` list, and in
+# its status beside ``install_capability``. Unlike capabilities they need no
+# grant. Older Panel Assistant versions ignore the unknown field.
+# A panel stating this takes this Home Assistant's own certificate as the
+# ``ha_trusted_certificates`` setting (see ``ha_certificate.py``).
+FEATURE_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates_v1"
+SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -182,6 +189,7 @@ ERR_BLUETOOTH_NOT_GRANTED: Final = "bluetooth_not_granted"
 MAX_CHANNELS: Final = 256
 MAX_OBSERVATIONS: Final = MAX_CHANNELS
 MAX_CAPABILITIES: Final = 17
+MAX_FEATURES: Final = 64
 MAX_UNSUPPORTED: Final = 128
 MAX_OPTIONS: Final = 64
 MAX_ATTRIBUTES: Final = 32
@@ -529,6 +537,8 @@ HELLO_SCHEMA: Final = vol.Schema(
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,
         vol.Required("capabilities"): _bounded_list(MAX_CAPABILITIES, _code),
+        # What the panel supports that needs no grant; absent from older apps.
+        vol.Optional("features", default=list): _bounded_list(MAX_FEATURES, _code),
         vol.Required("channels"): _channels,
         # The channels the panel states it cannot serve. Absent from an older
         # panel, which states nothing.
