@@ -592,7 +592,15 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
 
 
 @pytest.mark.parametrize(
-    "case", ["connected", "disconnected", "no_reference", "primary_write_failure"]
+    "case",
+    [
+        "connected",
+        "disconnected",
+        "no_reference",
+        "primary_write_failure",
+        "primary_write_failure_with_revision_gap",
+        "primary_write_failure_with_journal_failure",
+    ],
 )
 async def test_delete_checks_native_refs_arriving_during_its_store_write(
     hass: HomeAssistant,
@@ -608,15 +616,22 @@ async def test_delete_checks_native_refs_arriving_during_its_store_write(
     original = (await _save(admin))["profile"]
     key = original["key"]
     ref = None if case == "no_reference" else original["ref"]
+    write_failure = case.startswith("primary_write_failure")
+    journal_failure = case.endswith("with_journal_failure")
+    positive_revision = 81 if case.endswith("with_revision_gap") else 8
     before = await _ok(admin, "list")
     assert _can_delete(before, key)
-    status = _catalog(8, ref)
+    status = _catalog(positive_revision, ref)
     del status["profiles"]
 
     async def mutation(event: dict[str, Any]) -> dict[str, Any]:
         return {
             "outcome": "applied",
-            "result": {"ok": True, "catalog_revision": 8, "status": status},
+            "result": {
+                "ok": True,
+                "catalog_revision": positive_revision,
+                "status": status,
+            },
         }
 
     live.answers["profiles.select"] = mutation
@@ -627,9 +642,10 @@ async def test_delete_checks_native_refs_arriving_during_its_store_write(
     resume_delete = asyncio.Event()
     receipt_entered = asyncio.Event()
     save, record = library.store.async_save, library.async_record_catalog
+    save_journal = library._delete_undo.async_save
 
     async def hold_delete_write(document: dict[str, Any]) -> None:
-        if case != "primary_write_failure":
+        if not write_failure:
             await save(document)
         # Core's Store logs a failed write and returns without replacing the file.
         if not write_finished.is_set():
@@ -640,9 +656,15 @@ async def test_delete_checks_native_refs_arriving_during_its_store_write(
         receipt_entered.set()
         return await record(*args, **kwargs)
 
+    async def hold_journal_update(document: dict[str, Any]) -> None:
+        if not write_finished.is_set():
+            await save_journal(document)
+
     with monkeypatch.context() as patches:
         patches.setattr(library.store, "async_save", hold_delete_write)
         patches.setattr(library, "async_record_catalog", mark_receipt)
+        if journal_failure:
+            patches.setattr(library._delete_undo, "async_save", hold_journal_update)
         async with asyncio.TaskGroup() as tasks:
             deletion = tasks.create_task(
                 _request(
@@ -653,7 +675,7 @@ async def test_delete_checks_native_refs_arriving_during_its_store_write(
                 async with asyncio.timeout(5):
                     await write_finished.wait()
                     select = tasks.create_task(
-                        _ok(
+                        _request(
                             panel_admin,
                             "select_auto",
                             entry_id=entry.entry_id,
@@ -669,7 +691,14 @@ async def test_delete_checks_native_refs_arriving_during_its_store_write(
             finally:
                 resume_delete.set()
 
-    assert select.result()["result"]["status"]["rollback_ref"] == ref
+    receipt = select.result()
+    if journal_failure:
+        assert (
+            not receipt["success"] and receipt["error"]["code"] == "profile_unavailable"
+        )
+    else:
+        assert receipt["success"], receipt
+        assert receipt["result"]["result"]["status"]["rollback_ref"] == ref
     deleted = deletion.result()
     hass.data[DOMAIN].pop(DATA_PROFILES)
     await async_setup_device_profiles(hass)
@@ -683,15 +712,31 @@ async def test_delete_checks_native_refs_arriving_during_its_store_write(
     else:
         assert not deleted["success"] and reloaded["success"], (deleted, reloaded)
         await _assert_rollback_preserved(admin, key)
-    if case == "primary_write_failure":
+    if write_failure:
 
-        async def clean_inventory(event: dict[str, Any]) -> dict[str, Any]:
-            return {"outcome": "applied", "result": _catalog(9, None)}
+        async def observe(
+            revision: int, rollback_ref: dict[str, str] | None = None
+        ) -> None:
+            catalog = _catalog(revision, rollback_ref)
 
-        live.answers["profiles"] = clean_inventory
-        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
-            "catalog"
-        ] == _catalog(9, None)
+            async def inventory(event: dict[str, Any]) -> dict[str, Any]:
+                return {"outcome": "applied", "result": catalog}
+
+            live.answers["profiles"] = inventory
+            assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+                "catalog"
+            ] == catalog
+
+        for revision in (7, positive_revision):
+            await observe(revision)
+            await _assert_rollback_preserved(admin, key)
+        if journal_failure:
+            await observe(90)
+            await _assert_rollback_preserved(admin, key)
+            positive_revision = 91
+            await observe(positive_revision, ref)
+            await _assert_rollback_preserved(admin, key)
+        await observe(positive_revision + 1)
         after_clean = await _ok(admin, "list")
         assert _can_delete(after_clean, key)
         await _ok(

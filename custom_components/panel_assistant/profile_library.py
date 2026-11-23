@@ -314,6 +314,7 @@ class ProfileLibrary:
             serialize_in_event_loop=False,
         )
         self._deleting: str | None = None
+        self._prepared_delete: str | None = None
         self.generation = 0
         self._stock: list[dict[str, Any]] = []
         self._custom: list[dict[str, Any]] = []
@@ -432,7 +433,8 @@ class ProfileLibrary:
                         "catalog_observations": observations,
                     },
                 }
-                self._remember_interrupted_delete(saved, undo["key"])
+                self._remember_interrupted_delete(saved, undo)
+                self._prepared_delete = undo["transaction"]
             self._validate_managed(
                 heads,
                 members,
@@ -527,10 +529,31 @@ class ProfileLibrary:
         restored.pop("delete_transaction")
         return restored
 
-    def _remember_interrupted_delete(self, saved: dict[str, Any], key: str) -> None:
-        """Require a fresh clean inventory when the reply could not be recorded."""
+    def _remember_interrupted_delete(
+        self, saved: dict[str, Any], undo: dict[str, Any]
+    ) -> None:
+        """Apply durable positive evidence before retiring the prepared removal."""
         from .transport import _panel_did
 
+        evidence = undo.get("catalog_observations", {})
+        self._validate_catalog_observations(evidence)
+        for entry_id, observation in evidence.items():
+            for key, seen in observation["keys"].items():
+                self._remember_delete_reference(
+                    saved,
+                    key,
+                    entry_id,
+                    observation["did"],
+                    seen,
+                    positive=seen is not None,
+                )
+        key = undo["key"]
+        if any(key in observation["keys"] for observation in evidence.values()) or any(
+            observation["keys"].get(key) is not None
+            for observation in saved["managed"]["catalog_observations"].values()
+        ):
+            # A saved positive identifies who reported the interrupted revision.
+            return
         for entry in self.hass.config_entries.async_entries(DOMAIN):
             if (did := _panel_did(entry)) and entry.data.get(CONF_TRANSPORT_USER_ID):
                 self._remember_delete_reference(saved, key, entry.entry_id, did)
@@ -552,7 +575,7 @@ class ProfileLibrary:
             did, previous, managed.get("catalogs", {}).get(entry_id, {})
         )
         keys = keys.copy()
-        if positive:
+        if positive and (seen is not None or keys.get(key, 0) is not None):
             seen = revision if seen is None else seen
             if complete is not None and seen < complete:
                 return
@@ -594,11 +617,48 @@ class ProfileLibrary:
 
     async def _async_remove_delete_undo(self) -> None:
         await self._async_save_verified(self._delete_undo, {}, durable=True)
+        self._prepared_delete = None
+
+    async def _async_record_delete_evidence(
+        self, session: PanelSession, keys: set[str], revision: int | None
+    ) -> None:
+        """Use the verified undo as a fallback when the primary cannot be written."""
+        message = "The profile recovery evidence could not be saved."
+        if self._prepared_delete is None:
+            raise HomeAssistantError(message)
+        try:
+            undo = await self._delete_undo.async_load()
+            if not undo or undo.get("transaction") != self._prepared_delete:
+                raise HomeAssistantError(message)
+            previous = undo.get("catalog_observations", {})
+            evidence = deepcopy(previous)
+            self._validate_catalog_observations(evidence)
+            held = {"managed": {"catalog_observations": evidence}}
+            for key in keys:
+                self._remember_delete_reference(
+                    held,
+                    key,
+                    session.entry_id,
+                    session.did,
+                    revision,
+                    positive=revision is not None,
+                )
+            if evidence != previous:
+                await self._async_save_verified(
+                    self._delete_undo,
+                    {**undo, "catalog_observations": evidence},
+                    durable=True,
+                )
+        except (HomeAssistantError, OSError, ValueError, TypeError, KeyError) as err:
+            raise HomeAssistantError(message) from err
 
     async def _async_rollback_delete(self, previous: dict[str, Any]) -> None:
         """Keep the verified undo record if the original cannot be restored."""
         try:
             await self._async_save_verified(self.store, previous, durable=True)
+            self._catalog_observations = previous.get("managed", {}).get(
+                "catalog_observations", {}
+            )
             await self._async_remove_delete_undo()
         except HomeAssistantError, OSError:
             self._load_error = True
@@ -783,6 +843,7 @@ class ProfileLibrary:
         )
         # The desired revision and every known follower change in the same write.
         affected = set()
+        record_catalog = catalog_observations is not None
         if catalog_observations is None:
             catalog_observations = self._catalog_observations
             affected = (
@@ -969,9 +1030,10 @@ class ProfileLibrary:
             await self._async_save_verified(
                 self._delete_undo, delete_undo, durable=True
             )
+            self._prepared_delete = delete_undo["transaction"]
         try:
             await self._async_save_verified(
-                self.store, saved, durable=delete_undo is not None
+                self.store, saved, durable=delete_undo is not None or record_catalog
             )
             if delete_undo is not None:
                 if delete_undo["key"] in self._delete_protected_keys():
@@ -1001,9 +1063,6 @@ class ProfileLibrary:
                             revision,
                             positive=True,
                         )
-                    self._catalog_observations = preimage["managed"][
-                        "catalog_observations"
-                    ]
                 await self._async_rollback_delete(preimage)
                 if pending:
                     async_sidebar_changed(self.hass, "profiles")
@@ -1810,7 +1869,7 @@ class ProfileLibrary:
                 return False
             live = async_get_sessions(self.hass).get(entry_id) is session
             complete = complete and live
-            if self._load_error or (not complete and not keys):
+            if not complete and not keys:
                 return live
             previous = self._catalog_observations.get(entry_id)
             old_revision, complete_revision, old_keys = self._observation_base(
@@ -1819,6 +1878,31 @@ class ProfileLibrary:
                 self._catalogs.get(entry_id, {}),
                 complete=complete,
             )
+            if self._load_error:
+                durable_keys = (
+                    old_keys
+                    if previous is not None and previous["did"] == session.did
+                    else {}
+                )
+                unverified = {
+                    key
+                    for key in keys
+                    if key not in durable_keys
+                    or (
+                        revision is not None
+                        and ((seen := durable_keys[key]) is None or revision > seen)
+                    )
+                }
+                if unverified and (
+                    revision is None
+                    or complete_revision is None
+                    or revision >= complete_revision
+                ):
+                    await self._async_record_delete_evidence(
+                        session, unverified, revision
+                    )
+                return live
+            numbered = revision is not None
             if revision is None:
                 revision = old_revision
             if complete_revision is not None and revision < complete_revision:
@@ -1830,12 +1914,13 @@ class ProfileLibrary:
                 observed = {
                     key: seen
                     for key, seen in old_keys.items()
-                    if seen is not None and seen >= revision
+                    if seen is None or seen >= revision
                 }
             else:
                 observed = old_keys.copy()
             for key in keys:
-                observed[key] = max(observed.get(key) or 0, revision)
+                if numbered or observed.get(key, 0) is not None:
+                    observed[key] = max(observed.get(key) or 0, revision)
             observation = {
                 "did": session.did,
                 "revision": max(old_revision, revision),
