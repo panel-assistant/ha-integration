@@ -656,7 +656,7 @@ def parse_update_start_response(body: bytes) -> None:
         return
     if status == "busy":
         raise UpdateBusyError
-    raise UpdateRejectedError
+    raise InvalidResponseError
 
 
 @dataclass(frozen=True, slots=True)
@@ -687,11 +687,13 @@ def _optional_string(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
-def parse_update_approval_response(body: bytes) -> NoReturn:
+def parse_update_approval_response(
+    body: bytes, *, unrecognized: type[HaPaneldError] = UpdateRejectedError
+) -> NoReturn:
     """Recognize the one non-success response that requires a physical retry."""
     if _load_json_object(body).get("error") == "approval-required":
         raise UpdateApprovalRequiredError
-    raise UpdateRejectedError
+    raise unrecognized
 
 
 _MAX_LEGACY_INFO_BYTES = 256 * 1024
@@ -1170,7 +1172,7 @@ class HaPaneldClient:
             parse_update_start_response(body)
             return
         if status == 202:
-            parse_update_approval_response(body)
+            parse_update_approval_response(body, unrecognized=InvalidResponseError)
         if status == 403:
             raise UploadDisabledError
         if 400 <= status < 500:

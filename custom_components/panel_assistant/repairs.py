@@ -57,11 +57,12 @@ from .repairs_failure import (
     async_delete_issue_and_report,
     async_failure_events,
     async_record_retry_hold,
+    async_record_webview_completion,
     async_retry_install_job,
     async_support_report,
     requires_app_completion_proof,
+    saved_apk_update,
     saved_panel_install_reason,
-    saved_typed_update,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -639,9 +640,9 @@ class InstallerFailureFlow(RepairsFlow):
                 return "retry_finalization"
             # A pre-submission Retry can change the displayed failure without
             # changing the APK target whose completion still needs proof.
-            typed = saved_typed_update(events)
-            if typed is not None and not previous.get("webview_pending"):
-                previous = typed
+            goal = saved_apk_update(events)
+            if goal is not None:
+                previous = goal
             entry_id = previous["entry_id"]
             entity_id = er.async_get(self.hass).async_get_entity_id(
                 Platform.UPDATE, DOMAIN, update_unique_id(entry_id)
@@ -698,17 +699,29 @@ class InstallerFailureFlow(RepairsFlow):
                     # does: the app is current, the WebView is offered later.
                     if reason not in (None, "webview_download_deferred"):
                         raise HomeAssistantError(reason)
-                    await async_clear_update_failure_if_installed(
-                        self.hass,
-                        entry_id,
-                        installed.partition(" build ")[0],
-                        parse_build_request(installed),
-                        verified_success=True,
-                        webview_completed=True,
-                    )
-                    return "_update_completed"
+                    if goal is not None:
+                        await async_record_webview_completion(
+                            self.hass, self.issue_id, previous
+                        )
+                    else:
+                        await async_clear_update_failure_if_installed(
+                            self.hass,
+                            entry_id,
+                            installed.partition(" build ")[0],
+                            parse_build_request(installed),
+                            verified_success=True,
+                            webview_completed=True,
+                        )
                 finally:
                     release_panel_operation(self.hass, entry_id)
+                coordinator = getattr(
+                    getattr(entry, "runtime_data", None), "coordinator", None
+                )
+                if goal is not None and isinstance(
+                    coordinator, HaPaneldDataUpdateCoordinator
+                ):
+                    await coordinator.async_refresh()
+                return "_update_completed"
             if (
                 state is not None
                 and state.state == STATE_OFF
@@ -750,7 +763,7 @@ class InstallerFailureFlow(RepairsFlow):
                     if (
                         isinstance(saved_version, str)
                         and isinstance(code, int)
-                        and offered == build_label(saved_version, code)
+                        and offered in (saved_version, build_label(saved_version, code))
                     ):
                         # HA appends the code to a stable offer after seeing
                         # the same version name on the panel.

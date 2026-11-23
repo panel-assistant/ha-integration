@@ -49,8 +49,13 @@ from .install_adb import (
 )
 from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
+from .repairs_failure import async_record_apk_submission
 from .repairs_permission import turned_off_reporter
-from .session_carrier import CARRIED_BY_SESSION, SessionFirst
+from .session_carrier import (
+    CARRIED_BY_SESSION,
+    SessionApprovalPendingError,
+    SessionFirst,
+)
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallOutcomeUnknownError,
@@ -60,7 +65,7 @@ from .update_errors import (
     _verification_error,
 )
 from .update_offer import UpdateOffer
-from .update_panel_install import _retry_unstarted_install
+from .update_panel_install import _retry_unstarted_install, install_connection_unstarted
 from .update_progress import UpdateProgress
 from .update_route import (
     ROUTE_ADB,
@@ -224,7 +229,21 @@ class BuildDelivery:
                     with contextlib.suppress(HaPaneldError):
                         await carrier.async_discard_apk(staged.token)
                     raise
-                await carrier.async_commit_apk(staged.token)
+                discard = await async_record_apk_submission(
+                    hass, self._entry_id, self._offer.label(artifact), artifact
+                )
+                try:
+                    await carrier.async_commit_apk(staged.token)
+                except SessionApprovalPendingError:
+                    # The submitted command may still resume after approval.
+                    raise
+                except UpdateRejectedError:
+                    await discard()
+                    raise
+                except CannotConnectError as err:
+                    if install_connection_unstarted(err):
+                        await discard()
+                    raise
 
             await _retry_unstarted_install(commit)
         except UploadDisabledError as err:
@@ -383,6 +402,9 @@ class BuildDelivery:
                         "update_busy", "The panel is busy with another operation"
                     )
             await self._offer.async_admit(artifact)
+            await async_record_apk_submission(
+                hass, self._entry_id, self._offer.label(artifact), artifact
+            )
 
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:

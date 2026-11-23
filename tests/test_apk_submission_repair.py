@@ -1,0 +1,557 @@
+"""Registered update and Repair callers retain the exact APK transaction."""
+
+import json
+from asyncio import CancelledError
+from dataclasses import replace
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+
+from custom_components.panel_assistant import (
+    repairs,
+    update,
+    update_progress,
+)
+from custom_components.panel_assistant.adb_protocol import (
+    InstallAdbError,
+    InstallAdbErrorCode,
+    InstallOutcome,
+)
+from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    PanelInstallStatus,
+    UpdateApprovalRequiredError,
+    parse_panel_install_status,
+    parse_update_start_response,
+)
+from custom_components.panel_assistant.const import (
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
+from custom_components.panel_assistant.feed_coordinator import DATA_STABLE_RELEASE
+from custom_components.panel_assistant.repairs_failure import (
+    _DATA_KEY,
+    async_failure_events,
+    async_restore_update_failure,
+    async_support_report,
+    panel_failure_issue_id,
+)
+from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
+
+from .test_panel_install_failure_repair import (
+    _authorized_adb,
+    _register_update,
+    _retry,
+    _stable_entity,
+    added,  # noqa: F401
+    delivery,  # noqa: F401
+    repairs_ready,  # noqa: F401
+)
+from .test_update import _connection_refused
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    ("response_mode", "first_code", "second_code", "disposition"),
+    [
+        ("interrupted-stage", 102, 103, "first"),
+        ("interrupted-commit", 102, 103, "second"),
+        ("commit-denied", 103, 102, "first"),
+        ("connect-not-sent", 103, 102, "first"),
+        ("untyped", 102, 103, "second"),
+        ("untyped", 103, 102, "second"),
+        ("future-reason", 103, 102, "second"),
+        ("unknown-reply", 102, 103, "second"),
+        ("progress", 103, 102, "second"),
+        ("awaiting", 102, 103, "second"),
+        ("absent", 103, 102, "second"),
+        ("lost-ack", 102, 103, "second"),
+        ("lost-ack", 103, 102, "second"),
+        ("malformed-ack", 103, 102, "second"),
+        ("untyped", 102, 103, "clear"),
+        ("untyped", 102, 103, "rollover"),
+        ("adb-before-install", 102, 103, "first"),
+        ("adb-result-lost", 102, 103, "second"),
+        ("adb-manager-refused", 102, 103, "second"),
+        ("stage-lost", 102, 103, "verified-successor"),
+    ],
+)
+async def test_dispatched_repair_target(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    response_mode: str,
+    first_code: int,
+    second_code: int,
+    disposition: str,
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    initial = coordinator.data
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=initial.health)
+    adb_install = None
+    if response_mode.startswith("adb-"):
+        adb_install = _authorized_adb(entity, client, monkeypatch)
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_ADDRESS: client.address.stored_value}
+        )
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"}, install_capability="api")
+    waiting = replace(ready, home_ui={"state": "waiting"})
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    first = catalogue.artifact_for(PACKAGE_ID)
+    assert first is not None and first.descriptor is not None
+    first = replace(
+        first, descriptor=replace(first.descriptor, version_code=first_code)
+    )
+    catalogue._candidates[first.tag, PACKAGE_ID] = first
+    second = replace(
+        first,
+        tag="v0.9.11",
+        version="0.9.11",
+        descriptor=replace(
+            first.descriptor, version_name="0.9.11", version_code=second_code
+        ),
+    )
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    resolve_retry = AsyncMock(return_value=first)
+    monkeypatch.setattr(repairs, "async_resolve_install_choice", resolve_retry)
+    entity.async_write_ha_state()
+    assert hass.states.get(entity_id).attributes["latest_version"] == first.version
+
+    def status(
+        message: str, reason: str | None = None, *, component: str = "APK"
+    ) -> PanelInstallStatus:
+        params = {"component": component.lower()}
+        if reason is not None:
+            params["install_reason"] = reason
+        return parse_panel_install_status(
+            json.dumps(
+                {
+                    "component": component,
+                    "running": False,
+                    "message": message,
+                    "presentation": {
+                        "code": "install-retryable-failure",
+                        "params": params,
+                    },
+                }
+            ).encode()
+        )
+
+    def observe(operation: PanelInstallStatus | None) -> None:
+        if operation is None:
+            client.async_get_panel_install_status.side_effect = CannotConnectError(
+                "status absent"
+            )
+        else:
+            client.async_get_panel_install_status.return_value = operation
+            client.async_get_panel_install_status.side_effect = None
+        entity._update_coordinator.data = PanelUpdateSnapshot(
+            operation=operation, error=None
+        )
+
+    commit_tokens: list[str] = []
+
+    async def commit(token: str) -> None:
+        commit_tokens.append(token)
+        observe(status("install failed: storage full", "no_space"))
+
+    client.async_commit_apk.side_effect = commit
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+    catalogue._candidates[second.tag, PACKAGE_ID] = second
+    entity.async_write_ha_state()
+    assert hass.states.get(entity_id).attributes["latest_version"] == second.version
+    client.async_stage_apk.return_value = replace(
+        client.async_stage_apk.return_value, token="second-apk", version=second.version
+    )
+    observe(None)
+    monkeypatch.setattr(update_progress, "_ANDROID_CONFIRMATION_MAX_SECONDS", 0)
+
+    async def second_commit(token: str) -> None:
+        commit_tokens.append(token)
+        if response_mode == "interrupted-commit":
+            raise CancelledError("caller cancelled during dispatch")
+        if response_mode == "commit-denied":
+            raise UpdateApprovalRequiredError("approval required")
+        if response_mode == "connect-not-sent":
+            raise _connection_refused()
+        if response_mode == "lost-ack":
+            raise CannotConnectError("commit response did not arrive")
+        if response_mode == "malformed-ack":
+            parse_update_start_response(b'{"status":"future-started"}')
+            pytest.fail("An unknown acknowledgement must stop the request")
+        if response_mode == "typed":
+            observe(status("install failed: signer mismatch", "signature_mismatch"))
+        elif response_mode == "untyped":
+            observe(status("update not confirmed on the panel in time"))
+        elif response_mode == "future-reason":
+            observe(status("install failed: future failure", "future_helper_reason"))
+        elif response_mode == "unknown-reply":
+            observe(
+                status("install outcome unknown: interrupted exchange", "unknown_reply")
+            )
+        elif response_mode in {"progress", "awaiting"}:
+            observe(
+                PanelInstallStatus(
+                    component="APK",
+                    running=True,
+                    awaiting_confirmation=response_mode == "awaiting",
+                )
+            )
+        elif response_mode == "mismatch":
+            observe(
+                status(
+                    "install failed: signer mismatch",
+                    "signature_mismatch",
+                    component="WebView",
+                )
+            )
+        elif response_mode != "absent":
+            pytest.fail(f"Unexpected dispatch for {response_mode}")
+
+    client.async_commit_apk.side_effect = second_commit
+    admin = await hass_client()
+
+    async def open_repair() -> dict[str, Any]:
+        result = await admin.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        assert result.status == 200
+        return await result.json()
+
+    if adb_install is not None:
+        no_lan = replace(ready, install_capability="none")
+        coordinator.data = replace(coordinator.data, status=no_lan)
+        client.async_get_status.return_value = no_lan
+        await entity._async_refresh_route()
+        entity.async_write_ha_state()
+
+        async def adb_result(*_args: Any, before_install: Any) -> InstallOutcome:
+            if response_mode == "adb-before-install":
+                raise InstallAdbError(InstallAdbErrorCode.STAGE_VERIFICATION_FAILED)
+            await before_install()
+            if response_mode == "adb-result-lost":
+                raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+            return InstallOutcome.REFUSED
+
+        adb_install.side_effect = adb_result
+    if response_mode == "stage-lost":
+        client.async_stage_apk.side_effect = CannotConnectError("staging route lost")
+    if response_mode == "interrupted-stage":
+        client.async_stage_apk.side_effect = CancelledError(
+            "caller cancelled during staging"
+        )
+    if adb_install is not None:
+        with pytest.raises(HomeAssistantError) as refused:
+            await hass.services.async_call(
+                UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+            )
+    elif response_mode.startswith("interrupted-"):
+        with pytest.raises(CancelledError):
+            await hass.services.async_call(
+                UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+            )
+    else:
+        retry = await _retry(hass, admin, await open_repair())
+        assert retry.get("step_id") == "retry_error"
+    expected_tokens = (
+        ["token-1"]
+        if response_mode in {"stage-lost", "interrupted-stage"}
+        else ["token-1", "second-apk"]
+    )
+    if adb_install is not None:
+        assert adb_install.await_count == 1, str(refused.value)
+        assert commit_tokens == ["token-1"]
+    elif response_mode == "connect-not-sent":
+        assert commit_tokens == [*expected_tokens, "second-apk"]
+    else:
+        assert commit_tokens == expected_tokens
+    report = await async_support_report(hass, issue_id)
+    assert report and ".install_reason: no_space" in report
+    if response_mode == "typed":
+        assert ".install_reason: signature_mismatch" in report
+    if response_mode == "untyped":
+        assert "update not confirmed on the panel in time" in report
+    if response_mode == "future-reason":
+        assert "install failed: future failure" in report
+    if response_mode == "unknown-reply":
+        assert "install outcome unknown: interrupted exchange" in report
+    if response_mode == "mismatch":
+        assert ".install_reason: signature_mismatch" not in report
+    if response_mode in {"progress", "awaiting", "absent", "mismatch"}:
+        assert "update_not_complete" in report
+
+    if disposition == "rollover":
+        resolve_retry.return_value = second
+        client.async_stage_apk.side_effect = CannotConnectError("later route lost")
+        for _ in range(10):
+            retry = await _retry(hass, admin, await open_repair())
+            assert retry.get("step_id") == "retry_error"
+        assert client.async_stage_apk.await_count == 12
+        assert commit_tokens == ["token-1", "second-apk"]
+        third = replace(
+            second,
+            tag="v0.9.12",
+            version="0.9.12",
+            descriptor=replace(
+                second.descriptor, version_name="0.9.12", version_code=104
+            ),
+        )
+        catalogue._candidates[third.tag, PACKAGE_ID] = third
+        entity.async_write_ha_state()
+        client.async_stage_apk.side_effect = None
+        client.async_stage_apk.return_value = replace(
+            client.async_stage_apk.return_value,
+            token="third-apk",
+            version=third.version,
+        )
+        client.async_commit_apk.side_effect = UpdateApprovalRequiredError
+        retry = await _retry(hass, admin, await open_repair())
+        assert retry.get("step_id") == "retry_error"
+        assert client.async_commit_apk.await_args.args == ("third-apk",)
+        assert len(await async_failure_events(hass, issue_id)) == 16
+        report = await async_support_report(hass, issue_id)
+        assert ".install_reason: no_space" in report
+        assert "update_not_accepted" in report
+
+    # Restore through the same entry point as integration reload and reset the
+    # ephemeral panel operation before testing later independent health reads.
+    observe(PanelInstallStatus(running=False, component="APK"))
+    hass.data.pop(_DATA_KEY)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    await async_restore_update_failure(hass, entry.entry_id)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    if disposition == "clear":
+        flow = await open_repair()
+        url = f"/api/repairs/issues/fix/{flow['flow_id']}"
+        response = await admin.post(url, json={"next_step_id": "clear_error"})
+        assert (await response.json()).get("step_id") == "clear_error"
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        response = await admin.post(url, json={})
+        assert (await response.json()).get("type") == "create_entry"
+    else:
+        governing, other = (
+            (first, second)
+            if disposition in {"first", "verified-successor"}
+            else (second, first)
+        )
+        tested_codes = (first_code, second_code)
+        if disposition == "verified-successor":
+            observations = ((second, second_code, ready, True),)
+        else:
+            other_code = (
+                100
+                if disposition == "first" and second_code > first_code
+                else other.descriptor.version_code
+            )
+            observations = (
+                (other, other_code, ready, False),
+                (governing, 101, ready, False),
+                (governing, governing.descriptor.version_code, waiting, False),
+                (governing, governing.descriptor.version_code, ready, True),
+            )
+        for artifact, candidate_code, candidate_status, completed in observations:
+            client.async_get_health.return_value = replace(
+                initial.health,
+                version=artifact.version,
+                version_code=candidate_code,
+                build=str(candidate_code),
+            )
+            client.async_get_status.return_value = candidate_status
+            await coordinator.async_refresh()
+            assert (issues.async_get_issue(DOMAIN, issue_id) is None) == completed, (
+                response_mode,
+                tested_codes,
+                artifact.version,
+                candidate_code,
+                candidate_status.home_ui,
+            )
+            assert bool(await async_failure_events(hass, issue_id)) == (not completed)
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert not await async_failure_events(hass, issue_id)
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "interrupted-before-commit",
+        "verified-app-awaiting-webview",
+        "pending-webview-and-later-unstarted-app",
+    ],
+)
+async def test_paired_bundle_restart_follows_app_evidence(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    scenario: str,
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    first_health = coordinator.data.health
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=first_health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    original_terminal = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+    client.async_get_panel_install_status.return_value = original_terminal
+
+    async def install() -> None:
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await install()
+    client.async_commit_apk.assert_awaited_once()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_TRANSPORT_USER_ID: "paired-user"}
+    )
+    newer = replace(
+        release,
+        tag="v0.9.11",
+        version="0.9.11",
+        descriptor=replace(release.descriptor, version_name="0.9.11", version_code=103),
+    )
+    catalogue._candidates[newer.tag, PACKAGE_ID] = newer
+    entity.async_write_ha_state()
+    assert entity.latest_version == newer.version
+    original_exact = replace(
+        first_health, version=release.version, version_code=102, build="102"
+    )
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"}, install_capability="api")
+    waiting = replace(ready, home_ui={"state": "waiting"})
+    if scenario == "interrupted-before-commit":
+        original_stage = client.async_stage_apk.side_effect
+        client.async_stage_apk.side_effect = CancelledError()
+        with pytest.raises(CancelledError):
+            await install()
+        client.async_commit_apk.assert_awaited_once()
+        client.async_stage_apk.side_effect = original_stage
+    else:
+        new_health = replace(
+            first_health, version=newer.version, version_code=103, build="103"
+        )
+
+        async def committed(_token: str) -> None:
+            client.async_get_health.return_value = new_health
+            client.async_get_status.return_value = ready
+            coordinator.data = replace(coordinator.data, health=new_health)
+
+        client.async_stage_apk.return_value = replace(
+            client.async_stage_apk.return_value, version=newer.version
+        )
+        client.async_commit_apk.side_effect = committed
+        verify_provider = AsyncMock(return_value="webview_deferred")
+        monkeypatch.setattr(update, "async_update_webview", verify_provider)
+        with pytest.raises(HomeAssistantError, match="WebView update is unfinished"):
+            await install()
+        verify_provider.assert_awaited_once()
+        assert client.async_commit_apk.await_count == 2
+        client.async_get_health.return_value = new_health
+        await coordinator.async_refresh()
+
+    events = await async_failure_events(hass, issue_id)
+    assert events[-1]["target_version"] == newer.version
+    assert events[-1]["webview_pending"]
+    hass.data.pop(_DATA_KEY)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    await async_restore_update_failure(hass, entry.entry_id)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+    assert ".install_reason: no_space" in await async_support_report(hass, issue_id)
+    if scenario == "pending-webview-and-later-unstarted-app":
+        later = replace(
+            newer,
+            tag="v0.9.12",
+            version="0.9.12",
+            descriptor=replace(
+                newer.descriptor, version_name="0.9.12", version_code=104
+            ),
+        )
+        catalogue._candidates[later.tag, PACKAGE_ID] = later
+        entity.async_write_ha_state()
+        assert entity.latest_version == later.version
+        client.async_stage_apk.side_effect = CannotConnectError("stage unavailable")
+        with pytest.raises(HomeAssistantError, match="did not accept"):
+            await install()
+        assert client.async_commit_apk.await_count == 2
+        client.async_get_health.return_value = new_health
+        client.async_get_status.return_value = ready
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        assert "webview_pending: True" in await async_support_report(hass, issue_id)
+        return
+    del catalogue._candidates[newer.tag, PACKAGE_ID]
+
+    if scenario == "interrupted-before-commit":
+        client.async_get_health.return_value = original_exact
+        client.async_get_status.return_value = waiting
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        client.async_get_status.return_value = ready
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is None
+        assert ".install_reason: no_space" not in await async_support_report(
+            hass, issue_id
+        )
+        client.async_commit_apk.assert_awaited_once()
+    else:
+        entity.async_write_ha_state()
+        recover_provider = AsyncMock(return_value=None)
+        monkeypatch.setattr(repairs, "async_update_webview", recover_provider)
+        admin = await hass_client()
+        response = await admin.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        assert response.status == 200
+        await _retry(hass, admin, await response.json())
+        recover_provider.assert_awaited_once_with(
+            hass, entry.entry_id, allow_legacy=True
+        )
+        assert issues.async_get_issue(DOMAIN, issue_id) is None
+        assert ".install_reason: no_space" not in await async_support_report(
+            hass, issue_id
+        )
+        assert client.async_commit_apk.await_count == 2

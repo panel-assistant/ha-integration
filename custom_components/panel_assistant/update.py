@@ -958,6 +958,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # or unload during that step still leaves the Repair.
             delivered = True
             self._mark_setup_owed()
+            await async_record_update_bundle(
+                self.hass,
+                self._entry_id,
+                target_version,
+                failure_artifact,
+                app_verified=True,
+            )
             reason = await async_update_webview(
                 self.hass, self._entry_id, allow_legacy=True
             )
@@ -981,6 +988,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 error,
                 artifact=failure_artifact,
                 webview_pending=webview_pending,
+                app_verified=delivered,
             )
             raise error from None
         except Exception as err:
@@ -994,6 +1002,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 err,
                 artifact=failure_artifact,
                 webview_pending=webview_pending,
+                app_verified=delivered,
             )
             raise
         else:

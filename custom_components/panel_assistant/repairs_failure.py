@@ -35,6 +35,7 @@ from .const import CONF_TRANSPORT_USER_ID, DOMAIN, INTEGRATION_VERSION, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .panel_operations import panel_operation_active
+from .release import is_install_release_tag
 from .status import PanelStatus, home_ui_allows
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
@@ -44,6 +45,7 @@ from .webview import parse_webview
 
 if TYPE_CHECKING:
     from .install_receipt import InstallJobReceipt
+    from .release import ReleaseArtifact
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -255,18 +257,45 @@ class _FailureStore:
             events = previous.get("events", [])
             if not isinstance(events, list):
                 events = []
-            recent = [*events[-(_MAX_EVENTS - 1) :], event]
-            # A failed Retry can add a provisional bundle, its error and a
-            # hold. Keep the unresolved panel result even as those roll over.
-            if len(events) >= _MAX_EVENTS and saved_typed_update(recent) is None:
-                typed = saved_typed_update(events)
-                if typed is not None:
-                    recent[0] = typed
+            recent = [*events, event]
+            if len(recent) > _MAX_EVENTS:
+                # Drop the oldest diagnostics first, keeping the submitted goal
+                # and last concrete panel reason in their chronological order.
+                pinned = {id(saved_apk_update(events)), id(saved_typed_update(events))}
+                excess = len(recent) - _MAX_EVENTS
+                kept = []
+                for saved in recent:
+                    if excess and id(saved) not in pinned:
+                        excess -= 1
+                    else:
+                        kept.append(saved)
+                recent = kept
             updated = {**records, issue_id: {"events": recent}}
             await self.store.async_save(updated)
             self.records = updated
             if after_save is not None:
                 after_save()
+
+    async def replace_event(
+        self,
+        issue_id: str,
+        event: dict[str, Any],
+        replacement: dict[str, Any] | None,
+    ) -> None:
+        """Change an event only while that exact saved observation survives."""
+        async with self.lock:
+            records = await self.load()
+            events = records.get(issue_id, {}).get("events", [])
+            for index, saved in enumerate(events):
+                if saved is event:
+                    events = [*events]
+                    events[index : index + 1] = (
+                        [] if replacement is None else [replacement]
+                    )
+                    updated = {**records, issue_id: {"events": events}}
+                    await self.store.async_save(updated)
+                    self.records = updated
+                    return
 
     async def clear(
         self,
@@ -423,8 +452,14 @@ async def async_record_update_bundle(
     entry_id: str,
     target_version: str,
     artifact: dict[str, Any] | None,
+    *,
+    app_verified: bool = False,
 ) -> None:
-    """Retain unfinished components before an app restart can interrupt the bundle."""
+    """Retain the bundle intent, or hand an already verified app to WebView."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    paired = bool(entry and entry.data.get(CONF_TRANSPORT_USER_ID))
+    if app_verified and not paired:
+        return
     events = await async_failure_events(
         hass, panel_failure_issue_id(f"update:{entry_id}")
     )
@@ -441,7 +476,6 @@ async def async_record_update_bundle(
             old_code is None and is_newer_stable_version(saved, target_version)
         ):
             return
-    entry = hass.config_entries.async_get_entry(entry_id)
     await async_record_update_failure(
         hass,
         entry_id,
@@ -449,10 +483,52 @@ async def async_record_update_bundle(
         target_version,
         RuntimeError("The combined app and WebView update is unfinished"),
         artifact=artifact,
-        webview_pending=bool(entry and entry.data.get(CONF_TRANSPORT_USER_ID)),
+        webview_pending=paired,
+        app_verified=app_verified,
         # A normal update is not a failure: only a startup that finds this
         # record left behind turns it into the Repair.
         raise_issue=False,
+    )
+
+
+async def async_record_apk_submission(
+    hass: HomeAssistant, entry_id: str, target_version: str, artifact: ReleaseArtifact
+) -> Callable[[], Awaitable[None]]:
+    """Persist the exact goal before a package-changing request can escape HA."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    address = entry.data.get(CONF_ADDRESS) if entry is not None else None
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    store = _failure_store(hass)
+    event: dict[str, Any] = {
+        "kind": "update",
+        "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "address": address,
+        "target_version": target_version,
+        "artifact": asdict(artifact),
+        "entry_id": entry_id,
+        "reason": "The APK submission still needs verification",
+        "apk_submission": True,
+    }
+    if entry is not None and isinstance(address, str):
+        event["panel"] = panel_display_name(hass, entry)
+        await store.append(
+            issue_id,
+            event,
+            when=lambda: hass.config_entries.async_get_entry(entry_id) is entry,
+        )
+
+    async def discard() -> None:
+        await store.replace_event(issue_id, event, None)
+
+    return discard
+
+
+async def async_record_webview_completion(
+    hass: HomeAssistant, issue_id: str, event: dict[str, Any]
+) -> None:
+    """Record a verified provider result without waiving the app target proof."""
+    await _failure_store(hass).replace_event(
+        issue_id, event, {**event, "webview_pending": False}
     )
 
 
@@ -504,6 +580,7 @@ async def async_record_update_failure(
     observed_before: tuple[str, int | None] | None = None,
     webview_pending: bool = False,
     raise_issue: bool = True,
+    app_verified: bool = False,
 ) -> None:
     """Retain the cause that Home Assistant's update toast otherwise loses."""
     from .update_errors import PanelInstallFailureError
@@ -525,6 +602,8 @@ async def async_record_update_failure(
         "target_version": target_version,
         "exception": "".join(traceback.format_exception(error))[-12000:],
     }
+    if app_verified:
+        event["app_verified"] = True
     if isinstance(error, PanelInstallFailureError):
         event["install_reason"] = error.install_reason
     # The update service wraps transport failures for its toast. Keep only
@@ -620,6 +699,36 @@ def saved_typed_update(events: object) -> dict[str, Any] | None:
     )
 
 
+def saved_apk_update(events: object) -> dict[str, Any] | None:
+    """Find the APK whose submission or saved terminal result requires proof."""
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and isinstance(event.get("target_version"), str)
+            and (
+                event.get("apk_submission") is True
+                or _verified_app_bundle(event)
+                or saved_panel_install_reason(event) is not None
+            )
+        ),
+        None,
+    )
+
+
+def _verified_app_bundle(event: dict[str, Any]) -> bool:
+    # Older combined-updater receipts attached the selected artifact after
+    # proving the app; WebView-only and preflight errors never set both.
+    return event.get("app_verified") is True or (
+        event.get("translation_key") == "update_webview_unfinished"
+        and isinstance(event.get("artifact"), dict)
+    )
+
+
 def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> None:
     """Refresh an existing Repair after its panel device name becomes known."""
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -661,11 +770,17 @@ def requires_app_completion_proof(
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     return (
         issue is not None and issue.translation_key == ISSUE_UPDATE_PANEL_FAILURE
-    ) or (event is not None and saved_panel_install_reason(event) is not None)
+    ) or (
+        event is not None
+        and (
+            event.get("apk_submission") is True
+            or _verified_app_bundle(event)
+            or saved_panel_install_reason(event) is not None
+        )
+    )
 
 
-def _latest_update(record: dict[str, Any]) -> dict[str, Any] | None:
-    events = record.get("events", [])
+def _latest_update(events: object) -> dict[str, Any] | None:
     if not isinstance(events, list):
         return None
     return next(
@@ -709,6 +824,13 @@ def _matches_failed_app(
     if not verified_successor:
         return False
     if target_code is not None:
+        if (
+            isinstance(artifact, dict)
+            and is_install_release_tag(artifact.get("tag"))
+            and version != target_version
+            and not is_newer_stable_version(version, target_version)
+        ):
+            return False
         return code is not None and code > target_code
     return (
         version != target_version
@@ -745,20 +867,16 @@ async def async_clear_update_failure_if_installed(
     if read_home_proof is not None:
         async with store.lock:
             record = (await store.load()).get(issue_id, {})
-        previous = _latest_update(record)
-        typed = saved_typed_update(record.get("events")) or previous
-        if requires_app_completion_proof(hass, issue_id, typed):
+        events = record.get("events")
+        previous = saved_apk_update(events) or _latest_update(events)
+        if requires_app_completion_proof(hass, issue_id, previous):
             if (
-                typed is None
+                previous is None
                 or panel_operation_active(hass, entry_id)
                 or (is_current is not None and not is_current())
-                or (
-                    previous is not None
-                    and previous.get("webview_pending")
-                    and not webview_completed
-                )
+                or (previous.get("webview_pending") and not webview_completed)
                 or not _matches_failed_app(
-                    typed,
+                    previous,
                     installed_version,
                     installed_code,
                     installed_package,
@@ -781,8 +899,7 @@ async def async_clear_update_failure_if_installed(
         events = record.get("events", [])
         if not isinstance(events, list):
             return False
-        previous = _latest_update(record)
-        typed = saved_typed_update(events) or previous
+        previous = saved_apk_update(events) or _latest_update(events)
         cleared_event = previous
         if (
             previous is not None
@@ -790,14 +907,15 @@ async def async_clear_update_failure_if_installed(
             and not webview_completed
         ):
             return False
-        if typed is not None and requires_app_completion_proof(hass, issue_id, typed):
-            cleared_event = typed
+        if previous is not None and requires_app_completion_proof(
+            hass, issue_id, previous
+        ):
             if not app_completed:
                 return record is proved_record and not panel_operation_active(
                     hass, entry_id
                 )
             return _matches_failed_app(
-                typed,
+                previous,
                 installed_version,
                 installed_code,
                 installed_package,
@@ -967,6 +1085,7 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
         if issue is not None and issue.translation_key not in {
             "installer_failure_update",
             "installer_failure_retry_hold",
+            ISSUE_UPDATE_PANEL_FAILURE,
         }:
             return
         entry = hass.config_entries.async_get_entry(entry_id)
@@ -1009,7 +1128,16 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
                 latest = previous
         install_reason = saved_panel_install_reason(latest)
         if issue is not None and install_reason is None:
-            return
+            goal = saved_apk_update(events)
+            if (
+                issue.translation_key != ISSUE_UPDATE_PANEL_FAILURE
+                or goal is None
+                or (
+                    goal.get("apk_submission") is not True
+                    and not _verified_app_bundle(goal)
+                )
+            ):
+                return
         kind = (
             "retry_hold"
             if latest.get("kind") == "retry_hold"

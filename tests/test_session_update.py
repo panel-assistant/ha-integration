@@ -50,7 +50,10 @@ from custom_components.panel_assistant.panel_backup import (
 from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
-from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
+from custom_components.panel_assistant.repairs_failure import (
+    async_support_report,
+    panel_failure_issue_id,
+)
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
@@ -799,6 +802,9 @@ async def test_a_commit_waiting_for_approval_asks_for_it(
     assert panel.fetched == APK
     assert panel.ops.count("install.apk.commit") == 1
     assert entity.installed_version == OLD[0]
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    report = await async_support_report(hass, issue_id)
+    assert report is not None and ".apk_submission: True" in report
 
 
 async def test_a_refused_commit_maps_like_its_http_status(
@@ -814,6 +820,9 @@ async def test_a_refused_commit_maps_like_its_http_status(
     error = await _refused(entity)
 
     assert error.translation_key == "upload_disabled"
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    report = await async_support_report(hass, issue_id)
+    assert report is not None and ".apk_submission" not in report
 
 
 # --- the repair ------------------------------------------------------------------
