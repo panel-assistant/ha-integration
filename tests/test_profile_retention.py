@@ -20,6 +20,8 @@ from custom_components.panel_assistant.profile_library import DATA_PROFILES
 
 from .test_device_profiles import YAML, _ok, _request, _save, admin, library
 from .test_embed import SessionPanel, entry, live, panel, session_panels
+from .test_profile_convergence import live as managed_live
+from .test_profile_convergence import native
 
 
 def _catalog(revision: int, rollback_ref: dict[str, str] | None) -> dict[str, Any]:
@@ -36,6 +38,7 @@ def _catalog(revision: int, rollback_ref: dict[str, str] | None) -> dict[str, An
         },
         "rollback_ref": rollback_ref,
         "rollback_auto": False,
+        "issues": [],
     }
 
 
@@ -151,6 +154,94 @@ async def test_offline_panel_rollback_remains_readable_and_blocks_owner_delete(
     hass.data[DOMAIN].pop(DATA_PROFILES)
     await async_setup_device_profiles(hass)
     await _assert_rollback_preserved(admin, original["key"])
+
+
+@pytest.mark.parametrize("source", ["inspect", "managed-worker"])
+async def test_catalog_read_error_preserves_revision_until_clean_inventory(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    managed_live: SessionPanel,
+    source: str,
+) -> None:
+    if setup_worker := async_get_profile_convergence(hass):
+        await setup_worker.async_stop()
+    saved = await _save(admin)
+    original = saved["profile"]
+    key, ref = original["key"], original["ref"]
+    await _ok(
+        admin,
+        "save",
+        yaml=YAML + "# subsequent revision\n",
+        edit_key=key,
+        expected_generation=saved["generation"],
+    )
+
+    bundled = {
+        "ref": {"id": "bundled-profile", "revision": "0" * 64},
+        "origin": "bundled",
+        "schema": 2,
+        "compatible": True,
+    }
+    imported = {**bundled, "ref": ref, "origin": "imported"}
+    catalog = {**_catalog(7, None), "active": bundled, "profiles": [bundled, imported]}
+    managed_reads: list[int] = []
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def managed_status(event: dict[str, Any]) -> dict[str, Any]:
+        status = {
+            field: value for field, value in catalog.items() if field != "profiles"
+        }
+        status["issues"] = []
+        managed_reads.append(status["catalog_revision"])
+        return {"outcome": "applied", "result": {"status": status}}
+
+    managed_live.answers.update(
+        {"profiles": answer, "profiles.managed_status": managed_status}
+    )
+    worker = ProfileConvergence(hass, hass.data[DOMAIN][DATA_PROFILES])
+
+    async def refresh() -> None:
+        if source == "inspect":
+            assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+                "catalog"
+            ] == catalog
+        else:
+            worker.converge(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert managed_reads and managed_reads[-1] == catalog["catalog_revision"]
+
+    try:
+        await refresh()
+        await _assert_rollback_preserved(admin, key)
+
+        catalog = {**_catalog(8, None), "active": bundled, "profiles": [bundled]}
+        catalog["issues"] = [
+            {
+                "severity": "error",
+                "path": (
+                    "catalog[/data/user/0/io.panelassistant.android/files/profiles/imported/"
+                    f"{ref['id']}/{ref['revision']}.yaml]"
+                ),
+                "message": "Could not read imported profile.",
+                "presentation_code": "imported-profile-read-failed",
+            },
+        ]
+        await refresh()
+        await _assert_rollback_preserved(admin, key)
+
+        catalog = {**_catalog(9, None), "active": bundled, "profiles": [bundled]}
+        await refresh()
+        before = await _ok(admin, "list")
+        assert _can_delete(before, key)
+        await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+        deleted = await _request(admin, "get", key=key)
+        assert not deleted["success"]
+        assert deleted["error"]["code"] == "profile_invalid"
+    finally:
+        await worker.async_stop()
 
 
 @pytest.mark.parametrize("complete", [True, False], ids=["complete", "partial"])

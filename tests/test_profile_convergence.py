@@ -66,7 +66,11 @@ class DurableIntent:
         self.intent = await self.store.async_load()
 
     async def async_record_catalog(
-        self, session: PanelSession, catalog: dict[str, Any]
+        self,
+        session: PanelSession,
+        catalog: dict[str, Any],
+        *,
+        allow_release: bool = True,
     ) -> bool:
         return session.entry_id == self.entry_id
 

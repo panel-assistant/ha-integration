@@ -146,11 +146,11 @@ def _complete_catalog(catalog: dict[str, Any]) -> bool:
     ):
         return False
     try:
-        # Issues are presentation metadata and carry no profile dependencies.
-        _migration_catalog({**catalog, "issues": []})
+        snapshot, _ = _migration_catalog(catalog)
     except ValueError:
         return False
-    return True
+    # Native read and quota errors can omit on-disk revisions from inventory.
+    return all(issue["severity"] != "error" for issue in snapshot["issues"])
 
 
 def _observed_catalog_keys(catalog: dict[str, Any]) -> set[str]:
@@ -1411,11 +1411,15 @@ class ProfileLibrary:
         }
 
     async def async_record_catalog(
-        self, session: PanelSession, catalog: dict[str, Any]
+        self,
+        session: PanelSession,
+        catalog: dict[str, Any],
+        *,
+        allow_release: bool = True,
     ) -> bool:
         """Persist authenticated deletion evidence without resolving followers."""
         keys = _observed_catalog_keys(catalog)
-        complete = _complete_catalog(catalog)
+        complete = allow_release and _complete_catalog(catalog)
         entry_id = session.entry_id
         async with self._lock:
             if async_get_sessions(self.hass).get(entry_id) is not session:

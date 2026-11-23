@@ -51,7 +51,11 @@ class ProfileIntentLibrary(Protocol):
     """The durable storage owner's intentionally small convergence seam."""
 
     async def async_record_catalog(
-        self, session: PanelSession, catalog: dict[str, Any]
+        self,
+        session: PanelSession,
+        catalog: dict[str, Any],
+        *,
+        allow_release: bool = True,
     ) -> bool:
         """Record dependencies in an authenticated catalogue."""
 
@@ -398,7 +402,11 @@ class ProfileConvergence:
             # only at the same revision, so eligibility, recovered ownership
             # and the native write fence describe one catalogue snapshot.
             catalog = {**catalog, **status, "profiles": catalog["profiles"]}
-            if not await self._library.async_record_catalog(session, catalog):
+            # Only the bare inventory can release references. Managed status
+            # can add dependencies but cannot clear the inventory's errors.
+            if not await self._library.async_record_catalog(
+                session, catalog, allow_release=False
+            ):
                 return
             if catalog["selection"].get("mode") == "pinned":
                 waiting = await self._library.async_follow_recover(
