@@ -247,6 +247,7 @@ async def test_current_consumption_preserves_previously_selected_children_only(
     await mixed._observe(panel)
     # Settle the earlier seed/status notifications before acquiring a new render.
     assert await first._select_and_settle(panel) == []
+    await panel.service.async_refresh()
     ctx = await mixed._begin(panel)
     witness = mixed._consumption(1)
     accepted = await mixed._observe(
