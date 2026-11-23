@@ -23,56 +23,12 @@ function fixture() {
 const click=($,id)=>$(`#pr-${id}`).fire('click');
 const calls=hass=>hass.ws.filter(m=>m.type==='panel_assistant/profiles');
 
-test('Profiles displays stored size and deletes only the confirmed library selection',async()=>{
-  const {hass}=fixture();
-  const custom={...profile,key:'custom:panel:b',source:'custom',can_delete:true,ref:{...ref,revision:'b'.repeat(64)}};
-  const original=hass.handlers['panel_assistant/profiles'];
-  let retained=true;
-  const view=()=>({profiles:retained?[profile,custom]:[profile],generation:retained?7:8,stored_yaml_bytes:retained?1250:0});
-  hass.handlers['panel_assistant/profiles']=m=>{
-    if(m.action==='list')return view();
-    if(m.action==='get'&&m.key===custom.key)return {profile:custom,generation:7};
-    if(m.action==='delete'){retained=false;return view();}
-    return original(m);
-  };
-  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
-  $('#pr-view').checked=false;$('#pr-view').fire('change');await tick();
-  assert.equal($('#pr-library-size').hidden,false);
-  assert.match($('#pr-library-size').textContent,/1\.3 kB/);
-  assert.equal($('#pr-delete').disabled,true);
-  $('#pr-library').value=custom.key;$('#pr-library').fire('change');await tick();
-  assert.equal($('#pr-delete').disabled,false);
-  const confirm=window.confirm;
-  try {
-    window.confirm=message=>{
-      assert.match(message,/Permanently delete .* from Home Assistant’s library/);
-      assert.match(message,/Copies on panels stay in place/);
-      assert.match(message,/may still need the library copy for recovery/);
-      return false;
-    };
-    const before=calls(hass).length;
-    click($,'delete');await tick();
-    assert.equal(calls(hass).length,before);
-    assert.equal($('#pr-yaml').value,custom.yaml);
-    window.confirm=()=>true;
-    click($,'delete');await tick();await tick();
-    assert.deepEqual(calls(hass).slice(before),[
-      {type:'panel_assistant/profiles',action:'delete',key:custom.key,expected_generation:7},
-    ]);
-    assert.match($('#pr-library-size').textContent,/Stored YAML: 0\b/);
-    assert.equal($('#pr-yaml').value,'');
-    assert.equal($('#pr-delete').disabled,true);
-  } finally {window.confirm=confirm;}
-});
-
 test('Profiles is a native All panels route; delivery and activation are separate with exact catalog CAS',async()=>{
   markup.length=0;
   const {hass}=fixture();const {$,subs}=await mount(hass,false,'/all/profiles');await tick();await tick();
   assert.equal($('#all-profiles').hidden,false);
   assert.equal($('#all-settings').hidden,true);
   assert.equal($('#tab-profiles').getAttribute('aria-current'),'page');
-  assert.equal($('#pr-library-size').hidden,true);
-  assert.equal($('#pr-delete').disabled,true);
   assert.equal($('#pr-yaml').value,profile.yaml);
   assert.ok(!subs.some(s=>s.message.type==='panel_assistant/embed_session'));
   click($,'inspect');await tick();

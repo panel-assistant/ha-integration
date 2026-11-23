@@ -50,15 +50,6 @@ TRANSIENT_ERRORS: Final = frozenset(
 class ProfileIntentLibrary(Protocol):
     """The durable storage owner's intentionally small convergence seam."""
 
-    async def async_record_catalog(
-        self,
-        session: PanelSession,
-        catalog: dict[str, Any],
-        *,
-        allow_release: bool = True,
-    ) -> bool:
-        """Record dependencies in an authenticated catalogue."""
-
     async def async_follow_intent(
         self, entry_id: str, catalog: dict[str, Any] | None
     ) -> dict[str, Any] | None:
@@ -402,11 +393,7 @@ class ProfileConvergence:
             # only at the same revision, so eligibility, recovered ownership
             # and the native write fence describe one catalogue snapshot.
             catalog = {**catalog, **status, "profiles": catalog["profiles"]}
-            # Only the bare inventory can release references. Managed status
-            # can add dependencies but cannot clear the inventory's errors.
-            if not await self._library.async_record_catalog(
-                session, catalog, allow_release=False
-            ):
+            if async_get_sessions(self._hass).get(entry_id) is not session:
                 return
             if catalog["selection"].get("mode") == "pinned":
                 waiting = await self._library.async_follow_recover(

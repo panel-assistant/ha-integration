@@ -21,9 +21,7 @@ build, so two panels on two builds are each shown their own.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import io
-import json
 import logging
 import mimetypes
 import re
@@ -93,25 +91,11 @@ BUNDLE_RETRY_SECONDS: Final = 30.0
 APPROVAL_SECONDS: Final = 600.0
 # The most a browser may upload for a panel: the panel's own app upload limit.
 MAX_BROWSER_UPLOAD: Final = 256 * 1024 * 1024
-MAX_PROFILE_RESPONSE_BYTES: Final = 8 * 1024 * 1024
-MAX_PROFILE_YAML_BYTES: Final = 128 * 1024
 # A bundle's zip, and everything inside it once expanded.
 MAX_BUNDLE_BYTES: Final = 64 * 1024 * 1024
 MAX_BUNDLE_FILES: Final = 4096
 
 _OP = re.compile(r"[a-z][a-z0-9_.]{0,63}")
-_PROFILE_STATUS_REPLIES: Final = frozenset(
-    {
-        "profiles.import",
-        "profiles.save",
-        "profiles.select",
-        "profiles.activate",
-        "profiles.rollback",
-        "profiles.delete",
-        "profiles.managed_status",
-        "profiles.managed_apply",
-    }
-)
 _COMMAND_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _CHANNEL = re.compile(r"[a-z][a-z0-9_]{0,47}")
 # A blob the browser holds: the base-relative path the embed view serves.
@@ -272,86 +256,8 @@ async def async_manage(
                 for held in lent:
                     async_get_blobs(hass).discard(held)
             return result
-    outcome, data = await _async_manage(
+    return await _async_manage(
         hass, session, op, args, origin, deadline_ms, command_id, lent
-    )
-    if op in {"profiles", "profiles.revision"} or op in _PROFILE_STATUS_REPLIES:
-        await _async_record_profile_reply(hass, session, op, args, outcome, data)
-    return outcome, data
-
-
-async def _async_record_profile_reply(
-    hass: HomeAssistant,
-    session: PanelSession,
-    op: str,
-    args: dict[str, Any],
-    outcome: CommandOutcome,
-    data: bytes | None,
-) -> None:
-    """Keep exact deletion evidence from the authenticated native reply."""
-    from .profile_library import DATA_PROFILES, ProfileLibrary
-
-    library: ProfileLibrary | None = hass.data.get(DOMAIN, {}).get(DATA_PROFILES)
-    if library is None:
-        return
-    applied = outcome.outcome == OUTCOME_APPLIED and (
-        outcome.status is None or 200 <= outcome.status < 300
-    )
-    result = outcome.result
-    if op == "profiles.revision":
-        if not applied:
-            return
-        if data is None and isinstance(result, str):
-            try:
-                data = result.encode()
-            except UnicodeError:
-                return
-        revision = args.get("revision")
-        if (
-            data
-            and len(data) <= MAX_PROFILE_YAML_BYTES
-            and hashlib.sha256(data).hexdigest() == revision
-        ):
-            await library.async_record_catalog(
-                session,
-                {},
-                allow_release=False,
-                references=({"id": args.get("id"), "revision": revision},),
-            )
-        return
-    if not applied and (
-        op == "profiles" or outcome.status is None or not 400 <= outcome.status < 600
-    ):
-        return
-    if data is not None:
-        try:
-            if len(data) > MAX_PROFILE_RESPONSE_BYTES:
-                raise ValueError("Profile response exceeds 8 MiB.")
-            result = json.loads(data)
-        except (ValueError, RecursionError) as err:
-            if op == "profiles":
-                raise HomeAssistantError(
-                    "The panel returned an invalid profile response."
-                ) from err
-            return
-    if not isinstance(result, dict):
-        return
-    if op == "profiles":
-        if not await library.async_record_catalog(session, result):
-            raise HomeAssistantError("The panel catalogue changed. Refresh and retry.")
-        return
-    status = result.get("status")
-    catalogue = {"catalog_revision": result.get("catalog_revision")}
-    if isinstance(status, dict):
-        catalogue.update(status)
-    references: tuple[Any, ...] = ()
-    if applied and result.get("ok") is True:
-        if op in {"profiles.import", "profiles.save"}:
-            references = (result.get("imported_ref"),)
-        elif op in {"profiles.select", "profiles.activate"}:
-            references = (result.get("ref"),)
-    await library.async_record_catalog(
-        session, catalogue, allow_release=False, references=references
     )
 
 

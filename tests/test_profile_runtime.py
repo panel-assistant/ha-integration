@@ -56,7 +56,7 @@ async def test_saved_current_heads_drive_discovery_once_and_stop_with_ha(
     await drain(hass)
     assert len(_offers(hass)) == 1
 
-    # Replacing the current head withdraws its old rule.
+    # Replacing the current head withdraws its old rule while preserving history.
     await library.async_save(
         BODY + "platform:\n  vendor_mdns: ['Other-*._custom._tcp']\n",
         library.generation,
@@ -69,9 +69,9 @@ async def test_saved_current_heads_drive_discovery_once_and_stop_with_ha(
     network.announce("Other-1", addresses=("192.168.1.72",))
     await drain(hass)
     assert len(_offers(hass)) == 2
-    # No panel has been configured to use the superseded discovery profile.
-    with pytest.raises(ValueError, match="No such profile revision"):
-        library.get(saved["profile"]["key"])
+    assert library.get(saved["profile"]["key"])["yaml"].endswith(
+        "['Workshop-*._custom._tcp']\n"
+    )
     await asyncio.wait_for(hass.async_stop(force=True), 2)
     assert all(browser.cancelled for browser in network.browsers)
     network.shared.async_close.assert_not_awaited()
