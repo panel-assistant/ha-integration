@@ -23,6 +23,7 @@ from .const import (
     MAX_ZIGBEE_CPU_PERCENT,
     MIN_ANDROID_INTEGER,
 )
+from .panel_storage import StorageUsage, parse_storage_usage
 from .release import strict_json_hooks
 from .webview import WebViewStatus, parse_webview
 
@@ -47,6 +48,7 @@ class PanelStatus:
     install_capability: str | None = None
     zigbee_gateway: ComponentStatus | None = None
     storage_health: ComponentStatus | None = None
+    storage_usage: StorageUsage | None = None
     renderer: ComponentStatus | None = None
     home_ui: ComponentStatus | None = None
     camera: ComponentStatus | None = None
@@ -81,6 +83,9 @@ class PanelStatus:
             "backup_fingerprint": self.backup_fingerprint,
             "zigbee_gateway": _copy_component(self.zigbee_gateway),
             "storage_health": _copy_component(self.storage_health),
+            "storage_usage": (
+                self.storage_usage.as_dict() if self.storage_usage is not None else None
+            ),
             "renderer": _copy_component(self.renderer),
             "home_ui": _copy_component(self.home_ui),
             "camera": _copy_component(self.camera),
@@ -627,6 +632,7 @@ def parse_status_response(body: str) -> PanelStatus:
         storage_health=_sanitize_component(
             parsed, "storage_health", _STORAGE_FIELDS, frozenset({"state"})
         ),
+        storage_usage=parse_storage_usage(parsed.get("storage_usage")),
         renderer=_sanitize_component(
             parsed, "renderer", _RENDERER_FIELDS, frozenset({"mode", "state"})
         ),

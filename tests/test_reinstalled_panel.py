@@ -9,7 +9,9 @@ A panel that matches no entry, or several, is not adopted.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+import asyncio
+import json
+from collections.abc import AsyncGenerator, AsyncIterator
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
@@ -18,7 +20,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.auth.models import User
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
-from homeassistant.const import CONF_ADDRESS
+from homeassistant.const import CONF_ADDRESS, STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -39,12 +41,17 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
     release_panel_operation,
 )
+from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
+from .http_fakes import FakeResponse, FakeSession
 from .test_local_account_transport import _CLIENT_ID, _exchange, _offered, _open
 from .test_local_account_transport import hass_storage as hass_storage
 from .test_transport import HEALTH, STATUS, WsClientFactory, _hello, _send
@@ -68,6 +75,7 @@ class Network:
 
     def __init__(self) -> None:
         self.answers: dict[str, Any] = {"127.0.0.1": CannotConnectError()}
+        self.status_responses: dict[str, FakeResponse] = {}
 
     async def health(self, client: HaPaneldClient) -> PanelHealth:
         answer = self.answers.get(client.address.host, CannotConnectError())
@@ -79,15 +87,21 @@ class Network:
 @pytest.fixture
 async def network() -> AsyncGenerator[Network]:
     lan = Network()
+    get_status = HaPaneldClient.async_get_status
 
     async def health(client: HaPaneldClient) -> PanelHealth:
         return await lan.health(client)
 
+    async def status(client: HaPaneldClient, **kwargs: Any) -> PanelStatus:
+        answer = lan.status_responses.get(client.address.host)
+        if answer is None:
+            return STATUS
+        with patch.object(client, "_session", FakeSession(answer)):
+            return await get_status(client, **kwargs)
+
     with (
         patch.object(HaPaneldClient, "async_get_health", health),
-        patch.object(
-            HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
-        ),
+        patch.object(HaPaneldClient, "async_get_status", status),
         patch(
             "custom_components.panel_assistant.async_resume_loaded_install_jobs",
             AsyncMock(return_value=()),
@@ -222,6 +236,104 @@ async def test_a_reinstalled_panel_rejoins_its_entry_at_the_same_address(
     data = dict(entry.data)
     await _poll(hass, entry)
     assert entry.unique_id == NEW and dict(entry.data) == data
+
+
+async def test_same_address_reinstall_withdraws_storage_before_the_new_status(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    network: Network,
+) -> None:
+    first = 1_795_219_200_000
+    later = first + 86_400_000
+
+    def storage_status(measured_at: int, available: int, pressure: str) -> bytes:
+        return json.dumps(
+            {
+                "warnings": [],
+                "capabilities": [],
+                "storage_usage": {
+                    "measured_at_ms": measured_at,
+                    "available_bytes": available,
+                    "total_bytes": 1_000_000_000,
+                    "categories": {"apk": 16_000_000},
+                },
+                "storage_health": {"state": pressure, "checked_at": measured_at},
+            }
+        ).encode()
+
+    network.status_responses[STORED] = FakeResponse(
+        body=storage_status(first, 400_000_000, "warning")
+    )
+    entry = await _load(hass, network, hass_read_only_user.id)
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_panel_available_storage"
+    )
+    assert entity_id is not None
+    network.status_responses[STORED] = FakeResponse(
+        body=storage_status(later, 350_000_000, "warning")
+    )
+    await _poll(hass, entry)
+    old = hass.states.get(entity_id)
+    assert old is not None
+    assert old.state == "350000000"
+    assert old.attributes["owner_action"] == "review_pressure"
+    assert old.attributes["available_change_bytes"] == -50_000_000
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["status"]["storage_usage"]["available_bytes"] == 350_000_000
+    assert diagnostics["status"]["storage_health"]["state"] == "warning"
+
+    requested = asyncio.Event()
+    release_status = asyncio.Event()
+    release_reload = asyncio.Event()
+
+    async def replacement_body(_limit: int) -> AsyncIterator[bytes]:
+        requested.set()
+        await release_status.wait()
+        yield storage_status(first, 600_000_000, "healthy")
+
+    reload_entry = hass.config_entries.async_reload
+
+    async def delayed_reload(entry_id: str) -> bool:
+        # A reload removes the entity independently of the identity change.
+        await release_reload.wait()
+        return await reload_entry(entry_id)
+
+    network.answers[STORED] = _health(NEW)
+    network.status_responses[STORED] = FakeResponse(
+        content=SimpleNamespace(iter_chunked=replacement_body)
+    )
+    with patch.object(hass.config_entries, "async_reload", delayed_reload):
+        refresh = asyncio.create_task(entry.runtime_data.coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(requested.wait(), timeout=5)
+            assert _adopted(hass, entry)
+            waiting = hass.states.get(entity_id)
+            assert waiting is not None
+            assert waiting.state == STATE_UNAVAILABLE
+            assert "owner_action" not in waiting.attributes
+            assert "last_reported_available_bytes" not in waiting.attributes
+            diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+            assert diagnostics["storage_usage_history"] is None
+            assert diagnostics["status"].get("storage_usage") is None
+            assert diagnostics["status"].get("storage_health") is None
+        finally:
+            release_status.set()
+            release_reload.set()
+            await refresh
+            await hass.async_block_till_done()
+
+    new = hass.states.get(entity_id)
+    assert new is not None
+    assert new.state == "600000000"
+    assert new.attributes["current_report"] is True
+    assert "owner_action" not in new.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    history = diagnostics["storage_usage_history"]
+    assert history["current_report"] is True
+    assert history["baseline"] == history["latest"]
+    assert history["baseline"]["measured_at_ms"] == first
+    assert history["baseline"]["available_bytes"] == 600_000_000
+    assert history["changes_bytes"] == {}
 
 
 async def test_a_reinstalled_panel_that_also_moved_rejoins_from_its_hello(

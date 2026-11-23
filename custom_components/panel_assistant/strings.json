@@ -628,6 +628,123 @@
           "not_signed_in": "Not signed in to Home Assistant"
         }
       },
+      "panel_available_storage": {
+        "name": "Panel free storage",
+        "state_attributes": {
+          "current_report": {
+            "name": "Currently reported by panel"
+          },
+          "measured_at": {
+            "name": "Measured at"
+          },
+          "baseline_at": {
+            "name": "Baseline measured at"
+          },
+          "health_checked_at": {
+            "name": "Storage health checked at"
+          },
+          "last_reported_available_bytes": {
+            "name": "Last reported free space (B)"
+          },
+          "total_bytes": {
+            "name": "Data volume capacity (B)"
+          },
+          "available_change_bytes": {
+            "name": "Free space change (B)"
+          },
+          "available_baseline_at": {
+            "name": "Baseline measured at (free space)"
+          },
+          "apk_bytes": {
+            "name": "Installed APK files (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Installed APK files change (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Baseline measured at (installed APK files)"
+          },
+          "compiled_code_bytes": {
+            "name": "Installed package compiled code (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Installed package compiled code change (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Baseline measured at (installed package compiled code)"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite main database (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "SQLite main database change (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Baseline measured at (SQLite main database)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite write-ahead log (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "SQLite write-ahead log change (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Baseline measured at (SQLite write-ahead log)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "WebView HTTP cache (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "WebView HTTP cache change (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Baseline measured at (WebView HTTP cache)"
+          },
+          "webview_profile_bytes": {
+            "name": "WebView profile data (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "WebView profile data change (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Baseline measured at (WebView profile data)"
+          },
+          "screenshots_bytes": {
+            "name": "Screenshots (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Screenshots change (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Baseline measured at (screenshots)"
+          },
+          "logs_bytes": {
+            "name": "Panel log spool and WebView crash reports (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Panel log spool and WebView crash reports change (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Baseline measured at (panel log spool and WebView crash reports)"
+          },
+          "transient_stages_bytes": {
+            "name": "Recognized app staging files (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Recognized app staging files change (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Baseline measured at (recognized app staging files)"
+          },
+          "owner_action": {
+            "name": "Storage warning",
+            "state": {
+              "database_failure": "Check your latest panel backup and review the Storage health diagnostic before changing the panel configuration.",
+              "review_pressure": "Review free space, SQLite write-ahead log growth, and temporary stages before updating the panel or changing its configuration."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Storage health",
         "state": {

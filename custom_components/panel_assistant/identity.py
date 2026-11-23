@@ -328,6 +328,9 @@ def _commit_identity(
     data[CONF_PREVIOUS_IDENTITY] = entry.unique_id
     data.pop(CONF_IDENTITY_PENDING, None)
     hass.config_entries.async_update_entry(entry, unique_id=did, data=data)
+    coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+    if coordinator is not None:
+        coordinator.async_installation_changed()
     ir.async_delete_issue(hass, DOMAIN, f"{ISSUE_IDENTITY}_{entry.entry_id}")
     ir.async_delete_issue(hass, DOMAIN, f"panel_identity_mismatch_{entry.entry_id}")
     from .discovery import close_offers
@@ -432,15 +435,11 @@ def _reject_health(
 @callback
 def _withdraw_authority(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Stop status, controls and the session until the identity is settled."""
-    from homeassistant.helpers.update_coordinator import UpdateFailed
-
     from .transport_sessions import async_get_sessions
 
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     if coordinator is not None:
-        coordinator.identity_mismatch = True
-        coordinator.client.health_peer = None
-        coordinator.async_set_update_error(UpdateFailed("Panel identity changed"))
+        coordinator.async_withdraw_identity()
     async_get_sessions(hass).close_entry(entry.entry_id, "entry_unloaded")
 
 
