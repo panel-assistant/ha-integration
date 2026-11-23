@@ -435,6 +435,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Spazio libero del pannello",
+        "state_attributes": {
+          "current_report": {
+            "name": "Attualmente segnalato dal pannello"
+          },
+          "measured_at": {
+            "name": "Data della misurazione"
+          },
+          "baseline_at": {
+            "name": "Data della misurazione di riferimento"
+          },
+          "health_checked_at": {
+            "name": "Data della verifica dello stato dell’archiviazione"
+          },
+          "last_reported_available_bytes": {
+            "name": "Ultimo spazio libero segnalato (B)"
+          },
+          "total_bytes": {
+            "name": "Capacità del volume dati (B)"
+          },
+          "available_change_bytes": {
+            "name": "Variazione dello spazio libero (B)"
+          },
+          "available_baseline_at": {
+            "name": "Data della misurazione di riferimento (spazio libero)"
+          },
+          "apk_bytes": {
+            "name": "File APK installati (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Variazione della dimensione dei file APK installati (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Data della misurazione di riferimento (file APK installati)"
+          },
+          "compiled_code_bytes": {
+            "name": "Codice compilato nella directory del pacchetto installato (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Variazione della dimensione del codice compilato nella directory del pacchetto installato (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Data della misurazione di riferimento (codice compilato nella directory del pacchetto installato)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Database principale di SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Variazione della dimensione del database principale di SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Data della misurazione di riferimento (database principale di SQLite)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Registro di scrittura anticipata (WAL) di SQLite (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Variazione della dimensione del registro di scrittura anticipata (WAL) di SQLite (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Data della misurazione di riferimento (registro di scrittura anticipata (WAL) di SQLite)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Cache HTTP di WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Variazione della dimensione della cache HTTP di WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Data della misurazione di riferimento (cache HTTP di WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Dati del profilo di WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Variazione della dimensione dei dati del profilo di WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Data della misurazione di riferimento (dati del profilo di WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Catture dello schermo (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Variazione della dimensione delle catture dello schermo (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Data della misurazione di riferimento (catture dello schermo)"
+          },
+          "logs_bytes": {
+            "name": "Coda dei log del pannello e rapporti di arresto anomalo di WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Variazione della dimensione della coda dei log del pannello e dei rapporti di arresto anomalo di WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Data della misurazione di riferimento (coda dei log del pannello e rapporti di arresto anomalo di WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "File di lavoro temporanei dell’app identificati (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Variazione della dimensione dei file di lavoro temporanei dell’app identificati (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Data della misurazione di riferimento (file di lavoro temporanei dell’app identificati)"
+          },
+          "owner_action": {
+            "name": "Avviso sull’archiviazione",
+            "state": {
+              "database_failure": "Controlla il backup più recente del pannello e consulta la diagnostica Stato dell’archiviazione prima di modificare la configurazione del pannello.",
+              "review_pressure": "Controlla lo spazio libero, la crescita del registro WAL di SQLite e i file di lavoro temporanei prima di aggiornare il pannello o modificarne la configurazione."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Stato dell’archiviazione",
         "state": {

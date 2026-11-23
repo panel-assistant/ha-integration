@@ -435,6 +435,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Wolne miejsce na panelu",
+        "state_attributes": {
+          "current_report": {
+            "name": "Obecnie zgłaszane przez panel"
+          },
+          "measured_at": {
+            "name": "Czas pomiaru"
+          },
+          "baseline_at": {
+            "name": "Czas pomiaru odniesienia"
+          },
+          "health_checked_at": {
+            "name": "Czas sprawdzenia stanu pamięci masowej"
+          },
+          "last_reported_available_bytes": {
+            "name": "Ostatnio zgłoszone wolne miejsce (B)"
+          },
+          "total_bytes": {
+            "name": "Pojemność woluminu danych (B)"
+          },
+          "available_change_bytes": {
+            "name": "Zmiana ilości wolnego miejsca (B)"
+          },
+          "available_baseline_at": {
+            "name": "Czas pomiaru odniesienia (wolne miejsce)"
+          },
+          "apk_bytes": {
+            "name": "Zainstalowane pliki APK (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Zmiana rozmiaru zainstalowanych plików APK (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Czas pomiaru odniesienia (zainstalowane pliki APK)"
+          },
+          "compiled_code_bytes": {
+            "name": "Skompilowany kod w katalogu zainstalowanego pakietu (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Zmiana rozmiaru skompilowanego kodu w katalogu zainstalowanego pakietu (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Czas pomiaru odniesienia (skompilowany kod w katalogu zainstalowanego pakietu)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Główna baza danych SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Zmiana rozmiaru głównej bazy danych SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Czas pomiaru odniesienia (główna baza danych SQLite)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Dziennik zapisu wyprzedzającego SQLite (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Zmiana rozmiaru dziennika zapisu wyprzedzającego SQLite (WAL) (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Czas pomiaru odniesienia (dziennik zapisu wyprzedzającego SQLite (WAL))"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Pamięć podręczna HTTP komponentu WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Zmiana rozmiaru pamięci podręcznej HTTP komponentu WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Czas pomiaru odniesienia (pamięć podręczna HTTP komponentu WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Dane profilu WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Zmiana rozmiaru danych profilu WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Czas pomiaru odniesienia (dane profilu WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Zrzuty ekranu (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Zmiana rozmiaru zrzutów ekranu (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Czas pomiaru odniesienia (zrzuty ekranu)"
+          },
+          "logs_bytes": {
+            "name": "Kolejka logów panelu i raporty awarii WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Zmiana rozmiaru kolejki logów panelu i raportów awarii WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Czas pomiaru odniesienia (kolejka logów panelu i raporty awarii WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "Rozpoznane tymczasowe pliki robocze aplikacji (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Zmiana rozmiaru rozpoznanych tymczasowych plików roboczych aplikacji (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Czas pomiaru odniesienia (rozpoznane tymczasowe pliki robocze aplikacji)"
+          },
+          "owner_action": {
+            "name": "Ostrzeżenie o pamięci masowej",
+            "state": {
+              "database_failure": "Przed zmianą konfiguracji panelu sprawdź jego najnowszą kopię zapasową i odczyt diagnostyczny Stan pamięci masowej.",
+              "review_pressure": "Przed aktualizacją panelu lub zmianą jego konfiguracji sprawdź wolne miejsce, przyrost rozmiaru dziennika WAL SQLite i tymczasowe pliki robocze."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Stan pamięci masowej",
         "state": {

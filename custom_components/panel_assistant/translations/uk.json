@@ -435,6 +435,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Вільне місце на панелі",
+        "state_attributes": {
+          "current_report": {
+            "name": "Панель повідомляє ці дані зараз"
+          },
+          "measured_at": {
+            "name": "Час вимірювання"
+          },
+          "baseline_at": {
+            "name": "Час базового вимірювання"
+          },
+          "health_checked_at": {
+            "name": "Час перевірки стану сховища"
+          },
+          "last_reported_available_bytes": {
+            "name": "Останній повідомлений обсяг вільного місця (B)"
+          },
+          "total_bytes": {
+            "name": "Місткість тому даних (B)"
+          },
+          "available_change_bytes": {
+            "name": "Зміна обсягу вільного місця (B)"
+          },
+          "available_baseline_at": {
+            "name": "Час базового вимірювання (вільне місце)"
+          },
+          "apk_bytes": {
+            "name": "Установлені файли APK (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Зміна розміру встановлених файлів APK (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Час базового вимірювання (установлені файли APK)"
+          },
+          "compiled_code_bytes": {
+            "name": "Скомпільований код у каталозі встановленого пакета (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Зміна розміру скомпільованого коду в каталозі встановленого пакета (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Час базового вимірювання (скомпільований код у каталозі встановленого пакета)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Основна база даних SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Зміна розміру основної бази даних SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Час базового вимірювання (основна база даних SQLite)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Журнал випереджального запису SQLite (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Зміна розміру журналу випереджального запису SQLite (WAL) (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Час базового вимірювання (журнал випереджального запису SQLite (WAL))"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Кеш HTTP компонента WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Зміна розміру кешу HTTP компонента WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Час базового вимірювання (кеш HTTP компонента WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Дані профілю WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Зміна розміру даних профілю WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Час базового вимірювання (дані профілю WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Знімки екрана (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Зміна розміру знімків екрана (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Час базового вимірювання (знімки екрана)"
+          },
+          "logs_bytes": {
+            "name": "Черга журналів панелі та звіти про збої WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Зміна розміру черги журналів панелі та звітів про збої WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Час базового вимірювання (черга журналів панелі та звіти про збої WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "Розпізнані тимчасові робочі файли застосунку (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Зміна розміру розпізнаних тимчасових робочих файлів застосунку (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Час базового вимірювання (розпізнані тимчасові робочі файли застосунку)"
+          },
+          "owner_action": {
+            "name": "Попередження про сховище",
+            "state": {
+              "database_failure": "Перш ніж змінювати конфігурацію панелі, перевірте її останню резервну копію та перегляньте діагностику Стан сховища.",
+              "review_pressure": "Перш ніж оновлювати панель або змінювати її конфігурацію, перевірте вільне місце, зростання журналу WAL SQLite і тимчасові робочі файли."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Стан сховища",
         "state": {

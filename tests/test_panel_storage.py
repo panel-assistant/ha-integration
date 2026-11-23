@@ -1,0 +1,791 @@
+"""Panel storage as consumed by a Home Assistant device and diagnostics."""
+
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from typing import Any
+from unittest.mock import AsyncMock, PropertyMock, patch
+
+import pytest
+from homeassistant.components.update import DOMAIN as UPDATE_DOMAIN
+from homeassistant.components.update import SERVICE_INSTALL
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant, State
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+from custom_components.panel_assistant.panel_storage import async_setup_panel_storage
+from custom_components.panel_assistant.update import HaPaneldUpdateEntity
+
+from .http_fakes import FakeResponse, FakeSession
+from .test_availability import MOVED, STORED, UPDATE_ENTITY, _load
+from .test_forwarded_port_address import FORWARDED, REPORTED, _Network
+from .test_management import (
+    HEALTH_LINE,
+    MANAGED,
+    _connect,
+    _http_blocked,
+)
+from .test_transport import DID, HEALTH, WsClientFactory, _hello, _send
+
+FIRST = 1795219200000
+LATER = FIRST + 86400000
+STORAGE_KEY = f"{DOMAIN}.panel_storage"
+
+
+class _PendingStatus:
+    def __init__(self, payload: bytes) -> None:
+        self.requested = asyncio.Event()
+        self.release = asyncio.Event()
+        self.payload = payload
+
+    async def iter_chunked(self, _limit: int) -> AsyncIterator[bytes]:
+        self.requested.set()
+        await self.release.wait()
+        yield self.payload
+
+
+def _status(sample: dict[str, Any] | None = None, **extra: Any) -> bytes:
+    document: dict[str, Any] = {"warnings": [], "capabilities": [], **extra}
+    if sample is not None:
+        document["storage_usage"] = sample
+    return json.dumps(document).encode()
+
+
+def _usage(
+    measured_at_ms: int,
+    available_bytes: int,
+    *,
+    apk: int = 16_000_000,
+    sqlite_main: object = 50_000_000,
+    sqlite_wal: int = 512_000,
+    compiled_code: int | None = None,
+) -> dict[str, Any]:
+    return {
+        "measured_at_ms": measured_at_ms,
+        "available_bytes": available_bytes,
+        "total_bytes": 1_000_000_000,
+        "categories": {
+            "apk": apk,
+            "compiled_code": compiled_code,
+            "sqlite_main": sqlite_main,
+            "sqlite_wal": sqlite_wal,
+            "webview_http_cache": 25_000,
+            "webview_profile": 350_000,
+            "screenshots": 0,
+            "logs": 20_000,
+            "transient_stages": 990_000,
+            "irrelevant": "/data/private.db",
+        },
+    }
+
+
+def _unknown_usage(measured_at_ms: int) -> dict[str, Any]:
+    return {
+        "measured_at_ms": measured_at_ms,
+        "available_bytes": None,
+        "total_bytes": None,
+        "categories": {key: None for key in _usage(measured_at_ms, 0)["categories"]},
+    }
+
+
+def _pressure_status(measured_at_ms: int, available_bytes: int) -> bytes:
+    return _status(
+        _usage(measured_at_ms, available_bytes),
+        storage_health={
+            "state": "warning",
+            "pressure_state": "warning",
+            "checked_at": measured_at_ms,
+        },
+    )
+
+
+def _entity_id(hass: HomeAssistant, entry: MockConfigEntry) -> str | None:
+    return er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_panel_available_storage"
+    )
+
+
+def _state(hass: HomeAssistant, entry: MockConfigEntry) -> State:
+    entity_id = _entity_id(hass, entry)
+    assert entity_id is not None
+    state = hass.states.get(entity_id)
+    assert state is not None
+    return state
+
+
+async def _http_refresh(
+    hass: HomeAssistant, entry: MockConfigEntry, payload: bytes
+) -> None:
+    coordinator = entry.runtime_data.coordinator
+    with (
+        patch.object(
+            coordinator.client, "async_get_health", AsyncMock(return_value=HEALTH)
+        ),
+        patch.object(
+            coordinator.client, "_session", FakeSession(FakeResponse(200, payload))
+        ),
+    ):
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+
+async def _assert_historical_storage(
+    hass: HomeAssistant, entry: MockConfigEntry, available_bytes: int
+) -> None:
+    state = _state(hass, entry)
+    assert state.state == "unknown"
+    assert state.attributes["current_report"] is False
+    assert state.attributes["last_reported_available_bytes"] == available_bytes
+    assert "owner_action" not in state.attributes
+    assert "health_checked_at" not in state.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    history = diagnostics["storage_usage_history"]
+    assert history["current_report"] is False
+    assert history["latest"]["available_bytes"] == available_bytes
+
+
+async def test_status_http_retains_a_timestamped_baseline_and_marks_old_data(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_storage: dict[str, Any],
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    assert _entity_id(hass, entry) is None
+
+    await _http_refresh(
+        hass,
+        entry,
+        _status(_usage(FIRST, 400_000_000, sqlite_main="private string")),
+    )
+    original = _state(hass, entry)
+    assert original.state == "400000000"
+    assert original.attributes["current_report"] is True
+    assert original.attributes["apk_bytes"] == 16_000_000
+    assert original.attributes["screenshots_bytes"] == 0
+    assert original.attributes["sqlite_main_bytes"] is None
+    assert "baseline_at" not in original.attributes
+
+    later = _usage(LATER, 350_000_000, apk=17_000_000, compiled_code=25_000_000)
+    await _http_refresh(hass, entry, _status(later))
+    grown = _state(hass, entry)
+    assert grown.state == "350000000"
+    assert grown.attributes["available_change_bytes"] == -50_000_000
+    assert grown.attributes["apk_change_bytes"] == 1_000_000
+    assert grown.attributes["sqlite_main_change_bytes"] is None
+    assert grown.attributes["compiled_code_change_bytes"] is None
+    assert grown.attributes["screenshots_change_bytes"] == 0
+    assert grown.attributes["baseline_at"] == original.attributes["measured_at"]
+    assert grown.attributes["measured_at"] != original.attributes["measured_at"]
+
+    # An older sample or different bytes at the same timestamp cannot become
+    # a fresh sensor state even though the panel is reachable and replies.
+    for reported_at in (LATER, FIRST + 1000):
+        await _http_refresh(hass, entry, _status(_usage(reported_at, 512)))
+        corrected = _state(hass, entry)
+        assert corrected.state == "unknown"
+        assert corrected.attributes["current_report"] is False
+        assert corrected.attributes["last_reported_available_bytes"] == 350_000_000
+        assert corrected.attributes["measured_at"] == grown.attributes["measured_at"]
+        assert corrected.attributes["apk_bytes"] == 17_000_000
+        assert corrected.attributes["available_change_bytes"] == -50_000_000
+        history = (await async_get_config_entry_diagnostics(hass, entry))[
+            "storage_usage_history"
+        ]
+        assert history["current_report"] is False
+        assert history["latest"]["available_bytes"] == 350_000_000
+
+    # A currently answering legacy app can no longer say these are live counters.
+    await _http_refresh(hass, entry, _status())
+    stale = _state(hass, entry)
+    assert stale.state == "unknown"
+    assert stale.attributes["last_reported_available_bytes"] == 350_000_000
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["status"]["storage_usage"] is None
+    history = diagnostics["storage_usage_history"]
+    assert history["current_report"] is False
+    assert history["baseline"]["measured_at_ms"] == FIRST
+    assert history["latest"]["measured_at_ms"] == LATER
+    assert history["changes_bytes"]["apk"] == 1_000_000
+    assert history["elapsed_ms"] == 86400000
+    assert "private" not in json.dumps(history)
+
+    # Read the persisted comparison through the same diagnostics caller a
+    # restarted Home Assistant uses.
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.entry_id in hass_storage[STORAGE_KEY]["data"]
+    await async_setup_panel_storage(hass)
+    assert (await async_get_config_entry_diagnostics(hass, entry))[
+        "storage_usage_history"
+    ] == history
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert entry.entry_id not in hass_storage[STORAGE_KEY]["data"]
+
+
+async def test_partial_startup_samples_start_independent_storage_trends(
+    hass: HomeAssistant, hass_read_only_user: Any, hass_storage: dict[str, Any]
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    unknown = _unknown_usage(FIRST)
+    await _http_refresh(hass, entry, _status(unknown))
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["status"]["storage_usage"]["measured_at_ms"] == FIRST
+    assert diagnostics["storage_usage_history"] is None
+    assert _entity_id(hass, entry) is None
+
+    # A measured zero is a usable starting point even without volume figures.
+    baseline = _unknown_usage(FIRST + 1000)
+    baseline["categories"]["screenshots"] = 0
+    await _http_refresh(hass, entry, _status(baseline))
+    original = _state(hass, entry)
+    assert original.state == "unknown"
+    assert original.attributes["current_report"] is True
+    assert original.attributes["screenshots_bytes"] == 0
+
+    later = _usage(LATER, 350_000_000)
+    later["categories"]["screenshots"] = 10_000
+    await _http_refresh(hass, entry, _status(later))
+    measured = _state(hass, entry)
+    assert measured.state == "350000000"
+    assert measured.attributes["screenshots_change_bytes"] == 10_000
+    assert measured.attributes["available_change_bytes"] is None
+    assert measured.attributes["sqlite_wal_change_bytes"] is None
+    assert "available_baseline_at" not in measured.attributes
+    assert measured.attributes["baseline_at"] == original.attributes["measured_at"]
+
+    newest = _usage(LATER + 1000, 300_000_000, sqlite_wal=612_000)
+    newest["categories"]["screenshots"] = 20_000
+    await _http_refresh(hass, entry, _status(newest))
+    compared = _state(hass, entry)
+    assert compared.state == "300000000"
+    assert compared.attributes["available_change_bytes"] == -50_000_000
+    assert compared.attributes["sqlite_wal_change_bytes"] == 100_000
+    assert compared.attributes["screenshots_change_bytes"] == 20_000
+    assert (
+        compared.attributes["available_baseline_at"]
+        == measured.attributes["measured_at"]
+    )
+    assert (
+        compared.attributes["sqlite_wal_baseline_at"]
+        == measured.attributes["measured_at"]
+    )
+    assert (
+        compared.attributes["screenshots_baseline_at"]
+        == original.attributes["measured_at"]
+    )
+
+    changed_total = _usage(LATER + 2000, 325_000_000, sqlite_wal=712_000)
+    changed_total["total_bytes"] = 2_000_000_000
+    await _http_refresh(hass, entry, _status(changed_total))
+    different_volume = _state(hass, entry)
+    assert different_volume.state == "325000000"
+    assert different_volume.attributes["available_change_bytes"] is None
+    assert "available_baseline_at" not in different_volume.attributes
+    assert different_volume.attributes["sqlite_wal_change_bytes"] == 200_000
+
+    same_volume = _usage(LATER + 3000, 310_000_000, sqlite_wal=812_000)
+    same_volume["total_bytes"] = changed_total["total_bytes"]
+    await _http_refresh(hass, entry, _status(same_volume))
+    resized = _state(hass, entry)
+    assert resized.attributes["available_change_bytes"] == -15_000_000
+    assert (
+        resized.attributes["available_baseline_at"]
+        == different_volume.attributes["measured_at"]
+    )
+    assert resized.attributes["sqlite_wal_change_bytes"] == 300_000
+
+    returned_total = _usage(LATER + 4000, 290_000_000, sqlite_wal=862_000)
+    await _http_refresh(hass, entry, _status(returned_total))
+    returned = _state(hass, entry)
+    assert returned.attributes["available_change_bytes"] is None
+    assert "available_baseline_at" not in returned.attributes
+    assert returned.attributes["sqlite_wal_change_bytes"] == 350_000
+
+    latest = _usage(LATER + 5000, 280_000_000, sqlite_wal=912_000)
+    latest["categories"]["screenshots"] = 20_000
+    await _http_refresh(hass, entry, _status(latest))
+    resumed = _state(hass, entry)
+    assert resumed.attributes["available_change_bytes"] == -10_000_000
+    assert (
+        resumed.attributes["available_baseline_at"]
+        == returned.attributes["measured_at"]
+    )
+    assert resumed.attributes["sqlite_wal_change_bytes"] == 400_000
+    assert (
+        resumed.attributes["sqlite_wal_baseline_at"]
+        == measured.attributes["measured_at"]
+    )
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert entry.entry_id in hass_storage[STORAGE_KEY]["data"]
+    await async_setup_panel_storage(hass)
+    history = (await async_get_config_entry_diagnostics(hass, entry))[
+        "storage_usage_history"
+    ]
+    assert history["baseline"]["measured_at_ms"] == FIRST + 1000
+    assert history["latest"]["measured_at_ms"] == LATER + 5000
+    assert history["changes_bytes"]["available"] == -10_000_000
+    assert history["changes_bytes"]["sqlite_wal"] == 400_000
+    assert history["changes_bytes"]["screenshots"] == 20_000
+    assert history["baseline_at_ms_by_counter"]["available"] == LATER + 4000
+    assert history["baseline_at_ms_by_counter"]["sqlite_wal"] == LATER
+    assert history["baseline_at_ms_by_counter"]["screenshots"] == FIRST + 1000
+
+
+async def test_incomplete_capacity_reports_preserve_only_comparable_history(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _status(_usage(FIRST, 400_000_000)))
+    first = _state(hass, entry)
+
+    unknown_total = _usage(FIRST + 1000, 380_000_000)
+    unknown_total["total_bytes"] = None
+    await _http_refresh(hass, entry, _status(unknown_total))
+    assert _state(hass, entry).attributes["available_change_bytes"] is None
+
+    await _http_refresh(hass, entry, _status(_usage(LATER, 350_000_000)))
+    comparable = _state(hass, entry)
+    assert comparable.attributes["available_change_bytes"] == -50_000_000
+    assert (
+        comparable.attributes["available_baseline_at"]
+        == first.attributes["measured_at"]
+    )
+
+    changed_total = _unknown_usage(LATER + 1000)
+    changed_total["total_bytes"] = 2_000_000_000
+    await _http_refresh(hass, entry, _status(changed_total))
+    changed = _state(hass, entry)
+    assert changed.state == "unknown"
+    assert changed.attributes["total_bytes"] == 2_000_000_000
+    assert changed.attributes["available_change_bytes"] is None
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await async_setup_panel_storage(hass)
+    history = (await async_get_config_entry_diagnostics(hass, entry))[
+        "storage_usage_history"
+    ]
+    assert history["latest"]["measured_at_ms"] == LATER + 1000
+    assert history["changes_bytes"]["available"] is None
+    assert "available" not in history["baseline_at_ms_by_counter"]
+    assert history["baseline_at_ms_by_counter"]["sqlite_wal"] == FIRST
+
+
+@pytest.mark.parametrize("legacy_screenshots", [None, 0])
+async def test_a_legacy_baseline_recovers_counters_from_latest_known_sample(
+    hass: HomeAssistant,
+    hass_read_only_user: Any,
+    hass_storage: dict[str, Any],
+    legacy_screenshots: int | None,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    legacy_baseline = _unknown_usage(FIRST)
+    legacy_baseline["categories"]["screenshots"] = legacy_screenshots
+    hass_storage[STORAGE_KEY] = {
+        "key": STORAGE_KEY,
+        "version": 1,
+        "data": {
+            entry.entry_id: {
+                "identity": entry.unique_id,
+                "baseline": legacy_baseline,
+                "latest": _usage(FIRST + 1000, 400_000_000),
+            }
+        },
+    }
+    await async_setup_panel_storage(hass)
+    latest = _usage(LATER, 350_000_000, apk=17_000_000)
+    latest["categories"]["screenshots"] = 10_000
+    await _http_refresh(hass, entry, _status(latest))
+    measured = _state(hass, entry)
+    assert measured.attributes["available_change_bytes"] == -50_000_000
+    assert measured.attributes["apk_change_bytes"] == 1_000_000
+    assert measured.attributes["screenshots_change_bytes"] == 10_000
+
+    history = (await async_get_config_entry_diagnostics(hass, entry))[
+        "storage_usage_history"
+    ]
+    original_screenshots_at = FIRST if legacy_screenshots == 0 else FIRST + 1000
+    assert history["baseline"]["measured_at_ms"] == original_screenshots_at
+    assert history["baseline_at_ms_by_counter"]["available"] == FIRST + 1000
+    assert (
+        history["baseline_at_ms_by_counter"]["screenshots"] == original_screenshots_at
+    )
+    assert history["latest"]["measured_at_ms"] == LATER
+
+
+async def test_native_snapshot_exposes_the_panels_own_pressure_warning(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+    with _http_blocked():
+        await coordinator.async_refresh()
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        answered = await panel.answer(
+            request,
+            "applied",
+            result={
+                "health": HEALTH_LINE,
+                "status": _pressure_status(FIRST, 400_000_000).decode(),
+            },
+        )
+        assert answered["success"]
+        await hass.async_block_till_done()
+
+    current = _state(hass, entry)
+    assert current.state == "400000000"
+    assert current.attributes["owner_action"] == "review_pressure"
+    assert current.attributes["health_checked_at"] == current.attributes["measured_at"]
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["storage_usage_history"]["current_report"] is True
+    latest = diagnostics["storage_usage_history"]["latest"]
+    assert latest["categories"]["compiled_code"] is None
+    assert latest["categories"]["transient_stages"] == 990_000
+
+
+@pytest.mark.parametrize("legacy", [False, True], ids=["fresh-status", "legacy-status"])
+async def test_native_hello_does_not_restore_previous_session_storage(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    legacy: bool,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    coordinator = entry.runtime_data.coordinator
+    with _http_blocked():
+        await coordinator.async_refresh()
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        request = await panel.manage()
+        assert request["op"] == "snapshot"
+        assert (
+            await panel.answer(
+                request,
+                "applied",
+                result={
+                    "health": HEALTH_LINE,
+                    "status": _pressure_status(FIRST, 400_000_000).decode(),
+                },
+            )
+        )["success"]
+        await hass.async_block_till_done()
+        assert _state(hass, entry).state == "400000000"
+        assert _state(hass, entry).attributes["owner_action"] == "review_pressure"
+
+        await panel.client.close()
+        await hass.async_block_till_done()
+        await _assert_historical_storage(hass, entry, 400_000_000)
+
+        replacement = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        request = await replacement.manage()
+        assert request["op"] == "snapshot"
+        # The new hello has arrived and its snapshot request is still unanswered.
+        try:
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            status = _status() if legacy else _status(_usage(LATER, 350_000_000))
+            assert (
+                await replacement.answer(
+                    request,
+                    "applied",
+                    result={"health": HEALTH_LINE, "status": status.decode()},
+                )
+            )["success"]
+            await refresh
+            await hass.async_block_till_done()
+
+    if legacy:
+        await _assert_historical_storage(hass, entry, 400_000_000)
+    else:
+        fresh = _state(hass, entry)
+        assert fresh.state == "350000000"
+        assert fresh.attributes["current_report"] is True
+        assert fresh.attributes["available_change_bytes"] == -50_000_000
+        assert "owner_action" not in fresh.attributes
+        diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+        assert diagnostics["storage_usage_history"]["current_report"] is True
+        assert diagnostics["storage_usage_history"]["latest"]["measured_at_ms"] == LATER
+
+
+async def test_http_storage_waits_for_status_at_the_edited_endpoint(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _pressure_status(FIRST, 400_000_000))
+    assert _state(hass, entry).state == "400000000"
+    assert _state(hass, entry).attributes["owner_action"] == "review_pressure"
+
+    old_status = _PendingStatus(_pressure_status(LATER + 1000, 100_000_000))
+    new_status = _PendingStatus(_status(_usage(LATER, 350_000_000)))
+    coordinator = entry.runtime_data.coordinator
+    client = entry.runtime_data.client
+    new_url = client.status_url.with_host(MOVED)
+    with (
+        patch.object(client, "async_get_health", AsyncMock(return_value=HEALTH)),
+        patch.object(
+            client,
+            "_session",
+            FakeSession(
+                {
+                    str(client.status_url): FakeResponse(content=old_status),
+                    str(new_url): FakeResponse(content=new_status),
+                }
+            ),
+        ),
+    ):
+        assert entry.data[CONF_ADDRESS] == STORED
+        prior_refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(old_status.requested.wait(), timeout=5)
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_ADDRESS: MOVED}
+            )
+            await hass.async_block_till_done()
+            await _assert_historical_storage(hass, entry, 400_000_000)
+
+            # The original endpoint answers after the edit, with newer counters
+            # and a warning that would displace even the moved panel's next report.
+            old_status.release.set()
+            await prior_refresh
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            old_status.release.set()
+            await prior_refresh
+
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(new_status.requested.wait(), timeout=5)
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            new_status.release.set()
+            await refresh
+            await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert fresh.attributes["available_change_bytes"] == -50_000_000
+    assert "owner_action" not in fresh.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["storage_usage_history"]["current_report"] is True
+    assert diagnostics["storage_usage_history"]["latest"]["measured_at_ms"] == LATER
+
+
+async def test_http_storage_waits_for_status_at_an_automatically_adopted_endpoint(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=FORWARDED)
+    coordinator = entry.runtime_data.coordinator
+    client = entry.runtime_data.client
+    network = _Network()
+    new_url = client.status_url.with_host(REPORTED).with_port(8888)
+    new_status = _PendingStatus(_status(_usage(LATER, 350_000_000)))
+    with (
+        patch.object(HaPaneldClient, "async_get_health", network.read),
+        patch.object(
+            client,
+            "_session",
+            FakeSession(
+                {
+                    str(client.status_url): FakeResponse(
+                        body=_pressure_status(FIRST, 400_000_000)
+                    ),
+                    str(new_url): FakeResponse(content=new_status),
+                }
+            ),
+        ),
+    ):
+        ws = await hass_ws_client(hass, hass_read_only_access_token)
+        response = await _send(ws, _hello(http_port=8888, addresses=[REPORTED]))
+        assert response["success"], response
+        await hass.async_block_till_done()
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert entry.data[CONF_ADDRESS] == FORWARDED
+        current = _state(hass, entry)
+        assert current.state == "400000000"
+        assert current.attributes["current_report"] is True
+        assert current.attributes["owner_action"] == "review_pressure"
+
+        network.answering = {REPORTED}
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(new_status.requested.wait(), timeout=5)
+            assert entry.data[CONF_ADDRESS] == REPORTED
+            assert _state(hass, entry).entity_id == current.entity_id
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            new_status.release.set()
+            await refresh
+            await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.entity_id == current.entity_id
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert fresh.attributes["available_change_bytes"] == -50_000_000
+    assert "owner_action" not in fresh.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["storage_usage_history"]["current_report"] is True
+    assert diagnostics["storage_usage_history"]["latest"]["measured_at_ms"] == LATER
+
+
+async def test_current_http_storage_remains_visible_during_a_health_read(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(hass, entry, _pressure_status(FIRST, 400_000_000))
+    health_requested = asyncio.Event()
+    release_health = asyncio.Event()
+
+    async def read_health() -> Any:
+        health_requested.set()
+        await release_health.wait()
+        return HEALTH
+
+    client = entry.runtime_data.client
+    with (
+        patch.object(client, "async_get_health", read_health),
+        patch.object(
+            client,
+            "_session",
+            FakeSession(FakeResponse(body=_status(_usage(LATER, 350_000_000)))),
+        ),
+    ):
+        refresh = asyncio.create_task(entry.runtime_data.coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(health_requested.wait(), timeout=5)
+            current = _state(hass, entry)
+            assert current.state == "400000000"
+            assert current.attributes["current_report"] is True
+            assert current.attributes["owner_action"] == "review_pressure"
+            diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+            assert diagnostics["storage_usage_history"]["current_report"] is True
+        finally:
+            release_health.set()
+            await refresh
+            await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert "owner_action" not in fresh.attributes
+
+
+async def test_update_install_retires_http_storage_until_fresh_status(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id, unique_id=DID, address=FORWARDED)
+    coordinator = entry.runtime_data.coordinator
+    client = entry.runtime_data.client
+    network = _Network()
+    late_status = _PendingStatus(_pressure_status(LATER + 1000, 100_000_000))
+    http = FakeSession(FakeResponse(body=_pressure_status(FIRST, 400_000_000)))
+    with (
+        patch.object(HaPaneldClient, "async_get_health", network.read),
+        patch.object(client, "_session", http),
+        patch.object(
+            HaPaneldUpdateEntity,
+            "latest_version",
+            new_callable=PropertyMock,
+            return_value="9.9.9",
+        ),
+    ):
+        ws = await hass_ws_client(hass, hass_read_only_access_token)
+        response = await _send(ws, _hello(http_port=8888, addresses=[REPORTED]))
+        assert response["success"]
+        await hass.async_block_till_done()
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert coordinator.connected
+        assert coordinator.reachable
+        current = _state(hass, entry)
+        assert current.state == "400000000"
+        assert current.attributes["current_report"] is True
+        assert current.attributes["owner_action"] == "review_pressure"
+
+        http.responses = [
+            FakeResponse(content=late_status),
+            FakeResponse(body=_status(_usage(LATER, 350_000_000))),
+        ]
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(late_status.requested.wait(), timeout=5)
+            network.answering.clear()
+            with pytest.raises(HomeAssistantError) as exc:
+                await hass.services.async_call(
+                    UPDATE_DOMAIN,
+                    SERVICE_INSTALL,
+                    {"entity_id": UPDATE_ENTITY},
+                    blocking=True,
+                )
+            assert exc.value.translation_key == "update_unavailable"
+            assert coordinator.connected
+            assert not coordinator.reachable
+            await _assert_historical_storage(hass, entry, 400_000_000)
+
+            network.answering.add(FORWARDED)
+            assert await coordinator.async_verify_address()
+            assert entry.data[CONF_ADDRESS] == FORWARDED
+            await _assert_historical_storage(hass, entry, 400_000_000)
+        finally:
+            late_status.release.set()
+            await refresh
+            await hass.async_block_till_done()
+
+        await _assert_historical_storage(hass, entry, 400_000_000)
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+
+    fresh = _state(hass, entry)
+    assert fresh.entity_id == current.entity_id
+    assert fresh.state == "350000000"
+    assert fresh.attributes["current_report"] is True
+    assert fresh.attributes["available_change_bytes"] == -50_000_000
+    assert "owner_action" not in fresh.attributes
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["storage_usage_history"]["current_report"] is True
+    assert diagnostics["storage_usage_history"]["latest"]["measured_at_ms"] == LATER
+
+
+async def test_invalid_storage_extension_leaves_old_status_usable(
+    hass: HomeAssistant, hass_read_only_user: Any
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    await _http_refresh(
+        hass,
+        entry,
+        _status(
+            {"measured_at_ms": True, "categories": {}},
+            storage_health={"state": "healthy"},
+        ),
+    )
+    assert _entity_id(hass, entry) is None
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["status"]["storage_usage"] is None
+    assert diagnostics["status"]["storage_health"]["state"] == "healthy"
