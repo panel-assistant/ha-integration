@@ -520,7 +520,12 @@ class PanelBackupStore:
             self._reclaim_activity(panel, "pending")
 
     async def async_finish_reclaim_discovery(
-        self, entry_id: str, discovery: tuple[str, str], *, unsupported: bool = False
+        self,
+        entry_id: str,
+        discovery: tuple[str, str],
+        *,
+        unsupported: bool = False,
+        empty_inventory: bool = False,
     ) -> None:
         async with self._lock:
             if self.reclaim_discovery(entry_id) != discovery:
@@ -531,7 +536,11 @@ class PanelBackupStore:
             activity = panel.get("reclaim_activity", {})
             if unsupported:
                 self._reclaim_activity(panel, "retained", reason="unsupported")
-            elif activity.get("status") == "pending":
+            elif activity.get("status") == "pending" or (
+                empty_inventory
+                and not panel.get("reclaim")
+                and not panel.get("reclaim_holds")
+            ):
                 status = "reclaimed" if activity.get("reclaimed_bytes") else "clear"
                 self._reclaim_activity(panel, status)
             await self._async_save(panels)

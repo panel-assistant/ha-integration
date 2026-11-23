@@ -8,21 +8,40 @@ never raises, because a raised hook fails Home Assistant's whole backup.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.panel_assistant import backup as backup_platform
-from custom_components.panel_assistant import panel_backup_sweep
+from custom_components.panel_assistant import (
+    panel_backup_durability,
+    panel_backup_reclaim,
+    panel_backup_sweep,
+    transport_sessions,
+)
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_SCHEDULED,
+    PanelBackupPinnedError,
     PanelBackupStore,
+    ReclaimArtifact,
+    ReclaimIntent,
     async_setup_panel_backups,
 )
 from custom_components.panel_assistant.panel_backup_sweep import (
@@ -31,6 +50,8 @@ from custom_components.panel_assistant.panel_backup_sweep import (
 )
 from tests.backup_helpers import archive_entries
 
+from .test_panel_backup_reclaim import _archive as _reclaim_archive
+from .test_panel_backup_recovery import recovery_db as recovery_db
 from .test_panel_backup_store import _archive
 
 NOW = datetime(2026, 11, 18, 12, 0, tzinfo=UTC)
@@ -102,6 +123,141 @@ async def test_the_sweep_keeps_each_panels_backup_and_logs_a_failure(
     ) == archive_entries(data)
     assert store.snapshots("bad") == []
     assert store.log("bad")[0]["event"] == "failed"
+
+
+@pytest.mark.parametrize("history", ["empty", "reclaimed", "retained"])
+async def test_authoritative_empty_inventory_settles_busy_cleanup(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
+    recovery_db: Path,
+    history: str,
+) -> None:
+    assert await async_setup_component(hass, "http", {})
+    did = "d" * 64
+    fingerprint = "a" * 64
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=did, state=ConfigEntryState.LOADED)
+    store = await async_setup_panel_backups(hass)
+    snapshot = await store.async_add(
+        entry.entry_id,
+        _reclaim_archive(did),
+        trigger=TRIGGER_SCHEDULED,
+        fingerprint=fingerprint,
+        reclaim_did=did,
+    )
+    raw = await hass.async_add_executor_job(recovery_db.read_bytes)
+    digest = sha256(raw).hexdigest()
+    reclaimed_bytes = 0
+    if history != "empty":
+        reclaimed = ReclaimIntent(
+            did,
+            snapshot.id,
+            ReclaimArtifact(f"superseded-v7-{'b' * 64}", digest, len(raw)),
+        )
+        await store.async_keep_reclaim(entry.entry_id, reclaimed, recovery_db)
+        reclaimed_bytes = len(raw)
+        await store.async_finish_reclaim(
+            entry.entry_id, reclaimed, "reclaimed", reclaimed_bytes=reclaimed_bytes
+        )
+    held = ReclaimIntent(
+        did, snapshot.id, ReclaimArtifact(f"superseded-v7-{'c' * 64}", digest, len(raw))
+    )
+    if history == "retained":
+        await store.async_keep_reclaim(entry.entry_id, held, recovery_db)
+        # The HA fixture persists its index in memory. Raw custody still uses SQLite.
+        monkeypatch.setattr(
+            panel_backup_durability, "sync_recovery_point", lambda *_: None
+        )
+
+    entry.add_to_hass(hass)
+    request.addfinalizer(
+        lambda: entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
+    )
+    entry.runtime_data = SimpleNamespace(
+        coordinator=SimpleNamespace(
+            data=SimpleNamespace(
+                health=SimpleNamespace(version_code=1),
+                status=SimpleNamespace(backup_fingerprint=fingerprint),
+            )
+        )
+    )
+    session = SimpleNamespace(
+        did=did, backup_approval_free=True, capabilities=frozenset({"management"})
+    )
+    sessions = SimpleNamespace(get=lambda _entry_id: session)
+    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
+    monkeypatch.setattr(panel_backup_reclaim, "async_get_sessions", lambda _: sessions)
+
+    operations: list[str] = []
+
+    async def ask(
+        _hass: HomeAssistant, owner: Any, op: str, _wait: float, **fields: Any
+    ) -> transport_sessions.CommandOutcome:
+        assert owner is session
+        operations.append(op)
+        if op == "backup_reclaim_inventory":
+            result: dict[str, Any] = {"artifacts": []}
+            if operations.count(op) == 1:
+                result["reason"] = "busy"
+            return transport_sessions.CommandOutcome("applied", None, result)
+        assert history == "retained"
+        if op == "backup_reclaim_preview":
+            return transport_sessions.CommandOutcome(
+                "applied", None, {"ok": True, "dry_run": True}
+            )
+        assert op == "backup_reclaim_commit"
+        assert fields["args"] == asdict(held.artifact)
+        return transport_sessions.CommandOutcome(
+            "applied",
+            None,
+            {"status": "retained", "bytes": 0, "reason": "read-only-storage"},
+        )
+
+    monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
+    monkeypatch.setattr(transport_sessions, "async_manage_outcome", ask)
+
+    await async_sweep_panel_backups(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert store.reclaim_discovery(entry.entry_id) == (did, snapshot.id)
+    before = store.reclaim_activity(entry.entry_id)
+    assert before["status"] == "retained"
+    assert before["reason"] == (
+        "read-only-storage" if history == "retained" else "busy"
+    )
+    assert before["reclaimed_bytes"] == reclaimed_bytes
+
+    await async_sweep_panel_backups(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    reloaded = PanelBackupStore(hass)
+    await reloaded.async_load()
+    assert reloaded.reclaim_discovery(entry.entry_id) is None
+    activity = reloaded.reclaim_activity(entry.entry_id)
+    assert activity["reclaimed_bytes"] == reclaimed_bytes
+    issue_id = f"panel_backup_reclaim_attention_{entry.entry_id}"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if history == "retained":
+        assert (
+            operations
+            == [
+                "backup_reclaim_preview",
+                "backup_reclaim_commit",
+                "backup_reclaim_inventory",
+            ]
+            * 2
+        )
+        assert activity["status"] == "retained"
+        assert activity["reason"] == "read-only-storage"
+        assert reloaded.reclaim_intents(entry.entry_id) == [held]
+        assert issue is not None
+        with pytest.raises(PanelBackupPinnedError):
+            await reloaded.async_delete(entry.entry_id, snapshot.id)
+    else:
+        assert operations == ["backup_reclaim_inventory"] * 2
+        assert activity["status"] == ("reclaimed" if reclaimed_bytes else "clear")
+        assert activity["reason"] is None
+        assert reloaded.reclaim_intents(entry.entry_id) == []
+        assert issue is None
+        await reloaded.async_delete(entry.entry_id, snapshot.id)
 
 
 async def test_the_pre_backup_hook_never_raises(hass: HomeAssistant) -> None:

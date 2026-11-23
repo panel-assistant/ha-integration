@@ -63,11 +63,17 @@ _RETAINED = {
 }
 
 
-type _CommitResult = Literal["settled", "retained", "recovery-unavailable"]
+type _CommitResult = Literal[
+    "settled", "retained", "recovery-unavailable", "settings-invalid"
+]
 
 
 class ReclaimResponseError(Exception):
     """The panel's answer could not prove the requested action."""
+
+
+class _InvalidSettingsPreview(PanelBackupInvalidError):
+    """Android validated the downloaded archive and rejected its settings."""
 
 
 def _artifact(raw: Any) -> ReclaimArtifact:
@@ -148,28 +154,40 @@ class _Pass:
         if not self._current():
             raise HomeAssistantError("Panel session changed")
         commit = op == "backup_reclaim_commit"
-        outcome = await async_manage_outcome(
-            self.hass,
-            self.session,
-            op,
-            BACKUP_TIMEOUT_SECONDS if commit else wait_seconds,
-            deadline_ms=MAX_COMMAND_DEADLINE_MS if commit else COMMAND_DEADLINE_MS,
-            args=args,
-            wait_for_approval=False,
-        )
+        try:
+            outcome = await async_manage_outcome(
+                self.hass,
+                self.session,
+                op,
+                BACKUP_TIMEOUT_SECONDS if commit else wait_seconds,
+                deadline_ms=MAX_COMMAND_DEADLINE_MS if commit else COMMAND_DEADLINE_MS,
+                args=args,
+                wait_for_approval=False,
+            )
+        except OSError as err:
+            raise ReclaimResponseError from err
         if not self._current():
             raise HomeAssistantError("Panel session changed")
         if outcome.code in {"unknown_command", "unsupported"}:
             return None
+        result = outcome.result
+        if not isinstance(result, dict):
+            raise ReclaimResponseError
+        # The same envelope also reports blob transfer failures. The settings
+        # validation body proves Android actually checked the downloaded archive.
         if (
             op == "backup_reclaim_preview"
             and outcome.outcome == OUTCOME_REFUSED
             and outcome.code == ERR_INVALID_VALUE
+            and result.get("ok") is False
+            and result.get("error") == "invalid backup config"
+            and result.get("presentation")
+            == {"code": "restore-config-invalid", "params": {}}
         ):
-            raise PanelBackupInvalidError
-        if outcome.outcome != OUTCOME_APPLIED or not isinstance(outcome.result, dict):
+            raise _InvalidSettingsPreview
+        if outcome.outcome != OUTCOME_APPLIED:
             raise ReclaimResponseError
-        return outcome.result
+        return result
 
     async def _capture(
         self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None
@@ -228,9 +246,11 @@ class _Pass:
                     {"blob": reference},
                     BACKUP_TIMEOUT_SECONDS,
                 )
-                if preview is None:
-                    raise PanelBackupInvalidError
-                if preview.get("ok") is not True or preview.get("dry_run") is not True:
+                if (
+                    preview is None
+                    or preview.get("ok") is not True
+                    or preview.get("dry_run") is not True
+                ):
                     raise ReclaimResponseError
             finally:
                 blobs.discard(token)
@@ -240,7 +260,7 @@ class _Pass:
             PanelBackupNotFoundError,
             PanelRawRecoveryUnavailableError,
             RecoveryInvalidError,
-        ):
+        ) as err:
             _LOGGER.debug(
                 "Could not verify recovery for %s", self.entry_id, exc_info=True
             )
@@ -251,7 +271,11 @@ class _Pass:
                 digest=digest,
                 generation=intent.artifact.id,
             )
-            return "recovery-unavailable"
+            return (
+                "settings-invalid"
+                if isinstance(err, _InvalidSettingsPreview)
+                else "recovery-unavailable"
+            )
         if intent not in self.store.reclaim_intents(self.entry_id):
             return "retained"
         reply = await self._ask("backup_reclaim_commit", asdict(intent.artifact))
@@ -336,12 +360,11 @@ class _Pass:
             for intent in self.store.reclaim_intents(self.entry_id)
             if intent.did == self.session.did
         ]
-        unavailable: set[ReclaimIntent] = set()
+        retries: dict[ReclaimIntent, _CommitResult] = {}
         for intent in intents:
             if not self._current():
                 return
-            if await self._try_commit(intent) == "recovery-unavailable":
-                unavailable.add(intent)
+            retries[intent] = await self._try_commit(intent)
         discovery = self.store.reclaim_discovery(self.entry_id)
         if discovery is None or discovery[0] != self.session.did or not self._current():
             return
@@ -360,10 +383,11 @@ class _Pass:
         if not isinstance(items, list):
             raise ReclaimResponseError
         artifacts = {_artifact(item) for item in items}
-        # A failed preview of the current point must keep its discovery pin.
-        # An older unusable point can still be replaced by the discovered one.
+        # Keep discovery when its settings or custody could not be verified.
         done = reason is None and not any(
-            (intent.did, intent.snapshot_id) == discovery for intent in unavailable
+            (intent.did, intent.snapshot_id) == discovery
+            and result in ("settings-invalid", "recovery-unavailable")
+            for intent, result in retries.items()
         )
         for artifact in sorted(artifacts, key=lambda artifact: artifact.id):
             if not self._current():
@@ -372,8 +396,9 @@ class _Pass:
             earlier = next(
                 (pending for pending in intents if pending.artifact == artifact), None
             )
+            # Only a definitive Android settings rejection can replace a live pin.
             if earlier is not None and (
-                earlier == intent or earlier not in unavailable
+                earlier == intent or retries[earlier] != "settings-invalid"
             ):
                 if earlier != intent and earlier in self.store.reclaim_intents(
                     self.entry_id
@@ -399,10 +424,15 @@ class _Pass:
                 )
                 done = False
                 continue
-            if await self._try_commit(intent) == "recovery-unavailable":
+            if await self._try_commit(intent) in (
+                "settings-invalid",
+                "recovery-unavailable",
+            ):
                 done = False
         if done:
-            await self.store.async_finish_reclaim_discovery(self.entry_id, discovery)
+            await self.store.async_finish_reclaim_discovery(
+                self.entry_id, discovery, empty_inventory=not artifacts
+            )
 
 
 @callback

@@ -105,6 +105,11 @@ def _archive(did: str, *, created: str = "1760000000000") -> bytes:
         "newer-settings",
         "newer-settings-missing-raw",
         "newer-settings-ambiguous",
+        "newer-settings-blob-mismatch",
+        "newer-settings-unrecognized-refusal",
+        "newer-settings-unsupported-preview",
+        "newer-settings-preview-io-error",
+        "newer-settings-sync-error",
         "missing-raw",
         "corrupt-raw",
         "pending-raw-fsync",
@@ -189,7 +194,35 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     requests: list[str] = []
     previews: list[str] = []
     commits: dict[str, int] = {}
-    older_preview_ambiguous = interruption == "newer-settings-ambiguous"
+    invalid_settings = {
+        "ok": False,
+        "error": "invalid backup config",
+        "errors": ["invalid setting"],
+        "presentation": {"code": "restore-config-invalid", "params": {}},
+    }
+    unresolved_preview = interruption in {
+        "newer-settings-ambiguous",
+        "newer-settings-blob-mismatch",
+        "newer-settings-unrecognized-refusal",
+        "newer-settings-unsupported-preview",
+        "newer-settings-preview-io-error",
+        "newer-settings-sync-error",
+    }
+
+    sync_failures = 0
+    if interruption == "newer-settings-sync-error":
+        sync_recovery_point = panel_backup_durability.sync_recovery_point
+
+        def fail_retry_sync(*args: Any) -> None:
+            nonlocal sync_failures
+            if previous_snapshot is not None and unresolved_preview:
+                sync_failures += 1
+                raise OSError("index could not be synchronized")
+            sync_recovery_point(*args)
+
+        monkeypatch.setattr(
+            panel_backup_durability, "sync_recovery_point", fail_retry_sync
+        )
 
     async def ask(
         _hass: HomeAssistant,
@@ -239,6 +272,33 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             )
         if op == "backup_reclaim_preview":
             blob = args["blob"]
+            if unresolved_preview and previous_snapshot is not None:
+                previous_archive = await store.async_archive(
+                    entry.entry_id, previous_snapshot
+                )
+                if blob["sha256"] == sha256(previous_archive).hexdigest():
+                    previews.append(previous_snapshot)
+                    if interruption == "newer-settings-preview-io-error":
+                        raise OSError("connection closed during preview")
+                    if interruption == "newer-settings-blob-mismatch":
+                        return transport_sessions.CommandOutcome(
+                            "refused",
+                            "invalid_value",
+                            {"ok": False, "error": "blob-mismatch"},
+                        )
+                    if interruption == "newer-settings-unrecognized-refusal":
+                        return transport_sessions.CommandOutcome(
+                            "refused",
+                            "invalid_value",
+                            {"ok": False, "error": "invalid-request"},
+                        )
+                    if interruption == "newer-settings-unsupported-preview":
+                        return transport_sessions.CommandOutcome(
+                            "refused", "unsupported"
+                        )
+                    return transport_sessions.CommandOutcome(
+                        "failed", "invalid_value", invalid_settings
+                    )
             response = await client.get(blob["url"])
             assert response.status == 200
             archive = await response.read()
@@ -247,13 +307,16 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 entry.entry_id, previous_snapshot
             ):
                 previews.append(previous_snapshot)
-                outcome = "failed" if older_preview_ambiguous else "refused"
-                return transport_sessions.CommandOutcome(outcome, "invalid_value")
+                return transport_sessions.CommandOutcome(
+                    "refused", "invalid_value", invalid_settings
+                )
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
             previews.append(snapshot_id)
             if interruption == "denied-preview":
-                return transport_sessions.CommandOutcome("refused", "invalid_value")
+                return transport_sessions.CommandOutcome(
+                    "refused", "invalid_value", invalid_settings
+                )
             return transport_sessions.CommandOutcome(
                 "applied", None, {"ok": True, "dry_run": True}
             )
@@ -423,16 +486,30 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     await hass.async_block_till_done(wait_background_tasks=True)
     assert requests.count("backup") == (2 if newer_settings else 1)
     assert requests.count("backup_reclaim_read") == candidates + recapture
-    if interruption == "newer-settings-ambiguous":
-        assert len(previews) >= 2 and set(previews) == {previous_snapshot}
+    if unresolved_preview:
+        assert set(previews) == {previous_snapshot}
+        if interruption == "newer-settings-sync-error":
+            assert sync_failures > 0
+            assert previews == [previous_snapshot]
+        else:
+            assert len(previews) >= 2
         previews_before_retry = previews.copy()
         assert requests.count("backup_reclaim_commit") == 1
         (pending,) = store.reclaim_intents(entry.entry_id)
         assert pending.snapshot_id == previous_snapshot
-        assert store.reclaim_activity(entry.entry_id)["reason"] == "ambiguous"
+        assert store.reclaim_activity(entry.entry_id)["reason"] == (
+            "central-recovery-unavailable" if sync_failures else "ambiguous"
+        )
         snapshot_id = store.snapshots(entry.entry_id)[0].id
         assert store.reclaim_discovery(entry.entry_id) == (DID, snapshot_id)
-        older_preview_ambiguous = False
+        reloaded = type(store)(hass)
+        await reloaded.async_load()
+        for pinned in (previous_snapshot, snapshot_id):
+            assert pinned is not None
+            with pytest.raises(PanelBackupPinnedError):
+                await reloaded.async_delete(entry.entry_id, pinned)
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+        unresolved_preview = False
         entry.runtime_data.coordinator.data.status.backup_fingerprint = FINGERPRINT
         await async_sweep_panel_backups(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
