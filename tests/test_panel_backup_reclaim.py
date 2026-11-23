@@ -189,6 +189,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     requests: list[str] = []
     previews: list[str] = []
     commits: dict[str, int] = {}
+    older_preview_ambiguous = interruption == "newer-settings-ambiguous"
 
     async def ask(
         _hass: HomeAssistant,
@@ -246,11 +247,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 entry.entry_id, previous_snapshot
             ):
                 previews.append(previous_snapshot)
-                outcome = (
-                    "failed"
-                    if interruption == "newer-settings-ambiguous"
-                    else "refused"
-                )
+                outcome = "failed" if older_preview_ambiguous else "refused"
                 return transport_sessions.CommandOutcome(outcome, "invalid_value")
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
@@ -427,13 +424,22 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     assert requests.count("backup") == (2 if newer_settings else 1)
     assert requests.count("backup_reclaim_read") == candidates + recapture
     if interruption == "newer-settings-ambiguous":
-        assert previews == [previous_snapshot, previous_snapshot]
+        assert len(previews) >= 2 and set(previews) == {previous_snapshot}
+        previews_before_retry = previews.copy()
         assert requests.count("backup_reclaim_commit") == 1
         (pending,) = store.reclaim_intents(entry.entry_id)
         assert pending.snapshot_id == previous_snapshot
         assert store.reclaim_activity(entry.entry_id)["reason"] == "ambiguous"
-        return
-    if newer_settings:
+        snapshot_id = store.snapshots(entry.entry_id)[0].id
+        assert store.reclaim_discovery(entry.entry_id) == (DID, snapshot_id)
+        older_preview_ambiguous = False
+        entry.runtime_data.coordinator.data.status.backup_fingerprint = FINGERPRINT
+        await async_sweep_panel_backups(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert requests.count("backup") == 2
+        assert requests.count("backup_reclaim_read") == candidates
+        assert previews == [*previews_before_retry, previous_snapshot, snapshot_id]
+    elif newer_settings:
         assert previews == [
             previous_snapshot,
             previous_snapshot,

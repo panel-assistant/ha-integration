@@ -375,6 +375,10 @@ class _Pass:
             if earlier is not None and (
                 earlier == intent or earlier not in unavailable
             ):
+                if earlier != intent and earlier in self.store.reclaim_intents(
+                    self.entry_id
+                ):
+                    done = False
                 continue
             try:
                 if earlier is None:
