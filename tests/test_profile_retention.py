@@ -5,6 +5,7 @@
 import asyncio
 import json
 from dataclasses import replace
+from datetime import datetime
 from io import BytesIO
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -16,6 +17,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -1199,12 +1201,11 @@ async def test_queued_panel_export_preserves_yaml_for_retained_backup(
     live: SessionPanel,
     hass_ws_client: WsClientFactory,
     monkeypatch: pytest.MonkeyPatch,
-    freezer: FrozenDateTimeFactory,
     retained_backup: bool,
 ) -> None:
     if worker := async_get_profile_convergence(hass):
         await worker.async_stop()
-    freezer.move_to("2026-11-01T00:00:00Z")
+    browser = await hass_ws_client(hass)
     saved = (await _save(admin))["profile"]
     key, ref = saved["key"], saved["ref"]
     assert _can_delete(await _ok(admin, "list"), key)
@@ -1225,14 +1226,12 @@ async def test_queued_panel_export_preserves_yaml_for_retained_backup(
         return await record(*args, **kwargs)
 
     async def export(event: dict[str, Any]) -> dict[str, Any]:
-        blob = await live.upload(event, saved["yaml"].encode())
         return {
             "outcome": "applied",
-            "result": {"blob": {**blob, "type": "application/yaml"}},
+            "result": {"blob": await live.upload(event, saved["yaml"].encode())},
         }
 
     live.answers["profiles.revision"] = export
-    browser = await hass_ws_client(hass)
     with monkeypatch.context() as patches:
         patches.setattr(library, "async_record_catalog", delay_receipt)
         async with asyncio.timeout(10), asyncio.TaskGroup() as tasks:
@@ -1246,6 +1245,7 @@ async def test_queued_panel_export_preserves_yaml_for_retained_backup(
                         "command_id": "removal-queue",
                         "args": ref,
                     },
+                    answer_seconds=10,
                 )
             )
             try:
@@ -1268,8 +1268,12 @@ async def test_queued_panel_export_preserves_yaml_for_retained_backup(
 
     if retained_backup:
         await _assert_rollback_preserved(admin, key)
-        freezer.move_to("2026-12-02T00:00:00Z")
-        await backups.async_prune()
+        delete_after = backups.delete_after(entry.entry_id)
+        assert delete_after is not None
+        expiry = datetime.fromisoformat(delete_after)
+        with monkeypatch.context() as patches:
+            patches.setattr(dt_util, "utcnow", lambda: expiry)
+            await backups.async_prune()
         assert not backups.snapshots(entry.entry_id)
     before = await _ok(admin, "list")
     assert _can_delete(before, key)
