@@ -65,8 +65,12 @@ def _may_ask_to_bind(hass: HomeAssistant, connection: ActiveConnection) -> bool:
     A removed user's socket survives its removal, but its refresh token does
     not. Such a connection, and Home Assistant's own accounts, may not even ask.
     """
+    from .local_account import get_local_accounts
+
+    accounts = get_local_accounts(hass)
     return (
-        not connection.user.system_generated
+        (accounts is None or not accounts.manages_user(connection.user.id))
+        and not connection.user.system_generated
         and connection.refresh_token_id is not None
         and hass.auth.async_get_refresh_token(connection.refresh_token_id) is not None
     )
@@ -169,6 +173,10 @@ def async_delete_binding_issue(
 @callback
 def async_bind_user(hass: HomeAssistant, entry: ConfigEntry, user_id: str) -> None:
     """Bind an entry to a user, ending another user's session on it."""
+    from .local_account_transport import async_release_local_account
+
+    if entry.data.get(CONF_TRANSPORT_USER_ID) not in (None, user_id):
+        async_release_local_account(hass, entry)
     sessions = async_get_sessions(hass)
     session = sessions.get(entry.entry_id)
     if session is not None and session.user_id != user_id:
@@ -184,6 +192,9 @@ def async_bind_user(hass: HomeAssistant, entry: ConfigEntry, user_id: str) -> No
 @callback
 def async_unbind_user(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Forget an entry's account, so the panel's next hello binds its own."""
+    from .local_account_transport import async_release_local_account
+
+    async_release_local_account(hass, entry)
     if CONF_TRANSPORT_USER_ID in entry.data:
         data = dict(entry.data)
         del data[CONF_TRANSPORT_USER_ID]

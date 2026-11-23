@@ -69,6 +69,11 @@ from .contract import catalogue_entry, catalogue_entry_for_channel
 from .device import panel_display_name
 from .ha_url import DATA_INSTANCE_ID, async_connection_urls
 from .lifecycle import DATA_LIFECYCLE
+from .local_account_transport import (
+    async_local_account_hello,
+    is_retired_setup_grant,
+    panel_auth_matches,
+)
 from .native import shown_elsewhere
 from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
 from .rest_api_fallback import async_fallback_public_key
@@ -379,8 +384,14 @@ def ws_hello(
         return
     user_id = connection.user.id
     bound_id = entry.data.get(CONF_TRANSPORT_USER_ID)
-    if bound_id != user_id:
-        may_ask = _may_ask_to_bind(hass, connection)
+    if not panel_auth_matches(hass, entry, user_id, connection.refresh_token_id):
+        may_ask = (
+            bound_id != user_id
+            and _may_ask_to_bind(hass, connection)
+            and not is_retired_setup_grant(
+                hass, entry, user_id, connection.refresh_token_id
+            )
+        )
         if bound_id is None and may_ask:
             # A new panel is bound to the account it signs in as, so an install
             # never stops to ask. Only another account asking for a bound panel
@@ -455,7 +466,9 @@ async def _accept_local_hello(
         current is not entry
         or entry.data.get(CONF_IDENTITY_PENDING) is not None
         or (high >= 3 and not is_installation(entry))
-        or entry.data.get(CONF_TRANSPORT_USER_ID) != connection.user.id
+        or not panel_auth_matches(
+            hass, entry, connection.user.id, connection.refresh_token_id
+        )
         or getattr(
             getattr(getattr(entry, "runtime_data", None), "coordinator", None),
             "identity_mismatch",
@@ -495,7 +508,9 @@ def _follow_refused_panel(
         ]
     )
     for candidate in entries:
-        if candidate.data.get(CONF_TRANSPORT_USER_ID) != connection.user.id:
+        if not panel_auth_matches(
+            hass, candidate, connection.user.id, connection.refresh_token_id
+        ):
             continue
         coordinator = getattr(
             getattr(candidate, "runtime_data", None), "coordinator", None
@@ -693,6 +708,7 @@ def _accept_hello(
             hass, entry, user_id
         )
     connection.send_result(msg["id"], result)
+    async_local_account_hello(hass, entry, session)
     from .shared_settings import async_get_shared_settings
 
     async_get_shared_settings(hass).converge(session)

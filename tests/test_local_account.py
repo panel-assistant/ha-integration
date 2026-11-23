@@ -1,0 +1,234 @@
+"""Managed grants use real Core auth and verified filesystem storage."""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from homeassistant.auth.const import GROUP_ID_ADMIN
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
+from homeassistant.util.file import WriteError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant import local_account
+from custom_components.panel_assistant.const import CONF_LOCAL_ACCOUNT_SETUP_DID, DOMAIN
+from custom_components.panel_assistant.local_account import (
+    LocalAccounts,
+    async_local_accounts,
+    get_local_accounts,
+)
+
+_CLIENT_ID = "http://127.0.0.1:8888/"
+_STORAGE_KEY = "panel_assistant.local_account"
+
+
+@pytest.fixture
+def hass_storage() -> dict[str, Any]:
+    """Use Core's real stores under this test's temporary config directory."""
+    return {}
+
+
+def _fresh_entry(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, data={CONF_LOCAL_ACCOUNT_SETUP_DID: "did"})
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def test_shared_user_and_entry_credentials_survive_store_reload(
+    hass: HomeAssistant,
+) -> None:
+    owner = await hass.auth.async_create_user(
+        "Panel Assistant", group_ids=[GROUP_ID_ADMIN], local_only=True
+    )
+    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    other_bootstrap = await hass.auth.async_create_refresh_token(
+        owner, client_id=_CLIENT_ID
+    )
+
+    entry = _fresh_entry(hass)
+    accounts = await async_local_accounts(hass)
+    assert get_local_accounts(hass) is accounts
+    first, retry = await asyncio.gather(
+        accounts.async_prepare(entry.entry_id, bootstrap),
+        accounts.async_prepare(entry.entry_id, bootstrap),
+    )
+    other = await accounts.async_prepare("panel-b", other_bootstrap)
+    assert first is not None and first is retry and other is not None
+    assert accounts.manages_user(first.user.id)
+    assert not accounts.manages_user(owner.id)
+    assert first.user is other.user and first.id != other.id
+    assert first.user.name == owner.name and first.user.local_only
+    assert not first.user.is_owner and not first.user.is_admin
+    assert not await accounts.async_activate(entry.entry_id, other.id)
+    assert await accounts.async_activate(entry.entry_id, first.id)
+    assert not await accounts.async_discard(entry.entry_id, refresh_id=first.id)
+    assert await accounts.async_discard("panel-b", refresh_id=other.id)
+
+    reloaded = LocalAccounts(hass)
+    await reloaded.async_load()
+    binding = reloaded.binding(entry.entry_id)
+    assert binding is not None and binding.active
+    assert (binding.previous_user_id, binding.previous_refresh_id) == (
+        owner.id,
+        bootstrap.id,
+    )
+    assert (binding.user_id, binding.refresh_id) == (first.user.id, first.id)
+    assert reloaded.binding("panel-b") is None
+    assert hass.auth.async_get_refresh_token(other.id) is None
+    assert hass.auth.async_get_refresh_token(other_bootstrap.id) is other_bootstrap
+
+    assert await reloaded.async_discard(entry.entry_id)
+    assert hass.auth.async_get_refresh_token(first.id) is None
+    assert await hass.auth.async_get_user(first.user.id) is first.user
+    assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
+
+
+async def test_retirement_requires_usable_candidate_and_no_other_pending_panel(
+    hass: HomeAssistant,
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    unrelated = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+
+    accounts = await async_local_accounts(hass)
+    first = await accounts.async_prepare("panel-a", bootstrap)
+    other = await accounts.async_prepare("panel-b", bootstrap)
+    assert first is not None and other is not None
+    assert not await accounts.async_retire_previous("panel-a", can_retire=lambda: True)
+    assert await accounts.async_activate("panel-a", first.id)
+    assert not await accounts.async_retire_previous("panel-a", can_retire=lambda: True)
+    assert await accounts.async_activate("panel-b", other.id)
+    assert not await accounts.async_retire_previous("panel-a")
+    assert not await accounts.async_retire_previous("panel-a", can_retire=lambda: False)
+    assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
+
+    assert await accounts.async_retire_previous("panel-a", can_retire=lambda: True)
+    assert await accounts.async_retire_previous("panel-b")
+    assert hass.auth.async_get_refresh_token(bootstrap.id) is None
+    assert hass.auth.async_get_refresh_token(unrelated.id) is unrelated
+    assert hass.auth.async_get_refresh_token(first.id) is first
+    assert hass.auth.async_get_refresh_token(other.id) is other
+
+
+async def test_failed_pa_write_never_admits_and_grant_is_reused_on_retry(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    entry = _fresh_entry(hass)
+    accounts = await async_local_accounts(hass)
+    write = Store._async_write_data
+
+    async def refuse_recording_grant(store: Store[dict[str, Any]], data: dict) -> None:
+        if store.key == _STORAGE_KEY and any(
+            row["refresh_id"] for row in data["data"]["bindings"].values()
+        ):
+            raise WriteError("Synthetic binding write failure")
+        await write(store, data)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", refuse_recording_grant)
+        refused = await accounts.async_prepare(entry.entry_id, bootstrap) is None
+        assert refused
+        assert accounts.binding(entry.entry_id) is None
+
+    reloaded = LocalAccounts(hass)
+    await reloaded.async_load()
+    candidate = await reloaded.async_prepare(entry.entry_id, bootstrap)
+    assert candidate is not None and reloaded.binding(entry.entry_id) is not None
+    assert list(candidate.user.refresh_tokens) == [candidate.id]
+    assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
+
+
+async def test_failed_core_write_never_returns_the_runtime_grant(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    accounts = await async_local_accounts(hass)
+    baseline = await accounts.async_prepare("known", bootstrap)
+    assert baseline is not None
+    write = Store._async_write_data
+    candidate_write_attempted = False
+
+    async def refuse_core_write(store: Store[dict[str, Any]], data: dict) -> None:
+        nonlocal candidate_write_attempted
+        if store.key == "auth":
+            candidate_write_attempted = True
+            raise WriteError("Synthetic auth write failure")
+        await write(store, data)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", refuse_core_write)
+        fault.setattr(local_account, "_AUTH_TIMEOUT", 1.5)
+        refused = await accounts.async_prepare("panel", bootstrap) is None
+        assert refused
+        assert candidate_write_attempted
+        assert accounts.binding("panel") is None
+        assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap
+
+    candidate = await accounts.async_prepare("panel", bootstrap)
+    assert candidate is not None
+    assert set(candidate.user.refresh_tokens) == {baseline.id, candidate.id}
+
+
+async def test_interrupted_removal_finishes_on_load(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    accounts = await async_local_accounts(hass)
+    candidate = await accounts.async_prepare("panel", bootstrap)
+    assert candidate is not None
+    write = Store._async_write_data
+
+    async def refuse_forgetting_removal(
+        store: Store[dict[str, Any]], data: dict
+    ) -> None:
+        if store.key == _STORAGE_KEY and not data["data"]["bindings"]:
+            raise WriteError("Synthetic cleanup write failure")
+        await write(store, data)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(Store, "_async_write_data", refuse_forgetting_removal)
+        assert not await accounts.async_discard("panel")
+        assert accounts.binding("panel") is None
+        assert hass.auth.async_get_refresh_token(candidate.id) is None
+
+    reloaded = LocalAccounts(hass)
+    await reloaded.async_load()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    path = Path(hass.config.path(".storage", _STORAGE_KEY))
+    stored = json.loads(await hass.async_add_executor_job(path.read_text))
+    assert stored["data"]["bindings"] == {}
+
+    replacement = await reloaded.async_prepare("panel", bootstrap)
+    assert replacement is not None and replacement.id != candidate.id
+    assert replacement.user is candidate.user
+    assert list(replacement.user.refresh_tokens) == [replacement.id]
+
+
+@pytest.mark.parametrize("active", [False, True])
+async def test_detached_entry_revokes_only_its_managed_grant_on_reload(
+    hass: HomeAssistant, active: bool
+) -> None:
+    owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
+    bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    entry = _fresh_entry(hass)
+    accounts = await async_local_accounts(hass)
+    candidate = await accounts.async_prepare(entry.entry_id, bootstrap)
+    assert candidate is not None
+    if active:
+        assert await accounts.async_activate(entry.entry_id, candidate.id)
+    # Persist the owner's manual rebind, then simulate interruption before cleanup.
+    hass.config_entries.async_update_entry(entry, data={})
+    reloaded = LocalAccounts(hass)
+    await reloaded.async_load()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert reloaded.binding(entry.entry_id) is None
+    assert hass.auth.async_get_refresh_token(candidate.id) is None
+    assert hass.auth.async_get_refresh_token(bootstrap.id) is bootstrap

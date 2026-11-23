@@ -207,6 +207,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .entity_filter_runtime import async_setup_filter_runtime
 
     async_setup_filter_runtime(hass)
+    from .local_account import async_local_accounts
+
+    await async_local_accounts(hass)
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_presence_commands(hass)
@@ -646,6 +649,10 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     async_dismiss_removal_notification(hass, entry.entry_id)
     async_delete_merged_identity_issue(hass, entry)
     async_get_sessions(hass).forget_entry(entry.entry_id)
+    from .local_account import get_local_accounts
+
+    if (accounts := get_local_accounts(hass)) is not None:
+        await accounts.async_discard(entry.entry_id)
     from .bluetooth_proxy import async_get_bluetooth_proxies
 
     async_get_bluetooth_proxies(hass).remove(entry.entry_id)

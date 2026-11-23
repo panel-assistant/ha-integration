@@ -766,6 +766,7 @@ async def async_manage_outcome(
     *,
     approval_seconds: float = 0,
     wait_for_approval: bool = True,
+    deadline_ms: int = COMMAND_DEADLINE_MS,
     **fields: Any,
 ) -> CommandOutcome:
     """Ask one management request and return its final outcome, whatever it is.
@@ -787,6 +788,7 @@ async def async_manage_outcome(
         {"op": op, **fields},
         wait_seconds,
         kind="manage",
+        deadline_ms=deadline_ms,
         approval_seconds=approval_seconds,
         wait_for_approval=wait_for_approval,
     )

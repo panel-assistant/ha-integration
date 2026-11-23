@@ -71,6 +71,7 @@ from .client import (
 )
 from .const import (
     CONF_DUCK_PLAYERS,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
     CONF_PRERELEASE_PANEL_BUILDS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
@@ -105,7 +106,13 @@ from .discovery import (
 )
 from .foreign_ha import async_connected_to_other_ha, async_raise_foreign_ha_issue
 from .ha_url import async_offer_ha_url
-from .identity import CONF_INSTALL_IDENTITY, accept_health, is_installation, reinstalled
+from .identity import (
+    CONF_INSTALL_IDENTITY,
+    accept_health,
+    is_installation,
+    migration_candidate,
+    reinstalled,
+)
 from .install_adb import async_installed_artifact_size, async_preflight_install
 from .install_executor import (
     FinalizationOutcome,
@@ -1862,12 +1869,30 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             self._owe_device_setup(known)
             return self.async_abort(reason="already_configured")
 
+        data = {CONF_ADDRESS: receipt.target.address}
+        health = result.health
+        if (
+            result.installed_by_job
+            and health.installation_identity
+            and health.discovery_id is not None
+            and known is None
+            and retained is None
+            and self._pending_reinstall_entry is None
+            and not self._address_is_configured(receipt.target.address)
+            and not any(
+                reinstalled(self.hass, entry, health)
+                or migration_candidate(entry, health)
+                for entry in self.hass.config_entries.async_entries(DOMAIN)
+            )
+        ):
+            data[CONF_LOCAL_ACCOUNT_SETUP_DID] = health.discovery_id
+
         # The lease stays held through ConfigEntries' actual add.
         # async_on_create_entry hands HA's generated entry id to the executor,
         # which records it and releases the lease.
         return self.async_create_entry(
-            title=result.health.panel_id,
-            data={CONF_ADDRESS: receipt.target.address},
+            title=health.panel_id,
+            data=data,
             options=(
                 {CONF_PRERELEASE_PANEL_BUILDS: True}
                 if receipt.artifact.prerelease_opt_in
