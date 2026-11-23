@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -22,6 +23,7 @@ from .const import (
 )
 
 _STORAGE_KEY = f"{DOMAIN}.local_account"
+_ACCOUNT_NAME = "Panel Assistant"
 _MAX_BINDINGS = 1024
 _MAX_DOCUMENT_BYTES = 1024 * 1024
 _MAX_AUTH_BYTES = 16 * 1024 * 1024
@@ -72,15 +74,26 @@ def _identifier(value: object) -> bool:
 
 def _load_bindings(
     path: Path,
-) -> tuple[str | None, dict[str, _Enrollment]] | None:
+) -> tuple[str | None, str | None, dict[str, _Enrollment]] | None:
     try:
         document = _read_store(path, _STORAGE_KEY, _MAX_DOCUMENT_BYTES)
         user_id = document["user_id"]
+        creation_name = document.get("creation_name")
         bindings = document["bindings"]
         if (
-            not _identifier(user_id)
-            or not isinstance(bindings, dict)
+            not isinstance(bindings, dict)
             or len(bindings) > _MAX_BINDINGS
+            or (user_id is None and (creation_name is None or bindings))
+            or (user_id is not None and not _identifier(user_id))
+            or (
+                creation_name is not None
+                and (
+                    not isinstance(creation_name, str)
+                    or not re.fullmatch(
+                        rf"{_ACCOUNT_NAME} [0-9a-f]{{32}}", creation_name
+                    )
+                )
+            )
         ):
             return None
         enrollments = {}
@@ -113,9 +126,9 @@ def _load_bindings(
             if row.refresh_id is not None:
                 seen_refresh_ids.add(row.refresh_id)
             enrollments[entry_id] = row
-        return user_id, enrollments
+        return user_id, creation_name, enrollments
     except FileNotFoundError:
-        return None, {}
+        return None, None, {}
     except OSError, ValueError, AttributeError, KeyError, TypeError, RecursionError:
         return None
 
@@ -123,7 +136,7 @@ def _load_bindings(
 def _observe_auth(
     path: Path,
     user_id: str,
-    client_id: str,
+    client_id: str | None,
     refresh_id: str | None,
     marker: str | None,
     *,
@@ -144,18 +157,23 @@ def _observe_auth(
                 for row in tokens
             )
 
-        matches = [
-            row
-            for row in tokens
-            if row["user_id"] == user_id
-            and (refresh_id is None or row["id"] == refresh_id)
-            and (marker is None or row["client_name"] == marker)
-            and row["token_type"] == TOKEN_TYPE_NORMAL
-            and row["client_id"] == client_id
-        ]
-        return len(matches) == 1 and any(
+        if client_id is not None:
+            matches = [
+                row
+                for row in tokens
+                if row["user_id"] == user_id
+                and (refresh_id is None or row["id"] == refresh_id)
+                and (marker is None or row["client_name"] == marker)
+                and row["token_type"] == TOKEN_TYPE_NORMAL
+                and row["client_id"] == client_id
+            ]
+            if len(matches) != 1:
+                return False
+
+        return any(
             row["id"] == user_id
             and row["is_active"] is True
+            and (client_id is not None or row["name"] == marker)
             and (
                 marker is None
                 or (
@@ -195,7 +213,7 @@ class LocalAccounts:
         self._loaded = False
         self._available = False
         self._user_id: str | None = None
-        self._created_user: User | None = None
+        self._creation_name: str | None = None
         self._bindings: dict[str, _Enrollment] = {}
 
     async def async_load(self) -> None:
@@ -206,7 +224,7 @@ class LocalAccounts:
                 _load_bindings, Path(self._store.path)
             )
             if state is not None:
-                self._user_id, self._bindings = state
+                self._user_id, self._creation_name, self._bindings = state
                 self._available = True
             self._loaded = True
             interrupted = tuple(
@@ -264,22 +282,32 @@ class LocalAccounts:
             row.status == "active",
         )
 
-    async def _commit(self, user_id: str, bindings: dict[str, _Enrollment]) -> bool:
+    async def _commit(
+        self,
+        user_id: str | None,
+        bindings: dict[str, _Enrollment],
+        *,
+        creation_name: str | None = None,
+    ) -> bool:
+        creation_name = creation_name or self._creation_name
+
         async def write() -> bool:
             if self.hass.state in {CoreState.stopping, CoreState.final_write}:
                 return False
             await self._store.async_save(
                 {
                     "user_id": user_id,
+                    "creation_name": creation_name,
                     "bindings": {key: asdict(row) for key, row in bindings.items()},
                 }
             )
             verified = await self.hass.async_add_executor_job(
                 _load_bindings, Path(self._store.path)
             )
-            if verified != (user_id, bindings):
+            if verified != (user_id, creation_name, bindings):
                 return False
             self._user_id = user_id
+            self._creation_name = creation_name
             self._bindings = bindings
             return True
 
@@ -299,7 +327,7 @@ class LocalAccounts:
     async def _wait_auth(
         self,
         user_id: str,
-        client_id: str,
+        client_id: str | None,
         refresh_id: str | None,
         marker: str | None = None,
         *,
@@ -327,20 +355,55 @@ class LocalAccounts:
         auth = self.hass.auth
         if self._user_id is not None:
             if (user := await auth.async_get_user(self._user_id)) is not None:
-                return user if _managed_user(user) else None
+                return await self._async_name_managed_user(user)
             if self._bindings:
                 return None
 
-        if self._created_user is None:
-            if not any(user.is_owner for user in await auth.async_get_users()):
-                return None
-            self._created_user = await auth.async_create_user(
-                "Panel Assistant", group_ids=[GROUP_ID_USER], local_only=True
-            )
-        user = self._created_user
-        if not _managed_user(user) or not await self._commit(user.id, {}):
+        users = await auth.async_get_users()
+        if not any(user.is_owner for user in users):
             return None
-        self._created_user = None
+
+        creation_name = self._creation_name if self._user_id is None else None
+        if creation_name is None:
+            # Core allocates the ID when creating the user. Record an exact
+            # random name first so an interrupted create can recover that user.
+            creation_name = f"{_ACCOUNT_NAME} {uuid4().hex}"
+            if not await self._commit(None, {}, creation_name=creation_name):
+                return None
+
+        matches = [user for user in users if user.name == creation_name]
+        if len(matches) > 1:
+            return None
+        if matches:
+            user = matches[0]
+        else:
+            user = await auth.async_create_user(
+                creation_name, group_ids=[GROUP_ID_USER], local_only=True
+            )
+        durable = await self._wait_auth(user.id, None, None, creation_name)
+        if (
+            await auth.async_get_user(user.id) is not user
+            or user.name != creation_name
+            or not _managed_user(user)
+            or user.credentials
+            or user.refresh_tokens
+        ):
+            return None
+        if not durable:
+            # Retry a failed delayed Core save without creating another user.
+            await auth.async_update_user(user, name=creation_name)
+            return None
+        if not await self._commit(user.id, {}):
+            return None
+        return await self._async_name_managed_user(user)
+
+    async def _async_name_managed_user(self, user: User) -> User | None:
+        if not _managed_user(user):
+            return None
+        # The temporary name remains in the journal so a crash between recording
+        # the ID and renaming can finish the same rename on the next attempt.
+        if self._creation_name is not None and user.name == self._creation_name:
+            await self.hass.auth.async_update_user(user, name=_ACCOUNT_NAME)
         return user
 
     def _find_refresh(
@@ -398,10 +461,15 @@ class LocalAccounts:
             if (client_id := await self._durable_setup_client(old_refresh)) is None:
                 return None
             if row is not None and (
-                row.status == "discarding" or row.previous_refresh_id != old_refresh.id
+                row.status == "discarding"
+                or row.previous_refresh_id != old_refresh.id
+                or (
+                    row.refresh_id is not None
+                    and self.hass.auth.async_get_refresh_token(row.refresh_id) is None
+                )
             ):
-                # The setup user signed in again. Retire its pending offer before
-                # making another, while keeping both setup grants intact.
+                # Retire the old offer before replacing a missing grant or
+                # preparing one for a new setup sign-in. Keep the setup grants.
                 if not await self._discard(entry_id, row) or (
                     self.hass.auth.async_get_refresh_token(old_refresh.id)
                     is not old_refresh
@@ -425,8 +493,7 @@ class LocalAccounts:
                 return None
             if refresh is None:
                 if row.refresh_id is not None:
-                    # An issued grant has gone away. An explicit discard must
-                    # retire its binding before a new grant can be issued.
+                    # A recorded grant must match its journal metadata.
                     return None
                 try:
                     refresh = await self.hass.auth.async_create_refresh_token(
