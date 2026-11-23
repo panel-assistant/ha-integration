@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "Non è stato possibile verificare il backup locale.",
     "reclaimDeleteFailed": "Il pannello non ha potuto rimuovere il backup locale.",
     "reclaimCentralUnavailable": "Non è stato possibile verificare la copia per il ripristino in Home Assistant.",
+    "reclaimExpired": "La richiesta di pulizia è scaduta.",
     "reclaimReadOnly": "La memoria del pannello è in sola lettura.",
     "reclaimTransferFailed": "Non è stato possibile copiare il backup locale in Home Assistant.",
     "recoveryFiles": "File per il ripristino manuale",

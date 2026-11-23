@@ -34,8 +34,10 @@ from .panel_backup_recovery import RecoveryInvalidError
 from .transport_protocol import (
     COMMAND_DEADLINE_MS,
     COMMAND_TIMEOUT,
+    ERR_INVALID_VALUE,
     MAX_COMMAND_DEADLINE_MS,
     OUTCOME_APPLIED,
+    OUTCOME_REFUSED,
 )
 from .transport_sessions import (
     PanelSession,
@@ -159,6 +161,12 @@ class _Pass:
             raise HomeAssistantError("Panel session changed")
         if outcome.code in {"unknown_command", "unsupported"}:
             return None
+        if (
+            op == "backup_reclaim_preview"
+            and outcome.outcome == OUTCOME_REFUSED
+            and outcome.code == ERR_INVALID_VALUE
+        ):
+            raise PanelBackupInvalidError
         if outcome.outcome != OUTCOME_APPLIED or not isinstance(outcome.result, dict):
             raise ReclaimResponseError
         return outcome.result
@@ -220,12 +228,10 @@ class _Pass:
                     {"blob": reference},
                     BACKUP_TIMEOUT_SECONDS,
                 )
-                if (
-                    not preview
-                    or preview.get("ok") is not True
-                    or preview.get("dry_run") is not True
-                ):
+                if preview is None:
                     raise PanelBackupInvalidError
+                if preview.get("ok") is not True or preview.get("dry_run") is not True:
+                    raise ReclaimResponseError
             finally:
                 blobs.discard(token)
         except (
@@ -354,7 +360,11 @@ class _Pass:
         if not isinstance(items, list):
             raise ReclaimResponseError
         artifacts = {_artifact(item) for item in items}
-        done = reason is None
+        # A failed preview of the current point must keep its discovery pin.
+        # An older unusable point can still be replaced by the discovered one.
+        done = reason is None and not any(
+            (intent.did, intent.snapshot_id) == discovery for intent in unavailable
+        )
         for artifact in sorted(artifacts, key=lambda artifact: artifact.id):
             if not self._current():
                 return
@@ -385,7 +395,8 @@ class _Pass:
                 )
                 done = False
                 continue
-            await self._try_commit(intent)
+            if await self._try_commit(intent) == "recovery-unavailable":
+                done = False
         if done:
             await self.store.async_finish_reclaim_discovery(self.entry_id, discovery)
 

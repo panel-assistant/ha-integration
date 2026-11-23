@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "无法验证本地备份。",
     "reclaimDeleteFailed": "面板无法删除本地备份。",
     "reclaimCentralUnavailable": "无法验证 Home Assistant 中的恢复副本。",
+    "reclaimExpired": "清理请求已过期。",
     "reclaimReadOnly": "面板存储处于只读状态。",
     "reclaimTransferFailed": "无法将本地备份复制到 Home Assistant。",
     "recoveryFiles": "手动恢复文件",

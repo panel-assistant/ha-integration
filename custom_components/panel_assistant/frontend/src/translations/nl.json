@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "De lokale back-up kon niet worden geverifieerd.",
     "reclaimDeleteFailed": "Het paneel kon de lokale back-up niet verwijderen.",
     "reclaimCentralUnavailable": "De herstelkopie in Home Assistant kon niet worden geverifieerd.",
+    "reclaimExpired": "Het verzoek om op te ruimen is verlopen.",
     "reclaimReadOnly": "De opslag van het paneel is alleen-lezen.",
     "reclaimTransferFailed": "De lokale back-up kon niet naar Home Assistant worden gekopieerd.",
     "recoveryFiles": "Bestanden voor handmatig herstel",

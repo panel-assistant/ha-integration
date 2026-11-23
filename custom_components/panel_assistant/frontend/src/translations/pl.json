@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "Nie udało się zweryfikować lokalnej kopii zapasowej.",
     "reclaimDeleteFailed": "Panel nie mógł usunąć lokalnej kopii zapasowej.",
     "reclaimCentralUnavailable": "Nie udało się zweryfikować kopii do odzyskiwania w Home Assistant.",
+    "reclaimExpired": "Żądanie czyszczenia wygasło.",
     "reclaimReadOnly": "Pamięć panelu jest tylko do odczytu.",
     "reclaimTransferFailed": "Nie udało się skopiować lokalnej kopii zapasowej do Home Assistant.",
     "recoveryFiles": "Pliki do ręcznego odzyskiwania",

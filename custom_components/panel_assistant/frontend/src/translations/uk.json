@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "Не вдалося перевірити локальну резервну копію.",
     "reclaimDeleteFailed": "Панель не змогла видалити локальну резервну копію.",
     "reclaimCentralUnavailable": "Не вдалося перевірити копію для відновлення в Home Assistant.",
+    "reclaimExpired": "Термін дії запиту на очищення минув.",
     "reclaimReadOnly": "Пам’ять панелі доступна лише для читання.",
     "reclaimTransferFailed": "Не вдалося скопіювати локальну резервну копію в Home Assistant.",
     "recoveryFiles": "Файли для ручного відновлення",

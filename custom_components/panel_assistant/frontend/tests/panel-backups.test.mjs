@@ -259,6 +259,17 @@ test('backup cleanup reports pending work, freed space and why a local copy was 
   assert.ok(texts(card($, 'gone')).includes('The panel still needs a local recovery copy.'));
 });
 
+test('backup cleanup shows an expired request as the reason a local copy was kept', async () => {
+  const { $ } = await open({
+    'panel_assistant/panel_backups': () => {
+      const view = list();
+      view.panels[0].reclaim = { status: 'retained', reclaimed_bytes: 0, reason: 'expired' };
+      return view;
+    },
+  });
+  assert.ok(texts(card($, 'one')).includes('The cleanup request expired.'));
+});
+
 test('a manual recovery file can be downloaded after its panel and settings backups are gone', async () => {
   const digest = 'ab'.repeat(32);
   const { $, hass } = await open({

@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "La sauvegarde locale n’a pas pu être vérifiée.",
     "reclaimDeleteFailed": "Le panneau n’a pas pu supprimer la sauvegarde locale.",
     "reclaimCentralUnavailable": "La copie de récupération dans Home Assistant n’a pas pu être vérifiée.",
+    "reclaimExpired": "La demande de nettoyage a expiré.",
     "reclaimReadOnly": "Le stockage du panneau est en lecture seule.",
     "reclaimTransferFailed": "La sauvegarde locale n’a pas pu être copiée vers Home Assistant.",
     "recoveryFiles": "Fichiers de récupération manuelle",

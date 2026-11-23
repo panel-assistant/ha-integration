@@ -104,6 +104,7 @@ def _archive(did: str, *, created: str = "1760000000000") -> bytes:
         "removed",
         "newer-settings",
         "newer-settings-missing-raw",
+        "newer-settings-ambiguous",
         "missing-raw",
         "corrupt-raw",
         "pending-raw-fsync",
@@ -186,6 +187,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         monkeypatch.setattr(store._store, "_async_write_data", refuse_pending_write)
 
     requests: list[str] = []
+    previews: list[str] = []
     commits: dict[str, int] = {}
 
     async def ask(
@@ -243,15 +245,20 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             if previous_snapshot is not None and archive == await store.async_archive(
                 entry.entry_id, previous_snapshot
             ):
-                return transport_sessions.CommandOutcome(
-                    "applied", None, {"ok": False, "dry_run": True}
+                previews.append(previous_snapshot)
+                outcome = (
+                    "failed"
+                    if interruption == "newer-settings-ambiguous"
+                    else "refused"
                 )
+                return transport_sessions.CommandOutcome(outcome, "invalid_value")
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
+            previews.append(snapshot_id)
+            if interruption == "denied-preview":
+                return transport_sessions.CommandOutcome("refused", "invalid_value")
             return transport_sessions.CommandOutcome(
-                "applied",
-                None,
-                {"ok": interruption != "denied-preview", "dry_run": True},
+                "applied", None, {"ok": True, "dry_run": True}
             )
         assert op == "backup_reclaim_commit"
         assert args in (artifact, second)
@@ -316,6 +323,25 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     assert requests[:3] == ["backup", "backup_reclaim_inventory", "backup_reclaim_read"]
     if interruption in {"wrong-owner", "denied-preview", "fsync-failed", "save-failed"}:
         assert "backup_reclaim_commit" not in requests
+        if interruption == "denied-preview":
+            snapshot_id = store.snapshots(entry.entry_id)[0].id
+            assert store.reclaim_discovery(entry.entry_id) == (DID, snapshot_id)
+            assert store.reclaim_activity(entry.entry_id)["reason"] == (
+                "central-recovery-unavailable"
+            )
+            entry.runtime_data.coordinator.data = SimpleNamespace(
+                health=SimpleNamespace(version_code=1),
+                status=SimpleNamespace(backup_fingerprint=FINGERPRINT),
+            )
+            await async_sweep_panel_backups(hass)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            reloaded = type(store)(hass)
+            await reloaded.async_load()
+            assert reloaded.reclaim_discovery(entry.entry_id) == (DID, snapshot_id)
+            assert previews == [snapshot_id, snapshot_id]
+            assert "backup_reclaim_commit" not in requests
+            with pytest.raises(PanelBackupPinnedError):
+                await reloaded.async_delete(entry.entry_id, snapshot_id)
         if interruption == "save-failed":
             reloaded = type(store)(hass)
             await reloaded.async_load()
@@ -400,6 +426,19 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     await hass.async_block_till_done(wait_background_tasks=True)
     assert requests.count("backup") == (2 if newer_settings else 1)
     assert requests.count("backup_reclaim_read") == candidates + recapture
+    if interruption == "newer-settings-ambiguous":
+        assert previews == [previous_snapshot, previous_snapshot]
+        assert requests.count("backup_reclaim_commit") == 1
+        (pending,) = store.reclaim_intents(entry.entry_id)
+        assert pending.snapshot_id == previous_snapshot
+        assert store.reclaim_activity(entry.entry_id)["reason"] == "ambiguous"
+        return
+    if newer_settings:
+        assert previews == [
+            previous_snapshot,
+            previous_snapshot,
+            store.snapshots(entry.entry_id)[0].id,
+        ]
     assert requests.count("backup_reclaim_commit") == 2 * candidates
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert store.reclaim_activity(entry.entry_id)["reclaimed_bytes"] == (

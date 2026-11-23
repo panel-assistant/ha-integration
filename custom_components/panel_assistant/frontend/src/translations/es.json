@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "No se pudo verificar la copia de seguridad local.",
     "reclaimDeleteFailed": "El panel no pudo eliminar la copia de seguridad local.",
     "reclaimCentralUnavailable": "No se pudo verificar la copia de recuperación en Home Assistant.",
+    "reclaimExpired": "La solicitud de limpieza ha caducado.",
     "reclaimReadOnly": "El almacenamiento del panel es de solo lectura.",
     "reclaimTransferFailed": "No se pudo copiar la copia de seguridad local a Home Assistant.",
     "recoveryFiles": "Archivos de recuperación manual",

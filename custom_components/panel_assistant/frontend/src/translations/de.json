@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "Die lokale Sicherung konnte nicht überprüft werden.",
     "reclaimDeleteFailed": "Das Panel konnte die lokale Sicherung nicht entfernen.",
     "reclaimCentralUnavailable": "Die Wiederherstellungskopie in Home Assistant konnte nicht überprüft werden.",
+    "reclaimExpired": "Die Bereinigungsanfrage ist abgelaufen.",
     "reclaimReadOnly": "Der Speicher des Panels ist schreibgeschützt.",
     "reclaimTransferFailed": "Die lokale Sicherung konnte nicht nach Home Assistant kopiert werden.",
     "recoveryFiles": "Dateien für die manuelle Wiederherstellung",

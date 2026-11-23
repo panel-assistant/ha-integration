@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "The local backup could not be verified.",
     "reclaimDeleteFailed": "The panel could not remove the local backup.",
     "reclaimCentralUnavailable": "The recovery copy in Home Assistant could not be verified.",
+    "reclaimExpired": "The cleanup request expired.",
     "reclaimReadOnly": "The panel’s storage is read-only.",
     "reclaimTransferFailed": "The local backup could not be copied to Home Assistant.",
     "recoveryFiles": "Manual recovery files",

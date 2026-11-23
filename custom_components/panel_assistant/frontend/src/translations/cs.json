@@ -565,6 +565,7 @@
     "reclaimAmbiguous": "Místní zálohu se nepodařilo ověřit.",
     "reclaimDeleteFailed": "Panel nemohl odstranit místní zálohu.",
     "reclaimCentralUnavailable": "Kopii pro obnovení v Home Assistantu se nepodařilo ověřit.",
+    "reclaimExpired": "Platnost požadavku na vyčištění vypršela.",
     "reclaimReadOnly": "Úložiště panelu je jen pro čtení.",
     "reclaimTransferFailed": "Místní zálohu se nepodařilo zkopírovat do Home Assistantu.",
     "recoveryFiles": "Soubory pro ruční obnovení",

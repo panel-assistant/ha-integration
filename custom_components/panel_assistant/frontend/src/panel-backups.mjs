@@ -18,7 +18,7 @@ const RETAINED_REASONS = new Map([
   ['busy', 'reclaimBusy'], ['offline', 'reclaimOffline'], ['unsupported', 'reclaimUnsupported'],
   ['changed', 'reclaimChanged'], ['local-recovery-required', 'reclaimLocalRecovery'],
   ['ambiguous', 'reclaimAmbiguous'], ['delete-failed', 'reclaimDeleteFailed'],
-  ['read-only-storage', 'reclaimReadOnly'],
+  ['read-only-storage', 'reclaimReadOnly'], ['expired', 'reclaimExpired'],
   ['central-recovery-unavailable', 'reclaimCentralUnavailable'], ['transfer-failed', 'reclaimTransferFailed'],
 ]);
 
