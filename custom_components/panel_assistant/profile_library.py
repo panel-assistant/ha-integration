@@ -8,7 +8,6 @@ import json
 import logging
 import re
 import uuid
-from collections import Counter
 from collections.abc import Callable
 from copy import deepcopy
 from pathlib import Path
@@ -21,6 +20,7 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .device import panel_display_name
+from .panel_backup import async_get_panel_backups
 from .profile_migration import _catalog as _migration_catalog
 from .profile_migration import _ref as _migration_ref
 from .ui_relay import live_ui_session
@@ -28,9 +28,6 @@ from .ui_relay import live_ui_session
 _LOGGER = logging.getLogger(__name__)
 DATA_PROFILES = "device_profiles"
 MAX_DOCUMENT_BYTES = 128 * 1024
-MAX_REVISIONS = 128
-MAX_PER_ID = 16
-MAX_LIBRARY_BYTES = 4 * 1024 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
 
@@ -120,6 +117,22 @@ def _catalog_shown(catalog: Any) -> Any:
         activation.get("state") if isinstance(activation, dict) else None,
         catalog.get("selection"),
     )
+
+
+def _custom_ref_keys(*records: Any) -> set[str]:
+    """Find exact custom revision keys in stored panel records."""
+    keys = set()
+    pending = list(records)
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            profile_id, revision = value.get("id"), value.get("revision")
+            if isinstance(profile_id, str) and isinstance(revision, str):
+                keys.add(f"custom:{profile_id}:{revision}")
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
+    return keys
 
 
 def _healthy_bundled_ref(catalog: dict[str, Any]) -> dict[str, Any] | None:
@@ -354,28 +367,20 @@ class ProfileLibrary:
             self._load_error = True
             _LOGGER.error("Saved profile library is invalid; refusing to overwrite it")
 
-    @classmethod
+    @staticmethod
     def _validate_state(
-        cls,
         custom: list[dict[str, Any]],
         retained: list[dict[str, Any]],
         recovery: list[dict[str, Any]],
         assignments: list[dict[str, str]],
         migrations: dict[str, Any],
     ) -> None:
-        cls._bounds(custom)
-        cls._bounds(retained)
         if (
             not isinstance(recovery, list)
             or not isinstance(assignments, list)
             or not isinstance(migrations, dict)
         ):
             raise ValueError("Invalid profile management state.")
-        if len(recovery) + len(custom) > MAX_REVISIONS:
-            raise ValueError(
-                "The library holds at most 128 custom and recovery revisions."
-            )
-        byte_count = sum(len(p["yaml"].encode("utf-8")) for p in custom)
         recovery_identities = set()
         for document in recovery:
             data = document["yaml"].encode("utf-8")
@@ -392,14 +397,6 @@ class ProfileLibrary:
                 raise ValueError("Invalid recovery revision bytes.")
             if not isinstance(ref["id"], str) or _ID.fullmatch(ref["id"]) is None:
                 raise ValueError("Invalid recovery profile id.")
-            byte_count += len(data)
-        if byte_count > MAX_LIBRARY_BYTES:
-            raise ValueError(
-                "The library holds at most 4 MiB of custom and recovery bytes."
-            )
-        counts = Counter(p["ref"]["id"] for p in (*custom, *recovery))
-        if any(count > MAX_PER_ID for count in counts.values()):
-            raise ValueError("The library holds at most 16 custom revisions per id.")
         keys = {p["key"] for p in (*custom, *retained)}
         identities: set[tuple[str, str]] = set()
         for assignment in assignments:
@@ -754,9 +751,6 @@ class ProfileLibrary:
             or len(
                 json.dumps(
                     {
-                        "heads": heads,
-                        "members": members,
-                        "effective": effective,
                         "intents": intents,
                         "catalogs": catalogs,
                     }
@@ -916,32 +910,79 @@ class ProfileLibrary:
         keys = set(self._heads.values())
         return deepcopy([*self._stock, *(p for p in self._custom if p["key"] in keys)])
 
-    @staticmethod
-    def _bounds(profiles: list[dict[str, Any]]) -> None:
-        counts = Counter(profile["ref"]["id"] for profile in profiles)
-        if (
-            len(profiles) > MAX_REVISIONS
-            or any(count > MAX_PER_ID for count in counts.values())
-            or sum(len(profile["yaml"].encode("utf-8")) for profile in profiles)
-            > MAX_LIBRARY_BYTES
-        ):
-            raise ValueError(
-                "Library limit reached: 128 revisions, 16 per id, 4 MiB total."
-            )
-
     def get(self, key: str) -> dict[str, Any]:
         """Read one exact revision, including its unmodified YAML."""
         for profile in (*self._stock, *self._custom, *self._retained):
             if profile["key"] == key:
-                return self._describe(profile)
+                return self._describe(profile, self._delete_protected_keys())
         raise ValueError("No such profile revision.")
 
-    def _describe(self, profile: dict[str, Any]) -> dict[str, Any]:
+    def _delete_protected_keys(self) -> set[str]:
+        """Keep stored recovery evidence and the head of any retained history."""
+        protected = {a["key"] for a in self._assignments} | self._effective.keys()
+        protected.update(
+            self._heads[logical]
+            for key, logical in self._members.items()
+            if key != self._heads[logical]
+        )
+        protected.update(intent["key"] for intent in self._intents.values())
+        for migration in self._migrations.values():
+            protected.update(migration["keys"])
+        panel_ids = {
+            entry.entry_id for entry in self.hass.config_entries.async_entries(DOMAIN)
+        }
+        if (backups := async_get_panel_backups(self.hass)) is not None:
+            panel_ids.update(
+                entry_id
+                for entry_id in self._catalogs.keys() - panel_ids
+                if backups.snapshots(entry_id)
+            )
+        protected.update(
+            _custom_ref_keys(
+                self._intents,
+                self._deferred_clears,
+                self._migrations,
+                self._recovery,
+                *(
+                    self._catalogs[entry_id]
+                    for entry_id in panel_ids & self._catalogs.keys()
+                ),
+            )
+        )
+        return protected
+
+    def _central_only(self) -> bool:
+        """An edit can discard its former head only with no evidence of panel use."""
+        if (
+            self.hass.config_entries.async_entries(DOMAIN)
+            or self._assignments
+            or self._migrations
+            or self._recovery
+            or self._effective
+            or self._intents
+            or self._catalogs
+            or self._deferred_clears
+            or self._sequence
+        ):
+            return False
+        backups = async_get_panel_backups(self.hass)
+        return backups is None or not any(
+            backups.snapshots(entry_id) for entry_id in backups.panels()
+        )
+
+    def _describe(
+        self, profile: dict[str, Any], delete_protected: set[str]
+    ) -> dict[str, Any]:
         logical = self._members.get(profile["key"], f"stock:{profile['ref']['id']}")
         return {
             **deepcopy(profile),
             "profile_id": logical,
             "is_head": self._heads.get(logical, profile["key"]) == profile["key"],
+            "can_delete": (
+                not self._load_error
+                and profile["source"] == "custom"
+                and profile["key"] not in delete_protected
+            ),
             "follower_count": sum(
                 i.get("profile_id") == logical
                 and (profile["source"] == "custom" or i["key"] == profile["key"])
@@ -963,14 +1004,19 @@ class ProfileLibrary:
 
     def view(self) -> dict[str, Any]:
         """List revisions and known panels without requiring a panel connection."""
+        delete_protected = self._delete_protected_keys()
         return {
             "generation": self.generation,
             "writable": not self._load_error,
             "storage_status": "unreadable" if self._load_error else "ready",
+            "stored_yaml_bytes": sum(
+                len(profile["yaml"].encode("utf-8"))
+                for profile in (*self._custom, *self._retained, *self._recovery)
+            ),
             "profiles": [
                 {
                     key: deepcopy(value)
-                    for key, value in self._describe(profile).items()
+                    for key, value in self._describe(profile, delete_protected).items()
                     if key != "yaml"
                 }
                 for profile in {
@@ -1051,6 +1097,9 @@ class ProfileLibrary:
             updated = [*self._custom]
             if not any(old["key"] == profile["key"] for old in updated):
                 updated.append(profile)
+            if edit_key is not None and self._central_only():
+                updated = [old for old in updated if old["key"] != edit_key]
+                del members[edit_key]
             await self._commit(
                 updated,
                 self._retained,
@@ -1610,28 +1659,16 @@ class ProfileLibrary:
             return True
 
     async def async_delete(self, key: str, expected_generation: int) -> dict[str, Any]:
-        """Remove an unassigned custom revision without changing panel bytes."""
+        """Remove an unreferenced custom revision without changing panel bytes."""
         async with self._lock:
             self._expected(expected_generation)
             profile = self.get(key)
             if profile["source"] != "custom":
                 raise ValueError("Supplied profiles are read-only.")
-            if any(a["key"] == key for a in self._assignments) or any(
-                key in m.get("keys", []) for m in self._migrations.values()
-            ):
+            if not profile["can_delete"]:
                 raise ValueError(
-                    "This revision is retained by an assignment or migration."
+                    "This revision is retained by profile history or panel recovery."
                 )
-            logical = self._members.get(key)
-            if (
-                logical is not None
-                and self._heads.get(logical) == key
-                and any(
-                    member != key and group == logical
-                    for member, group in self._members.items()
-                )
-            ):
-                raise ValueError("This profile has retained revision history.")
             custom = [p for p in self._custom if p["key"] != key]
             members = {k: group for k, group in self._members.items() if k != key}
             heads = {group: head for group, head in self._heads.items() if head != key}
