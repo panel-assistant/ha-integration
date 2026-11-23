@@ -38,6 +38,7 @@ from .entity_filter_analyzer import (
     async_analyze_dashboard,
     finding_id,
     is_entity_id,
+    uses_state_selectors,
 )
 from .entity_filter_evidence import _valid_date
 from .entity_filter_streamline import uses_streamline
@@ -52,6 +53,7 @@ DATA_DOCUMENTS = "entity_filter_documents"
 _DATA_DOCUMENT_LOCK = "entity_filter_document_lock"
 _DATA_UNCONFIRMED_WRITE = "entity_filter_unconfirmed_write"
 _DATA_SEED_HANDLES = "entity_filter_seed_handles"
+_PIN_OWNERSHIP_VERSION = 1
 INDEX_KEY = f"{DOMAIN}.entity_filter_index"
 DEBOUNCE_SECONDS = 1.0
 SCOPE_LIMIT = 16
@@ -68,6 +70,7 @@ _MANUAL_REFRESH_REASONS = {
     "resources",
     "lovelace_updated",
     "state_structure",
+    "state_selector",
     "state_changed",
     "entity_registry_updated",
     "device_registry_updated",
@@ -152,6 +155,14 @@ class ManualEditError(Exception):
         self.code = code
 
 
+class LegacyPinOwnershipError(ManualEditError):
+    """Require fresh custody from unresolved legacy pin owners."""
+
+    def __init__(self, owner_entry_ids: tuple[str, ...]) -> None:
+        super().__init__("legacy_pin_ownership")
+        self.owner_entry_ids = owner_entry_ids
+
+
 def _retired_digest(domain: bytes, value: Any) -> str:
     try:
         raw = json.dumps(
@@ -208,6 +219,7 @@ class _UnconfirmedWrite:
     minor_version: int
     snapshot: dict[str, Any]
     owner: EntityFilterDocuments | None
+    rollback_required: bool = False
 
 
 class _ManualStore(Store[dict[str, Any]]):
@@ -216,11 +228,16 @@ class _ManualStore(Store[dict[str, Any]]):
     confirmed: dict[str, Any] | None = None
 
     async def _save_immediate(
-        self, data: dict[str, Any], snapshot: dict[str, Any]
+        self, data: dict[str, Any], snapshot: dict[str, Any], *, restoring: bool
     ) -> None:
-        if self.hass.state in {CoreState.stopping, CoreState.final_write}:
+        stopping = self.hass.state is CoreState.stopping
+        if not restoring and (stopping or self.hass.state is CoreState.final_write):
             raise OSError("Filter document storage is stopping")
         await super().async_save(snapshot)
+        if stopping:
+            # Store defers writes during STOPPING. Flush the exact allowed
+            # restoration now and clear its queued final-write callback.
+            await super()._async_handle_write_data()  # type: ignore[no-untyped-call]
         for attempt in range(2):
             try:
                 # A fresh reader cannot return this writer's pending data.
@@ -237,8 +254,11 @@ class _ManualStore(Store[dict[str, Any]]):
                     continue
                 state = self.hass.data.setdefault(DOMAIN, {})
                 owner = state.get(DATA_DOCUMENTS)
-                state[_DATA_UNCONFIRMED_WRITE] = _UnconfirmedWrite(
-                    self.key, self.version, self.minor_version, snapshot, owner
+                state.setdefault(
+                    _DATA_UNCONFIRMED_WRITE,
+                    _UnconfirmedWrite(
+                        self.key, self.version, self.minor_version, snapshot, owner
+                    ),
                 )
                 if owner is not None:
                     owner.unavailable["index"] = "storage_error"
@@ -247,13 +267,23 @@ class _ManualStore(Store[dict[str, Any]]):
             raise OSError("Filter document storage did not retain the saved data")
         self.confirmed = data
 
-    async def async_save(self, data: dict[str, Any]) -> None:
+    async def async_save(
+        self, data: dict[str, Any], *, rollback: _UnconfirmedWrite | None = None
+    ) -> None:
         snapshot = copy.deepcopy(data)
         self.confirmed = None
-        if _DATA_UNCONFIRMED_WRITE in self.hass.data.get(DOMAIN, {}):
+        pending = self.hass.data.get(DOMAIN, {}).get(_DATA_UNCONFIRMED_WRITE)
+        if pending is not rollback or (
+            rollback is not None
+            and (
+                not rollback.rollback_required
+                or self.key != rollback.key
+                or data is not rollback.snapshot
+            )
+        ):
             raise OSError("Filter document storage requires a validated reload")
         task = self.hass.async_create_task(
-            self._save_immediate(data, snapshot),
+            self._save_immediate(data, snapshot, restoring=rollback is not None),
             f"{DOMAIN} filter document write",
             eager_start=False,
         )
@@ -298,6 +328,90 @@ def _manual_intent(
     )
 
 
+def _legacy_pin_claims_consistent(
+    row: dict[str, Any],
+    aliases: dict[str, str],
+    *,
+    live_aliases: set[str] | None = None,
+) -> bool:
+    """Require recorded ownership or a live alias for every legacy raw pin."""
+    if "pin_ownership_version" in row or row.get("pin_ownership_unresolved") is True:
+        return False
+    raw_pins = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
+    owned = {aliases.get(i, i) for i in row["imported_pins"]}
+    claim_aliases = aliases.keys() if live_aliases is None else live_aliases
+    return owned <= {aliases.get(i, i) for i in raw_pins} and all(
+        aliases.get(i, i) in owned or i in claim_aliases for i in raw_pins
+    )
+
+
+def _retained_seed_pins(
+    row: Any, panel: SeedPanelSnapshot, aliases: dict[str, str]
+) -> set[str] | None:
+    """Resolve pin edits without treating receipt freshness as entity identity."""
+    if not isinstance(row, dict):
+        return None
+    previous = {intent["entity_id"] for intent in row["manual"] if intent["pinned"]}
+    incoming = {intent.entity_id for intent in panel.manual if intent.pinned}
+    owned = {aliases.get(i, i) for i in row["imported_pins"]}
+    added = {aliases.get(i, i) for i in incoming - previous}
+    if panel.stream == "filtered":
+        return owned | added
+    if row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION:
+        return None
+    if not incoming or not previous:
+        return added
+    if previous <= incoming:
+        return owned | added
+    surviving = previous & incoming
+    if not surviving or not owned:
+        return added
+    # Aggregate ownership cannot pair a partial removal with surviving raw
+    # spellings; a current alias may belong to a reused entity incarnation.
+    raise LegacyPinOwnershipError((panel.entry_id,))
+
+
+def _current_seed_pins(row: dict[str, Any], aliases: dict[str, str]) -> set[str]:
+    """Separate current recorded ownership from a retained serving baseline."""
+    if not any(intent["pinned"] for intent in row["manual"]) or (
+        row.get("pin_ownership_version") != _PIN_OWNERSHIP_VERSION
+        and not _legacy_pin_claims_consistent(row, aliases)
+    ):
+        return set()
+    return {aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]}
+
+
+def _finalize_renamed_pin_ownership(
+    doc: dict[str, Any], aliases: dict[str, str], legacy_rows: dict[str, bool]
+) -> None:
+    """Settle legacy attribution before known entity aliases can be released."""
+    known_pins = {
+        aliases.get(entity_id, entity_id)
+        for row in doc["seeded"]
+        if isinstance(row, dict)
+        for entity_id in row["imported_pins"]
+    }
+    for row in doc["seeded"]:
+        if not isinstance(row, dict) or row["entry_id"] not in legacy_rows:
+            continue
+        owned = {
+            aliases.get(entity_id, entity_id) for entity_id in row["imported_pins"]
+        }
+        if legacy_rows[row["entry_id"]]:
+            owned.update(
+                aliases.get(intent["entity_id"], intent["entity_id"])
+                for intent in row["manual"]
+                if intent["pinned"]
+                and aliases.get(intent["entity_id"], intent["entity_id"]) in known_pins
+            )
+            row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
+            row.pop("pin_ownership_unresolved", None)
+        else:
+            row.pop("pin_ownership_version", None)
+            row["pin_ownership_unresolved"] = True
+        row["imported_pins"] = sorted(owned)
+
+
 def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
     entries = doc.get("manual_entries", {})
     inactive = doc.get("inactive_exclusions", {})
@@ -314,6 +428,23 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
         and entries[old] != entries[new]
     ):
         return False
+    imported_pins = {
+        i
+        for row in doc.get("seeded", [])
+        if isinstance(row, dict)
+        for i in row["imported_pins"]
+    }
+    aliases = doc.get("renames", {})
+    known_pins = {aliases.get(i, i) for i in imported_pins}
+    old_alias = aliases.get(old, old)
+    central_pin = (
+        any(
+            entity_id in doc["pins"]
+            and (entity_id not in imported_pins or entity_id in entries)
+            for entity_id in (old, new)
+        )
+        or new in entries
+    )
     imported_exclusions = {
         i
         for row in doc.get("seeded", [])
@@ -332,6 +463,23 @@ def _move_manual(doc: dict[str, Any], old: str, new: str) -> bool:
         if isinstance(row, dict):
             for name in ("imported_pins", "imported_exclusions"):
                 moved = {new if i == old else i for i in row[name]}
+                if name == "imported_pins":
+                    # Preserve old-format shared ownership while this actual
+                    # rename still proves which entity each raw claim names.
+                    if _legacy_pin_claims_consistent(row, aliases):
+                        moved.update(
+                            new if claimed == old_alias else claimed
+                            for i in row["manual"]
+                            if i["pinned"]
+                            and (claimed := aliases.get(i["entity_id"], i["entity_id"]))
+                            in known_pins
+                        )
+                    if central_pin:
+                        moved = {
+                            i
+                            for i in moved
+                            if aliases.get(i, i) != aliases.get(new, new)
+                        }
                 if name == "imported_exclusions" and central_exclusion:
                     moved.discard(new)
                 row[name] = sorted(moved)
@@ -645,7 +793,7 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
             continue
         if (
             not isinstance(row, dict)
-            or set(row)
+            or set(row) - {"pin_ownership_version", "pin_ownership_unresolved"}
             != {
                 "entry_id",
                 "custody_hash",
@@ -657,6 +805,20 @@ def _valid_seeded(doc: dict[str, Any]) -> bool:
                 "imported_pins",
                 "imported_exclusions",
             }
+            or (
+                "pin_ownership_version" in row
+                and (
+                    type(row["pin_ownership_version"]) is not int
+                    or row["pin_ownership_version"] != _PIN_OWNERSHIP_VERSION
+                )
+            )
+            or (
+                "pin_ownership_unresolved" in row
+                and (
+                    row["pin_ownership_unresolved"] is not True
+                    or "pin_ownership_version" in row
+                )
+            )
             or not _seed_id(row["entry_id"])
             or row["entry_id"] in seen
             or not _seed_digest(row["custody_hash"])
@@ -853,6 +1015,9 @@ def _valid(doc: Any, key: str) -> bool:
         type(doc.get(name)) is not bool for name in ("structural", "analysis_available")
     ):
         return False
+    # Documents saved before selector support omit this optional dependency flag.
+    if "state_selectors" in doc and type(doc["state_selectors"]) is not bool:
+        return False
     if doc.get("source_hash") is not None and (
         not isinstance(doc["source_hash"], str)
         or re.fullmatch(r"[a-f0-9]{64}", doc["source_hash"]) is None
@@ -918,10 +1083,11 @@ def _new(key: str, metadata: dict[str, Any]) -> dict[str, Any]:
         "analyzed_at": None,
         "last_change": None,
         "structural": False,
+        "state_selectors": False,
     }
 
 
-def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str]]:
+def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str], bool]:
     # Analysis identity includes captured external inputs; the protocol identity
     # remains the raw Core configuration stored separately in source_binding.
     config = loaded.config
@@ -985,7 +1151,12 @@ def _source(loaded: LoadedDashboard) -> tuple[str, bool, set[str]]:
     walk(config)
     if inputs is not None:
         walk(inputs.templates)
-    return hashlib.sha256(raw.encode()).hexdigest(), structural, paths
+    return (
+        hashlib.sha256(raw.encode()).hexdigest(),
+        structural,
+        paths,
+        uses_state_selectors(config, inputs),
+    )
 
 
 class EntityFilterDocuments:
@@ -1026,6 +1197,7 @@ class EntityFilterDocuments:
         self._published_analyses: dict[str, tuple[Any, ...]] = {}
         self._pending_analyses: set[str] = set()
         self._raw_dirty: set[str] = set()
+        self._consumption_write_done: asyncio.Event | None = None
         self._raw_expiry_at: Any = None
         self.observation_drops = {"capacity": 0, "invalid_stored": 0}
         self.observations = EntityFilterObservations(self)
@@ -1075,18 +1247,29 @@ class EntityFilterDocuments:
                 # Recovery belongs to a replacement, never the stale writer.
                 if pending.owner is self:
                     raise OSError("Filter document storage requires a replacement")
-                try:
-                    recovered = await Store[dict[str, Any]](
+                if pending.rollback_required:
+                    store = _ManualStore(
                         self.hass,
                         pending.version,
                         pending.key,
                         minor_version=pending.minor_version,
-                        read_only=True,
-                    ).async_load()
-                except HomeAssistantError as err:
-                    raise OSError(
-                        "Filter document storage is still unreadable"
-                    ) from err
+                        atomic_writes=True,
+                    )
+                    await store.async_save(pending.snapshot, rollback=pending)
+                    recovered = pending.snapshot
+                else:
+                    try:
+                        recovered = await Store[dict[str, Any]](
+                            self.hass,
+                            pending.version,
+                            pending.key,
+                            minor_version=pending.minor_version,
+                            read_only=True,
+                        ).async_load()
+                    except HomeAssistantError as err:
+                        raise OSError(
+                            "Filter document storage is still unreadable"
+                        ) from err
                 dashboard = pending.snapshot.get("dashboard")
                 if pending.key == storage_key(dashboard) and _dashboard_key(dashboard):
                     if not _valid(recovered, dashboard):
@@ -1289,6 +1472,96 @@ class EntityFilterDocuments:
             )
             == fence
         )
+
+    async def async_confirm_consumption(
+        self,
+        dashboard: str,
+        entity_ids: tuple[str, ...],
+        authorized: Callable[[], bool],
+    ) -> bool:
+        """Persist a qualified native cohort while admission holds the owner lock."""
+        current = self.documents[dashboard]
+        candidate = copy.deepcopy(current)
+        for entity_id in entity_ids:
+            previous = candidate["observed"].get(entity_id, {})
+            candidate["observed"][entity_id] = {
+                **previous,
+                "last_day": max(current["report_day"], previous.get("last_day", 0)),
+                "unfiltered": True,
+            }
+        if candidate == current:
+            return authorized()
+        candidate["edit_revision"] = current.get("edit_revision", 0) + 1
+        before, after = _effective(current), _effective(candidate)
+        candidate["effective"] = after
+        if before != after:
+            candidate["revision"] += 1
+            candidate["last_change"] = {
+                "reasons": ["native_consumption"],
+                "added": sorted(set(after) - set(before)),
+                "removed": sorted(set(before) - set(after)),
+                "at": dt_util.utcnow().isoformat(),
+            }
+        if (
+            candidate["edit_revision"] > _MAX_EDIT_REVISION
+            or candidate["revision"] > _MAX_EDIT_REVISION
+            or len(candidate["observed"]) > MAX_ENTITY_IDS
+            or not _valid(candidate, dashboard)
+        ):
+            return False
+        key = storage_key(dashboard)
+        try:
+            previous = await Store[dict[str, Any]](
+                self.hass, 1, key, read_only=True
+            ).async_load()
+        except HomeAssistantError:
+            return False
+        if previous is None or not _valid(previous, dashboard) or not authorized():
+            return False
+        store = _ManualStore(self.hass, 1, key, atomic_writes=True)
+        finished = self._consumption_write_done = asyncio.Event()
+        committed = False
+        try:
+            await store.async_save(candidate)
+            if authorized():
+                self.documents[dashboard] = candidate
+                self._raw_dirty.discard(dashboard)
+                committed = True
+                self._notify_documents()
+        except OSError:
+            return False
+        finally:
+            try:
+                if not committed:
+                    await self._async_restore_consumption(store, previous)
+            finally:
+                self._consumption_write_done = None
+                finished.set()
+        return committed
+
+    async def _async_restore_consumption(
+        self, store: _ManualStore, previous: dict[str, Any]
+    ) -> None:
+        # Keep the owner lock and make reload restore the exact prior disk
+        # state if the immediate rollback cannot be confirmed.
+        state = self.hass.data[DOMAIN]
+        rollback = state[_DATA_UNCONFIRMED_WRITE] = _UnconfirmedWrite(
+            store.key,
+            store.version,
+            store.minor_version,
+            previous,
+            self,
+            rollback_required=True,
+        )
+        self.unavailable["index"] = "storage_error"
+        try:
+            await store.async_save(previous, rollback=rollback)
+        except OSError:
+            pass
+        finally:
+            if store.confirmed is previous:
+                state.pop(_DATA_UNCONFIRMED_WRITE)
+                self.unavailable.pop("index")
 
     def _fence_context(self, dashboard: str | None = None) -> None:
         keys = (
@@ -1713,7 +1986,7 @@ class EntityFilterDocuments:
             }
 
     async def _seed_admission(
-        self, dashboard: str, inventory: SeedInventory
+        self, dashboard: str, inventory: SeedInventory, *, settle_only: bool = False
     ) -> tuple[Any, ...]:
         """Authenticate supplied peers and independently determine peer coverage."""
         from .transport_sessions import DATA_TRANSPORT, async_get_sessions
@@ -1805,6 +2078,29 @@ class EntityFilterDocuments:
             entry_data = dict(entry.data)
             user = await self.hass.auth.async_get_user(panel.user_id)
             ids = set(panel.subscribed) | {i.entity_id for i in panel.manual}
+            aliases = self.documents.get(dashboard, {}).get("renames", {})
+            # Raw custody stays intact, but a retained registry rename also
+            # requires permission for the current pin destination.
+            if not settle_only:
+                ids.update(
+                    aliases.get(i.entity_id, i.entity_id)
+                    for i in panel.manual
+                    if i.pinned
+                )
+            previous = next(
+                (
+                    row
+                    for row in self.documents.get(dashboard, {}).get("seeded", [])
+                    if isinstance(row, dict) and row["entry_id"] == panel.entry_id
+                ),
+                None,
+            )
+            if (
+                not settle_only
+                and (retained := _retained_seed_pins(previous, panel, aliases))
+                is not None
+            ):
+                ids.update(retained)
             if (
                 user is None
                 or user.id != panel.user_id
@@ -1899,6 +2195,24 @@ class EntityFilterDocuments:
                 return False
         return True
 
+    def seed_pin_owners_needing_custody(
+        self, dashboard: str, entry_id: str | None
+    ) -> tuple[str, ...]:
+        """Return unresolved peers from the caller-held owner snapshot."""
+        document = self.documents[dashboard]
+        aliases = document.get("renames", {})
+        return tuple(
+            sorted(
+                row["entry_id"]
+                for row in document["seeded"]
+                if isinstance(row, dict)
+                and row["entry_id"] != entry_id
+                and "pin_ownership_version" not in row
+                and any(intent["pinned"] for intent in row["manual"])
+                and not _legacy_pin_claims_consistent(row, aliases)
+            )
+        )
+
     async def async_seed_panel(
         self,
         dashboard: str,
@@ -1909,8 +2223,9 @@ class EntityFilterDocuments:
         edit_revision: int,
         published_fence: PublishedReadFence,
         authorize: Callable[[], Awaitable[bool]],
+        settle_only: bool = False,
     ) -> dict[str, Any]:
-        """Confirm one filtered native migration; never grant authority to serve."""
+        """Confirm native manual intent and an optional filtered baseline."""
         _validate_seed_inventory(inventory)
         if (
             not _dashboard_key(dashboard)
@@ -1922,19 +2237,27 @@ class EntityFilterDocuments:
             or not isinstance(published_fence, PublishedReadFence)
             or dashboard not in {row.dashboard for row in published_fence.documents}
             or not callable(authorize)
+            or type(settle_only) is not bool
         ):
             raise ManualEditError("invalid_seed")
         target = next((p for p in inventory.panels if p.entry_id == entry_id), None)
-        if target is None or target.home_dashboard != dashboard:
+        if target is None or (target.home_dashboard != dashboard) != settle_only:
             raise ManualEditError("invalid_seed")
+        # A first unfiltered target may preserve manual intent, never observations.
         if (
             target.authority not in ("panel", "server")
-            or target.stream != "filtered"
+            or (settle_only and target.stream == "filtered")
+            or (
+                target.stream != "filtered"
+                and (target.authority != "panel" or target.subscribed)
+            )
             or not target.filtering_enabled
             or not target.automatic
         ):
             raise ManualEditError("not_commandable")
         async with self.lock:
+            if settle_only and dashboard not in self.scopes.get(entry_id, ()):
+                raise ManualEditError("inventory_changed")
             if (
                 self._stopped
                 or self.hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS) is not self
@@ -1973,7 +2296,9 @@ class EntityFilterDocuments:
                 raise ManualEditError("result_limit")
             if not self.published_read_fence_current(published_fence):
                 raise ManualEditError("analysis_unavailable")
-            admission = await self._seed_admission(dashboard, inventory)
+            admission = await self._seed_admission(
+                dashboard, inventory, settle_only=settle_only
+            )
             # A token can be reused by a replacement accepted session. Retain one
             # owner-local nonce for each actual handle across service replacement.
             handles = self.hass.data[DOMAIN].setdefault(_DATA_SEED_HANDLES, {})
@@ -2038,21 +2363,179 @@ class EntityFilterDocuments:
                 ),
                 None,
             )
-            changed = not isinstance(previous, dict) or previous["handover"] != handover
+            if settle_only:
+                previous = None
+            seed_manual = () if settle_only else target.manual
+            aliases = current.get("renames", {})
+            ownership_state: dict[str, Any] = {
+                "pin_ownership_version": _PIN_OWNERSHIP_VERSION
+            }
+            surviving_legacy_pins = (
+                {
+                    intent["entity_id"]
+                    for intent in previous["manual"]
+                    if intent["pinned"]
+                }
+                & {intent.entity_id for intent in seed_manual if intent.pinned}
+                if isinstance(previous, dict)
+                and "pin_ownership_version" not in previous
+                else set()
+            )
+            if isinstance(previous, dict) and surviving_legacy_pins:
+                if not _legacy_pin_claims_consistent(previous, aliases):
+                    if target.stream != "filtered":
+                        # A scan cannot identify an unchanged historical pin.
+                        raise LegacyPinOwnershipError((entry_id,))
+                    ownership_state = {"pin_ownership_unresolved": True}
+                elif target.stream == "filtered" and not {
+                    aliases.get(i, i) for i in surviving_legacy_pins
+                } <= {aliases.get(i, i) for i in previous["imported_pins"]}:
+                    # The filtered baseline does not import surviving raw pins
+                    # or certify an unrecorded claim as authoritative empty.
+                    ownership_state = {}
+            if (
+                target.stream == "filtered"
+                and isinstance(previous, dict)
+                and previous["imported_pins"]
+                and (
+                    previous.get("pin_ownership_unresolved") is True
+                    or not any(intent["pinned"] for intent in previous["manual"])
+                    or {
+                        intent["entity_id"]
+                        for intent in previous["manual"]
+                        if intent["pinned"]
+                    }
+                    - {intent.entity_id for intent in seed_manual if intent.pinned}
+                )
+            ):
+                # Filtered continuity retains the serving baseline, but a native
+                # withdrawal no longer proves that aggregate is current intent.
+                ownership_state = {"pin_ownership_unresolved": True}
+            entries = current.get("manual_entries", {})
+            retained_pins = (
+                set() if settle_only else _retained_seed_pins(previous, target, aliases)
+            )
+            incoming_pins = (
+                retained_pins
+                if retained_pins is not None
+                else {
+                    aliases.get(intent.entity_id, intent.entity_id)
+                    for intent in seed_manual
+                    if intent.pinned and intent.entity_id not in entries
+                }
+            ) - set(entries)
+            retired_peer_pins = {
+                aliases.get(entity_id, entity_id)
+                for row in current["seeded"]
+                if isinstance(row, dict)
+                and (settle_only or row["entry_id"] != entry_id)
+                and not any(intent["pinned"] for intent in row["manual"])
+                for entity_id in row["imported_pins"]
+            }
+            changed = (
+                bool(retired_peer_pins)
+                if settle_only
+                else (
+                    not isinstance(previous, dict)
+                    or previous["handover"] != handover
+                    or {
+                        key: previous[key]
+                        for key in ("pin_ownership_version", "pin_ownership_unresolved")
+                        if key in previous
+                    }
+                    != ownership_state
+                    or (target.stream != "filtered" and bool(retired_peer_pins))
+                )
+            )
+            if target.stream != "filtered":
+                other_pins = {
+                    entity_id
+                    for row in current["seeded"]
+                    if isinstance(row, dict)
+                    and (settle_only or row["entry_id"] != entry_id)
+                    for entity_id in _current_seed_pins(row, aliases)
+                }
+                owners = self.seed_pin_owners_needing_custody(
+                    dashboard, None if settle_only else entry_id
+                )
+                unresolved_peer_pins = {
+                    aliases.get(entity_id, entity_id)
+                    for row in current["seeded"]
+                    if isinstance(row, dict)
+                    and row["entry_id"] in owners
+                    and row.get("pin_ownership_unresolved") is True
+                    for entity_id in row["imported_pins"]
+                }
+                ownership_dependencies = (
+                    (
+                        (
+                            {
+                                aliases.get(entity_id, entity_id)
+                                for entity_id in previous["imported_pins"]
+                            }
+                            if isinstance(previous, dict)
+                            else set()
+                        )
+                        | retired_peer_pins
+                        | unresolved_peer_pins
+                    )
+                    - incoming_pins
+                    - set(entries)
+                    - other_pins
+                )
+                ownership_dependencies &= set(current["pins"])
+                if ownership_dependencies and owners:
+                    # A first offer cannot rely on an unresolved peer baseline
+                    # or withdraw a possibly shared pin. Refresh its owner first.
+                    raise LegacyPinOwnershipError(owners)
             candidate = copy.deepcopy(current)
             now = dt_util.utcnow().isoformat()
             added_observed: set[str] = set()
             added_pins: set[str] = set()
             if changed:
                 # Seed membership is a distinct migration, not raw-evidence promotion.
-                added_observed = set(target.subscribed) - set(current["observed"])
+                added_observed = (
+                    set() if settle_only else set(target.subscribed)
+                ) - set(current["observed"])
                 for entity_id in sorted(added_observed):
                     candidate["observed"][entity_id] = {
                         "last_day": current["report_day"]
                     }
                 pins, exclusions = set(candidate["pins"]), set(candidate["exclusions"])
                 entries = candidate.get("manual_entries", {})
-                inactive = candidate.setdefault("inactive_exclusions", {})
+                inactive = (
+                    candidate.get("inactive_exclusions", {})
+                    if settle_only
+                    else candidate.setdefault("inactive_exclusions", {})
+                )
+                aliases = current.get("renames", {})
+                imported_pins = {
+                    aliases.get(i, i)
+                    for row in current["seeded"]
+                    if isinstance(row, dict)
+                    for i in row["imported_pins"]
+                }
+                # Older seeds recorded only the first peer to add a pin. Retain
+                # their compatibility recovery, without treating complete raw
+                # snapshots as new claims on a later reused entity spelling.
+                for row in candidate["seeded"]:
+                    if (
+                        not settle_only
+                        and isinstance(row, dict)
+                        and row["entry_id"] != entry_id
+                    ):
+                        owned_pins = {aliases.get(i, i) for i in row["imported_pins"]}
+                        if _legacy_pin_claims_consistent(row, aliases):
+                            owned_pins.update(
+                                aliases.get(intent["entity_id"], intent["entity_id"])
+                                for intent in row["manual"]
+                                if intent["pinned"]
+                                and aliases.get(
+                                    intent["entity_id"], intent["entity_id"]
+                                )
+                                in imported_pins
+                            )
+                        row["imported_pins"] = sorted(owned_pins)
                 imported_exclusions = {
                     i
                     for row in current["seeded"]
@@ -2069,18 +2552,24 @@ class EntityFilterDocuments:
                     if p.entry_id != entry_id
                     for i in (
                         *p.subscribed,
-                        *(m.entity_id for m in p.manual if m.pinned),
+                        *(
+                            aliases.get(m.entity_id, m.entity_id)
+                            for m in p.manual
+                            if m.pinned
+                        ),
                     )
                 }
                 # Later peers may contradict earlier imported exclusions.
-                for entity_id in exclusions & imported_exclusions - set(entries):
+                for entity_id in (
+                    set()
+                    if settle_only
+                    else exclusions & imported_exclusions - set(entries)
+                ):
                     if (
                         conflict_all
                         or entity_id in conflicting
                         or entity_id in target.subscribed
-                        or any(
-                            m.entity_id == entity_id and m.pinned for m in target.manual
-                        )
+                        or entity_id in incoming_pins
                     ):
                         exclusions.remove(entity_id)
                         inactive[entity_id] = {
@@ -2089,7 +2578,7 @@ class EntityFilterDocuments:
                             "at": now,
                         }
                 prior_pins = (
-                    set(previous["imported_pins"])
+                    {aliases.get(i, i) for i in previous["imported_pins"]}
                     if isinstance(previous, dict)
                     else set()
                 )
@@ -2098,16 +2587,48 @@ class EntityFilterDocuments:
                     if isinstance(previous, dict)
                     else set()
                 )
-                for intent in target.manual:
+                if target.stream != "filtered":
+                    # Replace this target's contribution from fresh custody and
+                    # retire peers' confirmed withdrawals from the old baseline.
+                    for row in candidate["seeded"]:
+                        if (
+                            isinstance(row, dict)
+                            and (settle_only or row["entry_id"] != entry_id)
+                            and not any(intent["pinned"] for intent in row["manual"])
+                        ):
+                            # Empty current custody withdraws this peer's old
+                            # baseline; keep its raw receipt and attribution.
+                            row["imported_pins"] = []
+                    fresh_pins = incoming_pins - exclusions
+                    other_pins = {
+                        entity_id
+                        for row in candidate["seeded"]
+                        if isinstance(row, dict)
+                        and (settle_only or row["entry_id"] != entry_id)
+                        for entity_id in _current_seed_pins(row, aliases)
+                    }
+                    pins.difference_update(
+                        (prior_pins | retired_peer_pins)
+                        - fresh_pins
+                        - set(entries)
+                        - other_pins
+                    )
+                    prior_pins.intersection_update(fresh_pins)
+                if retained_pins is not None:
+                    prior_pins.difference_update(set(entries) | exclusions)
+                for pin_id in sorted(incoming_pins - exclusions):
+                    if pin_id not in pins:
+                        added_pins.add(pin_id)
+                    # Record shared imported ownership, preserving unattributed
+                    # central membership as an independent contribution.
+                    if pin_id not in pins or pin_id in imported_pins:
+                        prior_pins.add(pin_id)
+                    pins.add(pin_id)
+                for intent in seed_manual:
                     entity_id = intent.entity_id
                     # Even explicit Automatic is retained as a central decision.
                     if entity_id in entries:
                         continue
-                    if intent.pinned and entity_id not in exclusions:
-                        if entity_id not in pins:
-                            added_pins.add(entity_id)
-                            prior_pins.add(entity_id)
-                        pins.add(entity_id)
                     if intent.excluded:
                         central_excluded = (
                             entity_id in exclusions
@@ -2122,6 +2643,7 @@ class EntityFilterDocuments:
                             and not conflict_all
                             and entity_id not in conflicting
                             and entity_id not in pins
+                            and entity_id not in incoming_pins
                         )
                         if active:
                             exclusions.add(entity_id)
@@ -2139,6 +2661,7 @@ class EntityFilterDocuments:
                                             conflict_all
                                             or entity_id in conflicting
                                             or entity_id in pins
+                                            or entity_id in incoming_pins
                                         )
                                         else (
                                             "previously_served"
@@ -2153,36 +2676,47 @@ class EntityFilterDocuments:
                     sorted(pins),
                     sorted(exclusions),
                 )
-                groups = candidate.setdefault("imported_finding_acknowledgements", {})
-                restores = set(candidate.get("imported_finding_restores", []))
-                accepted_groups = {
-                    _finding_group(acceptance["finding"])
-                    for acceptance in candidate.get("finding_acceptances", {}).values()
-                }
-                for group in target.acknowledgements:
-                    row = {"type": group.type, "view": group.view}
-                    key = _finding_group(row)
-                    if (
-                        key not in restores | accepted_groups
-                        and key not in candidate.get("finding_acknowledgements", {})
-                    ):
-                        groups.setdefault(key, {**row, "entry_id": entry_id, "at": now})
-                record = {
-                    "entry_id": entry_id,
-                    "custody_hash": target.custody_hash,
-                    "handover": handover,
-                    "at": now,
-                    "history": target.history,
-                    "manual": [asdict(i) for i in target.manual],
-                    "acknowledgements": [asdict(g) for g in target.acknowledgements],
-                    "imported_pins": sorted(prior_pins),
-                    "imported_exclusions": sorted(prior_exclusions),
-                }
-                candidate["seeded"] = [
-                    row
-                    for row in candidate["seeded"]
-                    if (row if isinstance(row, str) else row["entry_id"]) != entry_id
-                ] + [record]
+                if not settle_only:
+                    groups = candidate.setdefault(
+                        "imported_finding_acknowledgements", {}
+                    )
+                    restores = set(candidate.get("imported_finding_restores", []))
+                    accepted_groups = {
+                        _finding_group(acceptance["finding"])
+                        for acceptance in candidate.get(
+                            "finding_acceptances", {}
+                        ).values()
+                    }
+                    for group in target.acknowledgements:
+                        row = {"type": group.type, "view": group.view}
+                        key = _finding_group(row)
+                        if (
+                            key not in restores | accepted_groups
+                            and key not in candidate.get("finding_acknowledgements", {})
+                        ):
+                            groups.setdefault(
+                                key, {**row, "entry_id": entry_id, "at": now}
+                            )
+                    record = {
+                        "entry_id": entry_id,
+                        "custody_hash": target.custody_hash,
+                        "handover": handover,
+                        "at": now,
+                        "history": target.history,
+                        "manual": [asdict(i) for i in target.manual],
+                        "acknowledgements": [
+                            asdict(g) for g in target.acknowledgements
+                        ],
+                        "imported_pins": sorted(prior_pins),
+                        "imported_exclusions": sorted(prior_exclusions),
+                        **ownership_state,
+                    }
+                    candidate["seeded"] = [
+                        row
+                        for row in candidate["seeded"]
+                        if (row if isinstance(row, str) else row["entry_id"])
+                        != entry_id
+                    ] + [record]
                 candidate["edit_revision"] = edit_revision + 1
                 before, after = _effective(current), _effective(candidate)
                 candidate["effective"] = after
@@ -2217,7 +2751,9 @@ class EntityFilterDocuments:
                     raise ManualEditError("storage_error") from err
                 if dashboard not in self._indexed:
                     raise ManualEditError("storage_error")
-            final_admission = await self._seed_admission(dashboard, inventory)
+            final_admission = await self._seed_admission(
+                dashboard, inventory, settle_only=settle_only
+            )
             if (
                 admission[:4] != final_admission[:4]
                 or admission[5] != final_admission[5]
@@ -2271,7 +2807,7 @@ class EntityFilterDocuments:
                 "edit_revision": candidate.get("edit_revision", 0),
                 "revision": candidate["revision"],
                 "changed": changed,
-                "seeded": True,
+                "seeded": not settle_only,
                 "added_observed": len(added_observed),
                 "added_pins": len(added_pins),
                 "inactive_exclusions": len(candidate.get("inactive_exclusions", {})),
@@ -2617,7 +3153,7 @@ class EntityFilterDocuments:
                             force=registry[dashboard]["mode"] == "yaml",
                         )
                     )
-                    source_hash, _, _ = await self.hass.async_add_executor_job(
+                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
                         _source, loaded
                     )
                 except Exception as err:
@@ -2968,7 +3504,7 @@ class EntityFilterDocuments:
                             force=registry[dashboard]["mode"] == "yaml",
                         )
                     )
-                    source_hash, _, _ = await self.hass.async_add_executor_job(
+                    source_hash, _, _, _ = await self.hass.async_add_executor_job(
                         _source, loaded
                     )
                 except Exception as err:
@@ -3122,9 +3658,16 @@ class EntityFilterDocuments:
                         )
                     )
                 )
+                if reason == "state_selector":
+                    relevant = bool(document.get("state_selectors"))
                 relevant |= bool(self._renames.get((key, document["incarnation"])))
                 if relevant:
-                    if reason not in {"lovelace_updated", "resources", "state_changed"}:
+                    if reason not in {
+                        "lovelace_updated",
+                        "resources",
+                        "state_changed",
+                        "state_selector",
+                    }:
                         self._fence_context(key)
                     self._manual_mutation_epochs[key] = (
                         self._manual_mutation_epochs.get(key, 0) + 1
@@ -3367,7 +3910,8 @@ class EntityFilterDocuments:
             owner_epoch = self._context_epoch
 
         loaded: dict[str, LoadedDashboard] = {}
-        details: dict[str, tuple[str, bool, set[str]]] = {}
+        details: dict[str, tuple[str, bool, set[str], bool]] = {}
+        state_sources: dict[str, bool] = {}
         manual_captures: dict[str, tuple[str, int, int]] = {}
         source_fences: dict[str, tuple[Any, ...]] = {}
         edit_captures: dict[str, tuple[Any, ...]] = {}
@@ -3412,6 +3956,7 @@ class EntityFilterDocuments:
                     )
                 )
                 detail = await self.hass.async_add_executor_job(_source, source)
+                state_sources[key] = detail[3]
             except Exception:
                 failed.add(key)
                 return False
@@ -3456,6 +4001,7 @@ class EntityFilterDocuments:
                         or any("registry" in r for r in reasons)
                     )
                 )
+                or ("state_selector" in reasons and state_sources.get(key, False))
                 or "resources" in reasons
                 or (
                     registry[key]["mode"] == "yaml"
@@ -3698,13 +4244,55 @@ class EntityFilterDocuments:
                 # The old spelling may later identify a different real entity.
                 # Registry reuse is authoritative; state-only reuse requires a
                 # new state after absence, not a lingering state from the rename.
+                retained_aliases = dict(aliases)
                 released_aliases = set(aliases) & (registered_ids | revived_aliases)
+                live_aliases = set(aliases) - released_aliases
+                # A central merge may clear the last imported pin. Capture its
+                # legacy attribution before that evidence can disappear.
+                legacy_pin_rows = {
+                    row["entry_id"]: _legacy_pin_claims_consistent(
+                        row, aliases, live_aliases=live_aliases
+                    )
+                    for row in doc["seeded"]
+                    if isinstance(row, dict)
+                    and "pin_ownership_version" not in row
+                    and (
+                        {
+                            intent["entity_id"]
+                            for intent in row["manual"]
+                            if intent["pinned"]
+                        }
+                        | set(row["imported_pins"])
+                    )
+                    & aliases.keys()
+                }
+                # Freeze raw recovery across the whole copied rename burst;
+                # finalization below still uses the captured legacy evidence.
+                for row in doc["seeded"]:
+                    if isinstance(row, dict) and row["entry_id"] in legacy_pin_rows:
+                        row["pin_ownership_version"] = _PIN_OWNERSHIP_VERSION
                 aliases = {
                     old: new
                     for old, new in aliases.items()
                     if old not in released_aliases
                 }
                 doc["renames"] = aliases
+                analyzed = results.get(key)
+                if analyzed is not None and analyzed.available:
+                    selector_ids = analyzed.static
+                    uses_selector = analyzed.state_selectors
+                else:
+                    selector_ids = frozenset(doc["static"])
+                    uses_selector = bool(doc.get("state_selectors", False))
+                selector_rename_pending = uses_selector and any(
+                    old in selector_ids and self.hass.states.get(old) is not None
+                    for old in aliases
+                )
+                # Registry rename precedes the entity platform's state move.
+                # Current-state selector membership cannot be aliased to a
+                # destination until the old live state has gone. Retain its
+                # last-good static set while normal manual migration proceeds;
+                # the unavailable analysis below withholds offer authority.
                 manual_conflict = None
                 for old, new in transitions:
                     conflict = {
@@ -3716,19 +4304,28 @@ class EntityFilterDocuments:
                     if not _move_manual(doc, old, new):
                         manual_conflict = conflict
                         break
-                    for field in ("static", "candidates", "static_base"):
+                    for field in (
+                        ("candidates",)
+                        if selector_rename_pending
+                        else ("static", "candidates", "static_base")
+                    ):
                         doc[field] = sorted(
                             {
                                 new if item == old else item
                                 for item in doc.get(field, [])
                             }
                         )
-                    for approval in doc["finding_acceptances"].values():
-                        approval["entities"] = sorted(
-                            {new if i == old else i for i in approval["entities"]}
-                        )
+                    if not selector_rename_pending:
+                        for approval in doc["finding_acceptances"].values():
+                            approval["entities"] = sorted(
+                                {new if i == old else i for i in approval["entities"]}
+                            )
                     if old in doc["observed"]:
                         doc["observed"][new] = doc["observed"].pop(old)
+                if manual_conflict is None:
+                    _finalize_renamed_pin_ownership(
+                        doc, retained_aliases, legacy_pin_rows
+                    )
                 if manual_before != (
                     doc["pins"],
                     doc["exclusions"],
@@ -3768,6 +4365,7 @@ class EntityFilterDocuments:
                             or any("registry" in r for r in reasons)
                         )
                     )
+                    or ("state_selector" in reasons and state_sources.get(key, False))
                     or "resources" in reasons
                     or (
                         registry[key]["mode"] == "yaml"
@@ -3779,7 +4377,11 @@ class EntityFilterDocuments:
                     or self._manual_static_fences.get(key, {}).get("fence")
                     != self._manual_fence(key)
                 )
-                if key in wanted and should_analyze and key in loaded:
+                if selector_rename_pending:
+                    self._fence_context(key)
+                    doc["analysis_available"] = False
+                    self.unavailable[key] = "analysis_unavailable"
+                elif key in wanted and should_analyze and key in loaded:
                     result = results.get(key)
                     if result is not None and (
                         result.source != loaded[key].source
@@ -3804,7 +4406,7 @@ class EntityFilterDocuments:
                         ):
                             result = None
                     if result is not None and result.available:
-                        source_hash, structural, _paths = details[key]
+                        source_hash, structural, _paths, _state_selector = details[key]
                         source_changed = source_hash != doc["source_hash"]
                         static, candidates = set(result.static), set(result.candidates)
                         for old, new in aliases.items():
@@ -3843,6 +4445,7 @@ class EntityFilterDocuments:
                             or binding_changed
                             or audit_invalidated
                             or "resources" in reasons
+                            or ("state_selector" in reasons and result.state_selectors)
                         )
                         doc["static_base"] = sorted(static)
                         broad_expansions = {
@@ -3859,6 +4462,7 @@ class EntityFilterDocuments:
                             findings=[asdict(f) for f in result.findings],
                             source_hash=source_hash,
                             structural=structural,
+                            state_selectors=result.state_selectors,
                             analysis_available=True,
                             analyzed_at=now.isoformat(),
                         )
@@ -3999,6 +4603,21 @@ class EntityFilterDocuments:
                     "original_name",
                 }
                 invalidates = bool(relevant & changes.keys())
+                if (
+                    event.event_type == "device_registry_updated"
+                    and (
+                        event.data.get("action") in {"create", "remove"}
+                        or {"name", "name_by_user"} & changes.keys()
+                    )
+                ) or (
+                    event.event_type == "entity_registry_updated"
+                    and (
+                        event.data.get("action") in {"create", "remove"}
+                        or "old_entity_id" in event.data
+                        or "device_id" in changes
+                    )
+                ):
+                    self.observations.async_invalidate_consumption()
                 if event.event_type == "entity_registry_updated":
                     if event.data.get("action") == "create":
                         entity = er.async_get(self.hass).async_get(
@@ -4033,6 +4652,7 @@ class EntityFilterDocuments:
                 except AnalysisUnavailable:
                     pass
             state_structure = False
+            state_selector = False
             if event.event_type == "call_service":
                 if (
                     event.data.get("domain") != "lovelace"
@@ -4094,8 +4714,24 @@ class EntityFilterDocuments:
                 old_state = event.data.get("old_state")
                 new_state = event.data.get("new_state")
                 existence_changed = old_state is None or new_state is None
-                # The analyzer uses state existence and friendly_name for its
-                # structural superset, never values or other state attributes.
+                selector_changed = bool(
+                    old_state and old_state.attributes.get("is_volume_muted") is True
+                ) != bool(
+                    new_state and new_state.attributes.get("is_volume_muted") is True
+                )
+                if selector_changed:
+                    for key in self._pending_analyses | self.documents.keys():
+                        if key in self._pending_analyses or self.documents[key].get(
+                            "state_selectors"
+                        ):
+                            # Pending source may introduce its first attribute
+                            # selector. Retire the PRE-load capture before any
+                            # analyzer, permission or confirmed-write await ends.
+                            self._fence_context(key)
+                            state_selector = True
+                # Structural supersets use existence and friendly_name. The
+                # qualified family separately tracks boolean-muted membership;
+                # raw states and unrelated attributes cannot change that rule.
                 metadata_changed = existence_changed or (
                     old_state.attributes.get("friendly_name")
                     != new_state.attributes.get("friendly_name")
@@ -4129,7 +4765,7 @@ class EntityFilterDocuments:
                     or event.data.get("entity_id") in doc.get("renames", {})
                     for doc in self.documents.values()
                 )
-                if not state_structure and not tracked:
+                if not state_structure and not state_selector and not tracked:
                     return
             elif event.event_type.endswith("registry_updated") and not any(
                 doc["structural"] for doc in self.documents.values()
@@ -4145,7 +4781,15 @@ class EntityFilterDocuments:
                 entity_id = event.data.get("entity_id")
                 if isinstance(entity_id, str):
                     self._candidate_changes.add(entity_id)
-            self.schedule("state_structure" if state_structure else event.event_type)
+            if state_selector and state_structure:
+                self._reasons.add("state_selector")
+            self.schedule(
+                "state_structure"
+                if state_structure
+                else "state_selector"
+                if state_selector
+                else event.event_type
+            )
 
         for event in (
             "lovelace_updated",
@@ -4180,6 +4824,14 @@ class EntityFilterDocuments:
     @callback
     def async_stop(self, _event: Any = None) -> None:
         self._stopped = True
+        if _event is not None and self._consumption_write_done is not None:
+            # Core waits tasks registered during STOP, separately from requests
+            # that were already waiting on Store I/O before shutdown started.
+            self.hass.async_create_task(
+                self._consumption_write_done.wait(),
+                f"{DOMAIN} finish filter document write",
+                eager_start=False,
+            )
         listeners, self._document_listeners = self._document_listeners, {}
         for _, stopped in listeners.values():
             try:

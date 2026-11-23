@@ -14,13 +14,13 @@ import math
 import re
 from base64 import b64decode
 from collections.abc import Callable, Mapping
-from ipaddress import ip_address
 from typing import Any, Final
 
 import voluptuous as vol
 from homeassistant.util import dt as dt_util
 from yarl import URL
 
+from .address import normalize_interface_address
 from .client import is_valid_discovery_id, is_valid_panel_version
 from .const import DOMAIN, MAX_ANDROID_INTEGER
 from .contract import CONTRACT
@@ -77,9 +77,8 @@ CAPABILITY_NOTIFICATION_RICH: Final = "notification_rich_v1"
 # Granted separately to explicitly selected native diagnostic panels.
 CAPABILITY_ENTITY_FILTER: Final = "entity_filter"
 # A panel that offers this may switch its REST API off for every caller but
-# itself and the address its session to this Home Assistant connected to, unless
-# its owner turns the API on. Panel Assistant reaches the panel over the session
-# and makes its HTTP fallback calls from that address, so it grants this.
+# itself and its bound Home Assistant, unless its owner turns the API on.
+# This grant travels independently of the optional updater signing key.
 CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
@@ -310,21 +309,12 @@ def _bounded_list(max_length: int, item: Any) -> Callable[[Any], list[Any]]:
 
 def _interface_address(value: Any) -> str:
     """Bound panel address hints to usable, unscoped IP literals."""
-    if not isinstance(value, str) or len(value) > 45 or "%" in value:
+    if not isinstance(value, str):
         raise vol.Invalid("expected an IP address")
     try:
-        parsed = ip_address(value)
-        address = getattr(parsed, "ipv4_mapped", None) or parsed
+        return normalize_interface_address(value)
     except ValueError as err:
-        raise vol.Invalid("expected an IP address") from err
-    if (
-        address.is_loopback
-        or address.is_link_local
-        or address.is_unspecified
-        or address.is_multicast
-    ):
-        raise vol.Invalid("expected a panel interface address")
-    return str(address)
+        raise vol.Invalid(str(err)) from err
 
 
 def _options(value: Any) -> list[str]:
@@ -524,10 +514,14 @@ HELLO_SCHEMA: Final = vol.Schema(
             }
         ),
         vol.Optional("http_port"): _strict_int(1024, 65535),
+        # An optional offer keeps the ordinary capability list within its bound.
+        vol.Optional("rest_api_fallback"): _strict_int(1, 1),
         # The shared-settings revision the panel last applied, or {} for none;
         # its presence offers ``shared_settings.apply`` (protocol section 25).
         vol.Optional("shared_settings"): _shared_settings_offer,
         vol.Optional("managed_profiles"): _managed_profiles_offer,
+        # Opt in to the audio extension when rich notifications are granted.
+        vol.Optional("notification_audio"): _strict_bool,
         # The panel's Auto sleep inputs; its presence asks for a presence
         # result (see ``presence_sources.py``).
         vol.Optional("presence"): presence_offer,
@@ -543,7 +537,10 @@ HELLO_SCHEMA: Final = vol.Schema(
         ),
         # The panel's Sendspin public key, offered with ``voice_stream_session``.
         vol.Optional("voice_stream_session"): vol.Schema(
-            {vol.Required("client_id"): _pattern(_SENDSPIN_KEY)},
+            {
+                vol.Required("client_id"): _pattern(_SENDSPIN_KEY),
+                vol.Optional("speaker_ready"): vol.All(_strict_bool, True),
+            },
             extra=vol.REMOVE_EXTRA,
         ),
     },

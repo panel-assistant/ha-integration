@@ -11,6 +11,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from aiohttp import WSMsgType, web
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import load_der_public_key
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth import EVENT_USER_REMOVED
 from homeassistant.components.websocket_api.connection import ActiveConnection
@@ -33,10 +35,15 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
 from custom_components.panel_assistant.client import CannotConnectError, PanelHealth
-from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_REST_API_FALLBACK,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.session_loss import SESSION_LOST_GRACE
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.transport_binding import (
@@ -1117,6 +1124,31 @@ async def test_removed_user_releases_its_panel_and_its_requests(
     assert _issue(hass, third_entry.entry_id) is not None
 
 
+@pytest.mark.parametrize(
+    "offer,capabilities",
+    [
+        ({}, ["management", "rest_api_optional"]),
+        ({"rest_api_fallback": 1}, ["management"]),
+        ({"rest_api_fallback": 1}, ["rest_api_optional"]),
+    ],
+)
+async def test_rest_fallback_key_requires_explicit_supported_hello(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    offer: dict[str, int],
+    capabilities: list[str],
+) -> None:
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(panel, _hello(capabilities=capabilities, **offer))
+
+    assert hello["success"]
+    assert "rest_api_fallback_key" not in hello["result"]
+    assert CONF_REST_API_FALLBACK not in entry.data
+    assert not paired_session_required(entry)
+
+
 async def test_diagnostics_show_the_session_without_identity(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -1124,9 +1156,28 @@ async def test_diagnostics_show_the_session_without_identity(
     hass_read_only_access_token: str,
     hass_read_only_user: Any,
 ) -> None:
-    """Diagnostics carry session facts but no token, identity or user."""
-    client = await hass_ws_client(hass, hass_read_only_access_token)
-    token = await _open(client)
+    """The hello publishes a stable verifier and diagnostics redact the signer."""
+    offer = _hello(
+        capabilities=["management", "rest_api_optional"], rest_api_fallback=1
+    )
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    first = await _send(panel, offer)
+    assert first["success"], first
+    verifier = first["result"]["rest_api_fallback_key"]
+    assert len(verifier) == 182
+    public_key = load_der_public_key(bytes.fromhex(verifier))
+    assert isinstance(public_key, ec.EllipticCurvePublicKey)
+    assert isinstance(public_key.curve, ec.SECP256R1)
+    await panel.close()
+    assert paired_session_required(entry)
+
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(panel, offer)
+    assert hello["success"], hello
+    assert hello["result"]["rest_api_fallback_key"] == verifier
+    token = hello["result"]["session"]
+    private = entry.data[CONF_REST_API_FALLBACK]["private_key"]
+    assert private not in repr(hello)
 
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
 
@@ -1134,8 +1185,9 @@ async def test_diagnostics_show_the_session_without_identity(
     assert transport["connected"] is True
     assert transport["channels"] == 3
     assert diagnostics["entry"][CONF_TRANSPORT_USER_ID] == "**REDACTED**"
+    assert diagnostics["entry"][CONF_REST_API_FALLBACK] == "**REDACTED**"
     rendered = repr(diagnostics)
-    for secret in (token, DID, hass_read_only_user.id):
+    for secret in (token, DID, hass_read_only_user.id, private):
         assert secret not in rendered
 
 
@@ -1727,8 +1779,11 @@ async def test_administrator_rebinds_and_the_old_session_ends(
 ) -> None:
     """A rebind names both users, then ends the old user's session."""
     old = await hass_ws_client(hass, hass_read_only_access_token)
-    await old.send_json_auto_id(_hello())
-    old_hello = await _receive(old)
+    offer = _hello(
+        capabilities=["management", "rest_api_optional"], rest_api_fallback=1
+    )
+    old_hello = await _send(old, offer)
+    verifier = old_hello["result"]["rest_api_fallback_key"]
     new = await hass_ws_client(hass, hass_access_token)
     assert (await _send(new, _hello()))["error"]["code"] == "panel_user_mismatch"
     admin = await hass_client()
@@ -1750,8 +1805,11 @@ async def test_administrator_rebinds_and_the_old_session_ends(
         "event": {"kind": "session_closed", "reason": "binding_changed"},
     }
     assert entry.data[CONF_TRANSPORT_USER_ID] == hass_admin_user.id
-    await _open(new)
-    refused = await _send(old, _hello())
+    assert CONF_REST_API_FALLBACK not in entry.data
+    assert paired_session_required(entry)
+    new_hello = await _send(new, offer)
+    assert new_hello["result"]["rest_api_fallback_key"] != verifier
+    refused = await _send(old, offer)
     assert refused["error"]["code"] == "panel_user_mismatch"
 
 

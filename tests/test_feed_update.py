@@ -250,7 +250,12 @@ def _entity(
             newest = coordinator.data.newest(package_id)
             if newest is not None:
                 coordinator._verified_apks[newest.apk_sha256] = APK
-    entity = HaPaneldUpdateEntity("entry-id", health, updates, coordinator)
+    entry_id = "entry-id"
+    if hass.config_entries.async_get_entry(entry_id) is None:
+        MockConfigEntry(
+            domain=DOMAIN, entry_id=entry_id, title="Test panel"
+        ).add_to_hass(hass)
+    entity = HaPaneldUpdateEntity(entry_id, health, updates, coordinator)
     entity.hass = hass
     entity.async_write_ha_state = MagicMock()
     if installed_code is not None:
@@ -884,7 +889,7 @@ async def test_a_build_for_another_app_id_is_refused_before_backup(
     with pytest.raises(HomeAssistantError) as error:
         await entity.async_install(None, False)
 
-    _assert_translated(error.value, "update_unavailable")
+    _assert_translated(error.value, "old_app_needs_090")
     client.async_backup_panel.assert_not_awaited()
     delivery.download.assert_not_awaited()
     client.async_stage_apk.assert_not_awaited()
@@ -1087,7 +1092,9 @@ async def test_stage_503_refusal_reports_one_named_actionable_error(
 ) -> None:
     """A feed stage refusal stays translated and clean through both HA APIs."""
     entity, client = _entity(hass)
-    entity._title = "Example panel"
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(entry, title="Example panel")
     staging = HaPaneldClient(MagicMock(), normalize_address("panel.local"))
     staging._async_post_bounded = AsyncMock(return_value=(503, b""))  # type: ignore[method-assign]
     client.async_stage_apk = staging.async_stage_apk

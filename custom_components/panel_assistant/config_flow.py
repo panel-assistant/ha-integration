@@ -150,7 +150,7 @@ from .removal import (
 )
 from .repairs_failure import async_clear_adb_authorization, clear_install_failure_of
 from .repairs_removal import async_request_removal
-from .repairs_update_route import help_parameters
+from .repairs_update_route import async_confirm_update_route, help_parameters
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .status import PanelStatus
 from .transport import _panel_did
@@ -2422,14 +2422,19 @@ async def async_authorize_existing_panel_adb(
         else _panel_did(entry)
     )
     try:
-        address = normalize_address(entry.data[CONF_ADDRESS])
+        stored_address = entry.data[CONF_ADDRESS]
+        address = normalize_address(stored_address)
         target = await async_pin_entry_target(hass, address, expected, expected_did)
         if target is None:
             return "panel_identity_changed"
         await async_revalidate_install_target(hass, target)
-        signer = await async_get_adb_signer(hass)
-        probe = await async_wait_for_adb_allow(target.pinned, signer)
+        credential = await async_get_adb_credential(hass)
+        probe = await async_wait_for_adb_allow(target.pinned, credential.signer)
         await async_revalidate_install_target(hass, target)
+        if probe.state is InstallTargetState.INSTALLED:
+            durable = await async_get_durable_adb_credential(hass)
+            if durable.generation_id != credential.generation_id:
+                return "adb_credential_error"
     except InstallNetworkError as err:
         return _install_network_error(err)
     except CannotConnectError, InvalidResponseError:
@@ -2446,6 +2451,12 @@ async def async_authorize_existing_panel_adb(
         InstallTargetState.INSTALLED,
         InstallTargetState.MIGRATION_CANDIDATE,
     }:
+        if (
+            probe.state is InstallTargetState.INSTALLED
+            and hass.config_entries.async_get_entry(entry.entry_id) is entry
+            and entry.data.get(CONF_ADDRESS) == stored_address
+        ):
+            async_confirm_update_route(hass, entry)
         if await hass.config_entries.async_reload(entry.entry_id):
             return None
         return "unknown"

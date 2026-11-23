@@ -68,14 +68,17 @@ from .repairs_failure import (
 from .repairs_update_route import (
     async_reconcile_update_route_issue,
     no_update_route_issue_id,
+    update_route_issue_revision,
 )
 from .repairs_upgrade import runs_old_app
 from .repairs_webview import async_update_webview
+from .rest_api_fallback import paired_session_required
 from .status import PanelCachedUpdate
 from .transport_sessions import async_get_sessions, session_manages
 from .update_coordinator import PanelUpdateCoordinator
 from .update_errors import (
     _update_error,
+    panel_session_error,
     refusal_error,
     route_unavailable_reason,
 )
@@ -270,10 +273,11 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         return session_route(self.hass, self._entry_id, self.coordinator)
 
     def _has_install_route(self) -> bool:
-        if (
-            session_manages(async_get_sessions(self.hass).get(self._entry_id))
-            and self._offer.adb_artifact() is not None
-        ):
+        managing = session_manages(async_get_sessions(self.hass).get(self._entry_id))
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if paired_session_required(entry) and not managing:
+            return False
+        if managing and self._offer.adb_artifact() is not None:
             # Offer the update without probing an otherwise idle address.
             # The requested job still proves and admits its actual route.
             return True
@@ -400,6 +404,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
     async def _async_refresh_route(self) -> None:
         key = self._route_key()
+        issue_revision = update_route_issue_revision(self.hass, self._entry_id)
         error: Exception | None = None
         try:
             build = self._offer.selected_feed_build(self._offer.host_release())
@@ -430,9 +435,16 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         # passively, without generating a key or requesting new authorization.
         has_route: bool | None = route is not None
         if not has_route and self._route_observed():
+            sessions = async_get_sessions(self.hass)
+            observed_session = sessions.get(self._entry_id)
             has_route = await async_observe_update_route(
                 self.hass, self._entry_id, self.coordinator
             )
+            # A panel can reconnect and prove its route while the old check waits.
+            if sessions.get(self._entry_id) is not observed_session:
+                return
+        if issue_revision != update_route_issue_revision(self.hass, self._entry_id):
+            return
         if key == self._route_key():
             self._route_checked_key = key
             self._adb_ready_key = key if route == ROUTE_ADB else None
@@ -816,6 +828,10 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 "settings, uninstall the old app, add the panel again, import "
                 "settings and sign in again",
             )
+        if paired_session_required(entry) and not session_manages(
+            async_get_sessions(self.hass).get(self._entry_id)
+        ):
+            raise panel_session_error()
         pin = stable_retry_artifact.get()
         pinned_artifact = (
             pin[1] if pin is not None and pin[0] == self._entry_id else None

@@ -26,6 +26,8 @@ from tests.test_management import MANAGED, Panel, _connect
 from tests.test_transport import WsClientFactory
 from tests.test_transport import entry as entry
 
+_FIRST_TARGET = ("b" * 16, "/lovelace", "c" * 64)
+
 
 @dataclass
 class Native:
@@ -150,6 +152,86 @@ async def test_one_outstanding_and_last_emitted_operation_dedup(native: Native) 
         assert (await changed).status == "applied"
 
 
+async def test_refused_first_set_does_not_suppress_ordinary_same_hash_apply(
+    native: Native,
+) -> None:
+    ids = ["sensor.a"]
+    ordinary_args = {"hash": _hash(ids), "entity_ids": ids}
+    first_offer = asyncio.create_task(
+        native.delivery.async_apply(
+            ids, current=lambda: True, first_set_target=_FIRST_TARGET
+        )
+    )
+    event = await native.panel.manage()
+    assert event["op"] == "entity_filter.apply"
+    assert event["args"]["hash"] == ordinary_args["hash"]
+    assert "first_set_target" in event["args"]
+    await native.panel.answer(event, "refused", code="not_commandable")
+    assert (await first_offer).reason == "not_commandable"
+    async with asyncio.timeout(5):
+        repeated = await native.delivery.async_apply(
+            ids, current=lambda: True, first_set_target=_FIRST_TARGET
+        )
+    assert repeated.status == "already_sent"
+    await _quiet(native.panel)
+
+    ordinary_offer = asyncio.create_task(
+        native.delivery.async_apply(ids, current=lambda: True)
+    )
+    event = await native.panel.manage()
+    assert (event["op"], event["args"]) == ("entity_filter.apply", ordinary_args)
+    await native.panel.answer(event, "applied", result={"pending": False})
+    assert (await ordinary_offer).status == "applied"
+
+
+async def test_first_offer_tracks_the_exact_consumed_render(native: Native) -> None:
+    ids = ["sensor.a"]
+    for consumption in ("render-a", "render-b"):
+        offered = asyncio.create_task(
+            native.delivery.async_apply(
+                ids,
+                current=lambda: True,
+                first_set_target=_FIRST_TARGET,
+                consumption=consumption,
+            )
+        )
+        event = await native.panel.manage()
+        assert event["args"]["consumption"] == consumption
+        assert event["args"]["entity_ids"] == ids
+        await native.panel.answer(event, "refused", code="not_commandable")
+        assert (await offered).reason == "not_commandable"
+        repeated = await native.delivery.async_apply(
+            ids,
+            current=lambda: True,
+            first_set_target=_FIRST_TARGET,
+            consumption=consumption,
+        )
+        assert repeated.status == "already_sent"
+        await _quiet(native.panel)
+
+
+@pytest.mark.parametrize("consumption", ["", "x" * 129, "a/b", True])
+async def test_invalid_consumed_render_never_emits(
+    native: Native, consumption: Any
+) -> None:
+    result = await native.delivery.async_apply(
+        ["sensor.a"],
+        current=lambda: True,
+        first_set_target=_FIRST_TARGET,
+        consumption=consumption,
+    )
+    assert (result.status, result.reason) == ("unavailable", "invalid_consumption")
+    await _quiet(native.panel)
+
+
+async def test_consumption_cannot_guard_an_ordinary_handover(native: Native) -> None:
+    result = await native.delivery.async_apply(
+        ["sensor.a"], current=lambda: True, consumption="render-a"
+    )
+    assert (result.status, result.reason) == ("unavailable", "invalid_consumption")
+    await _quiet(native.panel)
+
+
 async def test_apply_requires_offered_capability_and_exact_owner_authorization(
     hass: HomeAssistant,
     entry: Any,
@@ -270,29 +352,57 @@ async def test_large_filter_is_checked_one_use_json_array_blob(
 
 
 @pytest.mark.parametrize("extra_bytes", [0, 1])
+@pytest.mark.parametrize(
+    ("first_set_target", "consumption"),
+    [(None, None), (_FIRST_TARGET, None), (_FIRST_TARGET, "render-a")],
+    ids=["ordinary", "first", "consumed-first"],
+)
 async def test_inline_limit_counts_complete_encoded_arguments(
     native: Native,
     hass_client: Any,
     hass_read_only_access_token: str,
     extra_bytes: int,
+    first_set_target: tuple[str, str, str] | None,
+    consumption: str | None,
 ) -> None:
     ids = [f"sensor.{number:05}_" + "x" * 242 for number in range(1015)]
     ids.append("sensor.z")
-    placeholder = {"hash": "0" * 16, "entity_ids": ids}
-    missing = 256 * 1024 - len(json.dumps(placeholder, separators=(",", ":")).encode())
+    suffix = {}
+    if consumption is not None:
+        suffix["consumption"] = consumption
+    if first_set_target is not None:
+        instance, path, custody_hash = first_set_target
+        suffix["first_set_target"] = {
+            "instance": instance,
+            "path": path,
+            "custody_hash": custody_hash,
+        }
+
+    def native_size(args: dict[str, Any]) -> int:
+        # Android JSONObject inserts an escape byte before the path slash.
+        encoded = json.dumps(args, separators=(",", ":")).encode()
+        return len(encoded) + encoded.count(b"/")
+
+    placeholder = {"hash": "0" * 16, "entity_ids": ids, **suffix}
+    missing = 256 * 1024 - native_size(placeholder)
     ids[-1] += "x" * (missing + extra_bytes)
-    expected = {"hash": _hash(ids), "entity_ids": ids}
-    assert len(json.dumps(expected, separators=(",", ":")).encode()) == (
-        256 * 1024 + extra_bytes
-    )
+    expected = {"hash": _hash(ids), "entity_ids": ids, **suffix}
+    assert native_size(expected) == 256 * 1024 + extra_bytes
     applying = asyncio.create_task(
-        native.delivery.async_apply(ids, current=lambda: True)
+        native.delivery.async_apply(
+            ids,
+            current=lambda: True,
+            first_set_target=first_set_target,
+            consumption=consumption,
+        )
     )
     event = await native.panel.manage()
     if extra_bytes:
-        assert set(event["args"]) == {"hash", "blob"}
+        blob = event["args"].get("blob")
+        assert blob is not None
+        assert event["args"] == {"hash": expected["hash"], "blob": blob, **suffix}
         reader = await hass_client(hass_read_only_access_token)
-        response = await reader.get(event["args"]["blob"]["url"])
+        response = await reader.get(blob["url"])
         assert response.status == 200
         assert await response.read() == json.dumps(ids, separators=(",", ":")).encode()
     else:

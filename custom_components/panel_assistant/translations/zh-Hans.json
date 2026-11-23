@@ -446,6 +446,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "面板可用存储空间",
+        "state_attributes": {
+          "current_report": {
+            "name": "面板当前报告的数据"
+          },
+          "measured_at": {
+            "name": "测量时间"
+          },
+          "baseline_at": {
+            "name": "基准测量时间"
+          },
+          "health_checked_at": {
+            "name": "存储健康状况检查时间"
+          },
+          "last_reported_available_bytes": {
+            "name": "上次报告的可用空间 (B)"
+          },
+          "total_bytes": {
+            "name": "数据卷容量 (B)"
+          },
+          "available_change_bytes": {
+            "name": "可用空间变化量 (B)"
+          },
+          "available_baseline_at": {
+            "name": "可用空间的基准测量时间"
+          },
+          "apk_bytes": {
+            "name": "已安装的 APK 文件 (B)"
+          },
+          "apk_change_bytes": {
+            "name": "已安装的 APK 文件大小变化量 (B)"
+          },
+          "apk_baseline_at": {
+            "name": "已安装的 APK 文件的基准测量时间"
+          },
+          "compiled_code_bytes": {
+            "name": "已安装软件包目录中的编译代码 (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "已安装软件包目录中编译代码的大小变化量 (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "已安装软件包目录中的编译代码的基准测量时间"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite 主数据库 (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "SQLite 主数据库大小变化量 (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "SQLite 主数据库的基准测量时间"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite 预写日志（WAL） (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "SQLite 预写日志（WAL）大小变化量 (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "SQLite 预写日志（WAL）的基准测量时间"
+          },
+          "webview_http_cache_bytes": {
+            "name": "WebView HTTP 缓存 (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "WebView HTTP 缓存大小变化量 (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "WebView HTTP 缓存的基准测量时间"
+          },
+          "webview_profile_bytes": {
+            "name": "WebView 配置文件数据 (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "WebView 配置文件数据大小变化量 (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "WebView 配置文件数据的基准测量时间"
+          },
+          "screenshots_bytes": {
+            "name": "屏幕截图 (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "屏幕截图大小变化量 (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "屏幕截图的基准测量时间"
+          },
+          "logs_bytes": {
+            "name": "面板日志队列和 WebView 崩溃报告 (B)"
+          },
+          "logs_change_bytes": {
+            "name": "面板日志队列和 WebView 崩溃报告的大小变化量 (B)"
+          },
+          "logs_baseline_at": {
+            "name": "面板日志队列和 WebView 崩溃报告的基准测量时间"
+          },
+          "transient_stages_bytes": {
+            "name": "已识别的应用临时工作文件 (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "已识别的应用临时工作文件大小变化量 (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "已识别的应用临时工作文件的基准测量时间"
+          },
+          "owner_action": {
+            "name": "存储警告",
+            "state": {
+              "database_failure": "更改面板配置之前，请检查最新的面板备份，并查看“存储健康状况”诊断信息。",
+              "review_pressure": "更新面板或更改其配置之前，请检查可用空间、SQLite 预写日志（WAL）的增长情况和临时工作文件。"
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "存储健康状况",
         "state": {
@@ -979,6 +1096,9 @@
     },
     "failed": {
       "message": "面板无法执行命令"
+    },
+    "panel_session_required": {
+      "message": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。"
     },
     "voice_wake_words_rejected": {
       "message": "面板未接受唤醒词"
@@ -2149,6 +2269,7 @@
           "removal_package_state_unknown": "面板无法读取已安装哪些应用或哪个是其主屏幕。未移除任何内容。请稍后重试。",
           "removal_home_not_handed": "面板没有确认其他启动器已接管主屏幕，因此未移除 Panel Assistant。请安装一个启动器或重新启用厂商启动器，然后重试。",
           "removal_hand_back_unsupported": "此面板上的 Panel Assistant 应用版本过旧，无法交还主屏幕。未移除任何内容。请先更新应用，然后重试。",
+          "removal_session_required": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。",
           "removal_app_unreachable": "Panel Assistant 没有响应，而它仍是面板的主屏幕，现在移除会让面板没有主屏幕。未移除任何内容。请在面板上启动 Panel Assistant，然后重试。",
           "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。"
         }
@@ -2305,6 +2426,7 @@
       "removal_package_state_unknown": "面板无法读取已安装哪些应用或哪个是其主屏幕。未移除任何内容。请稍后重试。",
       "removal_home_not_handed": "面板没有确认其他启动器已接管主屏幕，因此未移除 Panel Assistant。请安装一个启动器或重新启用厂商启动器，然后重试。",
       "removal_hand_back_unsupported": "此面板上的 Panel Assistant 应用版本过旧，无法交还主屏幕。未移除任何内容。请先更新应用，然后重试。",
+      "removal_session_required": "请等待面板重新连接到 Home Assistant，然后重试。如果一直无法连接，请手动重启面板。",
       "removal_app_unreachable": "Panel Assistant 没有响应，而它仍是面板的主屏幕，现在移除会让面板没有主屏幕。未移除任何内容。请在面板上启动 Panel Assistant，然后重试。",
       "removal_remove_failed": "面板已经拿回主屏幕，但 Panel Assistant 未能完全移除。请重试：重试会完成剩余部分。",
       "panel_not_connected": "面板尚未连接。请在其设置页面完成各个步骤，然后再次点击“完成”。"

@@ -66,6 +66,20 @@ def canonical_peer(remote: str | None) -> str | None:
     return str(peer) if peer is not None else None
 
 
+def normalize_interface_address(value: str) -> str:
+    """Normalize a usable unscoped panel address, or raise ValueError."""
+    if len(value) > 45 or (address := _peer_ip(value)) is None:
+        raise ValueError("expected an IP address")
+    if (
+        address.is_loopback
+        or address.is_link_local
+        or address.is_unspecified
+        or address.is_multicast
+    ):
+        raise ValueError("expected a panel interface address")
+    return str(address)
+
+
 def session_candidate(remote: str | None, stored: PanelAddress) -> PanelAddress | None:
     """Suggest a non-public polling endpoint other than the current one."""
     parsed = _peer_ip(remote)

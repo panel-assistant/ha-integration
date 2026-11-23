@@ -70,6 +70,7 @@ from .panel_backup import async_get_panel_backups, async_setup_panel_backups
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
+from .panel_storage import async_get_panel_storage, async_setup_panel_storage
 from .presence_sources import (
     async_get_presence_sources,
     async_setup_presence_commands,
@@ -91,6 +92,7 @@ from .repairs_upgrade import (
     async_evaluate_app_too_old,
     async_evaluate_old_app,
 )
+from .rest_api_fallback import current_fallback_credentials, paired_session_required
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_apply_update_policy, async_get_sessions
@@ -191,6 +193,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_reconcile_issues(hass)
     # Before the commands exist, so no hello is answered without them.
     await async_load_removed_panels(hass)
+    await async_setup_panel_storage(hass)
     await async_setup_panel_backups(hass)
     async_setup_panel_backup_ws(hass)
     # Once started, so Home Assistant's own backup schedule can be read.
@@ -376,7 +379,16 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .identity import reconcile_identity
 
     address = normalize_address(entry.data[CONF_ADDRESS])
-    client = HaPaneldClient(async_panel_clientsession(hass), address)
+
+    client = HaPaneldClient(
+        async_panel_clientsession(hass),
+        address,
+        rest_api_fallback=lambda: current_fallback_credentials(hass, entry),
+        session_required=lambda: (
+            hass.config_entries.async_get_entry(entry.entry_id) is not entry
+            or paired_session_required(entry)
+        ),
+    )
     coordinator = HaPaneldDataUpdateCoordinator(hass, client, entry.entry_id)
     update_coordinator = PanelUpdateCoordinator(hass, client, entry.entry_id)
     # A stored address that does not answer is no reason to refuse the entry.
@@ -480,7 +492,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     entry.async_on_unload(async_follow_panel_name(hass, entry, coordinator))
     # Home Assistant facts the panel is told: pushed when its device, the area
     # registry or the site changes (see ``ha_facts.py``).
-    entry.async_on_unload(async_get_ha_facts(hass).attach(entry.entry_id))
+    entry.async_on_unload(async_get_ha_facts(hass).attach(entry))
     # Presence sources and light history worked out once for every panel
     # (see ``presence_sources.py``).
     entry.async_on_unload(async_get_presence_sources(hass).attach(entry.entry_id))
@@ -555,6 +567,7 @@ async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     address = normalize_address(entry.data[CONF_ADDRESS])
     if address != runtime_data.client.address:
         runtime_data.client.address = address
+        runtime_data.coordinator.async_update_listeners()
         await runtime_data.coordinator.async_request_refresh()
 
 
@@ -581,6 +594,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
         if (search := async_get_known_panel_search(hass)) is not None:
             search.entry_unloaded(entry.entry_id)
+        if (storage := async_get_panel_storage(hass)) is not None:
+            await storage.async_flush(entry.entry_id)
     return unloaded
 
 
@@ -627,6 +642,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         await filters.async_detach(entry.entry_id, forget=True, entry=entry)
     if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
         await documents.async_remove_panel(entry.entry_id)
+    if (storage := async_get_panel_storage(hass)) is not None:
+        await storage.async_forget(entry.entry_id)
     await async_delete_entry_issues(hass, entry.entry_id)
     async_remove_notify_target(hass, entry.entry_id)
     async_clear_foreign_ha_issue(hass, entry.entry_id)

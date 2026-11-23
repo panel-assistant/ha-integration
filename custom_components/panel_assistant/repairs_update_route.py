@@ -19,14 +19,29 @@ illustrated without shipping an integration release.
 
 from __future__ import annotations
 
+from weakref import WeakKeyDictionary
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, help_url
 from .status import PanelStatus
 
 ISSUE_NO_UPDATE_ROUTE = "no_update_route"
+_VERIFIED_ROUTES: HassKey[WeakKeyDictionary[ConfigEntry, int]] = HassKey(
+    f"{DOMAIN}_verified_route_revisions"
+)
+
+
+def update_route_issue_revision(
+    hass: HomeAssistant, entry_id: str
+) -> tuple[ConfigEntry | None, int]:
+    """Identify the entry and its latest successful route proof across reloads."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    revisions = hass.data.get(_VERIFIED_ROUTES)
+    return entry, revisions.get(entry, 0) if entry is not None and revisions else 0
 
 
 def no_update_route_issue_id(entry_id: str) -> str:
@@ -63,6 +78,13 @@ def help_parameters(status: PanelStatus | None) -> dict[str, str]:
     if status.install_capability:
         parameters["cap"] = status.install_capability
     return parameters
+
+
+def async_confirm_update_route(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """A confirmed ADB install or remembered key supersedes older route checks."""
+    revisions = hass.data.setdefault(_VERIFIED_ROUTES, WeakKeyDictionary())
+    revisions[entry] = revisions.get(entry, 0) + 1
+    async_reconcile_update_route_issue(hass, entry, has_route=True, status=None)
 
 
 def async_reconcile_update_route_issue(

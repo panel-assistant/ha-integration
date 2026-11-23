@@ -197,7 +197,6 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
         ({"message": "x", "data": {"image": ["/a.png"]}}, "invalid"),
         ({"message": "x", "data": {"video": "/a.mp4"}}, "unsupported"),
         ({"message": "command_screen_on"}, "unsupported"),
-        ({"message": "x", "data": {"push": {"sound": "default"}}}, "unsupported"),
         ({"message": "x", "data": {"ttl": True}}, "invalid"),
         ({"message": "x", "data": {"ttl": -1}}, "invalid"),
         ({"message": "x", "data": {"ttl": 3601}}, "invalid"),
@@ -210,6 +209,24 @@ async def test_native_queue_subscription_and_panel_arrival_share_identity(
     ],
 )
 async def test_unsupported_content_and_invalid_payloads_never_leave_ha(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    payload: dict[str, Any],
+    error: str,
+) -> None:
+    await _assert_rejected_payload(
+        hass,
+        hass_ws_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        payload,
+        error,
+    )
+
+
+async def _assert_rejected_payload(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,

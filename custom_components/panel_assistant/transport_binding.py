@@ -22,7 +22,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url
+from .const import (
+    CONF_REST_API_FALLBACK,
+    CONF_SESSION_WRITES,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    help_url,
+)
 from .device import panel_display_name, sidebar_url
 from .transport_protocol import (
     ERR_PANEL_USER_MISMATCH,
@@ -174,9 +180,12 @@ def async_bind_user(hass: HomeAssistant, entry: ConfigEntry, user_id: str) -> No
     if session is not None and session.user_id != user_id:
         sessions.close(session, REASON_BINDING_CHANGED)
     if entry.data.get(CONF_TRANSPORT_USER_ID) != user_id:
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_TRANSPORT_USER_ID: user_id}
-        )
+        data = dict(entry.data)
+        if CONF_REST_API_FALLBACK in data:
+            del data[CONF_REST_API_FALLBACK]
+            data[CONF_SESSION_WRITES] = True
+        data[CONF_TRANSPORT_USER_ID] = user_id
+        hass.config_entries.async_update_entry(entry, data=data)
     async_delete_binding_issue(hass, entry.entry_id, user_id)
 
 
@@ -186,4 +195,7 @@ def async_unbind_user(hass: HomeAssistant, entry: ConfigEntry) -> None:
     if CONF_TRANSPORT_USER_ID in entry.data:
         data = dict(entry.data)
         del data[CONF_TRANSPORT_USER_ID]
+        if CONF_REST_API_FALLBACK in data:
+            del data[CONF_REST_API_FALLBACK]
+            data[CONF_SESSION_WRITES] = True
         hass.config_entries.async_update_entry(entry, data=data)

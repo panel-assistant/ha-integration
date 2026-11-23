@@ -214,6 +214,7 @@ class PanelSession:
     shared_settings_offer: dict[str, Any] | None = None
     shared_settings_applied: int | None = None
     managed_profiles_offer: dict[str, int] | None = None
+    notification_audio: bool = False
     # The Bluetooth source granted in the hello result; None without a grant.
     bluetooth_source: str | None = None
     # One bounded native filter status, diagnostic only and live-session scoped.
@@ -487,9 +488,11 @@ class TransportSessions:
     @callback
     def close_entry(self, entry_id: str, reason: str) -> None:
         """End an entry's session, if it has one; the entry is going away."""
+        released = self._release(entry_id)
         if (session := self._by_entry.get(entry_id)) is not None:
             self.close(session, reason, hold=False)
-        self._release(entry_id)
+        elif released:
+            self._changed(entry_id)
 
     @callback
     def close_user(self, user_id: str, reason: str) -> None:
@@ -577,10 +580,11 @@ class TransportSessions:
             self._hass, SESSION_LOST_GRACE, _expire
         )
 
-    def _release(self, entry_id: str) -> None:
-        self._held.pop(entry_id, None)
+    def _release(self, entry_id: str) -> bool:
+        held = self._held.pop(entry_id, None)
         if (timer := self._held_timers.pop(entry_id, None)) is not None:
             timer()
+        return held is not None
 
     @callback
     def _changed(self, entry_id: str) -> None:

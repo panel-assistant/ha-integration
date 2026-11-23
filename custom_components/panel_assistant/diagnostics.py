@@ -12,10 +12,11 @@ from homeassistant.helpers import device_registry as dr
 from . import HaPaneldConfigEntry
 from .address import MANAGED_DIRECT_ENDPOINT
 from .build import INTEGRATION_BUILD
-from .const import CONF_CUTOVER, CONF_TRANSPORT_USER_ID, DOMAIN
+from .const import CONF_CUTOVER, CONF_REST_API_FALLBACK, CONF_TRANSPORT_USER_ID, DOMAIN
 from .coordinator import PanelSnapshot
 from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_shadow import async_collect_shadow
+from .panel_storage import async_get_panel_storage
 from .repairs_restart import restart_pending
 from .transport_sessions import session_diagnostics
 
@@ -26,6 +27,7 @@ _ENTRY_KEYS_TO_REDACT = {
     CONF_ADDRESS,
     CONF_TRANSPORT_USER_ID,
     CONF_CUTOVER,
+    CONF_REST_API_FALLBACK,
     MANAGED_DIRECT_ENDPOINT,
     "did",
     "identity_pending",
@@ -44,16 +46,31 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: HaPaneldConfigEntry
 ) -> dict[str, Any]:
     """Return redacted diagnostics for a config entry."""
+    shadow = await async_collect_shadow(hass, entry.entry_id)
     transport = session_diagnostics(hass, entry.entry_id)
     documents = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
+    storage = async_get_panel_storage(hass)
+    history = storage.get(entry.entry_id, entry.unique_id) if storage else None
+    runtime = getattr(entry, "runtime_data", None)
     return {
         **_diagnostics(entry),
         "entity_filter": documents.diagnostics() if documents is not None else None,
-        "entity_filter_shadow": await async_collect_shadow(hass, entry.entry_id),
+        "entity_filter_shadow": shadow,
         "device": _device(hass, entry),
         "restart_pending": restart_pending(hass),
         "presence_sources": _presence(hass),
         "transport": transport,
+        "storage_usage_history": (
+            {
+                **history.as_dict(),
+                "current_report": (
+                    runtime is not None
+                    and runtime.coordinator.reported_storage_usage == history.latest
+                ),
+            }
+            if history is not None
+            else None
+        ),
     }
 
 
@@ -98,6 +115,13 @@ def _diagnostics(entry: HaPaneldConfigEntry) -> dict[str, Any]:
         }
     coordinator = runtime.coordinator
     snapshot: PanelSnapshot | None = coordinator.data
+    status = None
+    if snapshot is not None and snapshot.status is not None:
+        values = snapshot.status.as_dict()
+        if snapshot.health.discovery_id != entry.unique_id:
+            values.pop("storage_usage", None)
+            values.pop("storage_health", None)
+        status = async_redact_data(values, _STATUS_KEYS_TO_REDACT)
     return {
         "integration_build": INTEGRATION_BUILD,
         "entry": async_redact_data(dict(entry.data), _ENTRY_KEYS_TO_REDACT),
@@ -109,10 +133,6 @@ def _diagnostics(entry: HaPaneldConfigEntry) -> dict[str, Any]:
             if snapshot is None
             else async_redact_data(snapshot.health.as_dict(), _HEALTH_KEYS_TO_REDACT)
         ),
-        "status": (
-            async_redact_data(snapshot.status.as_dict(), _STATUS_KEYS_TO_REDACT)
-            if snapshot is not None and snapshot.status is not None
-            else None
-        ),
+        "status": status,
         "status_error": None if snapshot is None else snapshot.status_error,
     }

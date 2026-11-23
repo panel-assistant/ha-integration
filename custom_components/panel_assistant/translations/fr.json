@@ -446,6 +446,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Espace libre du panneau",
+        "state_attributes": {
+          "current_report": {
+            "name": "Actuellement signalé par le panneau"
+          },
+          "measured_at": {
+            "name": "Date de mesure"
+          },
+          "baseline_at": {
+            "name": "Date de la mesure de référence"
+          },
+          "health_checked_at": {
+            "name": "Date de vérification de l’état du stockage"
+          },
+          "last_reported_available_bytes": {
+            "name": "Dernier espace libre indiqué (B)"
+          },
+          "total_bytes": {
+            "name": "Capacité du volume de données (B)"
+          },
+          "available_change_bytes": {
+            "name": "Variation de l’espace libre (B)"
+          },
+          "available_baseline_at": {
+            "name": "Date de la mesure de référence (espace libre)"
+          },
+          "apk_bytes": {
+            "name": "Fichiers APK installés (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Variation de la taille des fichiers APK installés (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Date de la mesure de référence (fichiers APK installés)"
+          },
+          "compiled_code_bytes": {
+            "name": "Code compilé dans le dossier du paquet installé (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Variation de la taille du code compilé dans le dossier du paquet installé (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Date de la mesure de référence (code compilé dans le dossier du paquet installé)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Base de données principale SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Variation de la taille de la base de données principale SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Date de la mesure de référence (base de données principale SQLite)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Journal d’écriture anticipée SQLite (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Variation de la taille du journal d’écriture anticipée SQLite (WAL) (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Date de la mesure de référence (journal d’écriture anticipée SQLite (WAL))"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Cache HTTP de WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Variation de la taille du cache HTTP de WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Date de la mesure de référence (cache HTTP de WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Données du profil WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Variation de la taille des données du profil WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Date de la mesure de référence (données du profil WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Captures d’écran (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Variation de la taille des captures d’écran (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Date de la mesure de référence (captures d’écran)"
+          },
+          "logs_bytes": {
+            "name": "File d’attente des journaux du panneau et rapports de plantage de WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Variation de la taille de la file d’attente des journaux du panneau et des rapports de plantage de WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Date de la mesure de référence (file d’attente des journaux du panneau et rapports de plantage de WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "Fichiers de travail temporaires de l’application identifiés (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Variation de la taille des fichiers de travail temporaires de l’application identifiés (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Date de la mesure de référence (fichiers de travail temporaires de l’application identifiés)"
+          },
+          "owner_action": {
+            "name": "Alerte de stockage",
+            "state": {
+              "database_failure": "Vérifiez la dernière sauvegarde du panneau et consultez le diagnostic État du stockage avant de modifier la configuration du panneau.",
+              "review_pressure": "Vérifiez l’espace libre, la croissance du journal WAL de SQLite et les fichiers de travail temporaires avant de mettre à jour le panneau ou de modifier sa configuration."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "État du stockage",
         "state": {
@@ -979,6 +1096,9 @@
     },
     "failed": {
       "message": "Le panneau n’a pas pu exécuter la commande"
+    },
+    "panel_session_required": {
+      "message": "Attendez que le panneau se reconnecte à Home Assistant, puis réessayez. S’il reste déconnecté, redémarrez-le manuellement."
     },
     "voice_wake_words_rejected": {
       "message": "Le panneau n’a pas accepté les mots de réveil"
@@ -2149,6 +2269,7 @@
           "removal_package_state_unknown": "Le panneau n'a pas pu lire quelles applications sont installées ni laquelle est son écran d'accueil. Rien n'a été retiré. Réessayez dans un instant.",
           "removal_home_not_handed": "Le panneau n'a pas confirmé qu'un autre lanceur a pris son écran d'accueil ; Panel Assistant n'a donc pas été retiré. Installez un lanceur ou réactivez celui du fabricant, puis réessayez.",
           "removal_hand_back_unsupported": "L’application Panel Assistant sur ce panneau est trop ancienne pour restituer son écran d’accueil. Rien n’a été retiré. Mettez-la d’abord à jour, puis réessayez.",
+          "removal_session_required": "Attendez que le panneau se reconnecte à Home Assistant, puis réessayez. S’il reste déconnecté, redémarrez-le manuellement.",
           "removal_app_unreachable": "Panel Assistant n'a pas répondu et c'est toujours l'écran d'accueil du panneau ; le retirer maintenant laisserait le panneau sans écran d'accueil. Rien n'a été retiré. Lancez Panel Assistant sur le panneau, puis réessayez.",
           "removal_remove_failed": "Le panneau a déjà récupéré son écran d'accueil, mais Panel Assistant n'a pas pu être retiré entièrement. Réessayez : une nouvelle tentative termine ce qui reste."
         }
@@ -2305,6 +2426,7 @@
       "removal_package_state_unknown": "Le panneau n'a pas pu lire quelles applications sont installées ni laquelle est son écran d'accueil. Rien n'a été retiré. Réessayez dans un instant.",
       "removal_home_not_handed": "Le panneau n'a pas confirmé qu'un autre lanceur a pris son écran d'accueil ; Panel Assistant n'a donc pas été retiré. Installez un lanceur ou réactivez celui du fabricant, puis réessayez.",
       "removal_hand_back_unsupported": "L’application Panel Assistant sur ce panneau est trop ancienne pour restituer son écran d’accueil. Rien n’a été retiré. Mettez-la d’abord à jour, puis réessayez.",
+      "removal_session_required": "Attendez que le panneau se reconnecte à Home Assistant, puis réessayez. S’il reste déconnecté, redémarrez-le manuellement.",
       "removal_app_unreachable": "Panel Assistant n'a pas répondu et c'est toujours l'écran d'accueil du panneau ; le retirer maintenant laisserait le panneau sans écran d'accueil. Rien n'a été retiré. Lancez Panel Assistant sur le panneau, puis réessayez.",
       "removal_remove_failed": "Le panneau a déjà récupéré son écran d'accueil, mais Panel Assistant n'a pas pu être retiré entièrement. Réessayez : une nouvelle tentative termine ce qui reste.",
       "panel_not_connected": "Le panneau ne s'est pas encore connecté. Terminez les étapes sur sa page de configuration, puis cliquez de nouveau sur Terminé."

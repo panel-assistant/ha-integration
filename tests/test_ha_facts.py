@@ -27,7 +27,7 @@ from custom_components.panel_assistant.const import DOMAIN
 from .test_availability import _load
 from .test_device_name import _device
 from .test_management import MANAGED, Panel, _connect, _http_answers
-from .test_transport import HELLO, WsClientFactory, _receive
+from .test_transport import DID, HELLO, WsClientFactory, _receive
 
 _PUSHES = ("ha_area.refresh", "ha_facts.update", "snapshot")
 
@@ -114,7 +114,13 @@ async def test_hello_carries_each_section(
     dr.async_get(hass).async_update_device(device.id, area_id=kitchen.id)
     (pipeline,) = async_get_pipelines(hass)
 
-    panel = await _connect(hass, hass_ws_client, hass_access_token, MANAGED)
+    panel = await _connect(
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        HELLO["capabilities"],
+        app={"version": "1.1.0-rc1", "version_code": 2679},
+    )
 
     assert panel.result["ha"] == {
         "device_id": device.id,
@@ -143,6 +149,8 @@ async def test_hello_carries_each_section(
                 }
             ],
         },
+        # Alone, the roster is the panel itself (``test_panel_roster.py``).
+        "panels": [{"id": DID, "addresses": [], "port": 8888, "self": True}],
     }
 
 

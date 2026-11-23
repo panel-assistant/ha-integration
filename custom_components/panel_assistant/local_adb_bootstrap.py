@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shlex
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from secrets import token_hex
 from typing import Any
@@ -19,13 +20,30 @@ ROOT_PARENT = "/data/local"
 RECOVERY_DIRECTORY = f"{ROOT_PARENT}/panel-assistant-adb-recovery"
 RECOVERY_EXECUTABLE = f"{RECOVERY_DIRECTORY}/helper"
 _SHA = re.compile(r"[0-9a-f]{64}")
+_LEASE = re.compile(r"[0-9a-f]{32}")
 
 
-def prepared_asset(result: dict[str, Any]) -> tuple[str, str, str]:
+@dataclass(frozen=True, slots=True)
+class PreparedAsset:
+    path: str
+    sha256: str
+    build_id: str
+    lease: str | None
+
+
+def prepared_asset(result: dict[str, Any], *, leased: bool = False) -> PreparedAsset:
     """Admit only the exact bundled file staged in this app's private cache."""
     path, sha, build = (result.get(key) for key in ("path", "sha256", "build_id"))
+    fields = {"path", "sha256", "build_id"}
+    lease = result.get("lease")
+    filename = f"helper-{sha}"
+    if leased:
+        fields.add("lease")
+        filename = f"managed-{sha}"
+        if not isinstance(lease, str) or _LEASE.fullmatch(lease) is None:
+            raise adb.InstallAdbError(adb.InstallAdbErrorCode.INVALID_REQUEST)
     if (
-        set(result) != {"path", "sha256", "build_id"}
+        set(result) != fields
         or not isinstance(path, str)
         or not isinstance(sha, str)
         or not isinstance(build, str)
@@ -33,12 +51,12 @@ def prepared_asset(result: dict[str, Any]) -> tuple[str, str, str]:
         or _SHA.fullmatch(build) is None
         or path
         not in tuple(
-            f"{prefix}/{PACKAGE_ID}/cache/adb-recovery/helper-{sha}"
+            f"{prefix}/{PACKAGE_ID}/cache/adb-recovery/{filename}"
             for prefix in ("/data/user/0", "/data/data")
         )
     ):
         raise adb.InstallAdbError(adb.InstallAdbErrorCode.INVALID_REQUEST)
-    return path, sha, build
+    return PreparedAsset(path, sha, build, lease)
 
 
 def bootstrap_command(path: str, sha: str, nonce: str) -> str:

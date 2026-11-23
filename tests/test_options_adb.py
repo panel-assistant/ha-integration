@@ -76,9 +76,9 @@ async def test_existing_panel_adb_consent_refuses_changed_http_identity(
             ),
         ),
         patch(
-            "custom_components.panel_assistant.config_flow.async_get_adb_signer",
+            "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
-        ) as get_signer,
+        ) as get_credential,
         patch(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
@@ -94,7 +94,7 @@ async def test_existing_panel_adb_consent_refuses_changed_http_identity(
         refused = await _after_authorization_progress(hass, refused)
     assert refused["step_id"] == "authorize_adb"
     assert refused["errors"] == {"base": "panel_identity_changed"}
-    get_signer.assert_not_awaited()
+    get_credential.assert_not_awaited()
     probe.assert_not_awaited()
 
 
@@ -131,9 +131,9 @@ async def test_panel_added_outside_install_range_is_never_offered_the_adb_key(
             AsyncMock(return_value=health),
         ) as read_health,
         patch(
-            "custom_components.panel_assistant.config_flow.async_get_adb_signer",
+            "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
-        ) as get_signer,
+        ) as get_credential,
         patch(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
@@ -150,7 +150,7 @@ async def test_panel_added_outside_install_range_is_never_offered_the_adb_key(
     assert refused["step_id"] == "authorize_adb"
     assert refused["errors"] == {"base": "unsafe_install_target"}
     read_health.assert_not_awaited()
-    get_signer.assert_not_awaited()
+    get_credential.assert_not_awaited()
     probe.assert_not_awaited()
 
 
@@ -214,9 +214,9 @@ async def test_adb_authorization_repair_refuses_changed_panel(
             ),
         ),
         patch(
-            "custom_components.panel_assistant.config_flow.async_get_adb_signer",
+            "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(),
-        ) as get_signer,
+        ) as get_credential,
         patch(
             "custom_components.panel_assistant.config_flow.async_probe_install_target",
             AsyncMock(),
@@ -234,7 +234,7 @@ async def test_adb_authorization_repair_refuses_changed_panel(
         refused = await _after_authorization_progress(hass, refused, admin)
     assert refused["errors"] == {"base": "panel_identity_changed"}
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
-    get_signer.assert_not_awaited()
+    get_credential.assert_not_awaited()
     probe.assert_not_awaited()
 
 

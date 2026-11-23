@@ -7,8 +7,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from aiohttp import ClientConnectorError
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import update as panel_update
 from custom_components.panel_assistant import update_progress, update_route
@@ -65,7 +67,14 @@ def _entity(
     operation: PanelInstallStatus | None = None,
     update_error: str | None = None,
     install_capability: str | None = "api",
+    entry_id: str = "entry-id",
 ) -> tuple[HaPaneldUpdateEntity, SimpleNamespace]:
+    if hass.config_entries.async_get_entry(entry_id) is None:
+        MockConfigEntry(
+            domain=DOMAIN,
+            entry_id=entry_id,
+            data={CONF_ADDRESS: f"{entry_id}.local"},
+        ).add_to_hass(hass)
     client = SimpleNamespace(
         async_get_legacy_install_capability=AsyncMock(return_value=True),
         async_get_panel_install_status=AsyncMock(
@@ -114,7 +123,7 @@ def _entity(
     )
     host = StableReleaseCoordinator(hass)
     host._candidates[artifact.tag, PACKAGE_ID] = artifact
-    entity = HaPaneldUpdateEntity("entry-id", health, updates, release=host)
+    entity = HaPaneldUpdateEntity(entry_id, health, updates, release=host)
     # Signed LAN staging and backup execution are exercised in the LAN suite.
     entity._delivery.async_deliver_build = AsyncMock()
     entity.hass = hass
@@ -290,7 +299,10 @@ async def test_matching_update_health_requires_ready_home_proof(
 
     with pytest.raises(HomeAssistantError, match="did not complete"):
         await entity._delivery.async_wait_for_build(
-            hass, artifact, ("1000", "io.panelassistant.android")
+            hass,
+            artifact,
+            ("1000", "io.panelassistant.android"),
+            carrier=entity._delivery._carrier(hass),
         )
     client.async_get_status.assert_awaited()
 

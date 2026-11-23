@@ -97,6 +97,15 @@ def _update_error(translation_key: str, fallback: str) -> HomeAssistantError:
     )
 
 
+def panel_session_error() -> HomeAssistantError:
+    """Tell the owner when the panel must reconnect before a retry."""
+    return _update_error(
+        "panel_session_required",
+        "Wait for the panel to reconnect to Home Assistant, then try again. "
+        "If it stays disconnected, restart the panel manually.",
+    )
+
+
 def _verification_error(artifact: ReleaseArtifact) -> HomeAssistantError:
     """Name what failed to verify: a feed build, or a GitHub release."""
     if is_feed_build_tag(artifact.tag):

@@ -53,6 +53,7 @@ ISSUE_INSTALLER_FAILURE = "installer_failure"
 ISSUE_UPDATE_PANEL_FAILURE = "installer_failure_update_panel"
 ISSUE_ADB_AUTHORIZATION = "adb_update_authorization"
 _STORE_KEY = f"{DOMAIN}.failure_repairs"
+_PENDING_CLEAR = "_pending_conditional_clear"
 _DATA_KEY = f"{DOMAIN}.failure_repair_store"
 _MAX_EVENTS = 16
 _PANEL_LOG_TIMEOUT = 3.0
@@ -290,6 +291,19 @@ class _FailureStore:
         if self.records is None:
             saved = await self.store.async_load()
             self.records = saved if isinstance(saved, dict) else {}
+            if _PENDING_CLEAR in self.records:
+                self.records = self.records.copy()
+                pending = self.records.pop(_PENDING_CLEAR)
+                if isinstance(pending, dict):
+                    issue_id = pending.get("issue_id")
+                    record = pending.get("record")
+                    if (
+                        isinstance(issue_id, str)
+                        and issue_id.startswith(f"{ISSUE_INSTALLER_FAILURE}_")
+                        and isinstance(record, dict)
+                        and isinstance(record.get("events"), list)
+                    ):
+                        self.records.setdefault(issue_id, record)
         return self.records
 
     async def append(
@@ -389,12 +403,24 @@ class _FailureStore:
                             "events": [submission],
                             "owner_cleared": True,
                         }
+                if when is not None:
+                    # Keep the prior record in the same atomic snapshot until
+                    # the proof survives the write. If it retires (or HA stops),
+                    # reload sees the pending record without a rollback write.
+                    await self.store.async_save(
+                        {
+                            **updated,
+                            _PENDING_CLEAR: {
+                                "issue_id": issue_id,
+                                "record": records[issue_id],
+                            },
+                        }
+                    )
+                    if not when(records[issue_id]):
+                        return
+                    # This check authorizes the final write under the store lock.
+                    # Until atomic replacement, the prepared snapshot recovers.
                 await self.store.async_save(updated)
-                if when is not None and not when(records[issue_id]):
-                    # The proof can retire while the filesystem write runs.
-                    # Restore before unlocking so a waiting owner Clear wins.
-                    await self.store.async_save(records)
-                    return
                 self.records = updated
             if after_clear is not None:
                 after_clear()

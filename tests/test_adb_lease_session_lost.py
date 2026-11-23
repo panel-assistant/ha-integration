@@ -15,7 +15,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from aiohttp import web
 from aiohttp.test_utils import TestServer
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -31,8 +34,13 @@ from custom_components.panel_assistant.adb_protocol import (
     InstallAdbError,
     InstallAdbErrorCode,
 )
-from custom_components.panel_assistant.client import CannotConnectError
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.client import CannotConnectError, PanelAddress
+from custom_components.panel_assistant.const import (
+    CONF_REST_API_FALLBACK,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+)
+from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -63,7 +71,7 @@ class AppPort:
         self.report = report
         self.reads: list[Any] = []
 
-    def client(self, _session: Any, address: Any) -> Any:
+    def client(self, _session: Any, address: Any, **_kwargs: Any) -> Any:
         async def status(**_kwargs: Any) -> Any:
             self.reads.append(address)
             if self.report is None:
@@ -150,6 +158,87 @@ async def test_removal_without_a_session_names_the_lease_and_the_ways_back(
     assert [address.port for address in port.reads] == [8888]
     assert "keeps off while this Home Assistant manages it" in caplog.text
     assert fake.installed and fake.hand_back_requests == 0
+
+
+async def test_allowing_updates_reads_the_paired_lease_when_rest_is_disabled(
+    hass: HomeAssistant,
+    socket_enabled: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADB authorization can still read the paired app's lease over signed HTTP."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    challenge = "1" * 64
+    requests = []
+
+    async def health(request: web.Request) -> web.Response:
+        requests.append("challenge")
+        assert dict(request.query) == {"rest_api_challenge": "1"}
+        return web.Response(
+            text="ha-paneld 1.1.0-rc1 panel=test build=2400 cfg=0123abcd"
+            f" did={DID} rest_api_challenge={challenge}\n"
+        )
+
+    async def status(request: web.Request) -> web.Response:
+        requests.append("status")
+        if request.headers.get("X-Panel-REST-Challenge") != challenge:
+            return web.Response(status=403)
+        target = "/api/v1/status"
+        assert request.raw_path == target
+        key.public_key().verify(
+            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
+            f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
+            ec.ECDSA(hashes.SHA256()),
+        )
+        return web.json_response({"warnings": [], "capabilities": [], **SWITCH_LATER})
+
+    app = web.Application()
+    app.router.add_get("/api/v1/health", health)
+    app.router.add_get("/api/v1/status", status)
+    async with TestServer(app, host="127.0.0.1") as server:
+        entry = _entry(hass, server)
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                CONF_TRANSPORT_USER_ID: "owner",
+                CONF_REST_API_FALLBACK: {
+                    "did": entry.unique_id,
+                    "user_id": "owner",
+                    "private_key": f"{key.private_numbers().private_value:064x}",
+                },
+            },
+        )
+        address = PanelAddress("127.0.0.1", server.port)
+        health = config_flow.PanelHealth.__new__(config_flow.PanelHealth)
+        entry.runtime_data = SimpleNamespace(
+            coordinator=SimpleNamespace(data=SimpleNamespace(health=health))
+        )
+        monkeypatch.setattr(
+            config_flow,
+            "async_pin_entry_target",
+            AsyncMock(return_value=PinnedPanelTarget(original=address, pinned=address)),
+        )
+        monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
+        monkeypatch.setattr(
+            config_flow,
+            "async_get_adb_credential",
+            AsyncMock(return_value=SimpleNamespace(signer=object())),
+        )
+        monkeypatch.setattr(
+            config_flow,
+            "async_wait_for_adb_allow",
+            AsyncMock(
+                return_value=InstallTargetProbe(InstallTargetState.ADB_UNREACHABLE)
+            ),
+        )
+        placeholders: dict[str, str] = {}
+        error = await config_flow.async_authorize_existing_panel_adb(
+            hass, entry, placeholders
+        )
+
+    assert error == "adb_lease_switch"
+    assert placeholders == {"minutes": "4"}
+    assert requests == ["challenge", "status"]
 
 
 @pytest.mark.parametrize(
@@ -296,7 +385,7 @@ async def test_allowing_updates_names_the_lease_instead_of_turning_adb_on(
         AsyncMock(return_value=SimpleNamespace(pinned=pinned)),
     )
     monkeypatch.setattr(config_flow, "async_revalidate_install_target", AsyncMock())
-    monkeypatch.setattr(config_flow, "async_get_adb_signer", AsyncMock())
+    monkeypatch.setattr(config_flow, "async_get_adb_credential", AsyncMock())
     monkeypatch.setattr(
         config_flow,
         "async_wait_for_adb_allow",

@@ -48,7 +48,7 @@ PINNED = "192.168.1.50"
 SHA = "a" * 64
 BUILD = "b" * 64
 PREPARED = {
-    "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/helper-{SHA}",
+    "path": f"/data/user/0/{PACKAGE}/cache/adb-recovery/managed-{SHA}",
     "sha256": SHA,
     "build_id": BUILD,
 }
@@ -121,6 +121,8 @@ class _Panel:
         self.bootstraps: list[str] = []
         self.network_hosts: list[str] = []
         self.failed_launches = 0
+        self.leases: list[str] = []
+        self.released: list[str] = []
 
     async def serve(self, panel: Any) -> None:
         while True:
@@ -143,7 +145,17 @@ class _Panel:
                     "build_id": BUILD if self.daemon_running else None,
                 }
             elif op == "adb.prepare":
-                result = PREPARED
+                assert event["args"] == {"leased": True}
+                lease = f"{len(self.leases) + 1:032x}"
+                self.leases.append(lease)
+                result = {**PREPARED, "lease": lease}
+            elif op == "adb.release":
+                assert self.daemon_running
+                lease = event["args"]["lease"]
+                assert event["args"] == {"sha256": SHA, "lease": lease}
+                assert lease in self.leases and lease not in self.released
+                self.released.append(lease)
+                result = {"released": True}
             elif op == "adb.shell":
                 result = _shell_result(
                     _answer_shell(event["args"]["command"], self.route)
@@ -162,7 +174,7 @@ class _Panel:
             ) -> AsyncIterator[bytes]:
                 body = _answer_shell(command, state.route)
                 if b"BOOTSTRAP_BEGIN" in body:
-                    assert SHA in command
+                    assert PREPARED["path"] in command and SHA in command
                     assert command.startswith("su 0 ") is (state.route == "su")
                     state.bootstraps.append(host)
                     if state.failed_launches:
@@ -311,7 +323,8 @@ async def test_rebooted_panel_without_daemon_gets_one_pinned_bootstrap(
         assert panel.network_hosts == [PINNED]
         assert panel.bootstraps == [PINNED]
         adb_requests = [op for op in panel.requests if op.startswith("adb.")]
-        assert adb_requests == ["adb.ready", "adb.prepare", "adb.ready"]
+        assert adb_requests == ["adb.ready", "adb.prepare", "adb.ready", "adb.release"]
+        assert panel.released == panel.leases
         assert panel.daemon_running
     finally:
         for task in tasks:
@@ -454,7 +467,10 @@ async def test_failed_rebooted_bootstrap_does_not_rerun_the_admin_pass(
             "adb.ready",
             "adb.prepare",
             "adb.ready",
+            "adb.release",
         ]
+        assert len(panel.leases) == 2
+        assert panel.released == [panel.leases[1]]
     finally:
         for task in tasks:
             task.cancel()

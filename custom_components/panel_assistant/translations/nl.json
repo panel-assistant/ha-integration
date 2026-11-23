@@ -446,6 +446,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Vrije opslagruimte op het paneel",
+        "state_attributes": {
+          "current_report": {
+            "name": "Momenteel gemeld door het paneel"
+          },
+          "measured_at": {
+            "name": "Gemeten op"
+          },
+          "baseline_at": {
+            "name": "Tijdstip van de referentiemeting"
+          },
+          "health_checked_at": {
+            "name": "Opslagconditie gecontroleerd op"
+          },
+          "last_reported_available_bytes": {
+            "name": "Laatst gemelde vrije ruimte (B)"
+          },
+          "total_bytes": {
+            "name": "Capaciteit van het gegevensvolume (B)"
+          },
+          "available_change_bytes": {
+            "name": "Verandering in vrije ruimte (B)"
+          },
+          "available_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (vrije ruimte)"
+          },
+          "apk_bytes": {
+            "name": "Geïnstalleerde APK-bestanden (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Grootteverandering van de geïnstalleerde APK-bestanden (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (geïnstalleerde APK-bestanden)"
+          },
+          "compiled_code_bytes": {
+            "name": "Gecompileerde code in de map van het geïnstalleerde pakket (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Grootteverandering van de gecompileerde code in de map van het geïnstalleerde pakket (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (gecompileerde code in de map van het geïnstalleerde pakket)"
+          },
+          "sqlite_main_bytes": {
+            "name": "SQLite-hoofddatabase (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Grootteverandering van de SQLite-hoofddatabase (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (SQLite-hoofddatabase)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "SQLite-schrijfjournaal (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Grootteverandering van het SQLite-schrijfjournaal (WAL) (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (SQLite-schrijfjournaal (WAL))"
+          },
+          "webview_http_cache_bytes": {
+            "name": "HTTP-cache van WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Grootteverandering van de HTTP-cache van WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (HTTP-cache van WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Profielgegevens van WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Grootteverandering van de profielgegevens van WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (profielgegevens van WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Schermafbeeldingen (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Grootteverandering van de schermafbeeldingen (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (schermafbeeldingen)"
+          },
+          "logs_bytes": {
+            "name": "Logboekwachtrij van het paneel en crashrapporten van WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Grootteverandering van de logboekwachtrij van het paneel en de crashrapporten van WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (logboekwachtrij van het paneel en crashrapporten van WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "Herkende tijdelijke werkbestanden van de app (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Grootteverandering van de herkende tijdelijke werkbestanden van de app (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Tijdstip van de referentiemeting (herkende tijdelijke werkbestanden van de app)"
+          },
+          "owner_action": {
+            "name": "Opslagwaarschuwing",
+            "state": {
+              "database_failure": "Controleer de nieuwste back-up van het paneel en bekijk de diagnose Opslagconditie voordat je de paneelconfiguratie wijzigt.",
+              "review_pressure": "Controleer de vrije ruimte, de groei van het SQLite-schrijfjournaal (WAL) en de tijdelijke werkbestanden voordat je het paneel bijwerkt of de configuratie wijzigt."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Opslagconditie",
         "state": {
@@ -994,6 +1111,9 @@
     },
     "voice_panel_not_connected": {
       "message": "Het paneel is niet verbonden"
+    },
+    "panel_session_required": {
+      "message": "Wacht tot het paneel weer is verbonden met Home Assistant en probeer het opnieuw. Als de verbinding uitblijft, start het paneel dan handmatig opnieuw op."
     },
     "voice_wake_words_rejected": {
       "message": "Het paneel heeft de activeringswoorden niet geaccepteerd"
@@ -2149,6 +2269,7 @@
           "removal_package_state_unknown": "Het paneel kon niet lezen welke apps zijn geïnstalleerd of welke zijn startscherm is. Er is niets weggehaald. Probeer het zo meteen opnieuw.",
           "removal_home_not_handed": "Het paneel bevestigde niet dat een andere launcher het startscherm heeft overgenomen, dus Panel Assistant is niet weggehaald. Installeer een launcher of zet die van de fabrikant weer aan, en probeer het opnieuw.",
           "removal_hand_back_unsupported": "De Panel Assistant-app op dit paneel is te oud om het startscherm terug te geven. Er is niets weggehaald. Werk de app eerst bij en probeer het daarna opnieuw.",
+          "removal_session_required": "Wacht tot het paneel weer is verbonden met Home Assistant en probeer het opnieuw. Als de verbinding uitblijft, start het paneel dan handmatig opnieuw op.",
           "removal_app_unreachable": "Panel Assistant antwoordde niet en is nog het startscherm van het paneel; nu weghalen zou het paneel zonder startscherm laten. Er is niets weggehaald. Start Panel Assistant op het paneel en probeer het opnieuw.",
           "removal_remove_failed": "Het paneel heeft zijn startscherm al terug, maar Panel Assistant kon niet volledig worden weggehaald. Probeer het opnieuw: een nieuwe poging maakt de rest af."
         }
@@ -2305,6 +2426,7 @@
       "removal_package_state_unknown": "Het paneel kon niet lezen welke apps zijn geïnstalleerd of welke zijn startscherm is. Er is niets weggehaald. Probeer het zo meteen opnieuw.",
       "removal_home_not_handed": "Het paneel bevestigde niet dat een andere launcher het startscherm heeft overgenomen, dus Panel Assistant is niet weggehaald. Installeer een launcher of zet die van de fabrikant weer aan, en probeer het opnieuw.",
       "removal_hand_back_unsupported": "De Panel Assistant-app op dit paneel is te oud om het startscherm terug te geven. Er is niets weggehaald. Werk de app eerst bij en probeer het daarna opnieuw.",
+      "removal_session_required": "Wacht tot het paneel weer is verbonden met Home Assistant en probeer het opnieuw. Als de verbinding uitblijft, start het paneel dan handmatig opnieuw op.",
       "removal_app_unreachable": "Panel Assistant antwoordde niet en is nog het startscherm van het paneel; nu weghalen zou het paneel zonder startscherm laten. Er is niets weggehaald. Start Panel Assistant op het paneel en probeer het opnieuw.",
       "removal_remove_failed": "Het paneel heeft zijn startscherm al terug, maar Panel Assistant kon niet volledig worden weggehaald. Probeer het opnieuw: een nieuwe poging maakt de rest af.",
       "panel_not_connected": "Het paneel heeft nog geen verbinding gemaakt. Rond de stappen op de installatiepagina af en klik dan opnieuw op Klaar."

@@ -446,6 +446,123 @@
           }
         }
       },
+      "panel_available_storage": {
+        "name": "Espacio libre del panel",
+        "state_attributes": {
+          "current_report": {
+            "name": "Informado actualmente por el panel"
+          },
+          "measured_at": {
+            "name": "Fecha de medición"
+          },
+          "baseline_at": {
+            "name": "Fecha de la medición de referencia"
+          },
+          "health_checked_at": {
+            "name": "Fecha de comprobación del estado del almacenamiento"
+          },
+          "last_reported_available_bytes": {
+            "name": "Último espacio libre informado (B)"
+          },
+          "total_bytes": {
+            "name": "Capacidad del volumen de datos (B)"
+          },
+          "available_change_bytes": {
+            "name": "Variación del espacio libre (B)"
+          },
+          "available_baseline_at": {
+            "name": "Fecha de la medición de referencia (espacio libre)"
+          },
+          "apk_bytes": {
+            "name": "Archivos APK instalados (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Variación del tamaño de los archivos APK instalados (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Fecha de la medición de referencia (archivos APK instalados)"
+          },
+          "compiled_code_bytes": {
+            "name": "Código compilado en el directorio del paquete instalado (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Variación del tamaño del código compilado en el directorio del paquete instalado (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Fecha de la medición de referencia (código compilado en el directorio del paquete instalado)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Base de datos principal de SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Variación del tamaño de la base de datos principal de SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Fecha de la medición de referencia (base de datos principal de SQLite)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Registro de escritura anticipada (WAL) de SQLite (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Variación del tamaño del registro de escritura anticipada (WAL) de SQLite (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Fecha de la medición de referencia (registro de escritura anticipada (WAL) de SQLite)"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Caché HTTP de WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Variación del tamaño de la caché HTTP de WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Fecha de la medición de referencia (caché HTTP de WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Datos del perfil de WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Variación del tamaño de los datos del perfil de WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Fecha de la medición de referencia (datos del perfil de WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Capturas de pantalla (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Variación del tamaño de las capturas de pantalla (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Fecha de la medición de referencia (capturas de pantalla)"
+          },
+          "logs_bytes": {
+            "name": "Cola de registros del panel e informes de fallos de WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Variación del tamaño de la cola de registros del panel y los informes de fallos de WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Fecha de la medición de referencia (cola de registros del panel e informes de fallos de WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "Archivos temporales de trabajo de la aplicación identificados (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Variación del tamaño de los archivos temporales de trabajo de la aplicación identificados (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Fecha de la medición de referencia (archivos temporales de trabajo de la aplicación identificados)"
+          },
+          "owner_action": {
+            "name": "Advertencia de almacenamiento",
+            "state": {
+              "database_failure": "Comprueba la última copia de seguridad del panel y revisa el diagnóstico Estado del almacenamiento antes de cambiar la configuración del panel.",
+              "review_pressure": "Revisa el espacio libre, el crecimiento del registro WAL de SQLite y los archivos temporales de trabajo antes de actualizar el panel o cambiar su configuración."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Estado del almacenamiento",
         "state": {
@@ -979,6 +1096,9 @@
     },
     "failed": {
       "message": "El panel no pudo ejecutar la orden"
+    },
+    "panel_session_required": {
+      "message": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente."
     },
     "voice_wake_words_rejected": {
       "message": "El panel no aceptó las palabras de activación"
@@ -2149,6 +2269,7 @@
           "removal_package_state_unknown": "El panel no pudo leer qué apps están instaladas ni cuál es su pantalla de inicio. No se ha quitado nada. Vuelve a intentarlo en un momento.",
           "removal_home_not_handed": "El panel no confirmó que otro lanzador tomara su pantalla de inicio, así que Panel Assistant no se ha quitado. Instala un lanzador o vuelve a activar el del fabricante y vuelve a intentarlo.",
           "removal_hand_back_unsupported": "La aplicación Panel Assistant de este panel es demasiado antigua para devolver su pantalla de inicio. No se ha quitado nada. Actualízala primero y después vuelve a intentarlo.",
+          "removal_session_required": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente.",
           "removal_app_unreachable": "Panel Assistant no respondió y sigue siendo la pantalla de inicio del panel, así que quitarlo ahora dejaría el panel sin pantalla de inicio. No se ha quitado nada. Inicia Panel Assistant en el panel y vuelve a intentarlo.",
           "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta."
         }
@@ -2305,6 +2426,7 @@
       "removal_package_state_unknown": "El panel no pudo leer qué apps están instaladas ni cuál es su pantalla de inicio. No se ha quitado nada. Vuelve a intentarlo en un momento.",
       "removal_home_not_handed": "El panel no confirmó que otro lanzador tomara su pantalla de inicio, así que Panel Assistant no se ha quitado. Instala un lanzador o vuelve a activar el del fabricante y vuelve a intentarlo.",
       "removal_hand_back_unsupported": "La aplicación Panel Assistant de este panel es demasiado antigua para devolver su pantalla de inicio. No se ha quitado nada. Actualízala primero y después vuelve a intentarlo.",
+      "removal_session_required": "Espera a que el panel vuelva a conectarse a Home Assistant y vuelve a intentarlo. Si sigue desconectado, reinicia el panel manualmente.",
       "removal_app_unreachable": "Panel Assistant no respondió y sigue siendo la pantalla de inicio del panel, así que quitarlo ahora dejaría el panel sin pantalla de inicio. No se ha quitado nada. Inicia Panel Assistant en el panel y vuelve a intentarlo.",
       "removal_remove_failed": "El panel ya ha recuperado su pantalla de inicio, pero Panel Assistant no se pudo quitar por completo. Vuelve a intentarlo: un nuevo intento termina lo que falta.",
       "panel_not_connected": "El panel aún no se ha conectado. Completa los pasos en su página de configuración y pulsa Listo de nuevo."

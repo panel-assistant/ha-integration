@@ -240,6 +240,10 @@ class HandoverPeer:
                 assert event.get("args", {}) == {}
                 return deepcopy(self.status)
             case "dashboard.entities.evidence":
+                if event["args"] == {"first_set": True}:
+                    # This fixture already owns an applied baseline. A missing
+                    # or contradictory observation cannot make it a first set.
+                    return {"available": False, "reason": "first_set_unavailable"}
                 assert event["args"] == {"custody": True}
                 return deepcopy(self.evidence)
             case "dashboard.entities":

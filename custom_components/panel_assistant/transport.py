@@ -71,17 +71,22 @@ from .ha_url import DATA_INSTANCE_ID, async_connection_urls
 from .lifecycle import DATA_LIFECYCLE
 from .native import shown_elsewhere
 from .refused_hellos import async_forget_refused_hello, async_record_refused_hello
+from .rest_api_fallback import async_fallback_public_key
 from .transport_binding import (
     _may_ask_to_bind,
     async_bind_user,
     async_delete_binding_issue,
     async_raise_binding_issue,
     async_record_binding_request,
+    async_unbind_user,
 )
 from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_ENTITY_FILTER,
     CAPABILITY_LOCAL_ADB_COMMANDS,
+    CAPABILITY_MANAGEMENT,
+    CAPABILITY_NOTIFICATION_RICH,
+    CAPABILITY_REST_API_OPTIONAL,
     CAPABILITY_VOICE,
     CAPABILITY_VOICE_STREAM_SESSION,
     COMMAND_RESULT_SCHEMA,
@@ -529,7 +534,9 @@ def _accept_hello(
         # Typed helper commands travel only on the local channel itself.
         capabilities -= {CAPABILITY_LOCAL_ADB_COMMANDS}
     voice_stream = async_get_voice_stream(hass)
-    stream_client_id = (msg.get("voice_stream_session") or {}).get("client_id")
+    stream_offer = msg.get("voice_stream_session", {})
+    stream_client_id = stream_offer.get("client_id")
+    speaker_ready = stream_offer.get("speaker_ready") is True
     if stream_client_id is None or voice_stream is None:
         capabilities -= {CAPABILITY_VOICE_STREAM_SESSION}
     descriptors = {item["channel"]: item for item in msg["channels"]}
@@ -593,6 +600,10 @@ def _accept_hello(
         local_adb_deferred=not local_adb_allowed,
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
+        notification_audio=(
+            CAPABILITY_NOTIFICATION_RICH in capabilities
+            and msg.get("notification_audio") is True
+        ),
     )
     if (bluetooth := msg.get("bluetooth")) is not None:
         from .bluetooth_proxy import hello_grant
@@ -636,7 +647,7 @@ def _accept_hello(
         assert voice_stream is not None and stream_client_id is not None
         session.voice_stream_client_id = stream_client_id
         result["voice_stream_session"] = voice_stream.grant(
-            stream_client_id, entry.entry_id
+            stream_client_id, entry.entry_id, speaker_ready=speaker_ready
         )
     if "logs" in capabilities:
         from .panel_logs import async_get_log_router, validate_policy
@@ -674,6 +685,15 @@ def _accept_hello(
             session.token,
             session.voice_stream_client_id,
             partial(_send_event, connection, msg["id"]),
+            speaker_ready=speaker_ready,
+        )
+    if (
+        msg.get("rest_api_fallback") == 1
+        and {CAPABILITY_MANAGEMENT, CAPABILITY_REST_API_OPTIONAL} <= capabilities
+        and entry.unique_id == did
+    ):
+        result["rest_api_fallback_key"] = async_fallback_public_key(
+            hass, entry, user_id
         )
     connection.send_result(msg["id"], result)
     from .shared_settings import async_get_shared_settings
@@ -971,8 +991,6 @@ def async_setup_transport(hass: HomeAssistant) -> None:
         for entry in hass.config_entries.async_entries(DOMAIN):
             async_delete_binding_issue(hass, entry.entry_id, user_id)
             if entry.data.get(CONF_TRANSPORT_USER_ID) == user_id:
-                data = dict(entry.data)
-                del data[CONF_TRANSPORT_USER_ID]
-                hass.config_entries.async_update_entry(entry, data=data)
+                async_unbind_user(hass, entry)
 
     hass.bus.async_listen(EVENT_USER_REMOVED, _user_removed)

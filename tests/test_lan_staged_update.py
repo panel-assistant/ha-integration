@@ -378,7 +378,9 @@ async def _entity(
     updates.async_request_refresh = AsyncMock()  # type: ignore[method-assign]
     stable = StableReleaseCoordinator(hass)
     await stable.async_refresh()
-    entity = HaPaneldUpdateEntity("entry-id", health, updates, None, release=stable)
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Panel")
+    entry.add_to_hass(hass)
+    entity = HaPaneldUpdateEntity(entry.entry_id, health, updates, None, release=stable)
     entity.hass = hass
     entity.entity_id = "update.panel_ha_paneld"
     entity.async_write_ha_state = MagicMock()
@@ -732,12 +734,8 @@ async def test_an_update_the_panel_cannot_take_says_why_and_leaves_the_app(
     """
     github = _GitHub(key, asset_status=asset_status)
     entity, client = await _entity(hass, monkeypatch, github)
-    MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        title="Panel",
-        data={CONF_ADDRESS: "192.168.1.30"},
-    ).add_to_hass(hass)
+    entry = _add_entry(hass, entity)
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "192.168.1.30"})
     panel = _app_panel(upload_status)
     app = HaPaneldClient(panel, normalize_address("panel.local"))  # type: ignore[arg-type]
     # Every panel request this test does not script goes to the real client.
@@ -884,9 +882,9 @@ async def test_a_panel_older_than_lan_updates_is_never_offered_what_it_cannot_ta
 
 
 def _add_entry(hass: HomeAssistant, entity: HaPaneldUpdateEntity) -> MockConfigEntry:
-    """Register the entity's config entry, as setup does."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Panel")
-    entry.add_to_hass(hass)
+    """Bind the registered entry to this update's coordinator, as setup does."""
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert isinstance(entry, MockConfigEntry)
     entry.runtime_data = SimpleNamespace(coordinator=entity.coordinator)
     return entry
 
@@ -953,13 +951,8 @@ async def test_only_a_missing_adb_authorization_is_kept_as_an_update_failure(
 ) -> None:
     """Another reason no route was found is reported, not kept as a failure."""
     entity, client = await _entity(hass, monkeypatch, _GitHub(key))
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        title="Panel",
-        data={CONF_ADDRESS: "192.168.1.30"},
-    )
-    entry.add_to_hass(hass)
+    entry = _add_entry(hass, entity)
+    hass.config_entries.async_update_entry(entry, data={CONF_ADDRESS: "192.168.1.30"})
     refusal = HomeAssistantError(
         "no route", translation_domain=DOMAIN, translation_key=translation_key
     )

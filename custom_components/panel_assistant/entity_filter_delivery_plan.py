@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .entity_filter_consumption import ConsumptionReceipt
 from .entity_filter_documents import DATA_DOCUMENTS, SCOPE_LIMIT
 from .entity_filter_evidence import dashboard_metadata
 from .entity_filter_shadow import filter_hash
@@ -59,7 +60,12 @@ def _ids(values: Any) -> tuple[str, ...]:
 
 
 async def _snapshot(
-    service: Any, entry_id: str, user: Any
+    service: Any,
+    entry_id: str,
+    user: Any,
+    *,
+    static_only: bool = False,
+    consumption: ConsumptionReceipt | None = None,
 ) -> tuple[
     tuple[str, ...], tuple[tuple[DocumentFence, tuple[str, ...], int | None], ...]
 ]:
@@ -120,7 +126,28 @@ async def _snapshot(
             version,
             source_hash,
         )
-        rows.append((fence, _ids(document["effective"]), binding_revision))
+        # A first static offer has no subscribed baseline. Historical observations
+        # can belong to another panel. Only this load's receipt can supplement it.
+        consumed = (
+            consumption.entity_ids
+            if consumption is not None and key == consumption.dashboard
+            else ()
+        )
+        membership = (
+            tuple(
+                sorted(
+                    (
+                        set(_ids(document["static"]))
+                        | set(_ids(document["pins"]))
+                        | set(consumed)
+                    )
+                    - set(_ids(document["exclusions"]))
+                )
+            )
+            if static_only
+            else _ids(document["effective"])
+        )
+        rows.append((fence, membership, binding_revision))
     return keys, tuple(rows)
 
 
@@ -129,6 +156,8 @@ async def async_plan_panel_filter(
     entry_id: str,
     *,
     require_published_readiness: bool = False,
+    static_only: bool = False,
+    consumption: ConsumptionReceipt | None = None,
 ) -> PanelFilterPlan:
     """Project the published owner documents into a user's diagnostic snapshot.
 
@@ -137,12 +166,18 @@ async def async_plan_panel_filter(
     By default pending source changes can still be debouncing. Opt-in published
     readiness binds the read to one confirmed owner analysis before any document
     await and rechecks that same lifetime after authentication. It remains a
-    diagnostic, not serving authority or unobserved-source freshness. Caller
-    cancellation propagates.
+    diagnostic, not serving authority or unobserved-source freshness. A static
+    first offer selects STATIC, pins and an applicable current cohort minus
+    exclusions. Historical observations cannot contribute to that offer.
+    Caller cancellation propagates.
     """
     try:
         return await _plan(
-            hass, entry_id, require_published_readiness=require_published_readiness
+            hass,
+            entry_id,
+            require_published_readiness=require_published_readiness,
+            static_only=static_only,
+            consumption=consumption,
         )
     except _Unavailable as err:
         reason = str(err)
@@ -154,7 +189,12 @@ async def async_plan_panel_filter(
 
 
 async def _plan(
-    hass: HomeAssistant, entry_id: str, *, require_published_readiness: bool
+    hass: HomeAssistant,
+    entry_id: str,
+    *,
+    require_published_readiness: bool,
+    static_only: bool,
+    consumption: ConsumptionReceipt | None,
 ) -> PanelFilterPlan:
     service = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
     if service is None:
@@ -193,7 +233,18 @@ async def _plan(
             published = service.capture_published_read_fence(selected)
             if published is None:
                 raise _Unavailable("published_analysis_unavailable")
-        before = await _snapshot(service, entry_id, user)
+        if consumption is not None and (
+            not static_only
+            or published is None
+            or service.observations.current_consumption(
+                session, consumption.dashboard, user
+            )
+            is not consumption
+        ):
+            raise _Unavailable("native_consumption_changed")
+        before = await _snapshot(
+            service, entry_id, user, static_only=static_only, consumption=consumption
+        )
     scope, rows = before
     effective = sorted({i for _, ids, _ in rows for i in ids})
     projected = tuple(i for i in effective if permissions.check_entity(i, POLICY_READ))
@@ -201,7 +252,13 @@ async def _plan(
     if after_user is None or not after_user.is_active or after_user.system_generated:
         raise _Unavailable("identity_or_permission_changed")
     async with service.lock:
-        if before != await _snapshot(service, entry_id, after_user):
+        if before != await _snapshot(
+            service,
+            entry_id,
+            after_user,
+            static_only=static_only,
+            consumption=consumption,
+        ):
             raise _Unavailable("documents_changed")
         # Auth may change while waiting for the owner lock or snapshot reads.
         # The owner lock keeps these documents stable during the final lookup.
@@ -214,6 +271,14 @@ async def _plan(
             raise _Unavailable("identity_or_permission_changed")
         # All potentially yielding reads have finished. Check live registration,
         # binding and permission membership together, then return without yielding.
+        if (
+            consumption is not None
+            and service.observations.current_consumption(
+                session, consumption.dashboard, after_user
+            )
+            is not consumption
+        ):
+            raise _Unavailable("native_consumption_changed")
         if any(
             (metadata := dashboard_metadata(service, after_user, fence.dashboard))
             is None

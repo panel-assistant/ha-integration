@@ -483,9 +483,9 @@ async def test_one_page_repair_requires_a_fresh_accepted_permission_read(
             status,
         ),
         patch(
-            "custom_components.panel_assistant.config_flow.async_get_adb_signer",
+            "custom_components.panel_assistant.config_flow.async_get_adb_credential",
             AsyncMock(side_effect=AssertionError("manual Repair offered an ADB key")),
-        ),
+        ) as get_credential,
     ):
         await coordinator.async_refresh()
         assert _issue(hass, entry) is not None
@@ -541,6 +541,7 @@ async def test_one_page_repair_requires_a_fresh_accepted_permission_read(
         if next_read != HELD and next_read != "removed":
             assert result["step_id"] == "commission_permissions"
             assert result["errors"]["base"]
+        get_credential.assert_not_awaited()
 
 
 @pytest.mark.parametrize(

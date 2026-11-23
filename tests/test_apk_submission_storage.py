@@ -36,6 +36,7 @@ from custom_components.panel_assistant.repairs_failure import (
     panel_failure_issue_id,
     saved_apk_update,
 )
+from custom_components.panel_assistant.status import PanelStatus
 
 from .test_panel_install_failure_repair import (
     _register_update,
@@ -190,8 +191,9 @@ async def test_retired_completion_during_delete_preserves_goal(
     registry = ir.async_get(hass)
     assert registry.async_get_issue(DOMAIN, issue_id) is not None
 
+    hass.data.pop(_DATA_KEY)
+    original = await async_failure_events(hass, issue_id)
     store = _failure_store(hass).store
-    original = await hass.async_add_executor_job(Path(store.path).read_bytes)
     target, name = _atomic_writer(store)
     write = getattr(target, name)
     after_delete = asyncio.Event()
@@ -236,19 +238,113 @@ async def test_retired_completion_during_delete_preserves_goal(
         await clear
     if explicit is not None:
         await explicit
-        assert (
-            issue_id
-            not in json.loads(
-                await hass.async_add_executor_job(Path(store.path).read_bytes)
-            )["data"]
-        )
     else:
         assert registry.async_get_issue(DOMAIN, issue_id) is not None
-        assert (
-            await hass.async_add_executor_job(Path(store.path).read_bytes) == original
+
+    hass.data.pop(_DATA_KEY)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    await async_restore_update_failure(hass, entry.entry_id)
+    durable = await async_failure_events(hass, issue_id)
+    if explicit is not None:
+        assert durable == []
+        assert registry.async_get_issue(DOMAIN, issue_id) is None
+    else:
+        assert durable == original
+        assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    "restore_fails", [False, True], ids=["writable", "write-refused"]
+)
+async def test_retired_repair_proof_survives_failed_storage_rollback(
+    hass: HomeAssistant,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    restore_fails: bool,
+) -> None:
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    health = coordinator.data.health
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    artifact = catalogue.artifact_for(PACKAGE_ID)
+    assert artifact is not None and artifact.descriptor is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    client.async_get_panel_install_status.return_value = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
         )
+    client.async_commit_apk.assert_awaited_once()
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    registry = ir.async_get(hass)
+    issue = registry.async_get_issue(DOMAIN, issue_id)
+    assert issue is not None and (issue.data or {}).get("install_reason") == "no_space"
+
+    client.async_get_health.return_value = replace(
+        health, version=artifact.version, version_code=artifact.descriptor.version_code
+    )
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"}, install_capability="api")
+    client.async_get_status.return_value = ready
+    store = _failure_store(hass).store
+    target, name = _atomic_writer(store)
+    write = getattr(target, name)
+    attempted_clear = asyncio.Event()
+    allow_return = Event()
+
+    def pause_clear_then_refuse_writes(mode, data):
+        if restore_fails and attempted_clear.is_set():
+            raise WriteError("fixture blocks storage writes after clear begins")
+        write(mode, data)
+        if issue_id not in json.loads(data)["data"] and not attempted_clear.is_set():
+            hass.loop.call_soon_threadsafe(attempted_clear.set)
+            assert allow_return.wait(10)
+
+    async def restart_report():
         hass.data.pop(_DATA_KEY)
-        assert saved_apk_update(await async_failure_events(hass, issue_id)) is not None
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        await async_restore_update_failure(hass, entry.entry_id)
+        return registry.async_get_issue(DOMAIN, issue_id)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(target, name, pause_clear_then_refuse_writes)
+        refresh = asyncio.create_task(coordinator.async_refresh())
+        try:
+            await asyncio.wait_for(attempted_clear.wait(), 10)
+            coordinator.reachable = False
+        finally:
+            allow_return.set()
+        await asyncio.wait_for(refresh, 10)
+        restored = await restart_report()
+        assert restored is not None, "retired proof erased the durable APK Repair"
+        assert (restored.data or {}).get("install_reason") == "no_space"
+        goal = saved_apk_update(await async_failure_events(hass, issue_id))
+        assert goal is not None and goal.get("target_version") == artifact.version
+        descriptor = goal["artifact"]["descriptor"]
+        assert descriptor["version_code"] == artifact.descriptor.version_code
+        assert descriptor["package_id"] == PACKAGE_ID
+
+    client.async_get_status.return_value = replace(ready, home_ui={"state": "waiting"})
+    await coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+    client.async_get_status.return_value = ready
+    await coordinator.async_refresh()
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert await restart_report() is None
+    assert await async_failure_events(hass, issue_id) == []
+    client.async_commit_apk.assert_awaited_once()
 
 
 @pytest.mark.parametrize("persistent", [False, True], ids=["transient", "persistent"])

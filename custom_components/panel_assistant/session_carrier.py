@@ -6,12 +6,9 @@ they mirror. Large bodies move through the blob view, opened by the panel.
 Answers are the HTTP bodies, so the same parsers and the same refusals apply;
 only the carrier differs.
 
-The session is the first route for every call made while one is up
-(``SessionFirst``). HTTP is the fallback only when the session cannot carry a
-call: there is none, or the panel's build does not serve the name. A call the
-session sent but never saw answered is repeated over HTTP only when repeating it
-is harmless; the install commit and the HOME hand-back are not repeated, because
-the panel may already have acted on them.
+The native session is the management route for a panel that negotiated it.
+Older panels retain direct HTTP when a call can safely fall back. An unanswered
+install commit or HOME hand-back is never repeated, since it may have run.
 """
 
 from __future__ import annotations
@@ -37,6 +34,7 @@ from .client import (
     InvalidResponseError,
     PanelHealth,
     PanelInstallStatus,
+    PanelSessionRequiredError,
     RequestRefusedError,
     StagedApk,
     StagingUnavailableError,
@@ -59,6 +57,7 @@ from .const import (
     MAX_INSTALL_RESPONSE_BYTES,
     MAX_STATUS_RESPONSE_BYTES,
 )
+from .rest_api_fallback import paired_session_required
 from .status import PanelStatus, parse_backup_fingerprint, parse_status_response
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,6 +102,10 @@ class SessionNotServedError(CannotConnectError):
     No session grants management, or the panel's build does not serve the name
     over a session. HTTP may carry the same call.
     """
+
+
+class _UnverifiedBackupError(InvalidResponseError):
+    """The session applied the backup request but its archive could not be confirmed."""
 
 
 class PanelRestoreRefusedError(HaPaneldError):
@@ -277,7 +280,9 @@ class SessionCarrier:
             raise InvalidResponseError
         return bool(payload["shot"])
 
-    async def async_hand_back_home(self) -> str:
+    async def async_hand_back_home(
+        self, *, require_brightness_proof: bool = False
+    ) -> str:
         """Give HOME back to another launcher; return the launcher's package.
 
         The same readback rule as over HTTP: a success that does not name the
@@ -294,6 +299,9 @@ class SessionCarrier:
             raise HandBackRefusedError.from_refusal(
                 result.get("error"), result.get("original_home")
             )
+        if require_brightness_proof and result.get("vendor_brightness") is None:
+            # An incomplete acknowledgement cannot release brightness custody.
+            raise InvalidResponseError
         check_vendor_brightness_restore(result)
         handed = result.get("home_handed_to")
         if (
@@ -483,7 +491,7 @@ class SessionCarrier:
                 or received.cancelled()
                 or received.exception() is not None
             ):
-                raise HaPaneldError
+                raise _UnverifiedBackupError
             data = received.result()
             fingerprint = (outcome.result or {}).get("fingerprint")
             if (
@@ -492,7 +500,7 @@ class SessionCarrier:
                 or reference.get("sha256")
                 != await self._hass.async_add_executor_job(sha256_hex, data)
             ):
-                raise HaPaneldError
+                raise _UnverifiedBackupError
             self.backup_fingerprint = parse_backup_fingerprint(
                 {"fingerprint": fingerprint}
             )
@@ -565,6 +573,8 @@ class SessionCarrier:
             approval_seconds=APPROVAL_SECONDS,
         )
         if outcome.outcome == transport_protocol.OUTCOME_APPLIED:
+            if _refusal(outcome.result, "status") not in ("started", "busy"):
+                raise InvalidResponseError
             parse_update_start_response(_body(outcome.result))
             return
         if _refusal(outcome.result, "status") == "disabled":
@@ -581,7 +591,7 @@ class SessionCarrier:
 
 
 class SessionFirst:
-    """Ask the entry's session first, and the panel's address only as the fallback.
+    """Ask the entry's session first, with a fallback for legacy panels.
 
     The HTTP client is looked up at each call, because the entry's address can
     move while a long update runs. ``carried_by`` names the carrier of the last
@@ -596,9 +606,20 @@ class SessionFirst:
         *,
         did: str | None = None,
     ) -> None:
+        self._hass = hass
+        self._entry_id = entry_id
         self._session = SessionCarrier(hass, entry_id, did=did)
         self._http = http
+        self._session_required = False
         self.carried_by: str | None = None
+
+    @property
+    def requires_session(self) -> bool:
+        """Keep the native route if the entry negotiated it during this transaction."""
+        if not self._session_required:
+            entry = self._hass.config_entries.async_get_entry(self._entry_id)
+            self._session_required = paired_session_required(entry)
+        return self._session_required
 
     async def _first(
         self,
@@ -608,21 +629,22 @@ class SessionFirst:
         *,
         repeatable: bool = True,
     ) -> _T:
+        session_required = self.requires_session
         try:
             result = await over_session()
-        except SessionNotServedError:
-            pass
-        except SessionUnansweredError:
-            if not repeatable:
-                raise
-            _LOGGER.debug("%s went unanswered on the session; asking over HTTP", name)
-        except InvalidResponseError:
-            # A session answer that does not parse is no answer: a call that is
-            # harmless to repeat asks HTTP instead.
-            if not repeatable:
+        except (
+            SessionNotServedError,
+            SessionUnansweredError,
+            InvalidResponseError,
+        ) as err:
+            if session_required or self.requires_session:
+                raise PanelSessionRequiredError from err
+            if isinstance(err, _UnverifiedBackupError) or (
+                not repeatable and not isinstance(err, SessionNotServedError)
+            ):
                 raise
             _LOGGER.debug(
-                "%s answered unreadably on the session; asking over HTTP", name
+                "%s could not complete over the session; asking over HTTP", name
             )
         else:
             self.carried_by = CARRIED_BY_SESSION
@@ -722,7 +744,9 @@ class SessionFirst:
         """Give HOME back; never sent twice, since a repeat cannot confirm it."""
         return await self._first(
             "hand_back_home",
-            self._session.async_hand_back_home,
+            lambda: self._session.async_hand_back_home(
+                require_brightness_proof=self.requires_session
+            ),
             lambda client: client.async_hand_back_home(),
             repeatable=False,
         )

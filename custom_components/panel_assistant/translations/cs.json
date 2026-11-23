@@ -639,6 +639,123 @@
           "not_signed_in": "Nepřihlášen k Home Assistant"
         }
       },
+      "panel_available_storage": {
+        "name": "Volné místo v panelu",
+        "state_attributes": {
+          "current_report": {
+            "name": "Aktuálně hlášeno panelem"
+          },
+          "measured_at": {
+            "name": "Čas měření"
+          },
+          "baseline_at": {
+            "name": "Čas výchozího měření"
+          },
+          "health_checked_at": {
+            "name": "Čas kontroly stavu úložiště"
+          },
+          "last_reported_available_bytes": {
+            "name": "Naposledy hlášené volné místo (B)"
+          },
+          "total_bytes": {
+            "name": "Kapacita datového svazku (B)"
+          },
+          "available_change_bytes": {
+            "name": "Změna volného místa (B)"
+          },
+          "available_baseline_at": {
+            "name": "Čas výchozího měření (volné místo)"
+          },
+          "apk_bytes": {
+            "name": "Nainstalované soubory APK (B)"
+          },
+          "apk_change_bytes": {
+            "name": "Změna velikosti nainstalovaných souborů APK (B)"
+          },
+          "apk_baseline_at": {
+            "name": "Čas výchozího měření (nainstalované soubory APK)"
+          },
+          "compiled_code_bytes": {
+            "name": "Zkompilovaný kód v adresáři balíčku (B)"
+          },
+          "compiled_code_change_bytes": {
+            "name": "Změna velikosti zkompilovaného kódu v adresáři balíčku (B)"
+          },
+          "compiled_code_baseline_at": {
+            "name": "Čas výchozího měření (zkompilovaný kód v adresáři balíčku)"
+          },
+          "sqlite_main_bytes": {
+            "name": "Hlavní databáze SQLite (B)"
+          },
+          "sqlite_main_change_bytes": {
+            "name": "Změna velikosti hlavní databáze SQLite (B)"
+          },
+          "sqlite_main_baseline_at": {
+            "name": "Čas výchozího měření (hlavní databáze SQLite)"
+          },
+          "sqlite_wal_bytes": {
+            "name": "Protokol zápisu napřed SQLite (WAL) (B)"
+          },
+          "sqlite_wal_change_bytes": {
+            "name": "Změna velikosti protokolu zápisu napřed SQLite (WAL) (B)"
+          },
+          "sqlite_wal_baseline_at": {
+            "name": "Čas výchozího měření (protokol zápisu napřed SQLite (WAL))"
+          },
+          "webview_http_cache_bytes": {
+            "name": "Mezipaměť HTTP komponenty WebView (B)"
+          },
+          "webview_http_cache_change_bytes": {
+            "name": "Změna velikosti mezipaměti HTTP komponenty WebView (B)"
+          },
+          "webview_http_cache_baseline_at": {
+            "name": "Čas výchozího měření (mezipaměť HTTP komponenty WebView)"
+          },
+          "webview_profile_bytes": {
+            "name": "Data profilu WebView (B)"
+          },
+          "webview_profile_change_bytes": {
+            "name": "Změna velikosti dat profilu WebView (B)"
+          },
+          "webview_profile_baseline_at": {
+            "name": "Čas výchozího měření (data profilu WebView)"
+          },
+          "screenshots_bytes": {
+            "name": "Snímky obrazovky (B)"
+          },
+          "screenshots_change_bytes": {
+            "name": "Změna velikosti snímků obrazovky (B)"
+          },
+          "screenshots_baseline_at": {
+            "name": "Čas výchozího měření (snímky obrazovky)"
+          },
+          "logs_bytes": {
+            "name": "Fronta protokolů panelu a hlášení o selhání WebView (B)"
+          },
+          "logs_change_bytes": {
+            "name": "Změna velikosti fronty protokolů panelu a hlášení o selhání WebView (B)"
+          },
+          "logs_baseline_at": {
+            "name": "Čas výchozího měření (fronta protokolů panelu a hlášení o selhání WebView)"
+          },
+          "transient_stages_bytes": {
+            "name": "Rozpoznané dočasné pracovní soubory aplikace (B)"
+          },
+          "transient_stages_change_bytes": {
+            "name": "Změna velikosti rozpoznaných dočasných pracovních souborů aplikace (B)"
+          },
+          "transient_stages_baseline_at": {
+            "name": "Čas výchozího měření (rozpoznané dočasné pracovní soubory aplikace)"
+          },
+          "owner_action": {
+            "name": "Upozornění k úložišti",
+            "state": {
+              "database_failure": "Před změnou nastavení panelu zkontrolujte jeho nejnovější zálohu a diagnostiku Stav úložiště.",
+              "review_pressure": "Před aktualizací panelu nebo změnou jeho nastavení zkontrolujte volné místo, nárůst protokolu SQLite WAL a dočasné pracovní soubory."
+            }
+          }
+        }
+      },
       "storage_health": {
         "name": "Stav úložiště",
         "state": {
@@ -979,6 +1096,9 @@
     },
     "adb_authorization_required": {
       "message": "Aktualizace na {panel} zatím nejsou povolené. Otevřete Opravy v Home Assistant a vyberte „Povolit aktualizace na {panel}“. Potom na panelu v dotazu „Povolit ladění?“ klepněte na „Povolit“."
+    },
+    "panel_session_required": {
+      "message": "Počkejte, až se panel znovu připojí k Home Assistant, a zkuste to znovu. Pokud zůstane odpojený, restartujte jej ručně."
     },
     "voice_wake_words_rejected": {
       "message": "Panel nepřijal aktivační slova"
@@ -2149,6 +2269,7 @@
           "removal_package_state_unknown": "Panel nedokázal zjistit, které aplikace jsou nainstalované nebo která z nich slouží jako domovská obrazovka. Nic nebylo odebráno. Zkuste to znovu za chvíli.",
           "removal_home_not_handed": "Panel nepotvrdil, že jeho domovskou obrazovku převzal jiný spouštěč, takže Panel Assistant nebyl odebrán. Nainstalujte spouštěč nebo znovu zapněte ten od výrobce a pak to zkuste znovu.",
           "removal_hand_back_unsupported": "Aplikace Panel Assistant na tomto panelu je příliš stará, aby předala domovskou obrazovku zpět. Nic nebylo odebráno. Nejdřív ji aktualizujte a potom to zkuste znovu.",
+          "removal_session_required": "Počkejte, až se panel znovu připojí k Home Assistant, a zkuste to znovu. Pokud zůstane odpojený, restartujte jej ručně.",
           "removal_app_unreachable": "Panel Assistant neodpověděl a stále slouží jako domovská obrazovka panelu, takže jeho odebrání by nyní nechalo panel bez domovské obrazovky. Nic nebylo odebráno. Spusťte na panelu Panel Assistant a pak to zkuste znovu.",
           "removal_remove_failed": "Panel už má svou domovskou obrazovku zpět, ale Panel Assistant se nepodařilo úplně odebrat. Zkuste to znovu: další pokus dokončí zbývající kroky."
         }
@@ -2305,6 +2426,7 @@
       "removal_package_state_unknown": "Panel nedokázal zjistit, které aplikace jsou nainstalované nebo která z nich slouží jako domovská obrazovka. Nic nebylo odebráno. Zkuste to znovu za chvíli.",
       "removal_home_not_handed": "Panel nepotvrdil, že jeho domovskou obrazovku převzal jiný spouštěč, takže Panel Assistant nebyl odebrán. Nainstalujte spouštěč nebo znovu zapněte ten od výrobce a pak to zkuste znovu.",
       "removal_hand_back_unsupported": "Aplikace Panel Assistant na tomto panelu je příliš stará, aby předala domovskou obrazovku zpět. Nic nebylo odebráno. Nejdřív ji aktualizujte a potom to zkuste znovu.",
+      "removal_session_required": "Počkejte, až se panel znovu připojí k Home Assistant, a zkuste to znovu. Pokud zůstane odpojený, restartujte jej ručně.",
       "removal_app_unreachable": "Panel Assistant neodpověděl a stále slouží jako domovská obrazovka panelu, takže jeho odebrání by nyní nechalo panel bez domovské obrazovky. Nic nebylo odebráno. Spusťte na panelu Panel Assistant a pak to zkuste znovu.",
       "removal_remove_failed": "Panel už má svou domovskou obrazovku zpět, ale Panel Assistant se nepodařilo úplně odebrat. Zkuste to znovu: další pokus dokončí zbývající kroky.",
       "panel_not_connected": "Panel se ještě nepřipojil. Dokončete kroky na jeho stránce nastavení a pak znovu zvolte Hotovo."

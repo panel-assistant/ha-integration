@@ -16,8 +16,13 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant import removal
 from custom_components.panel_assistant.app_identity import PACKAGE_ID
+from custom_components.panel_assistant.const import (
+    CONF_REST_API_FALLBACK,
+    CONF_SESSION_WRITES,
+    DOMAIN,
+)
 
-from .test_removal import APP_HOME, VENDOR_HOME, FakePanel, panel  # noqa: F401
+from .test_removal import APP_HOME, VENDOR_HOME, FakePanel, _entry, panel  # noqa: F401
 
 
 async def _session_removal(
@@ -186,3 +191,197 @@ async def test_a_session_from_another_panel_is_not_asked_to_hand_home_back(
 
     assert fake.hand_back_requests == 1
     assert fake.installed == []
+
+
+@pytest.mark.parametrize(
+    "interruption",
+    ["offline", "disconnected", "unanswered", "incomplete", "unsupported"],
+)
+async def test_paired_removal_waits_in_the_options_flow_and_retries_on_the_session(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    panel: tuple[FakePanel, TestServer],
+    monkeypatch: pytest.MonkeyPatch,
+    interruption: str,
+) -> None:
+    from homeassistant.data_entry_flow import FlowResultType
+
+    from custom_components.panel_assistant import session_carrier
+
+    from .test_native import _setup
+    from .test_removal import _open_form
+    from .test_transport_commands import _connect
+
+    fake, _server = panel
+    entry = await _setup(hass, hass_read_only_user.id)
+    fake.did = entry.unique_id
+
+    async def connect() -> Any:
+        return await _connect(
+            hass,
+            hass_ws_client,
+            hass_read_only_access_token,
+            capabilities=["management", "rest_api_optional"],
+            sync=False,
+            rest_api_fallback=1,
+        )
+
+    live = await connect()
+    if interruption == "offline":
+        await live.client.close()
+        await hass.async_block_till_done()
+    if interruption == "unanswered":
+        monkeypatch.setattr(session_carrier, "HAND_BACK_WAIT_SECONDS", 0.2)
+
+    form = await _open_form(hass, entry)
+    flow_id = form["flow_id"]
+    removing = asyncio.create_task(
+        hass.config_entries.options.async_configure(flow_id, {})
+    )
+    if interruption != "offline":
+        event = await _hand_back_event(live)
+        # HOME may already have moved even though the brightness hand-back
+        # acknowledgement was never received.
+        fake.set(home=VENDOR_HOME)
+        if interruption == "disconnected":
+            await live.client.close()
+        elif interruption == "unsupported":
+            await live.answer(event["command_id"], "refused", code="not_commandable")
+        elif interruption == "incomplete":
+            await live.answer(
+                event["command_id"],
+                "applied",
+                result={"ok": True, "home_handed_to": VENDOR_HOME.split("/")[0]},
+            )
+
+    result = await removing
+    assert result["errors"] == {"base": "removal_session_required"}
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "remove_app"
+    assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+    assert fake.hand_back_requests == 0
+    assert fake.installed == [PACKAGE_ID]
+    assert fake.read()["events"] == []
+    assert fake.read()["home"] == (
+        APP_HOME if interruption == "offline" else VENDOR_HOME
+    )
+
+    if interruption in ("offline", "disconnected"):
+        live = await connect()
+    else:
+        await live.nothing_sent()
+    retry = asyncio.create_task(
+        hass.config_entries.options.async_configure(flow_id, {})
+    )
+    event = await _hand_back_event(live)
+    fake.set(home=VENDOR_HOME)
+    await live.answer(
+        event["command_id"],
+        "applied",
+        result={
+            "ok": True,
+            "restored": [],
+            "adopted": [],
+            "outstanding": [],
+            "vendor_brightness": "restored",
+            "home_handed_to": VENDOR_HOME.split("/")[0],
+        },
+    )
+    result = await retry
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "removed_entry_deleted"
+    assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    assert fake.hand_back_requests == 0
+    assert fake.installed == []
+    assert fake.read()["home"] == VENDOR_HOME
+
+
+@pytest.mark.parametrize("marker", [CONF_REST_API_FALLBACK, CONF_SESSION_WRITES])
+async def test_offline_paired_removal_in_repairs_preserves_the_request(
+    hass: HomeAssistant,
+    hass_client: Any,
+    panel: tuple[FakePanel, TestServer],
+    marker: str,
+) -> None:
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.panel_assistant.repairs_removal import (
+        async_request_removal,
+        removal_issue_id,
+    )
+
+    from .test_removal import _choose_removal, _shown
+
+    assert await async_setup_component(hass, DOMAIN, {})
+    fake, server = panel
+    entry = _entry(hass, server)
+    marker_value = True if marker == CONF_SESSION_WRITES else {"did": entry.unique_id}
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, marker: marker_value}
+    )
+    await async_request_removal(hass, entry)
+    admin = await hass_client()
+    issue_id = removal_issue_id(entry.entry_id)
+    response = await admin.post(
+        "/api/repairs/issues/fix",
+        json={"handler": DOMAIN, "issue_id": issue_id},
+    )
+    form = await _choose_removal(admin, await response.json())
+    response = await admin.post(f"/api/repairs/issues/fix/{form['flow_id']}", json={})
+    assert response.status == 200
+    result = await response.json()
+
+    assert result["step_id"] == "confirm"
+    assert result["errors"] == {"base": "removal_session_required"}
+    shown = await _shown(hass, "issues.remove_from_panel.fix_flow.error", result)
+    assert "reconnect" in shown.lower()
+    assert "try again" in shown.lower()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+    assert fake.hand_back_requests == 0
+    assert fake.installed == [PACKAGE_ID]
+    assert fake.read()["home"] == APP_HOME
+    assert fake.read()["events"] == []
+
+
+@pytest.mark.parametrize("same_panel", [True, False], ids=["original", "replacement"])
+async def test_offline_paired_removal_checks_the_saved_target_after_uninstall(
+    hass: HomeAssistant, panel: tuple[FakePanel, TestServer], same_panel: bool
+) -> None:
+    """An interrupted cleanup can finish only after proving the same panel's absence."""
+    from .test_removal import _remove
+
+    fake, server = panel
+    fake.set(installed=[], home=VENDOR_HOME)
+    entry = _entry(hass, server)
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_SESSION_WRITES: True,
+            removal.CONF_REMOVAL_TARGET: {
+                "did": entry.unique_id,
+                "serial": fake.serial if same_panel else "ORIGINAL-PANEL",
+                "model": "px30_evb",
+                "primary_abi": "arm64-v8a",
+                "android_sdk": 27,
+            },
+        },
+    )
+
+    result = await _remove(hass, entry)
+    await hass.async_block_till_done()
+
+    if same_panel:
+        assert result["reason"] == "removed_entry_deleted"
+        assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    else:
+        assert result["errors"] == {"base": "removal_panel_changed"}
+        assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+    assert fake.hand_back_requests == 0
+    assert fake.read()["events"] == []

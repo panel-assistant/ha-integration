@@ -35,7 +35,7 @@ async def test_the_offered_release_summary_is_shown_with_a_link_to_the_full_note
         return_value=_summaries(**{"v0.9.10": "Faster panels.", "v0.9.9": "Old."}),
     )
     entity, _ = _entity(hass)
-    other, _ = _entity(hass)
+    other, _ = _entity(hass, entry_id="other-entry-id")
 
     assert entity.supported_features & UpdateEntityFeature.RELEASE_NOTES
     assert await entity.async_release_notes() == (

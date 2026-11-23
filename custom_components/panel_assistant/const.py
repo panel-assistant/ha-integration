@@ -73,7 +73,9 @@ MIN_ANDROID_INTEGER = -(2**31)
 MAX_ANDROID_INTEGER = 2**31 - 1
 MAX_ZIGBEE_CPU_PERCENT = 1000
 
+HAND_BACK_HOME_PATH = "/api/v1/hand-back-home"
 HEALTH_PATH = "/api/v1/health"
+INFO_PATH = "/api/v1/info"
 STATUS_PATH = "/api/v1/status"
 INSTALL_STATUS_PATH = "/api/v1/install/status"
 APK_STAGE_PATH = "/api/v1/install/apk"
@@ -93,6 +95,8 @@ CONFIG_PATH = "/api/v1/config"
 # administrator's Repairs confirmation changes it; the entry's identity does not
 # change.
 CONF_TRANSPORT_USER_ID = "transport_user_id"
+CONF_REST_API_FALLBACK = "rest_api_fallback"
+CONF_SESSION_WRITES = "session_writes"
 # The entry option that chose who owned a panel's entities while MQTT could.
 # Nothing reads it; the entry migration to minor version 2 drops it.
 CONF_AUTHORITY = "authority"

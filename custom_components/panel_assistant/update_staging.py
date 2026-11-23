@@ -24,7 +24,11 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import local_adb
-from .adb_credentials import AdbCredential
+from .adb_credentials import (
+    AdbCredential,
+    AdbCredentialError,
+    async_get_durable_adb_credential,
+)
 from .adb_protocol import (
     AdbInstallTarget,
     InstallAdbError,
@@ -37,6 +41,7 @@ from .client import (
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
+    PanelSessionRequiredError,
     UpdateApprovalRequiredError,
     UpdateBusyError,
     UpdateRejectedError,
@@ -53,11 +58,14 @@ from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
 from .repairs_failure import async_record_apk_submission
 from .repairs_permission import turned_off_reporter
+from .repairs_update_route import async_confirm_update_route
 from .session_carrier import (
     CARRIED_BY_SESSION,
     SessionApprovalPendingError,
     SessionFirst,
+    SessionNotServedError,
 )
+from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallOutcomeUnknownError,
@@ -65,6 +73,7 @@ from .update_errors import (
     _update_error,
     _UpdateRefusalError,
     _verification_error,
+    panel_session_error,
 )
 from .update_offer import UpdateOffer
 from .update_panel_install import _retry_unstarted_install, install_connection_unstarted
@@ -187,7 +196,7 @@ class BuildDelivery:
         return discard
 
     def _carrier(self, hass: HomeAssistant) -> SessionFirst:
-        """The panel calls of the update: its session first, HTTP as the fallback."""
+        """The session for paired panels, with HTTP available to legacy panels."""
         return SessionFirst(hass, self._entry_id, lambda: self._coordinator.client)
 
     async def async_deliver_build(
@@ -197,7 +206,7 @@ class BuildDelivery:
         *,
         apk: bytes | None = None,
     ) -> None:
-        """Attempt a backup, then deliver and prove one signed build."""
+        """Deliver one signed build and wait for the panel's approval if required."""
         if self._coordinator.identity_mismatch:
             raise _update_error("update_unavailable", "The panel identity has changed")
         if not self._offer.allowed(artifact):
@@ -223,24 +232,29 @@ class BuildDelivery:
             )
         before = (snapshot.health.build, snapshot.health.package)
         panel = self._panel_target(hass)
-        await self._async_backup_panel(hass)
-        if apk is None:
-            try:
-                apk = await async_download_build(
-                    hass, async_get_clientsession(hass), artifact
-                )
-            except BuildDownloadError as err:
-                raise _update_error(
-                    "release_download_failed", "The app release could not be downloaded"
-                ) from err
-            except BuildFeedError as err:
-                raise _verification_error(artifact) from err
-        if not self._panel_target_current(hass, panel):
-            raise _update_error(
-                "panel_changed_during_update",
-                "The panel changed while preparing the update",
-            )
         try:
+            if (
+                await self._async_backup_panel(hass, carrier)
+                and carrier.requires_session
+            ):
+                raise UpdateBusyError
+            if apk is None:
+                try:
+                    apk = await async_download_build(
+                        hass, async_get_clientsession(hass), artifact
+                    )
+                except BuildDownloadError as err:
+                    raise _update_error(
+                        "release_download_failed",
+                        "The app release could not be downloaded",
+                    ) from err
+                except BuildFeedError as err:
+                    raise _verification_error(artifact) from err
+            if not self._panel_target_current(hass, panel):
+                raise _update_error(
+                    "panel_changed_during_update",
+                    "The panel changed while preparing the update",
+                )
             staged = await carrier.async_stage_apk(apk)
 
             async def discard_staged() -> None:
@@ -294,9 +308,14 @@ class BuildDelivery:
                     # The submitted command may still resume after approval.
                     raise
                 except (UpdateRejectedError, CannotConnectError) as err:
-                    if isinstance(
-                        err, UpdateRejectedError
-                    ) or install_connection_unstarted(err):
+                    if (
+                        isinstance(err, UpdateRejectedError)
+                        or install_connection_unstarted(err)
+                        or (
+                            isinstance(err, PanelSessionRequiredError)
+                            and isinstance(err.__cause__, SessionNotServedError)
+                        )
+                    ):
                         try:
                             await discard()
                         except asyncio.CancelledError:
@@ -305,6 +324,8 @@ class BuildDelivery:
                     raise
 
             await _retry_unstarted_install(commit)
+        except PanelSessionRequiredError as err:
+            raise panel_session_error() from err
         except UploadDisabledError as err:
             raise _update_error(
                 "upload_disabled", "The panel does not accept app uploads"
@@ -328,7 +349,9 @@ class BuildDelivery:
         )
         self._progress.enter("installing")
         try:
-            await self.async_wait_for_build(hass, artifact, before, watch_refusal=True)
+            await self.async_wait_for_build(
+                hass, artifact, before, watch_refusal=True, carrier=carrier
+            )
         except UpdateRejectedError as refusal:
             # A panel whose own rule refuses a higher build (its version-name
             # order predates build-number order) can only be crossed by
@@ -341,7 +364,8 @@ class BuildDelivery:
                     self._offer,
                     self._panel_name,
                 )
-                if _DOWNGRADE_REFUSAL in str(refusal)
+                if not carrier.requires_session
+                and _DOWNGRADE_REFUSAL in str(refusal)
                 and descriptor is not None
                 and (
                     installed := snapshot.health.version_code or self._installed_code()
@@ -359,12 +383,12 @@ class BuildDelivery:
             )
             await self.async_deliver_adb(hass, artifact, *adb, apk=apk)
 
-    async def _async_backup_panel(self, hass: HomeAssistant) -> bool:
+    async def _async_backup_panel(
+        self, hass: HomeAssistant, carrier: SessionFirst
+    ) -> bool:
         """Attempt a verified backup and report whether the panel replied busy."""
         try:
-            data, fingerprint = await self._carrier(
-                hass
-            ).async_backup_with_fingerprint()
+            data, fingerprint = await carrier.async_backup_with_fingerprint()
             await async_store_panel_backup(
                 hass,
                 self._entry_id,
@@ -372,7 +396,13 @@ class BuildDelivery:
                 data,
                 fingerprint=fingerprint,
             )
+        except PanelSessionRequiredError:
+            raise
         except Exception as err:
+            if carrier.requires_session and isinstance(
+                err, UpdateApprovalRequiredError
+            ):
+                raise
             panel = self._panel_name()
             message = (
                 f"Panel Assistant could not save a pre-update backup for {panel}. "
@@ -414,8 +444,17 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
-        panel = self._panel_target(hass)
-        backup_busy = await self._async_backup_panel(hass)
+        entry, entry_address, did = self._panel_target(hass)
+        carrier = self._carrier(hass)
+        try:
+            backup_busy = await self._async_backup_panel(hass, carrier)
+        except PanelSessionRequiredError as err:
+            raise panel_session_error() from err
+        except UpdateApprovalRequiredError as err:
+            raise _KeyedUpdateRefusalError(
+                "update_approval_required",
+                "Approve this update on the panel, then try again",
+            ) from err
         if backup_busy:
             # An active Configure operation is invisible to install status.
             raise _update_error(
@@ -434,12 +473,30 @@ class BuildDelivery:
                 raise _verification_error(artifact) from err
         # A download or backup may take minutes. Re-prove the same panel and
         # credential immediately before replacing its installed package.
+        stored_address = self._coordinator.client.address.stored_value
+        if carrier.requires_session and not session_manages(
+            async_get_sessions(hass).get(self._entry_id)
+        ):
+            raise panel_session_error()
+        rechecked_panel = self._panel_target(hass)
+        rechecked_entry, rechecked_address, rechecked_did = rechecked_panel
+        moved = rechecked_address != entry_address
+
+        def managing_session_current() -> bool:
+            session = async_get_sessions(hass).get(self._entry_id)
+            return session_manages(session) and (
+                not moved or (session is not None and bool(did) and session.did == did)
+            )
+
         fresh = await async_adb_route(
             hass, self._entry_id, self._coordinator, self._offer, self._panel_name
         )
         fresh_target, fresh_credential = fresh if fresh else (None, None)
         if (
-            not self._panel_target_current(hass, panel)
+            rechecked_entry is not entry
+            or rechecked_did != did
+            or not self._panel_target_current(hass, rechecked_panel)
+            or (moved and not managing_session_current())
             or not self._offer.allowed(artifact)
             or fresh_target != target
             or fresh_credential is None
@@ -454,7 +511,9 @@ class BuildDelivery:
             # Backup approval can fail before the panel checks for an active
             # operation. Check again before replacing the package over ADB.
             try:
-                status = await self._carrier(hass).async_get_panel_install_status()
+                status = await carrier.async_get_panel_install_status()
+            except PanelSessionRequiredError as err:
+                raise panel_session_error() from err
             except HaPaneldError:
                 pass
             else:
@@ -462,7 +521,12 @@ class BuildDelivery:
                     raise _update_error(
                         "update_busy", "The panel is busy with another operation"
                     )
-            await self._record_admitted_submission(hass, artifact, panel)
+            discard = await self._record_admitted_submission(
+                hass, artifact, rechecked_panel
+            )
+            if (carrier.requires_session or moved) and not managing_session_current():
+                await discard()
+                raise panel_session_error()
 
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
@@ -505,7 +569,20 @@ class BuildDelivery:
                 "update_not_complete", "The panel update did not complete"
             ) from err
         self._record_route(ROUTE_ADB, artifact.tag)
-        await self.async_wait_for_build(hass, artifact, before)
+        await self.async_wait_for_build(hass, artifact, before, carrier=carrier)
+        if entry is None:
+            return
+        try:
+            durable = await async_get_durable_adb_credential(hass)
+        except AdbCredentialError:
+            # The build returned, but the key used to deliver it is gone.
+            return
+        if (
+            durable.generation_id == credential.generation_id
+            and hass.config_entries.async_get_entry(self._entry_id) is entry
+            and entry.data.get(CONF_ADDRESS) == stored_address
+        ):
+            async_confirm_update_route(hass, entry)
 
     async def async_wait_for_build(
         self,
@@ -513,11 +590,13 @@ class BuildDelivery:
         artifact: ReleaseArtifact,
         before: tuple[str, str | None],
         *,
+        carrier: SessionFirst,
         watch_refusal: bool = False,
     ) -> None:
         """Wait for exactly the committed build, then remember its number.
 
-        An app that installed but never came back is started once over
+        Paired panels wait for their native session. A legacy app that
+        installed but never came back is started once over
         authorized ADB, and the owner is told it had stopped. Where no ADB
         lease has to lapse first, that start is tried as soon as the app has
         been absent for the restart grace, not when the whole wait ends.
@@ -526,7 +605,7 @@ class BuildDelivery:
 
         async def relaunch() -> bool:
             nonlocal started
-            if started:
+            if started or carrier.requires_session:
                 return False
             started = await async_relaunch_stopped_app(
                 hass, self._coordinator, artifact, self._panel_name
@@ -560,11 +639,17 @@ class BuildDelivery:
         try:
             proven = await wait()
         except HomeAssistantError as err:
-            if self._coordinator.available or (
-                err.translation_key != "update_not_complete"
-                and not isinstance(err, PanelInstallOutcomeUnknownError)
+            if err.translation_key != "update_not_complete" and not isinstance(
+                err, PanelInstallOutcomeUnknownError
             ):
-                # A panel that answers, over HTTP or its own session, has its app.
+                raise
+            if carrier.requires_session:
+                if not isinstance(
+                    err, PanelInstallOutcomeUnknownError
+                ) and not session_manages(async_get_sessions(hass).get(self._entry_id)):
+                    raise panel_session_error() from err
+                raise
+            if self._coordinator.available:
                 raise
             if not await relaunch() and not self._coordinator.available:
                 raise

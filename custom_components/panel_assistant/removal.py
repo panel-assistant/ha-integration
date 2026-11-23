@@ -36,6 +36,7 @@ from .client import (
     HandBackRefusedError,
     HaPaneldClient,
     HaPaneldError,
+    PanelSessionRequiredError,
     UpdateApprovalRequiredError,
     is_valid_discovery_id,
     normalize_address,
@@ -44,7 +45,9 @@ from .install_adb import MoveObservation, MoveStep, async_move_step
 from .install_network import InstallNetworkError, async_pin_install_target
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .provisioning import InstallTargetState, async_probe_install_target
+from .rest_api_fallback import paired_session_required
 from .session_carrier import SessionFirst
+from .transport_sessions import async_get_sessions, session_manages
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -65,6 +68,7 @@ REASON_PACKAGE_STATE_UNKNOWN: Final = "package_state_unknown"
 REASON_HOME_NOT_HANDED: Final = "home_not_handed"
 REASON_UNSUPPORTED: Final = "hand_back_unsupported"
 REASON_APP_UNREACHABLE: Final = "app_unreachable"
+REASON_SESSION_REQUIRED: Final = "session_required"
 REASON_REMOVE_FAILED: Final = "remove_failed"
 
 _HAND_BACK_REASONS: Final = {
@@ -120,13 +124,15 @@ async def async_app_target(
     *,
     verify_entry: bool = False,
     force_network: bool = False,
+    only_if_absent: bool = False,
 ) -> tuple[AdbInstallTarget, Any] | None:
     """Reach the panel over ADB; None when Android holds neither app id.
 
     A panel holding only the old app is reached too, so its stray app can go.
+    An offline retry may check package absence solely on the saved target.
     """
     address = normalize_address(entry.data[CONF_ADDRESS])
-    if not force_network:
+    if not force_network and not only_if_absent:
         try:
             local = await local_adb.async_target(hass, entry, address)
         except InstallAdbError as err:
@@ -170,7 +176,11 @@ async def async_app_target(
         InstallTargetState.MIGRATION_CANDIDATE,
         InstallTargetState.INSTALL_CANDIDATE,
     }:
-        if (verify_entry and probe.state is InstallTargetState.ADB_UNREACHABLE) and (
+        if (
+            verify_entry
+            and not only_if_absent
+            and probe.state is InstallTargetState.ADB_UNREACHABLE
+        ) and (
             lease := await local_adb.async_held_lease(
                 hass, entry, pinned.pinned, "Removing the app"
             )
@@ -178,6 +188,8 @@ async def async_app_target(
             raise RemovalError(*lease.reason())
         raise RemovalError(REASON_ADB_UNREACHABLE)
     saved = entry.data.get(CONF_REMOVAL_TARGET)
+    if only_if_absent and saved is None:
+        raise RemovalError(REASON_SESSION_REQUIRED)
     if (
         verify_entry
         and saved is not None
@@ -193,6 +205,8 @@ async def async_app_target(
         raise RemovalError(REASON_PANEL_CHANGED)
     if probe.state is InstallTargetState.INSTALL_CANDIDATE:
         return None
+    if only_if_absent:
+        raise RemovalError(REASON_SESSION_REQUIRED)
     if verify_entry:
         # Bind the shell identity to this entry before HOME or package changes.
         # Keep it across a restart: the app may already be gone when a retry runs.
@@ -229,24 +243,62 @@ async def async_app_target(
 
 
 async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    found = await async_app_target(hass, entry, verify_entry=True)
-    if found is None:
-        return
-    observed = await _async_step(found, MoveStep.OBSERVE)
-    _require_entry(hass, entry)
+    did = entry.unique_id
+    requires_session = paired_session_required(entry)
+
+    def session_ready() -> bool:
+        session = async_get_sessions(hass).get(entry.entry_id)
+        return session is not None and session.did == did and session_manages(session)
+
+    waiting = requires_session and not session_ready()
+    if waiting and entry.data.get(CONF_REMOVAL_TARGET) is None:
+        raise RemovalError(REASON_SESSION_REQUIRED)
     try:
-        if found[0].local_shell is not None:
+        found = await async_app_target(
+            hass, entry, verify_entry=True, only_if_absent=waiting
+        )
+        _require_entry(hass, entry)
+        if entry.unique_id != did:
+            raise RemovalError(REASON_PANEL_CHANGED)
+        if found is None:
+            return
+        observed = await _async_step(found, MoveStep.OBSERVE)
+    except RemovalError as err:
+        if (
+            requires_session
+            and not session_ready()
+            and err.reason != REASON_PANEL_CHANGED
+        ):
+            raise RemovalError(REASON_SESSION_REQUIRED) from err
+        raise
+    _require_entry(hass, entry)
+    if entry.unique_id != did:
+        raise RemovalError(REASON_PANEL_CHANGED)
+    requires_session = requires_session or paired_session_required(entry)
+
+    def require_native_write() -> bool:
+        _require_entry(hass, entry)
+        if entry.unique_id != did:
+            raise RemovalError(REASON_PANEL_CHANGED)
+        return requires_session or paired_session_required(entry)
+
+    try:
+        if found[0].local_shell is not None and not requires_session:
             await local_adb.async_hand_back_home(hass, entry)
         else:
-            # The panel's own session first; the address the ADB target was
-            # proved at only when the session cannot carry it.
             address = found[0].address
             await SessionFirst(
                 hass,
                 entry.entry_id,
-                lambda: HaPaneldClient(async_get_clientsession(hass), address),
-                did=entry.unique_id,
+                lambda: HaPaneldClient(
+                    async_get_clientsession(hass),
+                    address,
+                    session_required=require_native_write,
+                ),
+                did=did,
             ).async_hand_back_home()
+    except PanelSessionRequiredError as err:
+        raise RemovalError(REASON_SESSION_REQUIRED) from err
     except UpdateApprovalRequiredError as err:
         raise RemovalError(REASON_APPROVAL_REQUIRED) from err
     except HandBackRefusedError as err:
@@ -259,6 +311,7 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
             )
         elif (
             err.code != "not-handed"
+            or require_native_write()
             or (await _async_step(found, MoveStep.VENDOR_HOME)).home
             not in vendor_provisioning.VENDOR_HOME_PACKAGES
         ):
@@ -274,7 +327,8 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
         # app under one id, which leaves nothing to answer. Only a panel whose
         # HOME is already another launcher goes on without the app.
         if (
-            observed.home is None
+            require_native_write()
+            or observed.home is None
             or observed.home in _NOT_A_LAUNCHER
             # The surviving app owns the original brightness record. HOME alone cannot
             # prove it was restored; keep the app and its custody until it answers.
@@ -298,6 +352,8 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
             found = network
             await _async_step(found, MoveStep.OBSERVE)
         except InstallAdbError as err:
+            if requires_session and not session_ready():
+                raise RemovalError(REASON_SESSION_REQUIRED) from err
             raise RemovalError(REASON_ADB_UNREACHABLE) from err
     _require_entry(hass, entry)
     try:

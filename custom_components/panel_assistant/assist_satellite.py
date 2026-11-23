@@ -43,10 +43,11 @@ from yarl import URL
 
 from . import HaPaneldConfigEntry
 from .browser_panel import STATIC_URL
-from .client import HaPaneldError
+from .client import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
-from .transport_protocol import CAPABILITY_VOICE, MANAGE_SETTINGS
+from .rest_api_fallback import paired_session_required
+from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -66,7 +67,12 @@ from .voice import (
     satellite_unique_id,
     satellites,
 )
-from .voice_stream import OUTCOME_FAILED, Listener, async_get_voice_stream
+from .voice_stream import (
+    OUTCOME_FAILED,
+    OUTCOME_PLAYED,
+    Listener,
+    async_get_voice_stream,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,6 +85,33 @@ TIMER_FINISHED_URL: Final = f"{STATIC_URL}/timer_finished.flac"
 # as long as the Voice Preview Edition rings, with a pause between rings.
 RING_FOR: Final = 15 * 60.0
 RING_PAUSE: Final = 2.0
+
+
+@callback
+def wake_word_pipeline(
+    hass: HomeAssistant,
+    voice: VoiceConfiguration | None,
+    wake_word_id: str | None = None,
+    *,
+    warn: bool = False,
+) -> str | None:
+    """Return the mapped pipeline, or None to use the preferred pipeline."""
+    if voice is None:
+        return None
+    if wake_word_id is None and voice.active:
+        wake_word_id = voice.active[0]
+    pipeline_id = voice.pipelines.get(wake_word_id or "", "")
+    if not pipeline_id:
+        return None
+    if any(pipeline.id == pipeline_id for pipeline in async_get_pipelines(hass)):
+        return pipeline_id
+    if warn:
+        _LOGGER.warning(
+            "Pipeline %s for wake word %s is gone; using the preferred one",
+            pipeline_id,
+            wake_word_id,
+        )
+    return None
 
 
 async def async_setup_entry(
@@ -276,7 +309,10 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         voice = self._voice
         if voice is None:
             return
-        pipelines = {word.id: self._pipeline_of(word.id) for word in voice.wake_words}
+        pipelines = {
+            word.id: wake_word_pipeline(self.hass, voice, word.id)
+            for word in voice.wake_words
+        }
         preferred = async_get_pipeline(self.hass).id
         by_pipeline = await pipeline_colors(self.hass).async_colors(
             pipeline_id or preferred for pipeline_id in pipelines.values()
@@ -344,14 +380,25 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                     MANAGE_SETTINGS,
                     settings={"voice_wake_words": json.dumps(wake_words)},
                 )
+            elif paired_session_required(entry):
+                raise PanelSessionRequiredError
             else:
-                # A panel without management on its session takes it over HTTP.
                 await entry.runtime_data.coordinator.client.async_set_voice_wake_words(
                     wake_words
                 )
         except (HaPaneldError, HomeAssistantError) as err:
+            retry = isinstance(err, PanelSessionRequiredError) or (
+                isinstance(err, HomeAssistantError)
+                and err.translation_key == ERR_PANEL_UNAVAILABLE
+                and paired_session_required(entry)
+                and session is not None
+                and session.closed_at is not None
+            )
             raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="voice_wake_words_rejected"
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "panel_session_required" if retry else "voice_wake_words_rejected"
+                ),
             ) from err
 
     @callback
@@ -363,13 +410,12 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         """
         if self._run is not None and (pipeline_id := self._run.pipeline_id) is not None:
             return None if pipeline_id == PREFERRED_PIPELINE else pipeline_id
-        voice = self._voice
-        if voice is None:
-            return None
-        wake_word_id = self._run.wake_word_id if self._run is not None else None
-        if wake_word_id is None and voice.active:
-            wake_word_id = voice.active[0]
-        return self._pipeline_of(wake_word_id, warn=True)
+        return wake_word_pipeline(
+            self.hass,
+            self._voice,
+            self._run.wake_word_id if self._run is not None else None,
+            warn=True,
+        )
 
     @callback
     def has_pipeline(self, pipeline_id: str) -> bool:
@@ -377,27 +423,6 @@ class PanelAssistSatellite(AssistSatelliteEntity):
         return any(
             pipeline.id == pipeline_id for pipeline in async_get_pipelines(self.hass)
         )
-
-    @callback
-    def _pipeline_of(
-        self, wake_word_id: str | None, *, warn: bool = False
-    ) -> str | None:
-        """Return the pipeline a wake word names, or None for the preferred one."""
-        voice = self._voice
-        pipeline_id = (
-            "" if voice is None else voice.pipelines.get(wake_word_id or "", "")
-        )
-        if not pipeline_id:
-            return None
-        if self.has_pipeline(pipeline_id):
-            return pipeline_id
-        if warn:
-            _LOGGER.warning(
-                "Pipeline %s for wake word %s is gone; using the preferred one",
-                pipeline_id,
-                wake_word_id,
-            )
-        return None
 
     async def async_run(self, run: VoiceRun) -> None:
         """Run one conversation turn from the panel's audio."""
@@ -543,13 +568,17 @@ class PanelAssistSatellite(AssistSatelliteEntity):
             run.send(play | {"stream": True, "stream_id": stream_id})
             return True
 
+        def _ended(outcome: str) -> None:
+            if self._reply_run is run:
+                if outcome != OUTCOME_PLAYED:
+                    self._continue_conversation = False
+                self.tts_response_finished()
+
         listener = Listener(
             session.voice_stream_client_id,
             _play,
             listen_after=play["continue_conversation"],
-            ended=lambda _outcome: (
-                self.tts_response_finished() if self._reply_run is run else None
-            ),
+            ended=_ended,
         )
         if (
             voice_stream is None

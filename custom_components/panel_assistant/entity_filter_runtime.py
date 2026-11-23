@@ -114,6 +114,17 @@ class EntityFilterRuntime:
         if (slot := self._entries.get(entry_id)) is not None and self._current(slot):
             slot.publisher.notify()
 
+    @callback
+    def consumption_selected(self, entry_id: str) -> bool:
+        """Limit finite render evidence to an explicitly selected live entry."""
+        slot = self._entries.get(entry_id)
+        return (
+            self._selected is not None
+            and entry_id in self._selected
+            and slot is not None
+            and self._current(slot)
+        )
+
     async def async_release(
         self, entry_id: str, *, authorize: Callable[[], Awaitable[bool]]
     ) -> FilterDeliveryResult:
@@ -348,6 +359,20 @@ class EntityFilterRuntime:
         sessions = self._hass.data.get(DOMAIN, {}).get(DATA_TRANSPORT)
         session = sessions.get(entry_id) if sessions is not None else None
         status = session.filter_status if session is not None else None
+        if session is not None and status is None:
+            # A held renderer has no document observer yet. The handover owns
+            # the separate authenticated, scan-independent first-intent READ.
+            prepared = await async_prepare_panel_handover(self._hass, entry_id)
+            if self._current(slot) and prepared.status == "prepared":
+                slot.handover_required = False
+                return prepared
+            return (
+                prepared
+                if self._current(slot)
+                else PanelHandoverPreparation(
+                    entry_id, "unavailable", "entry_unavailable"
+                )
+            )
         if not isinstance(status, dict):
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "native_status_unavailable"
@@ -358,7 +383,9 @@ class EntityFilterRuntime:
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "native_status_unavailable"
             )
-        if applied["authority"] == "manual" or applied["stream"] != "filtered":
+        if applied["authority"] == "manual" or (
+            applied["authority"] == "server" and applied["stream"] != "filtered"
+        ):
             return PanelHandoverPreparation(
                 entry_id, "unavailable", "target_not_commandable"
             )

@@ -35,7 +35,9 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT_SECONDS,
     DISPLAY_PATH,
+    HAND_BACK_HOME_PATH,
     HEALTH_PATH,
+    INFO_PATH,
     INSTALL_STATUS_PATH,
     MAX_ANDROID_INTEGER,
     MAX_BACKUP_BYTES,
@@ -49,6 +51,7 @@ from .release import (
     is_build_version_name,
     strict_json_hooks,
 )
+from .rest_api_fallback import HEX_32_BYTES, REST_CHALLENGE_FIELD, signed_headers
 
 if TYPE_CHECKING:
     from aiohttp.connector import Connection
@@ -77,6 +80,15 @@ _RESTART_PATTERN = re.compile(
 _ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
 _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
+_SAVED_ACCOUNT_QUERY = "saved_account=1"
+_SIGNED_READ_ROUTES = frozenset(
+    {
+        f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}",
+        INFO_PATH,
+        STATUS_PATH,
+        INSTALL_STATUS_PATH,
+    }
+)
 _KNOWN_HEALTH_FIELDS = frozenset(
     {
         "panel",
@@ -97,6 +109,7 @@ _KNOWN_HEALTH_FIELDS = frozenset(
         "ha_net_age",
         "pa_restarting",
         "adb",
+        REST_CHALLENGE_FIELD,
     }
 )
 _LIFECYCLE_STATES = frozenset(
@@ -126,6 +139,10 @@ class InvalidAddressError(HaPaneldError):
 
 class CannotConnectError(HaPaneldError):
     """Raised when a panel cannot be reached."""
+
+
+class PanelSessionRequiredError(CannotConnectError):
+    """Raised when a paired panel needs its management session for a write."""
 
 
 class RequestRefusedError(CannotConnectError):
@@ -779,10 +796,19 @@ def async_panel_clientsession(hass: HomeAssistant) -> ClientSession:
 class HaPaneldClient:
     """Bounded client for one ha-paneld panel's stable control-plane contracts."""
 
-    def __init__(self, session: ClientSession, address: PanelAddress) -> None:
+    def __init__(
+        self,
+        session: ClientSession,
+        address: PanelAddress,
+        *,
+        rest_api_fallback: Callable[[], tuple[str, str] | None] | None = None,
+        session_required: Callable[[], bool] | None = None,
+    ) -> None:
         """Initialize the client with Home Assistant's shared web session."""
         self._session = session
         self._address = address
+        self._rest_api_fallback = rest_api_fallback
+        self._session_required = session_required
         self.address_revision = 0
         self.health_peer: tuple[str, str] | None = None
 
@@ -813,6 +839,54 @@ class HaPaneldClient:
         """Return the panel-owned component-operation status endpoint."""
         return self.address.base_url.with_path(INSTALL_STATUS_PATH)
 
+    async def _async_read_headers(self, url: URL) -> dict[str, str]:
+        """Use a fresh challenge for the allowed direct reads of a paired panel."""
+        headers = {"Cache-Control": "no-cache"}
+        credentials = self._rest_api_fallback
+        target = url.raw_path_qs
+        # Sign only the saved-account read on the config endpoint.
+        route = target if url.path == CONFIG_PATH else url.path
+        if (
+            route not in _SIGNED_READ_ROUTES
+            or credentials is None
+            or (paired := credentials()) is None
+        ):
+            return headers
+
+        revision = self.address_revision
+        challenge_body = await self._async_get_bounded(
+            url.with_path(HEALTH_PATH).with_query({REST_CHALLENGE_FIELD: "1"}),
+            MAX_HEALTH_RESPONSE_BYTES,
+        )
+        if self.address_revision != revision or credentials() != paired:
+            raise CannotConnectError
+
+        try:
+            body = challenge_body.decode("ascii")
+        except UnicodeDecodeError as err:
+            raise InvalidResponseError from err
+        challenge = next(
+            (
+                token.partition("=")[2]
+                for token in body.rstrip("\n").split(" ")
+                if token.startswith(f"{REST_CHALLENGE_FIELD}=")
+            ),
+            None,
+        )
+        did, private_key = paired
+        if parse_health_response(body).discovery_id != did:
+            raise InvalidResponseError
+        # The same panel can still answer the original request after a downgrade.
+        if challenge is None:
+            return headers
+        if HEX_32_BYTES.fullmatch(challenge) is None:
+            raise InvalidResponseError
+        try:
+            headers.update(signed_headers(private_key, challenge, "GET", target))
+        except ValueError as err:
+            raise InvalidResponseError from err
+        return headers
+
     async def _async_get_bounded(
         self,
         url: URL,
@@ -820,12 +894,13 @@ class HaPaneldClient:
         *,
         on_peer: Callable[[str], None] | None = None,
     ) -> bytes:
+        headers = await self._async_read_headers(url)
         started = False
         try:
             async with self._session.get(
                 url,
                 allow_redirects=False,
-                headers={"Cache-Control": "no-cache"},
+                headers=headers,
                 timeout=ClientTimeout(total=DEFAULT_TIMEOUT_SECONDS),
             ) as response:
                 started = True
@@ -866,6 +941,11 @@ class HaPaneldClient:
         maximum_bytes: int,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     ) -> tuple[int, bytes]:
+        if (self._session_required is not None and self._session_required()) or (
+            self._rest_api_fallback is not None
+            and self._rest_api_fallback() is not None
+        ):
+            raise PanelSessionRequiredError
         try:
             async with self._session.post(
                 url,
@@ -940,7 +1020,7 @@ class HaPaneldClient:
         read lets those panels update into the explicit status contract.
         """
         body = await self._async_get_bounded(
-            self.address.base_url.with_path("/api/v1/info"),
+            self.address.base_url.with_path(INFO_PATH),
             _MAX_LEGACY_INFO_BYTES,
         )
         try:
@@ -991,9 +1071,10 @@ class HaPaneldClient:
 
     async def async_get_configured_ha_url(self) -> str | None:
         """Read the saved server only when the panel reports a configured account."""
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(CONFIG_PATH), _MAX_SETUP_BYTES
+        url = self.address.base_url.with_path(CONFIG_PATH).with_query(
+            _SAVED_ACCOUNT_QUERY
         )
+        body = await self._async_get_bounded(url, _MAX_SETUP_BYTES)
         document = _load_json_object(body)
         auth = document.get("ha_auth")
         settings = document.get("settings")
@@ -1113,7 +1194,7 @@ class HaPaneldClient:
         app after it would leave the panel with no home screen.
         """
         status, body = await self._async_post_bounded(
-            self.address.base_url.with_path("/api/v1/hand-back-home"),
+            self.address.base_url.with_path(HAND_BACK_HOME_PATH),
             {},
             MAX_INSTALL_RESPONSE_BYTES,
         )
