@@ -8,10 +8,10 @@ import json
 import logging
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from copy import deepcopy
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml  # type: ignore[import-untyped]
 from homeassistant.core import HomeAssistant
@@ -37,6 +37,7 @@ DATA_PROFILES = "device_profiles"
 MAX_DOCUMENT_BYTES = 128 * 1024
 _ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
+_RETAINED_REVISION = "This revision is retained by profile history or panel recovery."
 
 
 def _profile(document: str, source: str) -> dict[str, Any]:
@@ -304,6 +305,15 @@ class ProfileLibrary:
             atomic_writes=True,
             serialize_in_event_loop=False,
         )
+        self._delete_undo: Store[dict[str, Any]] = Store(
+            hass,
+            1,
+            f"{self.store.key}.delete_undo",
+            private=True,
+            atomic_writes=True,
+            serialize_in_event_loop=False,
+        )
+        self._deleting: str | None = None
         self.generation = 0
         self._stock: list[dict[str, Any]] = []
         self._custom: list[dict[str, Any]] = []
@@ -343,6 +353,12 @@ class ProfileLibrary:
             self._load_error = existed
             return
         try:
+            undo = await self._delete_undo.async_load()
+            original = saved
+            if undo:
+                saved = self._restore_prepared_delete(saved, undo)
+                if saved is not original:
+                    self._remember_interrupted_delete(saved, undo["key"])
             generation = saved["generation"]
             if type(generation) is not int or generation < 0:
                 raise ValueError("Invalid library generation")
@@ -414,9 +430,150 @@ class ProfileLibrary:
             self._sequence = sequence
             self._deferred_clears = deferred_clears
             self.generation = generation
+        except HomeAssistantError:
+            self._load_error = True
+            _LOGGER.exception("The prepared profile removal could not be read")
+            return
         except ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError:
             self._load_error = True
             _LOGGER.error("Saved profile library is invalid; refusing to overwrite it")
+            return
+        if undo:
+            try:
+                if saved is not original:
+                    await self._async_save_verified(self.store, saved)
+                await self._async_remove_delete_undo()
+            except HomeAssistantError, OSError:
+                self._load_error = True
+                _LOGGER.exception("The prepared profile removal could not be recovered")
+
+    @staticmethod
+    def _restore_prepared_delete(
+        saved: dict[str, Any], undo: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Reinstate the exact document from an unacknowledged deletion."""
+        managed = saved.get("managed", {})
+        generation = undo["generation"]
+        transaction = undo["transaction"]
+        if (
+            type(generation) is not int
+            or generation < 0
+            or not isinstance(transaction, str)
+            or re.fullmatch(r"[a-f0-9]{32}", transaction) is None
+        ):
+            raise ValueError("Invalid prepared profile removal.")
+        if (
+            saved["generation"] != generation + 1
+            or managed.get("installation") != undo["installation"]
+            or saved.get("delete_transaction") != transaction
+        ):
+            return saved
+        document = undo["yaml"]
+        key = undo["key"]
+        position = undo["position"]
+        logical = undo["logical"]
+        head = undo["head"]
+        documents = saved["profiles"]
+        members = managed["members"]
+        heads = managed["heads"]
+        if (
+            _profile(document, "custom")["key"] != key
+            or type(position) is not int
+            or not isinstance(documents, list)
+            or not 0 <= position <= len(documents)
+            or not isinstance(logical, str)
+            or type(head) is not bool
+            or document in documents
+            or key in members
+            or head == (logical in heads)
+        ):
+            raise ValueError("Invalid prepared profile removal.")
+        restored = {
+            **saved,
+            "generation": generation,
+            "profiles": [*documents[:position], document, *documents[position:]],
+            "managed": {
+                **managed,
+                "members": {**members, key: logical},
+                "heads": {**heads, logical: key} if head else heads,
+            },
+        }
+        restored.pop("delete_transaction")
+        return restored
+
+    def _remember_interrupted_delete(self, saved: dict[str, Any], key: str) -> None:
+        """Require a fresh clean inventory when the reply could not be recorded."""
+        from .transport import _panel_did
+
+        for entry in self.hass.config_entries.async_entries(DOMAIN):
+            if (did := _panel_did(entry)) and entry.data.get(CONF_TRANSPORT_USER_ID):
+                self._remember_delete_reference(saved, key, entry.entry_id, did)
+
+    def _remember_delete_reference(
+        self,
+        saved: dict[str, Any],
+        key: str,
+        entry_id: str,
+        did: str,
+        seen: int | None = None,
+        *,
+        positive: bool = False,
+    ) -> None:
+        managed = saved["managed"]
+        observations = managed.setdefault("catalog_observations", {})
+        previous = observations.get(entry_id)
+        revision, complete, keys = self._observation_base(
+            did, previous, managed.get("catalogs", {}).get(entry_id, {})
+        )
+        keys = keys.copy()
+        if positive:
+            seen = revision if seen is None else seen
+            if complete is not None and seen < complete:
+                return
+            keys[key] = max(keys.get(key) or 0, seen)
+            revision = max(revision, seen)
+        else:
+            keys.setdefault(key, None)
+        observations[entry_id] = {
+            "did": did,
+            "revision": revision,
+            "complete_revision": complete,
+            "keys": keys,
+        }
+
+    async def _async_finish_storage[T](self, operation: Coroutine[Any, Any, T]) -> T:
+        """Let an admitted storage operation finish after its caller disconnects."""
+
+        async def finish() -> tuple[T | None, Exception | None]:
+            try:
+                return await operation, None
+            except Exception as error:
+                return None, error
+
+        result, error = await asyncio.shield(self.hass.async_create_task(finish()))
+        if error is not None:
+            raise error
+        return cast(T, result)
+
+    @staticmethod
+    async def _async_save_verified(
+        store: Store[dict[str, Any]], saved: dict[str, Any]
+    ) -> None:
+        await store.async_save(saved)
+        if await store.async_load() != saved:
+            raise HomeAssistantError("The profile library could not be saved.")
+
+    async def _async_remove_delete_undo(self) -> None:
+        await self._async_save_verified(self._delete_undo, {})
+
+    async def _async_rollback_delete(self, previous: dict[str, Any]) -> None:
+        """Keep the verified undo record if the original cannot be restored."""
+        try:
+            await self._async_save_verified(self.store, previous)
+            await self._async_remove_delete_undo()
+        except HomeAssistantError, OSError:
+            self._load_error = True
+            _LOGGER.exception("Profile removal restoration is pending")
 
     @staticmethod
     def _validate_state(
@@ -533,8 +690,12 @@ class ProfileLibrary:
                 if (
                     not isinstance(key, str)
                     or not key.startswith("custom:")
-                    or type(last_seen) is not int
-                    or not 0 <= last_seen <= revision
+                    or (
+                        last_seen is not None
+                        and (
+                            type(last_seen) is not int or not 0 <= last_seen <= revision
+                        )
+                    )
                 ):
                     raise ValueError("Invalid observed profile revision.")
                 _, profile_id, digest = key.split(":")
@@ -570,6 +731,7 @@ class ProfileLibrary:
         cleared_assignment: tuple[str, str] | None = None,
         resolve_entry: str | None = None,
         recovered_pin: dict[str, Any] | None = None,
+        delete_undo: dict[str, Any] | None = None,
         advance: bool = True,
         notify: bool = True,
     ) -> None:
@@ -761,9 +923,64 @@ class ProfileLibrary:
                 "sequence": sequence,
             },
         }
-        await self.store.async_save(saved)
-        if await self.store.async_load() != saved:
-            raise HomeAssistantError("The profile library could not be saved.")
+        previous = None
+        if delete_undo is not None:
+            previous = await self.store.async_load()
+            documents = previous.get("profiles") if previous is not None else None
+            position = delete_undo["position"]
+            if (
+                previous is None
+                or previous.get("generation") != self.generation
+                or not isinstance(documents, list)
+                or position >= len(documents)
+                or documents[position] != delete_undo["yaml"]
+            ):
+                raise HomeAssistantError("The profile library changed on disk.")
+            saved["delete_transaction"] = delete_undo["transaction"]
+            await self._async_save_verified(self._delete_undo, delete_undo)
+        try:
+            await self._async_save_verified(self.store, saved)
+            if delete_undo is not None:
+                if delete_undo["key"] in self._delete_protected_keys():
+                    raise ValueError(_RETAINED_REVISION)
+                self._deleting = None
+        except HomeAssistantError, OSError, ValueError:
+            if previous is not None:
+                assert delete_undo is not None
+                key = delete_undo["key"]
+                pending = [
+                    (session, revision)
+                    for session, revision, keys in self._pending_catalog_refs.values()
+                    if key in keys and self._current_catalog_evidence(session, revision)
+                ]
+                if pending:
+                    previous = (
+                        deepcopy(previous)
+                        if "managed" in previous
+                        else self._restore_prepared_delete(saved, delete_undo)
+                    )
+                    for session, revision in pending:
+                        self._remember_delete_reference(
+                            previous,
+                            key,
+                            session.entry_id,
+                            session.did,
+                            revision,
+                            positive=True,
+                        )
+                    self._catalog_observations = previous["managed"][
+                        "catalog_observations"
+                    ]
+                await self._async_rollback_delete(previous)
+                if pending:
+                    async_sidebar_changed(self.hass, "profiles")
+            raise
+        except asyncio.CancelledError:
+            if previous is not None:
+                # The Store's executor may still have a write to finish. Keep
+                # undo durable and let the next load settle the outcome.
+                self._load_error = True
+            raise
         self._custom, self._retained, self._recovery = custom, retained, recovery
         self._assignments, self._migrations = assignments, migrations
         self._heads, self._members, self._effective = heads, members, effective
@@ -772,6 +989,20 @@ class ProfileLibrary:
         self._deferred_clears = deferred_clears
         self._sequence = sequence
         self.generation = generation
+        if previous is not None:
+            # Publishing the verified write above is the commit point. Replies
+            # observed during cleanup see the already removed revision.
+            try:
+                await self._async_remove_delete_undo()
+            except HomeAssistantError, OSError:
+                await self._async_rollback_delete(previous)
+                await self.async_load()
+                raise HomeAssistantError(
+                    "The profile removal could not be finalized."
+                ) from None
+            except asyncio.CancelledError:
+                self._load_error = True
+                raise
         # A panel catalogue read here (the convergence worker's) that shows a
         # change a pushed list has not announced moves that panel's revision,
         # so an open Profiles tab reads it again: a managed apply can settle
@@ -1048,21 +1279,22 @@ class ProfileLibrary:
                 protected.update(_custom_ref_keys(self._catalogs.get(entry_id)))
         if include_pending:
             for session, revision, keys in self._pending_catalog_refs.values():
-                if not self._owns_catalog_reply(session):
-                    continue
-                observation = self._catalog_observations.get(session.entry_id, {})
-                complete_revision = (
-                    observation.get("complete_revision")
-                    if observation.get("did") == session.did
-                    else None
-                )
-                if (
-                    revision is None
-                    or complete_revision is None
-                    or revision >= complete_revision
-                ):
+                if self._current_catalog_evidence(session, revision):
                     protected.update(keys)
         return protected
+
+    def _current_catalog_evidence(
+        self, session: PanelSession, revision: int | None
+    ) -> bool:
+        if not self._owns_catalog_reply(session):
+            return False
+        observation = self._catalog_observations.get(session.entry_id, {})
+        complete = (
+            observation.get("complete_revision")
+            if observation.get("did") == session.did
+            else None
+        )
+        return revision is None or complete is None or revision >= complete
 
     def _central_only(self) -> bool:
         """An edit can discard its former head only with no evidence of panel use."""
@@ -1493,10 +1725,44 @@ class ProfileLibrary:
         # reported dependencies even if they cannot be written first.
         if keys:
             self._pending_catalog_refs[pending] = (session, revision, keys)
-        try:
-            return await self._async_persist_catalog(session, revision, keys, complete)
-        finally:
-            self._pending_catalog_refs.pop(pending, None)
+
+        async def persist() -> bool:
+            try:
+                return await self._async_persist_catalog(
+                    session, revision, keys, complete
+                )
+            finally:
+                self._pending_catalog_refs.pop(pending, None)
+
+        if self._deleting is not None and self._deleting in keys:
+            # The accepted positive is needed even if its browser closes.
+            return await self._async_finish_storage(persist())
+        return await persist()
+
+    @staticmethod
+    def _observation_base(
+        did: str,
+        previous: dict[str, Any] | None,
+        legacy: dict[str, Any],
+        *,
+        complete: bool = False,
+    ) -> tuple[int, int | None, dict[str, int | None]]:
+        if previous is None:
+            revision = legacy.get("catalog_revision")
+            if type(revision) is not int or revision < 0:
+                revision = 0
+            return (
+                revision,
+                None,
+                dict.fromkeys(_observed_catalog_keys(legacy), revision),
+            )
+        if previous["did"] == did:
+            return (
+                previous["revision"],
+                previous.get("complete_revision"),
+                previous["keys"],
+            )
+        return 0, None, {} if complete else dict.fromkeys(previous["keys"], 0)
 
     async def _async_persist_catalog(
         self,
@@ -1514,23 +1780,12 @@ class ProfileLibrary:
             if self._load_error or (not complete and not keys):
                 return live
             previous = self._catalog_observations.get(entry_id)
-            complete_revision = None
-            if previous is None:
-                legacy = self._catalogs.get(entry_id, {})
-                legacy_revision = legacy.get("catalog_revision")
-                old_revision = (
-                    legacy_revision
-                    if type(legacy_revision) is int and legacy_revision >= 0
-                    else 0
-                )
-                old_keys = dict.fromkeys(_observed_catalog_keys(legacy), old_revision)
-            elif previous["did"] == session.did:
-                old_revision = previous["revision"]
-                complete_revision = previous.get("complete_revision")
-                old_keys = previous["keys"]
-            else:
-                old_revision = 0
-                old_keys = {} if complete else dict.fromkeys(previous["keys"], 0)
+            old_revision, complete_revision, old_keys = self._observation_base(
+                session.did,
+                previous,
+                self._catalogs.get(entry_id, {}),
+                complete=complete,
+            )
             if revision is None:
                 revision = old_revision
             if complete_revision is not None and revision < complete_revision:
@@ -1539,12 +1794,14 @@ class ProfileLibrary:
             if complete:
                 complete_revision = revision
                 observed = {
-                    key: seen for key, seen in old_keys.items() if seen >= revision
+                    key: seen
+                    for key, seen in old_keys.items()
+                    if seen is not None and seen >= revision
                 }
             else:
                 observed = old_keys.copy()
             for key in keys:
-                observed[key] = max(observed.get(key, 0), revision)
+                observed[key] = max(observed.get(key) or 0, revision)
             observation = {
                 "did": session.did,
                 "revision": max(old_revision, revision),
@@ -1889,29 +2146,50 @@ class ProfileLibrary:
 
     async def async_delete(self, key: str, expected_generation: int) -> dict[str, Any]:
         """Remove an unreferenced custom revision without changing panel bytes."""
+        # Browser cancellation must not abandon a Store transaction.
+        return await self._async_finish_storage(
+            self._async_delete(key, expected_generation)
+        )
+
+    async def _async_delete(self, key: str, expected_generation: int) -> dict[str, Any]:
         async with self._lock:
             self._expected(expected_generation)
             profile = self.get(key)
             if profile["source"] != "custom":
                 raise ValueError("Supplied profiles are read-only.")
             if not profile["can_delete"]:
-                raise ValueError(
-                    "This revision is retained by profile history or panel recovery."
-                )
+                raise ValueError(_RETAINED_REVISION)
+            position = next(i for i, p in enumerate(self._custom) if p["key"] == key)
+            logical = self._members[key]
+            undo = {
+                "transaction": uuid.uuid4().hex,
+                "key": key,
+                "yaml": profile["yaml"],
+                "generation": self.generation,
+                "installation": self._installation,
+                "position": position,
+                "logical": logical,
+                "head": self._heads[logical] == key,
+            }
             custom = [p for p in self._custom if p["key"] != key]
             members = {k: group for k, group in self._members.items() if k != key}
             heads = {group: head for group, head in self._heads.items() if head != key}
             effective = {k: value for k, value in self._effective.items() if k != key}
-            await self._commit(
-                custom,
-                self._retained,
-                self._recovery,
-                self._assignments,
-                self._migrations,
-                heads=heads,
-                members=members,
-                effective=effective,
-            )
+            self._deleting = key
+            try:
+                await self._commit(
+                    custom,
+                    self._retained,
+                    self._recovery,
+                    self._assignments,
+                    self._migrations,
+                    heads=heads,
+                    members=members,
+                    effective=effective,
+                    delete_undo=undo,
+                )
+            finally:
+                self._deleting = None
             return self.view()
 
     async def async_migrate(

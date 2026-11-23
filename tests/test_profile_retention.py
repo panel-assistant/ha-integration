@@ -76,6 +76,30 @@ async def _assert_rollback_preserved(admin: Any, key: str) -> None:
     assert current["result"]["profile"]["yaml"] == YAML
 
 
+async def _disconnect_native(
+    hass: HomeAssistant, entry_id: str, live: SessionPanel
+) -> None:
+    disconnected = asyncio.Event()
+    sessions = async_get_sessions(hass)
+
+    @callback
+    def session_changed(changed_entry: str | None, topic: str) -> None:
+        if (
+            changed_entry == entry_id
+            and topic == SIDEBAR_SESSION
+            and sessions.get(entry_id) is None
+        ):
+            disconnected.set()
+
+    unsubscribe = async_dispatcher_connect(hass, SIGNAL_SIDEBAR, session_changed)
+    try:
+        await live.ws.close()
+        if sessions.get(entry_id) is not None:
+            await disconnected.wait()
+    finally:
+        unsubscribe()
+
+
 async def test_central_edits_prune_superseded_yaml_and_preserve_independent_copy(
     hass: HomeAssistant, admin: Any
 ) -> None:
@@ -508,18 +532,6 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
         await _assert_rollback_preserved(admin, key)
         catalog = _catalog(8, None)
     writer = await hass_ws_client(hass)
-    sessions = async_get_sessions(hass)
-    disconnected = asyncio.Event()
-
-    @callback
-    def session_changed(entry_id: str | None, topic: str) -> None:
-        if (
-            entry_id == entry.entry_id
-            and topic == SIDEBAR_SESSION
-            and sessions.get(entry_id) is None
-        ):
-            disconnected.set()
-
     library = hass.data[DOMAIN][DATA_PROFILES]
     store_entered, resume_store, receipt_entered = (
         asyncio.Event(),
@@ -537,41 +549,36 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
         receipt_entered.set()
         return await record(*args, **kwargs)
 
-    unsubscribe = async_dispatcher_connect(hass, SIGNAL_SIDEBAR, session_changed)
-    try:
-        with monkeypatch.context() as patches:
-            patches.setattr(library.store, "async_load", hold_store)
-            patches.setattr(library, "async_record_catalog", mark_receipt)
-            async with asyncio.TaskGroup() as tasks:
-                tasks.create_task(_save(writer, YAML + "# independent write\n"))
-                try:
-                    async with asyncio.timeout(5):
-                        await store_entered.wait()
-                        request = tasks.create_task(
-                            _request(admin, "panel", entry_id=entry.entry_id)
-                            if case == "superseded_read"
-                            else _request(
-                                admin,
-                                "select_auto",
-                                entry_id=entry.entry_id,
-                                expected_catalog_revision=7,
-                                confirm=True,
-                            )
+    with monkeypatch.context() as patches:
+        patches.setattr(library.store, "async_load", hold_store)
+        patches.setattr(library, "async_record_catalog", mark_receipt)
+        async with asyncio.TaskGroup() as tasks:
+            tasks.create_task(_save(writer, YAML + "# independent write\n"))
+            try:
+                async with asyncio.timeout(5):
+                    await store_entered.wait()
+                    request = tasks.create_task(
+                        _request(admin, "panel", entry_id=entry.entry_id)
+                        if case == "superseded_read"
+                        else _request(
+                            admin,
+                            "select_auto",
+                            entry_id=entry.entry_id,
+                            expected_catalog_revision=7,
+                            confirm=True,
                         )
-                        await receipt_entered.wait()
-                        if case == "disconnected":
-                            await live.ws.close()
-                            await disconnected.wait()
-                        elif case == "superseded_read":
-                            replacement = await hass_ws_client(
-                                hass, hass_read_only_access_token
-                            )
-                            await replacement.send_json_auto_id(HELLO)
-                            assert (await _receive(replacement))["success"]
-                finally:
-                    resume_store.set()
-    finally:
-        unsubscribe()
+                    )
+                    await receipt_entered.wait()
+                    if case == "disconnected":
+                        await _disconnect_native(hass, entry.entry_id, live)
+                    elif case == "superseded_read":
+                        replacement = await hass_ws_client(
+                            hass, hass_read_only_access_token
+                        )
+                        await replacement.send_json_auto_id(HELLO)
+                        assert (await _receive(replacement))["success"]
+            finally:
+                resume_store.set()
 
     if case != "superseded_read":
         reply = request.result()
@@ -581,4 +588,94 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
     if case == "disconnected":
         hass.data[DOMAIN].pop(DATA_PROFILES)
         await async_setup_device_profiles(hass)
+        await _assert_rollback_preserved(admin, key)
+
+
+@pytest.mark.parametrize("case", ["connected", "disconnected", "no_reference"])
+async def test_delete_checks_native_refs_arriving_during_its_store_write(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    case: str,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    original = (await _save(admin))["profile"]
+    key = original["key"]
+    ref = None if case == "no_reference" else original["ref"]
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    status = _catalog(8, ref)
+    del status["profiles"]
+
+    async def mutation(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"ok": True, "catalog_revision": 8, "status": status},
+        }
+
+    live.answers["profiles.select"] = mutation
+    panel_admin = await hass_ws_client(hass)
+    reader = await hass_ws_client(hass)
+    library = hass.data[DOMAIN][DATA_PROFILES]
+    write_finished = asyncio.Event()
+    resume_delete = asyncio.Event()
+    receipt_entered = asyncio.Event()
+    save, record = library.store.async_save, library.async_record_catalog
+
+    async def hold_delete_write(document: dict[str, Any]) -> None:
+        await save(document)
+        if not write_finished.is_set():
+            write_finished.set()
+            await resume_delete.wait()
+
+    async def mark_receipt(*args: Any, **kwargs: Any) -> bool:
+        receipt_entered.set()
+        return await record(*args, **kwargs)
+
+    with monkeypatch.context() as patches:
+        patches.setattr(library.store, "async_save", hold_delete_write)
+        patches.setattr(library, "async_record_catalog", mark_receipt)
+        async with asyncio.TaskGroup() as tasks:
+            deletion = tasks.create_task(
+                _request(
+                    admin, "delete", key=key, expected_generation=before["generation"]
+                )
+            )
+            try:
+                async with asyncio.timeout(5):
+                    await write_finished.wait()
+                    select = tasks.create_task(
+                        _ok(
+                            panel_admin,
+                            "select_auto",
+                            entry_id=entry.entry_id,
+                            expected_catalog_revision=7,
+                            confirm=True,
+                        )
+                    )
+                    await receipt_entered.wait()
+                    if case == "disconnected":
+                        await _disconnect_native(hass, entry.entry_id, live)
+                    during = await _ok(reader, "list")
+                    assert _can_delete(during, key) is (ref is None)
+            finally:
+                resume_delete.set()
+
+    assert select.result()["result"]["status"]["rollback_ref"] == ref
+    deleted = deletion.result()
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    reloaded = await _request(admin, "get", key=key)
+    if ref is None:
+        assert deleted["success"], deleted
+        assert deleted["result"]["generation"] == before["generation"] + 1
+        assert (
+            not reloaded["success"] and reloaded["error"]["code"] == "profile_invalid"
+        )
+    else:
+        assert not deleted["success"] and reloaded["success"], (deleted, reloaded)
         await _assert_rollback_preserved(admin, key)
