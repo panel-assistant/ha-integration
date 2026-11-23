@@ -441,7 +441,7 @@ class ProfileLibrary:
         if undo:
             try:
                 if saved is not original:
-                    await self._async_save_verified(self.store, saved)
+                    await self._async_save_verified(self.store, saved, durable=True)
                 await self._async_remove_delete_undo()
             except HomeAssistantError, OSError:
                 self._load_error = True
@@ -557,19 +557,22 @@ class ProfileLibrary:
 
     @staticmethod
     async def _async_save_verified(
-        store: Store[dict[str, Any]], saved: dict[str, Any]
+        store: Store[dict[str, Any]], saved: dict[str, Any], *, durable: bool = False
     ) -> None:
+        # Core can expose its queued data on readback before writing it to disk.
+        if durable and store.hass.is_stopping:
+            raise HomeAssistantError("Profile removal storage is shutting down.")
         await store.async_save(saved)
         if await store.async_load() != saved:
             raise HomeAssistantError("The profile library could not be saved.")
 
     async def _async_remove_delete_undo(self) -> None:
-        await self._async_save_verified(self._delete_undo, {})
+        await self._async_save_verified(self._delete_undo, {}, durable=True)
 
     async def _async_rollback_delete(self, previous: dict[str, Any]) -> None:
         """Keep the verified undo record if the original cannot be restored."""
         try:
-            await self._async_save_verified(self.store, previous)
+            await self._async_save_verified(self.store, previous, durable=True)
             await self._async_remove_delete_undo()
         except HomeAssistantError, OSError:
             self._load_error = True
@@ -937,9 +940,13 @@ class ProfileLibrary:
             ):
                 raise HomeAssistantError("The profile library changed on disk.")
             saved["delete_transaction"] = delete_undo["transaction"]
-            await self._async_save_verified(self._delete_undo, delete_undo)
+            await self._async_save_verified(
+                self._delete_undo, delete_undo, durable=True
+            )
         try:
-            await self._async_save_verified(self.store, saved)
+            await self._async_save_verified(
+                self.store, saved, durable=delete_undo is not None
+            )
             if delete_undo is not None:
                 if delete_undo["key"] in self._delete_protected_keys():
                     raise ValueError(_RETAINED_REVISION)
