@@ -61,6 +61,7 @@ from .repairs_failure import (
     async_support_report,
     requires_app_completion_proof,
     saved_panel_install_reason,
+    saved_typed_update,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -636,6 +637,11 @@ class InstallerFailureFlow(RepairsFlow):
                 if result["type"] is FlowResultType.CREATE_ENTRY:
                     return None
                 return "retry_finalization"
+            # A pre-submission Retry can change the displayed failure without
+            # changing the APK target whose completion still needs proof.
+            typed = saved_typed_update(events)
+            if typed is not None and not previous.get("webview_pending"):
+                previous = typed
             entry_id = previous["entry_id"]
             entity_id = er.async_get(self.hass).async_get_entity_id(
                 Platform.UPDATE, DOMAIN, update_unique_id(entry_id)

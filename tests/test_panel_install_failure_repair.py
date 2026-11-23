@@ -25,6 +25,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import repairs, update_staging
 from custom_components.panel_assistant.app_identity import LEGACY_PACKAGE_ID, PACKAGE_ID
 from custom_components.panel_assistant.build_feed import (
+    BuildDownloadError,
     BuildFeed,
     feed_release_artifact,
 )
@@ -47,6 +48,7 @@ from custom_components.panel_assistant.panel_operations import (
 )
 from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
+    _DATA_KEY,
     RetrySafetyHold,
     async_failure_events,
     async_record_retry_hold,
@@ -1168,3 +1170,202 @@ async def test_staged_ambiguity_survives_health_loss(
             await install()
         assert error.value.translation_key == "update_not_complete"
         assert client.async_commit_apk.await_count == 2
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    "interruption",
+    ["lost-route", "newer-offer", "no-route", "download", "rollover", "newer-terminal"],
+)
+async def test_typed_target_survives_retry_without_submission(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    interruption: str,
+) -> None:
+    before, target = "0.9.9", "0.9.10"
+    entity, client = _stable_entity(hass)
+    coordinator = entity.coordinator
+    snapshot = coordinator.data
+    initial_health = replace(snapshot.health, version=before)
+    coordinator.data = replace(snapshot, health=initial_health)
+    entity_id = await _register_update(hass, entity, added)
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    coordinator._entry_id = entry.entry_id
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    client.address = "panel.local"
+    client.async_get_health = AsyncMock(return_value=coordinator.data.health)
+    catalogue = entity._offer.release
+    assert catalogue is not None
+    release = catalogue.artifact_for(PACKAGE_ID)
+    assert release is not None and release.descriptor is not None
+    hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
+    resolve_retry = AsyncMock(return_value=release)
+    monkeypatch.setattr(repairs, "async_resolve_install_choice", resolve_retry)
+    assert entity.latest_version == target
+    operation = parse_panel_install_status(
+        b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"presentation":{"code":"install-retryable-failure",'
+        b'"params":{"component":"apk","install_reason":"no_space"}}}'
+    )
+
+    async def commit(_token: str) -> None:
+        client.async_get_panel_install_status.return_value = operation
+        entity._update_coordinator.data = PanelUpdateSnapshot(
+            operation=operation, error=None
+        )
+
+    client.async_commit_apk.side_effect = commit
+    with pytest.raises(HomeAssistantError, match="storage full"):
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    flow = await response.json()
+
+    if interruption in {"newer-offer", "newer-terminal"}:
+        newer = replace(
+            release,
+            tag="v0.9.11",
+            version="0.9.11",
+            descriptor=replace(
+                release.descriptor, version_name="0.9.11", version_code=103
+            ),
+        )
+        catalogue._candidates[newer.tag, PACKAGE_ID] = newer
+        entity.async_write_ha_state()
+        assert entity.latest_version == newer.version
+
+    client.async_stage_apk.side_effect = CannotConnectError("route lost")
+    client.async_get_panel_install_status.return_value = PanelInstallStatus(
+        component="APK", running=False, message="", awaiting_confirmation=False
+    )
+    entity._update_coordinator.data = PanelUpdateSnapshot(operation=None, error=None)
+    attempts = 6 if interruption == "rollover" else 1
+    with monkeypatch.context() as route_patch:
+        if interruption == "no-route":
+            route_patch.setattr(
+                entity,
+                "_async_install_route",
+                AsyncMock(return_value=(None, None, None)),
+            )
+        if interruption == "download":
+            route_patch.setattr(
+                update_staging,
+                "async_download_build",
+                AsyncMock(side_effect=BuildDownloadError("transfer failed")),
+            )
+        for _ in range(attempts):
+            retry = await _retry(hass, admin, flow)
+            assert retry.get("step_id") == "retry_error"
+            assert (
+                await admin.post(f"/api/repairs/issues/fix/{flow['flow_id']}", json={})
+            ).status == 200
+    client.async_commit_apk.assert_awaited_once()
+
+    saved = await async_failure_events(hass, issue_id)
+    diagnostic = {
+        "no-route": "update_unavailable",
+        "download": "release_download_failed",
+    }.get(interruption, "update_not_accepted")
+    assert saved[-2]["translation_key"] == diagnostic
+    assert saved[-1]["kind"] == "retry_hold"
+    if interruption == "rollover":
+        assert len(saved) == 16
+    if interruption in {"newer-offer", "newer-terminal"}:
+        assert saved[-2]["target_version"] == "0.9.11"
+        resolve_retry.assert_not_awaited()
+    # Load the historical sequence back from the private Store, with its last
+    # two observations describing the route failure and the Retry hold.
+    hass.data.pop(_DATA_KEY)
+    ir.async_delete_issue(hass, DOMAIN, issue_id)
+    await async_restore_update_failure(hass, entry.entry_id)
+    assert issues.async_get_issue(DOMAIN, issue_id) is not None
+
+    ready = PanelStatus(0, 0, home_ui={"state": "ready"}, install_capability="api")
+    waiting = replace(ready, home_ui={"state": "waiting"})
+    exact = replace(initial_health, version=release.version, version_code=102)
+    for health, status in ((replace(exact, version_code=101), ready), (exact, waiting)):
+        client.async_get_health.return_value = health
+        client.async_get_status.return_value = status
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        report = await async_support_report(hass, issue_id)
+        assert ".install_reason: no_space" in report
+        assert diagnostic in report
+
+    if interruption == "newer-offer":
+        # With the newer offer gone, reopening Retry must use the actual
+        # unresolved artifact, even though the latest error named 0.9.11.
+        del catalogue._candidates[newer.tag, PACKAGE_ID]
+        client.async_get_health.return_value = initial_health
+        await coordinator.async_refresh()
+        entity.async_write_ha_state()
+        response = await admin.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        assert response.status == 200
+        assert (await _retry(hass, admin, await response.json())).get(
+            "step_id"
+        ) == "retry_error"
+        resolve_retry.assert_awaited_once_with(hass, release.tag)
+
+    if interruption == "newer-terminal":
+        client.async_get_health.return_value = initial_health
+        await coordinator.async_refresh()
+        entity.async_write_ha_state()
+        client.async_stage_apk.side_effect = None
+        client.async_stage_apk.return_value = replace(
+            client.async_stage_apk.return_value, version=newer.version
+        )
+        operation = parse_panel_install_status(
+            b'{"running":false,"component":"APK",'
+            b'"message":"install failed: signer mismatch",'
+            b'"presentation":{"code":"install-retryable-failure",'
+            b'"params":{"component":"apk","install_reason":"signature_mismatch"}}}'
+        )
+        response = await admin.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        assert response.status == 200
+        assert (await _retry(hass, admin, await response.json())).get(
+            "step_id"
+        ) == "retry_error"
+        updated = issues.async_get_issue(DOMAIN, issue_id)
+        assert updated is not None
+        assert (updated.data or {}).get("install_reason") == "signature_mismatch"
+        assert client.async_commit_apk.await_count == 2
+        client.async_get_health.return_value = exact
+        client.async_get_status.return_value = ready
+        await coordinator.async_refresh()
+        assert issues.async_get_issue(DOMAIN, issue_id) is not None
+        exact = replace(exact, version=newer.version, version_code=103)
+    else:
+        client.async_commit_apk.assert_awaited_once()
+
+    if interruption == "no-route":
+        response = await admin.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+        )
+        assert response.status == 200
+        clear_url = f"/api/repairs/issues/fix/{(await response.json())['flow_id']}"
+        response = await admin.post(clear_url, json={"next_step_id": "clear_error"})
+        assert (await response.json()).get("step_id") == "clear_error"
+        result = await admin.post(clear_url, json={})
+        assert (await result.json()).get("type") == "create_entry"
+    else:
+        client.async_get_health.return_value = exact
+        client.async_get_status.return_value = ready
+        await coordinator.async_refresh()
+    assert issues.async_get_issue(DOMAIN, issue_id) is None
+    assert not await async_failure_events(hass, issue_id)

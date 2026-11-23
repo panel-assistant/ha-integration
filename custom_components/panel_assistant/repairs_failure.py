@@ -255,10 +255,14 @@ class _FailureStore:
             events = previous.get("events", [])
             if not isinstance(events, list):
                 events = []
-            updated = {
-                **records,
-                issue_id: {"events": [*events[-(_MAX_EVENTS - 1) :], event]},
-            }
+            recent = [*events[-(_MAX_EVENTS - 1) :], event]
+            # A failed Retry can add a provisional bundle, its error and a
+            # hold. Keep the unresolved panel result even as those roll over.
+            if len(events) >= _MAX_EVENTS and saved_typed_update(recent) is None:
+                typed = saved_typed_update(events)
+                if typed is not None:
+                    recent[0] = typed
+            updated = {**records, issue_id: {"events": recent}}
             await self.store.async_save(updated)
             self.records = updated
             if after_save is not None:
@@ -600,6 +604,22 @@ def saved_panel_install_reason(event: dict[str, Any]) -> str | None:
     return None
 
 
+def saved_typed_update(events: object) -> dict[str, Any] | None:
+    """Find the latest concrete APK result independently of Retry diagnostics."""
+    if not isinstance(events, list):
+        return None
+    return next(
+        (
+            event
+            for event in reversed(events)
+            if isinstance(event, dict)
+            and event.get("kind") == "update"
+            and saved_panel_install_reason(event) is not None
+        ),
+        None,
+    )
+
+
 def async_refresh_update_failure_name(hass: HomeAssistant, entry_id: str) -> None:
     """Refresh an existing Repair after its panel device name becomes known."""
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -726,14 +746,19 @@ async def async_clear_update_failure_if_installed(
         async with store.lock:
             record = (await store.load()).get(issue_id, {})
         previous = _latest_update(record)
-        if requires_app_completion_proof(hass, issue_id, previous):
+        typed = saved_typed_update(record.get("events")) or previous
+        if requires_app_completion_proof(hass, issue_id, typed):
             if (
-                previous is None
+                typed is None
                 or panel_operation_active(hass, entry_id)
                 or (is_current is not None and not is_current())
-                or (previous.get("webview_pending") and not webview_completed)
+                or (
+                    previous is not None
+                    and previous.get("webview_pending")
+                    and not webview_completed
+                )
                 or not _matches_failed_app(
-                    previous,
+                    typed,
                     installed_version,
                     installed_code,
                     installed_package,
@@ -757,29 +782,28 @@ async def async_clear_update_failure_if_installed(
         if not isinstance(events, list):
             return False
         previous = _latest_update(record)
+        typed = saved_typed_update(events) or previous
         cleared_event = previous
-        if previous is not None and requires_app_completion_proof(
-            hass, issue_id, previous
-        ):
-            if not app_completed:
-                return record is proved_record and not panel_operation_active(
-                    hass, entry_id
-                )
-            if not _matches_failed_app(
-                previous,
-                installed_version,
-                installed_code,
-                installed_package,
-                verified_successor,
-                verified_stable_code,
-            ):
-                return False
         if (
             previous is not None
             and previous.get("webview_pending")
             and not webview_completed
         ):
             return False
+        if typed is not None and requires_app_completion_proof(hass, issue_id, typed):
+            cleared_event = typed
+            if not app_completed:
+                return record is proved_record and not panel_operation_active(
+                    hass, entry_id
+                )
+            return _matches_failed_app(
+                typed,
+                installed_version,
+                installed_code,
+                installed_package,
+                verified_successor,
+                verified_stable_code,
+            )
         target = previous.get("target_version") if previous is not None else None
         if not isinstance(target, str):
             if previous is None:
