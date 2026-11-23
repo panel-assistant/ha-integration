@@ -643,7 +643,15 @@ def _evidence(
     if (
         not all(matches.values())
         or raw["dashboard_entity_filter_enabled"] != "1"
-        or raw["dashboard_entity_learning_applied"] != "1"
+        # A saved local filter can still be active after learning was unapplied.
+        # Require both accounts of that flag and the live membership checks below.
+        or not (
+            raw["dashboard_entity_learning_applied"] == "1"
+            or (
+                raw["dashboard_entity_learning_applied"] == "0"
+                and status["learning"].get("applied") is False
+            )
+        )
         or raw["dashboard_entity_initial_activation_pending"] not in {None, "0"}
         or raw["dashboard_entity_filter_ids"] is None
     ):
