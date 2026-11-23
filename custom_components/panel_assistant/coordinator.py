@@ -914,7 +914,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             )
 
         def proof_current() -> bool:
-            return self.reachable and not self.identity_mismatch and status_current()
+            return (
+                self.reachable is True
+                and not self.identity_mismatch
+                and status_current()
+            )
 
         if self._entry_id is not None:
             await self._async_clear_update_failure(health, is_current=proof_current)
