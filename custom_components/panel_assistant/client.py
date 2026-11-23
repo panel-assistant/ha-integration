@@ -35,7 +35,9 @@ from .const import (
     DEFAULT_PORT,
     DEFAULT_TIMEOUT_SECONDS,
     DISPLAY_PATH,
+    HAND_BACK_HOME_PATH,
     HEALTH_PATH,
+    INFO_PATH,
     INSTALL_STATUS_PATH,
     MAX_ANDROID_INTEGER,
     MAX_BACKUP_BYTES,
@@ -80,9 +82,11 @@ _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
 _REST_FALLBACK_ROUTES = frozenset(
     {
+        ("GET", INFO_PATH),
         ("GET", STATUS_PATH),
         ("GET", INSTALL_STATUS_PATH),
         ("POST", BACKUP_PATH),
+        ("POST", HAND_BACK_HOME_PATH),
         ("POST", APK_STAGE_PATH),
         ("POST", APK_COMMIT_PATH),
         ("POST", APK_DISCARD_PATH),
@@ -835,7 +839,7 @@ class HaPaneldClient:
         url: URL,
         form: dict[str, str] | bytes | None = None,
     ) -> dict[str, str]:
-        """Use a fresh challenge only for the paired panel's updater calls."""
+        """Use a fresh challenge for the allowed direct calls to a paired panel."""
         headers = {"Cache-Control": "no-cache"}
         credentials = self._rest_api_fallback
         if (
@@ -1025,7 +1029,7 @@ class HaPaneldClient:
         read lets those panels update into the explicit status contract.
         """
         body = await self._async_get_bounded(
-            self.address.base_url.with_path("/api/v1/info"),
+            self.address.base_url.with_path(INFO_PATH),
             _MAX_LEGACY_INFO_BYTES,
         )
         try:
@@ -1198,7 +1202,7 @@ class HaPaneldClient:
         app after it would leave the panel with no home screen.
         """
         status, body = await self._async_post_bounded(
-            self.address.base_url.with_path("/api/v1/hand-back-home"),
+            self.address.base_url.with_path(HAND_BACK_HOME_PATH),
             {},
             MAX_INSTALL_RESPONSE_BYTES,
         )

@@ -14,7 +14,7 @@ import asyncio
 import os
 import stat
 import subprocess
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -202,6 +202,10 @@ class FakePanel:
         self.did = "a" * 64
         self.serial = "PANEL1"
         self.health_hook: Any = None
+        self.rest_challenge_hook: Callable[[web.Request], str] | None = None
+        self.hand_back_hook: (
+            Callable[[web.Request], Awaitable[web.Response | None]] | None
+        ) = None
         self.health_status = 200
         self.health_package = PACKAGE_ID
 
@@ -327,17 +331,28 @@ async def panel(
 ) -> AsyncIterator[tuple[FakePanel, TestServer]]:
     fake = FakePanel(tmp_path)
     app = web.Application()
-    app.router.add_post("/api/v1/hand-back-home", fake.hand_back_home)
 
-    async def health(_request: web.Request) -> web.Response:
+    async def hand_back(request: web.Request) -> web.Response:
+        if fake.hand_back_hook is not None:
+            response = await fake.hand_back_hook(request)
+            if response is not None:
+                return response
+        return await fake.hand_back_home(request)
+
+    app.router.add_post("/api/v1/hand-back-home", hand_back)
+
+    async def health(request: web.Request) -> web.Response:
         if fake.health_hook is not None:
             await fake.health_hook()
         if not fake.installed or fake.health_status != 200:
             return web.Response(status=fake.health_status if fake.installed else 503)
+        extra = ""
+        if fake.rest_challenge_hook is not None and request.query:
+            extra = fake.rest_challenge_hook(request)
         return web.Response(
             text=(
                 f"ha-paneld 1.0.0 panel=test build=100 cfg=abcd1234 did={fake.did} "
-                f"pkg={fake.health_package}"
+                f"pkg={fake.health_package}{extra}"
             )
         )
 
@@ -349,10 +364,12 @@ async def panel(
         # ADB refuses anything but a private LAN address; the shell is local.
         pinned=PanelAddress(host="192.168.1.30", port=8888),
     )
-    original_client = HaPaneldClient
 
-    def panel_client(session: Any, address: PanelAddress) -> HaPaneldClient:
-        return original_client(session, PanelAddress("127.0.0.1", server.port))
+    def panel_client(
+        session: Any, address: PanelAddress, **kwargs: Any
+    ) -> HaPaneldClient:
+        assert address == pin.pinned
+        return HaPaneldClient(session, PanelAddress("127.0.0.1", server.port), **kwargs)
 
     with (
         patch.object(removal, "HaPaneldClient", side_effect=panel_client),

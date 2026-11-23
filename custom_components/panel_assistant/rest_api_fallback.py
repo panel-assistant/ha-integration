@@ -1,4 +1,4 @@
-"""Per-binding signing credentials for the direct HTTP updater fallback."""
+"""Per-binding signing credentials for the paired direct HTTP fallback."""
 
 from __future__ import annotations
 
@@ -33,6 +33,18 @@ def fallback_credentials(entry: ConfigEntry) -> tuple[str, str] | None:
     if not isinstance(private, str) or HEX_32_BYTES.fullmatch(private) is None:
         return None
     return did, private
+
+
+def current_fallback_credentials(
+    hass: HomeAssistant, entry: ConfigEntry | None
+) -> tuple[str, str] | None:
+    """Return credentials from an entry still in the registry."""
+    if (
+        entry is not None
+        and hass.config_entries.async_get_entry(entry.entry_id) is entry
+    ):
+        return fallback_credentials(entry)
+    return None
 
 
 def _signing_key(private: str) -> ec.EllipticCurvePrivateKey:

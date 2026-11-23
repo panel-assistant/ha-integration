@@ -1193,6 +1193,7 @@ async def test_health_read_remembers_the_actual_http_peer(
         "foreign_panel",
         "foreign_legacy_panel",
         "status_query",
+        "legacy_info",
         "moved",
         "rebound",
         "redirect",
@@ -1265,12 +1266,26 @@ async def test_paired_updater_http_uses_the_current_panels_one_time_challenge(
         )
         return web.Response(body=STATUS_FIXTURE.read_bytes())
 
+    async def info(request: web.Request) -> web.Response:
+        requests.append("info")
+        target = "/api/v1/info"
+        assert request.raw_path == target
+        assert "X-Panel-REST-Update" not in request.headers
+        assert request.headers["X-Panel-REST-Challenge"] == challenge
+        key.public_key().verify(
+            bytes.fromhex(request.headers["X-Panel-REST-Proof"]),
+            f"rest-api-v1\n{challenge}\nGET\n{target}".encode(),
+            ec.ECDSA(hashes.SHA256()),
+        )
+        return web.json_response({"shot": True})
+
     async def other(request: web.Request) -> web.Response:
         pytest.fail("An authenticated commit must never follow a redirect")
 
     app = web.Application()
     app.router.add_get("/api/v1/health", health)
     app.router.add_get("/api/v1/status", status)
+    app.router.add_get("/api/v1/info", info)
     app.router.add_post(commit_path, commit)
     app.router.add_post("/other", other)
     async with TestServer(app, host="127.0.0.1") as server:
@@ -1286,6 +1301,9 @@ async def test_paired_updater_http_uses_the_current_panels_one_time_challenge(
             )
             assert result.warning_count == 1
             assert requests == ["challenge", "status"]
+        elif variant == "legacy_info":
+            assert await client.async_get_legacy_install_capability() is True
+            assert requests == ["challenge", "info"]
         elif variant in ("signed", "legacy"):
             await client.async_commit_apk("staged-token")
             assert requests == ["challenge", "commit"]

@@ -44,6 +44,7 @@ from .install_adb import MoveObservation, MoveStep, async_move_step
 from .install_network import InstallNetworkError, async_pin_install_target
 from .panel_operations import claim_panel_operation, release_panel_operation
 from .provisioning import InstallTargetState, async_probe_install_target
+from .rest_api_fallback import fallback_credentials
 from .session_carrier import SessionFirst
 
 _LOGGER = logging.getLogger(__name__)
@@ -232,6 +233,7 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
     found = await async_app_target(hass, entry, verify_entry=True)
     if found is None:
         return
+    did = entry.unique_id
     observed = await _async_step(found, MoveStep.OBSERVE)
     _require_entry(hass, entry)
     try:
@@ -241,11 +243,22 @@ async def _async_remove_app(hass: HomeAssistant, entry: ConfigEntry) -> None:
             # The panel's own session first; the address the ADB target was
             # proved at only when the session cannot carry it.
             address = found[0].address
+
+            def current_fallback_credentials() -> tuple[str, str] | None:
+                _require_entry(hass, entry)
+                if entry.unique_id != did:
+                    raise RemovalError(REASON_PANEL_CHANGED)
+                return fallback_credentials(entry)
+
             await SessionFirst(
                 hass,
                 entry.entry_id,
-                lambda: HaPaneldClient(async_get_clientsession(hass), address),
-                did=entry.unique_id,
+                lambda: HaPaneldClient(
+                    async_get_clientsession(hass),
+                    address,
+                    rest_api_fallback=current_fallback_credentials,
+                ),
+                did=did,
             ).async_hand_back_home()
     except UpdateApprovalRequiredError as err:
         raise RemovalError(REASON_APPROVAL_REQUIRED) from err
