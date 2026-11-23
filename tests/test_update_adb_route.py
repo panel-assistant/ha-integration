@@ -152,7 +152,14 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     feed.data = BuildFeed(channel="maintainer", builds=(build,))
     feed.last_update_success = True
     feed._verified_apks[build.apk_sha256] = apk
-    entity = HaPaneldUpdateEntity("entry-id", coordinator, updates, feed)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        entry_id="entry-id",
+        title="Test panel",
+        data={CONF_ADDRESS: address.stored_value},
+    )
+    entry.add_to_hass(hass)
+    entity = HaPaneldUpdateEntity(entry.entry_id, coordinator, updates, feed)
     entity.hass = hass
     entity.async_write_ha_state = MagicMock()
     entity._installed_code = 771
@@ -199,6 +206,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(update_staging, "async_launch_installed_app", launch)
     yield SimpleNamespace(
         entity=entity,
+        entry=entry,
         client=client,
         pinned_health=pinned_health,
         get_credential=get_credential,
@@ -240,10 +248,7 @@ async def test_pinned_peer_with_same_model_but_other_identity_gets_no_update(
     route: SimpleNamespace, hass: HomeAssistant
 ) -> None:
     """An address reassigned to a similar panel cannot admit an ADB update."""
-    entry = MockConfigEntry(
-        domain=DOMAIN, entry_id="entry-id", unique_id="a" * 64, data={}
-    )
-    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(route.entry, unique_id="a" * 64)
     route.pinned_health.return_value = _health(discovery_id="b" * 64)
 
     await route.entity._async_refresh_route()
@@ -259,10 +264,7 @@ async def test_pinned_peer_with_same_model_but_other_identity_gets_no_update(
 async def test_changed_health_identity_invalidates_cached_adb_offer(
     route: SimpleNamespace, hass: HomeAssistant
 ) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, entry_id="entry-id", unique_id="a" * 64, data={}
-    )
-    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(route.entry, unique_id="a" * 64)
     route.entity.coordinator.data = replace(
         route.entity.coordinator.data, health=_health(discovery_id="a" * 64)
     )
@@ -326,10 +328,7 @@ async def test_panel_added_outside_install_range_is_never_an_adb_target(
     address: str,
 ) -> None:
     """A running panel added at any address is updated only by its own route."""
-    entry = MockConfigEntry(
-        domain=DOMAIN, entry_id="entry-id", unique_id="a" * 64, data={}
-    )
-    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(route.entry, unique_id="a" * 64)
     route.client.address = normalize_address(address)
     route.entity.coordinator.data = replace(
         route.entity.coordinator.data, health=_health(discovery_id="a" * 64)
@@ -399,13 +398,9 @@ async def test_existing_keyless_shelly_offers_and_installs_from_ha(
     )
     assert not await hass.async_add_executor_job(key_path.exists)
 
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        title="Kitchen display",
-        data={CONF_ADDRESS: "192.168.1.10"},
+    hass.config_entries.async_update_entry(
+        route.entry, title="Kitchen display", data={CONF_ADDRESS: "192.168.1.10"}
     )
-    entry.add_to_hass(hass)
     route.probe_target.return_value = InstallTargetProbe(
         state=InstallTargetState.ADB_UNREACHABLE
     )
@@ -439,12 +434,9 @@ async def test_an_app_on_an_older_protocol_is_updated_over_adb(
     So its own install route, reported in its status or by an older app's
     privileged-route probe, is passed over for the authorized ADB route.
     """
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        data={CONF_ADDRESS: "192.168.1.10"},
+    hass.config_entries.async_update_entry(
+        route.entry, data={CONF_ADDRESS: "192.168.1.10"}
     )
-    entry.add_to_hass(hass)
     coordinator = route.entity.coordinator
     coordinator.data = PanelSnapshot(
         health=replace(_health(), protocol=None),
@@ -475,13 +467,10 @@ async def test_existing_protected_panel_requires_explicit_authorization(
     stored_key: bool,
 ) -> None:
     """Background refresh and install admission never prompt a protected panel."""
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        title="Kitchen display",
-        data={CONF_ADDRESS: "192.168.1.10"},
+    entry = route.entry
+    hass.config_entries.async_update_entry(
+        entry, title="Kitchen display", data={CONF_ADDRESS: "192.168.1.10"}
     )
-    entry.add_to_hass(hass)
     if not stored_key:
         route.get_credential.side_effect = AdbCredentialMissingError()
     prompts: list[object] = []
@@ -670,7 +659,6 @@ async def test_an_adb_update_keeps_file_work_off_the_event_loop(
     route: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant
 ) -> None:
     """The backup check and the APK's temporary file run in the executor."""
-    MockConfigEntry(domain=DOMAIN, entry_id="entry-id", data={}).add_to_hass(hass)
     guard = LoopIoGuard()
     guard.install_files(monkeypatch)
     verified = AsyncMock()
@@ -726,8 +714,7 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
     operation: PanelInstallStatus | None,
     blocked: bool,
 ) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Test panel")
-    entry.add_to_hass(hass)
+    entry = route.entry
     entity = route.entity
     build = entity._offer.feed.data.builds[0]
     snapshot = entity.coordinator.data
@@ -831,8 +818,7 @@ async def test_adb_update_defers_on_explicit_backup_busy(
     hass: HomeAssistant,
     operation: PanelInstallStatus | None,
 ) -> None:
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-id", title="Test panel")
-    entry.add_to_hass(hass)
+    entry = route.entry
     route.client.async_backup_panel.side_effect = UpdateBusyError("panel busy")
     status = route.client.async_get_panel_install_status
     if operation is None:
@@ -882,7 +868,6 @@ async def test_an_update_cancelled_while_its_apk_is_written_leaves_no_file(
     tmp_path: Path,
 ) -> None:
     """The file belongs to the update from the moment the executor creates it."""
-    MockConfigEntry(domain=DOMAIN, entry_id="entry-id", data={}).add_to_hass(hass)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     written = threading.Event()
     release = threading.Event()
@@ -913,7 +898,6 @@ async def test_an_update_cancelled_during_install_removes_its_apk_file(
     hass: HomeAssistant,
     tmp_path: Path,
 ) -> None:
-    MockConfigEntry(domain=DOMAIN, entry_id="entry-id", data={}).add_to_hass(hass)
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     started = asyncio.Event()
 
@@ -975,13 +959,10 @@ async def test_adb_transaction_uses_current_consent_until_command_submission(
     )
 
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        data={},
-        options={CONF_PRERELEASE_PANEL_BUILDS: True},
+    entry = route.entry
+    hass.config_entries.async_update_entry(
+        entry, options={CONF_PRERELEASE_PANEL_BUILDS: True}
     )
-    entry.add_to_hass(hass)
 
     def revoke():
         hass.config_entries.async_update_entry(

@@ -966,6 +966,9 @@
     "failed": {
       "message": "Il pannello non è riuscito a eseguire il comando"
     },
+    "panel_session_required": {
+      "message": "Attendi che il pannello si riconnetta a Home Assistant, quindi riprova. Se rimane disconnesso, riavvialo manualmente."
+    },
     "voice_wake_words_rejected": {
       "message": "Il pannello non ha accettato le parole di attivazione"
     },
@@ -2004,6 +2007,7 @@
           "removal_package_state_unknown": "Il pannello non è riuscito a leggere quali app sono installate o quale è la sua schermata iniziale. Non è stato rimosso nulla. Riprova tra poco.",
           "removal_home_not_handed": "Il pannello non ha confermato che un altro launcher abbia preso la schermata iniziale, quindi Panel Assistant non è stato rimosso. Installa un launcher o riattiva quello del produttore, quindi riprova.",
           "removal_hand_back_unsupported": "L’app Panel Assistant su questo pannello è troppo vecchia per restituire la schermata iniziale. Non è stato rimosso nulla. Aggiornala prima, quindi riprova.",
+          "removal_session_required": "Attendi che il pannello si riconnetta a Home Assistant, quindi riprova. Se rimane disconnesso, riavvialo manualmente.",
           "removal_app_unreachable": "Panel Assistant non ha risposto ed è ancora la schermata iniziale del pannello, quindi rimuoverlo ora lascerebbe il pannello senza schermata iniziale. Non è stato rimosso nulla. Avvia Panel Assistant sul pannello, quindi riprova.",
           "removal_remove_failed": "Il pannello ha già riavuto la sua schermata iniziale, ma Panel Assistant non è stato rimosso completamente. Riprova: un nuovo tentativo completa ciò che resta."
         }
@@ -2160,6 +2164,7 @@
       "removal_package_state_unknown": "Il pannello non è riuscito a leggere quali app sono installate o quale è la sua schermata iniziale. Non è stato rimosso nulla. Riprova tra poco.",
       "removal_home_not_handed": "Il pannello non ha confermato che un altro launcher abbia preso la schermata iniziale, quindi Panel Assistant non è stato rimosso. Installa un launcher o riattiva quello del produttore, quindi riprova.",
       "removal_hand_back_unsupported": "L’app Panel Assistant su questo pannello è troppo vecchia per restituire la schermata iniziale. Non è stato rimosso nulla. Aggiornala prima, quindi riprova.",
+      "removal_session_required": "Attendi che il pannello si riconnetta a Home Assistant, quindi riprova. Se rimane disconnesso, riavvialo manualmente.",
       "removal_app_unreachable": "Panel Assistant non ha risposto ed è ancora la schermata iniziale del pannello, quindi rimuoverlo ora lascerebbe il pannello senza schermata iniziale. Non è stato rimosso nulla. Avvia Panel Assistant sul pannello, quindi riprova.",
       "removal_remove_failed": "Il pannello ha già riavuto la sua schermata iniziale, ma Panel Assistant non è stato rimosso completamente. Riprova: un nuovo tentativo completa ciò che resta.",
       "panel_not_connected": "Il pannello non si è ancora connesso. Completa i passaggi nella sua pagina di configurazione, poi premi di nuovo Fatto."

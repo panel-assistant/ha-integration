@@ -981,6 +981,9 @@
     "voice_panel_not_connected": {
       "message": "Panel nie jest połączony"
     },
+    "panel_session_required": {
+      "message": "Poczekaj, aż panel ponownie połączy się z Home Assistant, a następnie spróbuj jeszcze raz. Jeśli nadal nie ma połączenia, uruchom panel ponownie ręcznie."
+    },
     "voice_wake_words_rejected": {
       "message": "Panel nie zaakceptował słów wybudzających"
     }
@@ -2004,6 +2007,7 @@
           "removal_package_state_unknown": "Panel nie mógł odczytać, które aplikacje są zainstalowane ani która jest jego ekranem głównym. Nic nie zostało usunięte. Spróbuj ponownie za chwilę.",
           "removal_home_not_handed": "Panel nie potwierdził, że inny launcher przejął ekran główny, więc Panel Assistant nie został usunięty. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
           "removal_hand_back_unsupported": "Aplikacja Panel Assistant na tym panelu jest zbyt stara, aby przekazać jego ekran główny z powrotem. Niczego nie usunięto. Najpierw ją zaktualizuj, a następnie spróbuj ponownie.",
+          "removal_session_required": "Poczekaj, aż panel ponownie połączy się z Home Assistant, a następnie spróbuj jeszcze raz. Jeśli nadal nie ma połączenia, uruchom panel ponownie ręcznie.",
           "removal_app_unreachable": "Panel Assistant nie odpowiedział i nadal jest ekranem głównym panelu, więc usunięcie go teraz zostawiłoby panel bez ekranu głównego. Nic nie zostało usunięte. Uruchom Panel Assistant na panelu i spróbuj ponownie.",
           "removal_remove_failed": "Panel odzyskał już ekran główny, ale Panel Assistant nie dał się usunąć całkowicie. Spróbuj ponownie: kolejna próba dokończy resztę."
         }
@@ -2160,6 +2164,7 @@
       "removal_package_state_unknown": "Panel nie mógł odczytać, które aplikacje są zainstalowane ani która jest jego ekranem głównym. Nic nie zostało usunięte. Spróbuj ponownie za chwilę.",
       "removal_home_not_handed": "Panel nie potwierdził, że inny launcher przejął ekran główny, więc Panel Assistant nie został usunięty. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
       "removal_hand_back_unsupported": "Aplikacja Panel Assistant na tym panelu jest zbyt stara, aby przekazać jego ekran główny z powrotem. Niczego nie usunięto. Najpierw ją zaktualizuj, a następnie spróbuj ponownie.",
+      "removal_session_required": "Poczekaj, aż panel ponownie połączy się z Home Assistant, a następnie spróbuj jeszcze raz. Jeśli nadal nie ma połączenia, uruchom panel ponownie ręcznie.",
       "removal_app_unreachable": "Panel Assistant nie odpowiedział i nadal jest ekranem głównym panelu, więc usunięcie go teraz zostawiłoby panel bez ekranu głównego. Nic nie zostało usunięte. Uruchom Panel Assistant na panelu i spróbuj ponownie.",
       "removal_remove_failed": "Panel odzyskał już ekran główny, ale Panel Assistant nie dał się usunąć całkowicie. Spróbuj ponownie: kolejna próba dokończy resztę.",
       "panel_not_connected": "Panel jeszcze się nie połączył. Dokończ kroki na jego stronie konfiguracji, a następnie ponownie kliknij Gotowe."

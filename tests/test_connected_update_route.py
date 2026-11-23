@@ -11,10 +11,9 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import adb_credentials, config_flow, update
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
 from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
@@ -52,14 +51,12 @@ async def adb_key_path(hass):
 @pytest.fixture
 def connected_route(route, hass):
     did = "a" * 64
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        unique_id=did,
-        data={CONF_ADDRESS: route.client.address.stored_value},
+    entry = route.entry
+    hass.config_entries.async_update_entry(
+        entry,
         title="Study display",
+        unique_id=did,
     )
-    entry.add_to_hass(hass)
     coordinator = route.entity.coordinator
     coordinator._entry_id = entry.entry_id
     health = replace(coordinator.data.health, discovery_id=did)
@@ -138,10 +135,15 @@ async def test_connected_offer_still_requires_verified_build_bytes(
 
 
 @pytest.mark.parametrize("reachable", [False, True])
+@pytest.mark.parametrize("paired", [False, True])
 async def test_requested_connected_update_freshly_proves_address_before_delivery(
-    connected_route, reachable
+    connected_route, hass, reachable, paired
 ):
     route = connected_route
+    if paired:
+        hass.config_entries.async_update_entry(
+            route.entry, data={**route.entry.data, CONF_SESSION_WRITES: True}
+        )
     route.entity.coordinator.reachable = reachable
     delivered = AsyncMock(side_effect=RuntimeError("delivery reached"))
     route.entity._delivery.async_deliver_adb = delivered

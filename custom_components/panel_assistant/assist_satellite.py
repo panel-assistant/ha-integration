@@ -43,10 +43,11 @@ from yarl import URL
 
 from . import HaPaneldConfigEntry
 from .browser_panel import STATIC_URL
-from .client import HaPaneldError
+from .client import HaPaneldError, PanelSessionRequiredError
 from .const import DOMAIN
 from .duck import RoomDuck
-from .transport_protocol import CAPABILITY_VOICE, MANAGE_SETTINGS
+from .rest_api_fallback import paired_session_required
+from .transport_protocol import CAPABILITY_VOICE, ERR_PANEL_UNAVAILABLE, MANAGE_SETTINGS
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -374,14 +375,25 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                     MANAGE_SETTINGS,
                     settings={"voice_wake_words": json.dumps(wake_words)},
                 )
+            elif paired_session_required(entry):
+                raise PanelSessionRequiredError
             else:
-                # A panel without management on its session takes it over HTTP.
                 await entry.runtime_data.coordinator.client.async_set_voice_wake_words(
                     wake_words
                 )
         except (HaPaneldError, HomeAssistantError) as err:
+            retry = isinstance(err, PanelSessionRequiredError) or (
+                isinstance(err, HomeAssistantError)
+                and err.translation_key == ERR_PANEL_UNAVAILABLE
+                and paired_session_required(entry)
+                and session is not None
+                and session.closed_at is not None
+            )
             raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="voice_wake_words_rejected"
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "panel_session_required" if retry else "voice_wake_words_rejected"
+                ),
             ) from err
 
     @callback

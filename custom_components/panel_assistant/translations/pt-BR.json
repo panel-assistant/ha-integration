@@ -966,6 +966,9 @@
     "adb_authorization_required": {
       "message": "As atualizações em {panel} ainda não são permitidas. Abra Reparos no Home Assistant e selecione “Permitir atualizações em {panel}”. Depois, toque em “Permitir” na pergunta “Permitir depuração?” do painel."
     },
+    "panel_session_required": {
+      "message": "Aguarde até que o painel se reconecte ao Home Assistant e tente novamente. Se ele continuar desconectado, reinicie o painel manualmente."
+    },
     "voice_wake_words_rejected": {
       "message": "O painel não aceitou as palavras de ativação"
     },
@@ -2004,6 +2007,7 @@
           "removal_package_state_unknown": "O painel não conseguiu ler quais aplicativos estão instalados ou qual deles é sua tela inicial. Nada foi removido. Tente novamente em instantes.",
           "removal_home_not_handed": "O painel não confirmou que outro inicializador assumiu sua tela inicial, por isso o Panel Assistant não foi removido. Instale um inicializador ou reative o do fabricante e tente novamente.",
           "removal_hand_back_unsupported": "O aplicativo Panel Assistant neste painel é antigo demais para devolver a tela inicial. Nada foi removido. Atualize-o primeiro e depois tente novamente.",
+          "removal_session_required": "Aguarde até que o painel se reconecte ao Home Assistant e tente novamente. Se ele continuar desconectado, reinicie o painel manualmente.",
           "removal_app_unreachable": "O Panel Assistant não respondeu e ainda é a tela inicial do painel, então removê-lo agora deixaria o painel sem tela inicial. Nada foi removido. Inicie o Panel Assistant no painel e tente novamente.",
           "removal_remove_failed": "O painel já recuperou sua tela inicial, mas não foi possível remover completamente o Panel Assistant. Tente novamente: uma nova tentativa conclui o que falta."
         }
@@ -2160,6 +2164,7 @@
       "removal_package_state_unknown": "O painel não conseguiu ler quais aplicativos estão instalados ou qual deles é sua tela inicial. Nada foi removido. Tente novamente em instantes.",
       "removal_home_not_handed": "O painel não confirmou que outro inicializador assumiu sua tela inicial, por isso o Panel Assistant não foi removido. Instale um inicializador ou reative o do fabricante e tente novamente.",
       "removal_hand_back_unsupported": "O aplicativo Panel Assistant neste painel é antigo demais para devolver a tela inicial. Nada foi removido. Atualize-o primeiro e depois tente novamente.",
+      "removal_session_required": "Aguarde até que o painel se reconecte ao Home Assistant e tente novamente. Se ele continuar desconectado, reinicie o painel manualmente.",
       "removal_app_unreachable": "O Panel Assistant não respondeu e ainda é a tela inicial do painel, então removê-lo agora deixaria o painel sem tela inicial. Nada foi removido. Inicie o Panel Assistant no painel e tente novamente.",
       "removal_remove_failed": "O painel já recuperou sua tela inicial, mas não foi possível remover completamente o Panel Assistant. Tente novamente: uma nova tentativa conclui o que falta.",
       "panel_not_connected": "O painel ainda não se conectou. Conclua as etapas na página de configuração dele e selecione Concluído novamente."

@@ -16,11 +16,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.panel_assistant import panel_backup_ws
+from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.const import CONF_SESSION_WRITES
 from custom_components.panel_assistant.panel_backup import (
     REMOVED_PANEL_DAYS,
     TRIGGER_BEFORE_RESTORE,
     TRIGGER_MANUAL,
     TRIGGER_SCHEDULED,
+    async_get_panel_backups,
     async_setup_panel_backups,
 )
 from tests.backup_helpers import archive_entries
@@ -175,38 +178,77 @@ async def test_a_preview_changes_nothing_and_takes_no_snapshot(
     assert len(store.snapshots("one")) == 1
 
 
-async def test_a_restore_onto_a_replacement_first_backs_the_target_up(
-    hass: HomeAssistant, hass_ws_client: Any
+async def test_a_restore_onto_a_replacement_waits_then_uses_the_native_session(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
 ) -> None:
-    store, client = await _client(hass, hass_ws_client)
-    source = await store.async_add("old", _archive("1"), trigger=TRIGGER_SCHEDULED)
+    from .test_management import _http_blocked
+    from .test_session_update import NEW, FakePanel
+    from .test_upgrade_repairs import CURRENT, _entry, _set_up
+
+    entry = _entry(hass, hass_read_only_user.id, data={CONF_SESSION_WRITES: True})
+    await _set_up(hass, entry, CURRENT)
+    store = async_get_panel_backups(hass)
+    assert store is not None
+    source_archive = _archive("1")
+    source = await store.async_add("old", source_archive, trigger=TRIGGER_SCHEDULED)
     await store.async_mark_removed("old", "Retired panel")
-    calls: list[str] = []
-    backup = AsyncMock(
-        side_effect=lambda: calls.append("backup") or (_archive("n"), None)
-    )
+    client = await hass_ws_client(hass)
+    command = {
+        "type": "panel_assistant/panel_backups/restore",
+        "entry_id": entry.entry_id,
+        "source_entry_id": "old",
+        "snapshot_id": source.id,
+        "dry_run": False,
+    }
+    panel = FakePanel(hass, hass_ws_client, hass_client, hass_read_only_access_token)
+    fetched: list[bytes] = []
+    saved_before_restore: list[bytes] = []
 
-    async def restore(data: bytes, *, dry_run: bool) -> dict[str, Any]:
-        calls.append("restore")
-        return {"status": "started"}
+    async def restore(args: dict[str, Any]) -> list[tuple[str, None, dict[str, str]]]:
+        assert args["dry_run"] == "0"
+        response = await panel.http.get(args["blob"]["url"])
+        assert response.status == 200
+        fetched.append(await response.read())
+        for snapshot in store.snapshots(entry.entry_id):
+            if snapshot.trigger == TRIGGER_BEFORE_RESTORE:
+                saved_before_restore.append(
+                    await store.async_archive(entry.entry_id, snapshot.id)
+                )
+        return [("applied", None, {"status": "started"})]
 
+    panel.answers["restore"] = restore
     with (
-        patch.object(panel_backup_ws, "_restore_of", return_value=restore),
-        patch.object(panel_backup_ws, "_backup_of", return_value=backup),
+        _http_blocked(),
+        patch.object(
+            HaPaneldClient,
+            "_async_post_bounded",
+            AsyncMock(side_effect=CannotConnectError),
+        ) as direct_post,
     ):
-        reply = await _call(
-            client,
-            type="panel_assistant/panel_backups/restore",
-            entry_id="new",
-            source_entry_id="old",
-            snapshot_id=source.id,
-            dry_run=False,
-        )
+        waiting = await _call(client, **command)
+        assert waiting["error"]["code"] == "panel_not_connected"
+        assert store.snapshots(entry.entry_id) == []
 
+        await panel.connect(NEW)
+        try:
+            reply = await _call(client, **command)
+        finally:
+            await panel.close()
+
+    direct_post.assert_not_awaited()
     assert reply["success"], reply
-    assert calls == ["backup", "restore"]
-    assert store.snapshots("new")[0].trigger == TRIGGER_BEFORE_RESTORE
-    assert store.log("new")[0]["event"] == "restored"
+    assert reply["result"] == {"status": "started"}
+    assert [archive_entries(archive) for archive in fetched] == [
+        archive_entries(source_archive)
+    ]
+    assert [archive_entries(archive) for archive in saved_before_restore] == [
+        archive_entries(panel.backup)
+    ]
+    assert store.log(entry.entry_id)[0]["event"] == "restored"
 
 
 async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
