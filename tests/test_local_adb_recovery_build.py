@@ -17,7 +17,10 @@ from custom_components.panel_assistant import (
     provisioning,
 )
 from custom_components.panel_assistant.adb_credentials import AdbCredential
-from custom_components.panel_assistant.adb_protocol import InstallAdbError
+from custom_components.panel_assistant.adb_protocol import (
+    InstallAdbError,
+    InstallAdbErrorCode,
+)
 from custom_components.panel_assistant.client import normalize_address
 from custom_components.panel_assistant.install_network import PinnedPanelTarget
 from custom_components.panel_assistant.transport_sessions import async_get_sessions
@@ -30,6 +33,9 @@ BUILD = "b" * 64
 OLD_BUILD = "c" * 64
 SHA = "a" * 64
 PATH = f"/data/user/0/io.panelassistant.android/cache/adb-recovery/helper-{SHA}"
+MANAGED_PATH = PATH.replace("helper-", "managed-")
+LEASE = "d" * 32
+PREPARED = {"path": MANAGED_PATH, "sha256": SHA, "build_id": BUILD, "lease": LEASE}
 
 
 def _ready(build: Any = BUILD) -> dict[str, Any]:
@@ -87,35 +93,13 @@ async def _answer_identity(panel: Any, task: asyncio.Task[Any]) -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "scenario",
-    [
-        "matching",
-        "stale",
-        "bootstrap-fails",
-        "recover-refused",
-        "wrong-build",
-        "identity-changed",
-        "legacy",
-        "legacy-bootstrap",
-    ],
-)
-async def test_recovery_build_controls_selection(
-    hass: HomeAssistant,
-    hass_ws_client: Any,
-    hass_read_only_user: Any,
-    hass_read_only_access_token: str,
-    monkeypatch: pytest.MonkeyPatch,
-    scenario: str,
-) -> None:
-    entry, panel = await _panel(
-        hass, hass_ws_client, hass_read_only_user, hass_read_only_access_token
-    )
+@pytest.fixture
+def pinned_bootstrap(monkeypatch: pytest.MonkeyPatch) -> tuple[AsyncMock, ...]:
     address = normalize_address("panel.local")
     pinned = PinnedPanelTarget(address, address)
     pin = AsyncMock(return_value=pinned)
     revalidate = AsyncMock(return_value=pinned)
-    bootstrap = AsyncMock(return_value=scenario != "bootstrap-fails")
+    bootstrap = AsyncMock(return_value=True)
     monkeypatch.setattr(install_network, "async_pin_entry_target", pin)
     monkeypatch.setattr(install_network, "async_revalidate_install_target", revalidate)
     monkeypatch.setattr(local_adb_bootstrap, "async_bootstrap", bootstrap)
@@ -137,6 +121,43 @@ async def test_recovery_build_controls_selection(
             )
         ),
     )
+    return bootstrap, pin, revalidate
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "matching",
+        "stale",
+        "bootstrap-fails",
+        "bootstrap-ambiguous",
+        "recover-refused",
+        "wrong-build",
+        "ready-without-build",
+        "release-refused",
+        "release-malformed",
+        "identity-changed",
+        "legacy",
+        "legacy-bootstrap",
+    ],
+)
+async def test_recovery_build_controls_selection(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    pinned_bootstrap: tuple[AsyncMock, ...],
+    scenario: str,
+) -> None:
+    entry, panel = await _panel(
+        hass, hass_ws_client, hass_read_only_user, hass_read_only_access_token
+    )
+    address = normalize_address("panel.local")
+    bootstrap, pin, revalidate = pinned_bootstrap
+    bootstrap.return_value = scenario != "bootstrap-fails"
+    if scenario == "bootstrap-ambiguous":
+        bootstrap.side_effect = InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
     if scenario == "identity-changed":
         async_get_sessions(hass).get(entry.entry_id).local_adb_identity = (
             "OTHER-SERIAL",
@@ -150,7 +171,8 @@ async def test_recovery_build_controls_selection(
     event = await _event(panel, task)
     assert event["op"] == "adb.ready"
     assert event["args"] == {"include_build_id": True}
-    ready = _ready(BUILD if scenario == "matching" else OLD_BUILD)
+    matching = scenario in ("matching", "release-refused", "release-malformed")
+    ready = _ready(BUILD if matching else OLD_BUILD)
     if scenario in ("legacy", "legacy-bootstrap"):
         if scenario == "legacy-bootstrap":
             ready["ready"] = False
@@ -163,10 +185,18 @@ async def test_recovery_build_controls_selection(
     if scenario != "legacy":
         event = await _event(panel, task)
         assert event["op"] == "adb.prepare"
+        assert event["args"] == {"leased": True}
+        if scenario == "legacy-bootstrap":
+            await panel.answer(event["command_id"], "refused", code="invalid_value")
+            event = await _event(panel, task)
+            assert event["op"] == "adb.prepare"
+            assert event["args"] == {}
         await panel.answer(
             event["command_id"],
             "applied",
-            result={"path": PATH, "sha256": SHA, "build_id": BUILD},
+            result={"path": PATH, "sha256": SHA, "build_id": BUILD}
+            if scenario == "legacy-bootstrap"
+            else PREPARED,
         )
     if scenario == "legacy-bootstrap":
         event = await _event(panel, task)
@@ -178,7 +208,7 @@ async def test_recovery_build_controls_selection(
         assert event["args"] == {}
         ready["ready"] = True
         await panel.answer(event["command_id"], "applied", result=ready)
-    if scenario not in ("matching", "legacy", "legacy-bootstrap"):
+    if not matching and scenario not in ("legacy", "legacy-bootstrap"):
         event = await _event(panel, task)
         assert event["op"] == "adb.recover"
         await panel.answer(
@@ -188,44 +218,129 @@ async def test_recovery_build_controls_selection(
         )
         if scenario == "recover-refused":
             with pytest.raises(InstallAdbError):
-                await task
+                await asyncio.wait_for(task, 2)
             bootstrap.assert_not_awaited()
             return
         if scenario == "identity-changed":
             with pytest.raises(InstallAdbError):
-                await task
+                await asyncio.wait_for(task, 2)
             bootstrap.assert_not_awaited()
             return
         if scenario == "bootstrap-fails":
-            assert await task is None
+            assert await asyncio.wait_for(task, 2) is None
             assert bootstrap.await_count == 1
             return
-        for _ in range(10 if scenario == "wrong-build" else 1):
+        if scenario == "bootstrap-ambiguous":
+            with pytest.raises(InstallAdbError):
+                await asyncio.wait_for(task, 2)
+            bootstrap.assert_awaited_once()
+            return
+        unproved = scenario in ("wrong-build", "ready-without-build")
+        for _ in range(10 if unproved else 1):
             event = await _event(panel, task)
             assert event["op"] == "adb.ready"
             assert event["args"] == {"include_build_id": True}
+            readiness = _ready(OLD_BUILD if scenario == "wrong-build" else BUILD)
+            if scenario == "ready-without-build":
+                readiness.pop("build_id")
             await panel.answer(
                 event["command_id"],
                 "applied",
-                result=_ready(OLD_BUILD if scenario == "wrong-build" else BUILD),
+                result=readiness,
             )
-        if scenario == "wrong-build":
+        if unproved:
             with pytest.raises(InstallAdbError):
-                await task
+                await asyncio.wait_for(task, 2)
             return
+    if scenario not in ("legacy", "legacy-bootstrap"):
+        event = await _event(panel, task)
+        assert event["op"] == "adb.release"
+        assert event["args"] == {"sha256": SHA, "lease": LEASE}
+        if scenario == "release-refused":
+            await panel.answer(event["command_id"], "refused", code="expired")
+        else:
+            await panel.answer(
+                event["command_id"],
+                "applied",
+                result={"released": scenario != "release-malformed"},
+            )
     await _answer_identity(panel, task)
     target = await task
     assert target.serial == "SERIAL-1"
     if scenario in ("stale", "legacy-bootstrap"):
         assert bootstrap.await_count == 1
         assert bootstrap.call_args.args[0].serial == "SERIAL-1"
-        assert bootstrap.call_args.args[2:] == (PATH, SHA)
+        source = PATH if scenario == "legacy-bootstrap" else MANAGED_PATH
+        assert bootstrap.call_args.args[2:] == (source, SHA)
         assert bootstrap.call_args.kwargs["before_mutation"]()
         pin.assert_awaited_once()
         revalidate.assert_awaited_once()
     else:
         bootstrap.assert_not_awaited()
         pin.assert_not_awaited()
+
+
+async def test_concurrent_target_releases_only_its_own_consumed_asset(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    pinned_bootstrap: tuple[AsyncMock, ...],
+) -> None:
+    entry, panel = await _panel(
+        hass, hass_ws_client, hass_read_only_user, hass_read_only_access_token
+    )
+    address = normalize_address("panel.local")
+    bootstrap = pinned_bootstrap[0]
+    copying = asyncio.Event()
+    finish_copy = asyncio.Event()
+
+    async def copy(*args: Any, **kwargs: Any) -> bool:
+        copying.set()
+        await finish_copy.wait()
+        return True
+
+    bootstrap.side_effect = copy
+
+    async def answer(task: asyncio.Task[Any], op: str, result: dict[str, Any]) -> None:
+        event = await _event(panel, task)
+        assert event["op"] == op
+        await panel.answer(event["command_id"], "applied", result=result)
+
+    async def acquire(task: asyncio.Task[Any], build: str, lease: str) -> None:
+        await answer(task, "adb.ready", _ready(build))
+        await answer(task, "adb.prepare", {**PREPARED, "lease": lease})
+
+    async def release(task: asyncio.Task[Any], lease: str) -> None:
+        event = await _event(panel, task)
+        assert event["op"] == "adb.release"
+        assert event["args"] == {"sha256": SHA, "lease": lease}
+        await panel.answer(event["command_id"], "applied", result={"released": True})
+        await _answer_identity(panel, task)
+        assert (await task).serial == "SERIAL-1"
+
+    first = asyncio.create_task(local_adb.async_target(hass, entry, address))
+    second = None
+    try:
+        await acquire(first, OLD_BUILD, LEASE)
+        await answer(first, "adb.recover", {"enabled": True})
+        await asyncio.wait_for(copying.wait(), 2)
+
+        second = asyncio.create_task(local_adb.async_target(hass, entry, address))
+        second_lease = "e" * 32
+        await acquire(second, BUILD, second_lease)
+        await release(second, second_lease)
+        assert not first.done()
+
+        finish_copy.set()
+        await answer(first, "adb.ready", _ready())
+        await release(first, LEASE)
+        bootstrap.assert_awaited_once()
+    finally:
+        for task in (first, second):
+            if task is not None and not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
 
 
 @pytest.mark.parametrize(
@@ -237,6 +352,14 @@ async def test_recovery_build_controls_selection(
         ("ready", "short"),
         ("prepare", "short"),
         ("prepare", None),
+        ("path", PATH),
+        ("path", MANAGED_PATH + "/extra"),
+        ("lease", None),
+        ("lease", True),
+        ("lease", "D" * 32),
+        ("lease", "d" * 31),
+        ("missing-lease", None),
+        ("legacy-managed", None),
     ],
 )
 async def test_invalid_recovery_build_is_refused(
@@ -264,19 +387,33 @@ async def test_invalid_recovery_build_is_refused(
         "applied",
         result=_ready(value if stage == "ready" else OLD_BUILD),
     )
-    if stage == "prepare":
+    if stage != "ready":
         event = await _event(panel, task)
         assert event["op"] == "adb.prepare"
+        assert event["args"] == {"leased": True}
+        result = dict(PREPARED)
+        if stage in ("missing-lease", "legacy-managed"):
+            result.pop("lease")
+            if stage == "missing-lease":
+                result["path"] = PATH
+            else:
+                await panel.answer(event["command_id"], "refused", code="invalid_value")
+                event = await _event(panel, task)
+                assert event["op"] == "adb.prepare"
+                assert event["args"] == {}
+        else:
+            result["build_id" if stage == "prepare" else stage] = value
         await panel.answer(
             event["command_id"],
             "applied",
-            result={"path": PATH, "sha256": SHA, "build_id": value},
+            result=result,
         )
     with pytest.raises(InstallAdbError):
-        await task
+        await asyncio.wait_for(task, 2)
     bootstrap.assert_not_awaited()
 
 
+@pytest.mark.parametrize("stage", ["adb.ready", "adb.prepare"])
 @pytest.mark.parametrize(
     "outcome,code",
     [
@@ -292,6 +429,7 @@ async def test_build_opt_in_does_not_retry_authority_or_execution_failure(
     hass_read_only_access_token: str,
     outcome: str,
     code: str,
+    stage: str,
 ) -> None:
     entry, panel = await _panel(
         hass, hass_ws_client, hass_read_only_user, hass_read_only_access_token
@@ -302,6 +440,11 @@ async def test_build_opt_in_does_not_retry_authority_or_execution_failure(
     event = await _event(panel, task)
     assert event["op"] == "adb.ready"
     assert event["args"] == {"include_build_id": True}
+    if stage == "adb.prepare":
+        await panel.answer(event["command_id"], "applied", result=_ready())
+        event = await _event(panel, task)
+        assert event["op"] == "adb.prepare"
+        assert event["args"] == {"leased": True}
     await panel.answer(event["command_id"], outcome, code=code)
     # A retry would leave the caller waiting for another response. Prove it
     # actually finished before checking its product-level refusal.

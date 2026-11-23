@@ -36,10 +36,12 @@ from .transport_protocol import (
     CAPABILITY_LOCAL_ADB,
     CAPABILITY_LOCAL_ADB_COMMANDS,
     ERR_APPROVAL_PENDING,
+    ERR_INVALID_VALUE,
     OUTCOME_APPLIED,
     OUTCOME_REFUSED,
 )
 from .transport_sessions import (
+    CommandOutcome,
     PanelSession,
     async_get_sessions,
     async_manage_outcome,
@@ -81,7 +83,7 @@ def session_for(hass: HomeAssistant, entry: ConfigEntry) -> PanelSession | None:
     return session
 
 
-async def _request(
+async def _request_outcome(
     hass: HomeAssistant,
     entry: ConfigEntry,
     session: PanelSession,
@@ -89,11 +91,11 @@ async def _request(
     args: dict[str, Any],
     wait_seconds: float,
     approval: bool = True,
-) -> dict[str, Any]:
+) -> CommandOutcome:
     if session_for(hass, entry) is not session:
         raise _failure()
     try:
-        outcome = await async_manage_outcome(
+        return await async_manage_outcome(
             hass,
             session,
             op,
@@ -106,18 +108,39 @@ async def _request(
         )
     except HomeAssistantError as err:
         raise _failure() from err
+
+
+def _applied_result(outcome: CommandOutcome) -> dict[str, Any]:
+    if outcome.outcome != OUTCOME_APPLIED or not isinstance(outcome.result, dict):
+        raise _failure()
+    return outcome.result
+
+
+def _shape_refused(outcome: CommandOutcome) -> bool:
+    return outcome.outcome == OUTCOME_REFUSED and outcome.code == ERR_INVALID_VALUE
+
+
+async def _request(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    session: PanelSession,
+    op: str,
+    args: dict[str, Any],
+    wait_seconds: float,
+    approval: bool = True,
+) -> dict[str, Any]:
+    outcome = await _request_outcome(
+        hass, entry, session, op, args, wait_seconds, approval
+    )
     if (
         op == "adb.ready"
         and args == {"include_build_id": True}
-        and outcome.outcome == OUTCOME_REFUSED
-        and outcome.code == "invalid_value"
+        and _shape_refused(outcome)
     ):
         # Older apps reject any ready arguments. Only their explicit read-only
         # shape refusal permits a same-session retry without optional metadata.
         return await _request(hass, entry, session, op, {}, wait_seconds)
-    if outcome.outcome != OUTCOME_APPLIED or not isinstance(outcome.result, dict):
-        raise _failure()
-    return outcome.result
+    return _applied_result(outcome)
 
 
 async def async_shell(
@@ -303,13 +326,50 @@ def _ready(result: dict[str, Any]) -> bool:
     return result["ready"] is True
 
 
+async def _prepare(
+    hass: HomeAssistant, entry: ConfigEntry, session: PanelSession
+) -> local_adb_bootstrap.PreparedAsset:
+    outcome = await _request_outcome(
+        hass, entry, session, "adb.prepare", {"leased": True}, 30
+    )
+    if _shape_refused(outcome):
+        # The app explicitly rejected the arguments before exporting an asset.
+        result = await _request(hass, entry, session, "adb.prepare", {}, 30)
+        return local_adb_bootstrap.prepared_asset(result)
+    return local_adb_bootstrap.prepared_asset(_applied_result(outcome), leased=True)
+
+
+async def _release(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    session: PanelSession,
+    prepared: local_adb_bootstrap.PreparedAsset,
+) -> None:
+    if prepared.lease is None:
+        return
+    try:
+        result = await _request(
+            hass,
+            entry,
+            session,
+            "adb.release",
+            {"sha256": prepared.sha256, "lease": prepared.lease},
+            10,
+            approval=False,
+        )
+        if set(result) != {"released"} or result["released"] is not True:
+            raise _failure()
+    except adb.InstallAdbError:
+        _LOGGER.debug("The panel did not acknowledge the local ADB asset release")
+
+
 async def _bootstrap(
     hass: HomeAssistant,
     entry: ConfigEntry,
     session: PanelSession,
     address: PanelAddress,
-    prepared: tuple[str, str, str] | None = None,
-) -> str | None:
+    prepared: local_adb_bootstrap.PreparedAsset | None,
+) -> local_adb_bootstrap.PreparedAsset | None:
     """Keep the original admitted network route until independent recovery works."""
     from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
     from .install_network import (
@@ -336,18 +396,16 @@ async def _bootstrap(
             return None
         require_recovery_identity(hass, entry, target)
         if prepared is None:
-            result = await _request(hass, entry, session, "adb.prepare", {}, 30)
-            prepared = local_adb_bootstrap.prepared_asset(result)
-        path, sha, build = prepared
+            prepared = await _prepare(hass, entry, session)
         await async_revalidate_install_target(hass, pinned)
         launched = await local_adb_bootstrap.async_bootstrap(
             target,
             credential.signer,
-            path,
-            sha,
+            prepared.path,
+            prepared.sha256,
             before_mutation=lambda: session_for(hass, entry) is session,
         )
-        return build if launched else None
+        return prepared if launched else None
     except AdbCredentialError, InstallNetworkError:
         return None
 
@@ -357,18 +415,21 @@ async def _async_start_recovery(
     entry: ConfigEntry,
     session: PanelSession,
     address: PanelAddress,
-    prepared: tuple[str, str, str] | None,
+    prepared: local_adb_bootstrap.PreparedAsset | None,
     legacy: bool,
 ) -> bool:
     """Bootstrap over network ADB, then require the launched build to answer."""
-    build = await _bootstrap(hass, entry, session, address, prepared)
-    if build is None:
+    prepared = await _bootstrap(hass, entry, session, address, prepared)
+    if prepared is None:
         return False
+    build = prepared.build_id
+    legacy_build = build if legacy and prepared.lease is None else None
     for _attempt in range(10):
         ready = await _request(
             hass, entry, session, "adb.ready", {"include_build_id": True}, 10
         )
-        if _ready(ready) and ready.get("build_id", build if legacy else None) == build:
+        if _ready(ready) and ready.get("build_id", legacy_build) == build:
+            await _release(hass, entry, session, prepared)
             return True
         await asyncio.sleep(0.2)
     raise _failure()
@@ -397,9 +458,8 @@ async def async_start_recovery(
 ) -> bool:
     """Start a recovery owner that is not running, over network ADB.
 
-    The recovery exception: only ``adb.prepare``, ``adb.ready`` and the pinned
-    network route are used, so no on-panel approval is ever requested. False,
-    or an error, means recovery is still not proved.
+    Preparation, readiness, release and the pinned network route run without
+    on-panel approval. A false result or an error leaves recovery unverified.
     """
     if session_for(hass, entry) is not session:
         return False
@@ -427,10 +487,10 @@ async def async_target(
     legacy = "build_id" not in ready
     prepared = None
     if is_ready and not legacy:
-        prepared = local_adb_bootstrap.prepared_asset(
-            await _request(hass, entry, session, "adb.prepare", {}, 30)
-        )
-        if ready["build_id"] != prepared[2]:
+        prepared = await _prepare(hass, entry, session)
+        if ready["build_id"] == prepared.build_id:
+            await _release(hass, entry, session, prepared)
+        else:
             # Explicitly reopen the original route before replacing its recovery
             # owner. The root bootstrap still pins and revalidates this panel.
             await async_recover(hass, entry, approval=approval)
