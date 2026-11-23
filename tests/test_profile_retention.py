@@ -3,11 +3,15 @@
 # ruff: noqa: F401, F811 -- shared HA and authenticated native-session fixtures.
 
 import asyncio
+from dataclasses import replace
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
@@ -27,9 +31,12 @@ from custom_components.panel_assistant.transport_sessions import (
 
 from .test_device_profiles import YAML, _ok, _request, _save, admin, library
 from .test_embed import (
+    HEALTH,
     HELLO,
     SessionPanel,
     WsClientFactory,
+    _connect_panel,
+    _load_entry,
     _receive,
     entry,
     live,
@@ -477,7 +484,7 @@ async def test_native_mutation_status_preserves_rollback_until_clean_inventory(
         "compatible": True,
     }
     catalog = {**_catalog(9, None), "active": bundled, "profiles": [bundled]}
-    assert (await edit_panel(9))["rollback_ref"] is None
+    assert (await edit_panel(8))["rollback_ref"] is None
     await _assert_rollback_preserved(admin, key)
 
     partial = dict(catalog)
@@ -514,8 +521,10 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
     catalog = _catalog(7, ref)
     status = _catalog(8, ref)
     del status["profiles"]
+    reply_permitted = asyncio.Event()
 
     async def mutate(event: dict[str, Any]) -> dict[str, Any]:
+        await reply_permitted.wait()
         return {
             "outcome": "applied",
             "result": {"ok": True, "catalog_revision": 8, "status": status},
@@ -550,24 +559,29 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
         return await record(*args, **kwargs)
 
     with monkeypatch.context() as patches:
-        patches.setattr(library.store, "async_load", hold_store)
-        patches.setattr(library, "async_record_catalog", mark_receipt)
         async with asyncio.TaskGroup() as tasks:
-            tasks.create_task(_save(writer, YAML + "# independent write\n"))
             try:
                 async with asyncio.timeout(5):
-                    await store_entered.wait()
-                    request = tasks.create_task(
-                        _request(admin, "panel", entry_id=entry.entry_id)
-                        if case == "superseded_read"
-                        else _request(
-                            admin,
-                            "select_auto",
-                            entry_id=entry.entry_id,
-                            expected_catalog_revision=7,
-                            confirm=True,
+                    if case != "superseded_read":
+                        request = tasks.create_task(
+                            _request(
+                                admin,
+                                "select_auto",
+                                entry_id=entry.entry_id,
+                                expected_catalog_revision=7,
+                                confirm=True,
+                            )
                         )
-                    )
+                        await live.event("profiles.select")
+                    patches.setattr(library.store, "async_load", hold_store)
+                    patches.setattr(library, "async_record_catalog", mark_receipt)
+                    tasks.create_task(_save(writer, YAML + "# independent write\n"))
+                    await store_entered.wait()
+                    if case == "superseded_read":
+                        request = tasks.create_task(
+                            _request(admin, "panel", entry_id=entry.entry_id)
+                        )
+                    reply_permitted.set()
                     await receipt_entered.wait()
                     if case == "disconnected":
                         await _disconnect_native(hass, entry.entry_id, live)
@@ -578,6 +592,7 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
                         await replacement.send_json_auto_id(HELLO)
                         assert (await _receive(replacement))["success"]
             finally:
+                reply_permitted.set()
                 resume_store.set()
 
     if case != "superseded_read":
@@ -591,156 +606,334 @@ async def test_native_receipt_waiting_for_storage_keeps_exact_yaml(
         await _assert_rollback_preserved(admin, key)
 
 
-@pytest.mark.parametrize(
-    "case",
-    [
-        "connected",
-        "disconnected",
-        "no_reference",
-        "primary_write_failure",
-        "primary_write_failure_with_revision_gap",
-        "primary_write_failure_with_journal_failure",
-    ],
-)
-async def test_delete_checks_native_refs_arriving_during_its_store_write(
+def _selection_receipt(
+    revision: int, rollback_ref: dict[str, str] | None = None
+) -> dict[str, Any]:
+    status = _catalog(revision, rollback_ref)
+    del status["profiles"]
+    return {
+        "outcome": "applied",
+        "result": {"ok": True, "catalog_revision": revision, "status": status},
+    }
+
+
+@pytest.fixture
+async def second_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+) -> tuple[MockConfigEntry, SessionPanel]:
+    other_did = "e" * 64
+    other = MockConfigEntry(
+        domain=DOMAIN, title="Hall", data={CONF_ADDRESS: "127.0.0.1:1"}
+    )
+    other.add_to_hass(hass)
+    with patch(
+        "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+        AsyncMock(
+            return_value=replace(HEALTH, panel_id="beta", discovery_id=other_did)
+        ),
+    ):
+        await _load_entry(hass, other)
+    other_panel = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        other,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        HELLO | {"did": other_did},
+    )
+    return other, other_panel
+
+
+async def test_delete_waits_for_neither_panel_but_retains_late_rollback(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    second_panel: tuple[MockConfigEntry, SessionPanel],
+) -> None:
+    other, other_panel = second_panel
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+
+    original = (await _save(admin))["profile"]
+    key, ref = original["key"], original["ref"]
+    settled_first = asyncio.Event()
+    settled_second = asyncio.Event()
+
+    async def first_selection(event: dict[str, Any]) -> dict[str, Any]:
+        await settled_first.wait()
+        return _selection_receipt(8)
+
+    async def late_selection(event: dict[str, Any]) -> dict[str, Any]:
+        await settled_second.wait()
+        return _selection_receipt(81, ref)
+
+    async def first_inventory(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": _catalog(9, None)}
+
+    live.answers.update(
+        {"profiles.select": first_selection, "profiles": first_inventory}
+    )
+    other_panel.answers["profiles.select"] = late_selection
+    first_browser = await hass_ws_client(hass)
+    closing_browser = await hass_ws_client(hass)
+
+    async def assert_delete_conflicts() -> None:
+        generation = (await _ok(admin, "list"))["generation"]
+        deletion = await _request(
+            admin, "delete", key=key, expected_generation=generation
+        )
+        assert (
+            not deletion["success"] and deletion["error"]["code"] == "profile_conflict"
+        )
+        assert (await _ok(admin, "get", key=key))["profile"]["yaml"] == YAML
+
+    async with asyncio.TaskGroup() as requests:
+        first = requests.create_task(
+            _ok(
+                first_browser,
+                "select_auto",
+                entry_id=entry.entry_id,
+                expected_catalog_revision=7,
+                confirm=True,
+            )
+        )
+        try:
+            async with asyncio.timeout(5):
+                await closing_browser.send_json_auto_id(
+                    {
+                        "type": f"{DOMAIN}/profiles",
+                        "action": "select_auto",
+                        "entry_id": other.entry_id,
+                        "expected_catalog_revision": 7,
+                        "confirm": True,
+                    }
+                )
+                await live.event("profiles.select")
+                await other_panel.event("profiles.select")
+                await assert_delete_conflicts()
+
+                independent = (await _save(admin, YAML + "# independent write\n"))[
+                    "profile"
+                ]
+                assert independent["key"] != key
+                settled_first.set()
+                assert (await first)["result"]["status"]["rollback_ref"] is None
+                assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+                    "catalog"
+                ] == _catalog(9, None)
+                await closing_browser.close()
+                await assert_delete_conflicts()
+                previous_replies = len(other_panel.results)
+        finally:
+            settled_first.set()
+            settled_second.set()
+
+    async with asyncio.timeout(5):
+        while len(other_panel.results) == previous_replies:
+            other_panel.acknowledged.clear()
+            await other_panel.acknowledged.wait()
+        assert other_panel.results[previous_replies]["success"]
+        await hass.async_block_till_done()
+
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    catalog = _catalog(7, None)
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    other_panel.answers["profiles"] = inspect
+    for revision in (7, 81):
+        catalog = _catalog(revision, None)
+        assert (await _ok(admin, "panel", entry_id=other.entry_id))[
+            "catalog"
+        ] == catalog
+        await _assert_rollback_preserved(admin, key)
+    catalog = _catalog(82, None)
+    assert (await _ok(admin, "panel", entry_id=other.entry_id))["catalog"] == catalog
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+    assert not (await _request(admin, "get", key=key))["success"]
+    assert (await _ok(admin, "get", key=independent["key"]))["profile"][
+        "yaml"
+    ] == independent["yaml"]
+
+
+async def test_native_request_during_primary_delete_write_never_reaches_panel(
     hass: HomeAssistant,
     admin: Any,
     entry: MockConfigEntry,
     live: SessionPanel,
     hass_ws_client: WsClientFactory,
     monkeypatch: pytest.MonkeyPatch,
-    case: str,
 ) -> None:
     if worker := async_get_profile_convergence(hass):
         await worker.async_stop()
-    original = (await _save(admin))["profile"]
-    key = original["key"]
-    ref = None if case == "no_reference" else original["ref"]
-    write_failure = case.startswith("primary_write_failure")
-    journal_failure = case.endswith("with_journal_failure")
-    positive_revision = 81 if case.endswith("with_revision_gap") else 8
+    key = (await _save(admin))["profile"]["key"]
     before = await _ok(admin, "list")
     assert _can_delete(before, key)
-    status = _catalog(positive_revision, ref)
-    del status["profiles"]
-
-    async def mutation(event: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "outcome": "applied",
-            "result": {
-                "ok": True,
-                "catalog_revision": positive_revision,
-                "status": status,
-            },
-        }
-
-    live.answers["profiles.select"] = mutation
     panel_admin = await hass_ws_client(hass)
-    reader = await hass_ws_client(hass)
     library = hass.data[DOMAIN][DATA_PROFILES]
-    write_finished = asyncio.Event()
-    resume_delete = asyncio.Event()
-    receipt_entered = asyncio.Event()
-    save, record = library.store.async_save, library.async_record_catalog
-    save_journal = library._delete_undo.async_save
+    save = library.store.async_save
+    write_entered = asyncio.Event()
+    finish_write = asyncio.Event()
 
-    async def hold_delete_write(document: dict[str, Any]) -> None:
-        if not write_failure:
-            await save(document)
-        # Core's Store logs a failed write and returns without replacing the file.
-        if not write_finished.is_set():
-            write_finished.set()
-            await resume_delete.wait()
+    async def hold_write(document: dict[str, Any]) -> None:
+        await save(document)
+        write_entered.set()
+        await finish_write.wait()
 
-    async def mark_receipt(*args: Any, **kwargs: Any) -> bool:
-        receipt_entered.set()
-        return await record(*args, **kwargs)
+    async def answer_selection(event: dict[str, Any]) -> dict[str, Any]:
+        return _selection_receipt(8)
 
-    async def hold_journal_update(document: dict[str, Any]) -> None:
-        if not write_finished.is_set():
-            await save_journal(document)
+    async def select() -> dict[str, Any]:
+        return await _request(
+            panel_admin,
+            "select_auto",
+            entry_id=entry.entry_id,
+            expected_catalog_revision=7,
+            confirm=True,
+        )
 
+    live.answers["profiles.select"] = answer_selection
     with monkeypatch.context() as patches:
-        patches.setattr(library.store, "async_save", hold_delete_write)
-        patches.setattr(library, "async_record_catalog", mark_receipt)
-        if journal_failure:
-            patches.setattr(library._delete_undo, "async_save", hold_journal_update)
-        async with asyncio.TaskGroup() as tasks:
-            deletion = tasks.create_task(
+        patches.setattr(library.store, "async_save", hold_write)
+        async with asyncio.TaskGroup() as requests:
+            delete = requests.create_task(
                 _request(
                     admin, "delete", key=key, expected_generation=before["generation"]
                 )
             )
             try:
                 async with asyncio.timeout(5):
-                    await write_finished.wait()
-                    select = tasks.create_task(
-                        _request(
-                            panel_admin,
-                            "select_auto",
-                            entry_id=entry.entry_id,
-                            expected_catalog_revision=7,
-                            confirm=True,
-                        )
+                    await write_entered.wait()
+                    selected = requests.create_task(select())
+                    panel_event = requests.create_task(live.event("profiles.select"))
+                    done, _ = await asyncio.wait(
+                        {selected, panel_event}, return_when=asyncio.FIRST_COMPLETED
                     )
-                    await receipt_entered.wait()
-                    if case == "disconnected":
-                        await _disconnect_native(hass, entry.entry_id, live)
-                    during = await _ok(reader, "list")
-                    assert _can_delete(during, key) is (ref is None)
+                    assert panel_event not in done, (
+                        "Select Auto reached the panel during Delete"
+                    )
+                    panel_event.cancel()
+                    response = selected.result()
+                    assert (
+                        not response["success"]
+                        and response["error"]["code"] == "profile_conflict"
+                    )
             finally:
-                resume_delete.set()
+                finish_write.set()
 
-    receipt = select.result()
-    if journal_failure:
-        assert (
-            not receipt["success"] and receipt["error"]["code"] == "profile_unavailable"
-        )
-    else:
-        assert receipt["success"], receipt
-        assert receipt["result"]["result"]["status"]["rollback_ref"] == ref
-    deleted = deletion.result()
+    assert delete.result()["success"], delete.result()
+    assert delete.result()["result"]["generation"] == before["generation"] + 1
+    assert not any(event.get("op") == "profiles.select" for event in live.events)
+    assert (await select())["success"]
+    assert (await live.event("profiles.select"))["op"] == "profiles.select"
     hass.data[DOMAIN].pop(DATA_PROFILES)
     await async_setup_device_profiles(hass)
-    reloaded = await _request(admin, "get", key=key)
-    if ref is None:
-        assert deleted["success"], deleted
-        assert deleted["result"]["generation"] == before["generation"] + 1
-        assert (
-            not reloaded["success"] and reloaded["error"]["code"] == "profile_invalid"
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
+async def test_failed_second_panel_receipt_keeps_rollback_until_its_own_clean_scan(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    second_panel: tuple[MockConfigEntry, SessionPanel],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    other, other_panel = second_panel
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    original = (await _save(admin))["profile"]
+    key, ref = original["key"], original["ref"]
+    assert _can_delete(await _ok(admin, "list"), key)
+    store = hass.data[DOMAIN][DATA_PROFILES].store
+    write = store._async_write_data
+    fail_next_write = False
+    failed = False
+
+    async def fail_receipt_write(document: dict[str, Any]) -> None:
+        nonlocal fail_next_write, failed
+        if fail_next_write:
+            fail_next_write = False
+            failed = True
+            raise WriteError("could not persist the second panel's receipt")
+        await write(document)
+
+    async def first_receipt(event: dict[str, Any]) -> dict[str, Any]:
+        return _selection_receipt(113, ref)
+
+    async def second_receipt(event: dict[str, Any]) -> dict[str, Any]:
+        nonlocal fail_next_write
+        fail_next_write = True
+        return _selection_receipt(914, ref)
+
+    async def select(target: MockConfigEntry, revision: int) -> dict[str, Any]:
+        return await _request(
+            admin,
+            "select_auto",
+            entry_id=target.entry_id,
+            expected_catalog_revision=revision,
+            confirm=True,
         )
-    else:
-        assert not deleted["success"] and reloaded["success"], (deleted, reloaded)
-        await _assert_rollback_preserved(admin, key)
-    if write_failure:
 
-        async def observe(
-            revision: int, rollback_ref: dict[str, str] | None = None
-        ) -> None:
-            catalog = _catalog(revision, rollback_ref)
+    live.answers["profiles.select"] = first_receipt
+    other_panel.answers["profiles.select"] = second_receipt
+    first = await select(entry, 112)
+    assert first["success"], first
+    assert first["result"]["result"]["status"]["rollback_ref"] == ref
+    with monkeypatch.context() as fault:
+        fault.setattr(store, "_async_write_data", fail_receipt_write)
+        second = await select(other, 913)
+    assert failed
+    assert not second["success"] and second["error"]["code"] == "profile_unavailable"
 
-            async def inventory(event: dict[str, Any]) -> dict[str, Any]:
-                return {"outcome": "applied", "result": catalog}
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
 
-            live.answers["profiles"] = inventory
-            assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
-                "catalog"
-            ] == catalog
+    async def clean_first(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": _catalog(127, None)}
 
-        for revision in (7, positive_revision):
-            await observe(revision)
-            await _assert_rollback_preserved(admin, key)
-        if journal_failure:
-            await observe(90)
-            await _assert_rollback_preserved(admin, key)
-            positive_revision = 91
-            await observe(positive_revision, ref)
-            await _assert_rollback_preserved(admin, key)
-        await observe(positive_revision + 1)
-        after_clean = await _ok(admin, "list")
-        assert _can_delete(after_clean, key)
-        await _ok(
-            admin, "delete", key=key, expected_generation=after_clean["generation"]
-        )
-        absent = await _request(admin, "get", key=key)
-        assert not absent["success"] and absent["error"]["code"] == "profile_invalid"
+    second_inventory = _catalog(912, None)
+
+    async def clean_second(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": second_inventory}
+
+    live.answers["profiles"] = clean_first
+    other_panel.answers["profiles"] = clean_second
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == _catalog(
+        127, None
+    )
+    await _assert_rollback_preserved(admin, key)
+
+    independent_yaml = YAML.replace("owner-test", "independent")
+    independent = (await _save(admin, independent_yaml))["profile"]
+    await _assert_rollback_preserved(admin, key)
+
+    assert (await _ok(admin, "panel", entry_id=other.entry_id))["catalog"] == (
+        second_inventory
+    )
+    await _assert_rollback_preserved(admin, key)
+    second_inventory = _catalog(915, None)
+    assert (await _ok(admin, "panel", entry_id=other.entry_id))["catalog"] == (
+        second_inventory
+    )
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+    assert not (await _request(admin, "get", key=key))["success"]
+    assert (await _ok(admin, "get", key=independent["key"]))["profile"][
+        "yaml"
+    ] == independent_yaml
