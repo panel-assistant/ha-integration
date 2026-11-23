@@ -69,6 +69,7 @@ from .notifications import (
     async_setup_notification_callbacks,
 )
 from .panel_backup import async_get_panel_backups, async_setup_panel_backups
+from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
 from .panel_backup_ws import async_setup_panel_backup_ws
 from .panel_logs import async_setup_panel_logs
@@ -452,6 +453,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     )
     await async_forget_removed_panel(hass, entry)
     entry.async_on_unload(_async_watch_backup_changes(hass, entry, coordinator))
+    async_follow_reclaim(hass, entry.entry_id)
     # Sends nothing to the panel: an owed pass a restart interrupted waits
     # for the owner to confirm its Repair.
     async_reconcile_device_setup(hass, entry)
@@ -634,6 +636,7 @@ def _async_watch_backup_changes(
         entry.entry_id,
         carrier.async_automatic_backup_with_fingerprint,
         code,
+        lambda: carrier.backup_did,
     )
 
     @callback

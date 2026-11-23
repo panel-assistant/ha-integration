@@ -81,12 +81,14 @@ async def test_the_sweep_keeps_each_panels_backup_and_logs_a_failure(
         backup=AsyncMock(return_value=(data, None)),
         code=2650,
         fingerprint=None,
+        carrier=None,
     )
     bad = SimpleNamespace(
         entry_id="bad",
         backup=AsyncMock(side_effect=OSError("gone")),
         code=None,
         fingerprint=None,
+        carrier=None,
     )
 
     with patch.object(panel_backup_sweep, "_sweep_targets", return_value=[bad, good]):

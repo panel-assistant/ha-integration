@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "Old panel backup could not be removed",
+      "description": "Home Assistant has a verified recovery copy. The old backup remains on {panel} because the panel reported that its storage is read-only.\n\nTo fix:\n1. Open [Backups]({backups_url}) in Home Assistant to find the recovery copy.\n2. Follow the panel manufacturer's instructions to make its storage writable.\n3. Reconnect {panel} to Home Assistant. Panel Assistant will retry automatically."
+    },
     "permissions_turned_off": {
       "title": "Some app permissions are turned off on {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant installs or updates the app and finds them turned on.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

@@ -1,0 +1,458 @@
+"""Keep exact recovery custody before asking the owning panel to reclaim it."""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+from dataclasses import asdict
+from pathlib import Path
+from tempfile import gettempdir
+from typing import Any, Literal
+from uuid import uuid4
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+from .blob import BLOB_PATH, async_get_blobs
+from .client import UpdateBusyError
+from .const import BACKUP_TIMEOUT_SECONDS, DOMAIN, help_url
+from .panel_backup import (
+    PanelBackupInvalidError,
+    PanelBackupNotFoundError,
+    PanelBackupStore,
+    PanelRawRecoveryUnavailableError,
+    ReclaimArtifact,
+    ReclaimIntent,
+    _finish_write,
+    async_get_panel_backups,
+)
+from .panel_backup_recovery import RecoveryInvalidError
+from .transport_protocol import (
+    COMMAND_DEADLINE_MS,
+    COMMAND_TIMEOUT,
+    MAX_COMMAND_DEADLINE_MS,
+    OUTCOME_APPLIED,
+)
+from .transport_sessions import (
+    PanelSession,
+    async_get_sessions,
+    async_manage_outcome,
+    session_manages,
+    signal_session_changed,
+)
+
+_LOGGER = logging.getLogger(__name__)
+_ACTIVE = "backup_reclaim_active"
+_ISSUE = "panel_backup_reclaim_attention"
+_ARTIFACT_ID = re.compile(r"superseded-v[1-9][0-9]{0,9}-[a-f0-9]{64}")
+_DIGEST = re.compile(r"[a-f0-9]{64}")
+_RETAINED = {
+    "busy",
+    "changed",
+    "local-recovery-required",
+    "ambiguous",
+    "delete-failed",
+    "expired",
+    "read-only-storage",
+}
+
+
+type _CommitResult = Literal["settled", "retained", "recovery-unavailable"]
+
+
+class ReclaimResponseError(Exception):
+    """The panel's answer could not prove the requested action."""
+
+
+def _artifact(raw: Any) -> ReclaimArtifact:
+    if not isinstance(raw, dict):
+        raise ReclaimResponseError
+    name, digest, size = raw.get("id"), raw.get("sha256"), raw.get("size")
+    if (
+        not isinstance(name, str)
+        or not _ARTIFACT_ID.fullmatch(name)
+        or not isinstance(digest, str)
+        or not _DIGEST.fullmatch(digest)
+        or type(size) is not int
+        or size <= 0
+    ):
+        raise ReclaimResponseError
+    return ReclaimArtifact(name, digest, size)
+
+
+def _spool(path: Path) -> None:
+    os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+
+
+@callback
+def _reconcile_repair(
+    hass: HomeAssistant, store: PanelBackupStore, entry: ConfigEntry
+) -> None:
+    issue_id = f"{_ISSUE}_{entry.entry_id}"
+    if not store.reclaim_attention(entry.entry_id):
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    url = help_url("repair", issue=_ISSUE)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=_ISSUE,
+        learn_more_url=url,
+        translation_placeholders={
+            "panel": entry.title,
+            "backups_url": "/panel-assistant/all/backups",
+        },
+        data={"entry_id": entry.entry_id},
+    )
+
+
+class _Pass:
+    """One entry and its current authenticated managing session."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        store: PanelBackupStore,
+        entry: ConfigEntry,
+        session: PanelSession,
+    ) -> None:
+        self.hass = hass
+        self.store = store
+        self.entry = entry
+        self.entry_id = entry.entry_id
+        self.session = session
+        self.runtime = entry.runtime_data
+
+    def _current(self) -> bool:
+        return (
+            self.hass.config_entries.async_get_entry(self.entry_id) is self.entry
+            and getattr(self.entry, "runtime_data", None) is self.runtime
+            and self.entry.unique_id == self.session.did
+            and async_get_sessions(self.hass).get(self.entry_id) is self.session
+            and session_manages(self.session)
+        )
+
+    async def _ask(
+        self, op: str, args: dict[str, Any], wait_seconds: float = COMMAND_TIMEOUT
+    ) -> dict[str, Any] | None:
+        if not self._current():
+            raise HomeAssistantError("Panel session changed")
+        commit = op == "backup_reclaim_commit"
+        outcome = await async_manage_outcome(
+            self.hass,
+            self.session,
+            op,
+            BACKUP_TIMEOUT_SECONDS if commit else wait_seconds,
+            deadline_ms=MAX_COMMAND_DEADLINE_MS if commit else COMMAND_DEADLINE_MS,
+            args=args,
+            wait_for_approval=False,
+        )
+        if not self._current():
+            raise HomeAssistantError("Panel session changed")
+        if outcome.code in {"unknown_command", "unsupported"}:
+            return None
+        if outcome.outcome != OUTCOME_APPLIED or not isinstance(outcome.result, dict):
+            raise ReclaimResponseError
+        return outcome.result
+
+    async def _capture(
+        self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None
+    ) -> None:
+        artifact = intent.artifact
+        spool = Path(gettempdir()) / f".panel-assistant-reclaim-{uuid4().hex}"
+        blobs = async_get_blobs(self.hass)
+        token = None
+        try:
+            await _finish_write(self.hass.async_add_executor_job(_spool, spool))
+            token, received = blobs.upload_file(
+                self.entry_id,
+                spool,
+                artifact.size,
+                artifact.sha256,
+            )
+            reply = await self._ask(
+                "backup_reclaim_read",
+                {**asdict(artifact), "blob_token": token},
+                BACKUP_TIMEOUT_SECONDS,
+            )
+            expected = {
+                "url": f"{BLOB_PATH}{token}",
+                "sha256": artifact.sha256,
+                "size": artifact.size,
+                "type": "application/octet-stream",
+            }
+            if reply is None or reply.get("blob") != expected or not received.done():
+                raise ReclaimResponseError
+            await received
+            await self.store.async_keep_reclaim(
+                self.entry_id, intent, spool, replaces=replaces
+            )
+        finally:
+            if token is not None:
+                blobs.discard(token)
+            await self.hass.async_add_executor_job(
+                lambda: spool.unlink(missing_ok=True)
+            )
+
+    async def _commit(self, intent: ReclaimIntent) -> _CommitResult:
+        digest = intent.artifact.sha256
+        try:
+            try:
+                archive = await self.store.async_verify_reclaim(self.entry_id, intent)
+            except PanelRawRecoveryUnavailableError:
+                await self._capture(intent, replaces=intent)
+                archive = await self.store.async_verify_reclaim(self.entry_id, intent)
+            blobs = async_get_blobs(self.hass)
+            token, reference = await blobs.async_download(
+                self.entry_id, archive, "application/zip"
+            )
+            try:
+                preview = await self._ask(
+                    "backup_reclaim_preview",
+                    {"blob": reference},
+                    BACKUP_TIMEOUT_SECONDS,
+                )
+                if (
+                    not preview
+                    or preview.get("ok") is not True
+                    or preview.get("dry_run") is not True
+                ):
+                    raise PanelBackupInvalidError
+            finally:
+                blobs.discard(token)
+        except (
+            OSError,
+            PanelBackupInvalidError,
+            PanelBackupNotFoundError,
+            PanelRawRecoveryUnavailableError,
+            RecoveryInvalidError,
+        ):
+            _LOGGER.debug(
+                "Could not verify recovery for %s", self.entry_id, exc_info=True
+            )
+            await self.store.async_note_reclaim(
+                self.entry_id,
+                "failed",
+                "central-recovery-unavailable",
+                digest=digest,
+                generation=intent.artifact.id,
+            )
+            return "recovery-unavailable"
+        if intent not in self.store.reclaim_intents(self.entry_id):
+            return "retained"
+        reply = await self._ask("backup_reclaim_commit", asdict(intent.artifact))
+        if reply is None:
+            await self.store.async_note_reclaim(
+                self.entry_id,
+                "retained",
+                "unsupported",
+                digest=digest,
+                generation=intent.artifact.id,
+            )
+            return "retained"
+        status, count, reason = (
+            reply.get("status"),
+            reply.get("bytes"),
+            reply.get("reason"),
+        )
+        if (
+            status == "reclaimed"
+            and type(count) is int
+            and count == intent.artifact.size
+        ):
+            await self.store.async_finish_reclaim(
+                self.entry_id,
+                intent,
+                "reclaimed",
+                reclaimed_bytes=count,
+            )
+            return "settled"
+        if status == "absent" and type(count) is int and count == 0:
+            await self.store.async_finish_reclaim(self.entry_id, intent, "reclaimed")
+            return "settled"
+        if (
+            status == "retained"
+            and type(count) is int
+            and count == 0
+            and isinstance(reason, str)
+            and reason in _RETAINED
+        ):
+            if reason == "changed":
+                await self.store.async_finish_reclaim(
+                    self.entry_id,
+                    intent,
+                    "retained",
+                    reason=reason,
+                )
+                return "settled"
+            await self.store.async_note_reclaim(
+                self.entry_id,
+                "retained",
+                reason,
+                digest=digest,
+                generation=intent.artifact.id,
+            )
+            return "retained"
+        raise ReclaimResponseError
+
+    async def _try_commit(self, intent: ReclaimIntent) -> _CommitResult:
+        try:
+            return await self._commit(intent)
+        except UpdateBusyError:
+            reason = "busy"
+        except HomeAssistantError, ReclaimResponseError, OSError:
+            reason = "ambiguous"
+        except Exception:
+            _LOGGER.debug(
+                "Backup reclaim retry failed for %s", self.entry_id, exc_info=True
+            )
+            reason = "ambiguous"
+        await self.store.async_note_reclaim(
+            self.entry_id,
+            "retained",
+            reason,
+            digest=intent.artifact.sha256,
+            generation=intent.artifact.id,
+        )
+        return "retained"
+
+    async def run(self) -> None:
+        intents = [
+            intent
+            for intent in self.store.reclaim_intents(self.entry_id)
+            if intent.did == self.session.did
+        ]
+        unavailable: set[ReclaimIntent] = set()
+        for intent in intents:
+            if not self._current():
+                return
+            if await self._try_commit(intent) == "recovery-unavailable":
+                unavailable.add(intent)
+        discovery = self.store.reclaim_discovery(self.entry_id)
+        if discovery is None or discovery[0] != self.session.did or not self._current():
+            return
+        reply = await self._ask("backup_reclaim_inventory", {})
+        if reply is None:
+            await self.store.async_finish_reclaim_discovery(
+                self.entry_id, discovery, unsupported=True
+            )
+            return
+        reason = reply.get("reason")
+        if reason is not None:
+            if not isinstance(reason, str) or reason not in _RETAINED:
+                raise ReclaimResponseError
+            await self.store.async_note_reclaim(self.entry_id, "retained", reason)
+        items = reply.get("artifacts")
+        if not isinstance(items, list):
+            raise ReclaimResponseError
+        artifacts = {_artifact(item) for item in items}
+        done = reason is None
+        for artifact in sorted(artifacts, key=lambda artifact: artifact.id):
+            if not self._current():
+                return
+            intent = ReclaimIntent(*discovery, artifact)
+            earlier = next(
+                (pending for pending in intents if pending.artifact == artifact), None
+            )
+            if earlier is not None and (
+                earlier == intent or earlier not in unavailable
+            ):
+                continue
+            try:
+                if earlier is None:
+                    await self._capture(intent)
+                else:
+                    try:
+                        await self.store.async_keep_reclaim(
+                            self.entry_id, intent, None, replaces=earlier
+                        )
+                    except RecoveryInvalidError, FileNotFoundError:
+                        await self._capture(intent, replaces=earlier)
+            except Exception:
+                _LOGGER.debug(
+                    "Could not save panel recovery for %s", self.entry_id, exc_info=True
+                )
+                await self.store.async_note_reclaim(
+                    self.entry_id, "failed", "transfer-failed"
+                )
+                done = False
+                continue
+            await self._try_commit(intent)
+        if done:
+            await self.store.async_finish_reclaim_discovery(self.entry_id, discovery)
+
+
+@callback
+def async_wake_reclaim(hass: HomeAssistant, entry_id: str) -> None:
+    """Wake legacy-safe discovery and pending retries without delaying their caller."""
+    store = async_get_panel_backups(hass)
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if store is None or entry is None or getattr(entry, "runtime_data", None) is None:
+        return
+    discovery = store.reclaim_discovery(entry_id)
+    if discovery is None and not store.reclaim_intents(entry_id):
+        return
+    session = async_get_sessions(hass).get(entry_id)
+    if (
+        session is None
+        or not session_manages(session)
+        or session.did != entry.unique_id
+    ):
+        return
+    active: set[str] = hass.data.setdefault(DOMAIN, {}).setdefault(_ACTIVE, set())
+    if entry_id in active:
+        return
+    active.add(entry_id)
+
+    async def _run() -> None:
+        reclaim = _Pass(hass, store, entry, session)
+        try:
+            await reclaim.run()
+        except HomeAssistantError, ReclaimResponseError:
+            _LOGGER.debug(
+                "Panel backup reclaim not answered for %s", entry_id, exc_info=True
+            )
+        except Exception:
+            _LOGGER.warning(
+                "Panel backup reclaim failed for %s", entry_id, exc_info=True
+            )
+        finally:
+            active.discard(entry_id)
+            if hass.config_entries.async_get_entry(entry_id) is entry:
+                _reconcile_repair(hass, store, entry)
+        latest_discovery = store.reclaim_discovery(entry_id)
+        if (
+            latest_discovery is not None and latest_discovery != discovery
+        ) or async_get_sessions(hass).get(entry_id) is not session:
+            async_wake_reclaim(hass, entry_id)
+
+    hass.async_create_background_task(_run(), f"{DOMAIN} reclaim backup {entry_id}")
+
+
+@callback
+def async_follow_reclaim(hass: HomeAssistant, entry_id: str) -> None:
+    """Resume verified work after HA reload or the panel's next session."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None:
+        return
+    if (store := async_get_panel_backups(hass)) is not None:
+        _reconcile_repair(hass, store, entry)
+
+    @callback
+    def _changed() -> None:
+        # The session registry signals before the transport sends hello's
+        # result. Let the panel receive its session ID before using it.
+        hass.loop.call_soon(async_wake_reclaim, hass, entry_id)
+
+    entry.async_on_unload(
+        async_dispatcher_connect(hass, signal_session_changed(entry_id), _changed)
+    )
+    _changed()

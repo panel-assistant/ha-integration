@@ -29,17 +29,17 @@ from .panel_backup import (
     TRIGGER_MANUAL,
     PanelBackupInvalidError,
     PanelBackupNotFoundError,
+    PanelBackupPinnedError,
     PanelBackupStore,
     async_get_panel_backups,
 )
-from .session_carrier import SessionCarrier, SessionNotServedError
+from .session_carrier import SessionCarrier, SessionFirst, SessionNotServedError
 
 _LOGGER = logging.getLogger(__name__)
 _ID = vol.All(str, vol.Length(min=1, max=128))
 # The log rows the tab shows for each panel; the store keeps more.
 _LOG_ROWS = 20
 
-_Backup = Callable[[], Awaitable[tuple[bytes, str | None]]]
 _Restore = Callable[..., Awaitable[dict[str, Any]]]
 
 
@@ -57,15 +57,12 @@ def _version_code(hass: HomeAssistant, entry_id: str) -> int | None:
     return data.health.version_code if data is not None else None
 
 
-def _backup_of(hass: HomeAssistant, entry_id: str) -> _Backup:
-    """The panel's backup and fingerprint, with an HTTP fallback for legacy panels."""
-    from .session_carrier import SessionFirst
-
+def _backup_of(hass: HomeAssistant, entry_id: str) -> SessionFirst:
+    """Use the managing session, with HTTP fallback for legacy panels."""
     entry = hass.config_entries.async_get_entry(entry_id)
     if entry is None or getattr(entry, "runtime_data", None) is None:
         raise PanelBackupNotFoundError
-    carrier = SessionFirst(hass, entry_id, lambda: entry.runtime_data.client)
-    return carrier.async_backup_with_fingerprint
+    return SessionFirst(hass, entry_id, lambda: entry.runtime_data.client)
 
 
 def _restore_of(hass: HomeAssistant, entry_id: str) -> _Restore:
@@ -100,20 +97,26 @@ def _store(hass: HomeAssistant) -> PanelBackupStore:
 
 @require_admin
 @websocket_command({vol.Required("type"): "panel_assistant/panel_backups"})
-@callback
-def ws_panel_backups(
+@async_response
+async def ws_panel_backups(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Every panel's snapshots, newest first, with its log and stored size."""
     store = async_get_panel_backups(hass)
+    recovery = (
+        await hass.async_add_executor_job(store.recovery_custody.list_all)
+        if store
+        else {}
+    )
     names = _panel_names(hass)
     panels = []
-    for entry_id in sorted({*names, *(store.panels() if store else [])}):
+    for entry_id in sorted({*names, *(store.panels() if store else []), *recovery}):
         removed_at, removed_name = store.removed(entry_id) if store else (None, None)
         panels.append(
             {
                 "entry_id": entry_id,
                 "name": names.get(entry_id) or removed_name or entry_id,
+                "registered": entry_id in names,
                 "removed_at": removed_at,
                 "delete_after": store.delete_after(entry_id) if store else None,
                 "profile": next(
@@ -123,6 +126,8 @@ def ws_panel_backups(
                 if store
                 else None,
                 "stored_bytes": store.stored_bytes(entry_id) if store else 0,
+                "reclaim": store.reclaim_activity(entry_id) if store else None,
+                "recovery_files": recovery.get(entry_id, []),
                 "automatic_backups_available": SessionCarrier(
                     hass, entry_id
                 ).supports_unattended_backup,
@@ -158,13 +163,15 @@ async def ws_back_up_now(
     entry_id = msg["entry_id"]
     try:
         store = _store(hass)
-        data, fingerprint = await _backup_of(hass, entry_id)()
+        carrier = _backup_of(hass, entry_id)
+        data, fingerprint = await carrier.async_backup_with_fingerprint()
         snapshot = await store.async_add(
             entry_id,
             data,
             trigger=TRIGGER_MANUAL,
             version_code=_version_code(hass, entry_id),
             fingerprint=fingerprint,
+            reclaim_did=carrier.backup_did,
         )
     except UpdateBusyError:
         _send_busy(connection, msg["id"])
@@ -201,6 +208,13 @@ async def ws_delete(
             msg["id"], "panel_backup_not_found", "That backup is no longer kept."
         )
         return
+    except PanelBackupPinnedError:
+        connection.send_error(
+            msg["id"],
+            "panel_backup_pinned",
+            "This backup is still needed for panel backup cleanup.",
+        )
+        return
     connection.send_result(msg["id"], {})
 
 
@@ -231,13 +245,15 @@ async def ws_restore(
     if not dry_run:
         # The point to come back to if this restore is not what was wanted.
         try:
-            data, fingerprint = await _backup_of(hass, entry_id)()
+            carrier = _backup_of(hass, entry_id)
+            data, fingerprint = await carrier.async_backup_with_fingerprint()
             await store.async_add(
                 entry_id,
                 data,
                 trigger=TRIGGER_BEFORE_RESTORE,
                 version_code=_version_code(hass, entry_id),
                 fingerprint=fingerprint,
+                reclaim_did=carrier.backup_did,
             )
         except UpdateBusyError:
             _send_busy(connection, msg["id"])

@@ -127,6 +127,8 @@ async def test_every_issue_has_a_repair_map_entry(hass: HomeAssistant) -> None:
         "cannot_reach_home_assistant",
         "permissions_turned_off",
         "device_setup_unfinished",
+        # Links to the internal Backups tab and uses the generic public page.
+        "panel_backup_reclaim_attention",
     }
     assert fault_issues and fault_issues == set(pinned)
     assert (

@@ -1,0 +1,411 @@
+"""A scheduled backup only reclaims after both recovery copies can be reopened."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sqlite3
+from contextlib import closing
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+from threading import Event
+from types import SimpleNamespace
+from typing import Any
+from zipfile import ZipFile
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant import (
+    async_remove_entry,
+    panel_backup_durability,
+    panel_backup_reclaim,
+    panel_backup_recovery,
+    transport_sessions,
+)
+from custom_components.panel_assistant.blob import BLOB_PATH, async_get_blobs
+from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
+from custom_components.panel_assistant.panel_backup import (
+    DATA_PANEL_BACKUPS,
+    TRIGGER_MANUAL,
+    PanelBackupPinnedError,
+    async_setup_panel_backups,
+)
+from custom_components.panel_assistant.panel_backup_sweep import (
+    async_sweep_panel_backups,
+)
+from tests.test_repair_links import assert_repair_links
+
+DID = "d" * 64
+FINGERPRINT = "a" * 64
+
+
+@pytest.fixture
+def hass_storage() -> dict[str, Any]:
+    """Use files for the central durability check."""
+    return {}
+
+
+def _archive(did: str, *, created: str = "1760000000000") -> bytes:
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as archive:
+        archive.writestr(
+            "manifest.json",
+            json.dumps(
+                {
+                    "kind": "ha-paneld-backup",
+                    "discovery_id": did,
+                    "package": "io.panelassistant.android",
+                    "panel_id": "example",
+                    "created": created,
+                    "schema": 19,
+                    "config": {"panel_id": "example"},
+                    "entity_state": {
+                        "instance_key": "",
+                        "instance_origin": "",
+                        "instance_uuid": "",
+                        "dashboard_path": "",
+                        "filter_ids_entry": "entity/filter-ids.txt",
+                        "filter_ids_size": 0,
+                        "filter_enabled": False,
+                        "filter_owner": "",
+                        "learning_applied": False,
+                        "applied_owner": "",
+                        "overrides_entry": "entity/overrides.txt",
+                        "overrides_size": 0,
+                        "override_owner": "",
+                    },
+                }
+            ),
+        )
+        archive.writestr("entity/filter-ids.txt", "")
+        archive.writestr("entity/overrides.txt", "")
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(
+    "interruption",
+    [
+        "lost-result",
+        "read-only",
+        "wrong-owner",
+        "denied-preview",
+        "partial",
+        "fsync-failed",
+        "save-failed",
+        "unsupported",
+        "concurrent",
+        "removed",
+        "newer-settings",
+        "newer-settings-missing-raw",
+        "missing-raw",
+        "corrupt-raw",
+        "pending-raw-fsync",
+    ],
+)
+async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchanged(
+    hass: HomeAssistant,
+    hass_client: Any,
+    hass_admin_user: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    request: pytest.FixtureRequest,
+    interruption: str,
+) -> None:
+    database = tmp_path / "previous.sqlite"
+    with closing(sqlite3.connect(database)) as sqlite, sqlite:
+        sqlite.execute("PRAGMA user_version=7")
+        sqlite.execute("CREATE TABLE app_state(key TEXT, value TEXT)")
+        sqlite.execute("INSERT INTO app_state VALUES ('layout', 'previous')")
+    raw = database.read_bytes()
+    digest = sha256(raw).hexdigest()
+    artifact = {
+        "id": f"superseded-v7-{'b' * 64}",
+        "size": len(raw),
+        "sha256": digest,
+    }
+    second = {**artifact, "id": f"superseded-v7-{'c' * 64}"}
+    settings = _archive("e" * 64 if interruption == "wrong-owner" else DID)
+    newer_settings = interruption.startswith("newer-settings")
+    previous_snapshot = None
+    assert await async_setup_component(hass, "http", {})
+    store = await async_setup_panel_backups(hass)
+    async_get_blobs(hass)
+    client = await hass_client()
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=DID,
+        state=ConfigEntryState.LOADED,
+        data={CONF_TRANSPORT_USER_ID: hass_admin_user.id},
+    )
+    entry.add_to_hass(hass)
+    request.addfinalizer(
+        lambda: entry._async_set_state(hass, ConfigEntryState.NOT_LOADED, None)
+    )
+    entry.runtime_data = SimpleNamespace(coordinator=SimpleNamespace(data=None))
+    session = SimpleNamespace(
+        did=DID,
+        backup_approval_free=True,
+        capabilities=frozenset({"management"}),
+    )
+    sessions = SimpleNamespace(get=lambda entry_id: session)
+    monkeypatch.setattr(transport_sessions, "async_get_sessions", lambda _: sessions)
+    monkeypatch.setattr(panel_backup_reclaim, "async_get_sessions", lambda _: sessions)
+    release_custody = Event()
+    custody_started = asyncio.Event()
+    if interruption == "concurrent":
+        loop = asyncio.get_running_loop()
+        keep_file = store.recovery_custody.keep_file
+
+        def hold_custody(*args: Any) -> None:
+            loop.call_soon_threadsafe(custody_started.set)
+            assert release_custody.wait(5)
+            keep_file(*args)
+
+        monkeypatch.setattr(store.recovery_custody, "keep_file", hold_custody)
+    if interruption == "fsync-failed":
+
+        def fail_sync(*_args: Any) -> None:
+            raise OSError("backup directory cannot be synchronized")
+
+        monkeypatch.setattr(panel_backup_durability, "sync_recovery_point", fail_sync)
+    if interruption == "save-failed":
+        write_data = store._store._async_write_data
+
+        async def refuse_pending_write(data: dict[str, Any]) -> None:
+            if data["data"]["panels"][entry.entry_id].get("reclaim"):
+                raise OSError("backup index could not write the intent")
+            await write_data(data)
+
+        monkeypatch.setattr(store._store, "_async_write_data", refuse_pending_write)
+
+    requests: list[str] = []
+    commits: dict[str, int] = {}
+
+    async def ask(
+        _hass: HomeAssistant,
+        owner: Any,
+        op: str,
+        _wait: float,
+        **fields: Any,
+    ) -> transport_sessions.CommandOutcome:
+        assert owner is session
+        assert fields["wait_for_approval"] is False
+        requests.append(op)
+        args = fields["args"]
+        if op in {"backup", "backup_reclaim_read"}:
+            data = settings if op == "backup" else raw
+            if op == "backup_reclaim_read":
+                assert {key: args[key] for key in artifact} in (artifact, second)
+            url = f"{BLOB_PATH}{args['blob_token']}"
+            kind = "application/zip" if op == "backup" else "application/octet-stream"
+            response = await client.put(url, data=data, headers={"Content-Type": kind})
+            assert response.status == 200
+            return transport_sessions.CommandOutcome(
+                "applied",
+                None,
+                {
+                    "blob": {
+                        "url": url,
+                        "size": len(data),
+                        "sha256": sha256(data).hexdigest(),
+                        "type": kind,
+                    },
+                    "fingerprint": FINGERPRINT,
+                },
+            )
+        if op == "backup_reclaim_inventory":
+            if interruption == "unsupported":
+                return transport_sessions.CommandOutcome("refused", "unknown_command")
+            if interruption == "partial" and not commits:
+                return transport_sessions.CommandOutcome(
+                    "applied",
+                    None,
+                    {"artifacts": [artifact, second], "reason": "ambiguous"},
+                )
+            return transport_sessions.CommandOutcome(
+                "applied",
+                None,
+                {"artifacts": [artifact] if newer_settings or not commits else []},
+            )
+        if op == "backup_reclaim_preview":
+            blob = args["blob"]
+            response = await client.get(blob["url"])
+            assert response.status == 200
+            archive = await response.read()
+            assert sha256(archive).hexdigest() == blob["sha256"]
+            if previous_snapshot is not None and archive == await store.async_archive(
+                entry.entry_id, previous_snapshot
+            ):
+                return transport_sessions.CommandOutcome(
+                    "applied", None, {"ok": False, "dry_run": True}
+                )
+            snapshot_id = store.snapshots(entry.entry_id)[0].id
+            assert archive == await store.async_archive(entry.entry_id, snapshot_id)
+            return transport_sessions.CommandOutcome(
+                "applied",
+                None,
+                {"ok": interruption != "denied-preview", "dry_run": True},
+            )
+        assert op == "backup_reclaim_commit"
+        assert args in (artifact, second)
+        assert interruption != "wrong-owner"
+        generation = args["id"]
+        commits[generation] = commits.get(generation, 0) + 1
+        # The commit caller can reopen both copies from a fresh store and cannot
+        # delete the settings point while the durable intent still relies on it.
+        reloaded = type(store)(hass)
+        await reloaded.async_load()
+        snapshot_id = reloaded.snapshots(entry.entry_id)[0].id
+        with pytest.raises(PanelBackupPinnedError):
+            await reloaded.async_delete(entry.entry_id, snapshot_id)
+        path = await hass.async_add_executor_job(
+            reloaded.recovery_custody.verified_path, entry.entry_id, digest
+        )
+        assert await hass.async_add_executor_job(path.read_bytes) == raw
+        if commits[generation] == 1:
+            if interruption == "lost-result":
+                raise HomeAssistantError("Connection closed after the delete")
+            return transport_sessions.CommandOutcome(
+                "applied",
+                None,
+                {
+                    "status": "retained",
+                    "bytes": 0,
+                    "reason": "read-only-storage",
+                },
+            )
+        return transport_sessions.CommandOutcome(
+            "applied",
+            None,
+            (
+                {"status": "absent", "bytes": 0}
+                if interruption == "lost-result"
+                else {"status": "reclaimed", "bytes": len(raw)}
+            ),
+        )
+
+    monkeypatch.setattr(transport_sessions, "async_manage_outcome", ask)
+    monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
+    await async_sweep_panel_backups(hass)
+    if interruption == "concurrent":
+        try:
+            await asyncio.wait_for(custody_started.wait(), timeout=3)
+            later_backup = await asyncio.wait_for(
+                store.async_add(
+                    "other-entry", _archive("f" * 64), trigger=TRIGGER_MANUAL
+                ),
+                timeout=3,
+            )
+            assert later_backup.id
+        finally:
+            release_custody.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    if interruption == "unsupported":
+        assert requests == ["backup", "backup_reclaim_inventory"]
+        assert store.reclaim_activity(entry.entry_id)["reason"] == "unsupported"
+        assert store.reclaim_discovery(entry.entry_id) is None
+        await store.async_delete(entry.entry_id, store.snapshots(entry.entry_id)[0].id)
+        return
+    assert requests[:3] == ["backup", "backup_reclaim_inventory", "backup_reclaim_read"]
+    if interruption in {"wrong-owner", "denied-preview", "fsync-failed", "save-failed"}:
+        assert "backup_reclaim_commit" not in requests
+        if interruption == "save-failed":
+            reloaded = type(store)(hass)
+            await reloaded.async_load()
+            assert reloaded.reclaim_intents(entry.entry_id) == []
+            assert reloaded.reclaim_discovery(entry.entry_id) is not None
+        if interruption in {"wrong-owner", "fsync-failed"}:
+            assert (
+                store.reclaim_activity(entry.entry_id)["reason"]
+                == "central-recovery-unavailable"
+            )
+        return
+    candidates = 2 if interruption == "partial" else 1
+    assert requests.count("backup_reclaim_commit") == candidates
+    issue_id = f"panel_backup_reclaim_attention_{entry.entry_id}"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert (issue is not None) == (interruption != "lost-result")
+    if issue is not None:
+        assert_repair_links(issue)
+        assert (
+            issue.translation_placeholders["backups_url"]
+            == "/panel-assistant/all/backups"
+        )
+    if interruption == "removed":
+        await async_remove_entry(hass, entry)
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+        assert store.reclaim_intents(entry.entry_id) == []
+        await store.async_delete(entry.entry_id, store.snapshots(entry.entry_id)[0].id)
+        return
+    if interruption == "partial":
+        assert store.reclaim_discovery(entry.entry_id) is not None
+        assert store.reclaim_attention(entry.entry_id) == {artifact["id"], second["id"]}
+
+    entry.runtime_data.coordinator.data = SimpleNamespace(
+        health=SimpleNamespace(version_code=1),
+        status=SimpleNamespace(backup_fingerprint=FINGERPRINT),
+    )
+    recapture = interruption in {
+        "newer-settings-missing-raw",
+        "missing-raw",
+        "corrupt-raw",
+        "pending-raw-fsync",
+    }
+    if recapture:
+        path = await hass.async_add_executor_job(
+            store.recovery_custody.verified_path, entry.entry_id, digest
+        )
+        if interruption in {"corrupt-raw", "pending-raw-fsync"}:
+            corrupt = raw[:-1] + bytes([raw[-1] ^ 1])
+            await hass.async_add_executor_job(path.write_bytes, corrupt)
+        else:
+            await hass.async_add_executor_job(path.unlink)
+    if interruption == "pending-raw-fsync":
+        sync_directory = panel_backup_recovery._sync_directory
+
+        def fail_raw_directory(directory: Path) -> None:
+            if directory == path.parent:
+                raise OSError("cannot synchronize the published raw directory")
+            sync_directory(directory)
+
+        with monkeypatch.context() as fault:
+            fault.setattr(panel_backup_recovery, "_sync_directory", fail_raw_directory)
+            for _ in range(2):
+                await async_sweep_panel_backups(hass)
+                await hass.async_block_till_done(wait_background_tasks=True)
+                assert await hass.async_add_executor_job(path.read_bytes) == raw
+                assert requests.count("backup_reclaim_read") == 2
+                assert requests.count("backup_reclaim_preview") == 1
+                assert requests.count("backup_reclaim_commit") == 1
+                assert store.reclaim_intents(entry.entry_id)
+
+    if newer_settings:
+        previous_snapshot = store.snapshots(entry.entry_id)[0].id
+        settings = _archive(DID, created="1760000001000")
+        entry.runtime_data.coordinator.data.status.backup_fingerprint = "f" * 64
+    if interruption == "lost-result":
+        store = type(store)(hass)
+        await store.async_load()
+        hass.data[DOMAIN][DATA_PANEL_BACKUPS] = store
+        panel_backup_reclaim.async_follow_reclaim(hass, entry.entry_id)
+    else:
+        await async_sweep_panel_backups(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert requests.count("backup") == (2 if newer_settings else 1)
+    assert requests.count("backup_reclaim_read") == candidates + recapture
+    assert requests.count("backup_reclaim_commit") == 2 * candidates
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert store.reclaim_activity(entry.entry_id)["reclaimed_bytes"] == (
+        0 if interruption == "lost-result" else candidates * len(raw)
+    )
+    await store.async_delete(entry.entry_id, store.snapshots(entry.entry_id)[0].id)
+    if previous_snapshot is not None:
+        assert store.reclaim_intents(entry.entry_id) == []
+        await store.async_delete(entry.entry_id, previous_snapshot)

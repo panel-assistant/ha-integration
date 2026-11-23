@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "Impossibile rimuovere il vecchio backup del pannello",
+      "description": "Home Assistant dispone di una copia di ripristino verificata. Il vecchio backup rimane su {panel} perché il pannello ha segnalato che la sua memoria è in sola lettura.\n\nPer risolvere il problema:\n1. Apri [Backup]({backups_url}) in Home Assistant per trovare la copia di ripristino.\n2. Segui le istruzioni del produttore del pannello per ripristinare l’accesso in scrittura alla memoria.\n3. Ricollega {panel} a Home Assistant. Panel Assistant riproverà automaticamente a rimuovere il backup."
+    },
     "permissions_turned_off": {
       "title": "Alcune autorizzazioni dell'app sono disattivate su {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

@@ -33,6 +33,8 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .panel_backup import TRIGGER_CHANGE, TRIGGER_SCHEDULED, async_get_panel_backups
+from .panel_backup_reclaim import async_wake_reclaim
+from .session_carrier import SessionCarrier
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -59,6 +61,7 @@ class _Target:
     backup: _Backup
     code: int | None
     fingerprint: str | None
+    carrier: SessionCarrier | None = None
 
 
 def next_sweep_time(
@@ -85,8 +88,6 @@ def next_home_assistant_backup(hass: HomeAssistant) -> datetime | None:
 
 def _sweep_targets(hass: HomeAssistant) -> list[_Target]:
     """Set-up panels whose sessions can back up without approval."""
-    from .session_carrier import SessionCarrier
-
     targets = []
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         runtime = getattr(entry, "runtime_data", None)
@@ -100,7 +101,13 @@ def _sweep_targets(hass: HomeAssistant) -> list[_Target]:
         status = data.status if data is not None else None
         fingerprint = status.backup_fingerprint if status is not None else None
         targets.append(
-            _Target(entry.entry_id, carrier.async_unattended_backup, code, fingerprint)
+            _Target(
+                entry.entry_id,
+                carrier.async_unattended_backup,
+                code,
+                fingerprint,
+                carrier,
+            )
         )
     return targets
 
@@ -109,6 +116,8 @@ async def async_sweep_panel_backups(hass: HomeAssistant) -> None:
     """Back up eligible panels in turn and log failures independently."""
     if (store := async_get_panel_backups(hass)) is None:
         return
+    for entry in hass.config_entries.async_loaded_entries(DOMAIN):
+        async_wake_reclaim(hass, entry.entry_id)
     for target in _sweep_targets(hass):
         newest = store.snapshots(target.entry_id)[:1]
         if target.fingerprint is not None and [s.fingerprint for s in newest] == [
@@ -125,6 +134,7 @@ async def async_sweep_panel_backups(hass: HomeAssistant) -> None:
                 trigger=TRIGGER_SCHEDULED,
                 version_code=target.code,
                 fingerprint=fingerprint,
+                reclaim_did=target.carrier.backup_did if target.carrier else None,
             )
         except Exception as err:  # one panel's failure never stops the sweep
             _LOGGER.info("Scheduled backup of %s failed: %r", target.entry_id, err)
@@ -222,11 +232,13 @@ class PanelBackupChangeWatch:
         entry_id: str,
         backup: Callable[[], Awaitable[tuple[bytes, str | None] | None]],
         code: Callable[[], int | None],
+        backup_did: Callable[[], str | None] = lambda: None,
     ) -> None:
         self._hass = hass
         self._entry_id = entry_id
         self._backup = backup
         self._code = code
+        self._backup_did = backup_did
         self._seen: str | None = None
         self._running = False
 
@@ -273,6 +285,7 @@ class PanelBackupChangeWatch:
                 trigger=TRIGGER_CHANGE,
                 version_code=self._code(),
                 fingerprint=fingerprint,
+                reclaim_did=self._backup_did(),
             )
         except Exception as err:  # recorded on the panel's log
             _LOGGER.info("Change backup of %s failed: %r", self._entry_id, err)

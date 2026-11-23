@@ -43,6 +43,7 @@ from custom_components.panel_assistant.client import (
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.panel_backup import (
+    TRIGGER_BEFORE_UPDATE,
     TRIGGER_CHANGE,
     TRIGGER_MANUAL,
     TRIGGER_SCHEDULED,
@@ -489,6 +490,40 @@ async def test_an_unreachable_panel_updates_over_its_session(
     for name in _HTTP_STAGING_CALLS:
         getattr(HaPaneldClient, name).assert_not_awaited()
     assert all(not session_up for _name, session_up in panel.http_calls)
+
+
+async def test_session_update_succeeds_when_backup_reclaim_cannot_run(
+    hass: HomeAssistant, offline: Any, hass_ws_client: Any
+) -> None:
+    entity, panel = offline
+
+    async def inventory(_args: dict[str, Any]) -> list[Answer]:
+        return [("applied", None, {"artifacts": [], "reason": "busy"})]
+
+    panel.answers["backup_reclaim_inventory"] = inventory
+
+    await _install(entity)
+
+    [(snapshot, entries)] = await kept_backups(hass, entity._entry_id)
+    assert snapshot.trigger == TRIGGER_BEFORE_UPDATE
+    assert entries == archive_entries(panel.backup)
+    assert "backup_reclaim_inventory" in panel.ops
+    admin = await hass_ws_client(hass)
+    async with asyncio.timeout(3):
+        while True:
+            listing = await _call(admin, type="panel_assistant/panel_backups")
+            [backups] = listing["result"]["panels"]
+            if backups["reclaim"] and backups["reclaim"]["status"] != "pending":
+                break
+            await _real_sleep(0.01)
+    assert backups["reclaim"]["status"] == "retained"
+    assert backups["reclaim"]["reason"] == "busy"
+    assert backups["reclaim"]["reclaimed_bytes"] == 0
+    assert panel.fetched == APK
+    assert entity.installed_version == VERSION
+    assert not entity.in_progress
+    issue_id = panel_failure_issue_id(f"update:{entity._entry_id}")
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_a_session_update_hashes_nothing_whole_on_the_event_loop(

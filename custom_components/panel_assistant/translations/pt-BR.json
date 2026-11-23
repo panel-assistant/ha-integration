@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "Não foi possível remover o backup antigo do painel",
+      "description": "O Home Assistant tem uma cópia de recuperação verificada. O backup antigo permanece em {panel} porque o painel informou que o armazenamento está em modo somente leitura.\n\nPara resolver:\n1. Abra [Backups]({backups_url}) no Home Assistant para encontrar a cópia de recuperação.\n2. Siga as instruções do fabricante do painel para voltar a permitir a gravação no armazenamento.\n3. Reconecte {panel} ao Home Assistant. O Panel Assistant tentará remover o backup novamente de forma automática."
+    },
     "permissions_turned_off": {
       "title": "Algumas permissões do aplicativo estão desativadas em {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

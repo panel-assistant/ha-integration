@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "Oude back-up van het paneel kon niet worden verwijderd",
+      "description": "Home Assistant heeft een geverifieerde herstelkopie. De oude back-up blijft op {panel} staan omdat het paneel heeft gemeld dat zijn opslag alleen-lezen is.\n\nZo los je dit op:\n1. Open [Back-ups]({backups_url}) in Home Assistant om de herstelkopie te vinden.\n2. Volg de instructies van de paneelfabrikant om schrijven naar de opslag weer mogelijk te maken.\n3. Verbind {panel} opnieuw met Home Assistant. Panel Assistant probeert de back-up automatisch opnieuw te verwijderen."
+    },
     "permissions_turned_off": {
       "title": "Sommige appmachtigingen zijn uitgeschakeld op {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

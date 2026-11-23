@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "L’ancienne sauvegarde du panneau n’a pas pu être supprimée",
+      "description": "Home Assistant dispose d’une copie de récupération vérifiée. L’ancienne sauvegarde reste sur {panel} car le panneau a signalé que son stockage est en lecture seule.\n\nPour résoudre le problème :\n1. Ouvrez [Sauvegardes]({backups_url}) dans Home Assistant pour trouver la copie de récupération.\n2. Suivez les instructions du fabricant du panneau pour rétablir l’accès en écriture à son stockage.\n3. Reconnectez {panel} à Home Assistant. Panel Assistant tentera automatiquement de supprimer à nouveau la sauvegarde."
+    },
     "permissions_turned_off": {
       "title": "Certaines autorisations de l’application sont désactivées sur {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

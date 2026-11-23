@@ -4,12 +4,23 @@ import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 // One card per panel: its last backup and why it was taken, its last check, the space its backups use,
 // Back up now, the kept backups (Download, Restore…, Delete), and on a panel still in Home Assistant a
 // restore from another panel's backup, for a replacement. A restore is two steps: the panel previews what
-// it would change, then the owner confirms. Read when the tab opens and after each action, never on a timer.
+// it would change, then the owner confirms. Read when the tab opens, after each action or when backups change.
 // Panel text is only ever assigned as text, never markup.
 
 const PREFIX = 'panel_assistant/panel_backups';
 const TRIGGERS = { scheduled: 'triggerScheduled', change: 'triggerChange', before_update: 'triggerBeforeUpdate', before_restore: 'triggerBeforeRestore', manual: 'triggerManual' };
 const CHECKS = { stored: 'checkStored', unchanged: 'checkUnchanged', failed: 'checkFailed' };
+const RECLAIM = new Map([
+  ['pending', 'reclaimPending'], ['reclaimed', 'reclaimCompleted'],
+  ['retained', 'reclaimRetained'], ['failed', 'reclaimFailed'],
+]);
+const RETAINED_REASONS = new Map([
+  ['busy', 'reclaimBusy'], ['offline', 'reclaimOffline'], ['unsupported', 'reclaimUnsupported'],
+  ['changed', 'reclaimChanged'], ['local-recovery-required', 'reclaimLocalRecovery'],
+  ['ambiguous', 'reclaimAmbiguous'], ['delete-failed', 'reclaimDeleteFailed'],
+  ['read-only-storage', 'reclaimReadOnly'],
+  ['central-recovery-unavailable', 'reclaimCentralUnavailable'], ['transfer-failed', 'reclaimTransferFailed'],
+]);
 
 export const BACKUPS_MARKUP = `<div id="all-backups" hidden>
   <p id="pb-intro" class="note note-measure"></p>
@@ -63,6 +74,11 @@ function validPanels(view) {
     profile: typeof panel.profile === 'string' && panel.profile ? panel.profile : null,
     snapshots: newestFirst((Array.isArray(panel.snapshots) ? panel.snapshots : []).filter(s => s && typeof s.id === 'string')),
     log: Array.isArray(panel.log) ? panel.log : [],
+    registered: panel.registered !== false,
+    reclaim: panel.reclaim,
+    recovery_files: Array.isArray(panel.recovery_files)
+      ? panel.recovery_files.filter(file => typeof file?.digest === 'string' && /^[a-f0-9]{64}$/.test(file.digest))
+      : [],
     automatic_backups_available: panel.automatic_backups_available !== false,
   }));
 }
@@ -101,7 +117,7 @@ export class PanelBackups {
   #root; #host; #shown = false; #panels = null; #error = false; #request = 0;
   // Per panel: the action under way or its result ({ kind, key, values }); the backups list left open;
   // the backup chosen in its "from another panel" menu.
-  #status = new Map(); #open = new Set(); #choice = new Map();
+  #status = new Map(); #open = new Set(); #recoveryOpen = new Set(); #choice = new Map();
   // The one restore in progress: { target, source, snapshot, phase: previewing|preview|applying|started|error, lines, key, values }.
   #restore = null;
   #$ = id => this.#root.querySelector(`#${id}`);
@@ -151,18 +167,20 @@ export class PanelBackups {
       await this.#host.hass().callWS({ type: `${PREFIX}/delete`, entry_id: entryId, snapshot_id: snapshot.id });
       this.#status.set(entryId, { kind: 'ok', key: 'deleted', values: {} });
     } catch (error) {
-      this.#status.set(entryId, { kind: 'error', key: error?.code === 'panel_backup_not_found' ? 'notKept' : 'deleteFailed', values: {} });
+      const key = error?.code === 'panel_backup_pinned' ? 'backupPinned'
+        : error?.code === 'panel_backup_not_found' ? 'notKept' : 'deleteFailed';
+      this.#status.set(entryId, { kind: 'error', key, values: {} });
     }
     await this.load();
   }
 
-  async #download(entryId, snapshot) {
+  async #download(entryId, path, filename) {
     const hass = this.#host.hass();
     try {
-      const response = await hass.fetchWithAuth(`/api/${PREFIX}/${encodeURIComponent(entryId)}/${encodeURIComponent(snapshot.id)}`);
+      const response = await hass.fetchWithAuth(`/api/${PREFIX}/${encodeURIComponent(entryId)}/${path}`);
       if (!response.ok) throw Error(String(response.status));
       const url = URL.createObjectURL(await response.blob());
-      const link = el('a', { href: url, download: `panel-backup-${snapshot.id}.zip` });
+      const link = el('a', { href: url, download: filename });
       this.#root.append?.(link);
       link.click();
       link.remove?.();
@@ -235,12 +253,13 @@ export class PanelBackups {
     const language = this.#language;
     keyedRows(this.#$('pb-panels'), panels, panel => panel.entry_id,
       panel => JSON.stringify([panel, this.#status.get(panel.entry_id), this.#restore?.target === panel.entry_id ? this.#restore : null,
-        panel.removed_at ? null : sourcesFor(panels, panel.entry_id), this.#open.has(panel.entry_id), m.intro, language]),
+        panel.registered && !panel.removed_at ? sourcesFor(panels, panel.entry_id) : null, this.#open.has(panel.entry_id),
+        this.#recoveryOpen.has(panel.entry_id), m.intro, language]),
       panel => this.#card(panel, panels, m, language));
   }
 
   #card(panel, panels, m, language) {
-    const live = !panel.removed_at;
+    const live = panel.registered && !panel.removed_at;
     const card = el('section', { class: 'card', 'data-entry': panel.entry_id });
     const title = el('h2', {}, panel.name);
     if (!live) title.append(el('span', { class: 'pill' }, m.removed));
@@ -250,7 +269,7 @@ export class PanelBackups {
     const newest = panel.snapshots[0];
     const summary = el('div', { class: 'frow frow-action' });
     const label = el('div', { class: 'flabel' });
-    label.append(el('span', {}, newest
+    if (newest || live) label.append(el('span', {}, newest
       ? formatFrontendMessage(m.lastBackup, { time: backupTime(newest.taken_at, language), reason: m[TRIGGERS[newest.trigger]] ?? newest.trigger })
       : m.noBackups));
     const check = lastCheck(panel.log);
@@ -260,13 +279,24 @@ export class PanelBackups {
         : m.notChecked));
     }
     if (panel.snapshots.length) label.append(el('small', {}, formatFrontendMessage(m.spaceUsed, { size: backupSize(panel.stored_bytes, language) })));
-    if (!live) {
+    if (panel.removed_at && panel.delete_after) {
       label.append(el('small', {}, formatFrontendMessage(m.removedNote, {
         removed: backupTime(panel.removed_at, language, { dateStyle: 'medium' }), due: backupTime(panel.delete_after, language, { dateStyle: 'medium' }),
       })));
-    } else if (!panel.automatic_backups_available) {
+    } else if (live && !panel.automatic_backups_available) {
       label.append(el('small', {}, m.automaticBackupsUnavailable));
-    } else if (!newest) label.append(el('small', {}, m.whenBackedUp));
+    } else if (live && !newest) label.append(el('small', {}, m.whenBackedUp));
+    const reclaim = RECLAIM.get(panel.reclaim?.status);
+    if (reclaim) {
+      if (panel.reclaim.reason !== 'unsupported') label.append(el('small', {}, m[reclaim]));
+      if (panel.reclaim.reclaimed_bytes > 0) {
+        label.append(el('small', {}, formatFrontendMessage(m.reclaimBytes, {
+          size: backupSize(panel.reclaim.reclaimed_bytes, language),
+        })));
+      }
+      const reason = RETAINED_REASONS.get(panel.reclaim.reason);
+      if (reason) label.append(el('small', {}, m[reason]));
+    }
     summary.append(label);
     if (live) {
       const control = el('div', { class: 'fctl' });
@@ -276,7 +306,7 @@ export class PanelBackups {
       control.append(backUp);
       summary.append(control);
     }
-    card.append(summary);
+    if (label.children.length || live) card.append(summary);
     const said = this.#status.get(panel.entry_id);
     if (said) {
       const line = el('p', { class: 'muted', role: 'status', 'aria-live': 'polite', 'data-kind': said.kind }, formatFrontendMessage(m[said.key], said.values));
@@ -299,6 +329,8 @@ export class PanelBackups {
       list.append(rows);
       card.append(list);
     }
+
+    if (panel.recovery_files.length) card.append(this.#recoveryFiles(panel, m, language));
 
     // A replacement panel starts from another panel's backup, a removed panel's included.
     const sources = live ? sourcesFor(panels, panel.entry_id) : [];
@@ -347,12 +379,37 @@ export class PanelBackups {
     facts.push(backupSize(snapshot.archive_size, language));
     label.append(el('small', {}, facts.join(' · ')));
     const control = el('div', { class: 'fctl' });
-    control.append(button(m.download, '', () => this.#download(panel.entry_id, snapshot)));
+    control.append(button(m.download, '', () => this.#download(panel.entry_id,
+      encodeURIComponent(snapshot.id), `panel-backup-${snapshot.id}.zip`)));
     // A removed panel has nothing to restore onto; its backups are offered on other panels instead.
-    if (!panel.removed_at) control.append(button(m.restore, '', () => this.#preview(panel.entry_id, panel.entry_id, snapshot.id)));
+    if (panel.registered && !panel.removed_at) control.append(button(m.restore, '', () => this.#preview(panel.entry_id, panel.entry_id, snapshot.id)));
     control.append(button(m.delete, 'danger', () => this.#delete(panel.entry_id, snapshot)));
     row.append(label, control);
     return row;
+  }
+
+  #recoveryFiles(panel, m, language) {
+    const list = el('details', { class: 'disclosure' });
+    list.open = this.#recoveryOpen.has(panel.entry_id);
+    list.addEventListener('toggle', () => {
+      if (list.open) this.#recoveryOpen.add(panel.entry_id);
+      else this.#recoveryOpen.delete(panel.entry_id);
+    });
+    list.append(el('summary', {}, m.recoveryFiles), el('p', { class: 'muted' }, m.recoveryFilesHelp));
+    const rows = el('div', { class: 'fact-rows' });
+    for (const file of panel.recovery_files) {
+      const row = el('div', { class: 'frow frow-action' });
+      const label = el('div', { class: 'flabel' });
+      label.append(el('span', {}, backupTime(file.stored_at, language)),
+        el('small', {}, `${file.digest.slice(0, 12)} · ${backupSize(file.size, language)}`));
+      const control = el('div', { class: 'fctl' });
+      control.append(button(m.download, '', () => this.#download(panel.entry_id,
+        `recovery/${file.digest}`, `panel-recovery-${file.digest}.sqlite`)));
+      row.append(label, control);
+      rows.append(row);
+    }
+    list.append(rows);
+    return list;
   }
 
   #restoreBox(panel, m, language) {

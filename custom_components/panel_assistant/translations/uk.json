@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "Не вдалося видалити стару резервну копію панелі",
+      "description": "Home Assistant має перевірену копію для відновлення. Стара резервна копія залишається на панелі {panel}, оскільки панель повідомила, що її сховище доступне лише для читання.\n\nЩоб усунути проблему:\n1. Відкрийте [Резервні копії]({backups_url}) у Home Assistant, щоб знайти копію для відновлення.\n2. Виконайте вказівки виробника панелі, щоб відновити можливість запису до її сховища.\n3. Повторно підключіть панель {panel} до Home Assistant. Panel Assistant автоматично повторить спробу видалення резервної копії."
+    },
     "permissions_turned_off": {
       "title": "На {panel} вимкнено деякі дозволи програми.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

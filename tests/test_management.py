@@ -23,6 +23,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
 from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.panel_backup import async_get_panel_backups
+from custom_components.panel_assistant.panel_backup_reclaim import _Pass
 from custom_components.panel_assistant.repairs_failure import (
     _failure_store,
     async_failure_events,
@@ -162,6 +164,54 @@ async def test_health_and_status_arrive_over_the_session_with_http_blocked(
     assert not coordinator.reachable
     assert _state(hass, STATUS_ENTITY) == "connected"
     assert hass.states.get(STATUS_ENTITY).attributes["build"] == "2000"
+
+
+async def test_backup_reclaim_commit_has_the_longer_panel_deadline(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+) -> None:
+    entry = await _load(hass, hass_read_only_user.id)
+    with _http_blocked():
+        await entry.runtime_data.coordinator.async_refresh()
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED
+        )
+        snapshot = await panel.manage()
+        assert snapshot["op"] == "snapshot"
+        assert snapshot["deadline_ms"] == 10_000
+        await panel.answer(
+            snapshot, "applied", result={"health": HEALTH_LINE, "status": STATUS_BODY}
+        )
+        await hass.async_block_till_done()
+
+        store = async_get_panel_backups(hass)
+        session = async_get_sessions(hass).get(entry.entry_id)
+        reclaim = _Pass(hass, store, entry, session)
+        artifact = {
+            "id": "superseded-v2-" + ("a" * 64),
+            "sha256": "b" * 64,
+            "size": 4096,
+        }
+        for op, args, deadline in (
+            ("backup_reclaim_inventory", {}, 10_000),
+            ("backup_reclaim_commit", artifact, 60_000),
+        ):
+            task = asyncio.create_task(reclaim._ask(op, args))
+            try:
+                frame = await panel.manage()
+                assert frame["op"] == op
+                assert frame["args"] == args
+                assert frame["deadline_ms"] == deadline
+                result = {"status": "reclaimed"} if args else {"artifacts": [artifact]}
+                await panel.answer(frame, "applied", result=result)
+                assert await task == result
+            finally:
+                if not task.done():
+                    task.cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await task
 
 
 async def test_a_session_read_that_fails_never_falls_back_to_http_data(

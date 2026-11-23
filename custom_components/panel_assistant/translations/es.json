@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "No se pudo eliminar la copia de seguridad antigua del panel",
+      "description": "Home Assistant tiene una copia de recuperación verificada. La copia de seguridad antigua sigue en {panel} porque el panel indicó que su almacenamiento es de solo lectura.\n\nPara solucionarlo:\n1. Abre [Copias de seguridad]({backups_url}) en Home Assistant para encontrar la copia de recuperación.\n2. Sigue las instrucciones del fabricante del panel para volver a habilitar la escritura en el almacenamiento.\n3. Vuelve a conectar {panel} a Home Assistant. Panel Assistant volverá a intentar eliminar la copia automáticamente."
+    },
     "permissions_turned_off": {
       "title": "Algunos permisos de la aplicación están desactivados en {panel}.",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

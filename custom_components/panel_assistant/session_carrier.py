@@ -189,6 +189,7 @@ class SessionCarrier:
         self._did = did
         #: The fingerprint the panel reported for the last backup it sent.
         self.backup_fingerprint: str | None = None
+        self.backup_did: str | None = None
 
     def _managing_session(self) -> transport_sessions.PanelSession:
         """The entry's session, or the refusal that sends the call to HTTP."""
@@ -457,8 +458,11 @@ class SessionCarrier:
         session: transport_sessions.PanelSession | None = None,
     ) -> bytes | None:
         self.backup_fingerprint = None
+        self.backup_did = None
         # No transfer is opened for a session that cannot carry the request.
         session = self._managing_session() if session is None else session
+        entry = self._hass.config_entries.async_get_entry(self._entry_id)
+        runtime = getattr(entry, "runtime_data", None)
         blobs = async_get_blobs(self._hass)
         token, received = blobs.upload(self._entry_id, MAX_BACKUP_BYTES)
         try:
@@ -504,6 +508,17 @@ class SessionCarrier:
             self.backup_fingerprint = parse_backup_fingerprint(
                 {"fingerprint": fingerprint}
             )
+            if (
+                entry is not None
+                and self._hass.config_entries.async_get_entry(self._entry_id) is entry
+                and getattr(entry, "runtime_data", None) is runtime
+                and entry.unique_id == session.did
+                and transport_sessions.async_get_sessions(self._hass).get(
+                    self._entry_id
+                )
+                is session
+            ):
+                self.backup_did = session.did
             return data
         finally:
             blobs.discard(token)
@@ -620,6 +635,12 @@ class SessionFirst:
             entry = self._hass.config_entries.async_get_entry(self._entry_id)
             self._session_required = paired_session_required(entry)
         return self._session_required
+
+    @property
+    def backup_did(self) -> str | None:
+        return (
+            self._session.backup_did if self.carried_by == CARRIED_BY_SESSION else None
+        )
 
     async def _first(
         self,

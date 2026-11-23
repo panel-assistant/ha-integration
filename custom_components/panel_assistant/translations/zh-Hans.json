@@ -1129,6 +1129,10 @@
     }
   },
   "issues": {
+    "panel_backup_reclaim_attention": {
+      "title": "无法移除面板的旧备份",
+      "description": "Home Assistant 已有经过验证的恢复副本。{panel} 报告其存储处于只读状态，因此旧备份仍保留在面板上。\n\n修复步骤：\n1. 在 Home Assistant 中打开[备份]({backups_url})以找到恢复副本。\n2. 按照面板制造商的说明恢复对存储的写入权限。\n3. 将 {panel} 重新连接到 Home Assistant。Panel Assistant 会自动重试移除旧备份。"
+    },
     "permissions_turned_off": {
       "title": "{panel} 上的部分应用权限已关闭。",
       "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."

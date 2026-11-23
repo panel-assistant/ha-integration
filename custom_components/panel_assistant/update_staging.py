@@ -395,6 +395,7 @@ class BuildDelivery:
                 self._installed_code(),
                 data,
                 fingerprint=fingerprint,
+                reclaim_did=carrier.backup_did,
             )
         except PanelSessionRequiredError:
             raise

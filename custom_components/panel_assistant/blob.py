@@ -23,6 +23,7 @@ import secrets
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Final
 
 from aiohttp import web
@@ -37,7 +38,7 @@ from .local_account_transport import panel_auth_matches
 DATA_BLOBS: Final = "blobs"
 BLOB_PATH: Final = "/api/panel_assistant/blob/"
 BLOB_LIFETIME_SECONDS: Final = 600.0
-# The largest backup the HTTP route accepts from a panel.
+# The largest backup the HTTP route receives into memory.
 MAX_UPLOAD_BYTES: Final = 64 * 1024 * 1024
 _CHUNK_BYTES: Final = 64 * 1024
 
@@ -55,6 +56,14 @@ class BlobTransferError(Exception):
 
 
 @dataclass(slots=True)
+class _FileUpload:
+    path: Path
+    size: int
+    sha256: str
+    received: asyncio.Future[str]
+
+
+@dataclass(slots=True)
 class _Transfer:
     entry_id: str
     expires: float
@@ -62,6 +71,7 @@ class _Transfer:
     # A large download is sent from a file instead of memory.
     path: str | None = None
     received: asyncio.Future[bytes] | None = None
+    file_upload: _FileUpload | None = None
     content_type: str = "application/octet-stream"
     max_bytes: int = 0
     used: bool = field(default=False)
@@ -192,6 +202,25 @@ class BlobRegistry:
         return token, received
 
     @callback
+    def upload_file(
+        self, entry_id: str, path: str | Path, size: int, sha256: str
+    ) -> tuple[str, asyncio.Future[str]]:
+        """Receive a verified upload into the caller's private, empty file.
+
+        The caller owns the file and discards the token when the operation
+        finishes. The future resolves with the path only after verification.
+        """
+        received: asyncio.Future[str] = self._hass.loop.create_future()
+        token = self._mint(
+            _Transfer(
+                entry_id=entry_id,
+                expires=_now() + BLOB_LIFETIME_SECONDS,
+                file_upload=_FileUpload(Path(path), size, sha256, received),
+            )
+        )
+        return token, received
+
+    @callback
     def take(self, token: str, entry_id: str, user_id: str) -> bytes | None:
         """Return, once, the bytes a browser uploaded for one entry."""
         transfer = self._transfers.get(token)
@@ -220,7 +249,13 @@ class BlobRegistry:
         if transfer is not None and transfer.sweep is not None:
             transfer.sweep()
             transfer.sweep = None
-        received = transfer.received if transfer is not None else None
+        if transfer is None:
+            return
+        received = (
+            transfer.file_upload.received
+            if transfer.file_upload is not None
+            else transfer.received
+        )
         if received is None:
             return
         if not received.done():
@@ -249,7 +284,8 @@ class BlobRegistry:
             transfer is None
             or transfer.used
             or transfer.expires <= _now()
-            or (transfer.received is not None) != upload
+            or (transfer.received is not None or transfer.file_upload is not None)
+            != upload
         ):
             return None
         if entry_id is None:
@@ -293,8 +329,56 @@ def send(transfer: _Transfer) -> web.StreamResponse:
     )
 
 
+def _write_file_chunk(path: Path, offset: int, chunk: bytes) -> None:
+    # Opening an existing file lets the caller unlink it on timeout even
+    # while a write is queued. No executor job can recreate a discarded file.
+    with path.open("r+b") as stream:
+        stream.seek(offset)
+        stream.write(chunk)
+
+
+async def _receive_file(request: web.Request, upload: _FileUpload) -> web.Response:
+    loop = asyncio.get_running_loop()
+    received = upload.received
+    size = 0
+    digest = hashlib.sha256()
+    try:
+        async for chunk in request.content.iter_chunked(_CHUNK_BYTES):
+            if received.cancelled():
+                return _not_found()
+            if size + len(chunk) > upload.size:
+                raise web.HTTPRequestEntityTooLarge(
+                    max_size=upload.size, actual_size=size + len(chunk)
+                )
+            await loop.run_in_executor(
+                None, _write_file_chunk, upload.path, size, chunk
+            )
+            size += len(chunk)
+            digest.update(chunk)
+        if size != upload.size or digest.hexdigest() != upload.sha256:
+            raise web.HTTPBadRequest(reason="Upload size or checksum mismatch")
+    except asyncio.CancelledError:
+        received.cancel()
+        raise
+    except web.HTTPClientError as err:
+        if not received.done():
+            received.set_exception(BlobTransferError(err.reason))
+        return web.Response(status=err.status)
+    except Exception as err:
+        if received.cancelled():
+            return _not_found()
+        received.set_exception(BlobTransferError("upload interrupted"))
+        raise web.HTTPBadRequest from err
+    if received.cancelled():
+        return _not_found()
+    received.set_result(str(upload.path))
+    return web.json_response({"size": size, "sha256": upload.sha256})
+
+
 async def receive(request: web.Request, transfer: _Transfer) -> web.Response:
     """Receive one bounded upload into a claimed slot."""
+    if transfer.file_upload is not None:
+        return await _receive_file(request, transfer.file_upload)
     received = transfer.received
     if received is None:
         return _not_found()

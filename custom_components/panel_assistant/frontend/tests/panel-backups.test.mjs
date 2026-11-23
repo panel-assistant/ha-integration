@@ -26,12 +26,12 @@ const buttons = element => walk(element).filter(e => e.tagName === 'button');
 const press = (element, text) => { const found = buttons(element).find(b => b.textContent === text); assert.ok(found, `no ${text} button`); found.fire('click'); };
 const texts = element => walk(element).map(e => e.textContent).filter(Boolean);
 
-async function open(handlers = {}) {
+async function open(handlers = {}, panels = [row('one', 'reachable', EVIL), row('two')], path = '/all/backups') {
   markup.length = 0;
-  const hass = fakeHass({ panels: [row('one', 'reachable', EVIL), row('two')] });
+  const hass = fakeHass({ panels });
   hass.handlers['panel_assistant/panel_backups'] = () => structuredClone(list());
   Object.assign(hass.handlers, handlers);
-  const mounted = await mount(hass, false, '/all/backups');
+  const mounted = await mount(hass, false, path);
   await tick();
   return { hass, ...mounted };
 }
@@ -241,4 +241,52 @@ test('Back up now on a busy panel says it is busy', async () => {
   press(card($, 'one'), M.backUpNow);
   await tick(); await tick(); await tick();
   assert.ok(texts(card($, 'one')).includes(M.panelBusy));
+});
+
+test('backup cleanup reports pending work, freed space and why a local copy was kept', async () => {
+  const { $ } = await open({
+    'panel_assistant/panel_backups': () => {
+      const view = list();
+      view.panels[0].reclaim = { status: 'pending', reclaimed_bytes: 0, reason: 'busy' };
+      view.panels[1].reclaim = { status: 'reclaimed', reclaimed_bytes: 2400000, reason: null };
+      view.panels[2].reclaim = { status: 'retained', reclaimed_bytes: 0, reason: 'local-recovery-required' };
+      return view;
+    },
+  });
+  assert.ok(texts(card($, 'one')).includes('Panel backup cleanup is pending.'));
+  assert.ok(texts(card($, 'one')).includes('The panel is busy.'));
+  assert.ok(texts(card($, 'two')).includes('Freed 2.4 MB on the panel.'));
+  assert.ok(texts(card($, 'gone')).includes('The panel still needs a local recovery copy.'));
+});
+
+test('a manual recovery file can be downloaded after its panel and settings backups are gone', async () => {
+  const digest = 'ab'.repeat(32);
+  const { $, hass } = await open({
+    'panel_assistant/panel_backups': () => ({
+      panels: [{
+        entry_id: 'retired', registered: false, snapshots: [],
+        recovery_files: [{ digest, size: 41200, stored_at: '2026-11-20T12:00:00Z' }],
+      }],
+    }),
+  }, [], '/all/settings');
+  const link = $('#empty-backups');
+  assert.equal(link.hidden, false);
+  assert.equal(link.getAttribute('href'), '/panel-assistant/all/backups');
+  link.fire('click', { button: 0, preventDefault() {} });
+  await tick();
+  const retired = card($, 'retired');
+  assert.ok(texts(retired).includes('Manual recovery files'));
+  assert.ok(!texts(retired).includes(M.noBackups));
+  assert.deepEqual(buttons(retired).map(element => element.textContent), [M.download]);
+  const fetched = [];
+  const clicked = [];
+  hass.fetchWithAuth = async path => { fetched.push(path); return { ok: true, blob: async () => new Blob(['sqlite']) }; };
+  const createElement = document.createElement;
+  document.createElement = tag => { const element = createElement(tag); if (tag === 'a') element.click = () => clicked.push(element.getAttribute('download')); return element; };
+  try {
+    press(retired, M.download);
+    await tick(); await tick();
+  } finally { document.createElement = createElement; }
+  assert.deepEqual(fetched, [`/api/panel_assistant/panel_backups/retired/recovery/${digest}`]);
+  assert.deepEqual(clicked, [`panel-recovery-${digest}.sqlite`]);
 });

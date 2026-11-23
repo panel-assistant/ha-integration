@@ -8,7 +8,12 @@ and a real restore first takes a "before restore" snapshot of the target.
 
 from __future__ import annotations
 
+import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta
+from hashlib import sha256
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -44,6 +49,10 @@ async def _call(client: Any, **message: Any) -> dict[str, Any]:
     return await client.receive_json()
 
 
+def _carrier(backup: AsyncMock, did: str | None = None) -> SimpleNamespace:
+    return SimpleNamespace(async_backup_with_fingerprint=backup, backup_did=did)
+
+
 async def test_the_list_shows_each_panels_snapshots_and_size(
     hass: HomeAssistant, hass_ws_client: Any
 ) -> None:
@@ -77,6 +86,57 @@ async def test_the_list_shows_each_panels_snapshots_and_size(
     assert panels["one"]["profile"] == "sonoff-86"
 
 
+async def test_list_reports_cleanup_activity_and_keeps_a_needed_backup(
+    hass: HomeAssistant, hass_ws_client: Any
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    snapshot = await store.async_add(
+        "one", _archive("1"), trigger=TRIGGER_MANUAL, reclaim_did="did:one"
+    )
+    await store.async_note_reclaim("one", "retained", "changed")
+    deletion = await _call(
+        client,
+        type="panel_assistant/panel_backups/delete",
+        entry_id="one",
+        snapshot_id=snapshot.id,
+    )
+    assert deletion["error"]["code"] == "panel_backup_pinned"
+
+    reply = await _call(client, type="panel_assistant/panel_backups")
+    assert reply["success"], reply
+    (panel,) = reply["result"]["panels"]
+    assert [item["id"] for item in panel["snapshots"]] == [snapshot.id]
+    assert panel["reclaim"]["status"] == "retained"
+    assert panel["reclaim"]["reason"] == "changed"
+    assert panel["reclaim"]["reclaimed_bytes"] == 0
+
+
+async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
+    hass: HomeAssistant, hass_ws_client: Any, tmp_path: Path
+) -> None:
+    store, client = await _client(hass, hass_ws_client)
+    source = tmp_path / "panel.sqlite"
+
+    def keep_recovery() -> tuple[str, int]:
+        with closing(sqlite3.connect(source)) as db, db:
+            db.execute("PRAGMA user_version=7")
+            db.execute("CREATE TABLE settings (name TEXT)")
+        contents = source.read_bytes()
+        digest = sha256(contents).hexdigest()
+        store.recovery_custody.keep_file("retired", source, digest, len(contents), 7)
+        return digest, len(contents)
+
+    digest, size = await hass.async_add_executor_job(keep_recovery)
+    reply = await _call(client, type="panel_assistant/panel_backups")
+    assert reply["success"], reply
+    (panel,) = reply["result"]["panels"]
+    assert panel["entry_id"] == "retired"
+    assert panel["registered"] is False
+    assert panel["snapshots"] == []
+    (recovery,) = panel["recovery_files"]
+    assert (recovery["digest"], recovery["size"]) == (digest, size)
+
+
 async def test_only_an_administrator_sees_or_changes_backups(
     hass: HomeAssistant, hass_ws_client: Any, hass_read_only_access_token: str
 ) -> None:
@@ -100,13 +160,17 @@ async def test_back_up_now_keeps_a_manual_snapshot(
     store, client = await _client(hass, hass_ws_client)
     taken = AsyncMock(return_value=(_archive("m"), None))
 
-    with patch.object(panel_backup_ws, "_backup_of", return_value=taken):
+    with patch.object(
+        panel_backup_ws, "_backup_of", return_value=_carrier(taken, "did:one")
+    ):
         reply = await _call(
             client, type="panel_assistant/panel_backups/back_up", entry_id="one"
         )
 
     assert reply["success"], reply
-    assert store.snapshots("one")[0].trigger == TRIGGER_MANUAL
+    snapshot = store.snapshots("one")[0]
+    assert snapshot.trigger == TRIGGER_MANUAL
+    assert store.reclaim_discovery("one") == ("did:one", snapshot.id)
 
 
 async def test_a_failed_back_up_now_says_why_and_keeps_nothing(
@@ -115,7 +179,7 @@ async def test_a_failed_back_up_now_says_why_and_keeps_nothing(
     store, client = await _client(hass, hass_ws_client)
     taken = AsyncMock(side_effect=OSError("panel gone"))
 
-    with patch.object(panel_backup_ws, "_backup_of", return_value=taken):
+    with patch.object(panel_backup_ws, "_backup_of", return_value=_carrier(taken)):
         reply = await _call(
             client, type="panel_assistant/panel_backups/back_up", entry_id="one"
         )
@@ -158,7 +222,7 @@ async def test_a_preview_changes_nothing_and_takes_no_snapshot(
 
     with (
         patch.object(panel_backup_ws, "_restore_of", return_value=restore),
-        patch.object(panel_backup_ws, "_backup_of", return_value=backup),
+        patch.object(panel_backup_ws, "_backup_of", return_value=_carrier(backup)),
     ):
         reply = await _call(
             client,
@@ -261,7 +325,9 @@ async def test_a_restore_is_refused_when_the_target_cannot_be_backed_up_first(
     with (
         patch.object(panel_backup_ws, "_restore_of", return_value=restore),
         patch.object(
-            panel_backup_ws, "_backup_of", return_value=AsyncMock(side_effect=OSError())
+            panel_backup_ws,
+            "_backup_of",
+            return_value=_carrier(AsyncMock(side_effect=OSError())),
         ),
     ):
         reply = await _call(
@@ -362,7 +428,7 @@ async def test_a_panel_busy_before_a_restore_or_back_up_now_says_so(
 
     with (
         patch.object(panel_backup_ws, "_restore_of", return_value=restore),
-        patch.object(panel_backup_ws, "_backup_of", return_value=busy),
+        patch.object(panel_backup_ws, "_backup_of", return_value=_carrier(busy)),
     ):
         applied = await _call(
             client,
