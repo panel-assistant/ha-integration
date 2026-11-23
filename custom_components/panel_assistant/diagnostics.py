@@ -16,9 +16,11 @@ from .const import CONF_CUTOVER, CONF_REST_API_FALLBACK, CONF_TRANSPORT_USER_ID,
 from .coordinator import PanelSnapshot
 from .entity_filter_documents import DATA_DOCUMENTS
 from .entity_filter_shadow import async_collect_shadow
+from .entity_filter_transport import native_filter_transport_selected
 from .panel_storage import async_get_panel_storage
 from .repairs_restart import restart_pending
-from .transport_sessions import session_diagnostics
+from .transport_protocol import CAPABILITY_ENTITY_FILTER
+from .transport_sessions import async_get_sessions, session_diagnostics
 
 # The record of an earlier move off MQTT names identities and MQTT IDs, and is
 # not shown. The supported channels are shown, but not the identity that
@@ -48,6 +50,25 @@ async def async_get_config_entry_diagnostics(
     """Return redacted diagnostics for a config entry."""
     shadow = await async_collect_shadow(hass, entry.entry_id)
     transport = session_diagnostics(hass, entry.entry_id)
+    session = async_get_sessions(hass).get(entry.entry_id)
+    if (
+        session is not None
+        and session.filter_status is not None
+        and CAPABILITY_ENTITY_FILTER in session.capabilities
+        and native_filter_transport_selected(hass, entry.entry_id)
+        and session.connection.user.is_active
+        and session.user_id == session.connection.user.id
+        and session.user_id == entry.data.get(CONF_TRANSPORT_USER_ID)
+    ):
+        # Report only the scalars accepted on this connection.
+        status = session.filter_status
+        transport["filter_status"] = {
+            "received_at": status["received_at"],
+            "applied": {
+                key: status["applied"][key]
+                for key in ("authority", "hash", "count", "stream", "pending")
+            },
+        }
     documents = hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)
     storage = async_get_panel_storage(hass)
     history = storage.get(entry.entry_id, entry.unique_id) if storage else None
