@@ -170,7 +170,7 @@ class BuildDelivery:
                     "The panel changed while preparing the update",
                 )
             await self._offer.async_admit(artifact)
-        except HomeAssistantError:
+        except HomeAssistantError, asyncio.CancelledError:
             await discard()
             raise
         return discard
@@ -250,7 +250,7 @@ class BuildDelivery:
             async def commit() -> None:
                 try:
                     discard = await self._record_admitted_submission(hass, artifact)
-                except HomeAssistantError:
+                except HomeAssistantError, asyncio.CancelledError:
                     with contextlib.suppress(HaPaneldError):
                         await carrier.async_discard_apk(staged.token)
                     raise
@@ -259,12 +259,16 @@ class BuildDelivery:
                 except SessionApprovalPendingError:
                     # The submitted command may still resume after approval.
                     raise
-                except UpdateRejectedError:
-                    await discard()
-                    raise
-                except CannotConnectError as err:
-                    if install_connection_unstarted(err):
-                        await discard()
+                except (UpdateRejectedError, CannotConnectError) as err:
+                    if isinstance(
+                        err, UpdateRejectedError
+                    ) or install_connection_unstarted(err):
+                        try:
+                            await discard()
+                        except asyncio.CancelledError:
+                            with contextlib.suppress(HaPaneldError):
+                                await carrier.async_discard_apk(staged.token)
+                            raise
                     raise
 
             await _retry_unstarted_install(commit)

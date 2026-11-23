@@ -1,7 +1,7 @@
 """Registered update and Repair callers retain the exact APK transaction."""
 
 import json
-from asyncio import CancelledError
+from asyncio import CancelledError, current_task, sleep
 from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
@@ -65,7 +65,10 @@ from .test_update import _connection_refused
     ("response_mode", "first_code", "second_code", "disposition"),
     [
         ("interrupted-stage", 102, 103, "first"),
+        ("interrupted-before-submission-save", 102, 103, "first"),
+        ("interrupted-submission-save", 102, 103, "first"),
         ("interrupted-commit", 102, 103, "second"),
+        ("interrupted-rejection-save", 102, 103, "first"),
         ("commit-denied", 103, 102, "first"),
         ("address-changed-before-commit", 103, 102, "first"),
         ("connect-not-sent", 103, 102, "first"),
@@ -197,7 +200,7 @@ async def test_dispatched_repair_target(
         commit_tokens.append(token)
         if response_mode == "interrupted-commit":
             raise CancelledError("caller cancelled during dispatch")
-        if response_mode == "commit-denied":
+        if response_mode in {"commit-denied", "interrupted-rejection-save"}:
             raise UpdateApprovalRequiredError("approval required")
         if response_mode == "connect-not-sent":
             raise _connection_refused()
@@ -277,6 +280,44 @@ async def test_dispatched_repair_target(
         adb_install.side_effect = adb_result
     if response_mode == "stage-lost":
         client.async_stage_apk.side_effect = CannotConnectError("staging route lost")
+    interrupted_save = response_mode in {
+        "interrupted-before-submission-save",
+        "interrupted-submission-save",
+    }
+    interrupted_retraction = response_mode == "interrupted-rejection-save"
+    if interrupted_save or interrupted_retraction:
+        storage = hass.data[_DATA_KEY].store
+        save = storage.async_save
+        install_task = None
+
+        async def stage(*_args: Any, **_kwargs: Any) -> Any:
+            nonlocal install_task
+            install_task = current_task()
+            return client.async_stage_apk.return_value
+
+        async def save_with_cancellation(records: dict[str, Any]) -> None:
+            nonlocal install_task
+            events = records[issue_id]["events"]
+            submitting_second = any(
+                event.get("apk_submission")
+                and event["target_version"] == second.version
+                for event in events
+            )
+            if install_task is None or (interrupted_retraction and submitting_second):
+                await save(records)
+                return
+            task, install_task = install_task, None
+            assert submitting_second is not interrupted_retraction
+            # Interrupt on either side of the real atomic write.
+            if response_mode == "interrupted-submission-save":
+                await save(records)
+            task.cancel()
+            await sleep(0)
+            if response_mode != "interrupted-submission-save":
+                await save(records)
+
+        client.async_stage_apk.side_effect = stage
+        monkeypatch.setattr(storage, "async_save", save_with_cancellation)
     if response_mode == "interrupted-stage":
         client.async_stage_apk.side_effect = CancelledError(
             "caller cancelled during staging"
@@ -300,7 +341,8 @@ async def test_dispatched_repair_target(
         )
     expected_tokens = (
         ["token-1"]
-        if response_mode
+        if interrupted_save
+        or response_mode
         in {"stage-lost", "interrupted-stage", "address-changed-before-commit"}
         else ["token-1", "second-apk"]
     )
@@ -415,6 +457,14 @@ async def test_dispatched_repair_target(
             assert bool(await async_failure_events(hass, issue_id)) == (not completed)
     assert issues.async_get_issue(DOMAIN, issue_id) is None
     assert not await async_failure_events(hass, issue_id)
+    if (
+        interrupted_save
+        or interrupted_retraction
+        or response_mode == "address-changed-before-commit"
+    ):
+        client.async_discard_apk.assert_awaited_once_with("second-apk")
+    elif response_mode in {"interrupted-commit", "lost-ack"}:
+        client.async_discard_apk.assert_not_awaited()
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")

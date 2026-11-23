@@ -489,6 +489,16 @@ async def async_record_update_bundle(
     )
 
 
+async def _async_finish_repair_write(task: asyncio.Task[None]) -> None:
+    """Settle a Store change even if its caller receives another cancellation."""
+    while not task.done():
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            continue
+    task.result()
+
+
 async def async_record_apk_submission(
     hass: HomeAssistant, entry_id: str, target_version: str, artifact: ReleaseArtifact
 ) -> Callable[[], Awaitable[None]]:
@@ -507,16 +517,37 @@ async def async_record_apk_submission(
         "reason": "The APK submission still needs verification",
         "apk_submission": True,
     }
-    if entry is not None and isinstance(address, str):
-        event["panel"] = panel_display_name(hass, entry)
-        await store.append(
-            issue_id,
-            event,
-            when=lambda: hass.config_entries.async_get_entry(entry_id) is entry,
-        )
 
     async def discard() -> None:
-        await store.replace_event(issue_id, event, None)
+        retract = hass.async_create_task(
+            store.replace_event(issue_id, event, None),
+            "Retract unstarted panel APK submission",
+        )
+        try:
+            await asyncio.shield(retract)
+        except asyncio.CancelledError:
+            await _async_finish_repair_write(retract)
+            raise
+
+    if entry is not None and isinstance(address, str):
+        event["panel"] = panel_display_name(hass, entry)
+        write = hass.async_create_task(
+            store.append(
+                issue_id,
+                event,
+                when=lambda: hass.config_entries.async_get_entry(entry_id) is entry,
+            ),
+            "Save panel APK submission",
+        )
+        try:
+            await asyncio.shield(write)
+        except asyncio.CancelledError:
+            # The write can reach disk even when its caller is cancelled.
+            # Nothing was dispatched. Settle the write and undo this exact
+            # event before releasing the operation.
+            await _async_finish_repair_write(write)
+            await discard()
+            raise
 
     return discard
 
