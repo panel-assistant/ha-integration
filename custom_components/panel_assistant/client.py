@@ -80,8 +80,10 @@ _RESTART_PATTERN = re.compile(
 _ADB_SERIAL_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$", flags=re.ASCII)
 _MAX_VERSION_LENGTH = 63
 _MAX_ANDROID_LONG = 2**63 - 1
+_SAVED_ACCOUNT_QUERY = "saved_account=1"
 _REST_FALLBACK_ROUTES = frozenset(
     {
+        ("GET", f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}"),
         ("GET", INFO_PATH),
         ("GET", STATUS_PATH),
         ("GET", INSTALL_STATUS_PATH),
@@ -842,8 +844,11 @@ class HaPaneldClient:
         """Use a fresh challenge for the allowed direct calls to a paired panel."""
         headers = {"Cache-Control": "no-cache"}
         credentials = self._rest_api_fallback
+        target = url.raw_path_qs
+        # Sign only the saved-account read on the config endpoint.
+        route = target if url.path == CONFIG_PATH else url.path
         if (
-            (method, url.path) not in _REST_FALLBACK_ROUTES
+            (method, route) not in _REST_FALLBACK_ROUTES
             or credentials is None
             or (paired := credentials()) is None
         ):
@@ -877,7 +882,6 @@ class HaPaneldClient:
             return headers
         if HEX_32_BYTES.fullmatch(challenge) is None:
             raise InvalidResponseError
-        target = url.raw_path_qs
         if (method, url.path) == ("POST", APK_COMMIT_PATH):
             token = form.get("token", "") if isinstance(form, dict) else ""
             if _TOKEN_PATTERN.fullmatch(token) is None:
@@ -1080,9 +1084,10 @@ class HaPaneldClient:
 
     async def async_get_configured_ha_url(self) -> str | None:
         """Read the saved server only when the panel reports a configured account."""
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(CONFIG_PATH), _MAX_SETUP_BYTES
+        url = self.address.base_url.with_path(CONFIG_PATH).with_query(
+            _SAVED_ACCOUNT_QUERY
         )
+        body = await self._async_get_bounded(url, _MAX_SETUP_BYTES)
         document = _load_json_object(body)
         auth = document.get("ha_auth")
         settings = document.get("settings")
