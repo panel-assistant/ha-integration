@@ -284,12 +284,15 @@ def _recovery_actions(
         )
         if projected["state"] == "assigned":
             follow_ref = projected["profile"]["ref"]
-            if not follow_target_supported(catalog, follow_ref, projected["source"]):
-                follow_ref = None
+            source = projected["source"]
         else:
             # An unresolved projection can retain a previous convergence intent.
-            follow_ref = projected["convergence"]["desired_ref"]
-        if follow_ref is not None and follow_ref != ref:
+            follow_ref, source = library.retained_follow_target(entry_id)
+        if (
+            follow_ref is not None
+            and follow_ref != ref
+            and follow_target_supported(catalog, follow_ref, source)
+        ):
             actions["managed"] = True
             continue
         actions[action] = True

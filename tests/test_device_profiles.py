@@ -993,3 +993,103 @@ async def test_recovery_for_overlapping_unassigned_panel(
         )
         assert refused["error"]["code"] == "profile_invalid"
         assert sum(event.get("op") == op for event in live.events) == 1
+
+
+@pytest.mark.parametrize(
+    "supplied_present", [False, True], ids=["native-generic-only", "supplied-present"]
+)
+async def test_pinned_rollback_checks_retained_generic_eligibility(
+    admin: Any,
+    entry: MockConfigEntry,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    supplied_present: bool,
+) -> None:
+    live = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {**HELLO, "managed_profiles": {"version": 1}},
+    )
+    listing = await _ok(admin, "list")
+    supplied_ref = next(
+        profile["ref"]
+        for profile in listing["profiles"]
+        if profile["ref"]["id"] == "generic"
+    )
+    supplied = {"ref": supplied_ref, "origin": "bundled", "compatible": True}
+    library = await async_get_profile_library(hass)
+    activation = {"state": "active"}
+    intent = await library.async_follow_intent(
+        entry.entry_id,
+        {
+            "catalog_revision": 6,
+            "profiles": [supplied],
+            "selection": {"mode": "auto"},
+            "automatic_ref": supplied_ref,
+            "active": supplied,
+            "activation": activation,
+        },
+    )
+    assert intent is not None and intent["ref"] == supplied_ref
+
+    automatic = {**supplied, "ref": {**supplied_ref, "revision": "3" * 64}}
+    current = {
+        "ref": _ref(),
+        "origin": "imported",
+        "compatible": True,
+        "matches_this_device": True,
+    }
+    last_good = {**current, "ref": _ref(YAML + "# proven")}
+    profiles = [automatic, current, last_good]
+    if supplied_present:
+        profiles.append(supplied)
+    catalog = {
+        "catalog_revision": 7,
+        "profiles": profiles,
+        "selection": {"mode": "pinned", "ref": current["ref"]},
+        "automatic_ref": automatic["ref"],
+        "rollback_ref": last_good["ref"],
+        "rollback_auto": False,
+        "active": current,
+        "activation": activation,
+    }
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def recover(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": {"ok": True, "restart_required": True}}
+
+    live.answers.update({"profiles": inspect, "profiles.rollback": recover})
+    desired = await _ok(admin, "desired", entry_id=entry.entry_id)
+    assert desired["state"] == "unassigned"
+    assert desired["convergence"]["desired_ref"] == supplied_ref
+    assert desired["recovery"]["rollback"] is not supplied_present
+    reply = await _request(
+        admin,
+        "rollback",
+        entry_id=entry.entry_id,
+        expected_catalog_revision=7,
+        expected_generation=listing["generation"],
+        confirm=True,
+    )
+    if supplied_present:
+        assert reply["error"]["code"] == "profile_invalid"
+        assert not [
+            event for event in live.events if event.get("op") == "profiles.rollback"
+        ]
+    else:
+        assert reply["result"]["result"]["restart_required"] is True
+        event = await live.event("profiles.rollback")
+        assert {
+            key: value for key, value in event["args"].items() if key != "blob_token"
+        } == {"expected_catalog_revision": 7, "confirm": True}

@@ -1618,6 +1618,13 @@ class ProfileLibrary:
             },
         }
 
+    def retained_follow_target(
+        self, entry_id: str
+    ) -> tuple[dict[str, Any] | None, str | None]:
+        """Return the exact target and source the convergence worker would read."""
+        intent = self._intents.get(entry_id, {})
+        return deepcopy(intent.get("ref")), intent.get("source")
+
     def convergence(self, entry_id: str) -> dict[str, Any]:
         """Expose desired versus last independently confirmed healthy state."""
         intent = self._intents.get(entry_id)
