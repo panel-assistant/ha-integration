@@ -2329,6 +2329,10 @@
           "confirm_setup": {
             "title": "Rond de configuratie van {panel} af",
             "description": "Dit voert nu de laatste stap van de installatie of update uit op {panel}.\n\nZo los je dit op:\n1. Lees [de hulp bij reparaties]({learn_more_url}).\n2. Zorg dat {panel} aanstaat en verbonden is.\n3. Selecteer Verzenden om de stap nu uit te voeren. Als {panel} op het scherm vraagt om Home Assistant toe te staan, geef daar dan toestemming.\n\n[Meer informatie]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Allow Android debugging",
+            "description": "Select Submit to ask Android on {panel} to allow Home Assistant to use debugging."
           }
         },
         "error": {
@@ -2346,14 +2350,31 @@
           "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",
           "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
           "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
           "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again."
+          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again.",
+          "cannot_connect": "Er kan geen verbinding worden gemaakt met een geldig Panel Assistant-status-eindpunt.",
+          "invalid_install_address": "Voer alleen de hostnaam of het IP-adres van het paneel in.",
+          "install_resolution_failed": "Home Assistant kon dit paneeladres niet omzetten. Controleer het adres en de lokale DNS en probeer het daarna nog eens.",
+          "install_resolution_timeout": "De lokale naamomzetting is verlopen voordat het adres van het paneel veilig kon worden vastgelegd. Controleer de lokale DNS en probeer het dan nog eens.",
+          "install_too_many_addresses": "Deze hostnaam leverde te veel adressen op om veilig te kunnen vastleggen. Gebruik een speciale lokale hostnaam of een privé-IP-adres.",
+          "unsafe_install_target": "Installatie is alleen toegestaan op een privé-lokaal IPv4-adres of een uniek lokaal IPv6-adres. Er is geen ADB-verbinding geprobeerd.",
+          "install_target_changed": "De hostnaam verwijst niet meer naar hetzelfde vastgezette paneeladres. Er is geen ADB-sleutel of installatie verzonden. Controleer het adres en begin opnieuw.",
+          "adb_unreachable": "Het paneel reageerde wel, maar er kwam geen reactie op de Android Debug Bridge-poort (5555). Schakel op het paneel Android Debug Bridge in en sta dit toe via het netwerk, en probeer het dan nog eens. Als je het paneel kunt aansluiten op de computer waarop je nu surft, installeer dan via USB.",
+          "adb_lease": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+          "adb_lease_switch_now": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit nu toe omdat het al enkele minuten geen verbinding met Home Assistant heeft. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+          "adb_lease_switch": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit toe zodra het enkele minuten geen verbinding met Home Assistant heeft gehad, over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+          "adb_still_unauthorized": "Het paneel heeft deze Home Assistant-instantie nog niet geaccepteerd. Bevestig de ADB-melding op het paneel en probeer het dan nog eens.",
+          "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
+          "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
+          "unknown": "Onverwachte fout"
         },
         "abort": {
           "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval."
         }
       }
     },

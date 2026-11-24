@@ -2504,6 +2504,7 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
     authorization: AdbAuthorization,
     *,
     done: bool = False,
+    still_requested: Callable[[], bool] | None = None,
 ) -> ResultT | None:
     """Share the Options/Repairs wait; only the done step may finish it.
 
@@ -2525,7 +2526,10 @@ async def async_authorize_adb_form[ResultT: FlowResult[Any, Any]](
         if task is None and user_input is not None:
             task = authorization.task = flow.hass.async_create_task(
                 async_authorize_existing_panel_adb(
-                    flow.hass, entry, authorization.placeholders
+                    flow.hass,
+                    entry,
+                    authorization.placeholders,
+                    still_requested=still_requested,
                 ),
                 "wait for the configured panel to allow Home Assistant",
             )
@@ -2552,8 +2556,13 @@ async def async_authorize_existing_panel_adb(
     hass: HomeAssistant,
     entry: ConfigEntry,
     placeholders: dict[str, str] | None = None,
+    *,
+    still_requested: Callable[[], bool] | None = None,
 ) -> str | None:
     """Authorize the loaded entry's pinned panel through the existing ADB seam."""
+    if still_requested is not None and not still_requested():
+        return "panel_busy"
+
     coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
     expected = getattr(getattr(coordinator, "data", None), "health", None)
     if not isinstance(expected, PanelHealth):
@@ -2574,6 +2583,8 @@ async def async_authorize_existing_panel_adb(
             return "panel_identity_changed"
         await async_revalidate_install_target(hass, target)
         credential = await async_get_adb_credential(hass)
+        if still_requested is not None and not still_requested():
+            return "panel_busy"
         probe = await async_wait_for_adb_allow(target.pinned, credential.signer)
         await async_revalidate_install_target(hass, target)
         if probe.state is InstallTargetState.INSTALLED:
@@ -2590,6 +2601,8 @@ async def async_authorize_existing_panel_adb(
         _LOGGER.exception("Unexpected exception authorizing ADB for configured panel")
         return "unknown"
 
+    if still_requested is not None and not still_requested():
+        return "panel_busy"
     if probe.state is InstallTargetState.ADB_UNAUTHORIZED:
         return "adb_still_unauthorized"
     if probe.state in {

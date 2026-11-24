@@ -19,7 +19,9 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
 from custom_components.panel_assistant import (
+    adb_credentials,
     adb_protocol,
+    config_flow,
     coordinator,
     device_setup,
     local_adb,
@@ -113,7 +115,6 @@ async def _open_repair(client: Any, issue_id: str) -> str:
         ("setup_incomplete", "panel_setup_incomplete"),
         ("wrong_panel", "panel_identity_changed"),
         ("installing", "panel_installing"),
-        ("unauthorized", "panel_adb_unauthorized"),
         ("unconfirmed_admin", "panel_admin_unconfirmed"),
         ("timeout", "panel_setup_timeout"),
     ],
@@ -137,16 +138,6 @@ async def test_submit_names_the_blocker_and_keeps_the_repair(
         panel.state.health = replace(panel.state.health, discovery_id="other-panel")
     elif blocker == "installing":
         panel.state.active_install = True
-    elif blocker == "unauthorized":
-        monkeypatch.setattr(
-            provisioning,
-            "async_probe_install_target",
-            AsyncMock(
-                return_value=provisioning.InstallTargetProbe(
-                    provisioning.InstallTargetState.ADB_UNAUTHORIZED
-                )
-            ),
-        )
     elif blocker == "unconfirmed_admin":
         panel.state.refused = True
     elif blocker == "timeout":
@@ -164,14 +155,6 @@ async def test_submit_names_the_blocker_and_keeps_the_repair(
         assert panel.state.connections == 0
     assert CONF_DEVICE_SETUP_OWED in entry.data
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
-    if blocker == "unauthorized":
-        assert (
-            ir.async_get(hass).async_get_issue(
-                DOMAIN, adb_authorization_issue_id(entry.entry_id)
-            )
-            is not None
-        )
-        assert panel.state.connections == 0
 
 
 @pytest.mark.parametrize("caller", ["repair", "operation"])
@@ -251,6 +234,210 @@ async def _stop_asking(client: Any, issue_id: str) -> None:
         json={"next_step_id": "stop_asking"},
     )
     assert (await stopped.json())["type"] == "create_entry"
+
+
+async def _stand_in_for_untrusted_shelly(
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    refuse_at_connect: bool,
+) -> SimpleNamespace:
+    """Stand in for the ADB connection and key offer on the configured panel."""
+    policy = SimpleNamespace(
+        allow_on_offer=False, trusted=False, key_offers=[], passive_refusals=0
+    )
+    installed = await provisioning.async_probe_install_target(
+        panel.coordinator.client.address, None
+    )
+    refused = provisioning.InstallTargetProbe(
+        provisioning.InstallTargetState.ADB_UNAUTHORIZED
+    )
+
+    async def probe(
+        address: Any, signer: Any, *, authorize: bool = False, **kwargs: Any
+    ) -> provisioning.InstallTargetProbe:
+        if authorize:
+            policy.key_offers.append(address.host)
+            policy.trusted = policy.allow_on_offer
+            return installed if policy.trusted else refused
+        if not policy.trusted and not refuse_at_connect:
+            policy.passive_refusals += 1
+            return refused
+        return installed
+
+    monkeypatch.setattr(provisioning, "async_probe_install_target", probe)
+    monkeypatch.setattr(config_flow, "async_probe_install_target", probe)
+    credential = await adb_credentials.async_get_durable_adb_credential(panel.hass)
+    monkeypatch.setattr(
+        config_flow, "async_get_adb_credential", AsyncMock(return_value=credential)
+    )
+    monkeypatch.setattr(
+        config_flow,
+        "async_get_durable_adb_credential",
+        AsyncMock(return_value=credential),
+    )
+    if refuse_at_connect:
+        device = adb_protocol.AdbDeviceAsync
+        connect = device.connect
+
+        async def untrusted_connection(self: Any, **kwargs: Any) -> bool:
+            if not policy.trusted:
+                policy.passive_refusals += 1
+                kwargs["auth_callback"](self)
+            return await connect(self, **kwargs)
+
+        monkeypatch.setattr(device, "connect", untrusted_connection)
+    return policy
+
+
+@pytest.mark.parametrize(
+    ("refuse_at_connect", "allowed"),
+    [
+        pytest.param(False, True, id="probe-refusal-then-allowed"),
+        pytest.param(True, True, id="connection-refusal-then-allowed"),
+        pytest.param(False, False, id="owner-denies"),
+    ],
+)
+async def test_finish_setup_offers_adb_only_after_consent_in_the_same_repair(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    refuse_at_connect: bool,
+    allowed: bool,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    registry = ir.async_get(hass)
+    auth_issue = adb_authorization_issue_id(entry.entry_id)
+    adb = await _stand_in_for_untrusted_shelly(
+        panel, monkeypatch, refuse_at_connect=refuse_at_connect
+    )
+    new_coordinator = HaPaneldDataUpdateCoordinator(
+        hass, panel.coordinator.client, entry.entry_id
+    )
+
+    async def reload_entry(entry_id: str) -> bool:
+        assert entry_id == entry.entry_id
+        entry.runtime_data = SimpleNamespace(coordinator=new_coordinator)
+        return True
+
+    # Simulate reloading this entry while the real authorization helper runs.
+    monkeypatch.setattr(hass.config_entries, "async_reload", reload_entry)
+
+    response = await client.post(url, json={})
+    assert response.status == 200
+    consent = await response.json()
+    assert consent["type"] == "form"
+    assert consent["step_id"] == "authorize_adb"
+    assert not consent["errors"]
+    assert adb.passive_refusals > 0
+    assert adb.key_offers == []
+    assert panel.state.connections == 0
+    assert CONF_DEVICE_SETUP_OWED in entry.data
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+    assert registry.async_get_issue(DOMAIN, auth_issue) is None
+
+    adb.allow_on_offer = allowed
+    response = await client.post(url, json={})
+    assert response.status == 200
+    progress = await response.json()
+    assert progress["type"] == "progress"
+    assert progress["step_id"] == "authorize_adb"
+    assert progress["progress_action"] == "authorize_adb"
+    async with asyncio.timeout(5):
+        await hass.async_block_till_done()
+        response = await client.post(url, json={})
+    assert response.status == 200
+    result = await response.json()
+    assert adb.key_offers == [entry.data[CONF_ADDRESS]]
+    assert registry.async_get_issue(DOMAIN, auth_issue) is None
+    if allowed:
+        assert result["type"] == "create_entry", result
+        assert (panel.directory / "admin").exists()
+        assert new_coordinator.last_update_success
+        assert new_coordinator.data.health.discovery_id == DID
+        assert entry.data[CONF_DEVICE_SETUP] == RECORDED
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert registry.async_get_issue(DOMAIN, issue_id) is None
+    else:
+        assert result["type"] == "form"
+        assert result["step_id"] == "authorize_adb"
+        assert result["errors"] == {"base": "adb_still_unauthorized"}
+        assert panel.state.connections == 0
+        assert CONF_DEVICE_SETUP_OWED in entry.data
+        assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+
+async def test_stop_asking_while_adb_consent_is_open_prevents_a_key_offer(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    adb = await _stand_in_for_untrusted_shelly(
+        panel, monkeypatch, refuse_at_connect=False
+    )
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["step_id"] == "authorize_adb"
+    await _stop_asking(client, issue_id)
+
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["type"] == "create_entry"
+    assert adb.key_offers == []
+    assert panel.state.connections == 0
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    registry = ir.async_get(panel.hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert (
+        registry.async_get_issue(
+            DOMAIN, adb_authorization_issue_id(panel.entry.entry_id)
+        )
+        is None
+    )
+
+
+async def test_stop_asking_during_adb_progress_prevents_an_unstarted_key_offer(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass = panel.hass
+    adb = await _stand_in_for_untrusted_shelly(
+        panel, monkeypatch, refuse_at_connect=False
+    )
+    started = asyncio.Event()
+    resume = asyncio.Event()
+    get_credential = config_flow.async_get_adb_credential
+
+    async def paused_credential(hass: HomeAssistant) -> Any:
+        started.set()
+        await resume.wait()
+        return await get_credential(hass)
+
+    monkeypatch.setattr(config_flow, "async_get_adb_credential", paused_credential)
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["step_id"] == "authorize_adb"
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["type"] == "progress"
+    async with asyncio.timeout(5):
+        try:
+            await started.wait()
+            await _stop_asking(client, issue_id)
+        finally:
+            resume.set()
+        await hass.async_block_till_done()
+
+    assert adb.key_offers == []
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["type"] == "create_entry"
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_stop_asking_during_preflight_prevents_device_writes(

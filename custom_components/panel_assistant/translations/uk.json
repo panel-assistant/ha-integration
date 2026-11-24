@@ -2329,6 +2329,10 @@
           "confirm_setup": {
             "title": "Завершіть налаштування {panel}",
             "description": "Це виконає останній крок встановлення або оновлення на {panel} зараз.\n\nЩоб виправити:\n1. Прочитайте [довідку з виправлень]({learn_more_url}).\n2. Переконайтеся, що {panel} увімкнено та підключено.\n3. Натисніть «Надіслати», щоб виконати цей крок зараз. Якщо на екрані {panel} з’явиться запит дозволити Home Assistant, надайте дозвіл там.\n\n[Докладніше]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Allow Android debugging",
+            "description": "Select Submit to ask Android on {panel} to allow Home Assistant to use debugging."
           }
         },
         "error": {
@@ -2346,14 +2350,31 @@
           "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",
           "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
           "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
           "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again."
+          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again.",
+          "cannot_connect": "Не вдалося встановити з'єднання з дійсною кінцевою точкою перевірки працездатності Panel Assistant.",
+          "invalid_install_address": "Введіть лише ім’я хоста або IP-адресу панелі.",
+          "install_resolution_failed": "Home Assistant не зміг визначити адресу цієї панелі. Перевірте адресу та локальний DNS, а потім спробуйте ще раз.",
+          "install_resolution_timeout": "Час очікування під час локального розпізнавання імен закінчився до того, як адресу панелі вдалося надійно зафіксувати. Перевірте локальний DNS, а потім спробуйте ще раз.",
+          "install_too_many_addresses": "Ця назва хоста розпізнається як занадто багато адрес, щоб її можна було надійно прив’язати. Використовуйте виділену локальну назву хоста або приватну адресу IP.",
+          "unsafe_install_target": "Встановлення дозволено лише на приватну локальну адресу IPv4 або унікальну локальну адресу IPv6. Спроби підключення через ADB не здійснювалися.",
+          "install_target_changed": "Ім'я хоста більше не розпізнається як та сама закріплена адреса панелі. Ключ ADB не надсилався, і встановлення не здійснювалося. Перевірте адресу та почніть спочатку.",
+          "adb_unreachable": "Панель відповіла, але на порту Android Debug Bridge (5555) відповіді не надійшло. У налаштуваннях панелі увімкніть Android Debug Bridge та дозвольте його використання через мережу, а потім спробуйте ще раз. Якщо є можливість підключити панель до комп’ютера, з якого ви здійснюєте перегляд, виконайте встановлення через USB.",
+          "adb_lease": "Застосунок панелі відповів, але тримає Android Debug Bridge вимкненим, поки цей Home Assistant керує панеллю, і продовжує це робити, поки панель не може зв’язатися з Home Assistant. Щоб знову його ввімкнути, дозвольте панелі знову зв’язатися з Home Assistant (через її з’єднання з власним портом Home Assistant). Або перезапустіть панель: після перезапуску Android Debug Bridge відкритий, доки панель знову не підключиться до Home Assistant.",
+          "adb_lease_switch_now": "Застосунок панелі відповів, але тримає Android Debug Bridge вимкненим, поки цей Home Assistant керує панеллю, і продовжує це робити, поки панель не може зв’язатися з Home Assistant. Щоб знову його ввімкнути, дозвольте панелі знову зв’язатися з Home Assistant (через її з’єднання з власним портом Home Assistant). Або на сторінці налаштувань самої панелі (порт 8888) увімкніть Network ADB у розділі «Система» (розширене налаштування); панель дозволяє це вже зараз, оскільки вона не має з’єднання з Home Assistant уже кілька хвилин. Або перезапустіть панель: після перезапуску Android Debug Bridge відкритий, доки панель знову не підключиться до Home Assistant.",
+          "adb_lease_switch": "Застосунок панелі відповів, але тримає Android Debug Bridge вимкненим, поки цей Home Assistant керує панеллю, і продовжує це робити, поки панель не може зв’язатися з Home Assistant. Щоб знову його ввімкнути, дозвольте панелі знову зв’язатися з Home Assistant (через її з’єднання з власним портом Home Assistant). Або на сторінці налаштувань самої панелі (порт 8888) увімкніть Network ADB у розділі «Система» (розширене налаштування); панель дозволить це, коли з’єднання з Home Assistant буде відсутнє протягом кількох хвилин, приблизно ще через {minutes} хв. Або перезапустіть панель: після перезапуску Android Debug Bridge відкритий, доки панель знову не підключиться до Home Assistant.",
+          "adb_still_unauthorized": "Панель ще не прийняла цей екземпляр Home Assistant. Схваліть запит ADB на панелі, а потім спробуйте ще раз.",
+          "adb_credential_error": "Home Assistant не зміг безпечно завантажити або зберегти облікові дані ADB. Спроби змінити панель не здійснювалися. Перед повторною спробою перевірте сховище Home Assistant та журнали.",
+          "retained_or_ambiguous": "Панель може містити збережений запис пакета Panel Assistant, або не вдалося довести відсутність цього пакета. Зміни в панель не внесено. Якщо з’єднання було нестабільним, повторіть спробу один раз; інакше дотримуйтесь кроків за адресою {recovery_address}. Не видаляйте і не скидайте застосунок без перевіреної резервної копії.",
+          "unknown": "Несподівана помилка"
         },
         "abort": {
           "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval."
         }
       }
     },

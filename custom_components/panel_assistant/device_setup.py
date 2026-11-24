@@ -34,6 +34,7 @@ from homeassistant.helpers import issue_registry as ir
 from .const import CONF_DEVICE_SETUP, CONF_DEVICE_SETUP_OWED, DOMAIN, help_url
 from .panel_operations import (
     claim_panel_operation,
+    idle_panel_operation_revision,
     panel_operation_active,
     release_panel_operation,
 )
@@ -433,10 +434,7 @@ async def async_attempt(
     )
     from .install_receipt import InstallJobError
     from .provisioning import InstallTargetState, async_probe_install_target
-    from .repairs_failure import (
-        async_request_adb_authorization,
-        async_setup_update_pending,
-    )
+    from .repairs_failure import async_setup_update_pending
     from .repairs_permission import turned_off_reporter
 
     entry_id, did = entry.entry_id, entry.unique_id
@@ -464,8 +462,6 @@ async def async_attempt(
                 had_runtime and _coordinator(current) is not coordinator
             ):
                 key = "panel_not_loaded"
-            else:
-                async_request_adb_authorization(hass, entry_id)
         if on_failure is not None:
             on_failure(key)
         return None
@@ -746,11 +742,26 @@ async def async_attempt(
             release_panel_operation(hass, entry.entry_id)
 
 
+@dataclass(frozen=True, slots=True)
+class _DebuggingRequest:
+    """The panel and setup debt that led to the explicit consent screen."""
+
+    did: str | None
+    address: str | None
+    issue: ir.IssueEntry
+    operation_revision: int
+    panel: str
+
+
 class DeviceSetupFlow(RepairsFlow):
-    """Run the pass once, now, because the owner confirmed it."""
+    """Run the setup pass and ask for debugging consent when it needs it."""
 
     def __init__(self, entry_id: str) -> None:
+        from .config_flow import AdbAuthorization
+
         self._entry_id = entry_id
+        self._debugging_request: _DebuggingRequest | None = None
+        self._adb_authorization = AdbAuthorization()
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -886,7 +897,112 @@ class DeviceSetupFlow(RepairsFlow):
                         and current.domain == DOMAIN
                     ):
                         async_start(self.hass, current)
+        if errors.get("base") == "panel_adb_unauthorized":
+            from .device import panel_display_name
+
+            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+            revision = idle_panel_operation_revision(self.hass, self._entry_id)
+            if issue is not None and revision is not None:
+                self._debugging_request = _DebuggingRequest(
+                    entry.unique_id,
+                    entry.data.get(CONF_ADDRESS),
+                    issue,
+                    revision,
+                    panel_display_name(self.hass, entry),
+                )
+                return await self.async_step_authorize_adb()
+            errors["base"] = "panel_busy"
         return self._show_confirmation(entry, errors)
+
+    async def async_step_authorize_adb(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        request = self._debugging_request
+        task = self._adb_authorization.task
+        if request is not None and task is not None:
+            # Core requires progress to finish before the next step can
+            # recheck entry identity and return a form or finish the Repair.
+            if task.done():
+                return self.async_show_progress_done(next_step_id="authorize_adb_done")
+            return self.async_show_progress(
+                step_id="authorize_adb",
+                progress_action="authorize_adb",
+                description_placeholders={"panel": request.panel},
+                progress_task=task,
+            )
+        return await self._async_authorize_adb(user_input, done=False)
+
+    async def async_step_authorize_adb_done(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Continue setup only when the explicit wait has succeeded."""
+        return await self._async_authorize_adb(None, done=True)
+
+    def _clear_debugging_request(self) -> None:
+        self._debugging_request = None
+        task = self._adb_authorization.task
+        if task is not None and not task.done():
+            task.cancel()
+        self._adb_authorization.task = None
+        self._adb_authorization.placeholders.clear()
+
+    async def _async_authorize_adb(
+        self, user_input: dict[str, Any] | None, *, done: bool
+    ) -> RepairsFlowResult:
+        from .config_flow import async_authorize_adb_form
+
+        request = self._debugging_request
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if request is None or entry is None or entry.domain != DOMAIN:
+            self._clear_debugging_request()
+            return await self.async_step_confirm_setup()
+
+        def still_requested() -> bool:
+            current = _current_entry(
+                self.hass, self._entry_id, request.did, request.address
+            )
+            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+            return (
+                self._debugging_request is request
+                and current is not None
+                and _coordinator(current) is not None
+                and CONF_DEVICE_SETUP_OWED in current.data
+                and issue is not None
+                and issue.created == request.issue.created
+                and issue.active
+                and issue.dismissed_version is None
+                and not self.hass.is_stopping
+                and _running(self.hass, self._entry_id) is None
+                and idle_panel_operation_revision(self.hass, self._entry_id)
+                == request.operation_revision
+            )
+
+        if (
+            entry.unique_id != request.did
+            or entry.data.get(CONF_ADDRESS) != request.address
+        ):
+            self._clear_debugging_request()
+            return self._show_confirmation(entry, {"base": "panel_identity_changed"})
+        if CONF_DEVICE_SETUP_OWED not in entry.data:
+            self._clear_debugging_request()
+            return self.async_create_entry(data={})
+        if _coordinator(entry) is None or not still_requested():
+            self._clear_debugging_request()
+            error = "panel_not_loaded" if _coordinator(entry) is None else "panel_busy"
+            return self._show_confirmation(entry, {"base": error})
+        form = await async_authorize_adb_form(
+            self,
+            entry,
+            request.panel,
+            user_input,
+            self._adb_authorization,
+            done=done,
+            still_requested=still_requested,
+        )
+        if form is not None:
+            return form
+        self._clear_debugging_request()
+        return await self.async_step_confirm_setup({})
 
     def _show_confirmation(
         self, entry: ConfigEntry, errors: dict[str, str]

@@ -2329,6 +2329,10 @@
           "confirm_setup": {
             "title": "完成 {panel} 的设置",
             "description": "这会立即在 {panel} 上执行安装或更新的最后一步。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并连接。\n3. 选择“提交”以立即执行此步骤。如果 {panel} 屏幕上出现允许 Home Assistant 的请求，请在面板上允许。\n\n[了解更多]({learn_more_url})"
+          },
+          "authorize_adb": {
+            "title": "Allow Android debugging",
+            "description": "Select Submit to ask Android on {panel} to allow Home Assistant to use debugging."
           }
         },
         "error": {
@@ -2346,14 +2350,31 @@
           "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",
           "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
           "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
           "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again."
+          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again.",
+          "cannot_connect": "无法连接到有效的 Panel Assistant 健康检查端点。",
+          "invalid_install_address": "请只输入面板的主机名或 IP 地址。",
+          "install_resolution_failed": "Home Assistant 无法解析此面板地址。请检查地址和本地 DNS，然后重试。",
+          "install_resolution_timeout": "在能够安全固定面板地址之前，本地名称解析已超时。请检查本地 DNS，然后重试。",
+          "install_too_many_addresses": "此主机名解析出的地址过多，无法安全固定。请使用专用的本地主机名或私有 IP 地址。",
+          "unsafe_install_target": "只允许安装到私有本地 IPv4 地址或 IPv6 唯一本地地址。未尝试 ADB 连接。",
+          "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
+          "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
+          "adb_lease": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
+          "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
+          "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
+          "unknown": "出现意外错误"
         },
         "abort": {
           "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+        },
+        "progress": {
+          "authorize_adb": "On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval."
         }
       }
     },
