@@ -46,7 +46,7 @@ from .const import (
 )
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
-from .panel_operations import panel_operation_active
+from .panel_operations import idle_panel_operation_revision, panel_operation_active
 from .release import is_install_release_tag
 from .status import PanelStatus, home_ui_allows
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
@@ -1454,21 +1454,32 @@ async def async_restore_update_failure(
     hass: HomeAssistant, entry_id: str, *, owner_requested: bool = False
 ) -> None:
     """Restore a saved update Repair after a delayed save or at the owner's request."""
+    owner_revision = (
+        idle_panel_operation_revision(hass, entry_id) if owner_requested else None
+    )
+    if owner_requested and owner_revision is None:
+        return
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     store = _failure_store(hass)
     async with store.lock:
-        issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         records = await store.load()
+        registry = ir.async_get(hass)
+        issue = registry.async_get_issue(DOMAIN, issue_id)
         record = records.get(issue_id, {})
         owner_cleared = record.get("owner_cleared") is True
         if owner_cleared and not owner_requested:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
             return
-        if issue is not None and issue.translation_key not in {
-            "installer_failure_update",
-            "installer_failure_retry_hold",
-            ISSUE_UPDATE_PANEL_FAILURE,
-        }:
+        if (
+            not owner_requested
+            and issue is not None
+            and issue.translation_key
+            not in {
+                "installer_failure_update",
+                "installer_failure_retry_hold",
+                ISSUE_UPDATE_PANEL_FAILURE,
+            }
+        ):
             return
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None:
@@ -1508,7 +1519,7 @@ async def async_restore_update_failure(
             ):
                 latest = previous
         install_reason = saved_panel_install_reason(latest)
-        if issue is not None and install_reason is None:
+        if not owner_requested and issue is not None and install_reason is None:
             goal = saved_apk_update(events)
             if (
                 issue.translation_key != ISSUE_UPDATE_PANEL_FAILURE
@@ -1532,7 +1543,8 @@ async def async_restore_update_failure(
             def still_owed() -> bool:
                 current = hass.config_entries.async_get_entry(entry_id)
                 return (
-                    current is not None
+                    idle_panel_operation_revision(hass, entry_id) == owner_revision
+                    and current is not None
                     and current.domain == DOMAIN
                     and current.unique_id == did
                     and current.data.get(CONF_ADDRESS) == address
@@ -1549,6 +1561,11 @@ async def async_restore_update_failure(
                 store.records = updated
                 if not still_owed():
                     return
+            current_issue = registry.async_get_issue(DOMAIN, issue_id)
+            if current_issue is not None and current_issue.active:
+                if current_issue.dismissed_version is not None:
+                    ir.async_ignore_issue(hass, DOMAIN, issue_id, False)
+                return
         _issue(
             hass,
             issue_id,
@@ -1559,6 +1576,8 @@ async def async_restore_update_failure(
             transfer_rate=_slow_transfer_rate(latest),
             install_reason=install_reason,
         )
+        if owner_requested:
+            ir.async_ignore_issue(hass, DOMAIN, issue_id, False)
 
 
 async def async_record_retry_hold(

@@ -956,10 +956,11 @@ async def _dismiss_update_report(client: Any, issue_id: str) -> None:
     assert (await response.json())["type"] == "create_entry"
 
 
-@pytest.mark.parametrize("update_report", ["none", "visible", "dismissed"])
-async def test_finish_setup_reopens_a_dismissed_unverified_update(
+@pytest.mark.parametrize("update_report", ["none", "visible", "dismissed", "ignored"])
+async def test_finish_setup_reopens_a_hidden_unverified_update(
     panel: Any,  # noqa: F811
     hass_client: Any,
+    hass_ws_client: Any,
     monkeypatch: pytest.MonkeyPatch,
     sent: list[str],  # noqa: F811
     update_report: str,
@@ -979,14 +980,28 @@ async def test_finish_setup_reopens_a_dismissed_unverified_update(
         await _dismiss_update_report(client, update_issue)
         assert issues.async_get_issue(DOMAIN, update_issue) is None
         assert await async_setup_update_pending(hass, entry.entry_id)
+    if update_report == "ignored":
+        ws = await hass_ws_client(hass)
+        await ws.send_json_auto_id(
+            {
+                "type": "repairs/ignore_issue",
+                "domain": DOMAIN,
+                "issue_id": update_issue,
+                "ignore": True,
+            }
+        )
+        assert (await ws.receive_json())["success"]
+        ignored = issues.async_get_issue(DOMAIN, update_issue)
+        assert ignored is not None and ignored.dismissed_version is not None
 
     response = await client.post(
         "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": setup_issue}
     )
     assert response.status == 200
     menu = await response.json()
-    assert ("reopen_update" in menu["menu_options"]) is (update_report == "dismissed")
-    if update_report != "dismissed":
+    hidden = update_report in {"dismissed", "ignored"}
+    assert ("reopen_update" in menu["menu_options"]) is hidden
+    if not hidden:
         return
 
     url = f"/api/repairs/issues/fix/{menu['flow_id']}"
@@ -999,6 +1014,9 @@ async def test_finish_setup_reopens_a_dismissed_unverified_update(
     restored = issues.async_get_issue(DOMAIN, update_issue)
     assert restored is not None
     assert restored.translation_key == "installer_failure_update_panel"
+    assert restored.dismissed_version is None
+    if update_report == "ignored":
+        assert restored.created == ignored.created
     assert await async_setup_update_pending(hass, entry.entry_id)
     assert CONF_DEVICE_SETUP_OWED in entry.data
     assert issues.async_get_issue(DOMAIN, setup_issue) is not None
@@ -1006,6 +1024,57 @@ async def test_finish_setup_reopens_a_dismissed_unverified_update(
     assert sent == []
     stage.assert_not_awaited()
     commit.assert_not_awaited()
+
+
+@pytest.mark.parametrize("already_running", [True, False], ids=["live", "stale-menu"])
+async def test_finish_setup_does_not_report_a_running_update_as_failed(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    already_running: bool,
+) -> None:
+    setup_issue = await _prepare_repair(panel)
+    hass, entry = panel.hass, panel.entry
+    client = await hass_client()
+    issues = ir.async_get(hass)
+    update_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+    if already_running:
+        assert claim_panel_operation(hass, entry.entry_id)
+    else:
+        await _record_unknown_update(hass, entry)
+        await _dismiss_update_report(client, update_issue)
+    try:
+        if already_running:
+            build = ReleaseArtifact(
+                "build-2",
+                "1.0.0",
+                "panel.apk",
+                "https://example.test/panel.apk",
+                "0" * 64,
+            )
+            await async_record_apk_submission(
+                hass, entry.entry_id, "1.0.0 build 2", build
+            )
+        response = await client.post(
+            "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": setup_issue}
+        )
+        assert response.status == 200
+        menu = await response.json()
+        assert ("reopen_update" in menu["menu_options"]) is (not already_running)
+        url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+        if already_running:
+            response = await client.post(url, json={"next_step_id": "confirm_setup"})
+            assert (await response.json())["step_id"] == "confirm_setup"
+            response = await client.post(url, json={})
+        else:
+            assert claim_panel_operation(hass, entry.entry_id)
+            response = await client.post(url, json={"next_step_id": "reopen_update"})
+        assert response.status == 200
+        assert (await response.json())["errors"] == {"base": "panel_busy"}
+        assert issues.async_get_issue(DOMAIN, update_issue) is None
+        assert issues.async_get_issue(DOMAIN, setup_issue) is not None
+        assert panel.state.connections == 0
+    finally:
+        release_panel_operation(hass, entry.entry_id)
 
 
 @pytest.mark.parametrize(

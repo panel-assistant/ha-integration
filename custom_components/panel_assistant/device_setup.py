@@ -73,6 +73,15 @@ def device_setup_issue_id(entry_id: str) -> str:
     return f"{ISSUE_DEVICE_SETUP}_{entry_id}"
 
 
+def _update_repair_visible(hass: HomeAssistant, entry_id: str) -> bool:
+    from .repairs_failure import panel_failure_issue_id
+
+    issue = ir.async_get(hass).async_get_issue(
+        DOMAIN, panel_failure_issue_id(f"update:{entry_id}")
+    )
+    return issue is not None and issue.active and issue.dismissed_version is None
+
+
 def _learn_more_url() -> str:
     """The generic Repair destination, until the issue has its own page."""
     return help_url("repair", issue=ISSUE_DEVICE_SETUP)
@@ -427,7 +436,6 @@ async def async_attempt(
     from .repairs_failure import (
         async_request_adb_authorization,
         async_setup_update_pending,
-        panel_failure_issue_id,
     )
     from .repairs_permission import turned_off_reporter
 
@@ -529,12 +537,9 @@ async def async_attempt(
     try:
         async with asyncio.timeout(None if session is not None else 45):
             if await async_setup_update_pending(hass, entry_id, health):
-                issue = ir.async_get(hass).async_get_issue(
-                    DOMAIN, panel_failure_issue_id(f"update:{entry_id}")
-                )
                 return blocked(
                     "panel_update_unverified"
-                    if issue is not None and not issue.dismissed_version
+                    if _update_repair_visible(hass, entry_id)
                     else "panel_update_pending",
                     "an admitted app update is still pending",
                 )
@@ -752,17 +757,17 @@ class DeviceSetupFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         # Core passes issue metadata here; only a chosen option acts.
         from .device import panel_display_name
-        from .repairs_failure import async_setup_update_pending, panel_failure_issue_id
+        from .repairs_failure import async_setup_update_pending
 
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
         options = ["confirm_setup", "stop_asking"]
-        issue_id = panel_failure_issue_id(f"update:{self._entry_id}")
         if (
             CONF_DEVICE_SETUP_OWED in entry.data
-            and ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None
             and await async_setup_update_pending(self.hass, self._entry_id)
+            and not panel_operation_active(self.hass, self._entry_id)
+            and not _update_repair_visible(self.hass, self._entry_id)
         ):
             options.insert(1, "reopen_update")
         return self.async_show_menu(
@@ -781,7 +786,6 @@ class DeviceSetupFlow(RepairsFlow):
         from .repairs_failure import (
             UpdateReportStorageError,
             async_restore_update_failure,
-            panel_failure_issue_id,
         )
 
         error: str | None
@@ -792,9 +796,12 @@ class DeviceSetupFlow(RepairsFlow):
         except UpdateReportStorageError:
             error = "panel_update_pending"
         else:
-            issue_id = panel_failure_issue_id(f"update:{self._entry_id}")
-            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
-            error = "panel_update_unverified" if issue is not None else None
+            if panel_operation_active(self.hass, self._entry_id):
+                error = "panel_busy"
+            elif _update_repair_visible(self.hass, self._entry_id):
+                error = "panel_update_unverified"
+            else:
+                error = None
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
