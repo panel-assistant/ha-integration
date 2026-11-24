@@ -2322,6 +2322,7 @@
             "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. If {panel} finishes this step on its own, this Repair closes automatically.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to run the step, or **Stop asking** to prevent future attempts. Setup actions that were already sent may still take effect on the panel. Your next install or update of {panel} runs the step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Completar los ajustes ya",
+              "reopen_update": "Reopen the update Repair",
               "stop_asking": "No volver a preguntar"
             }
           },
@@ -2342,7 +2343,7 @@
           "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
           "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
           "panel_update_unverified": "Home Assistant could not verify the update on {panel}. Open the update Repair for {panel} and follow its instructions. Then return here and select Submit again if this Repair is still open.",
-          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If you cannot finish the update there, retry it from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
+          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
           "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",

@@ -93,6 +93,7 @@ from custom_components.panel_assistant.provisioning import (
 from custom_components.panel_assistant.release import (
     _RELEASE_SIGNER_CERTIFICATE_SHA256,
 )
+from custom_components.panel_assistant.repairs_failure import async_setup_update_pending
 from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import (
@@ -1837,15 +1838,17 @@ async def test_post_one_release_uses_native_version_code_without_feed_diagnostic
 _STAGED_ATTEMPT_ID = "d724ba94-07f1-4369-b519-19010b2b0f86"
 
 
-def _refuse_committed_install(client: SimpleNamespace, reason: str) -> None:
+def _refuse_committed_install(
+    client: SimpleNamespace, reason: str, *, attempt_id: str | None = _STAGED_ATTEMPT_ID
+) -> None:
     """The panel takes the commit, then finishes the install by refusing it."""
-    client.async_commit_apk.return_value = _STAGED_ATTEMPT_ID
+    client.async_commit_apk.return_value = attempt_id
     client.async_get_panel_install_status = AsyncMock(
         return_value=PanelInstallStatus(
             running=False,
             component="APK",
             message=f"refused ({reason})",
-            attempt_id=_STAGED_ATTEMPT_ID,
+            attempt_id=attempt_id,
         )
     )
 
@@ -1958,16 +1961,48 @@ async def test_a_refused_older_build_is_never_forced_over_adb(
     adb_install.assert_not_awaited()
 
 
+@pytest.mark.parametrize(
+    "attempt_id",
+    [
+        pytest.param(_STAGED_ATTEMPT_ID, id="correlated"),
+        pytest.param(None, id="legacy"),
+    ],
+)
 async def test_a_panel_refusing_a_higher_build_as_a_downgrade_is_crossed_over_adb(
-    hass: HomeAssistant, delivery: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    hass: HomeAssistant,
+    delivery: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    attempt_id: str | None,
 ) -> None:
     """vc1246 (1.0.0-rc1) refused 1391 (1.0.0-preview1); Android orders by build."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        entry_id="entry-id",
+        title="Test panel",
+        data={CONF_ADDRESS: "192.168.1.10"},
+    )
+    entry.add_to_hass(hass)
     entity, client = _entity(hass)
-    _refuse_committed_install(client, "panel-app downgrades are not permitted")
+    _refuse_committed_install(
+        client, "panel-app downgrades are not permitted", attempt_id=attempt_id
+    )
     adb_install = _authorized_adb(entity, client, monkeypatch)
+    install = adb_install.side_effect
 
+    async def check_staged_receipt_then_install(
+        *args: Any, **kwargs: Any
+    ) -> InstallOutcome:
+        # The staged admission still gates Finish Setup when it could not be
+        # correlated to a refusal. This runs before the ADB admission callback.
+        assert await async_setup_update_pending(hass, entry.entry_id) is (
+            attempt_id is None
+        )
+        return await install(*args, **kwargs)
+
+    adb_install.side_effect = check_staged_receipt_then_install
     await entity.async_install(None, False)
 
+    assert not await async_setup_update_pending(hass, entry.entry_id)
     client.async_commit_apk.assert_awaited_once_with("tok-1")
     adb_install.assert_awaited_once()
     assert adb_install.await_args.args[2].version_code == 772

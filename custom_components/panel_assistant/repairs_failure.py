@@ -37,7 +37,13 @@ from .client import (
     is_newer_stable_version,
     is_version_at_least,
 )
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, INTEGRATION_VERSION, help_url
+from .const import (
+    CONF_DEVICE_SETUP_OWED,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    INTEGRATION_VERSION,
+    help_url,
+)
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
 from .panel_operations import panel_operation_active
@@ -1444,15 +1450,18 @@ async def async_update_failure_entry_ids(hass: HomeAssistant) -> set[str]:
     return {entry_id for entry_id in named if entry_id is not None}
 
 
-async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> None:
-    """Restore a Repair when its report outlived the registry's delayed save."""
+async def async_restore_update_failure(
+    hass: HomeAssistant, entry_id: str, *, owner_requested: bool = False
+) -> None:
+    """Restore a saved update Repair after a delayed save or at the owner's request."""
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     store = _failure_store(hass)
     async with store.lock:
         issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
         records = await store.load()
         record = records.get(issue_id, {})
-        if record.get("owner_cleared") is True:
+        owner_cleared = record.get("owner_cleared") is True
+        if owner_cleared and not owner_requested:
             ir.async_delete_issue(hass, DOMAIN, issue_id)
             return
         if issue is not None and issue.translation_key not in {
@@ -1517,6 +1526,29 @@ async def async_restore_update_failure(hass: HomeAssistant, entry_id: str) -> No
             else "update"
         )
         reason = str(latest.get("translation_key") or latest.get("reason", ""))
+        if owner_requested:
+            did, address = entry.unique_id, entry.data.get(CONF_ADDRESS)
+
+            def still_owed() -> bool:
+                current = hass.config_entries.async_get_entry(entry_id)
+                return (
+                    current is not None
+                    and current.domain == DOMAIN
+                    and current.unique_id == did
+                    and current.data.get(CONF_ADDRESS) == address
+                    and CONF_DEVICE_SETUP_OWED in current.data
+                )
+
+            if not still_owed() or not _unresolved_apk_updates(events):
+                return
+            if owner_cleared:
+                # Reopening leaves every underlying submission event intact.
+                updated = {**records, issue_id: {"events": events}}
+                if not await store.store.async_save_if_current(updated, still_owed):
+                    return
+                store.records = updated
+                if not still_owed():
+                    return
         _issue(
             hass,
             issue_id,

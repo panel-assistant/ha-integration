@@ -752,18 +752,53 @@ class DeviceSetupFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         # Core passes issue metadata here; only a chosen option acts.
         from .device import panel_display_name
+        from .repairs_failure import async_setup_update_pending, panel_failure_issue_id
 
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
+        options = ["confirm_setup", "stop_asking"]
+        issue_id = panel_failure_issue_id(f"update:{self._entry_id}")
+        if (
+            CONF_DEVICE_SETUP_OWED in entry.data
+            and ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None
+            and await async_setup_update_pending(self.hass, self._entry_id)
+        ):
+            options.insert(1, "reopen_update")
         return self.async_show_menu(
             step_id="init",
-            menu_options=["confirm_setup", "stop_asking"],
+            menu_options=options,
             description_placeholders={
                 "panel": panel_display_name(self.hass, entry),
                 "learn_more_url": _learn_more_url(),
             },
         )
+
+    async def async_step_reopen_update(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Open the saved update's Retry route without attempting panel setup."""
+        from .repairs_failure import (
+            UpdateReportStorageError,
+            async_restore_update_failure,
+            panel_failure_issue_id,
+        )
+
+        error: str | None
+        try:
+            await async_restore_update_failure(
+                self.hass, self._entry_id, owner_requested=True
+            )
+        except UpdateReportStorageError:
+            error = "panel_update_pending"
+        else:
+            issue_id = panel_failure_issue_id(f"update:{self._entry_id}")
+            issue = ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id)
+            error = "panel_update_unverified" if issue is not None else None
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        if entry is None or entry.domain != DOMAIN:
+            return await self.async_step_confirm_setup()
+        return self._show_confirmation(entry, {"base": error} if error else {})
 
     async def async_step_stop_asking(
         self, user_input: dict[str, Any] | None = None
@@ -778,8 +813,6 @@ class DeviceSetupFlow(RepairsFlow):
     async def async_step_confirm_setup(
         self, user_input: dict[str, Any] | None = None
     ) -> RepairsFlowResult:
-        from .device import panel_display_name
-
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             ir.async_delete_issue(self.hass, DOMAIN, self.issue_id)
@@ -846,6 +879,13 @@ class DeviceSetupFlow(RepairsFlow):
                         and current.domain == DOMAIN
                     ):
                         async_start(self.hass, current)
+        return self._show_confirmation(entry, errors)
+
+    def _show_confirmation(
+        self, entry: ConfigEntry, errors: dict[str, str]
+    ) -> RepairsFlowResult:
+        from .device import panel_display_name
+
         return self.async_show_form(
             step_id="confirm_setup",
             data_schema=vol.Schema({}),

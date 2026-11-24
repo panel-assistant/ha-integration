@@ -382,13 +382,17 @@ class BuildDelivery:
                 await refuse_submission()
             raise
         except UpdateRejectedError as refusal:
-            if attempt_id is None or not self._panel_target_current(hass, panel):
+            if not self._panel_target_current(hass, panel):
                 raise
-            if refuse_submission is not None:
+            if attempt_id is not None and refuse_submission is not None:
                 await refuse_submission()
+            if attempt_id is None and str(refusal) != f"refused ({_DOWNGRADE_REFUSAL})":
+                raise
             # A panel whose own rule refuses a higher build (its version-name
             # order predates build-number order) can only be crossed by
             # Android's installer, which orders by build number alone.
+            # For an older panel the status cannot settle this submission.
+            # Retain its receipt until the signed replacement is verified.
             adb = (
                 await async_adb_route(
                     hass,

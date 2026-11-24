@@ -69,7 +69,7 @@ from .test_management import MANAGED, STATUS_BODY, _connect
 from .test_transport import WsClientFactory, _receive
 
 
-async def _repair(panel: Any, hass_client: Any) -> tuple[Any, str, str]:  # noqa: F811
+async def _prepare_repair(panel: Any) -> str:  # noqa: F811
     hass, entry = panel.hass, panel.entry
     assert await async_setup_component(hass, "repairs", {})
     hass.config.components.add(DOMAIN)
@@ -81,7 +81,11 @@ async def _repair(panel: Any, hass_client: Any) -> tuple[Any, str, str]:  # noqa
     )
     await panel.coordinator.async_refresh()
     device_setup.async_raise_issue(hass, entry)
-    issue_id = device_setup.device_setup_issue_id(entry.entry_id)
+    return device_setup.device_setup_issue_id(entry.entry_id)
+
+
+async def _repair(panel: Any, hass_client: Any) -> tuple[Any, str, str]:  # noqa: F811
+    issue_id = await _prepare_repair(panel)
     client = await hass_client()
     url = await _open_repair(client, issue_id)
     return client, url, issue_id
@@ -950,6 +954,58 @@ async def _dismiss_update_report(client: Any, issue_id: str) -> None:
     assert (await response.json())["step_id"] == "clear_error"
     response = await client.post(url, json={})
     assert (await response.json())["type"] == "create_entry"
+
+
+@pytest.mark.parametrize("update_report", ["none", "visible", "dismissed"])
+async def test_finish_setup_reopens_a_dismissed_unverified_update(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    sent: list[str],  # noqa: F811
+    update_report: str,
+) -> None:
+    setup_issue = await _prepare_repair(panel)
+    hass, entry = panel.hass, panel.entry
+    stage = AsyncMock()
+    commit = AsyncMock()
+    monkeypatch.setattr(HaPaneldClient, "async_stage_apk", stage)
+    monkeypatch.setattr(HaPaneldClient, "async_commit_apk", commit)
+    client = await hass_client()
+    issues = ir.async_get(hass)
+    if update_report != "none":
+        update_issue = await _record_unknown_update(hass, entry)
+        assert issues.async_get_issue(DOMAIN, update_issue) is not None
+    if update_report == "dismissed":
+        await _dismiss_update_report(client, update_issue)
+        assert issues.async_get_issue(DOMAIN, update_issue) is None
+        assert await async_setup_update_pending(hass, entry.entry_id)
+
+    response = await client.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": setup_issue}
+    )
+    assert response.status == 200
+    menu = await response.json()
+    assert ("reopen_update" in menu["menu_options"]) is (update_report == "dismissed")
+    if update_report != "dismissed":
+        return
+
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await client.post(url, json={"next_step_id": "reopen_update"})
+    assert response.status == 200
+    result = await response.json()
+    assert result["type"] == "form"
+    assert result["step_id"] == "confirm_setup"
+    assert result["errors"] == {"base": "panel_update_unverified"}
+    restored = issues.async_get_issue(DOMAIN, update_issue)
+    assert restored is not None
+    assert restored.translation_key == "installer_failure_update_panel"
+    assert await async_setup_update_pending(hass, entry.entry_id)
+    assert CONF_DEVICE_SETUP_OWED in entry.data
+    assert issues.async_get_issue(DOMAIN, setup_issue) is not None
+    assert panel.state.connections == 0
+    assert sent == []
+    stage.assert_not_awaited()
+    commit.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
