@@ -49,13 +49,14 @@ async def test_shared_user_and_entry_credentials_survive_store_reload(
     )
 
     entry = _fresh_entry(hass)
+    other_entry = _fresh_entry(hass)
     accounts = await async_local_accounts(hass)
     assert get_local_accounts(hass) is accounts
     first, retry = await asyncio.gather(
         accounts.async_prepare(entry.entry_id, bootstrap),
         accounts.async_prepare(entry.entry_id, bootstrap),
     )
-    other = await accounts.async_prepare("panel-b", other_bootstrap)
+    other = await accounts.async_prepare(other_entry.entry_id, other_bootstrap)
     assert first is not None and first is retry and other is not None
     assert accounts.manages_user(first.user.id)
     assert not accounts.manages_user(owner.id)
@@ -65,7 +66,7 @@ async def test_shared_user_and_entry_credentials_survive_store_reload(
     assert not await accounts.async_activate(entry.entry_id, other.id)
     assert await accounts.async_activate(entry.entry_id, first.id)
     assert not await accounts.async_discard(entry.entry_id, refresh_id=first.id)
-    assert await accounts.async_discard("panel-b", refresh_id=other.id)
+    assert await accounts.async_discard(other_entry.entry_id, refresh_id=other.id)
 
     reloaded = LocalAccounts(hass)
     await reloaded.async_load()
@@ -76,7 +77,7 @@ async def test_shared_user_and_entry_credentials_survive_store_reload(
         bootstrap.id,
     )
     assert (binding.user_id, binding.refresh_id) == (first.user.id, first.id)
-    assert reloaded.binding("panel-b") is None
+    assert reloaded.binding(other_entry.entry_id) is None
     assert hass.auth.async_get_refresh_token(other.id) is None
     assert hass.auth.async_get_refresh_token(other_bootstrap.id) is other_bootstrap
 
@@ -331,13 +332,14 @@ async def test_user_creation_recovers_after_failed_ownership_write_and_reload(
     assert auth.async_get_refresh_token(setup.id) is not None
 
 
-async def test_interrupted_removal_finishes_on_load(
+async def test_interrupted_discard_finishes_on_load(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     owner = await hass.auth.async_create_user("Owner", group_ids=[GROUP_ID_ADMIN])
     bootstrap = await hass.auth.async_create_refresh_token(owner, client_id=_CLIENT_ID)
+    entry = _fresh_entry(hass)
     accounts = await async_local_accounts(hass)
-    candidate = await accounts.async_prepare("panel", bootstrap)
+    candidate = await accounts.async_prepare(entry.entry_id, bootstrap)
     assert candidate is not None
     write = Store._async_write_data
 
@@ -350,8 +352,8 @@ async def test_interrupted_removal_finishes_on_load(
 
     with monkeypatch.context() as fault:
         fault.setattr(Store, "_async_write_data", refuse_forgetting_removal)
-        assert not await accounts.async_discard("panel")
-        assert accounts.binding("panel") is None
+        assert not await accounts.async_discard(entry.entry_id)
+        assert accounts.binding(entry.entry_id) is None
         assert hass.auth.async_get_refresh_token(candidate.id) is None
 
     reloaded = LocalAccounts(hass)
@@ -361,7 +363,7 @@ async def test_interrupted_removal_finishes_on_load(
     stored = json.loads(await hass.async_add_executor_job(path.read_text))
     assert stored["data"]["bindings"] == {}
 
-    replacement = await reloaded.async_prepare("panel", bootstrap)
+    replacement = await reloaded.async_prepare(entry.entry_id, bootstrap)
     assert replacement is not None and replacement.id != candidate.id
     assert replacement.user is candidate.user
     assert list(replacement.user.refresh_tokens) == [replacement.id]
