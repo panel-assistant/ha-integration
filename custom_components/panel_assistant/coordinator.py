@@ -404,8 +404,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             or not self._awaiting_session()
         ):
             return False
-        renderer = snapshot.status.renderer if snapshot.status is not None else None
-        return renderer is not None and renderer.get("fault") == "tls_trust"
+        return snapshot.status is not None and snapshot.status.certificate_untrusted
 
     @property
     def not_signed_in(self) -> bool:

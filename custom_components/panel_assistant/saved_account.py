@@ -59,10 +59,9 @@ class SavedAccount:
             if origin is None or self._elsewhere or refusal not in _UNREACHED
             else origin
         )
-        renderer = status.renderer if status is not None else None
         # A panel refusing the certificate has its own Repair; the network
         # advice would send its owner to the wrong place.
-        untrusted = renderer is not None and renderer.get("fault") == "tls_trust"
+        untrusted = status is not None and status.certificate_untrusted
         if trying is not None and trying != self.trying and not untrusted:
             url = URL(trying)
             _LOGGER.warning(

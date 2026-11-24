@@ -38,6 +38,7 @@ _TOKEN_PATTERN = re.compile(
 _FAULT_DETAIL_PATTERN = re.compile(
     rf"^[A-Za-z0-9_]{{1,{MAX_STATUS_FAULT_DETAIL_LENGTH}}}$"
 )
+_CERTIFICATE_UNTRUSTED_REFUSAL = "certificate_untrusted"
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +74,13 @@ class PanelStatus:
     #: Digest of what a restore of this panel would put back; None when the
     #: app does not report one (apps before Panel Assistant kept its backups).
     backup_fingerprint: str | None = None
+
+    @property
+    def certificate_untrusted(self) -> bool:
+        """Report certificate rejection by the native connection or the renderer."""
+        return self.transport_refusal == _CERTIFICATE_UNTRUSTED_REFUSAL or (
+            self.renderer is not None and self.renderer.get("fault") == "tls_trust"
+        )
 
     def as_dict(self) -> dict[str, object]:
         """Return a serializable copy suitable for diagnostics."""
@@ -572,7 +580,11 @@ def _features(value: object) -> frozenset[str]:
 
 
 def _transport_refusal(value: object) -> str | None:
-    refusal = value.get("refusal") if isinstance(value, dict) else None
+    if not isinstance(value, dict):
+        return None
+    refusal = value.get("refusal")
+    if refusal == _CERTIFICATE_UNTRUSTED_REFUSAL and value.get("phase") != "waiting":
+        return None
     if isinstance(refusal, str) and re.fullmatch(r"[a-z_]{1,64}", refusal):
         return refusal
     return None

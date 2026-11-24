@@ -34,6 +34,7 @@ from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.panel_assistant import (
     adb_credentials,
@@ -108,6 +109,7 @@ def _reported(features: list[str], **extra: Any) -> Any:
 
 
 UNTRUSTED = _reported(["ha_trusted_certificates_v1"])
+_READ_PANEL_STATUS = HaPaneldClient.async_get_status
 
 
 class FakePanel:
@@ -441,6 +443,68 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
     with _reporting(UNTRUSTED):
         await _polls(hass, freezer, 6)
     assert len(panel.requests) == 3
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
+@pytest.mark.parametrize(
+    ("phase", "refusal", "recovers"),
+    [
+        ("waiting", "certificate_untrusted", True),
+        ("connecting", "certificate_untrusted", False),
+        ("waiting", "route_unavailable", False),
+    ],
+)
+async def test_native_certificate_refusal_recovers_with_an_admitted_renderer(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    aioclient_mock: AiohttpClientMocker,
+    phase: str,
+    refusal: str,
+    recovers: bool,
+) -> None:
+    """The current native TLS failure can strand a panel with a cached dashboard."""
+    panel = FakePanel()
+    opened = _panel_at_socket(monkeypatch, lambda: panel)
+    client = entry.runtime_data.coordinator.client
+    aioclient_mock.get(
+        client.status_url,
+        json={
+            "warnings": [],
+            "capabilities": [],
+            "features": ["ha_trusted_certificates_v1"],
+            "panel_assistant_transport": {"phase": phase, "refusal": refusal},
+            "renderer": {
+                "mode": "builtin",
+                "state": "admitted",
+                "fault": "none",
+                "rendered": False,
+            },
+            "network_adb": {"managed": False, "owner_switch_wait_s": None},
+        },
+    )
+
+    aioclient_mock.get(
+        client.address.base_url.with_path("/api/v1/config").with_query(saved_account="1"),
+        json={"ha_auth": {"configured": False}},
+    )
+
+    with (
+        patch.object(client._session, "_request", aioclient_mock.match_request),
+        patch.object(HaPaneldClient, "async_get_status", _READ_PANEL_STATUS),
+    ):
+        await _polls(hass, freezer, 6)
+    assert any(url == client.status_url for _, url, _, _ in aioclient_mock.mock_calls)
+
+    if recovers:
+        assert opened == [(PANEL_IP, 5555)]
+        (request,) = panel.requests
+        assert panel.form(request) == {"ha_trusted_certificates": [CERT_A + "\n"]}
+        assert _issue(hass, entry).translation_key == "ha_certificate_untrusted"
+    else:
+        assert opened == []
+        assert _issue(hass, entry) is None
 
 
 @pytest.mark.usefixtures("key", "resolved", "served")
