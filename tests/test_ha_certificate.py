@@ -26,6 +26,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_socket import socket_allow_hosts
 
 from custom_components.panel_assistant import ha_certificate
 from custom_components.panel_assistant.ha_certificate import (
@@ -186,6 +187,7 @@ async def core_tls(
     socket_enabled: None, tmp_path: Path, hass: HomeAssistant, bind_host: str
 ) -> AsyncGenerator[tuple[Served, Issued, Issued]]:
     """A live TLS listener with the same socket ownership as Core's HTTP service."""
+    socket_allow_hosts(["127.0.0.1", "127.0.0.2", "::1"])
     ca, ca_key = _issue("private CA", ca=True, san=False)
     leaf, _ = _issue("leaf", issuer=(ca, ca_key))
     (tmp_path / "leaf.pem").write_text(leaf.pem + ca.pem)
@@ -229,7 +231,6 @@ async def test_the_chain_core_serves_is_read(
     )
 
 
-@pytest.mark.allow_hosts(["127.0.0.2", "::1"])
 @pytest.mark.parametrize("bind_host", ["127.0.0.2", "::1"])
 async def test_a_renewed_file_waiting_for_a_restart_is_delivered_with_the_served_one(
     hass: HomeAssistant,
@@ -316,7 +317,6 @@ def _setup_panel(features: list[str]) -> _FakePanel:
     return panel
 
 
-@pytest.mark.allow_hosts(["127.0.0.1", "127.0.0.2", "::1"])
 @pytest.mark.parametrize(
     "bind_host", ["127.0.0.1", "127.0.0.2", "::1", "0.0.0.0", "::"]
 )
