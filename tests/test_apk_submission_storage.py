@@ -87,9 +87,11 @@ async def test_failed_store_write_prevents_commit(
     hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
     original_terminal = parse_panel_install_status(
         b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"attempt_id":"52fda16b-8cdd-4d5b-90da-967ae374d116",'
         b'"presentation":{"code":"install-retryable-failure",'
         b'"params":{"component":"apk","install_reason":"no_space"}}}'
     )
+    client.async_commit_apk.return_value = original_terminal.attempt_id
     client.async_get_panel_install_status.return_value = original_terminal
 
     async def install() -> None:
@@ -296,11 +298,14 @@ async def test_conditional_repair_clear_at_atomic_publish(
     artifact = catalogue.artifact_for(PACKAGE_ID)
     assert artifact is not None and artifact.descriptor is not None
     hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
-    client.async_get_panel_install_status.return_value = parse_panel_install_status(
+    original_terminal = parse_panel_install_status(
         b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"attempt_id":"52fda16b-8cdd-4d5b-90da-967ae374d116",'
         b'"presentation":{"code":"install-retryable-failure",'
         b'"params":{"component":"apk","install_reason":"no_space"}}}'
     )
+    client.async_commit_apk.return_value = original_terminal.attempt_id
+    client.async_get_panel_install_status.return_value = original_terminal
     with pytest.raises(HomeAssistantError, match="storage full"):
         await hass.services.async_call(
             UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
@@ -476,9 +481,11 @@ async def test_owner_clear_while_successor_submission_waits(
     hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
     original_terminal = parse_panel_install_status(
         b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"attempt_id":"52fda16b-8cdd-4d5b-90da-967ae374d116",'
         b'"presentation":{"code":"install-retryable-failure",'
         b'"params":{"component":"apk","install_reason":"no_space"}}}'
     )
+    client.async_commit_apk.return_value = original_terminal.attempt_id
     client.async_get_panel_install_status.return_value = original_terminal
 
     async def install() -> None:

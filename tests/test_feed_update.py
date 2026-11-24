@@ -220,7 +220,7 @@ def _entity(
         ),
         async_backup_panel=AsyncMock(return_value=BACKUP),
         async_stage_apk=AsyncMock(return_value=_preview(package=staged_package)),
-        async_commit_apk=AsyncMock(),
+        async_commit_apk=AsyncMock(return_value=None),
         async_discard_apk=AsyncMock(),
     )
     health = HaPaneldDataUpdateCoordinator(hass, client)  # type: ignore[arg-type]
@@ -1834,11 +1834,18 @@ async def test_post_one_release_uses_native_version_code_without_feed_diagnostic
     assert entity.latest_version == "1.1.0"
 
 
+_STAGED_ATTEMPT_ID = "d724ba94-07f1-4369-b519-19010b2b0f86"
+
+
 def _refuse_committed_install(client: SimpleNamespace, reason: str) -> None:
     """The panel takes the commit, then finishes the install by refusing it."""
+    client.async_commit_apk.return_value = _STAGED_ATTEMPT_ID
     client.async_get_panel_install_status = AsyncMock(
         return_value=PanelInstallStatus(
-            running=False, component="APK", message=f"refused ({reason})"
+            running=False,
+            component="APK",
+            message=f"refused ({reason})",
+            attempt_id=_STAGED_ATTEMPT_ID,
         )
     )
 
@@ -2017,8 +2024,9 @@ async def test_finished_staged_failure_preserves_the_panel_reason(
         hass
     )
     entity, client = _entity(hass, package=PACKAGE_ID)
+    client.async_commit_apk.return_value = _STAGED_ATTEMPT_ID
     client.async_get_panel_install_status.return_value = PanelInstallStatus(
-        running=False, component="APK", message=reason
+        running=False, component="APK", message=reason, attempt_id=_STAGED_ATTEMPT_ID
     )
     adb_install = _authorized_adb(entity, client, monkeypatch)
     record = AsyncMock()

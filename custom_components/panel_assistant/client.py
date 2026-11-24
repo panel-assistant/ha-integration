@@ -344,6 +344,7 @@ class PanelInstallStatus:
     restore_recovered: bool = False
     legacy_restore_status: bool = False
     install_reason: str | None = None
+    attempt_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -591,6 +592,7 @@ def is_version_at_least(version: str, minimum: str) -> bool | None:
 
 
 _MAX_INSTALL_MESSAGE_LENGTH = 512
+_INSTALL_ATTEMPT_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 LEGACY_HELPER_FAILURE = "install failed: daemon install failed"
 PANEL_INSTALL_FAILURE_REASONS = frozenset(
     {
@@ -605,6 +607,55 @@ PANEL_INSTALL_FAILURE_REASONS = frozenset(
         "unknown_reply",
     }
 )
+_CONFIRMATION_CANCELLED = (
+    "update not installed: cancelled on the panel or refused by its package verifier"
+)
+# Android's installer uses these labels for terminal callbacks and known
+# refusals. It also uses generic "install failed:" after commit.
+_WRAPPED_INSTALL_FAILURE_LABELS = (
+    "install failed",
+    "install blocked on the panel",
+    "install failed: insufficient storage",
+    "install failed: could not open an installer session",
+    "refused",
+    _CONFIRMATION_CANCELLED,
+)
+_PRE_SUBMISSION_FAILURES = frozenset(
+    {
+        _CONFIRMATION_CANCELLED,
+        "blocked: Guard DB maintenance owns package mutations",
+        "install deferred: application state is still being saved",
+        "install failed: could not claim helper staging",
+        "install failed: daemon unreachable",
+        "install failed: invalid APK input",
+        "Panel Assistant must be online with update policy",
+        "skipped: no permitted installer",
+    }
+)
+
+
+def legacy_staged_install_refusal_label(message: str) -> str | None:
+    """Recognize the fixed part of a definite legacy APK install failure."""
+    if message in _PRE_SUBMISSION_FAILURES:
+        return message
+    if not message.endswith(")"):
+        return None
+    return next(
+        (
+            label
+            for label in _WRAPPED_INSTALL_FAILURE_LABELS
+            if message.startswith(f"{label} (")
+        ),
+        None,
+    )
+
+
+def _install_attempt_id(value: Any) -> str | None:
+    return (
+        value
+        if isinstance(value, str) and _INSTALL_ATTEMPT_ID.fullmatch(value)
+        else None
+    )
 
 
 def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
@@ -626,12 +677,17 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
         and presentation.get("code") == "install-awaiting-confirmation"
     )
     message = document.get("message")
-    if (
-        not isinstance(message, str)
-        or len(message) > _MAX_INSTALL_MESSAGE_LENGTH
-        or any(not " " <= character <= "~" for character in message)
-    ):
+    if not isinstance(message, str):
         message = ""
+    elif len(message) > _MAX_INSTALL_MESSAGE_LENGTH or any(
+        not " " <= character <= "~" for character in message
+    ):
+        label = (
+            legacy_staged_install_refusal_label(message)
+            if not running and component == "APK"
+            else None
+        )
+        message = f"{label} (see the panel for details)" if label else ""
     result = document.get("result")
     custody = document.get("restore_interrupted")
     interrupted = custody is True or (
@@ -655,6 +711,7 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
         awaiting_confirmation=awaiting,
         message=message,
         install_reason=install_reason,
+        attempt_id=_install_attempt_id(document.get("attempt_id")),
         restore_interrupted=interrupted,
         restore_recovered=not interrupted
         and (
@@ -671,11 +728,12 @@ def parse_panel_install_status(body: bytes) -> PanelInstallStatus:
     )
 
 
-def parse_update_start_response(body: bytes) -> None:
-    """Accept the panel's only successful start outcome without exposing prose."""
-    status = _load_json_object(body).get("status")
+def parse_update_start_response(body: bytes) -> str | None:
+    """Accept the only successful start outcome and its optional operation ID."""
+    document = _load_json_object(body)
+    status = document.get("status")
     if status == "started":
-        return
+        return _install_attempt_id(document.get("attempt_id"))
     if status == "busy":
         raise UpdateBusyError
     raise InvalidResponseError
@@ -1277,16 +1335,15 @@ class HaPaneldClient:
             raise UpdateRejectedError
         raise CannotConnectError
 
-    async def async_commit_apk(self, token: str) -> None:
-        """Install exactly the staged upload the caller inspected."""
+    async def async_commit_apk(self, token: str) -> str | None:
+        """Install the inspected upload and return its operation ID when available."""
         status, body = await self._async_post_bounded(
             self.address.base_url.with_path(APK_COMMIT_PATH),
             {"token": token},
             MAX_INSTALL_RESPONSE_BYTES,
         )
         if status == 200:
-            parse_update_start_response(body)
-            return
+            return parse_update_start_response(body)
         if status == 202:
             parse_update_approval_response(body, unrecognized=InvalidResponseError)
         if status == 403:

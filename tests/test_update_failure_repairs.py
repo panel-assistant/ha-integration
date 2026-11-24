@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, replace
 from types import SimpleNamespace
 from typing import Any
@@ -43,6 +44,7 @@ from custom_components.panel_assistant.client import (
     StagedApk,
     UpdateBusyError,
     UpdateRejectedError,
+    parse_panel_install_status,
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
@@ -1198,11 +1200,15 @@ _STAGED_CANCELLED = (
     "update not installed: cancelled on the panel or refused by its package verifier"
 )
 _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
+_STATUS_DETAIL_FALLBACK = "see the panel for details"
+_STAGED_ATTEMPT_ID = "d724ba94-07f1-4369-b519-19010b2b0f86"
+_OTHER_ATTEMPT_ID = "26c64d5f-83cb-4cf1-a750-c01c0e43587d"
+_MATCHED_ATTEMPT_IDS = (_STAGED_ATTEMPT_ID, _STAGED_ATTEMPT_ID)
 
 
 @pytest.mark.usefixtures("legacy_panel_entry")
 @pytest.mark.parametrize(
-    ("message", "reason", "pending", "earlier_status", "install_reason"),
+    ("message", "reason", "pending", "earlier_status", "install_reason", "attempt_ids"),
     [
         pytest.param(
             "refused (unsupported package)",
@@ -1210,6 +1216,7 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             False,
             None,
             None,
+            _MATCHED_ATTEMPT_IDS,
             id="refused",
         ),
         pytest.param(
@@ -1218,10 +1225,40 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             False,
             None,
             None,
+            _MATCHED_ATTEMPT_IDS,
             id="cancelled",
         ),
+        pytest.param(
+            "refused (a different attempt failed)",
+            None,
+            True,
+            PanelInstallStatus(True, "APK"),
+            None,
+            (_STAGED_ATTEMPT_ID, _OTHER_ATTEMPT_ID),
+            id="attempt_mismatch",
+        ),
+        pytest.param(
+            "refused (missing status attempt ID)",
+            None,
+            True,
+            None,
+            None,
+            (_STAGED_ATTEMPT_ID, None),
+            id="attempt_status_missing",
+        ),
+        pytest.param(
+            "refused (legacy unsupported package)",
+            "legacy unsupported package",
+            True,
+            None,
+            None,
+            (None, None),
+            id="attempt_legacy",
+        ),
         *(
-            pytest.param(message, message, False, None, None, id=case)
+            pytest.param(
+                message, message, False, None, None, _MATCHED_ATTEMPT_IDS, id=case
+            )
             for case, message in (
                 ("android_failure", "install failed (INSTALL_FAILED_INVALID_APK)"),
                 ("android_generic_failure", "install failed ()"),
@@ -1244,7 +1281,9 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             )
         ),
         *(
-            pytest.param(message, message, True, None, None, id=case)
+            pytest.param(
+                message, message, True, None, None, _MATCHED_ATTEMPT_IDS, id=case
+            )
             for case, message in (
                 ("confirmation_timeout", "update not confirmed on the panel in time"),
                 ("http_error", "error: installer transport exception"),
@@ -1255,12 +1294,74 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
                 ),
             )
         ),
+        *(
+            pytest.param(
+                f"{prefix} ({detail})",
+                f"{prefix} ({_STATUS_DETAIL_FALLBACK})",
+                False,
+                None,
+                None,
+                _MATCHED_ATTEMPT_IDS,
+                id=f"{case}_{detail_size}",
+            )
+            for case, prefix in (
+                ("android_cancelled", _STAGED_CANCELLED),
+                ("android_failure", "install failed"),
+                ("android_blocked", "install blocked on the panel"),
+                ("android_storage", "install failed: insufficient storage"),
+                (
+                    "android_create_session",
+                    "install failed: could not open an installer session",
+                ),
+            )
+            for detail_size, detail in (
+                ("localized", "Espace mémoire saturé"),
+                ("oversized", "package installer detail " * 30),
+            )
+        ),
+        pytest.param(
+            "refused (Politique de mise à jour indisponible)",
+            _STATUS_DETAIL_FALLBACK,
+            False,
+            None,
+            None,
+            _MATCHED_ATTEMPT_IDS,
+            id="refused_localized",
+        ),
+        pytest.param(
+            "refused (" + "update policy refusal " * 30 + ")",
+            _STATUS_DETAIL_FALLBACK,
+            False,
+            None,
+            None,
+            _MATCHED_ATTEMPT_IDS,
+            id="refused_oversized",
+        ),
+        pytest.param(
+            "install failed: échec de transmission",
+            None,
+            True,
+            None,
+            None,
+            _MATCHED_ATTEMPT_IDS,
+            id="generic_localized",
+        ),
+        pytest.param(
+            "error: " + "installer transport exception " * 30,
+            None,
+            True,
+            None,
+            None,
+            _MATCHED_ATTEMPT_IDS,
+            id="generic_oversized",
+        ),
         pytest.param(
             _STAGED_RESULT_LOST,
             _STAGED_RESULT_LOST,
             True,
             None,
             None,
+            _MATCHED_ATTEMPT_IDS,
             id="result_lost",
         ),
         pytest.param(
@@ -1269,6 +1370,7 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             True,
             PanelInstallStatus(True, "APK", message="refused (previous result)"),
             None,
+            _MATCHED_ATTEMPT_IDS,
             id="running",
         ),
         pytest.param(
@@ -1277,6 +1379,7 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             True,
             PanelInstallStatus(False, "Backup", message="refused (unrelated result)"),
             None,
+            _MATCHED_ATTEMPT_IDS,
             id="unrelated",
         ),
         pytest.param(
@@ -1285,6 +1388,7 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             True,
             None,
             None,
+            _MATCHED_ATTEMPT_IDS,
             id="legacy_helper_failure",
         ),
         pytest.param(
@@ -1293,7 +1397,25 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             False,
             None,
             "pm_failed",
+            _MATCHED_ATTEMPT_IDS,
             id="typed_pm_failed",
+        ),
+        *(
+            pytest.param(
+                message,
+                "See the update status on the panel for details.",
+                install_reason == "unknown_reply",
+                None,
+                install_reason,
+                _MATCHED_ATTEMPT_IDS,
+                id=f"{install_reason}_{kind}",
+            )
+            for install_reason in ("signature_mismatch", "unknown_reply")
+            for kind, message in (
+                ("blank", ""),
+                ("localized", "install failed: échec de signature"),
+                ("oversized", "install failed: " + "package installer detail " * 30),
+            )
         ),
         pytest.param(
             "install failed: daemon reply missing",
@@ -1301,6 +1423,7 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             True,
             None,
             "unknown_reply",
+            _MATCHED_ATTEMPT_IDS,
             id="typed_unknown_reply",
         ),
     ],
@@ -1310,10 +1433,11 @@ async def test_staged_terminal_result_fences_only_unresolved_builds(
     hass_client: Any,
     monkeypatch: pytest.MonkeyPatch,
     message: str,
-    reason: str,
+    reason: str | None,
     pending: bool,
     earlier_status: PanelInstallStatus | None,
     install_reason: str | None,
+    attempt_ids: tuple[str | None, str | None],
 ) -> None:
     """A definite installer refusal settles the APK after an accepted commit."""
     assert await async_setup_component(hass, "repairs", {})
@@ -1327,35 +1451,62 @@ async def test_staged_terminal_result_fences_only_unresolved_builds(
     entry = hass.config_entries.async_get_entry("entry-id")
     assert entry is not None
 
-    async def commit(_token: str) -> None:
+    accepted_id, status_id = attempt_ids
+
+    async def commit(_token: str) -> str | None:
         assert await async_setup_update_pending(hass, "entry-id", health)
-        finished = PanelInstallStatus(
-            running=False,
-            component="APK",
-            message=message,
-            install_reason=install_reason,
-        )
-        if earlier_status is None:
-            panel.async_get_panel_install_status.return_value = finished
-        else:
-            panel.async_get_panel_install_status.side_effect = [
-                earlier_status,
-                finished,
-            ]
+        wire_status: dict[str, Any] = {
+            "running": False,
+            "component": "APK",
+            "message": message,
+        }
+        if status_id is not None:
+            wire_status["attempt_id"] = status_id
+        if install_reason is not None:
+            wire_status["presentation"] = {
+                "code": "install-retryable-failure",
+                "params": {"install_reason": install_reason},
+            }
+        response = json.dumps(wire_status).encode()
+
+        async def install_status() -> PanelInstallStatus:
+            nonlocal earlier_status
+            if earlier_status is not None:
+                status, earlier_status = earlier_status, None
+                return parse_panel_install_status(
+                    json.dumps(
+                        {
+                            "running": status.running,
+                            "component": status.component,
+                            "message": status.message,
+                            "attempt_id": accepted_id,
+                        }
+                    ).encode()
+                )
+            return parse_panel_install_status(response)
+
+        panel.async_get_panel_install_status.side_effect = install_status
+        return accepted_id
 
     panel.async_commit_apk.side_effect = commit
     with pytest.raises(HomeAssistantError) as error:
         await entity.async_install(None, backup=False)
-    assert error.value.translation_key == (
-        "update_failed_on_panel"
-        if install_reason is not None
-        or message == "install failed: daemon install failed"
-        else "update_refused_by_panel"
-    )
-    assert error.value.translation_placeholders == {
-        "panel": "Test panel",
-        "reason": reason,
-    }
+    if install_reason is not None:
+        assert isinstance(error.value, PanelInstallFailureError)
+        assert error.value.install_reason == install_reason
+    if reason is None:
+        assert error.value.translation_key == "update_not_complete"
+    else:
+        assert error.value.translation_key == (
+            "update_failed_on_panel"
+            if install_reason is not None
+            or message == "install failed: daemon install failed"
+            else "update_refused_by_panel"
+        )
+        assert error.value.translation_placeholders == {
+            "panel": "Test panel",
+            "reason": reason,
+        }
 
     panel.async_commit_apk.assert_awaited_once_with("token-1")
     issue_id = panel_failure_issue_id("update:entry-id")

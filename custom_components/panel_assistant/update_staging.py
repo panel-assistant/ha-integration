@@ -288,9 +288,10 @@ class BuildDelivery:
                 )
 
             refuse_submission: Callable[[], Awaitable[None]] | None = None
+            attempt_id: str | None = None
 
             async def commit() -> None:
-                nonlocal refuse_submission
+                nonlocal refuse_submission, attempt_id
                 try:
                     submission = await self._record_admitted_submission(
                         hass, artifact, panel
@@ -308,7 +309,9 @@ class BuildDelivery:
                         )
 
                 try:
-                    await carrier.async_commit_apk(staged.token, before_http=admit_http)
+                    attempt_id = await carrier.async_commit_apk(
+                        staged.token, before_http=admit_http
+                    )
                 except SessionApprovalPendingError:
                     # The submitted command may still resume after approval.
                     raise
@@ -356,13 +359,19 @@ class BuildDelivery:
         self._progress.enter("installing")
         try:
             await self.async_wait_for_build(
-                hass, artifact, before, watch_refusal=True, carrier=carrier
+                hass,
+                artifact,
+                before,
+                watch_refusal=True,
+                attempt_id=attempt_id,
+                carrier=carrier,
             )
         except (StagedInstallRefusedError, PanelInstallFailureError) as failure:
             # Generic errors and an indeterminate helper reply can follow
             # an install that actually committed.
             if (
                 refuse_submission is not None
+                and attempt_id is not None
                 and self._panel_target_current(hass, panel)
                 and (
                     isinstance(failure, StagedInstallRefusedError)
@@ -373,7 +382,7 @@ class BuildDelivery:
                 await refuse_submission()
             raise
         except UpdateRejectedError as refusal:
-            if not self._panel_target_current(hass, panel):
+            if attempt_id is None or not self._panel_target_current(hass, panel):
                 raise
             if refuse_submission is not None:
                 await refuse_submission()
@@ -630,6 +639,7 @@ class BuildDelivery:
         *,
         carrier: SessionFirst,
         watch_refusal: bool = False,
+        attempt_id: str | None = None,
     ) -> None:
         """Wait for exactly the committed build, then remember its number.
 
@@ -671,6 +681,7 @@ class BuildDelivery:
                 artifact,
                 before,
                 watch_refusal=watch_refusal,
+                attempt_id=attempt_id,
                 absent=early,
             )
 

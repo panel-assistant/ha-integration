@@ -139,6 +139,31 @@ async def test_a_session_that_cannot_carry_the_update_falls_back_to_http(
     assert entity.installed_version == VERSION
 
 
+@pytest.mark.parametrize("use_http", [False, True], ids=["session", "http-fallback"])
+async def test_staged_commit_returns_the_panels_attempt_id(
+    hass: HomeAssistant, offline: Any, use_http: bool
+) -> None:
+    entity, panel = offline
+    client = _answering_address(entity, panel)
+    attempt_id = "861cba46-4295-406a-bc09-4ff840629cc8"
+    client.async_commit_apk.return_value = attempt_id if use_http else None
+
+    async def commit(_args: dict[str, Any]) -> list[Answer]:
+        if use_http:
+            return [("refused", "unknown_command", None)]
+        return [("applied", None, {"status": "started", "attempt_id": attempt_id})]
+
+    panel.answers["install.apk.commit"] = commit
+    carrier = session_carrier.SessionFirst(hass, entity._entry_id, lambda: client)
+
+    assert await carrier.async_commit_apk("tok-1") == attempt_id
+    assert panel.ops.count("install.apk.commit") == 1
+    if use_http:
+        client.async_commit_apk.assert_awaited_once_with("tok-1")
+    else:
+        client.async_commit_apk.assert_not_awaited()
+
+
 async def test_a_stage_the_session_left_unanswered_is_staged_again_over_http(
     hass: HomeAssistant, offline: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

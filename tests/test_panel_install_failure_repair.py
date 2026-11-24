@@ -1062,6 +1062,7 @@ async def test_staged_ambiguity_survives_health_loss(
 ) -> None:
     """Keep the helper result if the app drops it before proving completion."""
     entity, client = _entity(hass)
+    client.async_commit_apk.return_value = None  # Legacy panel omits an attempt ID.
     entity_id = await _register_update(hass, entity, added)
     sessions = async_get_sessions(hass)
     request.addfinalizer(lambda: sessions.clear_restart_notice("entry-id"))

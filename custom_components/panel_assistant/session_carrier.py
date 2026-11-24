@@ -137,8 +137,8 @@ class UpdateCarrier(Protocol):
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Hand the panel app bytes to inspect before anything installs."""
 
-    async def async_commit_apk(self, token: str) -> None:
-        """Install exactly the staged upload."""
+    async def async_commit_apk(self, token: str) -> str | None:
+        """Install exactly the staged upload and return its attempt ID if provided."""
 
     async def async_discard_apk(self, token: str) -> None:
         """Delete a staged upload."""
@@ -579,7 +579,7 @@ class SessionCarrier:
             raise StagingUnavailableError
         raise UpdateRejectedError
 
-    async def async_commit_apk(self, token: str) -> None:
+    async def async_commit_apk(self, token: str) -> str | None:
         """Install the staged upload, after the panel's approval where it asks."""
         outcome = await self._request(
             OP_COMMIT,
@@ -590,8 +590,7 @@ class SessionCarrier:
         if outcome.outcome == transport_protocol.OUTCOME_APPLIED:
             if _refusal(outcome.result, "status") not in ("started", "busy"):
                 raise InvalidResponseError
-            parse_update_start_response(_body(outcome.result))
-            return
+            return parse_update_start_response(_body(outcome.result))
         if _refusal(outcome.result, "status") == "disabled":
             raise UploadDisabledError
         if outcome.status is None or outcome.status >= 500:
@@ -702,19 +701,19 @@ class SessionFirst:
         token: str,
         *,
         before_http: Callable[[], Awaitable[None]] | None = None,
-    ) -> None:
+    ) -> str | None:
         """Install exactly the staged upload; never send it twice.
 
         Both carriers share the staged token. The HTTP caller may recheck its
         authority after the session definitively did not serve the command.
         """
 
-        async def commit_over_http(client: HaPaneldClient) -> None:
+        async def commit_over_http(client: HaPaneldClient) -> str | None:
             if before_http is not None:
                 await before_http()
-            await client.async_commit_apk(token)
+            return await client.async_commit_apk(token)
 
-        await self._first(
+        return await self._first(
             "install.apk.commit",
             lambda: self._session.async_commit_apk(token),
             commit_over_http,

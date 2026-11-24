@@ -28,6 +28,7 @@ from .client import (
     PanelInstallStatus,
     UpdateRejectedError,
     _version_key,
+    legacy_staged_install_refusal_label,
 )
 from .coordinator import HaPaneldDataUpdateCoordinator
 from .device import panel_display_name
@@ -51,30 +52,6 @@ _LEGACY_HELPER_REASONS = {
     "install failed: daemon stream staging failed": "staging_failed",
 }
 
-_CONFIRMATION_CANCELLED = (
-    "update not installed: cancelled on the panel or refused by its package verifier"
-)
-# ConfirmedSelfInstaller creates these wrappers only for terminal Android status
-# callbacks or when createSession fails before commit. Its generic exception
-# handler can run after commit, so other "install failed:" text is ambiguous.
-_ANDROID_TERMINAL_PREFIXES = (
-    "install failed (",
-    "install blocked on the panel (",
-    "install failed: insufficient storage (",
-    "install failed: could not open an installer session (",
-    f"{_CONFIRMATION_CANCELLED} (",
-)
-_PRE_SUBMISSION_FAILURES = frozenset(
-    {
-        "blocked: Guard DB maintenance owns package mutations",
-        "install deferred: application state is still being saved",
-        "install failed: could not claim helper staging",
-        "install failed: daemon unreachable",
-        "install failed: invalid APK input",
-        "Panel Assistant must be online with update policy",
-        "skipped: no permitted installer",
-    }
-)
 _ANDROID_DOWNLOAD_MAX_SECONDS = 10 * 60
 _ANDROID_CONFIRMATION_MAX_SECONDS = 5 * 60
 _ANDROID_PACKAGE_INSTALL_MAX_SECONDS = 3 * 60
@@ -93,15 +70,6 @@ _TERMINAL_STATUS_GRACE_SECONDS = 60
 
 class StagedInstallRefusedError(_UpdateRefusalError):
     """The accepted update ended without submitting or installing the APK."""
-
-
-def _legacy_staged_install_refused(message: str) -> bool:
-    """Recognize pre-submission failures and definitive legacy installer replies."""
-    return (
-        message == _CONFIRMATION_CANCELLED
-        or message in _PRE_SUBMISSION_FAILURES
-        or (message.endswith(")") and message.startswith(_ANDROID_TERMINAL_PREFIXES))
-    )
 
 
 @dataclass
@@ -312,30 +280,43 @@ class UpdateProgress:
         """Keep explicit failed results; an empty or successful slot proves nothing."""
         if operation is None or operation.running or operation.component != component:
             return
-        terminal_refusal = component == "APK" and _legacy_staged_install_refused(
-            operation.message
+        if operation.install_reason == "unknown_reply" and operation.message.startswith(
+            "install outcome unknown:"
+        ):
+            return  # This result can resolve through the build and HOME checks.
+        terminal_refusal = (
+            component == "APK"
+            and legacy_staged_install_refusal_label(operation.message) is not None
         )
-        if not terminal_refusal and not operation.message.startswith(
-            (
-                "refused (",
-                "update not installed:",
-                "update not confirmed",
-                "install failed",
-                "install blocked",
-                "cancelled",
-                "error:",
+        if (
+            operation.install_reason is None
+            and not terminal_refusal
+            and not operation.message.startswith(
+                (
+                    "refused (",
+                    "update not installed:",
+                    "update not confirmed",
+                    "install failed",
+                    "install blocked",
+                    "cancelled",
+                    "error:",
+                )
             )
         ):
             return
-        # An accepted commit resets the APK operation, so a finished result
-        # belongs to the current attempt.
-        if component == "APK" and operation.message.startswith("refused ("):
+        if (
+            component == "APK"
+            and operation.install_reason is None
+            and operation.message.startswith("refused (")
+        ):
             raise UpdateRejectedError(operation.message)
         entry = hass.config_entries.async_get_entry(self._entry_id)
         panel = panel_display_name(hass, entry) if entry is not None else "This panel"
         if operation.install_reason is not None:
             raise PanelInstallFailureError(
-                panel, operation.install_reason, operation.message
+                panel,
+                operation.install_reason,
+                operation.message or "See the update status on the panel for details.",
             )
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
         if legacy_reason is not None:
@@ -447,6 +428,7 @@ class UpdateProgress:
         before: tuple[str, str | None],
         *,
         watch_refusal: bool = False,
+        attempt_id: str | None = None,
         absent: Callable[[], Awaitable[bool]] | None = None,
     ) -> tuple[int, tuple[str, str]] | None:
         """Wait for the panel to restart into exactly the committed build.
@@ -533,6 +515,9 @@ class UpdateProgress:
                 try:
                     install = await panel.async_get_panel_install_status()
                 except HaPaneldError:
+                    install = None
+                # The panel's latest operation can be replaced by another actor.
+                if install is not None and install.attempt_id != attempt_id:
                     install = None
                 self._raise_finished_failure(hass, install, "APK")
                 if (

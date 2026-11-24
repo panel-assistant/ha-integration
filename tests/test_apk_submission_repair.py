@@ -89,14 +89,16 @@ async def test_typed_refusal_only_settles_its_own_same_goal_submission(
         assert await async_setup_update_pending(hass, entry_id)
 
     refusal = "install failed: signer mismatch"
+    attempt_id = "9dd911c3-54a1-4203-9211-f388cb6961d6"
 
-    async def commit(_token: str) -> None:
+    async def commit(_token: str) -> str:
         client.async_get_panel_install_status.return_value = parse_panel_install_status(
             json.dumps(
                 {
                     "component": "APK",
                     "running": False,
                     "message": refusal,
+                    "attempt_id": attempt_id,
                     "presentation": {
                         "code": "install-retryable-failure",
                         "params": {
@@ -107,6 +109,7 @@ async def test_typed_refusal_only_settles_its_own_same_goal_submission(
                 }
             ).encode()
         )
+        return attempt_id
 
     client.async_commit_apk.side_effect = commit
     with pytest.raises(HomeAssistantError, match=refusal):
@@ -663,9 +666,11 @@ async def test_paired_bundle_restart_follows_app_evidence(
     hass.data.setdefault(DOMAIN, {})[DATA_STABLE_RELEASE] = catalogue
     original_terminal = parse_panel_install_status(
         b'{"running":false,"component":"APK","message":"install failed: storage full",'
+        b'"attempt_id":"52fda16b-8cdd-4d5b-90da-967ae374d116",'
         b'"presentation":{"code":"install-retryable-failure",'
         b'"params":{"component":"apk","install_reason":"no_space"}}}'
     )
+    client.async_commit_apk.return_value = original_terminal.attempt_id
     client.async_get_panel_install_status.return_value = original_terminal
 
     async def install() -> None:
