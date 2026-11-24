@@ -30,10 +30,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
-from collections.abc import Collection, Container
+from collections.abc import Collection
 from contextlib import suppress
 from functools import partial
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import voluptuous as vol
 from homeassistant.auth import EVENT_USER_REMOVED
@@ -140,6 +140,9 @@ from .update_policy import overlaps, policy_for, prereleases_allowed
 from .voice_stream import async_get_voice_stream
 from .volume_number import async_retire_volume_number
 
+if TYPE_CHECKING:
+    from .removed_panels import RemovedPanels
+
 _LOGGER = logging.getLogger(__name__)
 
 # The identities of panels whose entry was removed (see ``guards.py``).
@@ -214,9 +217,9 @@ def _panel_did(entry: ConfigEntry) -> str | None:
     return _reported_did(entry)
 
 
-def _removed_panels(hass: HomeAssistant) -> Container[str]:
+def _removed_panels(hass: HomeAssistant) -> RemovedPanels | None:
     """Return the identities of panels whose entry was removed."""
-    removed: Container[str] = hass.data.get(DOMAIN, {}).get(DATA_REMOVED_PANELS, ())
+    removed: RemovedPanels | None = hass.data.get(DOMAIN, {}).get(DATA_REMOVED_PANELS)
     return removed
 
 
@@ -338,6 +341,7 @@ def ws_hello(
             "Several panel entries report this identity.",
         )
         return
+    removed = _removed_panels(hass)
     if entry is None:
         _follow_refused_panel(hass, connection, msg)
         # An entry added again that failed setup still owns the panel, which then
@@ -348,7 +352,7 @@ def ws_hello(
         )
         code = (
             ERR_ENTRY_REMOVED
-            if did in _removed_panels(hass) and not held
+            if removed is not None and did in removed and not held
             else ERR_UNKNOWN_PANEL
         )
         if _may_ask_to_bind(hass, connection):
@@ -443,6 +447,7 @@ def ws_hello(
         local_adb
         or recover_endpoint
         or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id
+        or (removed is not None and removed.managed(did))
     ):
         task = hass.async_create_task(
             _accept_pending_hello(
@@ -512,6 +517,17 @@ async def _accept_pending_hello(
     if not admitted(checking_endpoint=recover_endpoint):
         connection.send_error(msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed.")
         return
+    # Accepting hello consumes the panel's staged recovery proof. Let it retry
+    # until Core's delayed save makes this exact replacement recoverable.
+    removed = _removed_panels(hass)
+    if removed is not None and removed.managed(msg["did"]):
+        saved = await removed.async_confirm_replacement(entry.entry_id, msg["did"])
+        if not saved or not admitted(checking_endpoint=recover_endpoint):
+            if connection.subscriptions.get(msg["id"]) is pending:
+                connection.send_error(
+                    msg["id"], ERR_UNKNOWN_PANEL, "The panel entry is not ready."
+                )
+            return
     if recover_endpoint:
         coordinator = entry.runtime_data.coordinator
         recovered = await coordinator.async_recover_managed_hello(

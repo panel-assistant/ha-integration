@@ -1,7 +1,12 @@
 """Owner recovery without automatic managed identity or address transfer."""
 
+import asyncio
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
+from shutil import copytree
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -9,13 +14,19 @@ from uuid import uuid4
 import pytest
 from aiohttp import ClientSession, web
 from aiohttp.test_utils import TestServer
+from homeassistant import config_entries, loader
+from homeassistant.auth import auth_manager_from_config
 from homeassistant.auth.models import RefreshToken, User
-from homeassistant.config_entries import SOURCE_ZEROCONF
+from homeassistant.config_entries import SOURCE_ZEROCONF, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_test_home_assistant,
+)
 
 from custom_components.panel_assistant.client import (
     CannotConnectError,
@@ -29,6 +40,7 @@ from custom_components.panel_assistant.const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
 )
+from custom_components.panel_assistant.install_network import async_pin_install_target
 from custom_components.panel_assistant.removed_panels import (
     MAX_REMOVED_PANELS,
     RemovedPanels,
@@ -61,6 +73,7 @@ from .test_transport import repairs as repairs
 
 install_network_pin = config_flow_helpers.install_network_pin
 install_release_catalog = config_flow_helpers.install_release_catalog
+_PANEL_SETUP_STATE = HaPaneldClient.async_get_setup_state
 
 pytestmark = pytest.mark.usefixtures("forced_socket_cleanup")
 
@@ -68,6 +81,20 @@ pytestmark = pytest.mark.usefixtures("forced_socket_cleanup")
 @pytest.fixture
 def hass_storage() -> dict[str, Any]:
     return {}
+
+
+@contextmanager
+def _observe_store_write(hass: HomeAssistant, key: str) -> Iterator[asyncio.Event]:
+    written = asyncio.Event()
+    write = Store._async_write_data
+
+    async def observe(store: Store, data: dict) -> None:
+        await write(store, data)
+        if store.hass is hass and store.key == key:
+            written.set()
+
+    with patch.object(Store, "_async_write_data", observe):
+        yield written
 
 
 @pytest.fixture
@@ -191,15 +218,126 @@ async def test_first_add_after_restart_listens_for_recovered_panel(
         aioclient_mock.get(
             "http://192.168.1.23:8888/api/v1/setup", json={"complete": True}
         )
-        added = await hass.config_entries.flow.async_configure(form["flow_id"], {})
-        assert added["type"] is FlowResultType.CREATE_ENTRY
-        await hass.async_block_till_done()
+        with _observe_store_write(hass, "core.config_entries") as saved:
+            added = await hass.config_entries.flow.async_configure(form["flow_id"], {})
+            assert added["type"] is FlowResultType.CREATE_ENTRY
+            await hass.async_block_till_done()
+            await asyncio.wait_for(saved.wait(), timeout=10)
         assert (await _hello_as(socket, DID, management=False))["success"]
         assert any(
             headers.get("X-Panel-Readd-Setup-Proof") == proof
             for _, _, _, headers in aioclient_mock.mock_calls
             if headers
         )
+
+
+async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+    tmp_path: Path,
+) -> None:
+    """A second Add recovers from the actual stores left by the first Add."""
+    entry, previous, managed, http = offline_panel
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert await _exchange(http, managed) is None
+    with _observe_store_write(hass, "auth") as written:
+        user = await hass.auth.async_create_user("Panel sign-in")
+        signin = await hass.auth.async_create_refresh_token(user, previous.client_id)
+        await asyncio.wait_for(written.wait(), timeout=10)
+    access = await _exchange(http, signin.token)
+    assert access is not None
+
+    proof = str(uuid4())
+    scoped_reads: list[str] = []
+
+    async def panel_setup(request: web.Request) -> web.Response:
+        if request.headers.get("X-Panel-Readd-Setup-Proof") != proof:
+            return web.json_response({"error": "rest_api_off"}, status=403)
+        scoped_reads.append(request.path)
+        return web.json_response({"complete": True})
+
+    app = web.Application()
+    app.router.add_get("/api/v1/setup", panel_setup)
+
+    async def start_add(core: HomeAssistant, address: str) -> dict:
+        form = await _start_step(core, "add_panel")
+        with (
+            patch(
+                "custom_components.panel_assistant.config_flow.async_pin_install_target",
+                async_pin_install_target,
+            ),
+            patch.object(HaPaneldClient, "async_get_setup_state", _PANEL_SETUP_STATE),
+        ):
+            return await core.config_entries.flow.async_configure(
+                form["flow_id"], {CONF_ADDRESS: address}
+            )
+
+    async def finish_add(core: HomeAssistant, form: dict, socket: Any) -> Any:
+        refused = await _send(socket, _hello(did=DID, readd_setup_proof=proof))
+        assert refused["error"]["code"] == "entry_removed"
+        result = await core.config_entries.flow.async_configure(form["flow_id"], {})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        added = result["result"]
+        assert added.state is ConfigEntryState.LOADED
+        assert added.unique_id == DID
+        assert added.data[CONF_TRANSPORT_USER_ID] == user.id
+        return added
+
+    async with TestServer(app) as server:
+        address = f"127.0.0.1:{server.port}"
+        with panel_patches(), patch.object(config_entries, "SAVE_DELAY", 300):
+            form = await start_add(hass, address)
+            assert form["step_id"] == "reconnect_removed"
+            socket = await hass_ws_client(hass, access)
+            first = await finish_add(hass, form, socket)
+            early_hello = await _send(socket, _hello(did=DID, readd_setup_proof=proof))
+            await socket.close()
+            await hass.async_block_till_done()
+            # A crash loses the pending Core save and leaves completed writes in place.
+            await hass.async_add_executor_job(
+                copytree, hass.config.path(".storage"), tmp_path / ".storage"
+            )
+            assert await hass.config_entries.async_unload(first.entry_id)
+
+        async with async_test_home_assistant(config_dir=str(tmp_path)) as restarted:
+            try:
+                restarted.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+                restarted.auth = await auth_manager_from_config(restarted, [], [])
+                await restarted.config_entries.async_initialize()
+                assert not restarted.config_entries.async_entries(DOMAIN)
+                with panel_patches():
+                    form = await start_add(restarted, address)
+                    assert form["step_id"] == "reconnect_removed"
+                    restored_signin = restarted.auth.async_get_refresh_token(signin.id)
+                    assert restored_signin is not None
+                    restored_access = restarted.auth.async_create_access_token(
+                        restored_signin
+                    )
+                    socket = await hass_ws_client(restarted, restored_access)
+                    with _observe_store_write(
+                        restarted, "core.config_entries"
+                    ) as saved:
+                        second = await finish_add(restarted, form, socket)
+                        await asyncio.wait_for(saved.wait(), timeout=10)
+                    assert second.entry_id != first.entry_id
+                    assert early_hello.get("error", {}).get("code") == "unknown_panel"
+                    assert scoped_reads == ["/api/v1/setup"] * 2
+
+                    assert (await _hello_as(socket, DID, management=False))["success"]
+                    await socket.close()
+                    await restarted.async_block_till_done()
+                    history = RemovedPanels(restarted)
+                    await history.async_load()
+                    assert DID not in history
+                    assert await restarted.config_entries.async_remove(second.entry_id)
+                    await history.async_load()
+                    assert DID in history
+                    assert not history.managed(DID)
+            finally:
+                for loaded in restarted.config_entries.async_loaded_entries(DOMAIN):
+                    assert await restarted.config_entries.async_unload(loaded.entry_id)
+                await restarted.async_stop(force=True)
 
 
 @pytest.mark.parametrize("changed_identity", [False, True])
@@ -260,9 +398,12 @@ async def test_offline_managed_panel_needs_local_signin_to_add_again(
         health = replace(
             test_native.HEALTH, discovery_id=OTHER_DID if changed_identity else DID
         )
-        with patch(
-            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
-            AsyncMock(return_value=health),
+        with (
+            patch(
+                "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+                AsyncMock(return_value=health),
+            ),
+            _observe_store_write(hass, "core.config_entries") as saved,
         ):
             added = await hass.config_entries.flow.async_configure(form["flow_id"], {})
             if changed_identity:
@@ -271,6 +412,7 @@ async def test_offline_managed_panel_needs_local_signin_to_add_again(
                 return
             assert added["type"] is FlowResultType.CREATE_ENTRY
             await hass.async_block_till_done()
+            await asyncio.wait_for(saved.wait(), timeout=10)
         panel = added["result"]
         assert panel.unique_id == DID
         assert panel.entry_id != entry.entry_id

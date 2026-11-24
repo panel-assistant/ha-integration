@@ -2,8 +2,8 @@
 
 A removed entry cannot tell its panel anything, because Home Assistant unloads
 an entry, ending its session, before it removes it. So the panel's identity is
-remembered, and its next hello is refused as removed rather than as unknown;
-an entry that loads with the identity again forgets it.
+remembered, and its next hello is refused as removed rather than as unknown.
+Managed removals stay available for recovery until Core saves the replacement.
 """
 
 from __future__ import annotations
@@ -11,10 +11,12 @@ from __future__ import annotations
 import logging
 from typing import Any, Final
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import STORAGE_KEY, STORAGE_VERSION, ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import STORAGE_DIR, Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.json import load_json_object
 
 from .client import is_valid_discovery_id
 from .const import DOMAIN
@@ -28,6 +30,28 @@ REMOVED_PANELS_STORAGE_VERSION: Final = 1
 MAX_REMOVED_PANELS: Final = 64
 
 
+def _replacement_is_saved(path: str, entry_id: str, did: str) -> bool:
+    """Read Core's file without consulting its pending Store writes."""
+    try:
+        document = load_json_object(path)
+    except HomeAssistantError:
+        return False
+    if (
+        document.get("key") != STORAGE_KEY
+        or document.get("version") != STORAGE_VERSION
+        or not isinstance(data := document.get("data"), dict)
+        or not isinstance(entries := data.get("entries"), list)
+    ):
+        return False
+    return any(
+        isinstance(entry, dict)
+        and entry.get("domain") == DOMAIN
+        and entry.get("entry_id") == entry_id
+        and entry.get("unique_id") == did
+        for entry in entries
+    )
+
+
 class RemovedPanels:
     """The identities of panels whose entry was removed, kept across restarts."""
 
@@ -39,6 +63,7 @@ class RemovedPanels:
             REMOVED_PANELS_STORAGE_KEY,
             atomic_writes=True,
         )
+        self._hass = hass
         # Identity to removal time and managed-grant flag, oldest first.
         self._removed: dict[str, tuple[str, bool]] = {}
 
@@ -78,6 +103,26 @@ class RemovedPanels:
         if self._removed.pop(did, None) is not None:
             await self._async_save()
 
+    async def async_confirm_replacement(self, entry_id: str, did: str) -> bool:
+        """Retire a managed removal once the replacement is present on disk."""
+        record = self._removed.get(did)
+        if record is None or not record[1]:
+            return True
+        if not await self._hass.async_add_executor_job(
+            _replacement_is_saved,
+            self._hass.config.path(STORAGE_DIR, STORAGE_KEY),
+            entry_id,
+            did,
+        ):
+            return False
+        # A later Remove owns its own record, even if it ran during this read.
+        if self._removed.get(did) is record:
+            try:
+                await self.async_discard(did)
+            except Exception:
+                _LOGGER.warning("The removed panels could not be saved", exc_info=True)
+        return True
+
     def _trim(self) -> None:
         # Managed removals remain needed for explicit re-add until the panel returns.
         ordinary = [did for did, (_, managed) in self._removed.items() if not managed]
@@ -109,13 +154,14 @@ async def async_load_removed_panels(hass: HomeAssistant) -> RemovedPanels:
 
 
 async def async_forget_removed_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Forget a removed panel once an entry reporting its identity loads."""
+    """Forget an ordinary removal once an entry reporting its identity loads."""
     did = _panel_did(entry)
     if did is None:
         return
     try:
         removed = await async_load_removed_panels(hass)
-        await removed.async_discard(did)
+        if not removed.managed(did):
+            await removed.async_discard(did)
     except Exception:
         _LOGGER.warning("The removed panels could not be saved", exc_info=True)
 
