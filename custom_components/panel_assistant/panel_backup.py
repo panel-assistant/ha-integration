@@ -549,13 +549,12 @@ class PanelBackupStore:
         self,
         entry_id: str,
         intent: ReclaimIntent,
-        source: Path | None,
+        source: Path,
         *,
-        replaces: ReclaimIntent | None = None,
+        repairing: bool = False,
     ) -> None:
-        """Confirm exact raw custody with a new or requalified settings point."""
+        """Keep the raw backup for a newly discovered or already pinned point."""
         discovery = (intent.did, intent.snapshot_id)
-        repairing = source is not None and replaces == intent
         async with self._lock:
             self._record(entry_id, intent.snapshot_id)
             present = intent in self.reclaim_intents(entry_id)
@@ -566,25 +565,16 @@ class PanelBackupStore:
             if present and not repairing:
                 return
         artifact = intent.artifact
-        if source is None:
-            await self._hass.async_add_executor_job(
-                self.recovery_custody.verify,
+        await _finish_write(
+            self._hass.async_add_executor_job(
+                self.recovery_custody.keep_file,
                 entry_id,
+                source,
                 artifact.sha256,
                 artifact.size,
                 artifact.version,
             )
-        else:
-            await _finish_write(
-                self._hass.async_add_executor_job(
-                    self.recovery_custody.keep_file,
-                    entry_id,
-                    source,
-                    artifact.sha256,
-                    artifact.size,
-                    artifact.version,
-                )
-            )
+        )
         async with self._lock:
             intents = self.reclaim_intents(entry_id)
             if repairing:
@@ -595,26 +585,55 @@ class PanelBackupStore:
                 raise PanelBackupNotFoundError
             if intent in intents:
                 return
-            if replaces is not None and replaces not in intents:
+            panels = self._copy_panels()
+            panel = panels[entry_id]
+            panel["reclaim"] = [asdict(pending) for pending in (*intents, intent)]
+            self._reclaim_activity(panel, "pending", digest=artifact.sha256)
+            await self._async_save(panels)
+
+    async def async_replace_reclaim(
+        self,
+        entry_id: str,
+        previous: ReclaimIntent,
+        intent: ReclaimIntent,
+        previewed: bytes,
+    ) -> None:
+        """Exchange pins after verifying the complete replacement recovery point."""
+        async with self._lock:
+            intents = self.reclaim_intents(entry_id)
+            if previous not in intents or self.reclaim_discovery(entry_id) != (
+                intent.did,
+                intent.snapshot_id,
+            ):
                 raise PanelBackupNotFoundError
+            await self._async_verify_raw_reclaim(entry_id, intent)
+            archive = await self._async_verify_reclaim_archive(entry_id, intent)
+            if archive != previewed:
+                raise PanelBackupInvalidError
             panels = self._copy_panels()
             panel = panels[entry_id]
             panel["reclaim"] = [
-                asdict(pending) for pending in intents if pending != replaces
-            ] + [asdict(intent)]
-            self._reclaim_activity(panel, "pending", digest=artifact.sha256)
+                asdict(intent if pending == previous else pending)
+                for pending in intents
+            ]
+            self._reclaim_activity(panel, "pending", digest=intent.artifact.sha256)
             await self._async_save(panels)
 
     async def async_verify_reclaim(self, entry_id: str, intent: ReclaimIntent) -> bytes:
         """Reopen both points and sync index and settings objects before commit."""
-        from .panel_backup_durability import (
-            sync_recovery_point,
-            verify_recovery_archive,
-        )
-        from .panel_backup_recovery import RecoveryInvalidError
-
         if intent not in self.reclaim_intents(entry_id):
             raise PanelBackupNotFoundError
+        await self._async_verify_raw_reclaim(entry_id, intent)
+        async with self._lock:
+            if intent not in self.reclaim_intents(entry_id):
+                raise PanelBackupNotFoundError
+            return await self._async_verify_reclaim_archive(entry_id, intent)
+
+    async def _async_verify_raw_reclaim(
+        self, entry_id: str, intent: ReclaimIntent
+    ) -> None:
+        from .panel_backup_recovery import RecoveryInvalidError
+
         artifact = intent.artifact
         try:
             await self._hass.async_add_executor_job(
@@ -626,23 +645,29 @@ class PanelBackupStore:
             )
         except (FileNotFoundError, RecoveryInvalidError) as err:
             raise PanelRawRecoveryUnavailableError from err
-        async with self._lock:
-            if intent not in self.reclaim_intents(entry_id):
-                raise PanelBackupNotFoundError
-            record = self._record(entry_id, intent.snapshot_id)
 
-            def _verify() -> bytes:
-                archive = self._rebuild(record["entries"])
-                verify_recovery_archive(archive, intent.did)
-                sync_recovery_point(
-                    Path(self._store.path),
-                    self._objects,
-                    [entry["sha256"] for entry in record["entries"]],
-                )
+    async def _async_verify_reclaim_archive(
+        self, entry_id: str, intent: ReclaimIntent
+    ) -> bytes:
+        """Verify and sync the settings point while the caller holds the store lock."""
+        from .panel_backup_durability import (
+            sync_recovery_point,
+            verify_recovery_archive,
+        )
 
-                return archive
+        record = self._record(entry_id, intent.snapshot_id)
 
-            return await _finish_write(self._hass.async_add_executor_job(_verify))
+        def _verify() -> bytes:
+            archive = self._rebuild(record["entries"])
+            verify_recovery_archive(archive, intent.did)
+            sync_recovery_point(
+                Path(self._store.path),
+                self._objects,
+                [entry["sha256"] for entry in record["entries"]],
+            )
+            return archive
+
+        return await _finish_write(self._hass.async_add_executor_job(_verify))
 
     async def async_finish_reclaim(
         self,

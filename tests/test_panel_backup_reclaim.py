@@ -186,6 +186,9 @@ def _archive(
         "newer-settings-staging-entity",
         "newer-settings-staging-app",
         "newer-settings-replacement-busy",
+        "newer-settings-replacement-wrong-owner",
+        "newer-settings-replacement-sync-error",
+        "newer-settings-replacement-changed-bytes",
         "missing-raw",
         "corrupt-raw",
         "pending-raw-fsync",
@@ -347,22 +350,46 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         older_refusal = replacement_refusal = _archive_refusal(staging_code)
     elif interruption == "newer-settings-replacement-busy":
         replacement_refusal = unresolved_replies["newer-settings-busy"]
+    replacement_fault = interruption.removeprefix("newer-settings-replacement-")
+    post_preview_fault = replacement_fault in {
+        "wrong-owner",
+        "sync-error",
+        "changed-bytes",
+    }
     older_during_replacement: list[str] = []
+    replacement_manifest_digest = None
+    replace_rebuild_once = False
+
+    if replacement_fault == "changed-bytes":
+        rebuild = store._rebuild
+        different = _archive(DID, created="1760000002000", app_state=app_state)
+
+        def changed_rebuild(entries: list[dict[str, Any]]) -> bytes:
+            nonlocal replace_rebuild_once
+            if replace_rebuild_once:
+                replace_rebuild_once = False
+                return different
+            return rebuild(entries)
+
+        monkeypatch.setattr(store, "_rebuild", changed_rebuild)
     unresolved_preview = interruption in unresolved_replies or interruption in {
         "newer-settings-preview-io-error",
         "newer-settings-sync-error",
     }
 
     sync_failures = 0
-    if interruption == "newer-settings-sync-error":
+    if interruption == "newer-settings-sync-error" or replacement_fault == "sync-error":
         sync_recovery_point = panel_backup_durability.sync_recovery_point
 
-        def fail_retry_sync(*args: Any) -> None:
+        def fail_retry_sync(index: Path, objects: Path, digests: list[str]) -> None:
             nonlocal sync_failures
-            if previous_snapshot is not None and unresolved_preview:
+            if previous_snapshot is not None and (
+                unresolved_preview
+                or (post_preview_fault and replacement_manifest_digest in digests)
+            ):
                 sync_failures += 1
                 raise OSError("index could not be synchronized")
-            sync_recovery_point(*args)
+            sync_recovery_point(index, objects, digests)
 
         monkeypatch.setattr(
             panel_backup_durability, "sync_recovery_point", fail_retry_sync
@@ -375,6 +402,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         _wait: float,
         **fields: Any,
     ) -> transport_sessions.CommandOutcome:
+        nonlocal replace_rebuild_once
         assert owner is session
         assert fields["wait_for_approval"] is False
         requests.append(op)
@@ -437,14 +465,18 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
             previews.append(snapshot_id)
-            if previous_snapshot is not None and replacement_refusal is not None:
+            if previous_snapshot is not None and (
+                replacement_refusal is not None or post_preview_fault
+            ):
                 reloaded = type(store)(hass)
                 await reloaded.async_load()
                 older_during_replacement.extend(
                     pending.snapshot_id
                     for pending in reloaded.reclaim_intents(entry.entry_id)
                 )
-                return replacement_refusal
+                if replacement_refusal is not None:
+                    return replacement_refusal
+                replace_rebuild_once = replacement_fault == "changed-bytes"
             if interruption == "denied-preview":
                 return older_refusal
             return transport_sessions.CommandOutcome(
@@ -604,7 +636,15 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
 
     if newer_settings:
         previous_snapshot = store.snapshots(entry.entry_id)[0].id
-        settings = _archive(DID, created="1760000001000", app_state=app_state)
+        settings = _archive(
+            "e" * 64 if replacement_fault == "wrong-owner" else DID,
+            created="1760000001000",
+            app_state=app_state,
+        )
+        with ZipFile(BytesIO(settings)) as archive:
+            replacement_manifest_digest = sha256(
+                archive.read("manifest.json")
+            ).hexdigest()
         entry.runtime_data.coordinator.data.status.backup_fingerprint = "f" * 64
     if interruption == "lost-result":
         store = type(store)(hass)
@@ -646,7 +686,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         assert requests.count("backup") == 2
         assert requests.count("backup_reclaim_read") == candidates
         assert previews == [*previews_before_retry, previous_snapshot, snapshot_id]
-    elif replacement_refusal is not None:
+    elif replacement_refusal is not None or post_preview_fault:
         assert previous_snapshot is not None
         snapshot_id = store.snapshots(entry.entry_id)[0].id
         assert requests.count("backup_reclaim_commit") == 1
@@ -668,7 +708,17 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         for pinned in (previous_snapshot, snapshot_id):
             with pytest.raises(PanelBackupPinnedError):
                 await reloaded.async_delete(entry.entry_id, pinned)
+        if post_preview_fault:
+            assert store.reclaim_activity(entry.entry_id)["reason"] == (
+                "central-recovery-unavailable"
+            )
+            if replacement_fault == "wrong-owner":
+                # Retrying these same bytes cannot repair their identity.
+                return
+            if replacement_fault == "sync-error":
+                assert sync_failures > 0
         replacement_refusal = None
+        post_preview_fault = False
         entry.runtime_data.coordinator.data.status.backup_fingerprint = FINGERPRINT
         await async_sweep_panel_backups(hass)
         await hass.async_block_till_done(wait_background_tasks=True)

@@ -229,9 +229,7 @@ class _Pass:
             raise ReclaimResponseError
         return result
 
-    async def _capture(
-        self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None
-    ) -> None:
+    async def _capture(self, intent: ReclaimIntent, *, repairing: bool = False) -> None:
         artifact = intent.artifact
         spool = Path(gettempdir()) / f".panel-assistant-reclaim-{uuid4().hex}"
         blobs = async_get_blobs(self.hass)
@@ -259,7 +257,7 @@ class _Pass:
                 raise ReclaimResponseError
             await received
             await self.store.async_keep_reclaim(
-                self.entry_id, intent, spool, replaces=replaces
+                self.entry_id, intent, spool, repairing=repairing
             )
         finally:
             if token is not None:
@@ -293,28 +291,31 @@ class _Pass:
     ) -> _CommitResult:
         digest = intent.artifact.sha256
         try:
-            previewed = None
-            if replaces is not None:
-                # Keep the old pin until the new point passes its dry run.
+            if replaces is None:
+                try:
+                    archive = await self.store.async_verify_reclaim(
+                        self.entry_id, intent
+                    )
+                except PanelRawRecoveryUnavailableError:
+                    await self._capture(intent, repairing=True)
+                    archive = await self.store.async_verify_reclaim(
+                        self.entry_id, intent
+                    )
+                await self._preview(archive)
+            else:
                 previewed = await self.store.async_archive(
                     self.entry_id, intent.snapshot_id
                 )
                 await self._preview(previewed)
                 try:
-                    await self.store.async_keep_reclaim(
-                        self.entry_id, intent, None, replaces=replaces
+                    await self.store.async_replace_reclaim(
+                        self.entry_id, replaces, intent, previewed
                     )
-                except RecoveryInvalidError, FileNotFoundError:
-                    await self._capture(intent, replaces=replaces)
-            try:
-                archive = await self.store.async_verify_reclaim(self.entry_id, intent)
-            except PanelRawRecoveryUnavailableError:
-                await self._capture(intent, replaces=intent)
-                archive = await self.store.async_verify_reclaim(self.entry_id, intent)
-            if previewed is None:
-                await self._preview(archive)
-            elif archive != previewed:
-                raise PanelBackupInvalidError
+                except PanelRawRecoveryUnavailableError:
+                    await self._capture(replaces, repairing=True)
+                    await self.store.async_replace_reclaim(
+                        self.entry_id, replaces, intent, previewed
+                    )
         except (
             OSError,
             PanelBackupInvalidError,
