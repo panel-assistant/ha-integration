@@ -27,7 +27,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Final
 
@@ -118,7 +118,7 @@ class _Recovery:
     reason: RecoveryReason | None = None
     #: The reason already logged, so an episode warns once per reason.
     warned: RecoveryReason | None = None
-    failures: int = 0
+    retry_delay: timedelta = _FIRST_WAIT
     not_before: datetime | None = None
 
 
@@ -281,7 +281,7 @@ class CertificateRecovery:
             else:
                 recovery.delivered = outcome[1]
                 recovery.reason = recovery.warned = None
-                recovery.failures = 0
+                recovery.retry_delay = _FIRST_WAIT
                 # As long as any panel gets to connect before it is called
                 # offline.
                 from .coordinator import NOT_SIGNED_IN_GRACE
@@ -304,9 +304,8 @@ class CertificateRecovery:
     ) -> None:
         recovery.reason = reason
         if wait:
-            delay = min(_FIRST_WAIT * 2**recovery.failures, _LONGEST_WAIT)
-            recovery.failures += 1
-            recovery.not_before = dt_util.utcnow() + delay
+            recovery.not_before = dt_util.utcnow() + recovery.retry_delay
+            recovery.retry_delay = min(2 * recovery.retry_delay, _LONGEST_WAIT)
         if recovery.warned is not reason:
             recovery.warned = reason
             _LOGGER.warning(

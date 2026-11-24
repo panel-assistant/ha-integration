@@ -805,6 +805,36 @@ async def test_closed_adb_changes_nothing_and_tells_the_owner_once(
 
 
 @pytest.mark.usefixtures("key", "resolved", "served")
+async def test_closed_adb_respects_the_hourly_backoff_for_multiple_days(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A prolonged TLS refusal still opens ADB only when its retry is due."""
+    opened = _panel_at_socket(monkeypatch, None)
+    coordinator = entry.runtime_data.coordinator
+
+    with _reporting(UNTRUSTED):
+        freezer.tick(timedelta(minutes=3))
+        await coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert opened == [(PANEL_IP, 5555)]
+
+        # More than two days of failures, including the initial doubling.
+        for attempts, minutes in enumerate([10, 20, 40, *([60] * 50)], 1):
+            freezer.tick(timedelta(minutes=minutes, seconds=-1))
+            await coordinator.async_refresh()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert len(opened) == attempts
+
+            freezer.tick(timedelta(seconds=1))
+            await coordinator.async_refresh()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert len(opened) == attempts + 1
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
 async def test_a_panel_that_does_not_hold_the_key_is_never_offered_it(
     hass: HomeAssistant,
     entry: MockConfigEntry,  # noqa: F811
