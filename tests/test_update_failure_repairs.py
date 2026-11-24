@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, replace
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -13,6 +14,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
@@ -1190,6 +1192,52 @@ async def test_accepted_staged_update_failure_creates_repair(
     )
     assert isinstance(repairs.record.await_args.args[4], HomeAssistantError)
     repairs.clear.assert_not_awaited()
+
+
+@pytest.mark.usefixtures("legacy_panel_entry")
+async def test_clearing_settled_staged_refusal_leaves_setup_unblocked(
+    hass: HomeAssistant,
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A refused APK is settled, even when COMMIT itself was accepted."""
+    assert await async_setup_component(hass, "repairs", {})
+    hass.config.components.add(DOMAIN)
+    entity, panel = _entity(hass, feed=True)
+    monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
+
+    async def commit(_token: str) -> None:
+        panel.async_get_panel_install_status.return_value = PanelInstallStatus(
+            running=False, component="APK", message="refused (unsupported package)"
+        )
+
+    panel.async_commit_apk.side_effect = commit
+    with pytest.raises(
+        HomeAssistantError, match="refused the update: unsupported package"
+    ):
+        await entity.async_install(None, backup=False)
+
+    panel.async_commit_apk.assert_awaited_once_with("token-1")
+    issue_id = panel_failure_issue_id("update:entry-id")
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    client = await hass_client()
+    response = await client.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    menu = await response.json()
+    assert "clear_error" in menu["menu_options"], menu
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await client.post(url, json={"next_step_id": "clear_error"})
+    assert (await response.json())["step_id"] == "clear_error"
+    response = await client.post(url, json={})
+    assert (await response.json())["type"] == "create_entry"
+
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert not await async_setup_update_pending(
+        hass, "entry-id", entity.coordinator.data.health
+    )
 
 
 @pytest.mark.parametrize(

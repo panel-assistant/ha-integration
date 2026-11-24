@@ -1053,7 +1053,7 @@ async def async_update_installed_apk(
     descriptor: InstallDescriptor,
     local_apk: Path,
     *,
-    before_install: Callable[[], Awaitable[None]],
+    before_install: Callable[[], Awaitable[Callable[[], Awaitable[None]] | None]],
 ) -> InstallOutcome:
     """Replace one already installed app using a fresh, pinned ADB target.
 
@@ -1061,7 +1061,8 @@ async def async_update_installed_apk(
     pushed to a random owned path, then both panel identity and exclusive
     ownership of the target package are re-proved before package mutation.
     Android's package manager enforces signer and version checks for ``-r``;
-    this integration never supplies its downgrade override.
+    this integration never supplies its downgrade override. The admission
+    can return a callback to retire its receipt after a proved refusal.
     """
     _validate_request(target, descriptor)
     if not isinstance(local_apk, Path):
@@ -1071,7 +1072,8 @@ async def async_update_installed_apk(
     device: AdbDeviceAsync | None = None
     stage_started = False
     install_started = False
-    install_definite = False
+    outcome: InstallOutcome | None = None
+    on_refusal: Callable[[], Awaitable[None]] | None = None
     admitted_root_mode: AdbRootMode | None = None
     try:
         async with asyncio.timeout(
@@ -1130,7 +1132,7 @@ async def async_update_installed_apk(
                 nonce,
             )
             await _async_verify_remote_artifact(device, remote_path, descriptor)
-            await before_install()
+            on_refusal = await before_install()
             nonce = token_hex(16)
             install_started = True
             outcome = _parse_install_outcome(
@@ -1142,7 +1144,6 @@ async def async_update_installed_apk(
                 ),
                 nonce,
             )
-            install_definite = True
             nonce = token_hex(16)
             _parse_cleanup(
                 await _async_shell(
@@ -1164,7 +1165,7 @@ async def async_update_installed_apk(
         _LOGGER.warning("ADB operation failed: %s", type(err).__name__, exc_info=True)
         code = (
             InstallAdbErrorCode.CLEANUP_AMBIGUOUS
-            if install_definite
+            if outcome is not None
             else InstallAdbErrorCode.INSTALL_AMBIGUOUS
             if install_started
             else InstallAdbErrorCode.STAGE_AMBIGUOUS
@@ -1184,6 +1185,9 @@ async def async_update_installed_apk(
             await _async_close(device)
         finally:
             os.close(file_descriptor)
+            # A staging cleanup failure does not undo a proved refusal.
+            if outcome is InstallOutcome.REFUSED and on_refusal is not None:
+                await on_refusal()
 
 
 async def _async_repair_app_permissions(

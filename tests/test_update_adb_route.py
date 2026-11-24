@@ -28,7 +28,9 @@ from yarl import URL
 
 from custom_components.panel_assistant import (
     adb_credentials,
+    device_setup,
     install_network,
+    local_adb,
     provisioning,
     update_progress,
     update_route,
@@ -38,7 +40,12 @@ from custom_components.panel_assistant.adb_credentials import (
     AdbCredentialError,
     AdbCredentialMissingError,
 )
-from custom_components.panel_assistant.adb_protocol import InstallOutcome, LaunchOutcome
+from custom_components.panel_assistant.adb_protocol import (
+    InstallAdbError,
+    InstallAdbErrorCode,
+    InstallOutcome,
+    LaunchOutcome,
+)
 from custom_components.panel_assistant.app_identity import (
     LAUNCH_COMPONENTS,
     PACKAGE_ID,
@@ -53,7 +60,11 @@ from custom_components.panel_assistant.client import (
     UpdateBusyError,
     normalize_address,
 )
-from custom_components.panel_assistant.const import CONF_SESSION_WRITES, DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_OWED,
+    CONF_SESSION_WRITES,
+    DOMAIN,
+)
 from custom_components.panel_assistant.coordinator import (
     HaPaneldDataUpdateCoordinator,
     PanelSnapshot,
@@ -67,10 +78,13 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
+from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     adb_authorization_issue_id,
     async_clear_adb_authorization,
     async_failure_events,
+    async_record_apk_submission,
+    async_setup_update_pending,
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.session_carrier import SessionCarrier
@@ -85,6 +99,8 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateSnapshot,
 )
 from tests.loop_io_guard import LoopIoGuard
+from tests.test_device_setup_repair import _open_repair
+from tests.test_failure_repair_flow import repairs_ready  # noqa: F401
 from tests.test_repair_links import assert_repair_links
 
 
@@ -230,6 +246,177 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
 
     entity._cancel_route_refresh()
     await hass.async_block_till_done(wait_background_tasks=True)
+
+
+def _adb_update_with_owed_setup(
+    hass: HomeAssistant, route: SimpleNamespace
+) -> PanelHealth:
+    entry = route.entry
+    coordinator = route.entity.coordinator
+    did = "a" * 64
+    health = replace(coordinator.data.health, discovery_id=did, setup_complete=True)
+    hass.config_entries.async_update_entry(
+        entry,
+        unique_id=did,
+        data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    coordinator.data = replace(coordinator.data, health=health)
+    route.pinned_health.return_value = health
+    return health
+
+
+async def _dismiss_adb_update_report(
+    hass: HomeAssistant, client: Any, entry: MockConfigEntry
+) -> None:
+    issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    registry = ir.async_get(hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is not None
+    response = await client.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    menu = await response.json()
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await client.post(url, json={"next_step_id": "clear_error"})
+    assert (await response.json())["step_id"] == "clear_error"
+    response = await client.post(url, json={})
+    assert (await response.json())["type"] == "create_entry"
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.usefixtures("repairs_ready")
+@pytest.mark.parametrize(
+    ("refused", "prior_build", "update_error", "setup_error"),
+    [
+        pytest.param(
+            True, None, "update_rejected", "panel_connection_unavailable", id="refused"
+        ),
+        pytest.param(
+            False, None, "update_not_complete", "panel_update_pending", id="result_lost"
+        ),
+        pytest.param(
+            True, 772, "update_rejected", "panel_update_pending", id="prior_same_build"
+        ),
+        pytest.param(
+            True, 773, "update_rejected", "panel_update_pending", id="prior_other_build"
+        ),
+    ],
+)
+async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
+    hass: HomeAssistant,
+    hass_client: Any,
+    route: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    refused: bool,
+    prior_build: int | None,
+    update_error: str,
+    setup_error: str,
+) -> None:
+    """A definite refusal only withdraws this attempt's admitted APK."""
+    entry = route.entry
+    coordinator = route.entity.coordinator
+    health = _adb_update_with_owed_setup(hass, route)
+    if prior_build is not None:
+        prior = ReleaseArtifact(
+            f"build-{prior_build}",
+            health.version,
+            "panel.apk",
+            "https://example.test/previous.apk",
+            "0" * 64,
+        )
+        await async_record_apk_submission(
+            hass, entry.entry_id, f"{health.version} build {prior_build}", prior
+        )
+
+    async def complete_adb_attempt(*args, before_install):
+        await before_install()
+        assert await async_setup_update_pending(hass, entry.entry_id, health)
+        if refused:
+            return InstallOutcome.REFUSED
+        raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+
+    route.adb_install.side_effect = complete_adb_attempt
+    with pytest.raises(HomeAssistantError) as rejected:
+        await route.entity.async_install(None, False)
+    assert rejected.value.translation_key == update_error
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
+
+    client = await hass_client()
+    await _dismiss_adb_update_report(hass, client, entry)
+
+    monkeypatch.setattr(coordinator, "async_refresh", AsyncMock())
+    target = AsyncMock(
+        side_effect=InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
+    )
+    monkeypatch.setattr(local_adb, "async_target", target)
+    device_setup.async_raise_issue(hass, entry)
+    url = await _open_repair(client, device_setup.device_setup_issue_id(entry.entry_id))
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["errors"] == {"base": setup_error}
+    assert target.await_count == (0 if setup_error == "panel_update_pending" else 1)
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
+    if prior_build is not None:
+        prior_installed = replace(health, version_code=prior_build)
+        assert not await async_setup_update_pending(
+            hass, entry.entry_id, prior_installed
+        )
+
+
+@pytest.mark.usefixtures("repairs_ready")
+async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismissal(
+    hass: HomeAssistant,
+    hass_client: Any,
+    route: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Clearing a report during new admission keeps earlier ambiguous custody."""
+    entry = route.entry
+    health = _adb_update_with_owed_setup(hass, route)
+
+    async def lost_result(*args, before_install):
+        await before_install()
+        raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
+
+    route.adb_install.side_effect = lost_result
+    with pytest.raises(HomeAssistantError) as ambiguous:
+        await route.entity.async_install(None, False)
+    assert ambiguous.value.translation_key == "update_not_complete"
+    assert await async_setup_update_pending(hass, entry.entry_id, health)
+
+    admitted, resume = asyncio.Event(), asyncio.Event()
+
+    async def refused_attempt(*args, before_install):
+        await before_install()
+        admitted.set()
+        await resume.wait()
+        return InstallOutcome.REFUSED
+
+    route.adb_install.side_effect = refused_attempt
+    client = await hass_client()
+    install = asyncio.create_task(route.entity.async_install(None, False))
+    try:
+        await asyncio.wait_for(admitted.wait(), 5)
+        await _dismiss_adb_update_report(hass, client, entry)
+    finally:
+        resume.set()
+        with pytest.raises(HomeAssistantError) as refused:
+            await install
+    assert refused.value.translation_key == "update_rejected"
+
+    monkeypatch.setattr(route.entity.coordinator, "async_refresh", AsyncMock())
+    target = AsyncMock(
+        side_effect=InstallAdbError(InstallAdbErrorCode.TARGET_UNREACHABLE)
+    )
+    monkeypatch.setattr(local_adb, "async_target", target)
+    device_setup.async_raise_issue(hass, entry)
+    url = await _open_repair(client, device_setup.device_setup_issue_id(entry.entry_id))
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["errors"] == {"base": "panel_update_unverified"}
+    target.assert_not_awaited()
+    assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_INSTALL
 
 
 @pytest.mark.parametrize("mismatch", ["panel_id", "package"])

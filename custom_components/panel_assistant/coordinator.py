@@ -1106,6 +1106,12 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         every supported panel offers management.
         """
         entry = self._entry()
+        setup_entry = entry
+        setup_revision = (
+            idle_panel_operation_revision(self.hass, entry.entry_id)
+            if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data
+            else None
+        )
         revision = self._address_revision
         stored_value = entry.data[CONF_ADDRESS] if entry is not None else None
         did = entry.unique_id if entry is not None else None
@@ -1217,6 +1223,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             is_current=proof_current,
             webview_completed=_webview_done(status),
             read_home_proof=partial(self.client.async_get_status, home_proof=True),
+            setup_revision=setup_revision if entry is setup_entry else None,
         )
         if not status_current():
             raise UpdateFailed(
@@ -1285,8 +1292,8 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         issue_id = panel_failure_issue_id(f"update:{entry_id}")
         if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
             # Clear error hides the report but keeps its unresolved APK receipt.
-            # A native snapshot for owed setup can still supply the required proof.
-            if setup_revision is None or is_current is None:
+            # A current refresh for owed setup can still supply fresh HOME proof.
+            if setup_revision is None or is_current is None or read_home_proof is None:
                 return
             snapshot_is_current = is_current
 

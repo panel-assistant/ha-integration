@@ -56,7 +56,7 @@ from .install_adb import (
 )
 from .panel_backup import async_store_panel_backup
 from .release import _RELEASE_SIGNER_CERTIFICATE_SHA256, ReleaseArtifact
-from .repairs_failure import async_record_apk_submission
+from .repairs_failure import ApkSubmission, async_record_apk_submission
 from .repairs_permission import turned_off_reporter
 from .repairs_update_route import async_confirm_update_route
 from .session_carrier import (
@@ -177,8 +177,8 @@ class BuildDelivery:
 
     async def _record_admitted_submission(
         self, hass: HomeAssistant, artifact: ReleaseArtifact, target: _PanelTarget
-    ) -> Callable[[], Awaitable[None]]:
-        discard = await async_record_apk_submission(
+    ) -> ApkSubmission:
+        submission = await async_record_apk_submission(
             hass, self._entry_id, self._offer.label(artifact), artifact
         )
         # The durable write and consent check can yield while Home Assistant
@@ -191,9 +191,9 @@ class BuildDelivery:
                     "The panel changed while preparing the update",
                 )
         except HomeAssistantError, asyncio.CancelledError:
-            await discard()
+            await submission.discard()
             raise
-        return discard
+        return submission
 
     def _carrier(self, hass: HomeAssistant) -> SessionFirst:
         """The session for paired panels, with HTTP available to legacy panels."""
@@ -285,9 +285,12 @@ class BuildDelivery:
                     "The staged app does not match the signed release details",
                 )
 
+            refuse_submission: Callable[[], Awaitable[None]] | None = None
+
             async def commit() -> None:
+                nonlocal refuse_submission
                 try:
-                    discard = await self._record_admitted_submission(
+                    submission = await self._record_admitted_submission(
                         hass, artifact, panel
                     )
                 except HomeAssistantError, asyncio.CancelledError:
@@ -296,7 +299,7 @@ class BuildDelivery:
 
                 async def admit_http() -> None:
                     if not self._panel_target_current(hass, panel):
-                        await discard()
+                        await submission.discard()
                         raise _update_error(
                             "panel_changed_during_update",
                             "The panel changed while preparing the update",
@@ -317,11 +320,12 @@ class BuildDelivery:
                         )
                     ):
                         try:
-                            await discard()
+                            await submission.discard()
                         except asyncio.CancelledError:
                             await discard_staged()
                             raise
                     raise
+                refuse_submission = submission.refuse
 
             await _retry_unstarted_install(commit)
         except PanelSessionRequiredError as err:
@@ -353,6 +357,8 @@ class BuildDelivery:
                 hass, artifact, before, watch_refusal=True, carrier=carrier
             )
         except UpdateRejectedError as refusal:
+            if refuse_submission is not None:
+                await refuse_submission()
             # A panel whose own rule refuses a higher build (its version-name
             # order predates build-number order) can only be crossed by
             # Android's installer, which orders by build number alone.
@@ -508,7 +514,10 @@ class BuildDelivery:
                 "The requested Panel Assistant update is unavailable",
             )
 
-        async def admit_install() -> None:
+        refuse_submission: Callable[[], Awaitable[None]] | None = None
+
+        async def admit_install() -> Callable[[], Awaitable[None]]:
+            nonlocal refuse_submission
             # Backup approval can fail before the panel checks for an active
             # operation. Check again before replacing the package over ADB.
             try:
@@ -522,12 +531,20 @@ class BuildDelivery:
                     raise _update_error(
                         "update_busy", "The panel is busy with another operation"
                     )
-            discard = await self._record_admitted_submission(
+            submission = await self._record_admitted_submission(
                 hass, artifact, rechecked_panel
             )
             if (carrier.requires_session or moved) and not managing_session_current():
-                await discard()
+                await submission.discard()
                 raise panel_session_error()
+
+            async def record_refusal() -> None:
+                nonlocal refuse_submission
+                refuse_submission = None
+                await submission.refuse()
+
+            refuse_submission = record_refusal
+            return record_refusal
 
         try:
             async with _async_update_apk_file(hass, apk) as apk_path:
@@ -543,6 +560,8 @@ class BuildDelivery:
                 "update_not_complete", "The panel update did not complete"
             ) from err
         if outcome is InstallOutcome.REFUSED:
+            if refuse_submission is not None:
+                await refuse_submission()
             raise _UpdateRefusalError(self._panel_name())
         self._progress.enter("installing")
         try:

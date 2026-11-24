@@ -42,7 +42,8 @@ from .test_transport import DID, HEALTH, WsClientFactory, _receive
 PACKAGE = "io.panelassistant.android"
 HEALTH_LINE = (
     f"ha-paneld 1.0.0 panel=alpha build=2000 cfg=1a2b3c4d did={DID}"
-    f" identity=install vc=1200 proto=5-5 pkg={PACKAGE} setup_complete=1\n"
+    f" identity=install vc=1200 proto=5-5 pkg={PACKAGE}"
+    " setup_complete=1 home_pending=0\n"
 )
 PINNED = "192.168.1.50"
 SHA = "a" * 64
@@ -254,7 +255,13 @@ async def _rebooted_panel(
     """Finish the install's setup pass, then reboot the panel into a fresh session."""
     now = [1000.0]
     monkeypatch.setattr(coordinator_module, "monotonic", lambda: now[0])
-    health = replace(HEALTH, discovery_id=DID, package=PACKAGE, setup_complete=True)
+    health = replace(
+        HEALTH,
+        discovery_id=DID,
+        package=PACKAGE,
+        setup_complete=True,
+        home_pending_known=True,
+    )
     with patch.multiple(
         HaPaneldClient,
         async_get_health=AsyncMock(return_value=health),

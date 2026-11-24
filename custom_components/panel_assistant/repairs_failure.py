@@ -10,7 +10,7 @@ import secrets
 import traceback
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
 from tempfile import NamedTemporaryFile
@@ -406,11 +406,17 @@ class _FailureStore:
             if len(recent) > _MAX_EVENTS:
                 # Drop the oldest diagnostics first. Keep unresolved goals,
                 # the last concrete panel reason and the new observation.
+                pending = self.submissions.get(issue_id)
                 pinned = {
                     id(event),
                     id(saved_apk_update(events)),
                     id(saved_typed_update(events)),
-                    *(id(goal) for goal in _unresolved_apk_updates(events)),
+                    *(
+                        id(goal)
+                        for goal in _unresolved_apk_updates(
+                            events, retractable=pending[0] if pending else None
+                        )
+                    ),
                 }
                 excess = len(recent) - _MAX_EVENTS
                 kept = []
@@ -448,11 +454,13 @@ class _FailureStore:
                     try:
                         await self.store.async_save(updated)
                     except UpdateReportStorageError:
-                        if replacement is not None:
+                        if (
+                            replacement is not None
+                            and replacement.get("apk_refused") is not True
+                        ):
                             raise
-                        # An unsent target must not survive a transient write
-                        # failure during retraction. A persistent error leaves
-                        # the conservative on-disk goal intact.
+                        # Retry a terminal APK result once. A persistent
+                        # error leaves the conservative on-disk goal intact.
                         await self.store.async_save(updated)
                     self.records = updated
                     return
@@ -476,14 +484,16 @@ class _FailureStore:
                 }
                 if dismiss_report or retain_apk is not None:
                     events = records[issue_id].get("events")
+                    pending = self.submissions.get(issue_id)
                     unresolved = [
                         event
-                        for event in _unresolved_apk_updates(events)
+                        for event in _unresolved_apk_updates(
+                            events, retractable=pending[0] if pending else None
+                        )
                         if retain_apk is None or retain_apk(event)
                     ]
                     if unresolved:
                         submission = unresolved[-1]
-                        pending = self.submissions.get(issue_id)
                         active = (
                             pending is not None
                             and pending[0] is submission
@@ -694,9 +704,17 @@ async def _async_finish_repair_write(task: asyncio.Task[None]) -> None:
     task.result()
 
 
+@dataclass(frozen=True, slots=True)
+class ApkSubmission:
+    """Terminal outcomes for one admitted APK request."""
+
+    discard: Callable[[], Awaitable[None]]
+    refuse: Callable[[], Awaitable[None]]
+
+
 async def async_record_apk_submission(
     hass: HomeAssistant, entry_id: str, target_version: str, artifact: ReleaseArtifact
-) -> Callable[[], Awaitable[None]]:
+) -> ApkSubmission:
     """Persist the exact goal before a package-changing request can escape HA."""
     entry = hass.config_entries.async_get_entry(entry_id)
     address = entry.data.get(CONF_ADDRESS) if entry is not None else None
@@ -713,16 +731,29 @@ async def async_record_apk_submission(
         "apk_submission": True,
     }
 
-    async def discard() -> None:
-        retract = hass.async_create_task(
-            store.replace_event(issue_id, event, None),
-            "Retract unstarted panel APK submission",
+    async def settle(replacement: dict[str, Any] | None) -> None:
+        write = hass.async_create_task(
+            store.replace_event(issue_id, event, replacement),
+            "Settle panel APK submission",
         )
         try:
-            await asyncio.shield(retract)
+            await asyncio.shield(write)
         except asyncio.CancelledError:
-            await _async_finish_repair_write(retract)
+            await _async_finish_repair_write(write)
             raise
+
+    async def discard() -> None:
+        await settle(None)
+
+    async def refuse() -> None:
+        # Keep the rejected target in the Update Repair report.
+        await settle(
+            {
+                **event,
+                "reason": "The panel refused the submitted APK",
+                "apk_refused": True,
+            }
+        )
 
     if entry is not None and isinstance(address, str):
         event["panel"] = panel_display_name(hass, entry)
@@ -747,7 +778,7 @@ async def async_record_apk_submission(
             await discard()
             raise
 
-    return discard
+    return ApkSubmission(discard, refuse)
 
 
 async def async_record_webview_completion(
@@ -1036,9 +1067,12 @@ def _saved_target_package(artifact: object) -> str:
     return package if isinstance(package, str) else PACKAGE_ID
 
 
-def _unresolved_apk_updates(events: object) -> list[dict[str, Any]]:
+def _unresolved_apk_updates(
+    events: object, *, retractable: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
     """Track each APK goal until a result for that goal settles its outcome."""
     unresolved: dict[tuple[str, int | None, str], dict[str, Any]] = {}
+    prior = None
     if not isinstance(events, list):
         return []
     for event in events:
@@ -1054,15 +1088,26 @@ def _unresolved_apk_updates(events: object) -> list[dict[str, Any]]:
             _saved_target_package(artifact),
         )
         reason = saved_panel_install_reason(event)
+        if event.get("apk_refused") is True:
+            continue
         if event.get("apk_submission") is True or reason in {
             "unknown_reply",
             "helper_failure",
         }:
-            unresolved.pop(goal, None)
+            previous = unresolved.pop(goal, None)
+            if event is retractable:
+                prior = previous
             unresolved[goal] = event
         elif reason is not None or _verified_app_bundle(event):
             unresolved.pop(goal, None)
-    return list(unresolved.values())
+    retained = list(unresolved.values())
+    if prior is not None:
+        # Withdrawing the current attempt cannot settle an earlier one.
+        for index, event in enumerate(retained):
+            if event is retractable:
+                retained.insert(index, prior)
+                break
+    return retained
 
 
 def _matches_failed_app(

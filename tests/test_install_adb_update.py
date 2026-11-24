@@ -10,6 +10,7 @@ bad or finished stage, and classifies package-manager and transport outcomes.
 from __future__ import annotations
 
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import pytest
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
@@ -414,6 +415,59 @@ async def test_in_place_update_classifies_package_manager_and_transport_outcomes
             is expected
         )
         assert "rm -f " + REMOTE_PATH in fake.commands[-1]
+
+
+@pytest.mark.parametrize(
+    ("install_output", "status", "receipt_retracted"),
+    [
+        pytest.param(
+            "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signer]",
+            1,
+            True,
+            id="refused",
+        ),
+        pytest.param("Success", 0, False, id="installed"),
+    ],
+)
+async def test_in_place_update_retracts_only_refused_receipt_when_cleanup_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    signer: PythonRSASigner,
+    target: AdbInstallTarget,
+    descriptor: InstallDescriptor,
+    install_output: str,
+    status: int,
+    receipt_retracted: bool,
+) -> None:
+    apk = tmp_path / "release.apk"
+    _write_private_apk(apk)
+    installed = {"successor_retained_lines": [f"package:{descriptor.package_id}"]}
+    fake = FakeDevice(
+        [
+            _preflight_output(NONCES[0], **installed),
+            _installed_package_output(NONCES[1]),
+            _single_output("PATH", NONCES[2], ["absent"], 0),
+            _remote_output(NONCES[3]),
+            _preflight_output(NONCES[4], **installed),
+            _installed_package_output(NONCES[5]),
+            _remote_output(NONCES[6]),
+            _single_output("INSTALL", NONCES[7], [install_output], status),
+            AdbConnectionError("peer EOF during cleanup"),
+        ]
+    )
+    _install_update_fake(monkeypatch, fake)
+    retract_receipt = AsyncMock()
+    admit_install = AsyncMock(return_value=retract_receipt)
+
+    with pytest.raises(InstallAdbError) as caught:
+        await async_update_installed_apk(
+            target, signer, descriptor, apk, before_install=admit_install
+        )
+
+    assert caught.value.code is InstallAdbErrorCode.CLEANUP_AMBIGUOUS
+    admit_install.assert_awaited_once_with()
+    assert retract_receipt.await_count == int(receipt_retracted)
+    assert fake.closed
 
 
 async def test_in_place_update_refuses_an_occupied_staging_path_before_push(

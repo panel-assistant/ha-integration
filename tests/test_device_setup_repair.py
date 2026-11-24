@@ -27,7 +27,10 @@ from custom_components.panel_assistant import (
 )
 from custom_components.panel_assistant.app_identity import LAUNCH_COMPONENTS
 from custom_components.panel_assistant.build_feed import BuildFeed, FeedBuild
-from custom_components.panel_assistant.client import parse_health_response
+from custom_components.panel_assistant.client import (
+    HaPaneldClient,
+    parse_health_response,
+)
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
     CONF_DEVICE_SETUP_OWED,
@@ -45,8 +48,10 @@ from custom_components.panel_assistant.repairs_failure import (
     adb_authorization_issue_id,
     async_record_apk_submission,
     async_record_update_failure,
+    async_setup_update_pending,
     panel_failure_issue_id,
 )
+from custom_components.panel_assistant.status import PanelStatus
 from custom_components.panel_assistant.update_errors import (
     PanelInstallFailureError,
 )
@@ -826,27 +831,8 @@ async def test_successor_completion_after_update_report_dismissal(
         entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE}
     )
     await _set_up(hass, entry)
-    candidate = FeedBuild(
-        version_code=3,
-        version_name="1.0.0",
-        apk_url=URL("https://example.test/panel-3.apk"),
-        apk_sha256="a" * 64,
-        apk_size=3,
-        commit="0" * 40,
-        database_compatibility="hapaneld-db:v1:ha-paneld.db:11:14",
-        min_sdk=26,
-        published="2026-11-24T00:00:00Z",
-        package_id=PACKAGE,
-        launch_component=LAUNCH_COMPONENTS[PACKAGE][0],
-        protocol_min=5,
-        protocol_max=5,
-    )
-    feed = BuildFeedCoordinator(hass, URL("https://example.test/feed"))
-    feed.data = BuildFeed(channel="maintainer", builds=(candidate,))
-    feed.last_update_success = True
-    feed._verified_apks[candidate.apk_sha256] = b"apk"
+    _verified_successor_feed(hass, monkeypatch)
     runtime_coordinator = entry.runtime_data.coordinator
-    monkeypatch.setattr(coordinator, "async_get_feed_coordinator", lambda _hass: feed)
     connected = await _connect(
         hass, hass_ws_client, hass_read_only_access_token, MANAGED
     )
@@ -882,22 +868,7 @@ async def test_successor_completion_after_update_report_dismissal(
 
     responder = asyncio.create_task(respond())
     try:
-        build = ReleaseArtifact(
-            "build-2", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
-        )
-        target = "1.0.0 build 2"
-        await async_record_apk_submission(hass, entry.entry_id, target, build)
-        await async_record_update_failure(
-            hass,
-            entry.entry_id,
-            entry.title,
-            target,
-            PanelInstallFailureError(
-                entry.title, "unknown_reply", "Install outcome unknown."
-            ),
-            artifact={"tag": build.tag, "version": build.version},
-        )
-        failure_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+        failure_issue = await _record_unknown_update(hass, entry)
         setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
         assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is not None
         client = await hass_client()
@@ -906,19 +877,7 @@ async def test_successor_completion_after_update_report_dismissal(
         assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
         assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
         if clear_report:
-            response = await client.post(
-                "/api/repairs/issues/fix",
-                json={"handler": DOMAIN, "issue_id": failure_issue},
-            )
-            menu = await response.json()
-            assert "clear_error" in menu["menu_options"], menu
-            update_url = f"/api/repairs/issues/fix/{menu['flow_id']}"
-            response = await client.post(
-                update_url, json={"next_step_id": "clear_error"}
-            )
-            assert (await response.json())["step_id"] == "clear_error"
-            response = await client.post(update_url, json={})
-            assert (await response.json())["type"] == "create_entry"
+            await _dismiss_update_report(client, failure_issue)
             assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
 
         running_code = 3
@@ -934,3 +893,116 @@ async def test_successor_completion_after_update_report_dismissal(
         with suppress(asyncio.CancelledError):
             await responder
         await hass.config_entries.async_unload(entry.entry_id)
+
+
+def _verified_successor_feed(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    candidate = FeedBuild(
+        version_code=3,
+        version_name="1.0.0",
+        apk_url=URL("https://example.test/panel-3.apk"),
+        apk_sha256="a" * 64,
+        apk_size=3,
+        commit="0" * 40,
+        database_compatibility="hapaneld-db:v1:ha-paneld.db:11:14",
+        min_sdk=26,
+        published="2026-11-24T00:00:00Z",
+        package_id=PACKAGE,
+        launch_component=LAUNCH_COMPONENTS[PACKAGE][0],
+        protocol_min=5,
+        protocol_max=5,
+    )
+    feed = BuildFeedCoordinator(hass, URL("https://example.test/feed"))
+    feed.data = BuildFeed(channel="maintainer", builds=(candidate,))
+    feed.last_update_success = True
+    feed._verified_apks[candidate.apk_sha256] = b"apk"
+    monkeypatch.setattr(coordinator, "async_get_feed_coordinator", lambda _hass: feed)
+
+
+async def _record_unknown_update(hass: HomeAssistant, entry: MockConfigEntry) -> str:
+    build = ReleaseArtifact(
+        "build-2", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
+    )
+    target = "1.0.0 build 2"
+    await async_record_apk_submission(hass, entry.entry_id, target, build)
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        target,
+        PanelInstallFailureError(
+            entry.title, "unknown_reply", "Install outcome unknown."
+        ),
+        artifact={"tag": build.tag, "version": build.version},
+    )
+    return panel_failure_issue_id(f"update:{entry.entry_id}")
+
+
+async def _dismiss_update_report(client: Any, issue_id: str) -> None:
+    response = await client.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    menu = await response.json()
+    assert "clear_error" in menu["menu_options"], menu
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await client.post(url, json={"next_step_id": "clear_error"})
+    assert (await response.json())["step_id"] == "clear_error"
+    response = await client.post(url, json={})
+    assert (await response.json())["type"] == "create_entry"
+
+
+@pytest.mark.parametrize(
+    ("dismiss", "home_ready"),
+    [(False, True), (True, True), (True, False)],
+    ids=["visible", "dismissed", "dismissed-missing-home"],
+)
+async def test_http_signed_successor_settles_setup_receipt(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    dismiss: bool,
+    home_ready: bool,
+) -> None:
+    client, setup_url, setup_issue = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    _verified_successor_feed(hass, monkeypatch)
+    status = AsyncMock(
+        return_value=PanelStatus(
+            0,
+            0,
+            home_ui={
+                "state": "ready",
+                "reason": "home_ready",
+                "evidence": "dashboard_visible",
+            }
+            if home_ready
+            else None,
+        )
+    )
+    monkeypatch.setattr(HaPaneldClient, "async_get_status", status)
+    failure_issue = await _record_unknown_update(hass, entry)
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, failure_issue) is not None
+    if dismiss:
+        await _dismiss_update_report(client, failure_issue)
+        assert issues.async_get_issue(DOMAIN, failure_issue) is None
+
+    panel.state.health = replace(panel.state.health, build="3", version_code=3)
+    await panel.coordinator.async_refresh()
+    assert panel.coordinator.data.health.version_code == 3
+    response = await client.post(setup_url, json={})
+    assert response.status == 200
+    result = await response.json()
+    if home_ready:
+        assert result["type"] == "create_entry", result
+        assert panel.state.connections == 1
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert issues.async_get_issue(DOMAIN, setup_issue) is None
+        assert any(call.kwargs.get("home_proof") for call in status.await_args_list)
+    else:
+        assert result["errors"] == {"base": "panel_update_pending"}
+        assert panel.state.connections == 0
+        assert CONF_DEVICE_SETUP_OWED in entry.data
+    assert await async_setup_update_pending(hass, entry.entry_id) is (not home_ready)
+    assert issues.async_get_issue(DOMAIN, failure_issue) is None

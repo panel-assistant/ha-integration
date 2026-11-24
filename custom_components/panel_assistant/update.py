@@ -996,7 +996,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 )
         except UpdateRejectedError as refusal:
             if not delivered:
-                self._withdraw_setup_owed(owed_by_delivery)
+                await self._async_settle_failed_setup(owed_by_delivery)
             error = refusal_error(self._panel_name(), refusal)
             await async_record_update_failure(
                 self.hass,
@@ -1021,16 +1021,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 app_verified=delivered,
             )
             if not delivered:
-                if getattr(
-                    err, "translation_key", None
-                ) != "update_rejected" and await async_setup_update_pending(
-                    self.hass, self._entry_id
-                ):
-                    # The commit can still take effect. Keep the Repair, but
-                    # don't start a setup pass against an unverified build.
-                    self._raise_owed_setup_issue()
-                else:
-                    self._withdraw_setup_owed(owed_by_delivery)
+                await self._async_settle_failed_setup(owed_by_delivery)
             raise
         else:
             await async_clear_update_failure_if_installed(
@@ -1099,6 +1090,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             return False
         async_mark_owed(self.hass, owner, OWED_UPDATE)
         return added
+
+    async def _async_settle_failed_setup(self, added: bool) -> None:
+        if await async_setup_update_pending(self.hass, self._entry_id):
+            # A current or earlier submission may still take effect.
+            self._raise_owed_setup_issue()
+        else:
+            self._withdraw_setup_owed(added)
 
     def _withdraw_setup_owed(self, added: bool) -> None:
         """Take back a record this update added for a build it never delivered."""

@@ -38,7 +38,8 @@ from .test_transport import DID, HEALTH, WsClientFactory, _receive
 PACKAGE = "io.panelassistant.android"
 HEALTH_LINE = (
     f"ha-paneld 1.0.0 panel=alpha build=2000 cfg=1a2b3c4d did={DID}"
-    f" identity=install vc=1200 proto=5-5 pkg={PACKAGE} setup_complete=1\n"
+    f" identity=install vc=1200 proto=5-5 pkg={PACKAGE}"
+    " setup_complete=1 home_pending=0\n"
 )
 
 
@@ -82,7 +83,13 @@ async def _panel(
     token: str,
     approve: bool,
 ) -> Any:
-    health = replace(HEALTH, discovery_id=DID, package=PACKAGE, setup_complete=True)
+    health = replace(
+        HEALTH,
+        discovery_id=DID,
+        package=PACKAGE,
+        setup_complete=True,
+        home_pending_known=True,
+    )
     with patch.multiple(
         HaPaneldClient,
         async_get_health=AsyncMock(return_value=health),
