@@ -48,6 +48,11 @@ var n = Object.freeze({
 			pillClosed: "Closed"
 		},
 		updateIndicator: {
+			updateStatus: "Panel Assistant updates",
+			updatePrereleaseOn: "Pre-release updates are on.",
+			updatePrereleaseOff: "Pre-release updates are off.",
+			updatePrereleaseUnknown: "Pre-release status is unavailable.",
+			updateOpenStore: "Open store settings",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -377,6 +382,11 @@ var n = Object.freeze({
 			pillClosed: "Zavřeno"
 		},
 		updateIndicator: {
+			updateStatus: "Aktualizace Panel Assistant",
+			updatePrereleaseOn: "Aktualizace na předběžné verze jsou zapnuté.",
+			updatePrereleaseOff: "Aktualizace na předběžné verze jsou vypnuté.",
+			updatePrereleaseUnknown: "Stav aktualizací na předběžné verze není dostupný.",
+			updateOpenStore: "Otevřít nastavení obchodu",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -706,6 +716,11 @@ var n = Object.freeze({
 			pillClosed: "Geschlossen"
 		},
 		updateIndicator: {
+			updateStatus: "Panel Assistant-Updates",
+			updatePrereleaseOn: "Vorabversionen sind aktiviert.",
+			updatePrereleaseOff: "Vorabversionen sind deaktiviert.",
+			updatePrereleaseUnknown: "Der Status für Vorabversionen ist nicht verfügbar.",
+			updateOpenStore: "Store-Einstellungen öffnen",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -1035,6 +1050,11 @@ var n = Object.freeze({
 			pillClosed: "Cerrado"
 		},
 		updateIndicator: {
+			updateStatus: "Actualizaciones de Panel Assistant",
+			updatePrereleaseOn: "Las versiones preliminares están activadas.",
+			updatePrereleaseOff: "Las versiones preliminares están desactivadas.",
+			updatePrereleaseUnknown: "El estado de las versiones preliminares no está disponible.",
+			updateOpenStore: "Abrir la configuración de la tienda",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -1364,6 +1384,11 @@ var n = Object.freeze({
 			pillClosed: "Fermé"
 		},
 		updateIndicator: {
+			updateStatus: "Mises à jour de Panel Assistant",
+			updatePrereleaseOn: "Les préversions sont activées.",
+			updatePrereleaseOff: "Les préversions sont désactivées.",
+			updatePrereleaseUnknown: "L’état des préversions est indisponible.",
+			updateOpenStore: "Ouvrir les paramètres de la boutique",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -1693,6 +1718,11 @@ var n = Object.freeze({
 			pillClosed: "Chiuso"
 		},
 		updateIndicator: {
+			updateStatus: "Aggiornamenti di Panel Assistant",
+			updatePrereleaseOn: "Le versioni preliminari sono abilitate.",
+			updatePrereleaseOff: "Le versioni preliminari sono disabilitate.",
+			updatePrereleaseUnknown: "Lo stato delle versioni preliminari non è disponibile.",
+			updateOpenStore: "Apri le impostazioni dello store",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -2022,6 +2052,11 @@ var n = Object.freeze({
 			pillClosed: "Gesloten"
 		},
 		updateIndicator: {
+			updateStatus: "Updates voor Panel Assistant",
+			updatePrereleaseOn: "Voorlopige versies zijn ingeschakeld.",
+			updatePrereleaseOff: "Voorlopige versies zijn uitgeschakeld.",
+			updatePrereleaseUnknown: "De status van voorlopige versies is niet beschikbaar.",
+			updateOpenStore: "Winkelinstellingen openen",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -2351,6 +2386,11 @@ var n = Object.freeze({
 			pillClosed: "Zamknięty"
 		},
 		updateIndicator: {
+			updateStatus: "Aktualizacje Panel Assistant",
+			updatePrereleaseOn: "Aktualizacje do wersji przedpremierowych są włączone.",
+			updatePrereleaseOff: "Aktualizacje do wersji przedpremierowych są wyłączone.",
+			updatePrereleaseUnknown: "Stan aktualizacji do wersji przedpremierowych jest niedostępny.",
+			updateOpenStore: "Otwórz ustawienia sklepu",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -2680,6 +2720,11 @@ var n = Object.freeze({
 			pillClosed: "Fechado"
 		},
 		updateIndicator: {
+			updateStatus: "Atualizações do Panel Assistant",
+			updatePrereleaseOn: "As versões preliminares estão ativadas.",
+			updatePrereleaseOff: "As versões preliminares estão desativadas.",
+			updatePrereleaseUnknown: "O status das versões preliminares está indisponível.",
+			updateOpenStore: "Abrir configurações da loja",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -3009,6 +3054,11 @@ var n = Object.freeze({
 			pillClosed: "Закрито"
 		},
 		updateIndicator: {
+			updateStatus: "Оновлення Panel Assistant",
+			updatePrereleaseOn: "Попередні версії увімкнено.",
+			updatePrereleaseOff: "Попередні версії вимкнено.",
+			updatePrereleaseUnknown: "Стан попередніх версій недоступний.",
+			updateOpenStore: "Відкрити налаштування магазину",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -3338,6 +3388,11 @@ var n = Object.freeze({
 			pillClosed: "已关闭"
 		},
 		updateIndicator: {
+			updateStatus: "Panel Assistant 更新",
+			updatePrereleaseOn: "预发行版本更新已开启。",
+			updatePrereleaseOff: "预发行版本更新已关闭。",
+			updatePrereleaseUnknown: "无法获取预发行版本更新状态。",
+			updateOpenStore: "打开商店设置",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -3699,7 +3754,7 @@ var b = `${c}${l}
 `, x = /* @__PURE__ */ new Set(["marketplace", "hacs"]), S = /\/panel_assistant\/icon\.png(?:[?#]|$)/, C = /^[0-9A-Za-z.+-]{1,32}$/, w = 5, T = 200, E = {
 	update: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22M11,10.83V16H13V10.83L15.59,13.41L17,12L12,7L7,12L8.41,13.41L11,10.83Z",
 	restart: "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"
-}, D = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", ee = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", te = (e) => typeof e == "string" && C.test(e) ? e : null, ne = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, re = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
+}, D = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", ee = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", te = (e) => typeof e == "string" && C.test(e) ? e : null, ne = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, re = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
 function ie(e) {
 	if (!e || typeof e != "object") return null;
 	let t = {
@@ -3713,10 +3768,11 @@ function ie(e) {
 function ae(e) {
 	return Object.entries(e?.entities ?? {}).filter(([e, t]) => e.startsWith("update.") && x.has(t?.platform)).map(([e]) => e);
 }
-function oe(e, t = ae(e)) {
-	for (let n of t) {
-		let t = e?.states?.[n]?.attributes?.entity_picture;
-		if (typeof t == "string" && S.test(t)) return n;
+function oe(e, t = ae(e), n) {
+	for (let r of t) {
+		if (n && e?.entities?.[r]?.platform !== n) continue;
+		let t = e?.states?.[r]?.attributes?.entity_picture;
+		if (typeof t == "string" && S.test(t)) return r;
 	}
 	return null;
 }
@@ -3764,104 +3820,120 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 	#a = [];
 	#o = null;
 	#s = null;
-	#c = "";
-	#l = !1;
+	#c = null;
+	#l = "";
 	#u = !1;
-	#d = /* @__PURE__ */ new Map();
-	constructor(e, { host: t, hass: n, running: r }) {
+	#d = !1;
+	#f = /* @__PURE__ */ new Map();
+	constructor(e, { host: t, hass: n, running: r, navigate: i }) {
 		this.#e = e, this.#t = t, this.#n = n, this.#r = r;
-		let i = (t) => e.querySelector(`#${t}`), a = i("update"), o = i("update-button");
-		a.addEventListener("mouseenter", () => this.#v(!0)), a.addEventListener("mouseleave", () => {
-			this.#u || this.#v(!1);
-		}), a.addEventListener("focusout", (e) => {
-			e.relatedTarget && !a.contains?.(e.relatedTarget) && (this.#u = !1, this.#v(!1));
-		}), o.addEventListener("click", () => {
-			this.#u = !(this.#l && this.#u), this.#v(this.#u);
-		}), a.addEventListener("keydown", (e) => {
-			e.key === "Escape" && this.#l && (this.#u = !1, this.#v(!1), o.focus?.());
-		}), i("update-action").addEventListener("click", () => this.#b()), i("update-cancel").addEventListener("click", () => {
-			this.#y(!1), i("update-action").focus?.();
-		}), i("update-restart").addEventListener("click", () => {
-			this.#y(!1), i("update-action").focus?.(), Promise.resolve().then(() => this.#n().callService("homeassistant", "restart")).catch((e) => {
-				this.#u = !0, this.#v(!0);
-				let t = i("update-detail");
-				t.textContent = s(this.#p().updateRestartFailed, { error: String(e?.message ?? e ?? "") }), t.hidden = !1;
+		let a = (t) => e.querySelector(`#${t}`), o = a("update"), c = a("update-button");
+		o.addEventListener("mouseenter", () => this.#b(!0)), o.addEventListener("mouseleave", () => {
+			this.#d || this.#b(!1);
+		}), o.addEventListener("focusout", (e) => {
+			e.relatedTarget && !o.contains?.(e.relatedTarget) && (this.#d = !1, this.#b(!1));
+		}), c.addEventListener("click", () => {
+			this.#d = !(this.#u && this.#d), this.#b(this.#d);
+		}), o.addEventListener("keydown", (e) => {
+			e.key === "Escape" && this.#u && (this.#d = !1, this.#b(!1), c.focus?.());
+		}), a("update-store-link").addEventListener("click", (e) => {
+			let t = e.currentTarget.getAttribute("href");
+			!t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.close(), i(t));
+		}), a("update-action").addEventListener("click", () => this.#S()), a("update-cancel").addEventListener("click", () => {
+			this.#x(!1), a("update-action").focus?.();
+		}), a("update-restart").addEventListener("click", () => {
+			this.#x(!1), a("update-action").focus?.(), Promise.resolve().then(() => this.#n().callService("homeassistant", "restart")).catch((e) => {
+				this.#d = !0, this.#b(!0);
+				let t = a("update-detail");
+				t.textContent = s(this.#m().updateRestartFailed, { error: String(e?.message ?? e ?? "") }), t.hidden = !1;
 			});
 		});
 	}
-	#f = (e) => {
-		e.composedPath?.().includes(this.#e.querySelector("#update")) || (this.#u = !1, this.#v(!1));
+	#p = (e) => {
+		e.composedPath?.().includes(this.#e.querySelector("#update")) || (this.#d = !1, this.#b(!1));
 	};
-	#p() {
+	#m() {
 		return o("updateIndicator", this.#n()?.language);
 	}
-	#m() {
+	#h() {
 		return this.#n()?.language;
 	}
 	close() {
-		this.#u = !1, this.#v(!1);
+		this.#d = !1, this.#b(!1);
 	}
-	setPending(e) {
-		this.#o = ie(e), this.refresh();
+	setIntegrationStatus(e) {
+		this.#o = ie(e?.pending);
+		let t = e?.store_prerelease;
+		this.#s = t?.state === "on" || t?.state === "off" || t?.state === "unknown" ? t : null, this.refresh(), this.#_(this.#m());
 	}
 	refresh() {
 		let e = this.#n();
 		e?.entities !== this.#i && (this.#i = e?.entities, this.#a = ae(e));
-		let t = ce(this.#o, se(e, oe(e, this.#a), this.#r())), n = JSON.stringify([t, this.#m()]), r = n === this.#c;
-		this.#s = t, this.#c = n;
-		let i = (e) => this.#e.querySelector(`#${e}`);
-		if (i("update").hidden = t === null, t === null) {
-			this.#u = !1, this.#v(!1), this.#c = "";
+		let t = oe(e, this.#a, this.#s?.store), n = ce(this.#o, se(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#h()]), i = r === this.#l;
+		this.#c = n, this.#l = r;
+		let a = (e) => this.#e.querySelector(`#${e}`);
+		if (a("update").hidden = n === null, n === null) {
+			this.#d = !1, this.#b(!1), this.#l = "";
 			return;
 		}
-		if (r) return;
-		let a = this.#p(), o = t.kind === "restart" ? a.updateRestartTitle : s(t.installing ? a.updateInstalling : a.updateAvailable, { version: t.latest });
-		i("update-button").setAttribute("aria-label", o), i("update-icon").setAttribute("d", E[t.kind]), i("update-dot").hidden = t.kind !== "update", this.#h(t, a, o);
+		if (i) return;
+		let o = this.#m(), c = n.kind === "restart" ? o.updateRestartTitle : n.kind === "status" ? o.updateStatus : s(n.installing ? o.updateInstalling : o.updateAvailable, { version: n.latest });
+		a("update-button").setAttribute("aria-label", c), a("update-icon").setAttribute("d", n.kind === "restart" ? E.restart : E.update), a("update-dot").hidden = n.kind !== "update", this.#g(n, o, c);
 	}
-	#h(e, t, n) {
+	#g(e, t, n) {
 		let r = (e) => this.#e.querySelector(`#${e}`);
 		r("update-title").textContent = n;
 		let i = r("update-link");
 		i.textContent = t.updateNotes, i.hidden = e.kind !== "update" || !e.releaseUrl, i.hidden ? i.removeAttribute("href") : i.setAttribute("href", e.releaseUrl);
 		let a = r("update-action");
-		a.textContent = e.kind === "restart" ? t.updateRestart : t.updateInstall, a.hidden = e.kind === "update" && e.installing, r("update-cancel").textContent = t.updateCancel, r("update-restart").textContent = t.updateRestartNow, this.#y(!1), this.#g();
+		a.textContent = e.kind === "restart" ? t.updateRestart : t.updateInstall, a.hidden = e.kind === "status" || e.kind === "update" && e.installing, r("update-cancel").textContent = t.updateCancel, r("update-restart").textContent = t.updateRestartNow, this.#x(!1), this.#_(t), this.#v();
 	}
-	#g() {
-		let e = this.#e.querySelector("#update-notes"), t = this.#s, n = t?.kind === "update" ? this.#d.get(`${t.entityId} ${t.latest}`) ?? [] : [];
+	#_(e) {
+		let t = (e) => this.#e.querySelector(`#${e}`), { state: n, url: r } = this.#s ?? {};
+		t("update-store").hidden = !n || !t("update-confirm").hidden, t("update-prerelease").textContent = {
+			on: e.updatePrereleaseOn,
+			off: e.updatePrereleaseOff,
+			unknown: e.updatePrereleaseUnknown
+		}[n] ?? "";
+		let i = t("update-store-link");
+		i.textContent = e.updateOpenStore, i.hidden = typeof r != "string" || !/^\/(?!\/)[^\\\s]*$/.test(r), i.hidden ? i.removeAttribute("href") : i.setAttribute("href", r);
+	}
+	#v() {
+		let e = this.#e.querySelector("#update-notes"), t = this.#c, n = t?.kind === "update" ? this.#f.get(`${t.entityId} ${t.latest}`) ?? [] : [];
 		e.replaceChildren(...n.map((e) => {
 			let t = document.createElement("li");
 			return t.textContent = e, t;
 		})), e.hidden = n.length === 0;
 	}
-	#_() {
-		let e = this.#s;
+	#y() {
+		let e = this.#c;
 		if (e?.kind !== "update") return;
 		let t = `${e.entityId} ${e.latest}`;
-		this.#d.has(t) || (this.#d.set(t, []), Promise.resolve().then(() => this.#n()?.callWS?.({
+		this.#f.has(t) || (this.#f.set(t, []), Promise.resolve().then(() => this.#n()?.callWS?.({
 			type: "update/release_notes",
 			entity_id: e.entityId
 		})).then((e) => {
-			this.#d.set(t, le(e)), this.#g();
+			this.#f.set(t, le(e)), this.#v();
 		}).catch(() => {
-			this.#d.delete(t);
+			this.#f.delete(t);
 		}));
 	}
-	#v(e) {
-		let t = (e) => this.#e.querySelector(`#${e}`), n = this.#l;
-		this.#l = e && this.#s !== null, this.#l !== n && (this.#l ? window.addEventListener("pointerdown", this.#f, !0) : window.removeEventListener("pointerdown", this.#f, !0)), t("update-pop").hidden = !this.#l, t("update-button").setAttribute("aria-expanded", String(this.#l)), this.#l ? this.#_() : this.#y(!1);
+	#b(e) {
+		let t = (e) => this.#e.querySelector(`#${e}`), n = this.#u;
+		this.#u = e && this.#c !== null, this.#u !== n && (this.#u ? window.addEventListener("pointerdown", this.#p, !0) : window.removeEventListener("pointerdown", this.#p, !0)), t("update-pop").hidden = !this.#u, t("update-button").setAttribute("aria-expanded", String(this.#u)), this.#u ? this.#y() : this.#x(!1);
 	}
-	#y(e) {
+	#x(e) {
 		let t = (e) => this.#e.querySelector(`#${e}`);
-		t("update-confirm").hidden = !e, t("update-actions").hidden = e;
-		let n = this.#s, r = this.#p(), i = this.#m(), a = e ? r.updateRestartConfirm : n?.kind === "restart" ? s(r.updateRestartDetail, {
+		t("update-confirm").hidden = !e, t("update-actions").hidden = e || this.#c?.kind === "status", t("update-store").hidden = e || !this.#s;
+		let n = this.#c, r = this.#m(), i = this.#h(), a = e ? r.updateRestartConfirm : n?.kind === "restart" ? s(r.updateRestartDetail, {
 			installed: ue(i, n.installedVersion, n.installedBuild),
 			loaded: ue(i, n.loadedVersion, n.loadedBuild)
 		}) : n?.installed ? s(r.updateCurrent, { version: n.installed }) : "";
 		t("update-detail").textContent = a, t("update-detail").hidden = !a;
 	}
-	#b() {
-		let e = this.#s;
-		e?.kind === "restart" ? (this.#u = !0, this.#y(!0), this.#e.querySelector("#update-restart").focus?.()) : e?.kind === "update" && (this.#u = !1, this.#v(!1), this.#t.dispatchEvent(new CustomEvent("hass-more-info", {
+	#S() {
+		let e = this.#c;
+		e?.kind === "restart" ? (this.#d = !0, this.#x(!0), this.#e.querySelector("#update-restart").focus?.()) : e?.kind === "update" && (this.#d = !1, this.#b(!1), this.#t.dispatchEvent(new CustomEvent("hass-more-info", {
 			bubbles: !0,
 			composed: !0,
 			detail: { entityId: e.entityId }
@@ -6991,7 +7063,8 @@ var Qt = class extends HTMLElement {
 		this.#b = new de(e, {
 			host: this,
 			hass: () => this.#t,
-			running: () => this.#n?.config?.version
+			running: () => this.#n?.config?.version,
+			navigate: Zt
 		}), this.#y = new Ot(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#H(e)
@@ -7129,7 +7202,7 @@ var Qt = class extends HTMLElement {
 	#L() {
 		clearTimeout(this.#m), this.#m = null, this.#R(!0);
 		let e = ++this.#c;
-		if (this.#b.setPending(null), !this.#P()) {
+		if (this.#b.setIntegrationStatus(null), !this.#P()) {
 			this.#te();
 			return;
 		}
@@ -7152,7 +7225,7 @@ var Qt = class extends HTMLElement {
 			return;
 		}
 		if (t.kind === "integration") {
-			this.#b.setPending(t.pending);
+			this.#b.setIntegrationStatus(t);
 			return;
 		}
 		if (t.kind !== "panels") return;

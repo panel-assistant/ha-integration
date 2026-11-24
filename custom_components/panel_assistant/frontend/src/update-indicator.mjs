@@ -1,7 +1,6 @@
 // The sidebar title's update indicator: an icon beside the build number when Panel Assistant has a
-// release waiting in the store, or a build on disk that only a Home Assistant restart will run.
-// Hovering, focusing or clicking it opens a small card saying which builds and what changed, with
-// one action: Home Assistant's own update dialog for the store's entity, or a restart.
+// release waiting in the store, a build on disk that only a Home Assistant restart will run, or a store pre-release setting.
+// Hovering or clicking it opens a small card with the store setting and any update or restart action.
 //
 // Nothing here installs anything itself. A release is read from the store's own update entity
 // (Marketplace or HACS) and installed through it; a waiting build is what the integration's restart
@@ -34,6 +33,7 @@ export const UPDATE_CSS = `
       #update-pop p,#update-pop ul{margin:0}
       #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}
       #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}
+      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}
       #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}
       #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}
       #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}
@@ -41,7 +41,7 @@ export const UPDATE_CSS = `
       #update-pop .pbtn,#update-pop a{font-size:.875rem}
       [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}`;
 
-export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail"></p><ul id="update-notes"></ul><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
+export const UPDATE_MARKUP = `<span id="update" hidden><button id="update-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="update-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="update-icon"/></svg><span id="update-dot"></span></button><div id="update-pop" role="dialog" aria-labelledby="update-title" hidden><p id="update-title"></p><p id="update-detail"></p><ul id="update-notes"></ul><div id="update-store" hidden><p id="update-prerelease"></p><a id="update-store-link"></a></div><div id="update-actions"><a id="update-link" target="_blank" rel="noopener"></a><button id="update-action" class="pbtn primary" type="button"></button></div><div id="update-confirm" hidden><button id="update-cancel" class="pbtn" type="button"></button><button id="update-restart" class="pbtn primary" type="button"></button></div></div></span>`;
 
 const version = value => typeof value === 'string' && VERSION.test(value) ? value : null;
 // A store may show a release tag with its leading v (v1.0.4) where the manifest says 1.0.4.
@@ -67,8 +67,9 @@ export function storeCandidates(hass) {
 
 // Which candidate is ours: the one picturing panel_assistant. Read on every refresh, because a store
 // entity's state can arrive after the entity list (just after a restart).
-export function storeEntity(hass, candidates = storeCandidates(hass)) {
+export function storeEntity(hass, candidates = storeCandidates(hass), platform) {
   for (const entityId of candidates) {
+    if (platform && hass?.entities?.[entityId]?.platform !== platform) continue;
     const picture = hass?.states?.[entityId]?.attributes?.entity_picture;
     if (typeof picture === 'string' && OUR_PICTURE.test(picture)) return entityId;
   }
@@ -122,9 +123,9 @@ export class UpdateIndicator {
   #root; #host; #hass; #running;
   // The store entity is looked for again only when Home Assistant's entity list changes.
   #entities; #candidates = [];
-  #pending = null; #state = null; #drawn = ''; #open = false; #pinned = false; #notes = new Map();
+  #pending = null; #prerelease = null; #state = null; #drawn = ''; #open = false; #pinned = false; #notes = new Map();
 
-  constructor(root, { host, hass, running }) {
+  constructor(root, { host, hass, running, navigate }) {
     this.#root = root; this.#host = host; this.#hass = hass; this.#running = running;
     const $ = id => root.querySelector(`#${id}`);
     const box = $('update');
@@ -144,6 +145,13 @@ export class UpdateIndicator {
       this.#pinned = false;
       this.#show(false);
       button.focus?.();
+    });
+    $('update-store-link').addEventListener('click', event => {
+      const path = event.currentTarget.getAttribute('href');
+      if (!path || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      this.close();
+      navigate(path);
     });
     $('update-action').addEventListener('click', () => this.#act());
     $('update-cancel').addEventListener('click', () => { this.#confirming(false); $('update-action').focus?.(); });
@@ -169,13 +177,22 @@ export class UpdateIndicator {
   // Closes the card, as when the sidebar leaves the page.
   close() { this.#pinned = false; this.#show(false); }
 
-  // The `pending` of an `integration` event; a new subscription starts with none.
-  setPending(value) { this.#pending = parsePending(value); this.refresh(); }
+  // An integration event contains both the pending restart and the store setting.
+  setIntegrationStatus(event) {
+    this.#pending = parsePending(event?.pending);
+    const prerelease = event?.store_prerelease;
+    this.#prerelease = prerelease?.state === 'on' || prerelease?.state === 'off' || prerelease?.state === 'unknown'
+      ? prerelease : null;
+    this.refresh();
+    this.#renderStore(this.#messages());
+  }
 
   refresh() {
     const hass = this.#hass();
     if (hass?.entities !== this.#entities) { this.#entities = hass?.entities; this.#candidates = storeCandidates(hass); }
-    const state = indicatorState(this.#pending, storeUpdate(hass, storeEntity(hass, this.#candidates), this.#running()));
+    const entityId = storeEntity(hass, this.#candidates, this.#prerelease?.store);
+    const state = indicatorState(this.#pending, storeUpdate(hass, entityId, this.#running()))
+      ?? (this.#prerelease ? { kind: 'status' } : null);
     const drawn = JSON.stringify([state, this.#language()]);
     const same = drawn === this.#drawn;
     this.#state = state;
@@ -186,10 +203,11 @@ export class UpdateIndicator {
     if (same) return;
     const messages = this.#messages();
     const title = state.kind === 'restart' ? messages.updateRestartTitle
+      : state.kind === 'status' ? messages.updateStatus
       : formatFrontendMessage(state.installing ? messages.updateInstalling : messages.updateAvailable, { version: state.latest });
     const button = $('update-button');
     button.setAttribute('aria-label', title);
-    $('update-icon').setAttribute('d', ICONS[state.kind]);
+    $('update-icon').setAttribute('d', state.kind === 'restart' ? ICONS.restart : ICONS.update);
     $('update-dot').hidden = state.kind !== 'update';
     this.#fill(state, messages, title);
   }
@@ -203,11 +221,26 @@ export class UpdateIndicator {
     if (!link.hidden) link.setAttribute('href', state.releaseUrl); else link.removeAttribute('href');
     const action = $('update-action');
     action.textContent = state.kind === 'restart' ? messages.updateRestart : messages.updateInstall;
-    action.hidden = state.kind === 'update' && state.installing;
+    action.hidden = state.kind === 'status' || (state.kind === 'update' && state.installing);
     $('update-cancel').textContent = messages.updateCancel;
     $('update-restart').textContent = messages.updateRestartNow;
     this.#confirming(false);
+    this.#renderStore(messages);
     this.#renderNotes();
+  }
+
+  #renderStore(messages) {
+    const $ = id => this.#root.querySelector(`#${id}`);
+    const { state, url } = this.#prerelease ?? {};
+    $('update-store').hidden = !state || !$('update-confirm').hidden;
+    $('update-prerelease').textContent = ({
+      on: messages.updatePrereleaseOn, off: messages.updatePrereleaseOff, unknown: messages.updatePrereleaseUnknown,
+    })[state] ?? '';
+    const link = $('update-store-link');
+    link.textContent = messages.updateOpenStore;
+    // The destination is a local Home Assistant route supplied by the integration.
+    link.hidden = typeof url !== 'string' || !/^\/(?!\/)[^\\\s]*$/.test(url);
+    if (link.hidden) link.removeAttribute('href'); else link.setAttribute('href', url);
   }
 
   #renderNotes() {
@@ -253,7 +286,8 @@ export class UpdateIndicator {
   #confirming(on) {
     const $ = id => this.#root.querySelector(`#${id}`);
     $('update-confirm').hidden = !on;
-    $('update-actions').hidden = on;
+    $('update-actions').hidden = on || this.#state?.kind === 'status';
+    $('update-store').hidden = on || !this.#prerelease;
     const state = this.#state;
     const messages = this.#messages();
     const language = this.#language();

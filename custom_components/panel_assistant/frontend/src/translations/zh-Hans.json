@@ -35,6 +35,11 @@
     "pillClosed": "已关闭"
   },
   "updateIndicator": {
+    "updateStatus": "Panel Assistant 更新",
+    "updatePrereleaseOn": "预发行版本更新已开启。",
+    "updatePrereleaseOff": "预发行版本更新已关闭。",
+    "updatePrereleaseUnknown": "无法获取预发行版本更新状态。",
+    "updateOpenStore": "打开商店设置",
     "updateAvailable": "Panel Assistant {version} is available",
     "updateInstalling": "Installing Panel Assistant {version}…",
     "updateCurrent": "You have {version}.",

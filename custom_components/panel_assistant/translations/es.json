@@ -2421,16 +2421,6 @@
         "title": "Permitir Home Assistant en el panel",
         "description": "Selecciona Enviar y mira la pantalla de {panel}: marca **Permitir siempre desde este ordenador** y toca **Permitir**. Android puede describir Home Assistant como un ordenador."
       },
-      "updates": {
-        "title": "Actualizaciones del panel",
-        "description": "Elige qué compilaciones de la app del panel puede recibir este panel. Cada compilación debe ser compatible con el Panel Assistant en ejecución.",
-        "data": {
-          "prerelease_panel_builds": "Permitir versiones preliminares de la app del panel"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Una versión preliminar de Panel Assistant ya permite versiones preliminares de la app del panel."
-        }
-      },
       "remove_app": {
         "title": "Quitar Panel Assistant de {panel}",
         "description": "Panel Assistant restablece la pantalla de inicio del panel y las apps y ajustes del fabricante que había cambiado; después se desinstala y elimina este panel de Home Assistant. Se eliminan sus ajustes en el panel.\n\nEn algunos paneles y versiones de firmware, quitarlo no deja forma de volver a los Ajustes de Android ni a la depuración por red, así que la app no podría volver a instalarse sin abrir el panel. Lee [lo que puede provocar quitarlo en este panel]({risks_url}) antes de seleccionar Enviar."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "El panel aún no se ha conectado. Completa los pasos en su página de configuración y pulsa Listo de nuevo."
     },
     "abort": {
+      "store_prerelease_on": "Las versiones preliminares están habilitadas en la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",
+      "store_prerelease_off": "Las versiones preliminares están deshabilitadas en la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",
+      "store_prerelease_unknown": "No se puede consultar el ajuste de versiones preliminares de la tienda.\n\n[Abrir Panel Assistant en la tienda]({store_url})",
       "removed_entry_deleted": "Se ha quitado Panel Assistant y se ha eliminado el panel de Home Assistant.",
       "panel_connected": "El panel está configurado y conectado a Home Assistant."
     },

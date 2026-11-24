@@ -2421,16 +2421,6 @@
         "title": "Consenti Home Assistant sul pannello",
         "description": "Seleziona Invia, poi guarda lo schermo di {panel}: seleziona **Consenti sempre da questo computer**, poi tocca **Consenti**. Android potrebbe descrivere Home Assistant come un computer."
       },
-      "updates": {
-        "title": "Aggiornamenti del pannello",
-        "description": "Scegli quali build dell’app del pannello può ricevere questo pannello. Ogni build deve essere compatibile con il Panel Assistant in esecuzione.",
-        "data": {
-          "prerelease_panel_builds": "Consenti versioni preliminari dell’app del pannello"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Una versione preliminare di Panel Assistant consente già versioni preliminari dell’app del pannello."
-        }
-      },
       "remove_app": {
         "title": "Rimuovi Panel Assistant da {panel}",
         "description": "Panel Assistant ripristina la schermata iniziale del pannello e le app e impostazioni del produttore che aveva modificato, poi si disinstalla ed elimina questo pannello da Home Assistant. Le sue impostazioni sul pannello vengono eliminate.\n\nSu alcuni pannelli e versioni firmware, la rimozione non lascia alcun modo di tornare alle Impostazioni di Android o al debug di rete, quindi l'app non potrebbe essere reinstallata senza aprire il pannello. Leggi [cosa può comportare la rimozione per questo pannello]({risks_url}) prima di selezionare Invia."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "Il pannello non si è ancora connesso. Completa i passaggi nella sua pagina di configurazione, poi premi di nuovo Fatto."
     },
     "abort": {
+      "store_prerelease_on": "Le versioni preliminari sono abilitate nello store.\n\n[Apri Panel Assistant nello store]({store_url})",
+      "store_prerelease_off": "Le versioni preliminari sono disabilitate nello store.\n\n[Apri Panel Assistant nello store]({store_url})",
+      "store_prerelease_unknown": "L’impostazione delle versioni preliminari nello store non è disponibile.\n\n[Apri Panel Assistant nello store]({store_url})",
       "removed_entry_deleted": "Panel Assistant è stato rimosso e il pannello è stato eliminato da Home Assistant.",
       "panel_connected": "Il pannello è configurato e connesso a Home Assistant."
     },

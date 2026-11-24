@@ -21,7 +21,6 @@ from custom_components.panel_assistant.app_identity import (
     LAUNCH_COMPONENTS,
     PACKAGE_ID,
 )
-from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 
 from . import test_build_feed as feed_http
@@ -176,11 +175,8 @@ async def _panel(
     prerelease: bool = False,
 ) -> tuple[Any, Any]:
     entity, client = await lan._entity(hass, monkeypatch, github, package=PACKAGE_ID)
-    entry = hass.config_entries.async_get_entry(entity._entry_id)
-    assert entry is not None
-    hass.config_entries.async_update_entry(
-        entry, options={**entry.options, CONF_PRERELEASE_PANEL_BUILDS: prerelease}
-    )
+    if prerelease:
+        monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0-rc1")
     snapshot = entity.coordinator.data
     entity.coordinator.data = replace(
         snapshot,
@@ -408,7 +404,7 @@ async def test_default_install_uses_the_newest_offer_from_either_source(
     client.async_commit_apk.assert_awaited_once_with("tok-1")
 
 
-@pytest.mark.parametrize("prerelease", [False, True], ids=["stable", "opt-in"])
+@pytest.mark.parametrize("prerelease", [False, True], ids=["stable", "prerelease"])
 async def test_channel_filters_both_sources_before_ranking(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,

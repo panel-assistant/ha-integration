@@ -85,7 +85,7 @@ from .update_errors import (
 )
 from .update_offer import UpdateOffer, stable_retry_artifact
 from .update_panel_install import async_repair_update_permissions
-from .update_policy import feed_build_newer, prereleases_allowed
+from .update_policy import feed_build_newer
 from .update_progress import UpdateProgress
 from .update_route import (
     ROUTE_ADB,
@@ -168,7 +168,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             feed,
             release,
             lambda: self._installed_code,
-            self._allow_prerelease,
         )
         self._installed_code: int | None = None
         if feed is not None:
@@ -662,10 +661,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         ):
             return build_label(version, code)
         return version
-
-    def _allow_prerelease(self) -> bool:
-        entry = self.hass.config_entries.async_get_entry(self._entry_id)
-        return prereleases_allowed(entry)
 
     @property
     def latest_version(self) -> str | None:

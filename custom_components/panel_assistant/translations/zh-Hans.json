@@ -2421,16 +2421,6 @@
         "title": "在面板上允许 Home Assistant",
         "description": "选择“提交”，然后查看 {panel} 的屏幕：勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。Android 可能会将 Home Assistant 称为一台计算机。"
       },
-      "updates": {
-        "title": "面板更新",
-        "description": "选择此面板可以接收的面板应用构建版本。每个构建版本都必须与正在运行的 Panel Assistant 兼容。",
-        "data": {
-          "prerelease_panel_builds": "允许面板应用预发布版本"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "预发布版 Panel Assistant 已允许面板应用预发布版本。"
-        }
-      },
       "remove_app": {
         "title": "从 {panel} 移除 Panel Assistant",
         "description": "Panel Assistant 会恢复面板的主屏幕以及它更改过的厂商应用和设置，然后卸载自身，并从 Home Assistant 中删除此面板。它在面板上的设置会被删除。\n\n在某些面板和固件版本上，移除后将无法再回到 Android 设置或网络调试，因此不打开面板就无法再次安装该应用。选择“提交”之前，请阅读[移除可能对此面板造成的影响]({risks_url})。"
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "面板尚未连接。请在其设置页面完成各个步骤，然后再次点击“完成”。"
     },
     "abort": {
+      "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
       "panel_connected": "面板已设置完成，并已连接到 Home Assistant。"
     },

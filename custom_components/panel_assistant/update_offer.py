@@ -23,7 +23,12 @@ from .feed_coordinator import (
 from .release import ReleaseArtifact, is_feed_build_tag
 from .status import PanelCachedUpdate
 from .update_errors import _update_error
-from .update_policy import build_allowed, feed_build_newer, version_allowed
+from .update_policy import (
+    build_allowed,
+    feed_build_newer,
+    prereleases_allowed,
+    version_allowed,
+)
 
 # The first ha-paneld release that can be backed up and sent an app over the LAN.
 # Older panels cannot use this route to receive an authenticated replacement.
@@ -45,7 +50,6 @@ class UpdateOffer:
         feed: BuildFeedCoordinator | None,
         release: StableReleaseCoordinator | None,
         installed_code: Callable[[], int | None],
-        allow_prerelease: Callable[[], bool],
     ) -> None:
         self._coordinator = coordinator
         # A signed build feed, when configured. Internal builds
@@ -56,7 +60,6 @@ class UpdateOffer:
         self.release = release
         # The running build number as the entity last read it.
         self._installed_code = installed_code
-        self._allow_prerelease = allow_prerelease
 
     def allowed(self, artifact: ReleaseArtifact) -> bool:
         """Recheck policy and prevent a post-1.0 downgrade before delivery."""
@@ -64,7 +67,7 @@ class UpdateOffer:
             artifact.version,
             artifact.protocol_min,
             artifact.protocol_max,
-            allow_prerelease=self._allow_prerelease(),
+            allow_prerelease=prereleases_allowed(),
         ):
             return False
         snapshot: PanelSnapshot | None = self._coordinator.data
@@ -83,7 +86,7 @@ class UpdateOffer:
         )
 
     async def async_admit(self, artifact: ReleaseArtifact) -> None:
-        """Check current consent for this exact candidate before a fresh command."""
+        """Check this exact candidate against current policy before a fresh command."""
         if not self.allowed(artifact):
             raise _update_error(
                 "update_unavailable", "The requested update is unavailable"

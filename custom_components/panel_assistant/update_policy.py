@@ -1,10 +1,7 @@
 """Panel build admission owned by the running Panel Assistant."""
 
-from homeassistant.config_entries import ConfigEntry
-
 from .client import _version_key, is_valid_panel_version
 from .const import (
-    CONF_PRERELEASE_PANEL_BUILDS,
     INTEGRATION_VERSION,
     MAX_ANDROID_INTEGER,
     PROTOCOL_MAX,
@@ -12,16 +9,10 @@ from .const import (
 )
 
 
-def prereleases_allowed(entry: ConfigEntry | None = None) -> bool:
-    """Follow the running PA release, with an explicit per-panel opt-in."""
+def prereleases_allowed() -> bool:
+    """Allow prereleases when running a proven prerelease of Panel Assistant."""
     version = _version_key(INTEGRATION_VERSION)
-    return version is not None and (
-        not version[1]
-        or (
-            entry is not None
-            and entry.options.get(CONF_PRERELEASE_PANEL_BUILDS) is True
-        )
-    )
+    return version is not None and not version[1]
 
 
 def overlaps(low: int, high: int) -> bool:
@@ -132,10 +123,10 @@ def version_not_older(
     )
 
 
-def policy_for(entry: ConfigEntry | None = None) -> dict[str, int | bool]:
-    """Advertise this entry's current policy in its authenticated hello grant."""
+def policy_for() -> dict[str, int | bool]:
+    """Advertise the running integration's policy in an authenticated hello grant."""
     return {
         "protocolMin": PROTOCOL_MIN,
         "protocolMax": PROTOCOL_MAX,
-        "prerelease": prereleases_allowed(entry),
+        "prerelease": prereleases_allowed(),
     }

@@ -1284,14 +1284,13 @@ async def test_post_install_launch_refusal_does_not_report_success(
 
 
 @pytest.mark.parametrize("revoke_at", ["write", "push", "verification", "submitted"])
-async def test_adb_transaction_uses_current_consent_until_command_submission(
+async def test_adb_transaction_rechecks_policy_until_command_submission(
     route, hass, monkeypatch, revoke_at
 ):
     """Preparation is reversible; a submitted PM request must finish and verify."""
     from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 
     from custom_components.panel_assistant import install_adb, update_policy
-    from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 
     from .install_adb_fakes import (
         JOB_ID,
@@ -1307,16 +1306,10 @@ async def test_adb_transaction_uses_current_consent_until_command_submission(
         _single_output,
     )
 
-    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
-    entry = route.entry
-    hass.config_entries.async_update_entry(
-        entry, options={CONF_PRERELEASE_PANEL_BUILDS: True}
-    )
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0-rc1")
 
     def revoke():
-        hass.config_entries.async_update_entry(
-            entry, options={CONF_PRERELEASE_PANEL_BUILDS: False}
-        )
+        monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
 
     original_executor = hass.async_add_executor_job
 
@@ -1390,7 +1383,6 @@ async def test_adb_transaction_uses_current_consent_until_command_submission(
         assert device.pushes[0][0][1] == REMOTE_PATH
         route.launch.assert_not_awaited()
         verified.assert_not_awaited()
-    assert entry.options[CONF_PRERELEASE_PANEL_BUILDS] is False
     assert (
         f"rm -f /data/local/tmp/ha-paneld-install-{JOB_ID}.apk" in device.commands[-1]
     )

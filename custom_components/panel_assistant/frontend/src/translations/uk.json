@@ -35,6 +35,11 @@
     "pillClosed": "Закрито"
   },
   "updateIndicator": {
+    "updateStatus": "Оновлення Panel Assistant",
+    "updatePrereleaseOn": "Попередні версії увімкнено.",
+    "updatePrereleaseOff": "Попередні версії вимкнено.",
+    "updatePrereleaseUnknown": "Стан попередніх версій недоступний.",
+    "updateOpenStore": "Відкрити налаштування магазину",
     "updateAvailable": "Panel Assistant {version} is available",
     "updateInstalling": "Installing Panel Assistant {version}…",
     "updateCurrent": "You have {version}.",

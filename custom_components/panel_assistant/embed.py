@@ -48,13 +48,16 @@ from homeassistant.config_entries import (
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.http import HomeAssistantView, current_request
 
 from .blob import async_get_blobs, receive, send
 from .const import DOMAIN
 from .device import panel_display_name
 from .repairs_restart import SIGNAL_RESTART_PENDING, restart_pending
+from .store_prerelease import STORE_DOMAINS, store_prerelease
 from .transport_protocol import ERR_PANEL_UNAVAILABLE, OUTCOME_APPLIED
 from .transport_sessions import (
     SIDEBAR_SESSION,
@@ -469,13 +472,18 @@ def ws_sidebar_updates(
     stays reachable), yet the sidebar must retry a refused open and reopen its
     page's subscriptions. A burst of changes is sent as one event.
 
-    An `integration` event carries the builds a Home Assistant restart would
-    swap (restart_pending()), sent when that changes; a subscription made while
-    none is pending gets none, so a sidebar treats a new subscription as none.
+    An `integration` event carries any pending restart and the store's
+    pre-release switch state. A subscription gets the current snapshot if
+    either exists, and a new snapshot only when what it shows changes.
     """
     msg_id = msg["id"]
     sent: list[dict[str, Any]] | None = None
-    pending_sent: dict[str, Any] | None = None
+    integration_sent: tuple[dict[str, Any] | None, dict[str, str] | None] = (
+        None,
+        None,
+    )
+    switch_id: str | None = None
+    cancel_switch: Callable[[], None] | None = None
     force = False
     notices: set[str] = set()
     handle: asyncio.Handle | None = None
@@ -483,16 +491,56 @@ def ws_sidebar_updates(
 
     @callback
     def close() -> None:
-        nonlocal handle
+        nonlocal handle, cancel_switch
         if handle is not None:
             handle.cancel()
             handle = None
+        if cancel_switch is not None:
+            cancel_switch()
+            cancel_switch = None
         while unsubscribers:
             unsubscribers.pop()()
 
     @callback
+    def push_integration() -> None:
+        nonlocal integration_sent, switch_id, cancel_switch
+        status = store_prerelease(hass)
+        if status["entity_id"] != switch_id:
+            if cancel_switch is not None:
+                cancel_switch()
+            switch_id = status["entity_id"]
+            cancel_switch = (
+                async_track_state_change_event(hass, switch_id, switch_changed)
+                if switch_id is not None
+                else None
+            )
+        pending = restart_pending(hass)
+        # An installed store can open its repository menu without a switch.
+        store = (
+            {
+                "store": status["store"],
+                "state": status["state"],
+                "url": status["url"],
+            }
+            if status["store"] is not None
+            else None
+        )
+        if (pending, store) != integration_sent:
+            integration_sent = (pending, store)
+            connection.send_message(
+                event_message(
+                    msg_id,
+                    {
+                        "kind": "integration",
+                        "pending": pending,
+                        "store_prerelease": store,
+                    },
+                )
+            )
+
+    @callback
     def flush() -> None:
-        nonlocal handle, sent, force, pending_sent
+        nonlocal handle, sent, force
         handle = None
         if connection.subscriptions.get(msg_id) is not close:
             close()
@@ -511,11 +559,7 @@ def ws_sidebar_updates(
                 event_message(msg_id, {"kind": "panels", "panels": rows})
             )
         force = False
-        if (pending := restart_pending(hass)) != pending_sent:
-            pending_sent = pending
-            connection.send_message(
-                event_message(msg_id, {"kind": "integration", "pending": pending})
-            )
+        push_integration()
         for topic in sorted(notices):
             connection.send_message(
                 event_message(msg_id, {"kind": "changed", "topic": topic})
@@ -537,12 +581,21 @@ def ws_sidebar_updates(
 
     @callback
     def entry_changed(_change: Any, entry: ConfigEntry) -> None:
-        if entry.domain == DOMAIN:
+        if entry.domain == DOMAIN or entry.domain in STORE_DOMAINS:
             schedule()
 
     @callback
     def device_changed(_event: Event[Any]) -> None:
         schedule()
+
+    @callback
+    def switch_changed(_event: Event[Any]) -> None:
+        schedule()
+
+    @callback
+    def registry_changed(event: Event[er.EventEntityRegistryUpdatedData]) -> None:
+        if event.data["entity_id"].startswith("switch."):
+            schedule()
 
     unsubscribers.append(async_dispatcher_connect(hass, SIGNAL_SIDEBAR, changed))
     unsubscribers.append(
@@ -554,14 +607,14 @@ def ws_sidebar_updates(
     unsubscribers.append(
         async_dispatcher_connect(hass, SIGNAL_RESTART_PENDING, schedule)
     )
+    unsubscribers.append(
+        hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, registry_changed)
+    )
     connection.subscriptions[msg_id] = close
     connection.send_result(msg_id)
     sent = panel_rows(hass)
     connection.send_message(event_message(msg_id, {"kind": "panels", "panels": sent}))
-    if (pending_sent := restart_pending(hass)) is not None:
-        connection.send_message(
-            event_message(msg_id, {"kind": "integration", "pending": pending_sent})
-        )
+    push_integration()
 
 
 @require_admin

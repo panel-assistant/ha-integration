@@ -138,7 +138,7 @@ from .transport_sessions import (
     signal_native_removed,
     signal_observations,
 )
-from .update_policy import overlaps, policy_for, prereleases_allowed
+from .update_policy import overlaps, policy_for
 from .voice_stream import async_get_voice_stream
 from .volume_number import async_retire_volume_number
 
@@ -731,7 +731,6 @@ def _accept_hello(
         addresses=tuple(msg.get("addresses", ())),
         http_port=msg.get("http_port"),
         unknown_channels=unknown,
-        prerelease_panel_builds=prereleases_allowed(entry),
         local_adb_deferred=not local_adb_allowed,
         shared_settings_offer=msg.get("shared_settings"),
         managed_profiles_offer=msg.get("managed_profiles"),
@@ -755,7 +754,7 @@ def _accept_hello(
         "capabilities": sorted(capabilities),
         "integration": {"version": INTEGRATION_VERSION},
         "lifecycle": hass.data[DOMAIN][DATA_LIFECYCLE].snapshot(),
-        "update_policy": policy_for(entry),
+        "update_policy": policy_for(),
         "connection": {
             "instance_id": hass.data[DOMAIN][DATA_INSTANCE_ID],
             "user_id": user_id,

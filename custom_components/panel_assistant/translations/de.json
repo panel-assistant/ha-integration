@@ -2421,16 +2421,6 @@
         "title": "Home Assistant auf dem Panel zulassen",
         "description": "Wähle „OK“ und sieh dann auf den Bildschirm von {panel}: Setze das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe auf **Zulassen**. Android bezeichnet Home Assistant möglicherweise als Computer."
       },
-      "updates": {
-        "title": "Panel-Updates",
-        "description": "Wähle, welche Builds der Panel-App dieses Panel erhalten darf. Jeder Build muss mit dem laufenden Panel Assistant kompatibel sein.",
-        "data": {
-          "prerelease_panel_builds": "Vorabversionen der Panel-App zulassen"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Eine Vorabversion von Panel Assistant erlaubt bereits Vorabversionen der Panel-App."
-        }
-      },
       "remove_app": {
         "title": "Panel Assistant von {panel} entfernen",
         "description": "Panel Assistant stellt den Startbildschirm des Panels sowie die Hersteller-Apps und Einstellungen wieder her, die es geändert hat, deinstalliert sich dann selbst und löscht dieses Panel aus Home Assistant. Seine Einstellungen auf dem Panel werden gelöscht.\n\nAuf manchen Panels und Firmware-Versionen gibt es nach dem Entfernen keinen Weg mehr zurück zu den Android-Einstellungen oder zum Debugging über das Netzwerk, sodass die App nicht erneut installiert werden kann, ohne das Panel zu öffnen. Lies, [was das Entfernen bei diesem Panel bewirken kann]({risks_url}), bevor du „OK“ wählst."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "Das Panel hat sich noch nicht verbunden. Schließe die Schritte auf seiner Einrichtungsseite ab und wähle dann erneut „Fertig“."
     },
     "abort": {
+      "store_prerelease_on": "Vorabversionen sind im Store aktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
+      "store_prerelease_off": "Vorabversionen sind im Store deaktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
+      "store_prerelease_unknown": "Die Einstellung für Vorabversionen im Store ist nicht verfügbar.\n\n[Panel Assistant im Store öffnen]({store_url})",
       "removed_entry_deleted": "Panel Assistant wurde entfernt und das Panel aus Home Assistant gelöscht.",
       "panel_connected": "Das Panel ist eingerichtet und mit Home Assistant verbunden."
     },

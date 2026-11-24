@@ -35,6 +35,11 @@
     "pillClosed": "Gesloten"
   },
   "updateIndicator": {
+    "updateStatus": "Updates voor Panel Assistant",
+    "updatePrereleaseOn": "Voorlopige versies zijn ingeschakeld.",
+    "updatePrereleaseOff": "Voorlopige versies zijn uitgeschakeld.",
+    "updatePrereleaseUnknown": "De status van voorlopige versies is niet beschikbaar.",
+    "updateOpenStore": "Winkelinstellingen openen",
     "updateAvailable": "Panel Assistant {version} is available",
     "updateInstalling": "Installing Panel Assistant {version}…",
     "updateCurrent": "You have {version}.",

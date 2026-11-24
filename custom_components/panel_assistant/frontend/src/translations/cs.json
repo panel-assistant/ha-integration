@@ -35,6 +35,11 @@
     "pillClosed": "Zavřeno"
   },
   "updateIndicator": {
+    "updateStatus": "Aktualizace Panel Assistant",
+    "updatePrereleaseOn": "Aktualizace na předběžné verze jsou zapnuté.",
+    "updatePrereleaseOff": "Aktualizace na předběžné verze jsou vypnuté.",
+    "updatePrereleaseUnknown": "Stav aktualizací na předběžné verze není dostupný.",
+    "updateOpenStore": "Otevřít nastavení obchodu",
     "updateAvailable": "Panel Assistant {version} is available",
     "updateInstalling": "Installing Panel Assistant {version}…",
     "updateCurrent": "You have {version}.",

@@ -2421,16 +2421,6 @@
         "title": "Povolit Home Assistant na panelu",
         "description": "Zvolte Odeslat a podívejte se na obrazovku panelu {panel}: zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**. Android může Home Assistant označovat jako počítač."
       },
-      "updates": {
-        "title": "Aktualizace panelu",
-        "description": "Vyberte, která sestavení aplikace pro panely smí tento panel přijímat. Každé sestavení musí být kompatibilní s běžící integrací Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Povolit předběžná sestavení pro panely"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Předběžná verze Panel Assistant už předběžná sestavení pro panely povoluje."
-        }
-      },
       "remove_app": {
         "title": "Odebrat Panel Assistant z panelu {panel}",
         "description": "Panel Assistant obnoví domovskou obrazovku panelu a aplikace a nastavení výrobce, které změnil, potom se odinstaluje a odstraní tento panel z Home Assistant. Jeho nastavení na panelu budou smazána.\n\nNa některých panelech a verzích firmwaru po odebrání nezůstane žádná cesta zpět do nastavení systému Android nebo k ladění po síti, takže aplikaci nebude možné znovu nainstalovat bez otevření panelu. Než zvolíte Odeslat, přečtěte si, [jak může odebrání ovlivnit tento panel]({risks_url})."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "Panel se ještě nepřipojil. Dokončete kroky na jeho stránce nastavení a pak znovu zvolte Hotovo."
     },
     "abort": {
+      "store_prerelease_on": "Předběžné verze jsou v obchodě povolené.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
+      "store_prerelease_off": "Předběžné verze jsou v obchodě vypnuté.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
+      "store_prerelease_unknown": "Nastavení předběžných verzí v obchodě není dostupné.\n\n[Otevřít Panel Assistant v obchodě]({store_url})",
       "removed_entry_deleted": "Panel Assistant byl odebrán a panel byl smazán z Home Assistant.",
       "panel_connected": "Panel je nastaven a připojen k Home Assistant."
     },

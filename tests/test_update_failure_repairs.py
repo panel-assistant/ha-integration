@@ -48,7 +48,6 @@ from custom_components.panel_assistant.client import (
 )
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP_OWED,
-    CONF_PRERELEASE_PANEL_BUILDS,
     DOMAIN,
 )
 from custom_components.panel_assistant.coordinator import (
@@ -835,17 +834,17 @@ async def test_older_targetless_repair_clears_only_at_verified_current_feed_buil
         ] == "interrupted rollout"
 
 
-@pytest.mark.parametrize("opted_in", [True, False])
-async def test_stable_pa_clears_repair_at_prerelease_feed_build_for_opted_in_panel(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, opted_in: bool
+@pytest.mark.parametrize("pa_version,clears", [("0.9.0", False), ("0.9.0-rc1", True)])
+async def test_repair_respects_loaded_build_channel_despite_legacy_entry_option(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, pa_version: str, clears: bool
 ) -> None:
-    """An opted-in panel counts the feed's newest prerelease as current."""
-    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.9.0")
+    """Only a loaded prerelease counts the feed's newest prerelease as current."""
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", pa_version)
     entry = MockConfigEntry(
         domain="panel_assistant",
         title="Test panel",
         data={CONF_ADDRESS: "panel.local"},
-        options={CONF_PRERELEASE_PANEL_BUILDS: opted_in},
+        options={"prerelease_panel_builds": not clears},
     )
     entry.add_to_hass(hass)
     issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
@@ -895,7 +894,7 @@ async def test_stable_pa_clears_repair_at_prerelease_feed_build_for_opted_in_pan
 
     assert (
         ir.async_get(hass).async_get_issue("panel_assistant", issue_id) is None
-    ) is opted_in
+    ) is clears
 
 
 @pytest.mark.parametrize("reported_code", [101, 102, 103, None])

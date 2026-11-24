@@ -328,32 +328,22 @@ def _restart_into(
     entity.coordinator.async_request_refresh = AsyncMock(side_effect=refresh)
 
 
-async def test_unstarted_staged_commit_retry_rechecks_current_consent(
+async def test_unstarted_staged_commit_retry_rechecks_loaded_build_policy(
     hass: HomeAssistant, delivery: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Revocation after an unconnected commit discards the prepared upload."""
+    """A policy refusal after an unconnected commit discards the prepared upload."""
     from custom_components.panel_assistant import update_policy
-    from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 
     from .test_update import _connection_refused
 
-    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        entry_id="entry-id",
-        data={},
-        options={CONF_PRERELEASE_PANEL_BUILDS: True},
-    )
-    entry.add_to_hass(hass)
+    monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0-rc3")
     entity, client = _entity(hass, package=PACKAGE_ID)
     _restart_into(entity, client, 772, package=PACKAGE_ID)
     sent = []
 
     async def commit(token):
         sent.append(token)
-        hass.config_entries.async_update_entry(
-            entry, options={CONF_PRERELEASE_PANEL_BUILDS: False}
-        )
+        monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", "0.7.0")
         raise _connection_refused()
 
     client.async_commit_apk.side_effect = commit
@@ -1629,11 +1619,11 @@ async def test_feed_skips_unknown_and_incompatible_heads_before_download(
     ("pa_version", "opt_in", "expected_code"),
     [
         ("0.7.0", False, 772),
-        ("0.7.0", True, 773),
+        ("0.7.0", True, 772),
         ("0.7.0-rc3", False, 773),
     ],
 )
-async def test_feed_channel_follows_loaded_pa_and_entry_opt_in(
+async def test_feed_channel_follows_loaded_pa_despite_legacy_entry_option(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     pa_version: str,
@@ -1641,13 +1631,12 @@ async def test_feed_channel_follows_loaded_pa_and_entry_opt_in(
     expected_code: int,
 ) -> None:
     from custom_components.panel_assistant import update_policy
-    from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS
 
     monkeypatch.setattr(update_policy, "INTEGRATION_VERSION", pa_version)
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id="entry-id",
-        options={CONF_PRERELEASE_PANEL_BUILDS: opt_in},
+        options={"prerelease_panel_builds": opt_in},
     )
     entry.add_to_hass(hass)
     final = replace(_build(772), version_name="0.9.10")

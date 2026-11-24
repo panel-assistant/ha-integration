@@ -103,8 +103,6 @@ CONF_SESSION_WRITES = "session_writes"
 # The entry option that chose who owned a panel's entities while MQTT could.
 # Nothing reads it; the entry migration to minor version 2 drops it.
 CONF_AUTHORITY = "authority"
-# A stable integration may admit prerelease panel builds for this panel only.
-CONF_PRERELEASE_PANEL_BUILDS = "prerelease_panel_builds"
 # Off: a voice turn leaves the other media players in the panel's area alone.
 CONF_DUCK_PLAYERS = "duck_players"
 # The entry data key holding the record Panel Assistant 0.9.0 and earlier wrote

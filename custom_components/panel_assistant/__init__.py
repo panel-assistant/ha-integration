@@ -97,7 +97,7 @@ from .repairs_upgrade import (
 from .rest_api_fallback import current_fallback_credentials, paired_session_required
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
-from .transport_sessions import async_apply_update_policy, async_get_sessions
+from .transport_sessions import async_get_sessions
 from .ui_relay import async_setup_ui_relay
 from .update_coordinator import PanelUpdateCoordinator, PanelUpdateSnapshot
 from .voice import (
@@ -571,13 +571,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
 
 async def _async_entry_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Regrant the panel's session when its update grant changed.
-
-    Every write keeps the entry loaded: binding, and a changed address, which
-    the running client simply polls from now on, so the panel's session
-    survives its own repair.
-    """
-    async_apply_update_policy(hass, entry)
+    """Keep the running client pointed at the panel's current address."""
     runtime_data = getattr(entry, "runtime_data", None)
     if runtime_data is None:
         return

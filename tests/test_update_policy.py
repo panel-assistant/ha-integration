@@ -1,41 +1,17 @@
 """Admission of panel builds follows the running integration and native range."""
 
-from unittest.mock import patch
-
 import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.update_policy import (
     build_allowed,
-    policy_for,
-    prereleases_allowed,
     version_allowed,
 )
-
-
-@pytest.mark.parametrize("pa_version", ["1.0.0", "1.0.0-rc1"])
-@pytest.mark.parametrize("override", [False, True])
-def test_channel_defaults_to_running_pa_with_per_panel_opt_in(
-    pa_version: str, override: bool
-) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, options={"prerelease_panel_builds": override}
-    )
-    with patch(
-        "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION",
-        pa_version,
-    ):
-        assert prereleases_allowed() is ("-" in pa_version)
-        assert prereleases_allowed(entry) is (override or "-" in pa_version)
-        assert policy_for(entry) == {
-            "protocolMin": 5,
-            "protocolMax": 5,
-            "prerelease": override or "-" in pa_version,
-        }
 
 
 @pytest.mark.parametrize(
@@ -95,57 +71,42 @@ def test_only_bounded_ordered_native_ranges_are_admitted(
     assert build_allowed("1.0.0", low, high, allow_prerelease=True) is expected
 
 
-@pytest.mark.parametrize("override", ["true", 1, None, False])
-def test_prerelease_opt_in_must_be_explicit_boolean(override: object) -> None:
-    entry = MockConfigEntry(
-        domain=DOMAIN, options={"prerelease_panel_builds": override}
-    )
-    with patch(
-        "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION", "1.0.0"
-    ):
-        assert not prereleases_allowed(entry)
-
-
-def test_unproven_pa_channel_never_widens_admission() -> None:
-    entry = MockConfigEntry(domain=DOMAIN, options={"prerelease_panel_builds": True})
-    with patch(
-        "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION", "unknown"
-    ):
-        assert not prereleases_allowed(entry)
-
-
-async def test_offline_panel_options_default_off_and_remain_per_panel(
-    hass: HomeAssistant,
+@pytest.mark.parametrize("state", ["on", "off", "unknown"])
+async def test_offline_panel_updates_shows_store_state_without_saving(
+    hass: HomeAssistant, state: str
 ) -> None:
-    """The option is available without native entities and never edits another panel."""
+    """The OptionsFlow displays the store's state and leaves entry options alone."""
+    options = {"prerelease_panel_builds": True, "duck_players": False}
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="a" * 64,
         data={CONF_ADDRESS: "panel.local"},
-    )
-    other = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id="b" * 64,
-        data={CONF_ADDRESS: "other.local"},
+        options=options,
     )
     entry.add_to_hass(hass)
-    other.add_to_hass(hass)
+    store = MockConfigEntry(domain="marketplace")
+    store.add_to_hass(hass)
+    url = (
+        "/marketplace/repository?owner=panel-assistant&repository=ha-integration"
+        "&category=integration"
+    )
+    if state != "unknown":
+        switch = er.async_get(hass).async_get_or_create(
+            "switch", "marketplace", "1354504334", config_entry=store
+        )
+        hass.states.async_set(switch.entity_id, state)
     menu = await hass.config_entries.options.async_init(entry.entry_id)
     assert menu["type"] is FlowResultType.MENU
     assert "updates" in menu["menu_options"]
-    form = await hass.config_entries.options.async_configure(
+    shown = await hass.config_entries.options.async_configure(
         menu["flow_id"], {"next_step_id": "updates"}
     )
-    assert form["type"] is FlowResultType.FORM
-    assert form["data_schema"]({}) == {"prerelease_panel_builds": False}
-    saved = await hass.config_entries.options.async_configure(
-        menu["flow_id"], {"prerelease_panel_builds": True}
-    )
-    assert saved["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options == {"prerelease_panel_builds": True}
+    assert shown["type"] is FlowResultType.ABORT
+    assert shown["reason"] == f"store_prerelease_{state}"
+    assert shown["description_placeholders"] == {"store_url": url}
+    assert entry.options == options
     assert entry.data == {CONF_ADDRESS: "panel.local"}
     assert entry.unique_id == "a" * 64
-    assert dict(other.options) == {}
 
 
 @pytest.mark.parametrize(

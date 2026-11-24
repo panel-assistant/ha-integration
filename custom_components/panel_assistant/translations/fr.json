@@ -2421,16 +2421,6 @@
         "title": "Autoriser Home Assistant sur le panneau",
         "description": "Sélectionnez Valider, puis regardez l’écran de {panel} : cochez **Toujours autoriser sur cet ordinateur**, puis touchez **Autoriser**. Android peut décrire Home Assistant comme un ordinateur."
       },
-      "updates": {
-        "title": "Mises à jour du panneau",
-        "description": "Choisissez les versions de l’application du panneau que ce panneau peut recevoir. Chaque version doit être compatible avec le Panel Assistant en cours d’exécution.",
-        "data": {
-          "prerelease_panel_builds": "Autoriser les préversions de l’application du panneau"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Une préversion de Panel Assistant autorise déjà les préversions de l’application du panneau."
-        }
-      },
       "remove_app": {
         "title": "Retirer Panel Assistant de {panel}",
         "description": "Panel Assistant restaure l'écran d'accueil du panneau ainsi que les applications et réglages du fabricant qu'il a modifiés, puis se désinstalle et supprime ce panneau de Home Assistant. Ses réglages sur le panneau sont supprimés.\n\nSur certains panneaux et versions de firmware, le retirer ne laisse plus aucun moyen de revenir aux Paramètres Android ni au débogage réseau ; l'application ne pourrait alors être réinstallée qu'en ouvrant le panneau. Lisez [ce que le retrait peut faire à ce panneau]({risks_url}) avant de sélectionner Valider."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "Le panneau ne s'est pas encore connecté. Terminez les étapes sur sa page de configuration, puis cliquez de nouveau sur Terminé."
     },
     "abort": {
+      "store_prerelease_on": "Les préversions sont activées dans la boutique.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
+      "store_prerelease_off": "Les préversions sont désactivées dans la boutique.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
+      "store_prerelease_unknown": "Le réglage des préversions de la boutique est indisponible.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
       "removed_entry_deleted": "Panel Assistant a été retiré et le panneau supprimé de Home Assistant.",
       "panel_connected": "Le panneau est configuré et connecté à Home Assistant."
     },

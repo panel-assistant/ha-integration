@@ -2421,16 +2421,6 @@
         "title": "Allow Home Assistant on the panel",
         "description": "Select Submit, then look at the screen of {panel}: tick **Always allow from this computer**, then tap **Allow**. Android may call Home Assistant a computer."
       },
-      "updates": {
-        "title": "Panel updates",
-        "description": "Choose which panel app builds this panel may receive. Every build must be compatible with the running Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Allow prerelease panel builds"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "A prerelease Panel Assistant already allows prerelease panel builds."
-        }
-      },
       "remove_app": {
         "title": "Remove Panel Assistant from {panel}",
         "description": "Panel Assistant restores the panel's home screen and the vendor apps and settings it changed, then uninstalls itself and deletes this panel from Home Assistant. Its settings on the panel are deleted.\n\nOn some panels and firmware versions, removing it leaves no way back to Android Settings or network debugging, so the app could not be installed again without opening the panel. Read [what removal can do to this panel]({risks_url}) before you select Submit."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "The panel hasn't connected yet. Finish the steps on its setup page, then select Done again."
     },
     "abort": {
+      "store_prerelease_on": "Pre-releases are enabled in the store.\n\n[Open Panel Assistant in the store]({store_url})",
+      "store_prerelease_off": "Pre-releases are disabled in the store.\n\n[Open Panel Assistant in the store]({store_url})",
+      "store_prerelease_unknown": "The store’s pre-release setting is unavailable.\n\n[Open Panel Assistant in the store]({store_url})",
       "removed_entry_deleted": "Panel Assistant was removed and the panel was deleted from Home Assistant.",
       "panel_connected": "The panel is set up and connected to Home Assistant."
     },

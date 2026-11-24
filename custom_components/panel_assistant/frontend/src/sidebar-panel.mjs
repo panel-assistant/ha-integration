@@ -236,7 +236,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
-    this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version });
+    this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
     this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab) });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
     const menu = root.querySelector('#menu');
@@ -450,8 +450,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     this.#retry = null;
     this.#endList(true);
     const generation = ++this.#listGeneration;
-    // A new subscription says nothing while no restart waits (embed.py ws_sidebar_updates).
-    this.#update.setPending(null);
+    // A new subscription reads the current restart and store status from Home Assistant.
+    this.#update.setIntegrationStatus(null);
     if (!this.#admin()) { this.#render(); return; }
     const connection = this.#hass.connection;
     const list = { connection, unsubscribe: null };
@@ -485,7 +485,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       if (this.#selected === ALL) this.#allPanels.changed(event.topic);
       return;
     }
-    if (event.kind === 'integration') { this.#update.setPending(event.pending); return; }
+    if (event.kind === 'integration') { this.#update.setIntegrationStatus(event); return; }
     if (event.kind !== 'panels') return;
     let panels;
     try {

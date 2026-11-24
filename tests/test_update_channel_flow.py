@@ -33,7 +33,7 @@ from tests.test_config_flow import install_release_catalog as install_release_ca
 async def test_default_install_recommendation_follows_pa_catalogue_first_row(
     hass: HomeAssistant, install_release_catalog: AsyncMock
 ) -> None:
-    """An automatic PA-channel prerelease is the default without a per-panel opt-in."""
+    """The default install follows the loaded Panel Assistant release channel."""
     selected = _rc_release("v0.9.8-rc1")
     install_release_catalog.return_value = [
         {"tag": selected.tag, "prerelease": True},
@@ -99,10 +99,10 @@ async def test_default_install_recommendation_follows_pa_catalogue_first_row(
 
 
 @pytest.mark.parametrize("opt_in", [False, True])
-async def test_completed_install_preserves_its_per_panel_prerelease_choice(
+async def test_completed_install_does_not_save_artifact_consent_as_an_entry_option(
     hass: HomeAssistant, opt_in: bool
 ) -> None:
-    """A fresh entry carries its durable receipt's explicit channel consent."""
+    """Explicit consent to install the artifact does not affect future updates."""
     version = "0.9.7-rc3" if opt_in else "0.9.7"
     receipt = replace(
         _receipt(InstallPhase.HEALTHY_UNCLAIMED),
@@ -128,6 +128,4 @@ async def test_completed_install_preserves_its_per_panel_prerelease_choice(
         result = await flow.async_step_install_result()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {CONF_ADDRESS: TARGET.address}
-    assert result["options"] == {
-        **({"prerelease_panel_builds": True} if opt_in else {}),
-    }
+    assert result.get("options", {}) == {}

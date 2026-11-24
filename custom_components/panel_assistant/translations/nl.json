@@ -2421,16 +2421,6 @@
         "title": "Geef Home Assistant toestemming op het paneel",
         "description": "Klik op ‘Verzenden’ en kijk dan naar het scherm van {panel}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen."
       },
-      "updates": {
-        "title": "Paneelupdates",
-        "description": "Kies welke builds van de paneelapp dit paneel mag ontvangen. Elke build moet compatibel zijn met de draaiende Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Voorlopige versies van de paneelapp toestaan"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Een voorlopige versie van Panel Assistant staat voorlopige versies van de paneelapp al toe."
-        }
-      },
       "remove_app": {
         "title": "Panel Assistant van {panel} halen",
         "description": "Panel Assistant zet het startscherm van het paneel en de fabrikantapps en -instellingen die het had gewijzigd terug, verwijdert daarna zichzelf en verwijdert dit paneel uit Home Assistant. De instellingen van Panel Assistant op het paneel worden gewist.\n\nOp sommige panelen en firmwareversies is er daarna geen weg meer terug naar de Android-instellingen of naar debuggen via het netwerk, zodat de app niet opnieuw kan worden geïnstalleerd zonder het paneel open te maken. Lees [wat het weghalen met dit paneel kan doen]({risks_url}) voordat je op ‘Verzenden’ klikt."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "Het paneel heeft nog geen verbinding gemaakt. Rond de stappen op de installatiepagina af en klik dan opnieuw op Klaar."
     },
     "abort": {
+      "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
+      "store_prerelease_off": "Voorlopige versies zijn uitgeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
+      "store_prerelease_unknown": "De winkelinstelling voor voorlopige versies is niet beschikbaar.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",
       "panel_connected": "Het paneel is ingesteld en verbonden met Home Assistant."
     },

@@ -115,7 +115,6 @@ REASON_SUPERSEDED: Final = "superseded"
 REASON_ENTRY_UNLOADED: Final = "entry_unloaded"
 REASON_USER_REMOVED: Final = "user_removed"
 REASON_BINDING_CHANGED: Final = "binding_changed"
-REASON_UPDATE_POLICY_CHANGED: Final = "update_policy_changed"
 
 # Command outcomes a panel reports. Interim ``pending_approval`` is followed by
 # exactly one final outcome.

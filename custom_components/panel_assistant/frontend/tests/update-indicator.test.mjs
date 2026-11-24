@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markup, fakeHass, mount, tick, SIDEBAR_MESSAGES } from './fixtures/sidebar-harness.mjs';
+import { markup, fakeHass, mount, tick, pushed, SIDEBAR_MESSAGES } from './fixtures/sidebar-harness.mjs';
 import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
 import { parsePending, storeEntity, storeUpdate, notesExcerpt } from '../src/update-indicator.mjs';
 
@@ -41,7 +41,11 @@ function changed(panel, hass, states) {
   return next;
 }
 
-const pending = async (hass, value = PENDING) => { hass.lists.filter(sub => !sub.unsubscribed).at(-1).callback({ kind: 'integration', pending: value }); await tick(); };
+const integrationStatus = async (hass, event) => {
+  hass.lists.filter(sub => !sub.unsubscribed).at(-1).callback({ kind: 'integration', ...event });
+  await tick();
+};
+const pending = (hass, value = PENDING) => integrationStatus(hass, { pending: value });
 const visible = $ => !$('#update').hidden;
 
 test('a pushed waiting build parses strictly; anything malformed reads as none', () => {
@@ -83,6 +87,58 @@ test('nothing waiting and no store release shows nothing beside the build number
   assert.equal(visible($), false);
   const { $: $2 } = await open(withStore(fakeHass(), storeState('off')));
   assert.equal(visible($2), false);
+});
+
+test('the store setting is reachable without an update and follows store changes', async () => {
+  const hass = withStore(fakeHass(), storeState('off'));
+  const { $ } = await open(hass);
+  assert.equal(visible($), false);
+  const url = '/config/devices/device/abcdef';
+  await integrationStatus(hass, { pending: null, store_prerelease: { state: 'off', url } });
+  assert.equal(visible($), true);
+  assert.equal($('#update-button').getAttribute('aria-label'), 'Panel Assistant updates');
+  assert.equal($('#update-dot').hidden, true);
+  $('#update-button').fire('click');
+  assert.equal($('#update-pop').hidden, false);
+  assert.equal($('#update-actions').hidden, true);
+  assert.equal($('#update-prerelease').textContent, 'Pre-release updates are off.');
+
+  await integrationStatus(hass, { pending: null, store_prerelease: { state: 'on', url } });
+  assert.equal($('#update-pop').hidden, false);
+  assert.equal($('#update-prerelease').textContent, 'Pre-release updates are on.');
+  await integrationStatus(hass, { pending: null, store_prerelease: { state: 'unknown', url } });
+  assert.equal($('#update-prerelease').textContent, 'Pre-release status is unavailable.');
+  const link = $('#update-store-link');
+  assert.equal(link.textContent, 'Open store settings');
+  assert.equal(link.getAttribute('href'), url);
+  const entries = pushed.length;
+  link.fire('click', { button: 0, ctrlKey: true });
+  assert.equal(pushed.length, entries, 'modified clicks keep the browser navigation');
+  link.fire('click', { button: 0, preventDefault() {} });
+  assert.equal(pushed.length, entries + 1);
+  assert.equal(pushed.at(-1)[2], url);
+  assert.equal($('#update-pop').hidden, true);
+  assert.deepEqual(hass.ws, []);
+  assert.deepEqual(hass.services, []);
+
+  await integrationStatus(hass, { pending: null, store_prerelease: null });
+  assert.equal(visible($), false);
+});
+
+test('the install offer and pre-release status use the same store', async () => {
+  const hass = withStore(fakeHass(), storeState('on'));
+  hass.entities[STORE_ID].platform = 'hacs';
+  hass.entities['update.marketplace_pa'] = { platform: 'marketplace' };
+  hass.states['update.marketplace_pa'] = storeState('off');
+  const { $ } = await open(hass);
+  assert.equal($('#update-dot').hidden, false);
+  await integrationStatus(hass, {
+    pending: null,
+    store_prerelease: { store: 'marketplace', state: 'off', url: '/marketplace/repository/1354504334' },
+  });
+  assert.equal($('#update-dot').hidden, true);
+  $('#update-button').fire('click');
+  assert.equal($('#update-actions').hidden, true);
 });
 
 test('a build waiting for a restart shows both builds and restarts only after a second, confirming press', async () => {
@@ -179,7 +235,7 @@ test('a hover opens the card for a moment; a click keeps it open and Escape clos
 
 test('every indicator string renders, in the owner\'s language', async () => {
   const seen = new Set();
-  const read = $ => { for (const id of ['#update-title', '#update-detail', '#update-link', '#update-action', '#update-cancel', '#update-restart']) seen.add($(id).textContent); seen.add($('#update-button').getAttribute('aria-label')); };
+  const read = $ => { for (const id of ['#update-title', '#update-detail', '#update-link', '#update-prerelease', '#update-store-link', '#update-action', '#update-cancel', '#update-restart']) seen.add($(id).textContent); seen.add($('#update-button').getAttribute('aria-label')); };
   const restart = withStore(fakeHass(), storeState('off'));
   const one = await open(restart);
   await pending(restart);
@@ -194,6 +250,12 @@ test('every indicator string renders, in the owner\'s language', async () => {
   read(two.$);
   changed(two.panel, store, { [STORE_ID]: storeState('on', { in_progress: true }) });
   read(two.$);
+  const idle = withStore(fakeHass(), storeState('off'));
+  const statusCard = await open(idle);
+  for (const state of ['on', 'off', 'unknown']) {
+    await integrationStatus(idle, { pending: null, store_prerelease: { state, url: '/config/devices/device/abcdef' } });
+    read(statusCard.$);
+  }
   for (const [key, value] of Object.entries(MESSAGES)) {
     const shown = [...seen].some(text => text === value || (value.includes('{') && text.startsWith(value.split('{')[0])));
     assert.ok(shown, `updateIndicator.${key} ("${value}") was never rendered`);

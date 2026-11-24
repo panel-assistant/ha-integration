@@ -73,7 +73,6 @@ from .client import (
 from .const import (
     CONF_DUCK_PLAYERS,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
-    CONF_PRERELEASE_PANEL_BUILDS,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     INSTALL_RECOVERY_PLACEHOLDERS,
@@ -163,6 +162,7 @@ from .repairs_removal import async_request_removal
 from .repairs_update_route import async_confirm_update_route, help_parameters
 from .repairs_upgrade import ISSUE_OLD_APP_NEEDS_090, runs_old_app
 from .status import PanelStatus
+from .store_prerelease import store_prerelease
 from .transport import _panel_did
 from .transport_binding import (
     BindingRequest,
@@ -1955,11 +1955,6 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=health.panel_id,
             data=data,
-            options=(
-                {CONF_PRERELEASE_PANEL_BUILDS: True}
-                if receipt.artifact.prerelease_opt_in
-                else {}
-            ),
         )
 
     def _show_install_result_retry(
@@ -2648,7 +2643,7 @@ async def async_authorize_existing_panel_adb(
 
 
 class HaPaneldOptionsFlow(OptionsFlow):
-    """Complete setup, configure panel updates, authorise ADB or remove the app."""
+    """Complete setup, view update settings, authorise ADB or remove the app."""
 
     _removal_risks_url: str | None = None
 
@@ -2705,28 +2700,11 @@ class HaPaneldOptionsFlow(OptionsFlow):
     async def async_step_updates(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Allow prerelease panel builds for this panel, retaining other options."""
-        if user_input is not None:
-            return self.async_create_entry(
-                data={
-                    **self.config_entry.options,
-                    CONF_PRERELEASE_PANEL_BUILDS: user_input[
-                        CONF_PRERELEASE_PANEL_BUILDS
-                    ],
-                }
-            )
-        return self.async_show_form(
-            step_id="updates",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_PRERELEASE_PANEL_BUILDS,
-                        default=self.config_entry.options.get(
-                            CONF_PRERELEASE_PANEL_BUILDS, False
-                        ),
-                    ): BooleanSelector()
-                }
-            ),
+        """Show the store's pre-release setting without saving entry options."""
+        setting = store_prerelease(self.hass)
+        return self.async_abort(
+            reason=f"store_prerelease_{setting['state']}",
+            description_placeholders={"store_url": setting["url"]},
         )
 
     async def async_step_voice(

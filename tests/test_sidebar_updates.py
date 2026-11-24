@@ -19,6 +19,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -334,13 +335,17 @@ async def test_a_build_waiting_for_a_restart_is_pushed_once_and_cleared(
     await _events(hass, client)
 
     await async_check_restart_needed(hass, lambda: ON_DISK, loaded=LOADED)
-    assert await _events(hass, client) == [{"kind": "integration", "pending": PENDING}]
+    assert await _events(hass, client) == [
+        {"kind": "integration", "pending": PENDING, "store_prerelease": None}
+    ]
     # The minute check reads the same files again: nothing new to say.
     await async_check_restart_needed(hass, lambda: ON_DISK, loaded=LOADED)
     assert await _events(hass, client) == []
 
     await async_check_restart_needed(hass, lambda: LOADED, loaded=LOADED)
-    assert await _events(hass, client) == [{"kind": "integration", "pending": None}]
+    assert await _events(hass, client) == [
+        {"kind": "integration", "pending": None, "store_prerelease": None}
+    ]
 
 
 async def test_a_sidebar_opened_while_a_restart_waits_is_told_after_the_list(
@@ -351,6 +356,65 @@ async def test_a_sidebar_opened_while_a_restart_waits_is_told_after_the_list(
     events = await _events(hass, client)
     assert [event["kind"] for event in events] == ["panels", "integration"]
     assert events[1]["pending"] == PENDING
+
+
+@pytest.mark.parametrize("store", ["marketplace", "hacs"])
+async def test_sidebar_follows_the_repository_switch_when_it_is_enabled_or_removed(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    entry: MockConfigEntry,
+    store: str,
+) -> None:
+    registry = er.async_get(hass)
+    store_entry = MockConfigEntry(domain=store)
+    store_entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=store_entry.entry_id, identifiers={(store, "1354504334")}
+    )
+    other = registry.async_get_or_create(
+        "switch", store, "another-repository", suggested_object_id="panel_assistant"
+    )
+    switch = registry.async_get_or_create(
+        "switch",
+        store,
+        "1354504334",
+        suggested_object_id="renamed_store_preference",
+        device_id=device.id,
+        disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+    )
+    hass.states.async_set(other.entity_id, "on")
+    client = await _subscribe(hass, hass_ws_client)
+
+    repository = (
+        f"/{store}/repository?owner=panel-assistant&repository=ha-integration"
+        "&category=integration"
+    )
+
+    def snapshot(state: str, url: str | None = None) -> dict[str, Any]:
+        return {
+            "kind": "integration",
+            "pending": None,
+            "store_prerelease": {
+                "store": store,
+                "state": state,
+                "url": url or f"/config/devices/device/{device.id}",
+            },
+        }
+
+    events = await _events(hass, client)
+    assert events[0]["kind"] == "panels"
+    assert events[1:] == [snapshot("unknown", repository)]
+    hass.states.async_set(other.entity_id, "off")
+    assert await _events(hass, client) == []
+
+    registry.async_update_entity(switch.entity_id, disabled_by=None)
+    hass.states.async_set(switch.entity_id, "off")
+    assert await _events(hass, client) == [snapshot("off")]
+    hass.states.async_set(switch.entity_id, "on")
+    assert await _events(hass, client) == [snapshot("on")]
+
+    registry.async_remove(switch.entity_id)
+    assert await _events(hass, client) == [snapshot("unknown", repository)]
 
 
 async def test_unsubscribing_ends_the_pushes(

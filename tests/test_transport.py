@@ -19,7 +19,6 @@ from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import instance_id
@@ -164,31 +163,22 @@ async def _open(client: Any, **changes: Any) -> str:
 
 
 @pytest.mark.parametrize(
-    "pa_version,initial_opt_in,expected_initial,revoked",
-    [
-        ("1.0.0", False, False, True),
-        ("1.0.0", True, True, True),
-        ("1.0.0-rc1", False, True, False),
-    ],
+    "pa_version,expected",
+    [("1.0.0", False), ("1.0.0-rc1", True), ("unknown", False)],
 )
-async def test_panel_update_options_regrant_live_authenticated_policy(
+async def test_hello_policy_follows_loaded_version_and_ignores_legacy_entry_option(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     pa_version: str,
-    initial_opt_in: bool,
-    expected_initial: bool,
-    revoked: bool,
+    expected: bool,
 ) -> None:
-    """Changing the granted channel revokes its token; PA prerelease stays allowed."""
+    """Legacy options cannot widen the hello grant or close an active session."""
     hass.config_entries.async_update_entry(
-        entry,
-        options={"prerelease_panel_builds": initial_opt_in},
+        entry, options={"prerelease_panel_builds": True}
     )
     await hass.async_block_till_done()
-    data_before = dict(entry.data)
-    identity_before = entry.unique_id
     with patch(
         "custom_components.panel_assistant.update_policy.INTEGRATION_VERSION",
         pa_version,
@@ -199,48 +189,22 @@ async def test_panel_update_options_regrant_live_authenticated_policy(
         assert response["result"]["update_policy"] == {
             "protocolMin": 5,
             "protocolMax": 5,
-            "prerelease": expected_initial,
+            "prerelease": expected,
         }
-        old_token = response["result"]["session"]
-        opened = await hass.config_entries.options.async_init(entry.entry_id)
-        assert opened["type"] is FlowResultType.MENU
-        form = await hass.config_entries.options.async_configure(
-            opened["flow_id"], {"next_step_id": "updates"}
+        hass.config_entries.async_update_entry(
+            entry, options={"prerelease_panel_builds": False}
         )
-        assert form["type"] is FlowResultType.FORM
-        assert form["data_schema"]({}) == {"prerelease_panel_builds": initial_opt_in}
-        saved = await hass.config_entries.options.async_configure(
-            opened["flow_id"], {"prerelease_panel_builds": not initial_opt_in}
-        )
-        assert saved["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
-        assert entry.options == {"prerelease_panel_builds": not initial_opt_in}
-        assert dict(entry.data) == data_before
-        assert entry.unique_id == identity_before
-        if revoked:
-            closed = await _receive(client)
-            assert closed["event"] == {
-                "kind": "session_closed",
-                "reason": "update_policy_changed",
-            }
         reported = await _send(
             client,
             {
                 "type": "panel_assistant/report_state",
-                "session": old_token,
+                "session": response["result"]["session"],
                 "sync": "delta",
                 "observations": [],
             },
         )
-        assert reported["success"] is (not revoked)
-        reconnected = await hass_ws_client(hass, hass_read_only_access_token)
-        renewed = await _send(reconnected, _hello())
-        assert renewed["success"]
-        assert renewed["result"]["update_policy"] == {
-            "protocolMin": 5,
-            "protocolMax": 5,
-            "prerelease": "-" in pa_version or not initial_opt_in,
-        }
+        assert reported["success"], reported
 
 
 def _registry_digest(hass: HomeAssistant, entry_id: str) -> tuple[list[Any], list[Any]]:

@@ -2421,16 +2421,6 @@
         "title": "Zezwól Home Assistant na panelu",
         "description": "Wybierz „Zatwierdź”, a potem spójrz na ekran panelu {panel}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij **Zezwól**. Android może nazywać Home Assistant komputerem."
       },
-      "updates": {
-        "title": "Aktualizacje panelu",
-        "description": "Wybierz, jakie kompilacje aplikacji panelu może otrzymywać ten panel. Każda kompilacja musi być zgodna z działającym Panel Assistant.",
-        "data": {
-          "prerelease_panel_builds": "Zezwalaj na wersje wstępne aplikacji panelu"
-        },
-        "data_description": {
-          "prerelease_panel_builds": "Wstępna wersja Panel Assistant już zezwala na wersje wstępne aplikacji panelu."
-        }
-      },
       "remove_app": {
         "title": "Usuń Panel Assistant z panelu {panel}",
         "description": "Panel Assistant przywraca ekran główny panelu oraz zmienione przez siebie aplikacje i ustawienia producenta, a następnie odinstalowuje się i usuwa ten panel z Home Assistant. Jego ustawienia na panelu zostaną skasowane.\n\nNa niektórych panelach i wersjach firmware po usunięciu nie ma już drogi powrotu do Ustawień systemu Android ani do debugowania przez sieć, więc aplikacji nie da się zainstalować ponownie bez otwierania panelu. Zanim wybierzesz Zatwierdź, przeczytaj, [co usunięcie może zrobić z tym panelem]({risks_url})."
@@ -2490,6 +2480,9 @@
       "panel_not_connected": "Panel jeszcze się nie połączył. Dokończ kroki na jego stronie konfiguracji, a następnie ponownie kliknij Gotowe."
     },
     "abort": {
+      "store_prerelease_on": "Wersje wstępne są włączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
+      "store_prerelease_off": "Wersje wstępne są wyłączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
+      "store_prerelease_unknown": "Ustawienie wersji wstępnych w sklepie jest niedostępne.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "removed_entry_deleted": "Panel Assistant został usunięty, a panel skasowany z Home Assistant.",
       "panel_connected": "Panel jest skonfigurowany i połączony z Home Assistant."
     },

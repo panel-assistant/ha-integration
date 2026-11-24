@@ -35,6 +35,11 @@
     "pillClosed": "Fermé"
   },
   "updateIndicator": {
+    "updateStatus": "Mises à jour de Panel Assistant",
+    "updatePrereleaseOn": "Les préversions sont activées.",
+    "updatePrereleaseOff": "Les préversions sont désactivées.",
+    "updatePrereleaseUnknown": "L’état des préversions est indisponible.",
+    "updateOpenStore": "Ouvrir les paramètres de la boutique",
     "updateAvailable": "Panel Assistant {version} is available",
     "updateInstalling": "Installing Panel Assistant {version}…",
     "updateCurrent": "You have {version}.",

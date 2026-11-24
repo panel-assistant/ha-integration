@@ -1320,7 +1320,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         current = (
             feed.verified_newest(
                 health.package,
-                allow_prerelease=prereleases_allowed(self._entry()),
+                allow_prerelease=prereleases_allowed(),
             )
             if feed is not None and feed.last_update_success and feed.data is not None
             else None
@@ -1340,7 +1340,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 isinstance(catalogue, StableReleaseCoordinator)
                 and catalogue.last_update_success
             ):
-                allow_prerelease = prereleases_allowed(self._entry())
+                allow_prerelease = prereleases_allowed()
                 newest = catalogue.artifact_for(
                     health.package, allow_prerelease=allow_prerelease
                 )
