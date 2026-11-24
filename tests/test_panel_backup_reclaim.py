@@ -170,6 +170,9 @@ def _archive(
         "save-failed",
         "unsupported",
         "concurrent",
+        "slow-raw-read",
+        "slow-raw-read-wrong-token",
+        "slow-raw-read-wrong-digest",
         "removed",
         "newer-settings",
         "newer-settings-missing-raw",
@@ -193,6 +196,10 @@ def _archive(
         "newer-settings-replacement-sync-error",
         "newer-settings-replacement-changed-bytes",
         "newer-settings-replacement-ha-backup-freeze",
+        "newer-settings-replacement-preview-ha-backup-freeze",
+        "newer-settings-replacement-sync-ha-backup-freeze",
+        "newer-settings-retry-sync-ha-backup-freeze",
+        "newer-settings-discovery-advanced-during-sync",
         "missing-raw",
         "corrupt-raw",
         "pending-raw-fsync",
@@ -254,19 +261,54 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     replacement_previewed = Event()
     replacement_verified = asyncio.Event()
     hold_outcomes: list[bool] = []
-    during_ha_backup = interruption == "newer-settings-replacement-ha-backup-freeze"
-    if during_ha_backup:
+    during_ha_backup = interruption.endswith("-ha-backup-freeze")
+    advance_discovery = interruption == "newer-settings-discovery-advanced-during-sync"
+    latest_snapshot: str | None = None
+    replacement_manifest_digest: str | None = None
+    if during_ha_backup or advance_discovery:
         loop = asyncio.get_running_loop()
         verify_raw = store.recovery_custody.verify
+        rebuild = store._rebuild
+        sync = panel_backup_durability.sync_recovery_point
         hold = store.async_hold
+
+        def pause_verification() -> None:
+            loop.call_soon_threadsafe(custody_started.set)
+            assert release_custody.wait(15)
 
         def slow_replacement_verify(*args: Any) -> None:
             replacement = replacement_previewed.is_set()
             if replacement:
-                loop.call_soon_threadsafe(custody_started.set)
-                assert release_custody.wait(15)
+                pause_verification()
             verify_raw(*args)
             if replacement:
+                loop.call_soon_threadsafe(replacement_verified.set)
+
+        def slow_preview_rebuild(entries: list[dict[str, Any]]) -> bytes:
+            replacement = not release_custody.is_set() and any(
+                item["sha256"] == replacement_manifest_digest for item in entries
+            )
+            if replacement:
+                pause_verification()
+            archive = rebuild(entries)
+            if replacement:
+                loop.call_soon_threadsafe(replacement_verified.set)
+            return archive
+
+        def slow_settings_sync(index: Path, objects: Path, digests: list[str]) -> None:
+            replacement = replacement_manifest_digest in digests
+            pause_replacement = advance_discovery or interruption.startswith(
+                "newer-settings-replacement-"
+            )
+            should_pause = (
+                previous_snapshot is not None
+                and not release_custody.is_set()
+                and (replacement == pause_replacement)
+            )
+            if should_pause:
+                pause_verification()
+            sync(index, objects, digests)
+            if should_pause:
                 loop.call_soon_threadsafe(replacement_verified.set)
 
         async def observe_hold(wait: float, limit: float) -> bool:
@@ -274,9 +316,18 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             hold_outcomes.append(acquired)
             return acquired
 
-        monkeypatch.setattr(store.recovery_custody, "verify", slow_replacement_verify)
+        if interruption == "newer-settings-replacement-ha-backup-freeze":
+            monkeypatch.setattr(
+                store.recovery_custody, "verify", slow_replacement_verify
+            )
+        elif interruption == "newer-settings-replacement-preview-ha-backup-freeze":
+            monkeypatch.setattr(store, "_rebuild", slow_preview_rebuild)
+        else:
+            monkeypatch.setattr(
+                panel_backup_durability, "sync_recovery_point", slow_settings_sync
+            )
         monkeypatch.setattr(store, "async_hold", observe_hold)
-        # The hold should be available immediately while the raw worker is paused.
+        # The hold should be available immediately while the worker is paused.
         monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.0)
     if interruption == "concurrent":
         loop = asyncio.get_running_loop()
@@ -307,6 +358,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     requests: list[str] = []
     previews: list[str] = []
     commits: dict[str, int] = {}
+    slow_raw_read = interruption.startswith("slow-raw-read")
+    slow_raw_uploads: list[str] = []
     older_refusal = _archive_refusal("restore-config-invalid")
     refusal_code = interruption.removeprefix("newer-settings-")
     if (
@@ -388,7 +441,6 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         "changed-bytes",
     }
     older_during_replacement: list[str] = []
-    replacement_manifest_digest = None
     replace_rebuild_once = False
 
     if replacement_fault == "changed-bytes":
@@ -440,20 +492,36 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         args = fields["args"]
         if op in {"backup", "backup_reclaim_read"}:
             data = settings if op == "backup" else raw
+            slow_read = op == "backup_reclaim_read" and slow_raw_read
             if op == "backup_reclaim_read":
                 assert {key: args[key] for key in artifact} in (artifact, second)
+            if slow_read:
+                # Android checks expiry after hashing and before opening the upload.
+                elapsed_ms = 11_000
+                assert fields["deadline_ms"] <= 60_000
+                assert _wait > elapsed_ms / 1_000
+                if fields["deadline_ms"] < elapsed_ms:
+                    return transport_sessions.CommandOutcome("refused", "expired")
             url = f"{BLOB_PATH}{args['blob_token']}"
             kind = "application/zip" if op == "backup" else "application/octet-stream"
             response = await client.put(url, data=data, headers={"Content-Type": kind})
             assert response.status == 200
+            receipt_url = url
+            receipt_digest = sha256(data).hexdigest()
+            if slow_read:
+                slow_raw_uploads.append(url)
+                if interruption == "slow-raw-read-wrong-token":
+                    receipt_url = f"{url}x"
+                elif interruption == "slow-raw-read-wrong-digest":
+                    receipt_digest = "f" * 64
             return transport_sessions.CommandOutcome(
                 "applied",
                 None,
                 {
                     "blob": {
-                        "url": url,
+                        "url": receipt_url,
                         "size": len(data),
-                        "sha256": sha256(data).hexdigest(),
+                        "sha256": receipt_digest,
                         "type": kind,
                     },
                     "fingerprint": FINGERPRINT,
@@ -492,6 +560,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 entry.entry_id, previous_snapshot
             ):
                 previews.append(previous_snapshot)
+                if latest_snapshot is not None:
+                    return unresolved_replies["newer-settings-blob-mismatch"]
                 return older_refusal
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
@@ -576,6 +646,20 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         await store.async_delete(entry.entry_id, store.snapshots(entry.entry_id)[0].id)
         return
     assert requests[:3] == ["backup", "backup_reclaim_inventory", "backup_reclaim_read"]
+    if slow_raw_read:
+        assert len(slow_raw_uploads) == 1
+        if interruption != "slow-raw-read":
+            assert "backup_reclaim_preview" not in requests
+            assert "backup_reclaim_commit" not in requests
+            reloaded = type(store)(hass)
+            await reloaded.async_load()
+            snapshot_id = reloaded.snapshots(entry.entry_id)[0].id
+            assert reloaded.reclaim_intents(entry.entry_id) == []
+            assert reloaded.reclaim_discovery(entry.entry_id) == (DID, snapshot_id)
+            assert reloaded.reclaim_activity(entry.entry_id)["reason"] == (
+                "transfer-failed"
+            )
+            return
     if interruption in {"wrong-owner", "denied-preview", "fsync-failed", "save-failed"}:
         assert "backup_reclaim_commit" not in requests
         if interruption == "denied-preview":
@@ -686,6 +770,29 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         panel_backup_reclaim.async_follow_reclaim(hass, entry.entry_id)
     else:
         await async_sweep_panel_backups(hass)
+    if advance_discovery:
+        try:
+            await asyncio.wait_for(custody_started.wait(), timeout=10)
+            latest = await asyncio.wait_for(
+                store.async_add(
+                    entry.entry_id,
+                    _archive(DID, created="1760000002000"),
+                    trigger=TRIGGER_MANUAL,
+                    reclaim_did=DID,
+                ),
+                timeout=5,
+            )
+            latest_snapshot = latest.id
+        finally:
+            release_custody.set()
+            await hass.async_block_till_done(wait_background_tasks=True)
+        assert requests.count("backup_reclaim_commit") == 1
+        reloaded = type(store)(hass)
+        await reloaded.async_load()
+        (pending,) = reloaded.reclaim_intents(entry.entry_id)
+        assert pending.snapshot_id == previous_snapshot
+        assert reloaded.reclaim_discovery(entry.entry_id) == (DID, latest_snapshot)
+        return
     if during_ha_backup:
         try:
             await asyncio.wait_for(custody_started.wait(), timeout=10)

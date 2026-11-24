@@ -198,14 +198,16 @@ class _Pass:
     ) -> dict[str, Any] | None:
         if not self._current():
             raise HomeAssistantError("Panel session changed")
-        commit = op == "backup_reclaim_commit"
+        raw_operation = op in {"backup_reclaim_read", "backup_reclaim_commit"}
         try:
             outcome = await async_manage_outcome(
                 self.hass,
                 self.session,
                 op,
-                BACKUP_TIMEOUT_SECONDS if commit else wait_seconds,
-                deadline_ms=MAX_COMMAND_DEADLINE_MS if commit else COMMAND_DEADLINE_MS,
+                BACKUP_TIMEOUT_SECONDS if raw_operation else wait_seconds,
+                deadline_ms=(
+                    MAX_COMMAND_DEADLINE_MS if raw_operation else COMMAND_DEADLINE_MS
+                ),
                 args=args,
                 wait_for_approval=False,
             )
@@ -245,7 +247,6 @@ class _Pass:
             reply = await self._ask(
                 "backup_reclaim_read",
                 {**asdict(artifact), "blob_token": token},
-                BACKUP_TIMEOUT_SECONDS,
             )
             expected = {
                 "url": f"{BLOB_PATH}{token}",
@@ -303,7 +304,7 @@ class _Pass:
                     )
                 await self._preview(archive)
             else:
-                previewed = await self.store.async_archive(
+                previewed = await self.store.async_reclaim_preview_archive(
                     self.entry_id, intent.snapshot_id
                 )
                 await self._preview(previewed)

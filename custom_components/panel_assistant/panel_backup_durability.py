@@ -11,9 +11,9 @@ from zipfile import BadZipFile, ZipFile
 def sync_recovery_point(index: Path, objects: Path, digests: Iterable[str]) -> None:
     """Sync the committed index, objects and directory entries up to the HA config.
 
-    Called under the backup store lock after validating the retained snapshot.
-    Repeating this after restart also covers objects written by older releases.
-    Any I/O failure prevents the caller from granting permission to reclaim.
+    The caller rechecks that the validated snapshot is still current before
+    reclaim. An intervening index write is itself atomic and synced. Repeating
+    this also covers objects written by older releases.
     """
     config = index.parent.parent
     directories: set[Path] = set()

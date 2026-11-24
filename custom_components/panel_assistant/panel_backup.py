@@ -304,8 +304,8 @@ class PanelBackupStore:
 
     Every change (objects written, the index saved, unreferenced objects
     removed) runs under one lock, so a sweep can never remove an object a
-    snapshot being added is about to name. The work under it is local disk
-    I/O on archives of at most a few hundred kilobytes.
+    snapshot being added is about to name. Reclaim verifies immutable
+    objects outside this lock and rechecks the pin before advancing.
     """
 
     def __init__(
@@ -403,13 +403,21 @@ class PanelBackupStore:
         """Rebuild the archive a snapshot holds, each entry re-checked first.
 
         Under the store's lock, so retention cannot remove an object while it
-        is being read; a rebuild is local and at most a few hundred kilobytes.
+        is being read.
         """
         async with self._lock:
             record = self._record(entry_id, snapshot_id)
             return await self._hass.async_add_executor_job(
                 self._rebuild, record["entries"]
             )
+
+    async def async_reclaim_preview_archive(
+        self, entry_id: str, snapshot_id: str
+    ) -> bytes:
+        """Read immutable settings for preview without blocking the backup hold."""
+        record = self._record(entry_id, snapshot_id)
+        # Preview is read-only. Pin replacement rechecks the record and bytes.
+        return await self._hass.async_add_executor_job(self._rebuild, record["entries"])
 
     # --- changing -----------------------------------------------------------
 
@@ -599,19 +607,20 @@ class PanelBackupStore:
         previewed: bytes,
     ) -> None:
         """Exchange pins after verifying the complete replacement recovery point."""
-        # Raw custody is content-addressed and immutable. Its disk checks must
-        # leave the store lock available to Home Assistant's backup hook.
+        record = self._record(entry_id, intent.snapshot_id)
+        # Verify the immutable data without blocking Home Assistant's backup hold.
         await self._async_verify_raw_reclaim(entry_id, intent)
+        archive = await self._async_verify_reclaim_archive(record, intent.did)
+        if archive != previewed:
+            raise PanelBackupInvalidError
         async with self._lock:
             intents = self.reclaim_intents(entry_id)
-            if previous not in intents or self.reclaim_discovery(entry_id) != (
-                intent.did,
-                intent.snapshot_id,
+            if (
+                previous not in intents
+                or self.reclaim_discovery(entry_id) != (intent.did, intent.snapshot_id)
+                or self._record(entry_id, intent.snapshot_id) is not record
             ):
                 raise PanelBackupNotFoundError
-            archive = await self._async_verify_reclaim_archive(entry_id, intent)
-            if archive != previewed:
-                raise PanelBackupInvalidError
             panels = self._copy_panels()
             panel = panels[entry_id]
             panel["reclaim"] = [
@@ -625,11 +634,16 @@ class PanelBackupStore:
         """Reopen both points and sync index and settings objects before commit."""
         if intent not in self.reclaim_intents(entry_id):
             raise PanelBackupNotFoundError
+        record = self._record(entry_id, intent.snapshot_id)
         await self._async_verify_raw_reclaim(entry_id, intent)
+        archive = await self._async_verify_reclaim_archive(record, intent.did)
         async with self._lock:
-            if intent not in self.reclaim_intents(entry_id):
+            if (
+                intent not in self.reclaim_intents(entry_id)
+                or self._record(entry_id, intent.snapshot_id) is not record
+            ):
                 raise PanelBackupNotFoundError
-            return await self._async_verify_reclaim_archive(entry_id, intent)
+            return archive
 
     async def _async_verify_raw_reclaim(
         self, entry_id: str, intent: ReclaimIntent
@@ -649,19 +663,17 @@ class PanelBackupStore:
             raise PanelRawRecoveryUnavailableError from err
 
     async def _async_verify_reclaim_archive(
-        self, entry_id: str, intent: ReclaimIntent
+        self, record: dict[str, Any], did: str
     ) -> bytes:
-        """Verify and sync the settings point while the caller holds the store lock."""
+        """Verify and sync settings referenced by an immutable snapshot record."""
         from .panel_backup_durability import (
             sync_recovery_point,
             verify_recovery_archive,
         )
 
-        record = self._record(entry_id, intent.snapshot_id)
-
         def _verify() -> bytes:
             archive = self._rebuild(record["entries"])
-            verify_recovery_archive(archive, intent.did)
+            verify_recovery_archive(archive, did)
             sync_recovery_point(
                 Path(self._store.path),
                 self._objects,
@@ -829,7 +841,7 @@ class PanelBackupStore:
             await self._async_prune_locked(self._copy_panels(), save=True)
 
     async def async_hold(self, wait: float, limit: float) -> bool:
-        """Stop every change (and read) until ``release`` or ``limit`` seconds.
+        """Stop changes to the snapshot store until ``release`` or ``limit`` seconds.
 
         Waits at most ``wait`` seconds for a change in progress; False if it
         did not finish in time, in which case nothing is held.
