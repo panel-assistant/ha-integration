@@ -725,47 +725,100 @@ async def test_recovery_refuses_a_central_override_and_preserves_catalog_cas(
     assert {key: event["args"][key] for key in extra} == extra
 
 
-async def test_recovery_cannot_choose_automatic_bytes_central_following_would_replace(
-    admin: Any, entry: MockConfigEntry, live: SessionPanel
+@pytest.mark.parametrize(
+    ("managed", "advertises_auto", "generic_revisions", "blocked"),
+    [
+        pytest.param(True, True, "native", False, id="managed-native-only"),
+        pytest.param(False, True, "native", False, id="legacy-native-only"),
+        pytest.param(False, False, "native", False, id="legacy-catalogue"),
+        pytest.param(True, True, "both", True, id="managed-can-replace"),
+        pytest.param(True, True, "supplied", False, id="same-bytes"),
+    ],
+)
+async def test_generic_auto_recovery_respects_convergence_eligibility(
+    admin: Any,
+    entry: MockConfigEntry,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    managed: bool,
+    advertises_auto: bool,
+    generic_revisions: str,
+    blocked: bool,
 ) -> None:
+    hello = {**HELLO, "managed_profiles": {"version": 1}} if managed else HELLO
+    live = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        hello,
+    )
     listing = await _ok(admin, "list")
     supplied = next(
-        profile for profile in listing["profiles"] if profile["ref"]["id"] == "generic"
+        profile["ref"]
+        for profile in listing["profiles"]
+        if profile["ref"]["id"] == "generic"
     )
-    automatic = {**supplied["ref"], "revision": "3" * 64}
-    imported = _ref()
+    automatic = (
+        supplied
+        if generic_revisions == "supplied"
+        else {
+            **supplied,
+            "revision": "3" * 64,
+        }
+    )
+    imported = {
+        "ref": _ref(),
+        "origin": "imported",
+        "compatible": True,
+        "matches_this_device": True,
+    }
+    generic_profiles = [
+        {"ref": ref, "origin": "bundled", "compatible": True}
+        for ref in (
+            (automatic, supplied) if generic_revisions == "both" else (automatic,)
+        )
+    ]
     catalog = {
         "catalog_revision": 7,
-        "profiles": [
-            {"ref": automatic, "origin": "bundled", "compatible": True},
-            {
-                "ref": imported,
-                "origin": "imported",
-                "compatible": True,
-                "matches_this_device": True,
-            },
-        ],
-        "selection": {"mode": "pinned", "ref": imported},
-        "automatic_ref": automatic,
+        "profiles": [*generic_profiles, imported],
+        "selection": {"mode": "pinned", "ref": imported["ref"]},
         "rollback_ref": None,
         "rollback_auto": True,
-        "active": None,
+        "active": imported,
         "activation": {"state": "active"},
     }
+    if advertises_auto:
+        catalog["automatic_ref"] = automatic
 
     async def inspect(event: dict[str, Any]) -> dict[str, Any]:
         return {"outcome": "applied", "result": catalog}
 
-    live.answers["profiles"] = inspect
+    async def recover(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": {"ok": True, "restart_required": True}}
+
+    live.answers.update(
+        {"profiles": inspect, "profiles.select": recover, "profiles.rollback": recover}
+    )
     desired = await _ok(admin, "desired", entry_id=entry.entry_id)
     assert desired["state"] == "unassigned"
     assert desired["recovery"] == {
-        "select_auto": False,
-        "rollback": False,
-        "managed": True,
+        "select_auto": not blocked,
+        "rollback": not blocked,
+        "managed": blocked,
     }
-    for action in ("select_auto", "rollback"):
-        refused = await _request(
+    for action, op in (
+        ("select_auto", "profiles.select"),
+        ("rollback", "profiles.rollback"),
+    ):
+        reply = await _request(
             admin,
             action,
             entry_id=entry.entry_id,
@@ -773,23 +826,18 @@ async def test_recovery_cannot_choose_automatic_bytes_central_following_would_re
             expected_generation=listing["generation"],
             confirm=True,
         )
-        assert refused["error"]["code"] == "profile_invalid"
-    assert not [
-        event
-        for event in live.events
-        if event.get("op") in {"profiles.select", "profiles.rollback"}
-    ]
-
-    # The same matching panel may select Auto once the panel and PA agree on its bytes.
-    catalog["catalog_revision"] = 8
-    catalog["automatic_ref"] = supplied["ref"]
-    catalog["profiles"][0]["ref"] = supplied["ref"]
-    desired = await _ok(admin, "desired", entry_id=entry.entry_id)
-    assert desired["recovery"] == {
-        "select_auto": True,
-        "rollback": True,
-        "managed": False,
-    }
+        if blocked:
+            assert reply["error"]["code"] == "profile_invalid"
+            assert not [event for event in live.events if event.get("op") == op]
+            continue
+        assert reply["result"]["result"]["restart_required"] is True
+        event = await live.event(op)
+        expected = {"expected_catalog_revision": 7, "confirm": True}
+        if action == "select_auto":
+            expected["auto"] = True
+        assert {
+            key: value for key, value in event["args"].items() if key != "blob_token"
+        } == expected
 
 
 @pytest.mark.parametrize(

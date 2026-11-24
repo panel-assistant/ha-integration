@@ -120,6 +120,22 @@ def _healthy_ref(data: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def follow_target_supported(
+    catalog: dict[str, Any], ref: dict[str, Any], source: str | None
+) -> bool:
+    """Only a compatible app-bundled revision can supply trusted Generic bytes."""
+    return (
+        source != "supplied"
+        or ref["id"] != "generic"
+        or any(
+            profile.get("ref") == ref
+            and profile.get("origin") == "bundled"
+            and profile.get("compatible") is True
+            for profile in catalog["profiles"]
+        )
+    )
+
+
 class ProfileConvergence:
     """One coalescing worker per panel, with bounded interruption retries."""
 
@@ -452,16 +468,7 @@ class ProfileConvergence:
             await self._result(intent, entry_id, "current", data=data)
             self._failures.pop(entry_id, None)
             return
-        if (
-            supplied
-            and intent["ref"]["id"] == "generic"
-            and not any(
-                profile.get("ref") == intent["ref"]
-                and profile.get("origin") == "bundled"
-                and profile.get("compatible") is True
-                for profile in catalog["profiles"]
-            )
-        ):
+        if not follow_target_supported(catalog, intent["ref"], intent.get("source")):
             # Only the app can supply trusted fallback bytes. Observe the next
             # app session instead of asking it to import a different fallback.
             await self._result(intent, entry_id, "unsupported", data=data)

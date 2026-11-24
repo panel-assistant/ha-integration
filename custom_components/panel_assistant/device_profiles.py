@@ -20,6 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
+from .profile_convergence import follow_target_supported
 from .profile_library import (
     DATA_PROFILES,
     MAX_DOCUMENT_BYTES,
@@ -267,9 +268,9 @@ def _recovery_actions(
             )
         if profile is None:
             continue
-        if legacy_auto:
-            # The session cannot apply convergence writes. The panel resolves
-            # Auto itself and checks the catalogue revision before changing it.
+        if legacy_session:
+            # This session cannot apply convergence writes. The panel checks
+            # the catalogue revision before applying the recovery action.
             actions[action] = True
             continue
         projected = library.desired(
@@ -283,11 +284,11 @@ def _recovery_actions(
         )
         if projected["state"] == "assigned":
             follow_ref = projected["profile"]["ref"]
-        elif not legacy_session:
+            if not follow_target_supported(catalog, follow_ref, projected["source"]):
+                follow_ref = None
+        else:
             # An unresolved projection can retain a previous convergence intent.
             follow_ref = projected["convergence"]["desired_ref"]
-        else:
-            follow_ref = None
         if follow_ref is not None and follow_ref != ref:
             actions["managed"] = True
             continue
