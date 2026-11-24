@@ -226,22 +226,57 @@ async def test_invalid_save_leaves_library_unchanged(admin: Any, document: str) 
     assert await _ok(admin, "list") == before
 
 
-async def test_revision_quota_does_not_overwrite_old_documents(admin: Any) -> None:
-    first = await _save(admin)
-    for index in range(1, 16):
-        await _save(admin, YAML + f"# revision {index}\n")
-    before = await _ok(admin, "list")
-    reply = await _request(
-        admin,
-        "save",
-        yaml=YAML + "# seventeenth\n",
-        expected_generation=before["generation"],
+@pytest.mark.parametrize(
+    ("documents", "extra"),
+    [
+        ([YAML + f"# revision {index}\n" for index in range(16)], YAML),
+        (
+            [YAML.replace("owner-test", f"owner-{index}") for index in range(128)],
+            YAML,
+        ),
+        (
+            [
+                YAML.replace("owner-test", f"owner-{index}")
+                + "#" * (127 * 1024 - len(YAML.encode()))
+                for index in range(32)
+            ],
+            YAML + "#" * (127 * 1024 - len(YAML.encode()) + 1),
+        ),
+    ],
+    ids=["per-id", "revision-count", "total-bytes"],
+)
+async def test_save_and_reload_above_former_library_limits(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    documents: list[str],
+    extra: str,
+) -> None:
+    from custom_components.panel_assistant.device_profiles import (
+        async_setup_device_profiles,
     )
-    assert not reply["success"], reply
-    assert await _ok(admin, "list") == before
-    assert (await _ok(admin, "get", key=first["profile"]["key"]))["profile"][
-        "yaml"
-    ] == YAML
+    from custom_components.panel_assistant.profile_library import DATA_PROFILES
+
+    assert await async_setup_component(hass, "http", {})
+    await Store(hass, 1, "panel_assistant.device_profiles").async_save(
+        {"generation": 9, "profiles": documents}
+    )
+    await async_setup_device_profiles(hass)
+    admin = await hass_ws_client(hass)
+    saved = await _save(admin, extra)
+    assert saved["generation"] == 10
+
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    after = await _ok(admin, "list")
+    assert after["generation"] == 10
+    assert after["writable"]
+    custom = [item for item in after["profiles"] if item["source"] == "custom"]
+    assert {item["ref"]["revision"] for item in custom} == {
+        hashlib.sha256(document.encode()).hexdigest()
+        for document in [*documents, extra]
+    }
+    found = await _ok(admin, "get", key=saved["profile"]["key"])
+    assert found["profile"]["yaml"] == extra
 
 
 async def test_capture_and_delivery_use_real_user_origin_without_selecting(

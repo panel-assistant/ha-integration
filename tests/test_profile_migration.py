@@ -701,18 +701,28 @@ async def test_concurrent_library_save_during_capture_refuses_stale_migration(
     )
     await arrived.wait()
     other = await hass_ws_client(hass)
-    await _ok(
-        other,
-        "save",
-        yaml=YAML + "# another browser saved\n",
-        expected_generation=before["generation"],
-    )
+    saved_yaml = YAML + "# another browser saved\n"
+    saved_key = (
+        await _ok(
+            other,
+            "save",
+            yaml=saved_yaml,
+            expected_generation=before["generation"],
+        )
+    )["profile"]["key"]
     saved = await _ok(other, "list")
+    during_capture = next(
+        profile for profile in saved["profiles"] if profile["key"] == saved_key
+    )
     release.set()
     reply = await request
     assert not reply["success"], reply
     assert reply["error"]["code"] == "profile_conflict"
+    assert during_capture["can_delete"] is False
+    during_capture["can_delete"] = True
     assert await _ok(admin, "list") == saved
+    assert (await _ok(admin, "get", key=saved_key))["profile"]["yaml"] == saved_yaml
+    assert (await _ok(admin, "migration", entry_id=entry.entry_id))["migration"] is None
     _assert_read_only(live)
 
 
