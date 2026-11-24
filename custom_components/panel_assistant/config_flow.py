@@ -2425,7 +2425,10 @@ def _install_terminal_abort_reason(receipt: InstallJobReceipt) -> str:
 
 
 async def async_wait_for_adb_allow(
-    address: PanelAddress, signer: PythonRSASigner
+    address: PanelAddress,
+    signer: PythonRSASigner,
+    *,
+    still_requested: Callable[[], bool] | None = None,
 ) -> InstallTargetProbe:
     """Hold one key offer until a fresh connection is trusted.
 
@@ -2457,8 +2460,17 @@ async def async_wait_for_adb_allow(
         # The offer stays awaited here, so closing the dialog cancels it at once.
         async with asyncio.timeout(None) as ends_offer:
             watcher = asyncio.create_task(watch_fresh_connections())
+            consent = (
+                {"still_requested": still_requested}
+                if still_requested is not None
+                else {}
+            )
             offered = await async_probe_install_target(
-                address, signer, authorize=True, approval_seconds=_ADB_APPROVAL_SECONDS
+                address,
+                signer,
+                authorize=True,
+                approval_seconds=_ADB_APPROVAL_SECONDS,
+                **consent,
             )
     except TimeoutError:
         if watcher is None or not watcher.done():
@@ -2585,7 +2597,9 @@ async def async_authorize_existing_panel_adb(
         credential = await async_get_adb_credential(hass)
         if still_requested is not None and not still_requested():
             return "panel_busy"
-        probe = await async_wait_for_adb_allow(target.pinned, credential.signer)
+        probe = await async_wait_for_adb_allow(
+            target.pinned, credential.signer, still_requested=still_requested
+        )
         await async_revalidate_install_target(hass, target)
         if probe.state is InstallTargetState.INSTALLED:
             durable = await async_get_durable_adb_credential(hass)

@@ -11,6 +11,9 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from adb_shell import constants as adb_constants
+from adb_shell.adb_message import AdbMessage  # type: ignore[import-untyped]
+from adb_shell.auth.sign_pythonrsa import PythonRSASigner
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -68,6 +71,12 @@ from .test_device_setup_trigger import (
     sent,  # noqa: F401
 )
 from .test_management import MANAGED, STATUS_BODY, _connect
+from .test_provisioning import (
+    _AllowGatedReader,
+    _FakeConnectionWriter,
+    _sent_adb_packets,
+    adb_signer,  # noqa: F401
+)
 from .test_transport import WsClientFactory, _receive
 
 
@@ -433,6 +442,91 @@ async def test_stop_asking_during_adb_progress_prevents_an_unstarted_key_offer(
         await hass.async_block_till_done()
 
     assert adb.key_offers == []
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["type"] == "create_entry"
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_stop_asking_during_adb_handshake_prevents_public_key_packet(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    adb_signer: PythonRSASigner,  # noqa: F811
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass = panel.hass
+    signed = asyncio.Event()
+    reject_signature = asyncio.Event()
+    writers: list[_FakeConnectionWriter] = []
+
+    class PausedHandshakeWriter(_FakeConnectionWriter):
+        async def drain(self) -> None:
+            if any(
+                packet[:2] == (adb_constants.AUTH, adb_constants.AUTH_SIGNATURE)
+                for packet in _sent_adb_packets(self)
+            ):
+                signed.set()
+
+    def challenge(reader: asyncio.StreamReader, token: bytes) -> None:
+        packet = AdbMessage(adb_constants.AUTH, adb_constants.AUTH_TOKEN, 0, token)
+        reader.feed_data(packet.pack() + token)
+
+    async def open_connection(
+        host: str, port: int
+    ) -> tuple[asyncio.StreamReader, _FakeConnectionWriter]:
+        assert (host, port) == (panel.coordinator.client.address.host, 5555)
+        reader = _AllowGatedReader(reject_signature)
+        challenge(reader, b"a" * 20)
+        if len(writers) == 1:
+            writer = PausedHandshakeWriter()
+            reader.approve = lambda: challenge(reader, b"b" * 20)
+        else:
+            writer = _FakeConnectionWriter()
+            challenge(reader, b"b" * 20)
+            reader.feed_eof()
+        writers.append(writer)
+        return reader, writer
+
+    # Restore the real preflight that the panel fixture replaces. Both the
+    # passive probe and the explicit wait now run through adb_shell.
+    monkeypatch.setattr(
+        provisioning,
+        "async_probe_install_target",
+        config_flow.async_probe_install_target,
+    )
+    monkeypatch.setattr(asyncio, "open_connection", open_connection)
+    credential = adb_credentials.AdbCredential(adb_signer, "key")
+    monkeypatch.setattr(
+        adb_credentials,
+        "async_get_durable_adb_credential",
+        AsyncMock(return_value=credential),
+    )
+    monkeypatch.setattr(
+        config_flow, "async_get_adb_credential", AsyncMock(return_value=credential)
+    )
+
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["step_id"] == "authorize_adb"
+    assert len(writers) == 1 and writers[0].closed
+    response = await client.post(url, json={})
+    assert response.status == 200
+    assert (await response.json())["type"] == "progress"
+    async with asyncio.timeout(5):
+        try:
+            await signed.wait()
+            await _stop_asking(client, issue_id)
+        finally:
+            reject_signature.set()
+        await hass.async_block_till_done()
+
+    packet_types = [
+        packet[:2] for writer in writers for packet in _sent_adb_packets(writer)
+    ]
+    assert (adb_constants.AUTH, adb_constants.AUTH_RSAPUBLICKEY) not in packet_types
+    assert all(writer.closed for writer in writers)
     response = await client.post(url, json={})
     assert response.status == 200
     assert (await response.json())["type"] == "create_entry"

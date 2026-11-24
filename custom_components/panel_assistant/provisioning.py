@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from re import fullmatch
@@ -356,17 +357,18 @@ async def async_probe_install_target(
     *,
     authorize: bool = False,
     approval_seconds: float = _CONNECT_TIMEOUT_SECONDS,
+    still_requested: Callable[[], bool] | None = None,
 ) -> InstallTargetProbe:
     """Probe package absence without claiming installation admission.
 
     A signer authenticates existing trust without prompting. Only an explicit
     authorization step may set ``authorize`` to offer its public key for the
     owner to approve on the panel; the offering connection then waits up to
-    ``approval_seconds`` for the Allow, because Android's approval is for the
-    connection that offered the key, and an offer that is not answered is
-    ``ADB_UNAUTHORIZED``. An
-    ``INSTALL_CANDIDATE`` result still requires a later privileged residual-state
-    check before any installation may be admitted.
+    ``approval_seconds`` for the Allow. Android's approval applies to the
+    connection that offered the key. If supplied, ``still_requested`` guards
+    the offer after the handshake. An unanswered or refused offer returns
+    ``ADB_UNAUTHORIZED``. An ``INSTALL_CANDIDATE`` result still needs a later
+    privileged residual-state check before admitting installation.
     """
     transport = _BoundedTcpTransportAsync(address.host, ADB_PORT)
     device = AdbDeviceAsync(
@@ -378,8 +380,10 @@ async def async_probe_install_target(
     facts: _ObservedTarget | None = None
     offered = connected = False
 
-    def offer_key(_device: object) -> None:
+    def offer_key(adb_device: object) -> None:
         nonlocal offered
+        if still_requested is not None and not still_requested():
+            _refuse_authorization(adb_device)
         offered = True
 
     try:
