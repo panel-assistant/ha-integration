@@ -97,6 +97,26 @@ async def test_select_loaded_default_owner_seeds_and_serves_in_place(
     assert peer.requests == []
 
 
+async def test_restricted_handover_seeds_and_offers_only_readable_baseline(
+    handover_peer: HandoverPeer,
+    runtime_owner: Any,
+    hass_read_only_user: Any,
+) -> None:
+    peer = handover_peer
+    _, clock = runtime_owner
+    allowed = ("light.first", "sensor.manual_orphan")
+    hass_read_only_user.mock_policy(
+        {"entities": {"entity_ids": dict.fromkeys(allowed, True)}}
+    )
+    async_select_filter_runtime(peer.hass, entry_ids=frozenset({peer.entry.entry_id}))
+    await callers._prepare_first(peer, clock)
+    clock.advance(20)
+    await callers._offer(peer, allowed)
+    document = await peer.service.async_get_document("lovelace")
+    assert set(document["observed"]) == {"light.first"}
+    assert document["pins"] == ["sensor.manual_orphan"]
+
+
 @pytest.mark.parametrize("invalid", ["missing", "wrong_domain", "non_string"])
 async def test_invalid_selection_is_atomic_for_current_service(
     selected_peer: Any, invalid: str

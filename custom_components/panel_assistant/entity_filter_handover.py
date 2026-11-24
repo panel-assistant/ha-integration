@@ -124,6 +124,7 @@ class _Capture:
     instance_uuid: str
     reported_status: dict[str, Any] | None
     consumption: ConsumptionReceipt | None = None
+    unreadable_baseline: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -840,6 +841,10 @@ def _current_now(
         and tuple(sorted(set(service.scopes.get(entry_id, ())))) == capture.scope
         and _capture_status_current(capture)
         and _first_set_current(capture, user)
+        and not any(
+            user.permissions.check_entity(entity_id, POLICY_READ)
+            for entity_id in capture.unreadable_baseline
+        )
         and all(
             dashboard_metadata(service, user, key) is not None for key in capture.scope
         )
@@ -957,6 +962,22 @@ async def _prepare(
         if runtime_adds:
             # New dependencies can currently qualify only on an unfiltered panel.
             raise _Unavailable("runtime_discovery_required")
+    # Compare the complete native receipts above. Only the session user's
+    # readable baseline can become shared observations or a retained subscription.
+    # Keep every manual decision in the admission check, including orphan pins.
+    baseline = subscribed
+    if subscribed:
+        user = await hass.auth.async_get_user(capture.user_id)
+        if user is None:
+            raise _Unavailable("identity_or_permission_changed")
+        baseline = tuple(
+            entity_id
+            for entity_id in subscribed
+            if user.permissions.check_entity(entity_id, POLICY_READ)
+        )
+        capture = replace(
+            capture, unreadable_baseline=frozenset(subscribed) - set(baseline)
+        )
     snapshot = SeedPanelSnapshot(
         entry_id=entry_id,
         session=session,
@@ -972,7 +993,7 @@ async def _prepare(
         auto_static=policy[0] if policy is not None else None,
         auto_runtime=policy[1] if policy is not None else None,
         add_policy_unavailable=policy is None,
-        subscribed=subscribed,
+        subscribed=baseline,
         manual=manual,
         acknowledgements=(),
         history="unknown",
@@ -1004,7 +1025,7 @@ async def _prepare(
         user = await hass.auth.async_get_user(capture.user_id)
         if user is None:
             return False
-        permitted = set(subscribed) | {intent.entity_id for intent in manual}
+        permitted = set(baseline) | {intent.entity_id for intent in manual}
         return _current_now(hass, entry_id, prepared_capture, user) and all(
             user.permissions.check_entity(entity_id, POLICY_READ)
             for entity_id in permitted
@@ -1069,7 +1090,7 @@ async def _prepare(
             hass,
             entry_id,
             prepared_capture,
-            set(subscribed)
+            set(baseline)
             | {intent.entity_id for intent in manual}
             | set(plan.entity_ids),
         ):
@@ -1086,7 +1107,7 @@ async def _prepare(
                 )
     if plan.status != "diagnostic":
         return PanelHandoverPreparation(entry_id, "unavailable", plan.reason, plan)
-    if not set(subscribed).issubset(plan.entity_ids):
+    if not set(baseline).issubset(plan.entity_ids):
         return PanelHandoverPreparation(
             entry_id, "unavailable", "baseline_not_preserved", plan
         )

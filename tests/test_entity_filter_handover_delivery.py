@@ -15,7 +15,7 @@ from custom_components.panel_assistant.entity_filter_delivery_plan import (
 )
 from tests.test_entity_filter_documents import _config, _save, _settle
 from tests.test_entity_filter_documents import hass_storage as hass_storage
-from tests.test_entity_filter_handover import HandoverPeer
+from tests.test_entity_filter_handover import HandoverPeer, _seal_evidence
 from tests.test_entity_filter_handover import handover_peer as handover_peer
 from tests.test_entity_filter_shadow_transport import peer as peer
 from tests.test_management import MANAGED
@@ -199,6 +199,60 @@ async def test_original_preparation_rejects_change_during_payload_preparation(
         resume.set()
         if replacement is not None:
             await replacement.close()
+
+
+async def test_entirely_unreadable_automatic_baseline_sends_empty_filter(
+    handover_peer: HandoverPeer, hass_read_only_user: Any
+) -> None:
+    peer = handover_peer
+    custody = peer.evidence["custody"]
+    custody["manual"] = []
+    custody["raw_settings"]["dashboard_entity_overrides"]["value_text"] = ""
+    _seal_evidence(peer.evidence)
+    hass_read_only_user.mock_policy({"entities": {"entity_ids": {}}})
+    preparation = await peer.finish(peer.start())
+    assert preparation.status == "prepared" and preparation.plan is not None
+    assert preparation.plan.entity_ids == ()
+    document = await peer.service.async_get_document("lovelace")
+    assert document["seeded"] and document["observed"] == {}
+    applying = _apply(peer, preparation)
+    event = await peer.panel.manage()
+    assert event["op"] == "entity_filter.apply"
+    assert event["args"] == {"entity_ids": [], "hash": preparation.plan.filter_hash}
+    await peer.panel.answer(event, "applied", result={"pending": False})
+    assert (await applying).status == "applied"
+
+
+async def test_restored_baseline_permission_requires_a_fresh_handover(
+    handover_peer: HandoverPeer, hass_read_only_user: Any
+) -> None:
+    peer = handover_peer
+    hass_read_only_user.mock_policy(
+        {
+            "entities": {
+                "entity_ids": {"light.first": True, "sensor.manual_orphan": True}
+            }
+        }
+    )
+    preparation = await peer.finish(peer.start())
+    assert preparation.status == "prepared"
+    assert preparation.plan.entity_ids == ("light.first", "sensor.manual_orphan")
+
+    # A restored permission makes the old baseline incomplete at dispatch.
+    hass_read_only_user.mock_policy({"entities": True})
+    result = await handover.async_apply_prepared_handover(preparation)
+    assert (result.status, result.reason) == (
+        "unavailable",
+        "identity_or_permission_changed",
+    )
+    await _quiet(peer.panel.client)
+    restored = await peer.finish(peer.start())
+    assert restored.status == "prepared"
+    assert restored.plan.entity_ids == (
+        "light.first",
+        "light.second",
+        "sensor.manual_orphan",
+    )
 
 
 async def test_unavailable_missing_or_foreign_plan_cannot_reuse_preparation_guard(
