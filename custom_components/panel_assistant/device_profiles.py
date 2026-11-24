@@ -199,6 +199,32 @@ async def _reconcile(
     }
 
 
+def _recovery_would_be_overridden(
+    library: ProfileLibrary,
+    entry_id: str,
+    catalog: dict[str, Any],
+    target: dict[str, Any],
+    profile: dict[str, Any],
+) -> bool:
+    # The worker resolves a fresh healthy snapshot after native recovery.
+    # A cached intent does not survive an unresolved fresh selection.
+    projected = library.desired(
+        entry_id,
+        {
+            **catalog,
+            "selection": target,
+            "active": profile,
+            "activation": {"state": "active"},
+        },
+    )
+    if projected["state"] != "assigned":
+        return False
+    follow_ref = projected["profile"]["ref"]
+    return follow_ref != profile["ref"] and follow_target_supported(
+        catalog, follow_ref, projected["source"]
+    )
+
+
 def _recovery_actions(
     library: ProfileLibrary,
     entry_id: str,
@@ -229,69 +255,43 @@ def _recovery_actions(
         if catalog.get("rollback_ref")
         else None
     )
+    eligible = [
+        profile
+        for profile in catalog.get("profiles", [])
+        if profile.get("compatible") is True and isinstance(profile.get("ref"), dict)
+    ]
     for action, target in (("select_auto", automatic), ("rollback", rollback)):
         if target is None or target == selection:
             continue
         auto = target == automatic
-        legacy_auto = auto and legacy_session and "automatic_ref" not in catalog
-        ref = catalog.get("automatic_ref") if auto else target["ref"]
-        eligible = [
-            p
-            for p in catalog.get("profiles", [])
-            if p.get("compatible") is True and isinstance(p.get("ref"), dict)
-        ]
-        if legacy_auto:
-            profile = next(
-                (
-                    p
-                    for p in eligible
-                    if p.get("origin") == "bundled"
-                    and (
-                        p.get("matches_this_device") is True
-                        or p["ref"].get("id") == "generic"
-                    )
-                ),
-                None,
-            )
+        if auto and "automatic_ref" not in catalog:
+            # Older catalogues omit native ranking and rollback-only metadata.
+            # Let the panel resolve Auto if all plausible choices are safe.
+            candidates = [
+                profile
+                for profile in eligible
+                if profile.get("origin") == "bundled"
+                and (
+                    profile.get("matches_this_device") is True
+                    or profile["ref"].get("id") == "generic"
+                )
+            ]
         else:
-            profile = next(
-                (
-                    p
-                    for p in eligible
-                    if p["ref"] == ref
-                    and (
-                        p.get("origin") == "bundled"
-                        or (not auto and p.get("matches_this_device") is True)
-                    )
-                ),
-                None,
-            )
-        if profile is None:
+            ref = catalog.get("automatic_ref") if auto else target["ref"]
+            candidates = [
+                profile
+                for profile in eligible
+                if profile["ref"] == ref
+                and (
+                    profile.get("origin") == "bundled"
+                    or (not auto and profile.get("matches_this_device") is True)
+                )
+            ]
+        if not candidates:
             continue
-        if legacy_session:
-            # This session cannot apply convergence writes. The panel checks
-            # the catalogue revision before applying the recovery action.
-            actions[action] = True
-            continue
-        projected = library.desired(
-            entry_id,
-            {
-                **catalog,
-                "selection": target,
-                "active": profile,
-                "activation": {"state": "active"},
-            },
-        )
-        if projected["state"] == "assigned":
-            follow_ref = projected["profile"]["ref"]
-            source = projected["source"]
-        else:
-            # An unresolved projection can retain a previous convergence intent.
-            follow_ref, source = library.retained_follow_target(entry_id)
-        if (
-            follow_ref is not None
-            and follow_ref != ref
-            and follow_target_supported(catalog, follow_ref, source)
+        if not legacy_session and any(
+            _recovery_would_be_overridden(library, entry_id, catalog, target, profile)
+            for profile in candidates
         ):
             actions["managed"] = True
             continue
@@ -502,7 +502,8 @@ async def ws_profiles(
                 )
                 if not recovery[action]:
                     raise ValueError(
-                        "A central assignment controls this panel's profile."
+                        "A central assignment or the default profile policy can "
+                        "override this recovery action."
                         if recovery["managed"]
                         else "Recovery is unavailable for the current panel profile."
                     )

@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "硬件配置文件",
-    "note": "保存共享配置后，已分配的面板会自动更新。离线面板会在重新连接时更新。预置配置保持不变；如需自定义，请编辑副本。本地恢复功能仍然可用。",
+    "note": "保存共享配置后，已分配的面板会自动更新。离线面板会在重新连接时更新。预置配置保持不变；如需自定义，请编辑副本。如需恢复面板，请使用下方的“迁移和恢复”部分。",
     "about": "关于硬件配置文件",
     "library": "配置与修订历史",
     "librarySize": "已存储的 YAML：{size}",
@@ -491,7 +491,7 @@
     "rollback": "回退配置文件",
     "selectAutoConfirm": "要在 {panel} 上自动选择配置文件吗？面板应用可能会重启。",
     "rollbackConfirm": "要将 {panel} 回退到上一个已知可用的配置文件吗？面板应用可能会重启。",
-    "centralRecoveryManaged": "中央配置文件分配具有优先权。更改选择之前，请检查此面板的分配。",
+    "centralRecoveryManaged": "中央分配或默认配置文件策略可能优先于此恢复操作。",
     "recoverySection": "迁移和恢复",
     "validationTitle": "验证",
     "comparedActive": "与当前激活的配置文件比较",

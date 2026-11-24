@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Perfiles de hardware",
-    "note": "Los perfiles compartidos actualizan automáticamente los paneles asignados al guardarse. Los paneles sin conexión se actualizan al reconectarse. Los perfiles incluidos no cambian; edite una copia para personalizarlos. La recuperación local sigue disponible.",
+    "note": "Los perfiles compartidos actualizan automáticamente los paneles asignados al guardarse. Los paneles sin conexión se actualizan al reconectarse. Los perfiles incluidos no cambian; edite una copia para personalizarlos. Para recuperar un panel, use la sección «Migración y recuperación» más abajo.",
     "about": "Acerca de los perfiles de hardware",
     "library": "Perfiles e historial de revisiones",
     "librarySize": "YAML almacenado: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Revertir perfil",
     "selectAutoConfirm": "¿Usar la selección automática de perfil en {panel}? Es posible que la aplicación del panel se reinicie.",
     "rollbackConfirm": "¿Restaurar el último perfil válido de {panel}? Es posible que la aplicación del panel se reinicie.",
-    "centralRecoveryManaged": "Las asignaciones de perfil centrales tienen prioridad. Revisa la asignación de este panel antes de cambiar su selección.",
+    "centralRecoveryManaged": "Una asignación central o la política de perfiles predeterminada puede prevalecer sobre esta acción de recuperación.",
     "recoverySection": "Migración y recuperación",
     "validationTitle": "Validación",
     "comparedActive": "Comparado con el activo",

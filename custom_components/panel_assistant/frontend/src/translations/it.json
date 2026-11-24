@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Profili hardware",
-    "note": "I profili condivisi aggiornano automaticamente i pannelli assegnati quando vengono salvati. I pannelli offline si aggiornano alla riconnessione. I profili forniti restano invariati; modificarne una copia per personalizzarli. Il ripristino locale rimane disponibile.",
+    "note": "I profili condivisi aggiornano automaticamente i pannelli assegnati quando vengono salvati. I pannelli offline si aggiornano alla riconnessione. I profili forniti restano invariati; modificarne una copia per personalizzarli. Per ripristinare un pannello, usare la sezione «Migrazione e ripristino» qui sotto.",
     "about": "Informazioni sui profili hardware",
     "library": "Profili e cronologia delle revisioni",
     "librarySize": "YAML archiviato: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Ripristina profilo",
     "selectAutoConfirm": "Usare la selezione automatica del profilo su {panel}? L’app del pannello potrebbe riavviarsi.",
     "rollbackConfirm": "Ripristinare l’ultimo profilo funzionante su {panel}? L’app del pannello potrebbe riavviarsi.",
-    "centralRecoveryManaged": "Le assegnazioni centralizzate dei profili hanno la precedenza. Controlla l’assegnazione del pannello prima di modificarne la selezione.",
+    "centralRecoveryManaged": "Un’assegnazione centralizzata o le regole predefinite per i profili possono avere la precedenza su questa azione di ripristino.",
     "recoverySection": "Migrazione e ripristino",
     "validationTitle": "Convalida",
     "comparedActive": "Confronto con il profilo attivo",

@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Profils matériels",
-    "note": "Les profils partagés mettent automatiquement à jour les panneaux affectés lors de leur enregistrement. Les panneaux hors ligne sont mis à jour à leur reconnexion. Les profils fournis restent inchangés ; modifiez une copie pour les personnaliser. La récupération locale reste disponible.",
+    "note": "Les profils partagés mettent automatiquement à jour les panneaux affectés lors de leur enregistrement. Les panneaux hors ligne sont mis à jour à leur reconnexion. Les profils fournis restent inchangés ; modifiez une copie pour les personnaliser. Pour rétablir un panneau, utilisez la section « Migration et récupération » ci-dessous.",
     "about": "À propos des profils matériels",
     "library": "Profils et historique des révisions",
     "librarySize": "YAML stocké : {size}",
@@ -491,7 +491,7 @@
     "rollback": "Rétablir le profil",
     "selectAutoConfirm": "Utiliser la sélection automatique du profil sur {panel} ? L’application du panneau peut redémarrer.",
     "rollbackConfirm": "Rétablir le dernier profil fonctionnel de {panel} ? L’application du panneau peut redémarrer.",
-    "centralRecoveryManaged": "Les affectations centrales de profils sont prioritaires. Vérifiez l’affectation de ce panneau avant de modifier sa sélection.",
+    "centralRecoveryManaged": "Une affectation centrale ou la politique de profil par défaut peut prendre le pas sur cette action de récupération.",
     "recoverySection": "Migration et récupération",
     "validationTitle": "Validation",
     "comparedActive": "Comparaison avec le profil actif",

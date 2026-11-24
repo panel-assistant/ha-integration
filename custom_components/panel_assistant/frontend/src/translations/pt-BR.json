@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Perfis de hardware",
-    "note": "Os perfis compartilhados atualizam automaticamente os painéis atribuídos ao serem salvos. Painéis offline são atualizados quando se reconectam. Os perfis fornecidos permanecem intactos; edite uma cópia para personalizá-los. A recuperação local continua disponível.",
+    "note": "Os perfis compartilhados atualizam automaticamente os painéis atribuídos ao serem salvos. Painéis offline são atualizados quando se reconectam. Os perfis fornecidos permanecem intactos; edite uma cópia para personalizá-los. Para recuperar um painel, use a seção “Migração e recuperação” abaixo.",
     "about": "Sobre os perfis de hardware",
     "library": "Perfis e histórico de revisões",
     "librarySize": "YAML armazenado: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Reverter perfil",
     "selectAutoConfirm": "Usar a seleção automática de perfil em {panel}? O aplicativo do painel pode reiniciar.",
     "rollbackConfirm": "Restaurar o último perfil funcional de {panel}? O aplicativo do painel pode reiniciar.",
-    "centralRecoveryManaged": "As atribuições centrais de perfil têm prioridade. Revise a atribuição deste painel antes de alterar a seleção.",
+    "centralRecoveryManaged": "Uma atribuição central ou a política padrão de perfis pode prevalecer sobre esta ação de recuperação.",
     "recoverySection": "Migração e recuperação",
     "validationTitle": "Validação",
     "comparedActive": "Comparação com o perfil ativo",

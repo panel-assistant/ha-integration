@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Hardwareprofile",
-    "note": "Gemeinsame Profile aktualisieren zugewiesene Panels nach dem Speichern automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert. Mitgelieferte Profile bleiben unverändert; bearbeiten Sie zum Anpassen eine Kopie. Die lokale Wiederherstellung bleibt verfügbar.",
+    "note": "Gemeinsame Profile aktualisieren zugewiesene Panels nach dem Speichern automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert. Mitgelieferte Profile bleiben unverändert; bearbeiten Sie zum Anpassen eine Kopie. Verwende zur Wiederherstellung eines Panels den Abschnitt „Migration und Wiederherstellung“ weiter unten.",
     "about": "Über Hardwareprofile",
     "library": "Profile und Versionsverlauf",
     "librarySize": "Gespeicherte YAML-Daten: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Profil zurücksetzen",
     "selectAutoConfirm": "Die automatische Profilauswahl für {panel} verwenden? Die Panel-App wird möglicherweise neu gestartet.",
     "rollbackConfirm": "{panel} auf das letzte funktionierende Profil zurücksetzen? Die Panel-App wird möglicherweise neu gestartet.",
-    "centralRecoveryManaged": "Zentrale Profilzuweisungen haben Vorrang. Prüfe die Zuweisung dieses Panels, bevor du die Auswahl änderst.",
+    "centralRecoveryManaged": "Eine zentrale Zuweisung oder die Standardregeln für Profile können Vorrang vor dieser Wiederherstellungsaktion haben.",
     "recoverySection": "Migration und Wiederherstellung",
     "validationTitle": "Validierung",
     "comparedActive": "Vergleich mit aktivem Profil",

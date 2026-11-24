@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Hardwarové profily",
-    "note": "Sdílené profily po uložení automaticky aktualizují přiřazené panely. Panely offline se aktualizují po opětovném připojení. Dodané profily zůstávají beze změny; pro úpravy vytvořte kopii. Místní obnova zůstává dostupná.",
+    "note": "Sdílené profily po uložení automaticky aktualizují přiřazené panely. Panely offline se aktualizují po opětovném připojení. Dodané profily zůstávají beze změny; pro úpravy vytvořte kopii. K obnově panelu použijte níže uvedenou část „Migrace a obnova“.",
     "about": "O hardwarových profilech",
     "library": "Profily a historie revizí",
     "librarySize": "Velikost uložených souborů YAML: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Vrátit profil",
     "selectAutoConfirm": "Použít automatický výběr profilu na panelu {panel}? Aplikace panelu se může restartovat.",
     "rollbackConfirm": "Vrátit panel {panel} k poslednímu funkčnímu profilu? Aplikace panelu se může restartovat.",
-    "centralRecoveryManaged": "Centrální přiřazení profilů mají přednost. Před změnou výběru zkontrolujte přiřazení tohoto panelu.",
+    "centralRecoveryManaged": "Centrální přiřazení nebo výchozí pravidla pro profily mohou mít před touto akcí obnovy přednost.",
     "recoverySection": "Migrace a obnova",
     "validationTitle": "Ověření",
     "comparedActive": "Porovnání s aktivním profilem",

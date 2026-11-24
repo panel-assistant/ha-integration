@@ -939,38 +939,43 @@ async def test_recovery_for_overlapping_unassigned_panel(
             assert event["args"]["auto"] is True
             assert "ref" not in event["args"]
 
-    for missing in (False, True) if not legacy else (False,):
-        if missing:
-            del catalog["automatic_ref"]
-        else:
-            catalog["automatic_ref"] = None
-        unavailable = await _ok(admin, "desired", entry_id=entry.entry_id)
-        assert unavailable["recovery"] == {
-            "select_auto": False,
-            "rollback": not rollback_auto,
-            "managed": False,
-        }
+    catalog["automatic_ref"] = None
+    unavailable = await _ok(admin, "desired", entry_id=entry.entry_id)
+    assert unavailable["recovery"] == {
+        "select_auto": False,
+        "rollback": not rollback_auto,
+        "managed": False,
+    }
     if legacy:
         del catalog["automatic_ref"]
     else:
         catalog["automatic_ref"] = native_ref
 
-    if not legacy and not rollback_auto:
+    retained_pin_case = not legacy and not rollback_auto
+    if retained_pin_case:
         library = await async_get_profile_library(hass)
         native_auto = next(p for p in catalog["profiles"] if p["ref"] == native_ref)
         observation = {**catalog, "selection": {"mode": "auto"}, "active": native_auto}
         intent = await library.async_follow_intent(entry.entry_id, observation)
         assert intent is not None and intent["ref"] == native_ref
         desired = await _ok(admin, "desired", entry_id=entry.entry_id)
+        assert desired["convergence"]["desired_ref"] == native_ref
         assert desired["recovery"] == {
             "select_auto": True,
-            "rollback": False,
-            "managed": True,
+            "rollback": True,
+            "managed": False,
         }
-        refused = await _request(
+        result = await _ok(
             admin, "rollback", **fields, expected_generation=listing["generation"]
         )
-        assert refused["error"]["code"] == "profile_invalid"
+        assert result["result"]["restart_required"] is True
+        post_rollback = {
+            **catalog,
+            "catalog_revision": 8,
+            "selection": {"mode": "pinned", "ref": last_good["ref"]},
+            "active": last_good,
+        }
+        assert await library.async_follow_intent(entry.entry_id, post_rollback) is None
 
     saved = await _save(admin)
     assigned = await _ok(
@@ -992,7 +997,8 @@ async def test_recovery_for_overlapping_unassigned_panel(
             admin, action, **fields, expected_generation=assigned["generation"]
         )
         assert refused["error"]["code"] == "profile_invalid"
-        assert sum(event.get("op") == op for event in live.events) == 1
+        expected_count = 2 if retained_pin_case and action == "rollback" else 1
+        assert sum(event.get("op") == op for event in live.events) == expected_count
 
 
 @pytest.mark.parametrize(
@@ -1073,8 +1079,8 @@ async def test_pinned_rollback_checks_retained_generic_eligibility(
     desired = await _ok(admin, "desired", entry_id=entry.entry_id)
     assert desired["state"] == "unassigned"
     assert desired["convergence"]["desired_ref"] == supplied_ref
-    assert desired["recovery"]["rollback"] is not supplied_present
-    reply = await _request(
+    assert desired["recovery"]["rollback"] is True
+    result = await _ok(
         admin,
         "rollback",
         entry_id=entry.entry_id,
@@ -1082,14 +1088,118 @@ async def test_pinned_rollback_checks_retained_generic_eligibility(
         expected_generation=listing["generation"],
         confirm=True,
     )
-    if supplied_present:
-        assert reply["error"]["code"] == "profile_invalid"
-        assert not [
-            event for event in live.events if event.get("op") == "profiles.rollback"
-        ]
-    else:
+    assert result["result"]["restart_required"] is True
+    event = await live.event("profiles.rollback")
+    assert {
+        key: value for key, value in event["args"].items() if key != "blob_token"
+    } == {"expected_catalog_revision": 7, "confirm": True}
+    post_rollback = {
+        **catalog,
+        "catalog_revision": 8,
+        "selection": {"mode": "pinned", "ref": last_good["ref"]},
+        "active": last_good,
+    }
+    assert await library.async_follow_intent(entry.entry_id, post_rollback) is None
+
+
+@pytest.mark.parametrize(
+    "target", ["matching-bytes", "different-bytes", "explicit-null"]
+)
+async def test_managed_v1_recovery_without_native_auto_ref(
+    admin: Any,
+    entry: MockConfigEntry,
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    target: str,
+) -> None:
+    live = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {**HELLO, "managed_profiles": {"version": 1}},
+    )
+    listing = await _ok(admin, "list")
+    supplied_ref = next(
+        profile["ref"]
+        for profile in listing["profiles"]
+        if profile["ref"]["id"] == "meta-portal-10-gen2"
+    )
+    native_ref = (
+        {**supplied_ref, "revision": "3" * 64}
+        if target == "different-bytes"
+        else supplied_ref
+    )
+    imported = {
+        "ref": _ref(),
+        "origin": "imported",
+        "compatible": True,
+        "matches_this_device": True,
+    }
+    catalog = {
+        "catalog_revision": 7,
+        "profiles": [
+            {
+                "ref": native_ref,
+                "origin": "bundled",
+                "compatible": True,
+                "matches_this_device": True,
+            },
+            imported,
+        ],
+        "selection": {"mode": "pinned", "ref": imported["ref"]},
+        "rollback_ref": None,
+        "rollback_auto": True,
+        "active": imported,
+        "activation": {"state": "active"},
+    }
+    if target == "explicit-null":
+        catalog["automatic_ref"] = None
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def recover(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": {"ok": True, "restart_required": True}}
+
+    live.answers.update(
+        {"profiles": inspect, "profiles.select": recover, "profiles.rollback": recover}
+    )
+    desired = await _ok(admin, "desired", entry_id=entry.entry_id)
+    available = target == "matching-bytes"
+    assert desired["recovery"] == {
+        "select_auto": available,
+        "rollback": available,
+        "managed": target == "different-bytes",
+    }
+    for action, op in (
+        ("select_auto", "profiles.select"),
+        ("rollback", "profiles.rollback"),
+    ):
+        reply = await _request(
+            admin,
+            action,
+            entry_id=entry.entry_id,
+            expected_catalog_revision=7,
+            expected_generation=listing["generation"],
+            confirm=True,
+        )
+        if not available:
+            assert reply["error"]["code"] == "profile_invalid"
+            assert not [event for event in live.events if event.get("op") == op]
+            continue
         assert reply["result"]["result"]["restart_required"] is True
-        event = await live.event("profiles.rollback")
+        event = await live.event(op)
+        expected = {"expected_catalog_revision": 7, "confirm": True}
+        if action == "select_auto":
+            expected["auto"] = True
         assert {
             key: value for key, value in event["args"].items() if key != "blob_token"
-        } == {"expected_catalog_revision": 7, "confirm": True}
+        } == expected

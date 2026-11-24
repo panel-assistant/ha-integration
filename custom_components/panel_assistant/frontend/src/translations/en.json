@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Hardware profiles",
-    "note": "Shared profiles update their assigned panels automatically when saved. Offline panels update when they reconnect. Supplied profiles stay unchanged; edit a copy to customise one. Local recovery remains available.",
+    "note": "Shared profiles update their assigned panels automatically when saved. Offline panels update when they reconnect. Supplied profiles stay unchanged; edit a copy to customise one. Use Migration and recovery below to recover a panel.",
     "about": "About hardware profiles",
     "library": "Profiles and revision history",
     "librarySize": "Stored YAML: {size}",
@@ -483,7 +483,7 @@
     "rollback": "Roll back",
     "selectAutoConfirm": "Use automatic profile selection on {panel}? The panel app may restart.",
     "rollbackConfirm": "Roll back {panel} to its last known good profile? The panel app may restart.",
-    "centralRecoveryManaged": "Central profile assignments take precedence. Review this panel’s assignment before changing its selection.",
+    "centralRecoveryManaged": "A central assignment or the default profile policy can override this recovery action.",
     "recoverySection": "Migration and recovery",
     "validationTitle": "Validation",
     "comparedActive": "Compared with active",

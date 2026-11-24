@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Profile sprzętu",
-    "note": "Współdzielone profile po zapisaniu automatycznie aktualizują przypisane panele. Panele offline aktualizują się po ponownym połączeniu. Dostarczone profile pozostają niezmienione; dostosuj kopię. Odzyskiwanie lokalne pozostaje dostępne.",
+    "note": "Współdzielone profile po zapisaniu automatycznie aktualizują przypisane panele. Panele offline aktualizują się po ponownym połączeniu. Dostarczone profile pozostają niezmienione; dostosuj kopię. Aby przywrócić panel, użyj poniższej sekcji „Migracja i przywracanie”.",
     "about": "Informacje o profilach sprzętu",
     "library": "Profile i historia wersji",
     "librarySize": "Zapisane dane YAML: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Przywróć profil",
     "selectAutoConfirm": "Włączyć automatyczny wybór profilu na panelu {panel}? Aplikacja panelu może uruchomić się ponownie.",
     "rollbackConfirm": "Przywrócić ostatni działający profil panelu {panel}? Aplikacja panelu może uruchomić się ponownie.",
-    "centralRecoveryManaged": "Centralne przypisania profili mają pierwszeństwo. Sprawdź przypisanie tego panelu przed zmianą wyboru.",
+    "centralRecoveryManaged": "Centralne przypisanie lub domyślne zasady doboru profilu mogą mieć pierwszeństwo przed tą operacją przywracania.",
     "recoverySection": "Migracja i przywracanie",
     "validationTitle": "Sprawdzanie",
     "comparedActive": "Porównanie z aktywnym profilem",

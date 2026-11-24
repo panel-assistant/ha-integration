@@ -389,7 +389,7 @@
   },
   "profiles": {
     "title": "Hardwareprofielen",
-    "note": "Gedeelde profielen werken toegewezen panelen automatisch bij na het opslaan. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden. Meegeleverde profielen blijven ongewijzigd; bewerk een kopie om ze aan te passen. Lokaal herstel blijft beschikbaar.",
+    "note": "Gedeelde profielen werken toegewezen panelen automatisch bij na het opslaan. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden. Meegeleverde profielen blijven ongewijzigd; bewerk een kopie om ze aan te passen. Gebruik het onderdeel ‘Migratie en herstel’ hieronder om een paneel te herstellen.",
     "about": "Over hardwareprofielen",
     "library": "Profielen en revisiegeschiedenis",
     "librarySize": "Opgeslagen YAML: {size}",
@@ -491,7 +491,7 @@
     "rollback": "Profiel terugzetten",
     "selectAutoConfirm": "Automatische profielselectie gebruiken op {panel}? De paneelapp kan opnieuw opstarten.",
     "rollbackConfirm": "Het laatst werkende profiel op {panel} terugzetten? De paneelapp kan opnieuw opstarten.",
-    "centralRecoveryManaged": "Centrale profieltoewijzingen hebben voorrang. Controleer de toewijzing van dit paneel voordat je de selectie wijzigt.",
+    "centralRecoveryManaged": "Een centrale toewijzing of het standaardbeleid voor profielen kan voorrang krijgen op deze herstelactie.",
     "recoverySection": "Migratie en herstel",
     "validationTitle": "Validatie",
     "comparedActive": "Vergelijking met actief profiel",
