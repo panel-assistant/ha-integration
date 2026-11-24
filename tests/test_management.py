@@ -166,7 +166,7 @@ async def test_health_and_status_arrive_over_the_session_with_http_blocked(
     assert hass.states.get(STATUS_ENTITY).attributes["build"] == "2000"
 
 
-async def test_backup_reclaim_commit_has_the_longer_panel_deadline(
+async def test_backup_reclaim_database_operations_have_the_longer_panel_deadline(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
@@ -194,9 +194,11 @@ async def test_backup_reclaim_commit_has_the_longer_panel_deadline(
             "sha256": "b" * 64,
             "size": 4096,
         }
-        for op, args, deadline in (
-            ("backup_reclaim_inventory", {}, 10_000),
-            ("backup_reclaim_commit", artifact, 60_000),
+        for op, args, deadline, result in (
+            ("backup_reclaim_inventory", {}, 60_000, {"artifacts": [artifact]}),
+            ("backup_reclaim_read", artifact, 60_000, {"blob": {}}),
+            ("backup_reclaim_commit", artifact, 60_000, {"status": "reclaimed"}),
+            ("backup_reclaim_preview", {"blob": {}}, 10_000, {"ok": True}),
         ):
             task = asyncio.create_task(reclaim._ask(op, args))
             try:
@@ -204,7 +206,6 @@ async def test_backup_reclaim_commit_has_the_longer_panel_deadline(
                 assert frame["op"] == op
                 assert frame["args"] == args
                 assert frame["deadline_ms"] == deadline
-                result = {"status": "reclaimed"} if args else {"artifacts": [artifact]}
                 await panel.answer(frame, "applied", result=result)
                 assert await task == result
             finally:
