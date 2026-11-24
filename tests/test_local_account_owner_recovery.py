@@ -289,6 +289,7 @@ async def test_offline_managed_panel_needs_local_signin_to_add_again(
         (False, "expired"),
         (False, "revoked"),
         (False, "legacy"),
+        (False, "legacy_with_proof"),
     ],
 )
 async def test_ordinary_removed_panel_readd(
@@ -316,7 +317,8 @@ async def test_ordinary_removed_panel_readd(
     assert access is not None
     socket = await hass_ws_client(hass, access)
     proof = str(uuid4())
-    if admission != "legacy":
+    public_setup = admission in {"legacy", "legacy_with_proof"}
+    if not public_setup:
         setup_state = AsyncMock(
             side_effect=RequestRefusedError(403, '{"error":"rest_api_off"}')
         )
@@ -332,6 +334,9 @@ async def test_ordinary_removed_panel_readd(
         panel_patches(),
         patch.object(HaPaneldClient, "async_get_setup_state", setup_state),
     ):
+        if admission == "legacy_with_proof":
+            refused = await _send(socket, _hello(did=DID, readd_setup_proof=proof))
+            assert refused["error"]["code"] == "entry_removed"
         if discovery:
             form = await hass.config_entries.flow.async_init(
                 DOMAIN,
@@ -360,7 +365,7 @@ async def test_ordinary_removed_panel_readd(
         elif admission == "revoked":
             hass.auth.async_remove_refresh_token(signin)
 
-        if admission == "legacy":
+        if public_setup:
             result = await _connect_found(hass, found)
         else:
             assert found["step_id"] == "reconnect_removed"
@@ -389,8 +394,12 @@ async def test_ordinary_removed_panel_readd(
         added = result["result"]
         assert added.unique_id == DID
         assert added.entry_id != entry.entry_id
-        assert added.data[CONF_TRANSPORT_USER_ID] == user.id
+        if admission == "legacy_with_proof":
+            assert CONF_TRANSPORT_USER_ID not in added.data
+        else:
+            assert added.data[CONF_TRANSPORT_USER_ID] == user.id
         assert (await _hello_as(socket, DID, management=False))["success"]
+        assert added.data[CONF_TRANSPORT_USER_ID] == user.id
 
 
 @pytest.mark.usefixtures("repairs")

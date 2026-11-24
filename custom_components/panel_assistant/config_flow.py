@@ -227,6 +227,13 @@ _HOST_PROBE_SECONDS = 3
 _SETUP_WATCH_SECONDS = 60 * 60
 
 
+def _setup_reports_rest_off(error: RequestRefusedError | None) -> bool:
+    """Recognize the panel's REST-off refusal in the bounded reason."""
+    return (
+        error is not None and error.status == 403 and '"rest_api_off"' in error.reason
+    )
+
+
 class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle an ha-paneld config flow."""
 
@@ -803,19 +810,21 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         did = self._pending_health.discovery_id
         removed = await self._async_removed_for_add(did)
-        if removed is not None and did is not None:
-            request = async_fresh_binding_request(self.hass, did)
-            if removed.managed(did) or (request and request.setup_proof):
-                return await self.async_step_reconnect_removed()
+        if removed is not None and did is not None and removed.managed(did):
+            return await self.async_step_reconnect_removed()
         try:
             state = await self._found_client().async_get_setup_state()
             needs_user = not state.complete
         except RequestRefusedError as err:
-            if removed is not None and err.status == 403:
+            if removed is not None and _setup_reports_rest_off(err):
                 return await self.async_step_reconnect_removed()
             needs_user = True
         except HaPaneldError:
             needs_user = True
+        if needs_user and removed is not None:
+            request = async_fresh_binding_request(self.hass, did)
+            if request is not None and request.setup_proof:
+                return await self.async_step_reconnect_removed()
         return self.async_show_menu(
             step_id="found_unconfigured" if needs_user else "found_panel",
             menu_options=(
@@ -2130,19 +2139,15 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         removed = await self._async_removed_for_add(did)
         setup_complete = False
         if removed is not None and did is not None:
-            request = async_fresh_binding_request(self.hass, did)
             requires_proof = removed.managed(did)
-            if not requires_proof and not (request and request.setup_proof):
+            if not requires_proof:
                 self._setup_refusal = None
                 setup_complete = await self._async_new_panel_setup_complete(address)
-                request = async_fresh_binding_request(self.hass, did)
-            if (
+            request = async_fresh_binding_request(self.hass, did)
+            if not setup_complete and (
                 requires_proof
-                or (request and request.setup_proof)
-                or (
-                    self._setup_refusal is not None
-                    and self._setup_refusal.status == 403
-                )
+                or (request is not None and request.setup_proof)
+                or _setup_reports_rest_off(self._setup_refusal)
             ):
                 self._pending_address = address
                 self._pending_health = health
