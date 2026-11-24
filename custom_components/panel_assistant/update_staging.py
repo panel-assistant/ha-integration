@@ -79,7 +79,7 @@ from .update_errors import (
 )
 from .update_offer import UpdateOffer
 from .update_panel_install import _retry_unstarted_install, install_connection_unstarted
-from .update_progress import StagedConfirmationRefusedError, UpdateProgress
+from .update_progress import StagedInstallRefusedError, UpdateProgress
 from .update_route import (
     ROUTE_ADB,
     ROUTE_SESSION,
@@ -358,14 +358,14 @@ class BuildDelivery:
             await self.async_wait_for_build(
                 hass, artifact, before, watch_refusal=True, carrier=carrier
             )
-        except (StagedConfirmationRefusedError, PanelInstallFailureError) as failure:
+        except (StagedInstallRefusedError, PanelInstallFailureError) as failure:
             # Generic errors and an indeterminate helper reply can follow
             # an install that actually committed.
             if (
                 refuse_submission is not None
                 and self._panel_target_current(hass, panel)
                 and (
-                    isinstance(failure, StagedConfirmationRefusedError)
+                    isinstance(failure, StagedInstallRefusedError)
                     or failure.install_reason
                     in PANEL_INSTALL_FAILURE_REASONS - {"unknown_reply"}
                 )

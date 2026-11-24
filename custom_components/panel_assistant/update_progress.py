@@ -54,7 +54,27 @@ _LEGACY_HELPER_REASONS = {
 _CONFIRMATION_CANCELLED = (
     "update not installed: cancelled on the panel or refused by its package verifier"
 )
-
+# ConfirmedSelfInstaller creates these wrappers only for terminal Android status
+# callbacks or when createSession fails before commit. Its generic exception
+# handler can run after commit, so other "install failed:" text is ambiguous.
+_ANDROID_TERMINAL_PREFIXES = (
+    "install failed (",
+    "install blocked on the panel (",
+    "install failed: insufficient storage (",
+    "install failed: could not open an installer session (",
+    f"{_CONFIRMATION_CANCELLED} (",
+)
+_PRE_SUBMISSION_FAILURES = frozenset(
+    {
+        "blocked: Guard DB maintenance owns package mutations",
+        "install deferred: application state is still being saved",
+        "install failed: could not claim helper staging",
+        "install failed: daemon unreachable",
+        "install failed: invalid APK input",
+        "Panel Assistant must be online with update policy",
+        "skipped: no permitted installer",
+    }
+)
 _ANDROID_DOWNLOAD_MAX_SECONDS = 10 * 60
 _ANDROID_CONFIRMATION_MAX_SECONDS = 5 * 60
 _ANDROID_PACKAGE_INSTALL_MAX_SECONDS = 3 * 60
@@ -71,8 +91,17 @@ _UPDATE_RECHECK_SECONDS = 2
 _TERMINAL_STATUS_GRACE_SECONDS = 60
 
 
-class StagedConfirmationRefusedError(_UpdateRefusalError):
-    """The package installer declined the staged APK after confirmation."""
+class StagedInstallRefusedError(_UpdateRefusalError):
+    """The accepted update ended without submitting or installing the APK."""
+
+
+def _legacy_staged_install_refused(message: str) -> bool:
+    """Recognize pre-submission failures and definitive legacy installer replies."""
+    return (
+        message == _CONFIRMATION_CANCELLED
+        or message in _PRE_SUBMISSION_FAILURES
+        or (message.endswith(")") and message.startswith(_ANDROID_TERMINAL_PREFIXES))
+    )
 
 
 @dataclass
@@ -281,20 +310,20 @@ class UpdateProgress:
         self, hass: HomeAssistant, operation: PanelInstallStatus | None, component: str
     ) -> None:
         """Keep explicit failed results; an empty or successful slot proves nothing."""
-        if (
-            operation is None
-            or operation.running
-            or operation.component != component
-            or not operation.message.startswith(
-                (
-                    "refused (",
-                    "update not installed:",
-                    "update not confirmed",
-                    "install failed",
-                    "install blocked",
-                    "cancelled",
-                    "error:",
-                )
+        if operation is None or operation.running or operation.component != component:
+            return
+        terminal_refusal = component == "APK" and _legacy_staged_install_refused(
+            operation.message
+        )
+        if not terminal_refusal and not operation.message.startswith(
+            (
+                "refused (",
+                "update not installed:",
+                "update not confirmed",
+                "install failed",
+                "install blocked",
+                "cancelled",
+                "error:",
             )
         ):
             return
@@ -311,11 +340,8 @@ class UpdateProgress:
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
         if legacy_reason is not None:
             raise PanelInstallFailureError(panel, legacy_reason, operation.message)
-        if component == "APK" and (
-            operation.message == _CONFIRMATION_CANCELLED
-            or operation.message.startswith(f"{_CONFIRMATION_CANCELLED} (")
-        ):
-            raise StagedConfirmationRefusedError(panel, operation.message)
+        if terminal_refusal:
+            raise StagedInstallRefusedError(panel, operation.message)
         # Other free-text failures may still leave the package install in flight.
         raise refusal_error(panel, UpdateRejectedError(operation.message))
 

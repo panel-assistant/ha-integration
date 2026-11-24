@@ -1220,6 +1220,41 @@ _STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
             None,
             id="cancelled",
         ),
+        *(
+            pytest.param(message, message, False, None, None, id=case)
+            for case, message in (
+                ("android_failure", "install failed (INSTALL_FAILED_INVALID_APK)"),
+                ("android_generic_failure", "install failed ()"),
+                ("android_blocked", "install blocked on the panel (blocked by admin)"),
+                ("android_storage", "install failed: insufficient storage (no space)"),
+                (
+                    "android_create_session",
+                    "install failed: could not open an installer session (no space)",
+                ),
+                ("no_installer", "skipped: no permitted installer"),
+                (
+                    "saving_state",
+                    "install deferred: application state is still being saved",
+                ),
+                ("offline_policy", "Panel Assistant must be online with update policy"),
+                ("guard_db", "blocked: Guard DB maintenance owns package mutations"),
+                ("helper_invalid_input", "install failed: invalid APK input"),
+                ("helper_unreachable", "install failed: daemon unreachable"),
+                ("helper_staging", "install failed: could not claim helper staging"),
+            )
+        ),
+        *(
+            pytest.param(message, message, True, None, None, id=case)
+            for case, message in (
+                ("confirmation_timeout", "update not confirmed on the panel in time"),
+                ("http_error", "error: installer transport exception"),
+                ("generic_failure", "install failed: installer transport exception"),
+                (
+                    "pm_retry_may_follow_lost_reply",
+                    "install failed: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]",
+                ),
+            )
+        ),
         pytest.param(
             _STAGED_RESULT_LOST,
             _STAGED_RESULT_LOST,
@@ -1285,6 +1320,8 @@ async def test_staged_terminal_result_fences_only_unresolved_builds(
     hass.config.components.add(DOMAIN)
     entity, panel = _entity(hass, feed=True)
     monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
+    monkeypatch.setattr(update_progress, "_ANDROID_PACKAGE_INSTALL_MAX_SECONDS", 0.3)
+    monkeypatch.setattr(update_progress, "_RESTART_HEALTH_GRACE_SECONDS", 0)
     monkeypatch.setattr(update_progress, "_UPDATE_RECHECK_SECONDS", 0)
     health = entity.coordinator.data.health
     entry = hass.config_entries.async_get_entry("entry-id")
