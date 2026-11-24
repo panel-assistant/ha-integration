@@ -49,6 +49,7 @@ async def _select_filtered_owner(
     before: dict[str, Any],
     *,
     refresh_owner: bool = True,
+    owner_runtime: bool | None = None,
 ) -> list[dict[str, Any]]:
     """Refresh A through its actual filtered receipt while selecting only B."""
     first_read = len(owner.requests)
@@ -96,6 +97,12 @@ async def _select_filtered_owner(
                             and event["args"] == {"first_set": True}
                             else current.result(event)
                         )
+                    if owner_runtime is not None and event["op"] == "config.values":
+                        result["settings"].update(
+                            dashboard_entity_auto_static=True,
+                            dashboard_entity_auto_runtime=current is owner
+                            and owner_runtime,
+                        )
                     await current.answer(event, result)
                     waiting[asyncio.create_task(current.panel.manage())] = current
             await settling
@@ -122,6 +129,8 @@ async def _select_filtered_owner(
         "mixed",
         "pruned-after-load",
         "same-filtered-custody",
+        "runtime-off-peer-withdrawal",
+        "runtime-on-peer-withdrawal",
         "recorded-filtered-custody",
         "recorded-owner-reconnect",
         "recorded-owner-denied-canonical",
@@ -134,6 +143,10 @@ async def test_live_legacy_alias_and_expired_native_custody(
     hass_ws_client: WsClientFactory,
     history: str,
 ) -> None:
+    owner_runtime = {
+        "runtime-off-peer-withdrawal": False,
+        "runtime-on-peer-withdrawal": True,
+    }.get(history)
     target = first_set_peer
     hass = target.hass
     hass_read_only_user.mock_policy({"entities": True})
@@ -204,6 +217,8 @@ async def test_live_legacy_alias_and_expired_native_custody(
         expired = history in {
             "expired",
             "same-filtered-custody",
+            "runtime-off-peer-withdrawal",
+            "runtime-on-peer-withdrawal",
             "recorded-filtered-custody",
             "recorded-owner-reconnect",
             "recorded-owner-denied-canonical",
@@ -320,7 +335,16 @@ async def test_live_legacy_alias_and_expired_native_custody(
             before = current
         await first._first_native_status(target, "held")
         _withdraw(target)
-        if history == "same-filtered-custody":
+        if owner_runtime is not None:
+            _withdraw(owner)
+            target.status["learning"].update(auto_static=True, auto_runtime=False)
+            owner.status["learning"].update(
+                auto_static=True, auto_runtime=owner_runtime
+            )
+            offers = await _select_filtered_owner(
+                target, owner, before, owner_runtime=owner_runtime
+            )
+        elif history == "same-filtered-custody":
             offers = await _select_filtered_owner(target, owner, before)
         elif recorded:
             offers = await rework._selected_offers(target)
@@ -342,6 +366,24 @@ async def test_live_legacy_alias_and_expired_native_custody(
             offers = await rework._selected_offers(target)
         after, disk = await _document_and_store(target)
         assert after == disk
+        if owner_runtime is not None:
+            (offer,) = offers
+            assert offer["entity_ids"] == ["light.first"]
+            assert offer["hash"] == filter_hash(["light.first"])
+            assert offer["legacy_add_policy"] == {
+                "auto_static": True,
+                "auto_runtime": False,
+            }
+            refreshed = next(
+                row
+                for row in after["seeded"]
+                if row["entry_id"] == owner.entry.entry_id
+            )
+            assert refreshed["manual"] == []
+            assert refreshed["pin_ownership_version"] == 1
+            assert refreshed["add_policy"]["auto_runtime"] is owner_runtime
+            assert owner.applied["authority"] == "panel"
+            return
         assert owner.evidence == original_custody
         if history == "live" or recorded:
             assert len(offers) == 1, (

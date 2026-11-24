@@ -45,6 +45,16 @@ _NONCE = _pattern(re.compile(r"[A-Za-z0-9_-]{1,128}"))
 
 
 @callback
+def async_register_native_filter_commands(hass: HomeAssistant) -> None:
+    """Register once when a panel is selected for native filter transport."""
+    data = hass.data.setdefault(DOMAIN, {})
+    if not data.get(_DATA_NATIVE_REGISTERED):
+        websocket_api.async_register_command(hass, ws_filter_context)
+        websocket_api.async_register_command(hass, ws_filter_report)
+        data[_DATA_NATIVE_REGISTERED] = True
+
+
+@callback
 def async_setup_native_filter_transport(
     hass: HomeAssistant, *, entry_ids: frozenset[str] = frozenset()
 ) -> None:
@@ -58,14 +68,21 @@ def async_setup_native_filter_transport(
     previous = data.get(_DATA_NATIVE_ENTRIES, frozenset())
     if selected == previous:
         return
-    if selected and not data.get(_DATA_NATIVE_REGISTERED):
-        websocket_api.async_register_command(hass, ws_filter_context)
-        websocket_api.async_register_command(hass, ws_filter_report)
-        data[_DATA_NATIVE_REGISTERED] = True
+    if selected:
+        async_register_native_filter_commands(hass)
     data[_DATA_NATIVE_ENTRIES] = selected
     sessions = async_get_sessions(hass)
     for entry_id in sorted(previous ^ selected):
-        sessions.close_entry(entry_id, REASON_SUPERSEDED)
+        if not _enrollment_active(hass, entry_id):
+            sessions.close_entry(entry_id, REASON_SUPERSEDED)
+
+
+@callback
+def _enrollment_active(hass: HomeAssistant, entry_id: str) -> bool:
+    from .entity_filter_runtime import async_get_filter_runtime
+
+    runtime = async_get_filter_runtime(hass)
+    return runtime is not None and runtime.enrollment_active(entry_id)
 
 
 @callback
@@ -75,7 +92,10 @@ def native_filter_transport_selected(hass: HomeAssistant, entry_id: str) -> bool
     return (
         entry is not None
         and entry.domain == DOMAIN
-        and entry_id in hass.data.get(DOMAIN, {}).get(_DATA_NATIVE_ENTRIES, frozenset())
+        and (
+            entry_id in hass.data.get(DOMAIN, {}).get(_DATA_NATIVE_ENTRIES, frozenset())
+            or _enrollment_active(hass, entry_id)
+        )
     )
 
 

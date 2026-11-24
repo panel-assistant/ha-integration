@@ -90,6 +90,7 @@ def _apply_payload(
     entity_ids: tuple[str, ...],
     first_set_target: tuple[str, str, str] | None = None,
     consumption: str | None = None,
+    legacy_add_policy: tuple[bool, bool] | None = None,
 ) -> tuple[str, dict[str, Any], bytes]:
     """Normalize and encode potentially large sets outside the event loop."""
     if any(not isinstance(entity_id, str) for entity_id in entity_ids):
@@ -105,6 +106,17 @@ def _apply_payload(
         ):
             raise ValueError("invalid_consumption")
         args["consumption"] = consumption
+    if legacy_add_policy is not None:
+        if (
+            not isinstance(legacy_add_policy, tuple)
+            or len(legacy_add_policy) != 2
+            or any(type(flag) is not bool for flag in legacy_add_policy)
+        ):
+            raise ValueError("invalid_add_policy")
+        args["legacy_add_policy"] = {
+            "auto_static": legacy_add_policy[0],
+            "auto_runtime": legacy_add_policy[1],
+        }
     if first_set_target is not None:
         instance, path, custody_hash = first_set_target
         args["first_set_target"] = {
@@ -121,7 +133,7 @@ def _apply_payload(
         {
             key: value
             for key, value in args.items()
-            if key in {"first_set_target", "consumption"}
+            if key in {"first_set_target", "consumption", "legacy_add_policy"}
         },
         json.dumps(normalized, separators=(",", ":")).encode(),
     )
@@ -156,7 +168,14 @@ class EntityFilterDelivery:
         self._closed = False
         self._unsupported = False
         self._last_key: (
-            tuple[str, str | None, tuple[str, str, str] | None, str | None] | None
+            tuple[
+                str,
+                str | None,
+                tuple[str, str, str] | None,
+                str | None,
+                tuple[bool, bool] | None,
+            ]
+            | None
         ) = None
         self._release_result: FilterDeliveryResult | None = None
         self._offer_count = 0
@@ -220,7 +239,7 @@ class EntityFilterDelivery:
         """Identify a terminal accepted release on the current command lifetime."""
         return (
             self.can_resume(session)
-            and self._last_key == (_RELEASE, None, None, None)
+            and self._last_key == (_RELEASE, None, None, None, None)
             and self._release_result is not None
             and self._release_result.status == "applied"
         )
@@ -233,12 +252,19 @@ class EntityFilterDelivery:
         authorize: Callable[[], Awaitable[bool]] | None = None,
         first_set_target: tuple[str, str, str] | None = None,
         consumption: str | None = None,
+        legacy_add_policy: tuple[bool, bool] | None = None,
     ) -> FilterDeliveryResult:
         """Offer one bounded set; cancellation leaves emitted-command custody."""
         if isinstance(entity_ids, str | bytes) or len(entity_ids) > MAX_ENTITY_IDS:
             return FilterDeliveryResult("unavailable", "invalid_entity_ids")
         return await self._send(
-            _APPLY, tuple(entity_ids), current, authorize, first_set_target, consumption
+            _APPLY,
+            tuple(entity_ids),
+            current,
+            authorize,
+            first_set_target,
+            consumption,
+            legacy_add_policy,
         )
 
     async def async_release(
@@ -258,6 +284,7 @@ class EntityFilterDelivery:
         authorize: Callable[[], Awaitable[bool]] | None,
         first_set_target: tuple[str, str, str] | None = None,
         consumption: str | None = None,
+        legacy_add_policy: tuple[bool, bool] | None = None,
     ) -> FilterDeliveryResult:
         if self._closed:
             return FilterDeliveryResult("unavailable", "closed")
@@ -279,12 +306,16 @@ class EntityFilterDelivery:
             if op == _APPLY:
                 try:
                     digest, args, data = await self._hass.async_add_executor_job(
-                        _apply_payload, entity_ids, first_set_target, consumption
+                        _apply_payload,
+                        entity_ids,
+                        first_set_target,
+                        consumption,
+                        legacy_add_policy,
                     )
                 except ValueError as err:
                     reason = (
-                        "invalid_consumption"
-                        if str(err) == "invalid_consumption"
+                        str(err)
+                        if str(err) in {"invalid_consumption", "invalid_add_policy"}
                         else "invalid_entity_ids"
                     )
                     return FilterDeliveryResult("unavailable", reason)
@@ -299,7 +330,7 @@ class EntityFilterDelivery:
                     )
                     args = {"hash": digest, "blob": reference, **args}
 
-            key = (op, digest, first_set_target, consumption)
+            key = (op, digest, first_set_target, consumption, legacy_add_policy)
             if not self._current(current):
                 return FilterDeliveryResult(
                     "unavailable", "identity_or_permission_changed", digest
