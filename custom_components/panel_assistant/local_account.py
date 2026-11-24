@@ -594,17 +594,17 @@ class LocalAccounts:
             managed = row is not None or (
                 entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None
             )
+            saved = await async_remember_removed_panel(
+                self.hass, entry, managed=managed
+            )
             if row is not None and row.did is None:
                 did = _panel_did(entry)
-                if isinstance(did, str) and is_valid_discovery_id(did):
+                if did is not None:
                     row = replace(row, did=did)
                     if not await self._commit(
                         self._user_id, self._bindings | {entry_id: row}
                     ):
                         return False
-            saved = await async_remember_removed_panel(
-                self.hass, entry, managed=managed
-            )
             if managed and not saved:
                 return False
             if row is None:
@@ -652,23 +652,24 @@ class LocalAccounts:
         ):
             return False
         user = await self.hass.auth.async_get_user(user_id)
-        if (
-            not removal_recorded
-            and row.did is not None
-            and self.hass.config_entries.async_get_entry(entry_id) is None
-        ):
-            from .removed_panels import async_load_removed_panels
-
-            # Core removes the entry before the integration callback runs. On
-            # restart, restore the same recovery record before retrying revocation.
-            removed = await async_load_removed_panels(self.hass)
-            if not await removed.async_add(row.did, managed=True):
-                return False
         if user is not None:
             refresh, ambiguous = self._find_refresh(user, row)
             if ambiguous:
                 return False
             if refresh is not None:
+                if (
+                    not removal_recorded
+                    and self.hass.config_entries.async_get_entry(entry_id) is None
+                ):
+                    from .removed_panels import async_load_removed_panels
+
+                    # An older journal may have lost its panel identity with
+                    # the entry. Preserve its grant if recovery cannot be recorded.
+                    if row.did is None:
+                        return False
+                    removed = await async_load_removed_panels(self.hass)
+                    if not await removed.async_add(row.did, managed=True):
+                        return False
                 self.hass.auth.async_remove_refresh_token(refresh)
         if not await self._wait_auth(
             user_id,

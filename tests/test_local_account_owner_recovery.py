@@ -1,8 +1,9 @@
 """Owner recovery without automatic managed identity or address transfer."""
 
 import asyncio
-from collections.abc import Iterator
-from contextlib import contextmanager
+import json
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -100,6 +101,20 @@ def _observe_store_write(hass: HomeAssistant, key: str) -> Iterator[asyncio.Even
 
     with patch.object(Store, "_async_write_data", observe):
         yield written
+
+
+@asynccontextmanager
+async def _reopen_core(config_dir: Path) -> AsyncIterator[HomeAssistant]:
+    async with async_test_home_assistant(config_dir=str(config_dir)) as core:
+        try:
+            core.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+            core.auth = await auth_manager_from_config(core, [], [])
+            await core.config_entries.async_initialize()
+            yield core
+        finally:
+            for loaded in core.config_entries.async_loaded_entries(DOMAIN):
+                assert await core.config_entries.async_unload(loaded.entry_id)
+            await core.async_stop(force=True)
 
 
 @pytest.fixture
@@ -410,30 +425,83 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
     await hass.async_add_executor_job(
         copytree, hass.config.path(".storage"), tmp_path / ".storage"
     )
-    async with async_test_home_assistant(config_dir=str(tmp_path)) as restarted:
-        try:
-            restarted.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
-            restarted.auth = await auth_manager_from_config(restarted, [], [])
-            await restarted.config_entries.async_initialize()
-            assert restarted.config_entries.async_get_entry(entry.entry_id) is None
-            entries = restarted.config_entries.async_entries(DOMAIN)
-            assert [loaded.entry_id for loaded in entries] == [sibling.entry_id]
-            assert restarted.auth.async_get_refresh_token_by_token(managed) is not None
-            sibling_health = replace(test_native.HEALTH, discovery_id=OTHER_DID)
-            with patch.object(test_native, "HEALTH", sibling_health), panel_patches():
-                assert await async_setup_component(restarted, DOMAIN, {})
-                await restarted.async_block_till_done(wait_background_tasks=True)
-            history = RemovedPanels(restarted)
-            await history.async_load()
-            assert history.managed(DID)
-            assert await async_setup_component(restarted, "auth", {})
-            restarted_http = await aiohttp_client(restarted.http.app)
-            assert await _exchange(restarted_http, managed) is None
-            assert await _exchange(restarted_http, sibling_grant) is not None
-        finally:
-            for loaded in restarted.config_entries.async_loaded_entries(DOMAIN):
-                assert await restarted.config_entries.async_unload(loaded.entry_id)
-            await restarted.async_stop(force=True)
+    async with _reopen_core(tmp_path) as restarted:
+        assert restarted.config_entries.async_get_entry(entry.entry_id) is None
+        entries = restarted.config_entries.async_entries(DOMAIN)
+        assert [loaded.entry_id for loaded in entries] == [sibling.entry_id]
+        assert restarted.auth.async_get_refresh_token_by_token(managed) is not None
+        sibling_health = replace(test_native.HEALTH, discovery_id=OTHER_DID)
+        with patch.object(test_native, "HEALTH", sibling_health), panel_patches():
+            assert await async_setup_component(restarted, DOMAIN, {})
+            await restarted.async_block_till_done(wait_background_tasks=True)
+        history = RemovedPanels(restarted)
+        await history.async_load()
+        assert history.managed(DID)
+        assert await async_setup_component(restarted, "auth", {})
+        restarted_http = await aiohttp_client(restarted.http.app)
+        assert await _exchange(restarted_http, managed) is None
+        assert await _exchange(restarted_http, sibling_grant) is not None
+
+
+async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
+    hass: HomeAssistant,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+    aiohttp_client: Any,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    """Startup keeps a legacy grant when neither store has its panel identity."""
+    entry, _, managed, _ = offline_panel
+    journal_key = f"{DOMAIN}.local_account"
+    legacy = tmp_path / "legacy"
+    crashed = tmp_path / "crashed"
+
+    def make_legacy_storage() -> None:
+        copytree(hass.config.path(".storage"), legacy / ".storage")
+        journal = legacy / ".storage" / journal_key
+        document = json.loads(journal.read_bytes())
+        del document["data"]["bindings"][entry.entry_id]["did"]
+        journal.write_text(json.dumps(document), encoding="utf-8")
+
+    await hass.async_add_executor_job(make_legacy_storage)
+    atomic_write = storage.write_utf8_file_atomic
+    failed_paths = {
+        legacy / ".storage" / key for key in (journal_key, REMOVED_PANELS_STORAGE_KEY)
+    }
+
+    def fail_remove_write(path: str, *args: Any, **kwargs: Any) -> None:
+        if Path(path) in failed_paths:
+            raise WriteError("injected legacy removal write failure")
+        atomic_write(path, *args, **kwargs)
+
+    async with _reopen_core(legacy) as core, panel_patches():
+        assert await async_setup_component(core, DOMAIN, {})
+        loaded = core.config_entries.async_get_entry(entry.entry_id)
+        assert loaded is not None and loaded.state is ConfigEntryState.LOADED
+        with (
+            patch.object(storage, "write_utf8_file_atomic", fail_remove_write),
+            _observe_store_write(core, "core.config_entries") as saved,
+        ):
+            removal = await core.config_entries.async_remove(entry.entry_id)
+            assert not removal["require_restart"]
+            await asyncio.wait_for(saved.wait(), timeout=10)
+        assert f"Error writing config for {journal_key}" in caplog.text
+        assert core.auth.async_get_refresh_token_by_token(managed) is not None
+        await core.async_add_executor_job(
+            copytree, core.config.path(".storage"), crashed / ".storage"
+        )
+
+    async with _reopen_core(crashed) as restarted, panel_patches():
+        assert restarted.config_entries.async_get_entry(entry.entry_id) is None
+        assert await async_setup_component(restarted, DOMAIN, {})
+        await restarted.async_block_till_done(wait_background_tasks=True)
+        assert await async_setup_component(restarted, "auth", {})
+        http = await aiohttp_client(restarted.http.app)
+        assert await _exchange(http, managed) is not None
+        history = RemovedPanels(restarted)
+        await history.async_load()
+        assert DID not in history
+    assert f"Error writing config for {REMOVED_PANELS_STORAGE_KEY}" in caplog.text
 
 
 @pytest.mark.parametrize("changed_identity", [False, True])
