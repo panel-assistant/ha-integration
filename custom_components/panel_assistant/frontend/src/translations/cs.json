@@ -491,6 +491,7 @@
     "rollback": "Vrátit profil",
     "selectAutoConfirm": "Použít automatický výběr profilu na panelu {panel}? Aplikace panelu se může restartovat.",
     "rollbackConfirm": "Vrátit panel {panel} k poslednímu funkčnímu profilu? Aplikace panelu se může restartovat.",
+    "automaticRecoveryUncertain": "Tento panel nehlásí, který profil automatický výběr použije. Výchozí profil Panel Assistantu může profil vybraný panelem nahradit.",
     "centralRecoveryManaged": "Centrální přiřazení nebo výchozí pravidla pro profily mohou mít před touto akcí obnovy přednost.",
     "recoverySection": "Migrace a obnova",
     "validationTitle": "Ověření",

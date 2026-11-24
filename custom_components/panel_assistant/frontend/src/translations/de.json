@@ -491,6 +491,7 @@
     "rollback": "Profil zurücksetzen",
     "selectAutoConfirm": "Die automatische Profilauswahl für {panel} verwenden? Die Panel-App wird möglicherweise neu gestartet.",
     "rollbackConfirm": "{panel} auf das letzte funktionierende Profil zurücksetzen? Die Panel-App wird möglicherweise neu gestartet.",
+    "automaticRecoveryUncertain": "Dieses Panel meldet nicht, welches Profil die automatische Auswahl verwendet. Das Standardprofil von Panel Assistant kann das vom Panel gewählte Profil ersetzen.",
     "centralRecoveryManaged": "Eine zentrale Zuweisung oder die Standardregeln für Profile können Vorrang vor dieser Wiederherstellungsaktion haben.",
     "recoverySection": "Migration und Wiederherstellung",
     "validationTitle": "Validierung",

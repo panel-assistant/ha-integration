@@ -491,6 +491,7 @@
     "rollback": "Ripristina profilo",
     "selectAutoConfirm": "Usare la selezione automatica del profilo su {panel}? L’app del pannello potrebbe riavviarsi.",
     "rollbackConfirm": "Ripristinare l’ultimo profilo funzionante su {panel}? L’app del pannello potrebbe riavviarsi.",
+    "automaticRecoveryUncertain": "Questo pannello non indica quale profilo verrà usato dalla selezione automatica. Il profilo predefinito di Panel Assistant può sostituire quello scelto dal pannello.",
     "centralRecoveryManaged": "Un’assegnazione centralizzata o le regole predefinite per i profili possono avere la precedenza su questa azione di ripristino.",
     "recoverySection": "Migrazione e ripristino",
     "validationTitle": "Convalida",

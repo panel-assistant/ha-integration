@@ -1103,7 +1103,17 @@ async def test_pinned_rollback_checks_retained_generic_eligibility(
 
 
 @pytest.mark.parametrize(
-    "target", ["matching-bytes", "different-bytes", "explicit-null"]
+    "target",
+    [
+        "matching-bytes",
+        "retained-stock",
+        "different-bytes",
+        "all-possible-overrides",
+        "newer-native-with-retained-stock",
+        "explicit-null",
+        "known-override",
+        "central-assignment",
+    ],
 )
 async def test_managed_v1_recovery_without_native_auto_ref(
     admin: Any,
@@ -1132,11 +1142,34 @@ async def test_managed_v1_recovery_without_native_auto_ref(
         for profile in listing["profiles"]
         if profile["ref"]["id"] == "meta-portal-10-gen2"
     )
-    native_ref = (
-        {**supplied_ref, "revision": "3" * 64}
-        if target == "different-bytes"
-        else supplied_ref
-    )
+    current = {
+        "ref": supplied_ref,
+        "content_version": "1.0.1",
+        "origin": "bundled",
+        "compatible": True,
+        "matches_this_device": True,
+    }
+    # Portal Gen2 stock bytes before the v2697 panel's bundled revision.
+    older_revision = "b844441c8420647cae370b1e107c721eb1e99ca6dfc27ee0faa026775d44bd6b"
+    old = {
+        **current,
+        "content_version": "1.0.0",
+        "ref": {**supplied_ref, "revision": older_revision},
+    }
+    newer = {
+        **current,
+        "content_version": "1.0.2",
+        "ref": {**supplied_ref, "revision": "4" * 64},
+    }
+    bundled = [current]
+    if target in {"retained-stock", "known-override", "central-assignment"}:
+        bundled.append(old)
+    elif target == "newer-native-with-retained-stock":
+        bundled.append(newer)
+    elif target == "different-bytes":
+        bundled = [old]
+    elif target == "all-possible-overrides":
+        bundled = [old, newer]
     imported = {
         "ref": _ref(),
         "origin": "imported",
@@ -1145,15 +1178,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     }
     catalog = {
         "catalog_revision": 7,
-        "profiles": [
-            {
-                "ref": native_ref,
-                "origin": "bundled",
-                "compatible": True,
-                "matches_this_device": True,
-            },
-            imported,
-        ],
+        "profiles": [*bundled, imported],
         "selection": {"mode": "pinned", "ref": imported["ref"]},
         "rollback_ref": None,
         "rollback_auto": True,
@@ -1162,6 +1187,8 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     }
     if target == "explicit-null":
         catalog["automatic_ref"] = None
+    elif target == "known-override":
+        catalog["automatic_ref"] = old["ref"]
 
     async def inspect(event: dict[str, Any]) -> dict[str, Any]:
         return {"outcome": "applied", "result": catalog}
@@ -1172,13 +1199,30 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     live.answers.update(
         {"profiles": inspect, "profiles.select": recover, "profiles.rollback": recover}
     )
+    generation = listing["generation"]
+    if target == "central-assignment":
+        saved = await _save(admin)
+        assigned = await _ok(
+            admin,
+            "assign",
+            scope="panel",
+            target=entry.entry_id,
+            key=saved["profile"]["key"],
+            expected_generation=saved["generation"],
+        )
+        generation = assigned["generation"]
+
     desired = await _ok(admin, "desired", entry_id=entry.entry_id)
-    available = target == "matching-bytes"
-    assert desired["recovery"] == {
+    uncertain = target in {"retained-stock", "newer-native-with-retained-stock"}
+    available = target == "matching-bytes" or uncertain
+    expected_recovery = {
         "select_auto": available,
         "rollback": available,
-        "managed": target == "different-bytes",
+        "managed": not available and target != "explicit-null",
     }
+    if uncertain:
+        expected_recovery["automatic_uncertain"] = True
+    assert desired["recovery"] == expected_recovery
     for action, op in (
         ("select_auto", "profiles.select"),
         ("rollback", "profiles.rollback"),
@@ -1188,7 +1232,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
             action,
             entry_id=entry.entry_id,
             expected_catalog_revision=7,
-            expected_generation=listing["generation"],
+            expected_generation=generation,
             confirm=True,
         )
         if not available:

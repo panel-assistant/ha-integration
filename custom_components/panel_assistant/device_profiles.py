@@ -264,9 +264,10 @@ def _recovery_actions(
         if target is None or target == selection:
             continue
         auto = target == automatic
-        if auto and "automatic_ref" not in catalog:
+        unknown_auto = auto and "automatic_ref" not in catalog
+        if unknown_auto:
             # Older catalogues omit native ranking and rollback-only metadata.
-            # Let the panel resolve Auto if all plausible choices are safe.
+            # Current assets and retained snapshots can have identical summaries.
             candidates = [
                 profile
                 for profile in eligible
@@ -289,12 +290,23 @@ def _recovery_actions(
             ]
         if not candidates:
             continue
-        if not legacy_session and any(
-            _recovery_would_be_overridden(library, entry_id, catalog, target, profile)
-            for profile in candidates
-        ):
-            actions["managed"] = True
-            continue
+        overrides = (
+            [
+                _recovery_would_be_overridden(
+                    library, entry_id, catalog, target, profile
+                )
+                for profile in candidates
+            ]
+            if not legacy_session
+            else []
+        )
+        if any(overrides):
+            if not unknown_auto or all(overrides):
+                actions["managed"] = True
+                continue
+            # Let older panels resolve Auto. PA will still follow its default
+            # policy, so tell the user it may replace the panel's choice.
+            actions["automatic_uncertain"] = True
         actions[action] = True
     return actions
 

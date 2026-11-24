@@ -491,6 +491,7 @@
     "rollback": "Przywróć profil",
     "selectAutoConfirm": "Włączyć automatyczny wybór profilu na panelu {panel}? Aplikacja panelu może uruchomić się ponownie.",
     "rollbackConfirm": "Przywrócić ostatni działający profil panelu {panel}? Aplikacja panelu może uruchomić się ponownie.",
+    "automaticRecoveryUncertain": "Ten panel nie zgłasza, którego profilu użyje automatyczny wybór. Domyślny profil Panel Assistant może zastąpić profil wybrany przez panel.",
     "centralRecoveryManaged": "Centralne przypisanie lub domyślne zasady doboru profilu mogą mieć pierwszeństwo przed tą operacją przywracania.",
     "recoverySection": "Migracja i przywracanie",
     "validationTitle": "Sprawdzanie",

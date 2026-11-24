@@ -491,6 +491,7 @@
     "rollback": "Rétablir le profil",
     "selectAutoConfirm": "Utiliser la sélection automatique du profil sur {panel} ? L’application du panneau peut redémarrer.",
     "rollbackConfirm": "Rétablir le dernier profil fonctionnel de {panel} ? L’application du panneau peut redémarrer.",
+    "automaticRecoveryUncertain": "Ce panneau n’indique pas quel profil sera utilisé par la sélection automatique. Le profil par défaut de Panel Assistant peut remplacer celui choisi par le panneau.",
     "centralRecoveryManaged": "Une affectation centrale ou la politique de profil par défaut peut prendre le pas sur cette action de récupération.",
     "recoverySection": "Migration et récupération",
     "validationTitle": "Validation",

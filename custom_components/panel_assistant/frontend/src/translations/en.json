@@ -483,6 +483,7 @@
     "rollback": "Roll back",
     "selectAutoConfirm": "Use automatic profile selection on {panel}? The panel app may restart.",
     "rollbackConfirm": "Roll back {panel} to its last known good profile? The panel app may restart.",
+    "automaticRecoveryUncertain": "This panel does not report which profile automatic selection will use. Panel Assistant’s default profile may replace the profile chosen by the panel.",
     "centralRecoveryManaged": "A central assignment or the default profile policy can override this recovery action.",
     "recoverySection": "Migration and recovery",
     "validationTitle": "Validation",

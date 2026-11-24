@@ -371,3 +371,34 @@ test('Profile recovery confirms the exact current panel and refreshes its catalo
     assert.match($('#pr-status').textContent,/requested/);
   }finally{window.confirm=confirm;}
 });
+
+test('Profile recovery warns at confirmation only for uncertain automatic selections',async()=>{
+  const confirm=window.confirm;
+  try {
+    for(const [automaticUncertain,rollbackAuto] of [[true,true],[true,false],[false,true]]) {
+      const {hass}=fixture();
+      const original=hass.handlers['panel_assistant/profiles'];
+      const catalog={catalog_revision:7,profiles:[panelProfile],rollback_auto:rollbackAuto,
+        selection:{mode:'pinned',ref:{...ref,revision:'b'.repeat(64)}}};
+      const recovery={select_auto:true,rollback:true,automatic_uncertain:automaticUncertain};
+      hass.handlers['panel_assistant/profiles']=m=>{
+        if(m.action==='desired')return {state:'unassigned',generation:1,catalog,recovery};
+        if(m.action==='panel')return {catalog};
+        return original(m);
+      };
+      const {$,panel}=await mount(hass,false,'/all/profiles');await tick();await tick();
+      try {
+        const messages=[];
+        window.confirm=message=>{messages.push(message);return false;};
+        click($,'select_auto');await tick();
+        click($,'rollback');await tick();
+        assert.match(messages[0],/^Use automatic profile selection on Kitchen\?/);
+        assert.match(messages[1],/^Roll back Kitchen to its last known good profile\?/);
+        const warning=/Panel Assistant’s default profile may replace the profile chosen by the panel/;
+        assert.equal(warning.test(messages[0]),automaticUncertain,'Auto selection');
+        assert.equal(warning.test(messages[1]),automaticUncertain&&rollbackAuto,'rollback');
+        assert.equal(calls(hass).some(m=>['select_auto','rollback'].includes(m.action)),false);
+      } finally {panel.isConnected=false;panel.disconnectedCallback();}
+    }
+  }finally{window.confirm=confirm;}
+});

@@ -491,6 +491,7 @@
     "rollback": "Reverter perfil",
     "selectAutoConfirm": "Usar a seleção automática de perfil em {panel}? O aplicativo do painel pode reiniciar.",
     "rollbackConfirm": "Restaurar o último perfil funcional de {panel}? O aplicativo do painel pode reiniciar.",
+    "automaticRecoveryUncertain": "Este painel não informa qual perfil será usado pela seleção automática. O perfil padrão do Panel Assistant pode substituir o perfil escolhido pelo painel.",
     "centralRecoveryManaged": "Uma atribuição central ou a política padrão de perfis pode prevalecer sobre esta ação de recuperação.",
     "recoverySection": "Migração e recuperação",
     "validationTitle": "Validação",

@@ -491,6 +491,7 @@
     "rollback": "回退配置文件",
     "selectAutoConfirm": "要在 {panel} 上自动选择配置文件吗？面板应用可能会重启。",
     "rollbackConfirm": "要将 {panel} 回退到上一个已知可用的配置文件吗？面板应用可能会重启。",
+    "automaticRecoveryUncertain": "此面板不会报告自动选择将使用哪个配置文件。Panel Assistant 的默认配置文件可能会替换面板所选的配置文件。",
     "centralRecoveryManaged": "中央分配或默认配置文件策略可能优先于此恢复操作。",
     "recoverySection": "迁移和恢复",
     "validationTitle": "验证",

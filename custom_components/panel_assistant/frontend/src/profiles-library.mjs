@@ -635,7 +635,11 @@ export class ProfilesLibrary {
     const recovery = Object.hasOwn(PANEL_RECOVERY,action);
     if(recovery) {
       if(!this.#canRecover(action))return;
-      const message=formatFrontendMessage(this.#m[PANEL_RECOVERY[action]],{panel:this.#panelName(target)});
+      let message=formatFrontendMessage(this.#m[PANEL_RECOVERY[action]],{panel:this.#panelName(target)});
+      const selectsAutomatic=action==='select_auto'||this.#catalog?.rollback_auto===true;
+      if(selectsAutomatic&&this.#desired.recovery.automatic_uncertain===true) {
+        message+=`\n\n${this.#m.automaticRecoveryUncertain}`;
+      }
       if(!window.confirm(message))return;
     }
     if(action==='save'&&!this.#dirty)return;
