@@ -64,8 +64,8 @@ _RETAINED = {
 
 
 # RestoreRoutes emits these only after the managed restore has verified the
-# downloaded blob. Panel-side planning failures also use invalid_value, so
-# new or unknown diagnostics must preserve the current recovery pin.
+# downloaded blob. Local staging failures can use the same diagnostics.
+# These replies permit a newer preview while the current recovery point stays pinned.
 _ARCHIVE_REJECTION_CODES = {
     "companion-payload-invalid",
     "restore-app-state-invalid",
@@ -105,7 +105,7 @@ class ReclaimResponseError(Exception):
 
 
 class _InvalidSettingsPreview(PanelBackupInvalidError):
-    """Android validated the downloaded archive and rejected its settings."""
+    """Android rejected a verified download during restore planning."""
 
 
 def _archive_rejected(result: dict[str, Any]) -> bool:
@@ -268,32 +268,53 @@ class _Pass:
                 lambda: spool.unlink(missing_ok=True)
             )
 
-    async def _commit(self, intent: ReclaimIntent) -> _CommitResult:
+    async def _preview(self, archive: bytes) -> None:
+        blobs = async_get_blobs(self.hass)
+        token, reference = await blobs.async_download(
+            self.entry_id, archive, "application/zip"
+        )
+        try:
+            preview = await self._ask(
+                "backup_reclaim_preview",
+                {"blob": reference},
+                BACKUP_TIMEOUT_SECONDS,
+            )
+            if (
+                preview is None
+                or preview.get("ok") is not True
+                or preview.get("dry_run") is not True
+            ):
+                raise ReclaimResponseError
+        finally:
+            blobs.discard(token)
+
+    async def _commit(
+        self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None
+    ) -> _CommitResult:
         digest = intent.artifact.sha256
         try:
+            previewed = None
+            if replaces is not None:
+                # Keep the old pin until the new point passes its dry run.
+                previewed = await self.store.async_archive(
+                    self.entry_id, intent.snapshot_id
+                )
+                await self._preview(previewed)
+                try:
+                    await self.store.async_keep_reclaim(
+                        self.entry_id, intent, None, replaces=replaces
+                    )
+                except RecoveryInvalidError, FileNotFoundError:
+                    await self._capture(intent, replaces=replaces)
             try:
                 archive = await self.store.async_verify_reclaim(self.entry_id, intent)
             except PanelRawRecoveryUnavailableError:
                 await self._capture(intent, replaces=intent)
                 archive = await self.store.async_verify_reclaim(self.entry_id, intent)
-            blobs = async_get_blobs(self.hass)
-            token, reference = await blobs.async_download(
-                self.entry_id, archive, "application/zip"
-            )
-            try:
-                preview = await self._ask(
-                    "backup_reclaim_preview",
-                    {"blob": reference},
-                    BACKUP_TIMEOUT_SECONDS,
-                )
-                if (
-                    preview is None
-                    or preview.get("ok") is not True
-                    or preview.get("dry_run") is not True
-                ):
-                    raise ReclaimResponseError
-            finally:
-                blobs.discard(token)
+            if previewed is None:
+                await self._preview(archive)
+            elif archive != previewed:
+                raise PanelBackupInvalidError
         except (
             OSError,
             PanelBackupInvalidError,
@@ -373,9 +394,11 @@ class _Pass:
             return "retained"
         raise ReclaimResponseError
 
-    async def _try_commit(self, intent: ReclaimIntent) -> _CommitResult:
+    async def _try_commit(
+        self, intent: ReclaimIntent, *, replaces: ReclaimIntent | None = None
+    ) -> _CommitResult:
         try:
-            return await self._commit(intent)
+            return await self._commit(intent, replaces=replaces)
         except UpdateBusyError:
             reason = "busy"
         except HomeAssistantError, ReclaimResponseError, OSError:
@@ -436,7 +459,7 @@ class _Pass:
             earlier = next(
                 (pending for pending in intents if pending.artifact == artifact), None
             )
-            # Only a definitive Android settings rejection can replace a live pin.
+            # Only a recognized archive rejection permits trying a newer preview.
             if earlier is not None and (
                 earlier == intent or retries[earlier] != "settings-invalid"
             ):
@@ -445,28 +468,24 @@ class _Pass:
                 ):
                     done = False
                 continue
-            try:
-                if earlier is None:
+            if earlier is None:
+                try:
                     await self._capture(intent)
-                else:
-                    try:
-                        await self.store.async_keep_reclaim(
-                            self.entry_id, intent, None, replaces=earlier
-                        )
-                    except RecoveryInvalidError, FileNotFoundError:
-                        await self._capture(intent, replaces=earlier)
-            except Exception:
-                _LOGGER.debug(
-                    "Could not save panel recovery for %s", self.entry_id, exc_info=True
-                )
-                await self.store.async_note_reclaim(
-                    self.entry_id, "failed", "transfer-failed"
-                )
-                done = False
-                continue
-            if await self._try_commit(intent) in (
-                "settings-invalid",
-                "recovery-unavailable",
+                except Exception:
+                    _LOGGER.debug(
+                        "Could not save panel recovery for %s",
+                        self.entry_id,
+                        exc_info=True,
+                    )
+                    await self.store.async_note_reclaim(
+                        self.entry_id, "failed", "transfer-failed"
+                    )
+                    done = False
+                    continue
+            result = await self._try_commit(intent, replaces=earlier)
+            if result in ("settings-invalid", "recovery-unavailable") or (
+                earlier is not None
+                and earlier in self.store.reclaim_intents(self.entry_id)
             ):
                 done = False
         if done:

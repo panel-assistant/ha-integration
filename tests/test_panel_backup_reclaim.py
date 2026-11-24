@@ -103,8 +103,20 @@ def hass_storage() -> dict[str, Any]:
     return {}
 
 
-def _archive(did: str, *, created: str = "1760000000000") -> bytes:
+def _archive(
+    did: str, *, created: str = "1760000000000", app_state: bool = False
+) -> bytes:
     buffer = BytesIO()
+    # Android's ConfigVault format for one app-state row.
+    row = b"S\tsettings\tlayout\ts\tportrait\t1760000000000"
+    state = (
+        b"hapaneld-config-vault/1\nsha256:"
+        + sha256(row).hexdigest().encode()
+        + b"\n"
+        + row
+    )
+    state_entry = "state/app-state.txt"
+    state_manifest = {"state": {"entry": state_entry, "size": len(state), "rows": 1}}
     with ZipFile(buffer, "w") as archive:
         archive.writestr(
             "manifest.json",
@@ -117,6 +129,7 @@ def _archive(did: str, *, created: str = "1760000000000") -> bytes:
                     "created": created,
                     "schema": 19,
                     "config": {"panel_id": "example"},
+                    **(state_manifest if app_state else {}),
                     "entity_state": {
                         "instance_key": "",
                         "instance_origin": "",
@@ -137,6 +150,8 @@ def _archive(did: str, *, created: str = "1760000000000") -> bytes:
         )
         archive.writestr("entity/filter-ids.txt", "")
         archive.writestr("entity/overrides.txt", "")
+        if app_state:
+            archive.writestr(state_entry, state)
     return buffer.getvalue()
 
 
@@ -168,6 +183,9 @@ def _archive(did: str, *, created: str = "1760000000000") -> bytes:
         "newer-settings-unsupported-preview",
         "newer-settings-preview-io-error",
         "newer-settings-sync-error",
+        "newer-settings-staging-entity",
+        "newer-settings-staging-app",
+        "newer-settings-replacement-busy",
         "missing-raw",
         "corrupt-raw",
         "pending-raw-fsync",
@@ -195,7 +213,10 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         "sha256": digest,
     }
     second = {**artifact, "id": f"superseded-v7-{'c' * 64}"}
-    settings = _archive("e" * 64 if interruption == "wrong-owner" else DID)
+    app_state = interruption == "newer-settings-staging-app"
+    settings = _archive(
+        "e" * 64 if interruption == "wrong-owner" else DID, app_state=app_state
+    )
     newer_settings = interruption.startswith("newer-settings")
     previous_snapshot = None
     assert await async_setup_component(hass, "http", {})
@@ -315,6 +336,18 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             "refused", "unsupported"
         ),
     }
+    staging_codes = {
+        "newer-settings-staging-entity": "restore-entity-state-invalid",
+        "newer-settings-staging-app": "restore-app-state-invalid",
+    }
+    staging_code = staging_codes.get(interruption)
+    replacement_refusal = None
+    if staging_code is not None:
+        # Android uses the same planning diagnostic when local staging fails.
+        older_refusal = replacement_refusal = _archive_refusal(staging_code)
+    elif interruption == "newer-settings-replacement-busy":
+        replacement_refusal = unresolved_replies["newer-settings-busy"]
+    older_during_replacement: list[str] = []
     unresolved_preview = interruption in unresolved_replies or interruption in {
         "newer-settings-preview-io-error",
         "newer-settings-sync-error",
@@ -404,6 +437,14 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
             previews.append(snapshot_id)
+            if previous_snapshot is not None and replacement_refusal is not None:
+                reloaded = type(store)(hass)
+                await reloaded.async_load()
+                older_during_replacement.extend(
+                    pending.snapshot_id
+                    for pending in reloaded.reclaim_intents(entry.entry_id)
+                )
+                return replacement_refusal
             if interruption == "denied-preview":
                 return older_refusal
             return transport_sessions.CommandOutcome(
@@ -563,7 +604,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
 
     if newer_settings:
         previous_snapshot = store.snapshots(entry.entry_id)[0].id
-        settings = _archive(DID, created="1760000001000")
+        settings = _archive(DID, created="1760000001000", app_state=app_state)
         entry.runtime_data.coordinator.data.status.backup_fingerprint = "f" * 64
     if interruption == "lost-result":
         store = type(store)(hass)
@@ -604,6 +645,35 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         await hass.async_block_till_done(wait_background_tasks=True)
         assert requests.count("backup") == 2
         assert requests.count("backup_reclaim_read") == candidates
+        assert previews == [*previews_before_retry, previous_snapshot, snapshot_id]
+    elif replacement_refusal is not None:
+        assert previous_snapshot is not None
+        snapshot_id = store.snapshots(entry.entry_id)[0].id
+        assert requests.count("backup_reclaim_commit") == 1
+        assert older_during_replacement
+        assert set(older_during_replacement) == {previous_snapshot}
+        previews_before_retry = previews.copy()
+        assert previews == [previous_snapshot] + [previous_snapshot, snapshot_id] * len(
+            older_during_replacement
+        )
+        reloaded = type(store)(hass)
+        await reloaded.async_load()
+        (pending,) = reloaded.reclaim_intents(entry.entry_id)
+        assert pending.snapshot_id == previous_snapshot
+        assert reloaded.reclaim_discovery(entry.entry_id) == (DID, snapshot_id)
+        path = await hass.async_add_executor_job(
+            reloaded.recovery_custody.verified_path, entry.entry_id, digest
+        )
+        assert await hass.async_add_executor_job(path.read_bytes) == raw
+        for pinned in (previous_snapshot, snapshot_id):
+            with pytest.raises(PanelBackupPinnedError):
+                await reloaded.async_delete(entry.entry_id, pinned)
+        replacement_refusal = None
+        entry.runtime_data.coordinator.data.status.backup_fingerprint = FINGERPRINT
+        await async_sweep_panel_backups(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert requests.count("backup") == 2
+        assert requests.count("backup_reclaim_read") == 1
         assert previews == [*previews_before_retry, previous_snapshot, snapshot_id]
     elif newer_settings:
         assert previews == [
