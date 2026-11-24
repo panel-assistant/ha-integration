@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import struct
@@ -19,13 +20,14 @@ from ipaddress import ip_address
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, patch
-from urllib.parse import parse_qs
 
 import pytest
 from adb_shell import constants as adb_constants
 from adb_shell.adb_message import AdbMessage
 from adb_shell.auth.keygen import keygen
 from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -49,7 +51,12 @@ from custom_components.panel_assistant.client import (
     CannotConnectError,
     HaPaneldClient,
 )
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_REST_API_FALLBACK,
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    HEALTH_PATH,
+)
 from custom_components.panel_assistant.ha_certificate_recovery import (
     async_get_certificate_recovery,
 )
@@ -61,6 +68,8 @@ from custom_components.panel_assistant.status import parse_status_response
 from tests.test_repair_links import assert_repair_links
 
 from .test_transport import (
+    DID,
+    OTHER_DID,
     _open,
     entry,  # noqa: F401
 )
@@ -69,15 +78,16 @@ PANEL_IP = "192.168.1.23"
 CERT_A = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----"
 CERT_B = "-----BEGIN CERTIFICATE-----\nBBBB\n-----END CERTIFICATE-----"
 LOGGER = "custom_components.panel_assistant.ha_certificate_recovery"
-SAVED = (
-    '{"ok":true,"status":"saved","applied":["ha_trusted_certificates"],'
-    '"pending":[],"rejected":[],"message":"Settings saved.","http_port":8888}'
-)
-NO_OP = (
-    '{"ok":true,"status":"no-op","applied":[],"pending":[],"rejected":[],'
-    '"message":"No settings changed."}'
-)
+SAVED = '{"status":"saved"}'
+NO_OP = '{"status":"no-op"}'
 REFUSED = '{"ok":false,"error":"ha-trusted-certificates-refused","message":"refused"}'
+PAIRING_KEY = f"{17:064x}"
+CHALLENGE = "a" * 64
+HEALTH_LINE = (
+    "ha-paneld 0.9.8-rc1 panel=alpha build=1000 cfg=1a2b3c4d "
+    f"did={DID} identity=install"
+)
+HEALTH_CHALLENGE = f"{HEALTH_LINE} rest_api_challenge={CHALLENGE}\n"
 _DEVICE_STREAM = 77
 
 
@@ -127,6 +137,9 @@ class FakePanel:
         listening: bool = True,
         status: str = "200 OK",
         answer: str = SAVED,
+        health_status: str = "200 OK",
+        health: str = HEALTH_CHALLENGE,
+        on_challenge: Callable[[], bool] | None = None,
         answer_before_okay: bool = False,
         close_on_first_write: bool = False,
     ) -> None:
@@ -134,11 +147,15 @@ class FakePanel:
         self.listening = listening
         self.status = status
         self.answer = answer.encode()
+        self.health_status = health_status
+        self.health = health.encode()
+        self.on_challenge = on_challenge
         self.answer_before_okay = answer_before_okay
         self.close_on_first_write = close_on_first_write
         self.connections = 0
         self.packets: list[tuple[bytes, int, int, bytes]] = []
         self.requests: list[bytes] = []
+        self.challenges: list[bytes] = []
         self._pending = bytearray()
         self._request = bytearray()
         self.reader = asyncio.StreamReader()
@@ -199,7 +216,7 @@ class FakePanel:
             else:
                 self._send(adb_constants.CLSE, 0, arg0)
         elif command == adb_constants.WRTE:
-            if self.close_on_first_write:
+            if self.close_on_first_write and data.startswith(b"POST "):
                 # The app dropped the connection before reading it all.
                 self.close_on_first_write = False
                 self._send(adb_constants.CLSE, _DEVICE_STREAM, arg0)
@@ -226,12 +243,20 @@ class FakePanel:
         return len(body) >= length
 
     def _answer(self, local_id: int) -> None:
-        self.requests.append(bytes(self._request))
+        request = bytes(self._request)
         self._request.clear()
+        if request.startswith(b"GET "):
+            self.challenges.append(request)
+            if self.on_challenge is not None and not self.on_challenge():
+                return
+            status, body = self.health_status, self.health
+        else:
+            self.requests.append(request)
+            status, body = self.status, self.answer
         response = (
-            f"HTTP/1.1 {self.status}\r\nContent-Type: application/json\r\n"
-            f"Content-Length: {len(self.answer)}\r\nConnection: close\r\n\r\n"
-        ).encode() + self.answer
+            f"HTTP/1.1 {status}\r\n"
+            f"Content-Length: {len(body)}\r\nConnection: close\r\n\r\n"
+        ).encode() + body
         # adbd relays the app's answer in packets of its own size.
         for offset in range(0, len(response), 4096):
             chunk = response[offset : offset + 4096]
@@ -241,8 +266,25 @@ class FakePanel:
     def commands(self, command: bytes) -> list[tuple[bytes, int, int, bytes]]:
         return [packet for packet in self.packets if packet[0] == command]
 
-    def form(self, request: bytes) -> dict[str, list[str]]:
-        return parse_qs(request.partition(b"\r\n\r\n")[2].decode())
+
+def _pem(request: bytes) -> str:
+    return request.partition(b"\r\n\r\n")[2].decode()
+
+
+@pytest.fixture(autouse=True)
+def _paired_entry(hass: HomeAssistant, entry: MockConfigEntry) -> None:  # noqa: F811
+    """Use a pairing key the simulated panel and current Core share."""
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_REST_API_FALLBACK: {
+                "did": entry.unique_id,
+                "user_id": entry.data[CONF_TRANSPORT_USER_ID],
+                "private_key": PAIRING_KEY,
+            },
+        },
+    )
 
 
 @pytest.fixture
@@ -380,16 +422,37 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
                 break
 
         assert opened == [(PANEL_IP, 5555)]
+        (challenge_request,) = panel.challenges
+        assert challenge_request.startswith(
+            b"GET /health?rest_api_challenge=1 HTTP/1.1\r\nHost: 127.0.0.1:8888\r\n"
+        )
         (request,) = panel.requests
-        head = request.partition(b"\r\n\r\n")[0].split(b"\r\n")
-        assert head[0] == b"POST /api/v1/config HTTP/1.1"
+        raw_headers, _, body = request.partition(b"\r\n\r\n")
+        head = raw_headers.split(b"\r\n")
+        assert head[0] == b"POST /api/v1/config/ha-certificate-recovery HTTP/1.1"
         assert b"Host: 127.0.0.1:8888" in head
+        assert b"Content-Type: text/plain; charset=utf-8" in head
         assert not any(
             line.lower().startswith((b"origin", b"referer")) for line in head
         )
-        assert panel.form(request) == {"ha_trusted_certificates": [CERT_A + "\n"]}
+        assert body == (CERT_A + "\n").encode()
+        headers = dict(line.split(b": ", 1) for line in head[1:])
+        assert headers[b"X-Panel-REST-Challenge"] == CHALLENGE.encode()
+        public_key = ec.derive_private_key(
+            int(PAIRING_KEY, 16), ec.SECP256R1()
+        ).public_key()
+        message = (
+            f"rest-api-v1\n{CHALLENGE}\nPOST\n/api/v1/config/ha-certificate-recovery\n"
+            f"{hashlib.sha256(body).hexdigest()}"
+        ).encode()
+        public_key.verify(
+            bytes.fromhex(headers[b"X-Panel-REST-Proof"].decode()),
+            message,
+            ec.ECDSA(hashes.SHA256()),
+        )
         assert [data for *_ids, data in panel.commands(adb_constants.OPEN)] == [
-            b"tcp:8888\0"
+            b"tcp:8888\0",
+            b"tcp:8888\0",
         ]
         assert not any(
             arg0 == adb_constants.AUTH_RSAPUBLICKEY
@@ -425,9 +488,7 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
         freezer.tick(timedelta(minutes=10))
         await _polls(hass, freezer, 1)
         assert len(panel.requests) == 2
-        assert panel.form(panel.requests[1]) == {
-            "ha_trusted_certificates": [CERT_B + "\n"]
-        }
+        assert _pem(panel.requests[1]) == CERT_B + "\n"
         assert _issue(hass, entry).translation_key == "ha_certificate_untrusted"
 
     # The panel takes it and connects: the Repair goes, and so does the episode.
@@ -469,6 +530,12 @@ async def test_native_certificate_refusal_recovers_with_an_admitted_renderer(
     opened = _panel_at_socket(monkeypatch, lambda: panel)
     client = entry.runtime_data.coordinator.client
     aioclient_mock.get(
+        client.address.base_url.with_path(HEALTH_PATH).with_query(
+            rest_api_challenge="1"
+        ),
+        text=HEALTH_CHALLENGE,
+    )
+    aioclient_mock.get(
         client.status_url,
         json={
             "warnings": [],
@@ -502,11 +569,107 @@ async def test_native_certificate_refusal_recovers_with_an_admitted_renderer(
     if recovers:
         assert opened == [(PANEL_IP, 5555)]
         (request,) = panel.requests
-        assert panel.form(request) == {"ha_trusted_certificates": [CERT_A + "\n"]}
+        assert _pem(request) == CERT_A + "\n"
         assert _issue(hass, entry).translation_key == "ha_certificate_untrusted"
     else:
         assert opened == []
         assert _issue(hass, entry) is None
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
+@pytest.mark.parametrize(
+    "health",
+    [
+        pytest.param(HEALTH_LINE, id="older-app-without-challenge"),
+        pytest.param(HEALTH_CHALLENGE.replace(DID, OTHER_DID), id="different-panel"),
+        pytest.param(
+            f"{HEALTH_LINE} rest_api_challenge=invalid", id="invalid-challenge"
+        ),
+        pytest.param(
+            f"{HEALTH_CHALLENGE.strip()} rest_api_challenge={CHALLENGE}",
+            id="duplicate-challenge",
+        ),
+    ],
+)
+async def test_an_unusable_challenge_never_sends_the_certificate(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    health: str,
+) -> None:
+    """A working ADB key does not bypass the pairing proof."""
+    panel = FakePanel(health=health)
+    _panel_at_socket(monkeypatch, lambda: panel)
+
+    with _reporting(UNTRUSTED):
+        await _polls(hass, freezer, 6)
+
+    assert len(panel.challenges) == 1
+    assert panel.requests == []
+    assert _issue(hass, entry).translation_key == "ha_certificate_untrusted_owner"
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
+async def test_a_changed_pairing_key_cancels_the_in_flight_certificate_write(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Stop the old attempt if the locally recorded binding changes mid-challenge."""
+
+    def rebind() -> bool:
+        record = entry.data[CONF_REST_API_FALLBACK]
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                **entry.data,
+                CONF_REST_API_FALLBACK: {**record, "private_key": f"{23:064x}"},
+            },
+        )
+        return True
+
+    panel = FakePanel(on_challenge=rebind)
+    _panel_at_socket(monkeypatch, lambda: panel)
+
+    with _reporting(UNTRUSTED):
+        freezer.tick(timedelta(minutes=3))
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert len(panel.challenges) == 1
+    assert panel.requests == []
+
+
+@pytest.mark.usefixtures("key", "resolved", "served")
+async def test_a_removed_entry_cannot_complete_the_in_flight_certificate_write(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,  # noqa: F811
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An ADB connection already open is discarded when its PA entry is removed."""
+    challenged = asyncio.Event()
+
+    def hold_challenge() -> bool:
+        challenged.set()
+        return False
+
+    panel = FakePanel(on_challenge=hold_challenge)
+    _panel_at_socket(monkeypatch, lambda: panel)
+
+    with _reporting(UNTRUSTED):
+        freezer.tick(timedelta(minutes=3))
+        await entry.runtime_data.coordinator.async_refresh()
+        async with asyncio.timeout(5):
+            await challenged.wait()
+            await hass.config_entries.async_remove(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    assert len(panel.challenges) == 1
+    assert panel.requests == []
 
 
 @pytest.mark.usefixtures("key", "resolved", "served")
@@ -676,6 +839,11 @@ async def test_a_panel_that_does_not_hold_the_key_is_never_offered_it(
             "panel_refused",
             id="refused",
         ),
+        pytest.param(
+            {"status": "403 Forbidden", "answer": SAVED},
+            "panel_refused",
+            id="forbidden-even-with-saved-body",
+        ),
         pytest.param({"answer": NO_OP}, "still_refused", id="already-held"),
         pytest.param(
             {"answer": "x" * (600 * 1024)}, "no_answer_over_adb", id="oversized"
@@ -737,6 +905,8 @@ async def test_an_answer_that_arrives_before_the_last_acknowledgement_is_kept(
         pytest.param("no_feature", "panel_does_not_take_certificate", id="no-feature"),
         pytest.param("plain_http", "no_certificate", id="no-certificate"),
         pytest.param("no_key", "no_adb_key", id="no-key"),
+        pytest.param("no_binding", "no_current_ha_binding", id="no-pairing-key"),
+        pytest.param("stale_binding", "no_current_ha_binding", id="stale-pairing-key"),
         pytest.param("unsafe_address", "address_unknown", id="unsafe-address"),
     ],
 )
@@ -761,6 +931,13 @@ async def test_without_every_precondition_adb_is_never_opened(
     credential: Any = AdbCredential(signer=signer, generation_id="g" * 64)
     if setup == "no_key":
         credential = AdbCredentialMissingError()
+    if setup in ("no_binding", "stale_binding"):
+        data = dict(entry.data)
+        if setup == "no_binding":
+            del data[CONF_REST_API_FALLBACK]
+        else:
+            data[CONF_TRANSPORT_USER_ID] = "different-account"
+        hass.config_entries.async_update_entry(entry, data=data)
     # A name that now resolves off the LAN is not pinned, so not reached. Set
     # inside the test, so it is undone before the resolved fixture's own patch.
     resolver = (
@@ -856,7 +1033,8 @@ async def test_a_stream_closed_before_the_whole_request_is_not_a_delivery(
         await _polls(hass, freezer, 6)
 
     assert panel.requests == []
-    assert len(panel.commands(adb_constants.WRTE)) == 1
+    assert len(panel.challenges) == 1
+    assert len(panel.commands(adb_constants.WRTE)) == 2
     assert _issue(hass, entry).translation_key == "ha_certificate_untrusted_owner"
     (warning,) = _logged(caplog, logging.WARNING)
     assert "no_answer_over_adb" in warning
@@ -934,5 +1112,5 @@ async def test_adb_the_panel_app_keeps_off_is_named_as_such(
     with _reporting(released):
         await _polls(hass, freezer, 1)
     assert len(opened) == 2
-    assert panel.form(panel.requests[0]) == {"ha_trusted_certificates": [CERT_A + "\n"]}
+    assert _pem(panel.requests[0]) == CERT_A + "\n"
     assert _issue(hass, entry).translation_key == "ha_certificate_untrusted"

@@ -4,11 +4,10 @@ A bound panel takes Home Assistant's certificate over its session, but a panel
 that does not trust the certificate Home Assistant now serves cannot open the
 session, so it never receives it: the owner switched from HTTP to a certificate
 of their own, or the certificate changed while the panel was off. The panel
-refuses this write from the network, and takes it from itself (a loopback
-peer). An ADB stream to the panel's own port arrives as loopback, and ADB is
-the failure-recovery exception to the single connection, so Panel Assistant
-uses its own network ADB client and the key it already holds for exactly one
-thing: that one settings write.
+accepts recovery only from loopback and with proof from its current Home
+Assistant binding. Two ADB streams to the panel's own port carry a challenge
+and the signed certificate write. The ADB key opens the streams. The pairing
+key authorizes the certificate.
 
 Nothing else on the panel changes. The key is never offered, so the panel shows
 no prompt; ADB that is off, or a key the panel does not hold, is recorded and
@@ -31,7 +30,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any, Final
-from urllib.parse import urlencode
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
@@ -41,10 +39,13 @@ from homeassistant.util import dt as dt_util
 from .const import CONFIG_PATH, DOMAIN
 from .ha_certificate import CHECK_INTERVAL, async_get_ha_certificates
 from .panel_operations import claim_panel_operation, release_panel_operation
-from .transport_protocol import (
-    FEATURE_HA_TRUSTED_CERTIFICATES,
-    SETTING_HA_TRUSTED_CERTIFICATES,
+from .rest_api_fallback import (
+    HEX_32_BYTES,
+    REST_CHALLENGE_FIELD,
+    current_fallback_credentials,
+    signed_headers,
 )
+from .transport_protocol import FEATURE_HA_TRUSTED_CERTIFICATES
 from .transport_sessions import async_get_sessions
 
 if TYPE_CHECKING:
@@ -62,6 +63,7 @@ _FIRST_WAIT: Final = CHECK_INTERVAL
 _LONGEST_WAIT: Final = 6 * CHECK_INTERVAL
 # Connect, write and the app's answer; the parts are bounded by the ADB layer.
 _ATTEMPT_TIMEOUT_SECONDS: Final = 45
+_RECOVERY_PATH: Final = f"{CONFIG_PATH}/ha-certificate-recovery"
 
 
 class RecoveryReason(StrEnum):
@@ -69,6 +71,7 @@ class RecoveryReason(StrEnum):
 
     NO_FEATURE = "panel_does_not_take_certificate"
     NO_CERTIFICATE = "no_certificate"
+    NO_CURRENT_BINDING = "no_current_ha_binding"
     NO_ADB_KEY = "no_adb_key"
     ADDRESS_UNKNOWN = "address_unknown"
     ADB_CLOSED = "adb_closed"
@@ -85,6 +88,7 @@ _REASON_TEXT: Final = {
         "Home Assistant serves no certificate of its own (plain HTTP or a "
         "reverse proxy), or it could not be read"
     ),
+    RecoveryReason.NO_CURRENT_BINDING: "Home Assistant holds no current pairing key",
     RecoveryReason.NO_ADB_KEY: "Home Assistant holds no ADB key",
     RecoveryReason.ADDRESS_UNKNOWN: "the panel's address could not be confirmed",
     RecoveryReason.ADB_CLOSED: "the panel's network ADB does not answer",
@@ -122,20 +126,35 @@ def _digest(bundle: str) -> str:
     return hashlib.sha256(bundle.encode()).hexdigest()
 
 
-def _request(port: int, bundle: str) -> bytes:
-    """The settings write the panel's Configure door takes, alone in its form."""
-    body = urlencode({SETTING_HA_TRUSTED_CERTIFICATES: bundle}).encode()
+def _request(port: int, body: bytes, proof: dict[str, str]) -> bytes:
+    """Write the exact PEM bytes covered by the pairing proof."""
+    proof_headers = "".join(f"{name}: {value}\r\n" for name, value in proof.items())
     head = (
-        f"POST {CONFIG_PATH} HTTP/1.1\r\n"
+        f"POST {_RECOVERY_PATH} HTTP/1.1\r\n"
         # An address literal: the app refuses a name it could not have been
         # reached by.
         f"Host: 127.0.0.1:{port}\r\n"
-        "Content-Type: application/x-www-form-urlencoded\r\n"
+        "Content-Type: text/plain; charset=utf-8\r\n"
         "Accept: application/json\r\n"
+        f"{proof_headers}"
         f"Content-Length: {len(body)}\r\n"
         "Connection: close\r\n\r\n"
     )
     return head.encode() + body
+
+
+def _http_body(answer: bytes) -> bytes:
+    """Return the body of a successful response on the closed HTTP stream."""
+    head, separator, body = answer.partition(b"\r\n\r\n")
+    status = head.partition(b"\r\n")[0].split(maxsplit=2)
+    if (
+        not separator
+        or len(status) < 2
+        or status[0] not in (b"HTTP/1.1", b"HTTP/1.0")
+        or status[1] != b"200"
+    ):
+        raise ValueError
+    return body
 
 
 def _taken(answer: bytes) -> bool:
@@ -143,14 +162,13 @@ def _taken(answer: bytes) -> bool:
 
     Anything else, including an answer that cannot be read, is a refusal.
     """
-    document = json.loads(answer.partition(b"\r\n\r\n")[2])
+    document = json.loads(_http_body(answer))
     if not isinstance(document, dict):
         raise ValueError
+    if document.get("status") == "saved":
+        return True
     if document.get("status") == "no-op":
         return False
-    applied = document.get("applied")
-    if isinstance(applied, list) and SETTING_HA_TRUSTED_CERTIFICATES in applied:
-        return True
     raise ValueError
 
 
@@ -314,7 +332,7 @@ class CertificateRecovery:
             AdbCredentialError,
             async_get_durable_adb_credential,
         )
-        from .client import HaPaneldError
+        from .client import HaPaneldError, InvalidResponseError, parse_health_response
         from .install_jobs import async_get_install_job_manager
         from .install_network import InstallNetworkError, async_pin_entry_target
         from .install_receipt import InstallJobError
@@ -325,6 +343,16 @@ class CertificateRecovery:
         digest = _digest(bundle)
         if digest == recovery.delivered:
             return RecoveryReason.STILL_REFUSED
+        paired = current_fallback_credentials(self._hass, entry)
+        if paired is None:
+            return RecoveryReason.NO_CURRENT_BINDING
+        did, private_key = paired
+
+        def binding_current() -> bool:
+            return (
+                current() and current_fallback_credentials(self._hass, entry) == paired
+            )
+
         try:
             credential = await async_get_durable_adb_credential(self._hass)
         except AdbCredentialError:
@@ -332,7 +360,7 @@ class CertificateRecovery:
         device = None
         try:
             async with asyncio.timeout(_ATTEMPT_TIMEOUT_SECONDS):
-                if not current():
+                if not binding_current():
                     raise _Busy
                 try:
                     pinned = await async_pin_entry_target(
@@ -347,7 +375,7 @@ class CertificateRecovery:
                     await manager.async_find_active(
                         entry.data[CONF_ADDRESS], pinned.pinned.stored_value
                     )
-                    or not current()
+                    or not binding_current()
                 ):
                     raise _Busy
                 try:
@@ -355,7 +383,7 @@ class CertificateRecovery:
                         pinned.pinned.host, credential.signer, authorize=False
                     )
                 except adb.InstallAdbError as err:
-                    if not current():
+                    if not binding_current():
                         raise _Busy from err
                     if err.code is adb.InstallAdbErrorCode.AUTHORIZATION_REQUIRED:
                         return RecoveryReason.ADB_KEY_REFUSED
@@ -366,11 +394,47 @@ class CertificateRecovery:
                             return RecoveryReason.ADB_KEPT_OFF
                         return RecoveryReason.ADB_CLOSED
                     raise
-                if not current():
+                if not binding_current():
                     raise _Busy
-                answer = await adb.async_loopback_exchange(
-                    device, address.port, _request(address.port, bundle)
+                challenge_answer = await adb.async_loopback_exchange(
+                    device,
+                    address.port,
+                    (
+                        f"GET /health?{REST_CHALLENGE_FIELD}=1 HTTP/1.1\r\n"
+                        f"Host: 127.0.0.1:{address.port}\r\n"
+                        "Content-Length: 0\r\nConnection: close\r\n\r\n"
+                    ).encode(),
                 )
+                if not binding_current():
+                    raise _Busy
+                if challenge_answer is None:
+                    return RecoveryReason.NO_ANSWER
+                try:
+                    health_line = _http_body(challenge_answer).decode("ascii")
+                    challenges = [
+                        token.partition("=")[2]
+                        for token in health_line.rstrip("\n").split(" ")
+                        if token.startswith(f"{REST_CHALLENGE_FIELD}=")
+                    ]
+                    if (
+                        parse_health_response(health_line).discovery_id != did
+                        or len(challenges) != 1
+                        or HEX_32_BYTES.fullmatch(challenges[0]) is None
+                    ):
+                        return RecoveryReason.PANEL_REFUSED
+                    proof = signed_headers(
+                        private_key,
+                        challenges[0],
+                        "POST",
+                        f"{_RECOVERY_PATH}\n{digest}",
+                    )
+                except InvalidResponseError, ValueError:
+                    return RecoveryReason.PANEL_REFUSED
+                answer = await adb.async_loopback_exchange(
+                    device, address.port, _request(address.port, bundle.encode(), proof)
+                )
+                if not binding_current():
+                    raise _Busy
         except (
             InstallJobError,
             adb.InstallAdbError,
