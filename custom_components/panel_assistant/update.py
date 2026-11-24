@@ -1007,6 +1007,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 artifact=failure_artifact,
                 webview_pending=webview_pending,
                 app_verified=delivered,
+                apk_attempt_scoped=True,
             )
             raise error from None
         except Exception as err:
@@ -1019,6 +1020,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 artifact=failure_artifact,
                 webview_pending=webview_pending,
                 app_verified=delivered,
+                apk_attempt_scoped=True,
             )
             if not delivered:
                 await self._async_settle_failed_setup(owed_by_delivery)

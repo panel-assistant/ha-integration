@@ -38,6 +38,7 @@ from .adb_protocol import (
 from .app_identity import reports_package
 from .build_feed import BuildDownloadError, BuildFeedError, async_download_build
 from .client import (
+    PANEL_INSTALL_FAILURE_REASONS,
     CannotConnectError,
     HaPaneldError,
     InvalidResponseError,
@@ -68,6 +69,7 @@ from .session_carrier import (
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
+    PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
     _KeyedUpdateRefusalError,
     _update_error,
@@ -77,7 +79,7 @@ from .update_errors import (
 )
 from .update_offer import UpdateOffer
 from .update_panel_install import _retry_unstarted_install, install_connection_unstarted
-from .update_progress import UpdateProgress
+from .update_progress import StagedConfirmationRefusedError, UpdateProgress
 from .update_route import (
     ROUTE_ADB,
     ROUTE_SESSION,
@@ -356,7 +358,23 @@ class BuildDelivery:
             await self.async_wait_for_build(
                 hass, artifact, before, watch_refusal=True, carrier=carrier
             )
+        except (StagedConfirmationRefusedError, PanelInstallFailureError) as failure:
+            # Generic errors and an indeterminate helper reply can follow
+            # an install that actually committed.
+            if (
+                refuse_submission is not None
+                and self._panel_target_current(hass, panel)
+                and (
+                    isinstance(failure, StagedConfirmationRefusedError)
+                    or failure.install_reason
+                    in PANEL_INSTALL_FAILURE_REASONS - {"unknown_reply"}
+                )
+            ):
+                await refuse_submission()
+            raise
         except UpdateRejectedError as refusal:
+            if not self._panel_target_current(hass, panel):
+                raise
             if refuse_submission is not None:
                 await refuse_submission()
             # A panel whose own rule refuses a higher build (its version-name

@@ -41,6 +41,7 @@ from .update_errors import (
     PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
     _update_error,
+    _UpdateRefusalError,
     refusal_error,
 )
 
@@ -49,6 +50,10 @@ _LEGACY_HELPER_REASONS = {
     "install failed: daemon busy": "daemon_busy",
     "install failed: daemon stream staging failed": "staging_failed",
 }
+
+_CONFIRMATION_CANCELLED = (
+    "update not installed: cancelled on the panel or refused by its package verifier"
+)
 
 _ANDROID_DOWNLOAD_MAX_SECONDS = 10 * 60
 _ANDROID_CONFIRMATION_MAX_SECONDS = 5 * 60
@@ -64,6 +69,10 @@ _UPDATE_TIMEOUT_SECONDS = (
 )
 _UPDATE_RECHECK_SECONDS = 2
 _TERMINAL_STATUS_GRACE_SECONDS = 60
+
+
+class StagedConfirmationRefusedError(_UpdateRefusalError):
+    """The package installer declined the staged APK after confirmation."""
 
 
 @dataclass
@@ -289,6 +298,10 @@ class UpdateProgress:
             )
         ):
             return
+        # An accepted commit resets the APK operation, so a finished result
+        # belongs to the current attempt.
+        if component == "APK" and operation.message.startswith("refused ("):
+            raise UpdateRejectedError(operation.message)
         entry = hass.config_entries.async_get_entry(self._entry_id)
         panel = panel_display_name(hass, entry) if entry is not None else "This panel"
         if operation.install_reason is not None:
@@ -298,8 +311,12 @@ class UpdateProgress:
         legacy_reason = _LEGACY_HELPER_REASONS.get(operation.message)
         if legacy_reason is not None:
             raise PanelInstallFailureError(panel, legacy_reason, operation.message)
-        # Raise the translated action error directly. A cancellation is not a
-        # version-order refusal and must never trigger the staged ADB crossover.
+        if component == "APK" and (
+            operation.message == _CONFIRMATION_CANCELLED
+            or operation.message.startswith(f"{_CONFIRMATION_CANCELLED} (")
+        ):
+            raise StagedConfirmationRefusedError(panel, operation.message)
+        # Other free-text failures may still leave the package install in flight.
         raise refusal_error(panel, UpdateRejectedError(operation.message))
 
     async def async_wait_for_installed_version(self, hass: HomeAssistant) -> bool:
@@ -491,9 +508,6 @@ class UpdateProgress:
                     install = await panel.async_get_panel_install_status()
                 except HaPaneldError:
                     install = None
-                # A started install resets the message, so a refusal is final.
-                if install is not None and install.message.startswith("refused ("):
-                    raise UpdateRejectedError(install.message)
                 self._raise_finished_failure(hass, install, "APK")
                 if (
                     install is not None

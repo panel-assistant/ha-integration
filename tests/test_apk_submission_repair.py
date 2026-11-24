@@ -48,6 +48,7 @@ from custom_components.panel_assistant.repairs_failure import (
     _DATA_KEY,
     async_failure_events,
     async_restore_update_failure,
+    async_setup_update_pending,
     async_support_report,
     panel_failure_issue_id,
 )
@@ -64,6 +65,74 @@ from .test_panel_install_failure_repair import (
     repairs_ready,  # noqa: F401
 )
 from .test_update import _connection_refused
+
+
+@pytest.mark.usefixtures("delivery", "repairs_ready")
+@pytest.mark.parametrize(
+    "prior_pending", [False, True], ids=["first-attempt", "older-lost-reply"]
+)
+async def test_typed_refusal_only_settles_its_own_same_goal_submission(
+    hass: HomeAssistant,
+    hass_client: Any,
+    added: list[Any],  # noqa: F811
+    prior_pending: bool,
+) -> None:
+    entity, client = _stable_entity(hass)
+    entity_id = await _register_update(hass, entity, added)
+    entry_id = "entry-id"
+    if prior_pending:
+        client.async_commit_apk.side_effect = CannotConnectError("commit reply lost")
+        with pytest.raises(HomeAssistantError, match="did not accept"):
+            await hass.services.async_call(
+                UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+            )
+        assert await async_setup_update_pending(hass, entry_id)
+
+    refusal = "install failed: signer mismatch"
+
+    async def commit(_token: str) -> None:
+        client.async_get_panel_install_status.return_value = parse_panel_install_status(
+            json.dumps(
+                {
+                    "component": "APK",
+                    "running": False,
+                    "message": refusal,
+                    "presentation": {
+                        "code": "install-retryable-failure",
+                        "params": {
+                            "component": "apk",
+                            "install_reason": "signature_mismatch",
+                        },
+                    },
+                }
+            ).encode()
+        )
+
+    client.async_commit_apk.side_effect = commit
+    with pytest.raises(HomeAssistantError, match=refusal):
+        await hass.services.async_call(
+            UPDATE_DOMAIN, "install", {"entity_id": entity_id}, blocking=True
+        )
+
+    assert client.async_commit_apk.await_count == 1 + prior_pending
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    assert ".install_reason: signature_mismatch" in await async_support_report(
+        hass, issue_id
+    )
+    admin = await hass_client()
+    response = await admin.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    menu = await response.json()
+    assert "clear_error" in menu["menu_options"], menu
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await admin.post(url, json={"next_step_id": "clear_error"})
+    assert (await response.json())["step_id"] == "clear_error"
+    response = await admin.post(url, json={})
+    assert (await response.json())["type"] == "create_entry"
+
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert await async_setup_update_pending(hass, entry_id) is prior_pending
 
 
 @pytest.mark.usefixtures("delivery", "repairs_ready")

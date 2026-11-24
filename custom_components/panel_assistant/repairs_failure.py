@@ -839,6 +839,7 @@ async def async_record_update_failure(
     webview_pending: bool = False,
     raise_issue: bool = True,
     app_verified: bool = False,
+    apk_attempt_scoped: bool = False,
 ) -> None:
     """Retain the cause that Home Assistant's update toast otherwise loses."""
     from .update_errors import PanelInstallFailureError
@@ -864,6 +865,8 @@ async def async_record_update_failure(
         event["app_verified"] = True
     if isinstance(error, PanelInstallFailureError):
         event["install_reason"] = error.install_reason
+        if apk_attempt_scoped:
+            event["apk_attempt_scoped"] = True
     # The update service wraps transport failures for its toast. Keep only
     # structured transfer details in the Repair, never raw exception messages.
     cause: BaseException | None = error
@@ -1098,7 +1101,11 @@ def _unresolved_apk_updates(
             if event is retractable:
                 prior = previous
             unresolved[goal] = event
-        elif reason is not None or _verified_app_bundle(event):
+        elif _verified_app_bundle(event) or (
+            reason is not None and event.get("apk_attempt_scoped") is not True
+        ):
+            # Legacy terminal reports carried the whole goal. Current attempts
+            # settle their own submission through its exact callback.
             unresolved.pop(goal, None)
     retained = list(unresolved.values())
     if prior is not None:

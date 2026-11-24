@@ -1194,28 +1194,131 @@ async def test_accepted_staged_update_failure_creates_repair(
     repairs.clear.assert_not_awaited()
 
 
+_STAGED_CANCELLED = (
+    "update not installed: cancelled on the panel or refused by its package verifier"
+)
+_STAGED_RESULT_LOST = "install failed: the package installer stopped reporting"
+
+
 @pytest.mark.usefixtures("legacy_panel_entry")
-async def test_clearing_settled_staged_refusal_leaves_setup_unblocked(
+@pytest.mark.parametrize(
+    ("message", "reason", "pending", "earlier_status", "install_reason"),
+    [
+        pytest.param(
+            "refused (unsupported package)",
+            "unsupported package",
+            False,
+            None,
+            None,
+            id="refused",
+        ),
+        pytest.param(
+            f"{_STAGED_CANCELLED} (user)",
+            f"{_STAGED_CANCELLED} (user)",
+            False,
+            None,
+            None,
+            id="cancelled",
+        ),
+        pytest.param(
+            _STAGED_RESULT_LOST,
+            _STAGED_RESULT_LOST,
+            True,
+            None,
+            None,
+            id="result_lost",
+        ),
+        pytest.param(
+            _STAGED_RESULT_LOST,
+            _STAGED_RESULT_LOST,
+            True,
+            PanelInstallStatus(True, "APK", message="refused (previous result)"),
+            None,
+            id="running",
+        ),
+        pytest.param(
+            _STAGED_RESULT_LOST,
+            _STAGED_RESULT_LOST,
+            True,
+            PanelInstallStatus(False, "Backup", message="refused (unrelated result)"),
+            None,
+            id="unrelated",
+        ),
+        pytest.param(
+            "install failed: daemon install failed",
+            "install failed: daemon install failed",
+            True,
+            None,
+            None,
+            id="legacy_helper_failure",
+        ),
+        pytest.param(
+            "install failed: package manager rejected APK",
+            "install failed: package manager rejected APK",
+            False,
+            None,
+            "pm_failed",
+            id="typed_pm_failed",
+        ),
+        pytest.param(
+            "install failed: daemon reply missing",
+            "install failed: daemon reply missing",
+            True,
+            None,
+            "unknown_reply",
+            id="typed_unknown_reply",
+        ),
+    ],
+)
+async def test_staged_terminal_result_fences_only_unresolved_builds(
     hass: HomeAssistant,
     hass_client: Any,
     monkeypatch: pytest.MonkeyPatch,
+    message: str,
+    reason: str,
+    pending: bool,
+    earlier_status: PanelInstallStatus | None,
+    install_reason: str | None,
 ) -> None:
-    """A refused APK is settled, even when COMMIT itself was accepted."""
+    """A definite installer refusal settles the APK after an accepted commit."""
     assert await async_setup_component(hass, "repairs", {})
     hass.config.components.add(DOMAIN)
     entity, panel = _entity(hass, feed=True)
     monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
+    monkeypatch.setattr(update_progress, "_UPDATE_RECHECK_SECONDS", 0)
+    health = entity.coordinator.data.health
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
 
     async def commit(_token: str) -> None:
-        panel.async_get_panel_install_status.return_value = PanelInstallStatus(
-            running=False, component="APK", message="refused (unsupported package)"
+        assert await async_setup_update_pending(hass, "entry-id", health)
+        finished = PanelInstallStatus(
+            running=False,
+            component="APK",
+            message=message,
+            install_reason=install_reason,
         )
+        if earlier_status is None:
+            panel.async_get_panel_install_status.return_value = finished
+        else:
+            panel.async_get_panel_install_status.side_effect = [
+                earlier_status,
+                finished,
+            ]
 
     panel.async_commit_apk.side_effect = commit
-    with pytest.raises(
-        HomeAssistantError, match="refused the update: unsupported package"
-    ):
+    with pytest.raises(HomeAssistantError) as error:
         await entity.async_install(None, backup=False)
+    assert error.value.translation_key == (
+        "update_failed_on_panel"
+        if install_reason is not None
+        or message == "install failed: daemon install failed"
+        else "update_refused_by_panel"
+    )
+    assert error.value.translation_placeholders == {
+        "panel": "Test panel",
+        "reason": reason,
+    }
 
     panel.async_commit_apk.assert_awaited_once_with("token-1")
     issue_id = panel_failure_issue_id("update:entry-id")
@@ -1235,9 +1338,8 @@ async def test_clearing_settled_staged_refusal_leaves_setup_unblocked(
     assert (await response.json())["type"] == "create_entry"
 
     assert registry.async_get_issue(DOMAIN, issue_id) is None
-    assert not await async_setup_update_pending(
-        hass, "entry-id", entity.coordinator.data.health
-    )
+    assert await async_setup_update_pending(hass, "entry-id", health) is pending
+    assert entry.data.get(CONF_DEVICE_SETUP_OWED) == (OWED_UPDATE if pending else None)
 
 
 @pytest.mark.parametrize(

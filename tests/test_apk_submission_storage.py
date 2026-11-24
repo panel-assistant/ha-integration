@@ -419,7 +419,7 @@ async def test_retracting_unsent_apk_handles_write_failure(
     artifact = catalogue.artifact_for(PACKAGE_ID)
     assert artifact is not None
     issue_id = panel_failure_issue_id("update:entry-id")
-    discard = await async_record_apk_submission(
+    submission = await async_record_apk_submission(
         hass, "entry-id", artifact.version, artifact
     )
     store = _failure_store(hass).store
@@ -438,9 +438,9 @@ async def test_retracting_unsent_apk_handles_write_failure(
         patch.setattr(target, name, fail_retraction)
         if persistent:
             with pytest.raises(UpdateReportStorageError, match="could not save"):
-                await asyncio.wait_for(discard(), 5)
+                await asyncio.wait_for(submission.discard(), 5)
         else:
-            await asyncio.wait_for(discard(), 5)
+            await asyncio.wait_for(submission.discard(), 5)
     hass.data.pop(_DATA_KEY)
     if persistent:
         assert failed_writes == 2
