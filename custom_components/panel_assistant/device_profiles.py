@@ -350,6 +350,7 @@ def _recovery_actions(
         vol.Optional("expected_generation"): int,
         vol.Optional("expected_catalog_revision"): int,
         vol.Optional("confirm"): bool,
+        vol.Optional("acknowledge_automatic_uncertainty"): bool,
     }
 )
 @async_response
@@ -518,6 +519,17 @@ async def ws_profiles(
                         "override this recovery action."
                         if recovery["managed"]
                         else "Recovery is unavailable for the current panel profile."
+                    )
+                changes_automatic = (
+                    action == "select_auto" or catalog.get("rollback_auto") is True
+                )
+                if (
+                    changes_automatic
+                    and recovery.get("automatic_uncertain")
+                    and msg.get("acknowledge_automatic_uncertainty") is not True
+                ):
+                    raise ProfileConflict(
+                        "Review the automatic profile warning before confirming."
                     )
                 before_dispatch = check_assignment
             result = _frame(

@@ -398,7 +398,51 @@ test('Profile recovery warns at confirmation only for uncertain automatic select
         assert.equal(warning.test(messages[0]),automaticUncertain,'Auto selection');
         assert.equal(warning.test(messages[1]),automaticUncertain&&rollbackAuto,'rollback');
         assert.equal(calls(hass).some(m=>['select_auto','rollback'].includes(m.action)),false);
+        window.confirm=()=>true;
+        click($,'select_auto');await tick();await tick();
+        click($,'rollback');await tick();await tick();
+        const submitted=calls(hass).filter(m=>['select_auto','rollback'].includes(m.action));
+        assert.deepEqual(submitted.map(m=>m.action),['select_auto','rollback']);
+        assert.equal(submitted[0].acknowledge_automatic_uncertainty,automaticUncertain?true:undefined);
+        assert.equal(submitted[1].acknowledge_automatic_uncertainty,automaticUncertain&&rollbackAuto?true:undefined);
       } finally {panel.isConnected=false;panel.disconnectedCallback();}
     }
   }finally{window.confirm=confirm;}
+});
+
+test('Profile recovery refreshes a stale confirmation and acknowledges uncertainty only on a confirmed retry',async()=>{
+  const {hass}=fixture();
+  const original=hass.handlers['panel_assistant/profiles'];
+  let revision=7,generation=1;
+  const catalog=()=>({catalog_revision:revision,profiles:[panelProfile],
+    selection:{mode:'pinned',ref:{...ref,revision:'b'.repeat(64)}}});
+  hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='list')return {...await original(m),generation};
+    if(m.action==='desired')return {state:'unassigned',generation,catalog:catalog(),
+      recovery:{select_auto:true,rollback:false,automatic_uncertain:revision===8}};
+    if(m.action==='panel')return {catalog:catalog()};
+    if(m.action==='select_auto'&&revision===7){
+      revision=8;generation=2;
+      throw Object.assign(new Error('Refresh before recovery.'),{code:'profile_conflict'});
+    }
+    if(m.action==='select_auto')return {outcome:'applied',result:{ok:true}};
+    return original(m);
+  };
+  const {$,panel}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  const confirm=window.confirm;
+  const messages=[];
+  try {
+    window.confirm=message=>{messages.push(message);return true;};
+    click($,'select_auto');await tick();await tick();
+    click($,'select_auto');await tick();await tick();
+    const warning=/Panel Assistant’s default profile may replace the profile chosen by the panel/;
+    assert.doesNotMatch(messages[0],warning);
+    assert.match(messages[1],warning);
+    assert.deepEqual(calls(hass).filter(m=>m.action==='select_auto'),[
+      {type:'panel_assistant/profiles',action:'select_auto',entry_id:'one',
+        expected_catalog_revision:7,expected_generation:1,confirm:true},
+      {type:'panel_assistant/profiles',action:'select_auto',entry_id:'one',
+        expected_catalog_revision:8,expected_generation:2,confirm:true,acknowledge_automatic_uncertainty:true},
+    ]);
+  } finally {window.confirm=confirm;panel.isConnected=false;panel.disconnectedCallback();}
 });

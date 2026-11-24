@@ -1113,6 +1113,7 @@ async def test_pinned_rollback_checks_retained_generic_eligibility(
         "explicit-null",
         "known-override",
         "central-assignment",
+        "session-replacement",
     ],
 )
 async def test_managed_v1_recovery_without_native_auto_ref(
@@ -1126,7 +1127,7 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     session_panels: list[SessionPanel],
     target: str,
 ) -> None:
-    live = await _connect_panel(
+    connect_args = (
         hass,
         hass_ws_client,
         hass_client,
@@ -1134,8 +1135,10 @@ async def test_managed_v1_recovery_without_native_auto_ref(
         entry,
         hass_read_only_user.id,
         hass_read_only_access_token,
-        {**HELLO, "managed_profiles": {"version": 1}},
     )
+    managed_hello = {**HELLO, "managed_profiles": {"version": 1}}
+    swapping = target == "session-replacement"
+    live = await _connect_panel(*connect_args, HELLO if swapping else managed_hello)
     listing = await _ok(admin, "list")
     supplied_ref = next(
         profile["ref"]
@@ -1162,7 +1165,12 @@ async def test_managed_v1_recovery_without_native_auto_ref(
         "ref": {**supplied_ref, "revision": "4" * 64},
     }
     bundled = [current]
-    if target in {"retained-stock", "known-override", "central-assignment"}:
+    if target in {
+        "retained-stock",
+        "known-override",
+        "central-assignment",
+        "session-replacement",
+    }:
         bundled.append(old)
     elif target == "newer-native-with-retained-stock":
         bundled.append(newer)
@@ -1196,9 +1204,12 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     async def recover(event: dict[str, Any]) -> dict[str, Any]:
         return {"outcome": "applied", "result": {"ok": True, "restart_required": True}}
 
-    live.answers.update(
-        {"profiles": inspect, "profiles.select": recover, "profiles.rollback": recover}
-    )
+    answers = {
+        "profiles": inspect,
+        "profiles.select": recover,
+        "profiles.rollback": recover,
+    }
+    live.answers.update(answers)
     generation = listing["generation"]
     if target == "central-assignment":
         saved = await _save(admin)
@@ -1212,8 +1223,41 @@ async def test_managed_v1_recovery_without_native_auto_ref(
         )
         generation = assigned["generation"]
 
+    operations = (("select_auto", "profiles.select"), ("rollback", "profiles.rollback"))
+    fields = {
+        "entry_id": entry.entry_id,
+        "expected_catalog_revision": 7,
+        "expected_generation": generation,
+        "confirm": True,
+    }
+    if swapping:
+        before = await _ok(admin, "desired", entry_id=entry.entry_id)
+        assert before["recovery"] == {
+            "select_auto": True,
+            "rollback": True,
+            "managed": False,
+        }
+        assert (
+            before["catalog"]["catalog_revision"] == fields["expected_catalog_revision"]
+        )
+        assert before["generation"] == fields["expected_generation"]
+        replacement = await _connect_panel(*connect_args, managed_hello)
+        assert replacement.token != live.token
+        live = replacement
+        live.answers.update(answers)
+        for action, op in operations:
+            for acknowledgement in ({}, {"acknowledge_automatic_uncertainty": False}):
+                reply = await _request(admin, action, **fields, **acknowledgement)
+                assert reply["success"] is False
+                assert reply["error"]["code"] == "profile_conflict"
+                assert not [event for event in live.events if event.get("op") == op]
+
     desired = await _ok(admin, "desired", entry_id=entry.entry_id)
-    uncertain = target in {"retained-stock", "newer-native-with-retained-stock"}
+    uncertain = target in {
+        "retained-stock",
+        "newer-native-with-retained-stock",
+        "session-replacement",
+    }
     available = target == "matching-bytes" or uncertain
     expected_recovery = {
         "select_auto": available,
@@ -1223,18 +1267,9 @@ async def test_managed_v1_recovery_without_native_auto_ref(
     if uncertain:
         expected_recovery["automatic_uncertain"] = True
     assert desired["recovery"] == expected_recovery
-    for action, op in (
-        ("select_auto", "profiles.select"),
-        ("rollback", "profiles.rollback"),
-    ):
-        reply = await _request(
-            admin,
-            action,
-            entry_id=entry.entry_id,
-            expected_catalog_revision=7,
-            expected_generation=generation,
-            confirm=True,
-        )
+    acknowledgement = {"acknowledge_automatic_uncertainty": True} if uncertain else {}
+    for action, op in operations:
+        reply = await _request(admin, action, **fields, **acknowledgement)
         if not available:
             assert reply["error"]["code"] == "profile_invalid"
             assert not [event for event in live.events if event.get("op") == op]

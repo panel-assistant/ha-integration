@@ -632,13 +632,18 @@ export class ProfilesLibrary {
     if(['inspect','preview','deliver','capture','activate','assign-panel','clear-panel','reconcile','migrate','migration'].includes(action)&&!target)return;
     if(action==='export'&&!this.#$('recovery').value)return;
     if(action==='activate'&&!this.#canActivate())return;
-    const recovery = Object.hasOwn(PANEL_RECOVERY,action);
-    if(recovery) {
+    let recoveryFields;
+    if(Object.hasOwn(PANEL_RECOVERY,action)) {
       if(!this.#canRecover(action))return;
       let message=formatFrontendMessage(this.#m[PANEL_RECOVERY[action]],{panel:this.#panelName(target)});
-      const selectsAutomatic=action==='select_auto'||this.#catalog?.rollback_auto===true;
+      const selectsAutomatic=action==='select_auto'||this.#catalog.rollback_auto===true;
+      recoveryFields={
+        entry_id:target,expected_generation:this.#generation,
+        expected_catalog_revision:this.#catalog.catalog_revision,confirm:true,
+      };
       if(selectsAutomatic&&this.#desired.recovery.automatic_uncertain===true) {
         message+=`\n\n${this.#m.automaticRecoveryUncertain}`;
+        recoveryFields.acknowledge_automatic_uncertainty=true;
       }
       if(!window.confirm(message))return;
     }
@@ -693,11 +698,8 @@ export class ProfilesLibrary {
         if(edits===this.#edits) {this.#key=view.profile.key;this.#copy=false;this.#editKey=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
         this.#status=edits===this.#edits?(editsShared?this.#m.savedFollowing:this.#m.saved):this.#m.unsaved;
         await this.load();
-      } else if(recovery) {
-        view=await this.#ws(action,{
-          entry_id:target,expected_generation:this.#generation,
-          expected_catalog_revision:this.#catalog.catalog_revision,confirm:true,
-        });
+      } else if(recoveryFields) {
+        view=await this.#ws(action,recoveryFields);
         const ok=view.outcome==='applied'&&view.result?.ok===true;
         this.#error=!ok;
         this.#status=ok?this.#m.activationRequested:this.#m.refused;

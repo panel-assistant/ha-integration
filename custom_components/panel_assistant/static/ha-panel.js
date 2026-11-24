@@ -4713,11 +4713,16 @@ var Ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"migrate",
 			"migration"
 		].includes(e) && !n || e === "export" && !this.#re("recovery").value || e === "activate" && !this.#je()) return;
-		let a = Object.hasOwn(ke, e);
-		if (a) {
+		let a;
+		if (Object.hasOwn(ke, e)) {
 			if (!this.#Ae(e)) return;
-			let t = s(this.#ie[ke[e]], { panel: this.#Ne(n) });
-			if ((e === "select_auto" || this.#l?.rollback_auto === !0) && this.#P.recovery.automatic_uncertain === !0 && (t += `\n\n${this.#ie.automaticRecoveryUncertain}`), !window.confirm(t)) return;
+			let t = s(this.#ie[ke[e]], { panel: this.#Ne(n) }), r = e === "select_auto" || this.#l.rollback_auto === !0;
+			if (a = {
+				entry_id: n,
+				expected_generation: this.#o,
+				expected_catalog_revision: this.#l.catalog_revision,
+				confirm: !0
+			}, r && this.#P.recovery.automatic_uncertain === !0 && (t += `\n\n${this.#ie.automaticRecoveryUncertain}`, a.acknowledge_automatic_uncertainty = !0), !window.confirm(t)) return;
 		}
 		if ((e !== "save" || this.#u) && !(e === "delete" && (this.#u || i?.can_delete !== !0 || !window.confirm(s(this.#ie.deleteConfirm, { profile: i.display_name }))))) {
 			this.#d = !0, this.#m = this.#ie.working, this.#h = !1, this.render();
@@ -4778,12 +4783,7 @@ var Ne = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					}
 					this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#B = !1, this.#V = i.profile.key, this.#se(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? t ? this.#ie.savedFollowing : this.#ie.saved : this.#ie.unsaved, await this.load();
 				} else if (a) {
-					i = await this.#ge(e, {
-						entry_id: n,
-						expected_generation: this.#o,
-						expected_catalog_revision: this.#l.catalog_revision,
-						confirm: !0
-					});
+					i = await this.#ge(e, a);
 					let t = i.outcome === "applied" && i.result?.ok === !0;
 					this.#h = !t, this.#m = t ? this.#ie.activationRequested : this.#ie.refused, this.#g = je(i), await this.#Ee(n);
 				} else {
