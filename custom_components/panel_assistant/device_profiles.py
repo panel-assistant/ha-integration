@@ -376,8 +376,18 @@ async def ws_profiles(
                 )
             result = {"catalog": outcome.result}
         elif action == "deliver":
+            key = msg["key"]
+
+            async def check_revision() -> None:
+                # Import rechecks after reserving the catalogue against Delete.
+                library.get(key)
+
             result = await _deliver(
-                hass, connection, msg["entry_id"], library.get(msg["key"])
+                hass,
+                connection,
+                msg["entry_id"],
+                library.get(key),
+                before_import=check_revision,
             )
         elif action == "preview":
             profile = library.get(msg["key"])

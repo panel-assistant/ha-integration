@@ -681,6 +681,109 @@ async def test_only_newer_complete_evidence_releases_observed_rollback(
         await worker.async_stop()
 
 
+@pytest.mark.parametrize("pause_at", ["preview", "import"])
+async def test_manual_delivery_and_owner_delete_preserve_exact_revision_custody(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    pause_at: str,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    profile = (await _save(admin))["profile"]
+    key, ref = profile["key"], profile["ref"]
+    delivery_admin = await hass_ws_client(hass)
+    release = asyncio.Event()
+    preview_token = "authenticated-preview"
+
+    async def inventory(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": _catalog(7, None)}
+
+    async def preview(event: dict[str, Any]) -> dict[str, Any]:
+        assert event["args"]["body"] == YAML
+        if pause_at == "preview":
+            await release.wait()
+        return {
+            "outcome": "applied",
+            "result": {
+                "compatible": True,
+                "preview_token": preview_token,
+                "content_sha256": ref["revision"],
+            },
+        }
+
+    async def import_profile(event: dict[str, Any]) -> dict[str, Any]:
+        assert event["args"]["body"] == YAML
+        assert event["args"]["preview_token"] == preview_token
+        if pause_at == "import":
+            await release.wait()
+        status = _catalog(8, None)
+        del status["profiles"]
+        return {
+            "outcome": "applied",
+            "result": {
+                "ok": True,
+                "imported_ref": ref,
+                "catalog_revision": 8,
+                "status": status,
+            },
+        }
+
+    live.answers.update(
+        {
+            "profiles": inventory,
+            "profiles.preview": preview,
+            "profiles.import": import_profile,
+        }
+    )
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == _catalog(
+        7, None
+    )
+    assert _can_delete(await _ok(admin, "list"), key)
+    async with asyncio.timeout(5), asyncio.TaskGroup() as operations:
+        delivery = operations.create_task(
+            _request(delivery_admin, "deliver", entry_id=entry.entry_id, key=key)
+        )
+        try:
+            await live.event(f"profiles.{pause_at}")
+            generation = (await _ok(admin, "list"))["generation"]
+            deleted = await _request(
+                admin, "delete", key=key, expected_generation=generation
+            )
+            if pause_at == "preview":
+                assert deleted["success"], deleted
+                missing = await _request(admin, "get", key=key)
+                assert (
+                    not missing["success"]
+                    and missing["error"]["code"] == "profile_invalid"
+                )
+            else:
+                assert (
+                    not deleted["success"]
+                    and deleted["error"]["code"] == "profile_conflict"
+                )
+                assert (await _ok(admin, "get", key=key))["profile"]["yaml"] == YAML
+        finally:
+            release.set()
+
+    completed = delivery.result()
+    if pause_at == "preview":
+        assert [
+            event for event in live.events if event.get("op") == "profiles.import"
+        ] == [], completed
+        assert not completed["success"] and completed["error"]["code"] in {
+            "profile_invalid",
+            "profile_conflict",
+        }
+    else:
+        assert completed["success"], completed
+        assert completed["result"]["outcome"] == "applied"
+        assert completed["result"]["result"]["imported_ref"] == ref
+        await _assert_rollback_preserved(admin, key)
+
+
 @pytest.mark.parametrize("action", ["select_auto", "deliver"])
 async def test_native_mutation_status_preserves_rollback_until_clean_inventory(
     hass: HomeAssistant,
