@@ -427,7 +427,7 @@ async def test_refused_and_failed_raise_their_code(
     if code == "refused_hardened":
         strings = await async_get_translations(hass, "en", "exceptions", {DOMAIN})
         assert strings[f"component.{DOMAIN}.exceptions.{code}.message"] == (
-            "This panel refused the remote command. Try the action on the panel."
+            "The panel's Hardened mode does not allow this command"
         )
     commands = await _commands(hass, native)
     assert commands["recent"][-1]["code"] == code

@@ -3,7 +3,7 @@
 The panel's own Network ADB switch works at once while the app's Keep ADB off
 setting holds ADB off, so the text must point there and must not promise a
 wait or say this Home Assistant decided it. With no switch on offer, it names
-a restart and makes clear the settings switch may be unavailable.
+a restart and, for a hardened panel, Relaxed mode.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ async def test_owner_switch_that_works_now_is_offered_without_a_wait(
     assert "manages the panel" not in text
 
 
-async def test_no_owner_switch_names_a_restart_and_conditional_settings_route(
+async def test_no_owner_switch_names_a_restart_and_relaxed_mode(
     hass: HomeAssistant,
     panel: tuple[FakePanel, TestServer],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
@@ -82,5 +82,5 @@ async def test_no_owner_switch_names_a_restart_and_conditional_settings_route(
     text = await _removal_text(hass, server, monkeypatch, MANAGED, history=True)
 
     assert "restart the panel" in text
-    assert "If the panel offers Network ADB on its settings page" in text
+    assert "Relaxed mode" in text
     assert "manages the panel" not in text
