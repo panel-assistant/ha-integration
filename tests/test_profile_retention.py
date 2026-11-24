@@ -1332,6 +1332,101 @@ async def test_failed_second_panel_receipt_keeps_rollback_until_its_own_clean_sc
     ] == independent_yaml
 
 
+@pytest.mark.parametrize(
+    "lost_mutation", [False, True], ids=["read-only", "with-lost-mutation"]
+)
+async def test_lost_inspect_allows_same_revision_to_settle_read_custody(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    lost_mutation: bool,
+) -> None:
+    if worker := async_get_profile_convergence(hass):
+        await worker.async_stop()
+    key = (await _save(admin))["profile"]["key"]
+    caller = await hass_ws_client(hass)
+    catalog = _catalog(7, None)
+
+    async def inspect(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": catalog}
+
+    async def reconnect() -> SessionPanel:
+        replacement = await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+        )
+        replacement.answers["profiles"] = inspect
+        return replacement
+
+    async def lose_reply(
+        connection: SessionPanel, action: str, op: str, **args: Any
+    ) -> None:
+        calls_before = sum(event.get("op") == op for event in connection.events)
+
+        async def disconnect(event: dict[str, Any]) -> dict[str, Any]:
+            await _disconnect_native(hass, entry.entry_id, connection)
+            raise asyncio.CancelledError
+
+        connection.answers[op] = disconnect
+        async with asyncio.timeout(5):
+            request = await _request(caller, action, entry_id=entry.entry_id, **args)
+        assert (
+            not request["success"] and request["error"]["code"] == "profile_unavailable"
+        )
+        assert (
+            sum(event.get("op") == op for event in connection.events)
+            == calls_before + 1
+        )
+
+    live.answers["profiles"] = inspect
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    assert _can_delete(await _ok(admin, "list"), key)
+    if lost_mutation:
+        await lose_reply(
+            live,
+            "select_auto",
+            "profiles.select",
+            expected_catalog_revision=7,
+            confirm=True,
+        )
+        live = await reconnect()
+    await lose_reply(live, "panel", "profiles")
+
+    await hass.async_block_till_done()
+    hass.data[DOMAIN].pop(DATA_PROFILES)
+    await async_setup_device_profiles(hass)
+    await reconnect()
+    for _ in range(2):
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+    if lost_mutation:
+        await _assert_rollback_preserved(admin, key)
+        catalog["catalog_revision"] = 8
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == catalog
+    before = await _ok(admin, "list")
+    deleted = await _request(
+        admin, "delete", key=key, expected_generation=before["generation"]
+    )
+    assert deleted["success"], (_can_delete(before, key), deleted)
+    assert _can_delete(before, key)
+    missing = await _request(admin, "get", key=key)
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+
+
 @pytest.mark.parametrize("fault_phase", ["none", "receipt", "preflight"])
 async def test_inspect_receipt_preserves_exact_rollback_after_reload(
     hass: HomeAssistant,

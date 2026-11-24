@@ -640,11 +640,17 @@ async def _async_manage(
             )
 
     def release() -> None:
+        nonlocal recorded
         for held in (token, *lent):
             blobs.discard(held)
         if settled is not None and not settled.done():
             settled.set_result(None)
-        if recorded is None:
+        if recorded is not None:
+            return
+        if dispatched and library is not None and read_preparation is not None:
+            # No authenticated outcome arrived before the read's final cleanup.
+            recorded = hass.async_create_task(record(library, None, None))
+        else:
             finish_request()
 
     def response(outcome: CommandOutcome) -> tuple[CommandOutcome, bytes | None]:
@@ -664,20 +670,21 @@ async def _async_manage(
         return outcome, received.result()
 
     async def record(
-        library: ProfileLibrary, outcome: CommandOutcome, data: bytes | None
+        library: ProfileLibrary, outcome: CommandOutcome | None, data: bytes | None
     ) -> HomeAssistantError | None:
         try:
-            await _async_record_profile_reply(
-                library,
-                session,
-                op,
-                args,
-                outcome,
-                data,
-                inventory_epoch=inventory_epoch,
-                mutation=prepared_mutation,
-                read_preparation=read_preparation,
-            )
+            if outcome is not None:
+                await _async_record_profile_reply(
+                    library,
+                    session,
+                    op,
+                    args,
+                    outcome,
+                    data,
+                    inventory_epoch=inventory_epoch,
+                    mutation=prepared_mutation,
+                    read_preparation=read_preparation,
+                )
             if read_preparation is not None:
                 await library.async_finish_catalog_read(session, read_preparation)
         except HomeAssistantError as err:
