@@ -49,7 +49,6 @@ from collections.abc import Callable
 from contextlib import suppress
 from datetime import timedelta
 from ipaddress import ip_address
-from socket import AF_INET, AF_INET6
 from typing import Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -58,6 +57,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.ssl import client_context_no_verify
 
 from .const import DOMAIN
+from .core_http_bindings import (
+    core_bound_addresses,
+    core_panel_addresses,
+    core_serving_server,
+)
 from .local_https import async_local_https
 from .transport_protocol import (
     ERR_PANEL_UNAVAILABLE,
@@ -170,30 +174,16 @@ async def _async_served_chain(hass: HomeAssistant) -> list[str]:
     if api is None or not api.use_ssl or http is None or http.context is None:
         return []
 
-    # Core binds the native server before starting its AppRunner. Use the
-    # serving socket addresses, never an advertised URL or another runner site.
-    server = getattr(http, "_server", None)
-    if not isinstance(server, asyncio.Server) or not server.is_serving():
+    if (server := core_serving_server(hass)) is None:
         return []
     try:
         async with asyncio.timeout(_HANDSHAKE_TIMEOUT):
-            for sock in server.sockets:
-                if sock.family == AF_INET:
-                    host, port = sock.getsockname()
-                    if host == "0.0.0.0":
-                        host = "127.0.0.1"
-                elif sock.family == AF_INET6:
-                    host, port, _, scope = sock.getsockname()
-                    if host == "::":
-                        host = "::1"
-                    elif scope:
-                        host = f"{host}%{scope}"
-                else:
-                    continue
-                if port != api.port:
-                    continue
+            for address in core_bound_addresses(server, api.port):
+                host = str(address)
+                if address.is_unspecified:
+                    host = "127.0.0.1" if address.version == 4 else "::1"
                 try:
-                    chain = await _async_peer_chain(host, port)
+                    chain = await _async_peer_chain(host, api.port)
                 except OSError:
                     continue
                 if chain and hass.http is http and server.is_serving():
@@ -271,7 +261,6 @@ class HaCertificates:
             not takes_certificates(session)
             or session is None
             or session.ha_certificates_busy
-            or session.ha_certificates_refused
         ):
             return
         session.ha_certificates_busy = True
@@ -286,6 +275,7 @@ class HaCertificates:
             if (
                 certificates is None
                 or certificates == session.ha_certificates_sent
+                or certificates == session.ha_certificates_refused
                 or async_get_sessions(self._hass).get(session.entry_id) is not session
             ):
                 return
@@ -302,8 +292,7 @@ class HaCertificates:
                     # session tries again.
                     return
                 if session.closed_at is None:
-                    # Not offered again on this session; its next one tries.
-                    session.ha_certificates_refused = True
+                    session.ha_certificates_refused = certificates
                     _LOGGER.warning(
                         "%s: the panel did not take Home Assistant's certificate: %s",
                         session.entry_id,
@@ -364,10 +353,8 @@ async def async_handover_address(
     A panel that does not take the certificate gets the address alone, as
     before. One that does gets the optional TLS site's address and authority
     when that site is listening. Otherwise it gets Core's bundle with an
-    HTTPS address, and, when
-    Core serves TLS with no internal URL set (so Core offers no local address
-    at all), ``https://<local address>:<port>`` when the served certificate
-    names that address: an address it cannot verify is worse than asking.
+    HTTPS address. When Core serves TLS without an internal URL, use a bound
+    LAN address named by the certificate Core serves.
     """
     if not panel_takes_certificates:
         return ha_url, None
@@ -375,24 +362,18 @@ async def async_handover_address(
         return listener.url, listener.certificate
     if ha_url is not None and not ha_url.startswith("https://"):
         return ha_url, None
-    candidate: tuple[str, int] | None = None
-    if ha_url is None:
-        api = hass.config.api
-        if (
-            api is None
-            or not api.use_ssl
-            or hass.config.internal_url is not None
-            or not api.local_ip
-        ):
-            return None, None
-        candidate = (api.local_ip, api.port)
-    certificates = await async_get_ha_certificates(hass).async_bundle()
-    if candidate is None:
-        return ha_url, certificates
-    address, port = candidate
-    if certificates is None or not certificate_names(
-        _pem_blocks(certificates)[0], address
-    ):
+    source = async_get_ha_certificates(hass)
+    if ha_url is not None:
+        return ha_url, await source.async_bundle()
+    api = hass.config.api
+    if api is None or not api.use_ssl or hass.config.internal_url is not None:
         return None, None
-    host = f"[{address}]" if ":" in address else address
-    return f"https://{host}:{port}", certificates
+    certificates = await source.async_bundle()
+    if certificates is None or hass.config.api is not api:
+        return None, None
+    leaf = _pem_blocks(certificates)[0]
+    for address in core_panel_addresses(hass, allow_public_detected=True):
+        if certificate_names(leaf, str(address)):
+            host = f"[{address}]" if address.version == 6 else str(address)
+            return f"https://{host}:{api.port}", certificates
+    return None, None

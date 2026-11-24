@@ -28,7 +28,7 @@ from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 from pytest_socket import socket_allow_hosts
 
-from custom_components.panel_assistant import ha_certificate
+from custom_components.panel_assistant import core_http_bindings, ha_certificate
 from custom_components.panel_assistant.ha_certificate import (
     CHECK_INTERVAL,
     async_get_ha_certificates,
@@ -179,7 +179,7 @@ class Served:
 
 @pytest.fixture
 def bind_host() -> str:
-    return "127.0.0.1"
+    return "0.0.0.0"
 
 
 @pytest.fixture
@@ -189,7 +189,7 @@ async def core_tls(
     """A live TLS listener with the same socket ownership as Core's HTTP service."""
     socket_allow_hosts(["127.0.0.1", "127.0.0.2", "::1"])
     ca, ca_key = _issue("private CA", ca=True, san=False)
-    leaf, _ = _issue("leaf", issuer=(ca, ca_key))
+    leaf, _ = _issue("leaf", ips=(LOCAL_IP, bind_host), issuer=(ca, ca_key))
     (tmp_path / "leaf.pem").write_text(leaf.pem + ca.pem)
     (tmp_path / "leaf.key").write_text(leaf.key_pem)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -397,6 +397,33 @@ async def test_core_on_tls_hands_over_its_local_address_when_the_certificate_nam
     assert panel.certificates[0] is not None
 
 
+@pytest.mark.parametrize("bind_host", ["127.0.0.2", "::1"])
+async def test_handover_prefers_the_bound_san_over_an_unbound_detected_san(
+    hass: HomeAssistant,
+    core_tls: tuple[Served, Issued, Issued],
+    bind_host: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served, leaf, ca = core_tls
+    assert certificate_names(leaf.pem, LOCAL_IP)
+    assert certificate_names(leaf.pem, bind_host)
+    allow_private = core_http_bindings.is_private_panel_address
+    # The portable test listener represents an explicitly bound LAN interface.
+    monkeypatch.setattr(
+        core_http_bindings,
+        "is_private_panel_address",
+        lambda address: str(address) == bind_host or allow_private(address),
+    )
+    await _set_urls(hass, internal=None, external=None)
+    panel = _setup_panel(FEATURES)
+
+    assert await async_offer_ha_url(hass, panel) == "handed_over"  # type: ignore[arg-type]
+
+    host = f"[{bind_host}]" if ":" in bind_host else bind_host
+    assert panel.handed_over == [f"https://{host}:{served.port}"]
+    assert panel.certificates == [f"{_block(leaf)}\n{_block(ca)}\n"]
+
+
 @pytest.mark.parametrize(
     ("local_ip", "features"),
     [("192.0.2.99", FEATURES), (LOCAL_IP, [])],
@@ -567,7 +594,7 @@ async def test_a_session_that_cannot_take_it_is_not_sent_it_or_read_for(
     assert reads.count == 0
 
 
-async def test_a_refusal_is_not_repeated_on_the_same_session(
+async def test_a_session_skips_the_refused_bundle_and_takes_a_renewal(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,
@@ -582,11 +609,19 @@ async def test_a_refusal_is_not_repeated_on_the_same_session(
         )
         event = await _certificate_request(hass, panel)
         assert event is not None
+        assert event["settings"]["ha_trusted_certificates"] == BUNDLE_A
         await _settle(hass, panel, event, "refused", code="invalid_value")
-        reads.value = BUNDLE_B
         _check(hass, 1)
         await hass.async_block_till_done()
         assert await _certificate_request(hass, panel, expect=False) is None
+
+        reads.value = BUNDLE_B
+        _check(hass, 2)
+        await hass.async_block_till_done()
+        event = await _certificate_request(hass, panel)
+        assert event is not None
+        assert event["settings"]["ha_trusted_certificates"] == BUNDLE_B
+        await _settle(hass, panel, event, "applied")
     assert "did not take Home Assistant's certificate" in caplog.text
 
 

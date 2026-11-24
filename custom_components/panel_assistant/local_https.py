@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import logging
 import ssl
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from ipaddress import IPv4Address, IPv6Address, ip_address
+from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Final
@@ -25,6 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .core_http_bindings import core_panel_addresses, core_serving_server
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -152,35 +152,6 @@ def _issue_server_certificate(
     return context, expires
 
 
-def _bind_address(address: str, server_hosts: list[str] | None) -> Address | None:
-    """Use a private address on an interface where Core already accepts HTTP."""
-    try:
-        candidate = ip_address(address)
-    except ValueError:
-        return None
-    if (
-        not candidate.is_private
-        or candidate.is_loopback
-        or candidate.is_link_local
-        or candidate.is_unspecified
-        or candidate.is_multicast
-        or "%" in address
-    ):
-        return None
-    if server_hosts is not None:
-        for host in server_hosts:
-            # An explicit DNS bind can resolve differently from the detected
-            # address. Only permit an address or wildcard of the same family.
-            with suppress(ValueError):
-                bound = ip_address(host)
-                if bound == candidate or (
-                    bound.version == candidate.version and bound.is_unspecified
-                ):
-                    return candidate
-        return None
-    return candidate
-
-
 @dataclass(slots=True)
 class LocalHttps:
     """The active panel origin and the only trust material sent to panels."""
@@ -195,16 +166,19 @@ async def async_setup_local_https(hass: HomeAssistant) -> None:
     api = hass.config.api
     if http is None or api is None or api.use_ssl or api.port == PORT:
         return
-    if (address := _bind_address(api.local_ip, http.server_host)) is None:
+    runner = http.runner
+    if runner is None or runner.server is None or core_serving_server(hass) is None:
+        if hass.state in (CoreState.not_running, CoreState.starting):
+            async_at_started(hass, async_setup_local_https)
+        return
+    addresses = core_panel_addresses(hass)
+    if not addresses:
         _LOGGER.warning(
             "Panel Assistant HTTPS has no private address "
             "within Home Assistant's HTTP bind scope"
         )
         return
-    if (runner := http.runner) is None or runner.server is None:
-        if hass.state in (CoreState.not_running, CoreState.starting):
-            async_at_started(hass, async_setup_local_https)
-        return
+    address = addresses[0]
 
     domain_data = hass.data.setdefault(DOMAIN, {})
     if _DATA_LOCAL_HTTPS in domain_data:
@@ -228,6 +202,9 @@ async def async_setup_local_https(hass: HomeAssistant) -> None:
         )
     except (HomeAssistantError, KeyError, OSError, TypeError, ValueError) as err:
         _LOGGER.error("Could not prepare Panel Assistant HTTPS: %s", err)
+        return
+
+    if hass.http is not http or core_serving_server(hass) is None:
         return
 
     def renew_context(

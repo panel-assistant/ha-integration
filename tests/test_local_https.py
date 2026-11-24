@@ -7,8 +7,8 @@ import json
 import ssl
 from collections.abc import Callable
 from datetime import timedelta
-from ipaddress import IPv4Address
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -20,7 +20,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.panel_assistant import local_https
+from custom_components.panel_assistant import core_http_bindings, local_https
 from custom_components.panel_assistant.client import HaPaneldClient, PanelAddress
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.ha_certificate import async_get_ha_certificates
@@ -64,20 +64,37 @@ async def _start(
     *,
     opt_in: bool = True,
     allow_loopback: bool = True,
+    bind_host: str = "127.0.0.1",
+    detected: str | None = None,
 ) -> None:
     monkeypatch.setattr(local_https, "PORT", secondary_port)
     monkeypatch.setattr(
         "homeassistant.components.http.async_get_source_ip",
-        AsyncMock(return_value="127.0.0.1" if allow_loopback else "192.168.1.2"),
+        AsyncMock(
+            return_value=detected or ("127.0.0.1" if allow_loopback else "192.168.1.2")
+        ),
     )
     if allow_loopback:
-        # CI cannot rely on a private LAN interface. Use a real loopback socket
-        # for TLS and exercise the unpatched bind policy in the separate test.
+        # A private LAN interface is not guaranteed in CI. Treat this real
+        # loopback listener as a LAN address, keeping Core's bind and the
+        # address choice, SAN, and handover under test.
+        is_private = core_http_bindings.is_private_panel_address
         monkeypatch.setattr(
-            local_https, "_bind_address", lambda *_: IPv4Address("127.0.0.1")
+            core_http_bindings,
+            "is_private_panel_address",
+            lambda address: str(address) == "127.0.0.1" or is_private(address),
         )
+    if bind_host == "pa-bind.example.test":
+        getaddrinfo = hass.loop.getaddrinfo
+
+        async def resolve(host: str, *args: Any, **kwargs: Any) -> Any:
+            if host == bind_host:
+                host = "127.0.0.1"
+            return await getaddrinfo(host, *args, **kwargs)
+
+        monkeypatch.setattr(hass.loop, "getaddrinfo", resolve)
     config = {
-        "http": {"server_host": "127.0.0.1", "server_port": primary_port},
+        "http": {"server_host": bind_host, "server_port": primary_port},
         DOMAIN: {"local_https": True} if opt_in else {},
     }
     assert await async_setup_component(hass, "http", config)
@@ -153,14 +170,27 @@ async def _leaf(port: int, trust: ssl.SSLContext) -> bytes:
         await writer.wait_closed()
 
 
+@pytest.mark.parametrize(
+    ("bind_host", "detected"),
+    [
+        ("127.0.0.1", "127.0.0.1"),
+        ("127.0.0.1", "192.0.2.10"),
+        ("pa-bind.example.test", "192.0.2.10"),
+    ],
+    ids=["detected-address", "different-explicit-address", "resolved-hostname"],
+)
 async def test_opt_in_serves_core_tls_and_hands_over_only_the_public_authority(
     hass: HomeAssistant,
     hass_access_token: str,
     unused_tcp_port_factory: Callable[[], int],
     monkeypatch: pytest.MonkeyPatch,
+    bind_host: str,
+    detected: str,
 ) -> None:
     primary, secondary = unused_tcp_port_factory(), unused_tcp_port_factory()
-    await _start(hass, primary, secondary, monkeypatch)
+    await _start(
+        hass, primary, secondary, monkeypatch, bind_host=bind_host, detected=detected
+    )
     monkeypatch.setattr(
         "custom_components.panel_assistant.ha_url.network.async_get_adapters",
         AsyncMock(
