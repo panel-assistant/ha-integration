@@ -52,6 +52,7 @@ from .embed import (
 from .entry_issues import async_delete_entry_issues, async_reconcile_issues
 from .feed_coordinator import CONF_BUILD_FEED, DATA_BUILD_FEED, BuildFeedCoordinator
 from .foreign_ha import async_clear_foreign_ha_issue
+from .ha_certificate import async_get_ha_certificates
 from .ha_facts import async_get_ha_facts
 from .ha_url import async_setup_connection_info
 from .install_artifacts import register_feed_download_host
@@ -60,6 +61,7 @@ from .install_executor import (
     async_resume_loaded_install_jobs,
 )
 from .lifecycle import async_setup_lifecycle
+from .local_https import CONF_LOCAL_HTTPS, async_setup_local_https
 from .native import CONF_NATIVE_ENTITIES, NATIVE_ONLY_PLATFORMS
 from .notifications import (
     async_add_notify_target,
@@ -117,6 +119,7 @@ CONFIG_SCHEMA = vol.Schema(
         vol.Optional(DOMAIN): vol.Schema(
             {
                 vol.Optional(CONF_BUILD_FEED): cv.string,
+                vol.Optional(CONF_LOCAL_HTTPS): cv.boolean,
                 vol.Optional(CONF_NATIVE_ENTITIES): cv.boolean,
                 vol.Optional(CONF_ENTITY_FILTER_ENTRIES): [
                     vol.All(str, vol.Length(min=1, max=64))
@@ -249,6 +252,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             hass.async_create_background_task(
                 coordinator.async_refresh(), f"{DOMAIN} first build feed read"
             )
+    if config.get(DOMAIN, {}).get(CONF_LOCAL_HTTPS, False):
+        await async_setup_local_https(hass)
     # Last, so a resumed install downloads from the feed configured above. With
     # or without a configured panel: a first install a restart interrupted is
     # otherwise looked at by nothing until someone adds a panel.
@@ -501,6 +506,9 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # Presence sources and light history worked out once for every panel
     # (see ``presence_sources.py``).
     entry.async_on_unload(async_get_presence_sources(hass).attach(entry.entry_id))
+    # Home Assistant's own certificate, for a panel that takes it: over its
+    # session, checked by one timer for the whole installation.
+    entry.async_on_unload(async_get_ha_certificates(hass).attach(entry.entry_id))
 
     def clear_foreign_ha_warning() -> None:
         if coordinator.connected:

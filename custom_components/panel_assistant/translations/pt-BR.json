@@ -636,6 +636,7 @@
           "restarting_reboot": "Reiniciando (reinicialização)",
           "another_home_assistant": "Com login em outro Home Assistant",
           "cannot_reach_home_assistant": "Não consegue acessar o Home Assistant",
+          "certificate_untrusted": "Does not trust Home Assistant’s certificate",
           "not_signed_in": "Não conectado à conta do Home Assistant"
         }
       },
@@ -2335,6 +2336,14 @@
     "cannot_reach_home_assistant": {
       "title": "{panel} não consegue acessar o Home Assistant",
       "description": "{panel} está conectado à conta e está tentando se conectar ao Home Assistant em {home_assistant}, mas nenhuma conexão dele chegou, por isso seus controles e sua página na barra lateral não aparecem. Entrar na conta novamente não ajudará.\n\nPara corrigir:\n1. Permita que o painel acesse {host} na porta TCP {port}: um firewall ou uma rede isolada deve permitir que o painel abra conexões com o Home Assistant. A [página de registros]({panel_logs}) do painel mostra cada tentativa.\n2. Se {home_assistant} não for o endereço desta instância do Home Assistant, [altere-o no painel]({panel_connection}).\n3. Aguarde o painel se conectar; este Reparo desaparecerá."
+    },
+    "ha_certificate_untrusted": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it refuses the certificate it is shown when it connects to Home Assistant, so its controls and its sidebar page are missing. Signing in again will not help. Panel Assistant is handing the panel Home Assistant’s certificate over the panel’s Android Debug Bridge (ADB), so nothing is needed from you.\n\nTo fix:\n1. Wait for the panel to connect; this Repair then goes away. The panel’s [Logs page]({panel_logs}) shows each refused connection."
+    },
+    "ha_certificate_untrusted_owner": {
+      "title": "{panel} does not trust Home Assistant’s certificate",
+      "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts.\n3. Check the panel’s [Logs page]({panel_logs}) if it still cannot connect. This Repair clears when the session returns."
     }
   },
   "options": {

@@ -21,9 +21,9 @@ FIXTURE = Path(__file__).parent / "fixtures" / "android_producer_v1.json"
 ANDROID_FIXTURE = (
     "app/src/test/resources/panel-assistant-contract/android_producer_v1.json"
 )
-# Integration commit whose committed export was copied, not the export's older
+# Android commit whose export was copied, not the export's older
 # sourceRevision (which identifies the producer implementation).
-ANDROID_INTEGRATION_REVISION = "0d3f1b59990b19c9d355a9d41b559835f5c6e926"
+ANDROID_INTEGRATION_REVISION = "df2fae34e230fb66bd3bef35e1ad19578843578e"
 
 
 def check_android_producer_parity(repository: Path, ref: str) -> str:

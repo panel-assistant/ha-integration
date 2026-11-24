@@ -255,6 +255,14 @@ class PanelSession:
     presence_sent: str | None = field(default=None, repr=False)
     presence_in_flight: bool = field(default=False, repr=False)
     presence_update_disabled: bool = False
+    # What the panel states it supports without a grant (hello ``features``).
+    features: frozenset[str] = frozenset()
+    # The certificate bundle this session last took, whether one is being
+    # sent, and whether the panel refused it: refused, it is not offered again
+    # on this session (see ``ha_certificate.py``).
+    ha_certificates_sent: str | None = field(default=None, repr=False)
+    ha_certificates_busy: bool = field(default=False, repr=False)
+    ha_certificates_refused: bool = False
 
     def count(self, name: str) -> None:
         """Count one command fact for diagnostics."""
