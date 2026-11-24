@@ -557,17 +557,17 @@ class PanelBackupStore:
         self,
         entry_id: str,
         intent: ReclaimIntent,
-        source: Path,
+        staged: Path,
         *,
         repairing: bool = False,
     ) -> None:
-        """Publish raw custody before retaining a newly discovered point."""
+        """Move a verified upload into raw custody before retaining its snapshot."""
         record = self._record(entry_id, intent.snapshot_id)
         artifact = intent.artifact
         await _finish_write(
             self._hass.async_add_executor_job(
                 self.recovery_custody.verify_staged,
-                source,
+                staged,
                 artifact.sha256,
                 artifact.size,
                 artifact.version,
@@ -581,7 +581,7 @@ class PanelBackupStore:
                 self._hass.async_add_executor_job(
                     self.recovery_custody.publish_file,
                     entry_id,
-                    source,
+                    staged,
                     artifact.sha256,
                 )
             )

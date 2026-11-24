@@ -147,6 +147,7 @@ async def test_authoritative_empty_inventory_settles_busy_cleanup(
     )
     raw = await hass.async_add_executor_job(recovery_db.read_bytes)
     digest = sha256(raw).hexdigest()
+    staged = recovery_db.with_suffix(".partial")
     reclaimed_bytes = 0
     if history != "empty":
         reclaimed = ReclaimIntent(
@@ -154,7 +155,8 @@ async def test_authoritative_empty_inventory_settles_busy_cleanup(
             snapshot.id,
             ReclaimArtifact(f"superseded-v7-{'b' * 64}", digest, len(raw)),
         )
-        await store.async_keep_reclaim(entry.entry_id, reclaimed, recovery_db)
+        await hass.async_add_executor_job(staged.write_bytes, raw)
+        await store.async_keep_reclaim(entry.entry_id, reclaimed, staged)
         reclaimed_bytes = len(raw)
         await store.async_finish_reclaim(
             entry.entry_id, reclaimed, "reclaimed", reclaimed_bytes=reclaimed_bytes
@@ -163,7 +165,8 @@ async def test_authoritative_empty_inventory_settles_busy_cleanup(
         did, snapshot.id, ReclaimArtifact(f"superseded-v7-{'c' * 64}", digest, len(raw))
     )
     if history == "retained":
-        await store.async_keep_reclaim(entry.entry_id, held, recovery_db)
+        await hass.async_add_executor_job(staged.write_bytes, raw)
+        await store.async_keep_reclaim(entry.entry_id, held, staged)
         # The HA fixture persists its index in memory. Raw custody still uses SQLite.
         monkeypatch.setattr(
             panel_backup_durability, "sync_recovery_point", lambda *_: None
