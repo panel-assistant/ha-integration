@@ -64,6 +64,10 @@ class SetupApprovalPending(Exception):
     """The panel asked someone at its screen to allow the pass's shell."""
 
 
+class _SetupAttemptObsolete(Exception):
+    """The request no longer authorizes another panel write."""
+
+
 def device_setup_issue_id(entry_id: str) -> str:
     """One Repair per panel."""
     return f"{ISSUE_DEVICE_SETUP}_{entry_id}"
@@ -423,6 +427,7 @@ async def async_attempt(
     from .repairs_failure import (
         async_request_adb_authorization,
         async_setup_update_pending,
+        panel_failure_issue_id,
     )
     from .repairs_permission import turned_off_reporter
 
@@ -456,6 +461,23 @@ async def async_attempt(
         if on_failure is not None:
             on_failure(key)
         return None
+
+    def require_current_attempt() -> None:
+        current = _current_entry(hass, entry_id, did, address)
+        if current is None:
+            raise _SetupAttemptObsolete(
+                "panel_identity_changed", "the panel changed while checked"
+            )
+        if current is not entry or (
+            had_runtime and _coordinator(current) is not coordinator
+        ):
+            raise _SetupAttemptObsolete(
+                "panel_not_loaded", "the entry reloaded before a setup command"
+            )
+        if run is not None and run.generation != generation:
+            raise _SetupAttemptObsolete("panel_busy", "the setup request changed")
+        if hass.is_stopping:
+            raise _SetupAttemptObsolete("ha_stopping", "Home Assistant is stopping")
 
     if hass.is_stopping:
         return blocked("ha_stopping", "Home Assistant is stopping")
@@ -507,8 +529,14 @@ async def async_attempt(
     try:
         async with asyncio.timeout(None if session is not None else 45):
             if await async_setup_update_pending(hass, entry_id, health):
+                issue = ir.async_get(hass).async_get_issue(
+                    DOMAIN, panel_failure_issue_id(f"update:{entry_id}")
+                )
                 return blocked(
-                    "panel_installing", "an admitted app update is still pending"
+                    "panel_update_unverified"
+                    if issue is not None and not issue.dismissed_version
+                    else "panel_installing",
+                    "an admitted app update is still pending",
                 )
             manager = await async_get_install_job_manager(hass)
             target = await local_adb.async_target(
@@ -560,22 +588,13 @@ async def async_attempt(
                 return blocked(
                     "panel_installing", "an install of the panel is not finished"
                 )
-            if (
-                hass.config_entries.async_get_entry(entry.entry_id) is not entry
-                or entry.data.get(CONF_ADDRESS) != address
-            ):
-                return blocked(
-                    "panel_identity_changed", "the panel changed while checked"
-                )
-            if run is not None and run.generation != generation:
-                return blocked("panel_busy", "the setup request changed")
+            require_current_attempt()
             device = await adb._async_connect(target, signer, authorize=False)
             root = await _async_identity_root(device, target) in (
                 adb.AdbRootMode.ROOT_ADBD,
                 adb.AdbRootMode.ROOT_SU,
             )
-            if run is not None and run.generation != generation:
-                return blocked("panel_busy", "the setup request changed")
+            require_current_attempt()
             if health.home_pending:
                 # Only initial setup's durable pending intent permits a HOME
                 # takeover here. Explicit handback clears it, across reloads.
@@ -586,7 +605,9 @@ async def async_attempt(
                     LAUNCH_COMPONENTS[package][-1],
                     deferred_setup=True,
                     report_denials=turned_off_reporter(hass, entry.entry_id),
+                    before_write=require_current_attempt,
                 )
+                require_current_attempt()
             admin, home = await async_admin_claim(device, target, package)
             own_homes = {
                 home
@@ -597,6 +618,7 @@ async def async_attempt(
                 # Native completion can finish HOME before this pass. Finish
                 # vendor commissioning only while the app still owns HOME;
                 # a deliberate handback is never undone.
+                require_current_attempt()
                 await _async_vendor_setup(device, target)
         closing, device = device, None
         await adb._async_close(closing)
@@ -647,10 +669,17 @@ async def async_attempt(
         if (
             fresh.health.discovery_id != health.discovery_id
             or fresh.health.package != package
-            or fresh.health.version_code != health.version_code
         ):
             return blocked(
                 "panel_identity_changed", "the panel changed after the claim"
+            )
+        if (
+            fresh.health.version != health.version
+            or fresh.health.build != health.build
+            or fresh.health.version_code != health.version_code
+        ):
+            return blocked(
+                "panel_build_changed", "the running app build changed after the claim"
             )
         # Older apps omit home_pending. ADB can still prove that the app
         # owns HOME if the panel never confirmed the flag during this pass.
@@ -667,6 +696,9 @@ async def async_attempt(
             "version_code": health.version_code,
             "root": root,
         }
+    except _SetupAttemptObsolete as err:
+        key, detail = err.args
+        return blocked(key, detail)
     except (
         AdbCredentialError,
         InstallNetworkError,

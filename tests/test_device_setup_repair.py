@@ -39,11 +39,22 @@ from custom_components.panel_assistant.release import ReleaseArtifact
 from custom_components.panel_assistant.repairs_failure import (
     adb_authorization_issue_id,
     async_record_apk_submission,
-    async_setup_update_pending,
+    async_record_update_failure,
+    panel_failure_issue_id,
+)
+from custom_components.panel_assistant.update_errors import (
+    PanelInstallFailureError,
 )
 
 from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
-from .test_device_setup_trigger import RECORDED, SESSION_HEALTH, _prepare, _set_up
+from .test_device_setup_trigger import (
+    RECORDED,
+    SESSION_HEALTH,
+    _changing,
+    _prepare,
+    _set_up,
+    sent,  # noqa: F401
+)
 from .test_management import MANAGED, STATUS_BODY, _connect
 from .test_transport import WsClientFactory, _receive
 
@@ -444,6 +455,11 @@ async def test_submit_settles_native_completion_seen_during_preflight(
 
 
 @pytest.mark.parametrize("caller", ["repair", "operation"])
+@pytest.mark.parametrize(
+    "install_reason",
+    [None, "unknown_reply", "helper_failure"],
+    ids=["admitted", "unknown-reply", "helper-failure"],
+)
 @pytest.mark.parametrize("reached_build", [False, True], ids=["pending", "reached"])
 async def test_setup_waits_for_saved_apk_build(
     panel: Any,  # noqa: F811
@@ -451,6 +467,7 @@ async def test_setup_waits_for_saved_apk_build(
     monkeypatch: pytest.MonkeyPatch,
     caller: str,
     reached_build: bool,
+    install_reason: str | None,
 ) -> None:
     client, url, issue_id = await _repair(panel, hass_client)
     hass, entry = panel.hass, panel.entry
@@ -465,15 +482,24 @@ async def test_setup_waits_for_saved_apk_build(
     build = ReleaseArtifact(
         "build-9001", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
     )
-    await async_record_apk_submission(hass, entry.entry_id, "1.0.0 build 9001", build)
+    target = "1.0.0 build 9001"
+    await async_record_apk_submission(hass, entry.entry_id, target, build)
+    if install_reason is not None:
+        await async_record_update_failure(
+            hass,
+            entry.entry_id,
+            entry.title,
+            target,
+            PanelInstallFailureError(
+                entry.title, install_reason, "Install outcome unknown."
+            ),
+            artifact={"tag": build.tag, "version": build.version},
+        )
+        update_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+        assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue) is not None
     if reached_build:
         panel.state.health = replace(panel.state.health, version_code=9001)
         await panel.coordinator.async_refresh()
-    assert (
-        await async_setup_update_pending(
-            hass, entry.entry_id, panel.coordinator.data.health
-        )
-    ) is not reached_build
     manager = await async_get_install_job_manager(hass)
     address = panel.coordinator.client.address.stored_value
     assert await manager.async_find_active(address, address) is None
@@ -484,7 +510,12 @@ async def test_setup_waits_for_saved_apk_build(
         result = await response.json()
         assert result["type"] == ("create_entry" if reached_build else "form")
         if not reached_build:
-            assert result["errors"] == {"base": "panel_installing"}
+            blocker = (
+                "panel_update_unverified"
+                if install_reason is not None
+                else "panel_installing"
+            )
+            assert result["errors"] == {"base": blocker}
     else:
         monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
         device_setup.async_start(hass, entry)
@@ -503,3 +534,103 @@ async def test_setup_waits_for_saved_apk_build(
         assert entry.data[CONF_DEVICE_SETUP] == RECORDED
         assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
         assert issue is not None
+
+
+async def test_stop_asking_during_home_prevents_admin_grant(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    sent: list[str],  # noqa: F811
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    panel.state.health = replace(
+        panel.state.health, home_pending=True, home_pending_known=True
+    )
+    previous_home = "com.vendor.launcher/.Home\n"
+    home = panel.directory / "home"
+    home.write_text(previous_home)
+    panel.state.pause_at = "notifications"
+    submitting = asyncio.create_task(client.post(url, json={}))
+    try:
+        await asyncio.wait_for(panel.state.paused.wait(), 5)
+        assert not (panel.directory / "admin").exists()
+        await _stop_asking(client, issue_id)
+        commands_before_resume = len(sent)
+    finally:
+        panel.state.resume.set()
+        response = await submitting
+    assert response.status == 200
+    assert (await response.json())["type"] == "create_entry"
+    assert not (panel.directory / "admin").exists()
+    assert _changing(sent[commands_before_resume:]) == []
+    assert home.read_text() == previous_home
+    assert not (panel.directory / "home_ack").exists()
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert ir.async_get(panel.hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.parametrize(
+    "changed", [None, "version", "build"], ids=["same", "version", "build"]
+)
+async def test_submit_verifies_available_build_identity_after_grant(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    changed: str | None,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    panel.state.health = replace(
+        panel.state.health, version="1.0.0", build="111", version_code=None
+    )
+    device_cls = adb_protocol.AdbDeviceAsync
+    close = device_cls.close
+
+    async def close_after_grant(device: Any) -> None:
+        await close(device)
+        assert (panel.directory / "admin").exists()
+        changes = {"version": "1.0.1", "build": "222"}
+        if changed is not None:
+            panel.state.health = replace(
+                panel.state.health, **{changed: changes[changed]}
+            )
+
+    monkeypatch.setattr(device_cls, "close", close_after_grant)
+    response = await client.post(url, json={})
+    assert response.status == 200
+    result = await response.json()
+    issue = ir.async_get(panel.hass).async_get_issue(DOMAIN, issue_id)
+    if changed is None:
+        assert result["type"] == "create_entry"
+        assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+        assert issue is None
+    else:
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "panel_build_changed"}
+        assert CONF_DEVICE_SETUP not in panel.entry.data
+        assert CONF_DEVICE_SETUP_OWED in panel.entry.data
+        assert issue is not None
+
+
+async def test_submit_aborts_if_entry_is_removed_after_panel_grant(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    device_cls = adb_protocol.AdbDeviceAsync
+    close = device_cls.close
+
+    async def close_after_grant(device: Any) -> None:
+        await close(device)
+        assert (panel.directory / "admin").exists()
+        await hass.config_entries.async_remove(entry.entry_id)
+
+    monkeypatch.setattr(device_cls, "close", close_after_grant)
+    response = await client.post(url, json={})
+    assert response.status == 200
+    result = await response.json()
+    assert result["type"] == "abort"
+    assert result["reason"] == "entry_removed"
+    assert hass.config_entries.async_get_entry(entry.entry_id) is None
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    assert (panel.directory / "admin").exists()

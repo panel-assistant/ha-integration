@@ -1194,6 +1194,7 @@ async def _async_repair_app_permissions(
     *,
     deferred_setup: bool = False,
     report_denials: DenialReporter | None = None,
+    before_write: Callable[[], None] | None = None,
 ) -> str | None:
     """Repair grants, retaining the caller's authority for HOME acquisition.
 
@@ -1203,7 +1204,13 @@ async def _async_repair_app_permissions(
     """
     if target.local_commands is not None:
         return await _async_repair_typed(
-            device, target, package_id, launch_component, deferred_setup, report_denials
+            device,
+            target,
+            package_id,
+            launch_component,
+            deferred_setup,
+            report_denials,
+            before_write,
         )
     nonce = token_hex(16)
     _parse_package_present(
@@ -1216,6 +1223,8 @@ async def _async_repair_app_permissions(
     )
     notifications = "unsupported"
     if target.android_sdk >= _NOTIFICATIONS_RUNTIME_SDK:
+        if before_write is not None:
+            before_write()
         # Never a reason not to start: a refusal is reported, and the app
         # still runs without notification visibility.
         nonce = token_hex(16)
@@ -1230,6 +1239,8 @@ async def _async_repair_app_permissions(
         if notifications == "unknown":
             _warn_notifications(package_id)
     # The same rule as notifications: a refusal is reported, never fatal.
+    if before_write is not None:
+        before_write()
     nonce = token_hex(16)
     grant = _parse_permission_grant(
         await _async_shell(
@@ -1251,6 +1262,7 @@ async def _async_repair_app_permissions(
         deferred_setup,
         notifications=notifications,
         report_denials=report_denials,
+        before_write=before_write,
     )
 
 
@@ -1270,16 +1282,21 @@ async def _async_repair_typed(
     launch_component: str,
     deferred_setup: bool,
     report_denials: DenialReporter | None,
+    before_write: Callable[[], None] | None,
 ) -> str | None:
     """REPAIR then HOME, read back as the one grant the shell program prints."""
     launch = typed.launch_index(package_id, launch_component)
     # The helper re-checks whether the build asks for secure settings.
+    if before_write is not None:
+        before_write()
     repair = await _async_typed(target, typed.VERB_REPAIR, launch, "1")
     notifications = "unsupported"
     if target.android_sdk >= _NOTIFICATIONS_RUNTIME_SDK:
         notifications = typed.notifications_state(repair)
         if notifications == "unknown":
             _warn_notifications(package_id)
+    if before_write is not None:
+        before_write()
     try:
         home = await _async_typed(
             target, typed.VERB_HOME, launch, "deferred" if deferred_setup else "repair"
@@ -1299,6 +1316,7 @@ async def _async_repair_typed(
         deferred_setup,
         notifications=notifications,
         report_denials=report_denials,
+        before_write=before_write,
     )
 
 
@@ -1311,6 +1329,7 @@ async def _async_finish_grant(
     *,
     notifications: str,
     report_denials: DenialReporter | None,
+    before_write: Callable[[], None] | None,
 ) -> str | None:
     """Report a grant readback and finish vendor setup, on either route.
 
@@ -1329,6 +1348,8 @@ async def _async_finish_grant(
         and grant.chooser != "deferred"
         and (not deferred_setup or grant.home)
     ):
+        if before_write is not None:
+            before_write()
         await _async_vendor_setup(device, target)
     if not grant.granted:
         _LOGGER.warning(

@@ -1063,7 +1063,11 @@ async def async_setup_update_pending(
         event = saved_apk_update(record.get("events"))
     return (
         event is not None
-        and event.get("apk_submission") is True
+        and (
+            event.get("apk_submission") is True
+            # An unknown or legacy generic helper reply can follow a commit.
+            or saved_panel_install_reason(event) in {"unknown_reply", "helper_failure"}
+        )
         and not _matches_failed_app(
             event, health.version, health.version_code, health.package, False, None
         )

@@ -2319,7 +2319,7 @@
         "step": {
           "init": {
             "title": "Dokončete nastavení panelu",
-            "description": "Instalace nebo aktualizace panelu {panel} nemohla dokončit poslední krok na panelu. Tento krok nastaví Panel Assistant jako domovskou obrazovku, pokud to vyžadovalo vlastní nastavení panelu, umožní mu zamykat obrazovku jako správci zařízení a použije nastavení specifické pro model panelu. Dokud si nevyberete, na panelu {panel} se nic dalšího nezmění.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Vyberte **Dokončit nastavení nyní**, chcete-li krok provést, nebo **Přestat se ptát**, chcete-li panel {panel} ponechat beze změny. Volba Přestat se ptát na panelu nic nezmění; při příští instalaci nebo aktualizaci panelu {panel} se krok provede znovu.\n\n[Další informace]({learn_more_url})",
+            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. If {panel} finishes this step on its own, this Repair closes automatically.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to run the step, or **Stop asking** to prevent future attempts. Setup actions that were already sent may still take effect on the panel. Your next install or update of {panel} runs the step again.\n\n[Learn more]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokončit nastavení nyní",
               "stop_asking": "Přestat se ptát"
@@ -2337,9 +2337,11 @@
           "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
           "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
           "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
+          "panel_build_changed": "The app on {panel} changed while setup was running. Wait for the update to finish, then select Submit again if this Repair is still open.",
           "panel_app_unmanaged": "The app running on {panel} is unsupported by this integration. Check which app is installed on the panel before trying again.",
           "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
           "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
+          "panel_update_unverified": "Home Assistant could not verify the update on {panel}. Open the update Repair for {panel} and follow its instructions. Then return here and select Submit again if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
           "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",
@@ -2349,7 +2351,7 @@
           "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again."
         },
         "abort": {
-          "entry_removed": "Tento panel již není nastavený v Home Assistant. Nic mu nebylo odesláno.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Pokud panel stále používáte, znovu jej přidejte.\n\n[Další informace]({learn_more_url})"
+          "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
         }
       }
     },
