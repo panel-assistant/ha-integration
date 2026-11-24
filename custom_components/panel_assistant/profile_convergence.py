@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from copy import deepcopy
 from typing import Any, Final, Protocol
 
@@ -47,8 +47,21 @@ TRANSIENT_ERRORS: Final = frozenset(
 )
 
 
+class _ObsoleteIntent(Exception):
+    """The desired assignment changed before the request reached the panel."""
+
+
 class ProfileIntentLibrary(Protocol):
     """The durable storage owner's intentionally small convergence seam."""
+
+    async def async_record_catalog(
+        self,
+        session: PanelSession,
+        catalog: dict[str, Any],
+        *,
+        allow_release: bool = True,
+    ) -> bool:
+        """Record dependencies in an authenticated catalogue."""
 
     async def async_follow_intent(
         self, entry_id: str, catalog: dict[str, Any] | None
@@ -226,11 +239,18 @@ class ProfileConvergence:
         self._timers[entry_id] = self._hass.loop.call_later(delay, retry)
 
     async def _json(
-        self, session: PanelSession, op: str, args: dict[str, Any]
+        self,
+        session: PanelSession,
+        op: str,
+        args: dict[str, Any],
+        *,
+        before_dispatch: Callable[[], Awaitable[None]] | None = None,
     ) -> dict[str, Any]:
         # The normal relay transport supports large JSON, but this call has no
         # browser origin. Only the negotiated native managed operations mutate.
-        outcome, data = await async_manage(self._hass, session, op, args, None)
+        outcome, data = await async_manage(
+            self._hass, session, op, args, None, before_dispatch=before_dispatch
+        )
         result = outcome.result
         if data is not None:
             if len(data) > MAX_RESPONSE_BYTES:
@@ -393,7 +413,11 @@ class ProfileConvergence:
             # only at the same revision, so eligibility, recovered ownership
             # and the native write fence describe one catalogue snapshot.
             catalog = {**catalog, **status, "profiles": catalog["profiles"]}
-            if async_get_sessions(self._hass).get(entry_id) is not session:
+            # Only the bare inventory can release references. Managed status
+            # can add dependencies but cannot clear the inventory's errors.
+            if not await self._library.async_record_catalog(
+                session, catalog, allow_release=False
+            ):
                 return
             if catalog["selection"].get("mode") == "pinned":
                 waiting = await self._library.async_follow_recover(
@@ -468,11 +492,20 @@ class ProfileConvergence:
         if isinstance(status, dict) and type(status.get("catalog_revision")) is int:
             args["expected_catalog_revision"] = status["catalog_revision"]
         await self._result(intent, entry_id, "pending", data=data, dispatched=True)
-        # Result persistence awaited storage; check desired and session once more
-        # immediately before native effects. Native performs its own final fence.
         if not await self._current(entry_id, session, intent):
             return
-        reply = await self._json(session, "profiles.managed_apply", args)
+
+        async def check_current() -> None:
+            # Catalogue preparation awaits storage before native dispatch.
+            if not await self._current(entry_id, session, intent):
+                raise _ObsoleteIntent
+
+        try:
+            reply = await self._json(
+                session, "profiles.managed_apply", args, before_dispatch=check_current
+            )
+        except _ObsoleteIntent:
+            return
         if not await self._current(entry_id, session, intent):
             return
         if await self._observe(entry_id, intent, reply):

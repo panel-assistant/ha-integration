@@ -18,6 +18,7 @@ from custom_components.panel_assistant.profile_convergence import (
 )
 from custom_components.panel_assistant.transport_protocol import HELLO_SCHEMA
 from custom_components.panel_assistant.transport_sessions import (
+    PanelSession,
     async_get_sessions,
     session_diagnostics,
     signal_session_changed,
@@ -63,6 +64,15 @@ class DurableIntent:
 
     async def load(self) -> None:
         self.intent = await self.store.async_load()
+
+    async def async_record_catalog(
+        self,
+        session: PanelSession,
+        catalog: dict[str, Any],
+        *,
+        allow_release: bool = True,
+    ) -> bool:
+        return session.entry_id == self.entry_id
 
     async def async_follow_intent(
         self, entry_id: str, catalog: dict[str, Any] | None
