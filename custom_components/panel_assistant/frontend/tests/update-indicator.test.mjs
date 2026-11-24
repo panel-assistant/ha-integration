@@ -108,8 +108,10 @@ test('the store setting is reachable without an update and follows store changes
   assert.equal($('#update-prerelease').textContent, 'Pre-release updates are on.');
   await integrationStatus(hass, { pending: null, store_prerelease: { state: 'unknown', url } });
   assert.equal($('#update-prerelease').textContent, 'Pre-release status is unavailable.');
+  await integrationStatus(hass, { pending: null, store_prerelease: { store: 'hacs', state: 'disabled', url } });
+  assert.match($('#update-prerelease').textContent, /Disabled entities.*Pre-release.*Enabled/);
   const link = $('#update-store-link');
-  assert.equal(link.textContent, 'Open store settings');
+  assert.equal(link.textContent, 'Open HACS device');
   assert.equal(link.getAttribute('href'), url);
   const entries = pushed.length;
   link.fire('click', { button: 0, ctrlKey: true });
@@ -252,7 +254,7 @@ test('every indicator string renders, in the owner\'s language', async () => {
   read(two.$);
   const idle = withStore(fakeHass(), storeState('off'));
   const statusCard = await open(idle);
-  for (const state of ['on', 'off', 'unknown']) {
+  for (const state of ['on', 'off', 'unknown', 'disabled']) {
     await integrationStatus(idle, { pending: null, store_prerelease: { state, url: '/config/devices/device/abcdef' } });
     read(statusCard.$);
   }

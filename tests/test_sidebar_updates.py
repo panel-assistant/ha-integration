@@ -403,7 +403,15 @@ async def test_sidebar_follows_the_repository_switch_when_it_is_enabled_or_remov
 
     events = await _events(hass, client)
     assert events[0]["kind"] == "panels"
-    assert events[1:] == [snapshot("unknown", repository)]
+    initial = (
+        snapshot("disabled") if store == "hacs" else snapshot("unknown", repository)
+    )
+    assert events[1:] == [initial]
+    assert (
+        registry.async_get(switch.entity_id).disabled_by
+        is er.RegistryEntryDisabler.INTEGRATION
+    )
+    assert hass.states.get(switch.entity_id) is None
     hass.states.async_set(other.entity_id, "off")
     assert await _events(hass, client) == []
 

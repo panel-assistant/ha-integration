@@ -2482,6 +2482,7 @@
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
+      "store_prerelease_disabled": "在 HACS 设备页面的“已禁用的实体”中，打开“预发行版本”。在其设置中打开“已启用”，然后选择“更新”。出现“预发行版本”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
       "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
       "panel_connected": "面板已设置完成，并已连接到 Home Assistant。"

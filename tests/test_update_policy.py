@@ -4,6 +4,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -71,7 +72,7 @@ def test_only_bounded_ordered_native_ranges_are_admitted(
     assert build_allowed("1.0.0", low, high, allow_prerelease=True) is expected
 
 
-@pytest.mark.parametrize("state", ["on", "off", "unknown"])
+@pytest.mark.parametrize("state", ["on", "off", "unknown", "disabled"])
 async def test_offline_panel_updates_shows_store_state_without_saving(
     hass: HomeAssistant, state: str
 ) -> None:
@@ -84,15 +85,30 @@ async def test_offline_panel_updates_shows_store_state_without_saving(
         options=options,
     )
     entry.add_to_hass(hass)
-    store = MockConfigEntry(domain="marketplace")
+    domain = "hacs" if state == "disabled" else "marketplace"
+    store = MockConfigEntry(domain=domain)
     store.add_to_hass(hass)
     url = (
-        "/marketplace/repository?owner=panel-assistant&repository=ha-integration"
+        f"/{domain}/repository?owner=panel-assistant&repository=ha-integration"
         "&category=integration"
     )
-    if state != "unknown":
-        switch = er.async_get(hass).async_get_or_create(
-            "switch", "marketplace", "1354504334", config_entry=store
+    registry = er.async_get(hass)
+    if state == "disabled":
+        device = dr.async_get(hass).async_get_or_create(
+            config_entry_id=store.entry_id, identifiers={(domain, "1354504334")}
+        )
+        url = f"/config/devices/device/{device.id}"
+        switch = registry.async_get_or_create(
+            "switch",
+            domain,
+            "1354504334",
+            config_entry=store,
+            device_id=device.id,
+            disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+        )
+    elif state != "unknown":
+        switch = registry.async_get_or_create(
+            "switch", domain, "1354504334", config_entry=store
         )
         hass.states.async_set(switch.entity_id, state)
     menu = await hass.config_entries.options.async_init(entry.entry_id)
@@ -107,6 +123,12 @@ async def test_offline_panel_updates_shows_store_state_without_saving(
     assert entry.options == options
     assert entry.data == {CONF_ADDRESS: "panel.local"}
     assert entry.unique_id == "a" * 64
+    if state == "disabled":
+        assert (
+            registry.async_get(switch.entity_id).disabled_by
+            is er.RegistryEntryDisabler.INTEGRATION
+        )
+        assert hass.states.get(switch.entity_id) is None
 
 
 @pytest.mark.parametrize(

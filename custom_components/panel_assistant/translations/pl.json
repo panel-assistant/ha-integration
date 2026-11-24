@@ -2482,6 +2482,7 @@
     "abort": {
       "store_prerelease_on": "Wersje wstępne są włączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "store_prerelease_off": "Wersje wstępne są wyłączone w sklepie.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
+      "store_prerelease_disabled": "Na stronie urządzenia HACS w sekcji Wyłączone encje otwórz pozycję Wersja przedpremierowa. W jej ustawieniach włącz opcję Włączona i wybierz Aktualizuj. Gdy pojawi się przełącznik Wersja przedpremierowa, włącz go.\n\n[Otwórz urządzenie HACS]({store_url})",
       "store_prerelease_unknown": "Ustawienie wersji wstępnych w sklepie jest niedostępne.\n\n[Otwórz Panel Assistant w sklepie]({store_url})",
       "removed_entry_deleted": "Panel Assistant został usunięty, a panel skasowany z Home Assistant.",
       "panel_connected": "Panel jest skonfigurowany i połączony z Home Assistant."

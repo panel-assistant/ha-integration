@@ -2482,6 +2482,7 @@
     "abort": {
       "store_prerelease_on": "Les préversions sont activées dans la boutique.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
       "store_prerelease_off": "Les préversions sont désactivées dans la boutique.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
+      "store_prerelease_disabled": "Dans la section Entités désactivées de la page de l’appareil HACS, ouvrez Préversion. Dans ses paramètres, activez l’option Activé et sélectionnez Mettre à jour. Lorsque l’interrupteur Préversion apparaît, activez-le.\n\n[Ouvrir l’appareil HACS]({store_url})",
       "store_prerelease_unknown": "Le réglage des préversions de la boutique est indisponible.\n\n[Ouvrir Panel Assistant dans la boutique]({store_url})",
       "removed_entry_deleted": "Panel Assistant a été retiré et le panneau supprimé de Home Assistant.",
       "panel_connected": "Le panneau est configuré et connecté à Home Assistant."

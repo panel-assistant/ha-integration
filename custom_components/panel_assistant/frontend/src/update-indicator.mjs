@@ -181,8 +181,7 @@ export class UpdateIndicator {
   setIntegrationStatus(event) {
     this.#pending = parsePending(event?.pending);
     const prerelease = event?.store_prerelease;
-    this.#prerelease = prerelease?.state === 'on' || prerelease?.state === 'off' || prerelease?.state === 'unknown'
-      ? prerelease : null;
+    this.#prerelease = ['on', 'off', 'unknown', 'disabled'].includes(prerelease?.state) ? prerelease : null;
     this.refresh();
     this.#renderStore(this.#messages());
   }
@@ -235,9 +234,10 @@ export class UpdateIndicator {
     $('update-store').hidden = !state || !$('update-confirm').hidden;
     $('update-prerelease').textContent = ({
       on: messages.updatePrereleaseOn, off: messages.updatePrereleaseOff, unknown: messages.updatePrereleaseUnknown,
+      disabled: messages.updatePrereleaseDisabled,
     })[state] ?? '';
     const link = $('update-store-link');
-    link.textContent = messages.updateOpenStore;
+    link.textContent = state === 'disabled' ? messages.updateOpenHacsDevice : messages.updateOpenStore;
     // The destination is a local Home Assistant route supplied by the integration.
     link.hidden = typeof url !== 'string' || !/^\/(?!\/)[^\\\s]*$/.test(url);
     if (link.hidden) link.removeAttribute('href'); else link.setAttribute('href', url);

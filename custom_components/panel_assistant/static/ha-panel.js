@@ -51,8 +51,10 @@ var n = Object.freeze({
 			updateStatus: "Panel Assistant updates",
 			updatePrereleaseOn: "Pre-release updates are on.",
 			updatePrereleaseOff: "Pre-release updates are off.",
+			updatePrereleaseDisabled: "In Disabled entities on the HACS device page, open Pre-release. In its settings, turn on Enabled and select Update. Then turn on Pre-release when it appears.",
 			updatePrereleaseUnknown: "Pre-release status is unavailable.",
 			updateOpenStore: "Open store settings",
+			updateOpenHacsDevice: "Open HACS device",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -385,8 +387,10 @@ var n = Object.freeze({
 			updateStatus: "Aktualizace Panel Assistant",
 			updatePrereleaseOn: "Aktualizace na předběžné verze jsou zapnuté.",
 			updatePrereleaseOff: "Aktualizace na předběžné verze jsou vypnuté.",
+			updatePrereleaseDisabled: "Na stránce zařízení HACS v části Zakázané entity otevřete položku Předběžná verze. V jejím nastavení zapněte volbu Povoleno a vyberte Aktualizovat. Až se přepínač Předběžná verze zobrazí, zapněte ho.",
 			updatePrereleaseUnknown: "Stav aktualizací na předběžné verze není dostupný.",
 			updateOpenStore: "Otevřít nastavení obchodu",
+			updateOpenHacsDevice: "Otevřít zařízení HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -719,8 +723,10 @@ var n = Object.freeze({
 			updateStatus: "Panel Assistant-Updates",
 			updatePrereleaseOn: "Vorabversionen sind aktiviert.",
 			updatePrereleaseOff: "Vorabversionen sind deaktiviert.",
+			updatePrereleaseDisabled: "Öffne auf der HACS-Geräteseite unter Deaktivierte Entitäten den Eintrag Vorabversion. Schalte in den Einstellungen dieses Eintrags die Option Aktiviert ein und wähle Aktualisieren. Schalte anschließend Vorabversion ein, sobald der Schalter angezeigt wird.",
 			updatePrereleaseUnknown: "Der Status für Vorabversionen ist nicht verfügbar.",
 			updateOpenStore: "Store-Einstellungen öffnen",
+			updateOpenHacsDevice: "HACS-Gerät öffnen",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -1053,8 +1059,10 @@ var n = Object.freeze({
 			updateStatus: "Actualizaciones de Panel Assistant",
 			updatePrereleaseOn: "Las versiones preliminares están activadas.",
 			updatePrereleaseOff: "Las versiones preliminares están desactivadas.",
+			updatePrereleaseDisabled: "En Entidades deshabilitadas, en la página del dispositivo de HACS, abre Versión preliminar. En sus ajustes, activa Habilitado y selecciona Actualizar. Cuando aparezca el interruptor Versión preliminar, actívalo.",
 			updatePrereleaseUnknown: "El estado de las versiones preliminares no está disponible.",
 			updateOpenStore: "Abrir la configuración de la tienda",
+			updateOpenHacsDevice: "Abrir dispositivo de HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -1387,8 +1395,10 @@ var n = Object.freeze({
 			updateStatus: "Mises à jour de Panel Assistant",
 			updatePrereleaseOn: "Les préversions sont activées.",
 			updatePrereleaseOff: "Les préversions sont désactivées.",
+			updatePrereleaseDisabled: "Dans la section Entités désactivées de la page de l’appareil HACS, ouvrez Préversion. Dans ses paramètres, activez l’option Activé et sélectionnez Mettre à jour. Lorsque l’interrupteur Préversion apparaît, activez-le.",
 			updatePrereleaseUnknown: "L’état des préversions est indisponible.",
 			updateOpenStore: "Ouvrir les paramètres de la boutique",
+			updateOpenHacsDevice: "Ouvrir l’appareil HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -1721,8 +1731,10 @@ var n = Object.freeze({
 			updateStatus: "Aggiornamenti di Panel Assistant",
 			updatePrereleaseOn: "Le versioni preliminari sono abilitate.",
 			updatePrereleaseOff: "Le versioni preliminari sono disabilitate.",
+			updatePrereleaseDisabled: "Nella sezione Entità disabilitate della pagina del dispositivo HACS, apri Versione preliminare. Nelle impostazioni dell’entità, attiva Abilitata e seleziona Aggiorna. Quando compare l’interruttore Versione preliminare, attivalo.",
 			updatePrereleaseUnknown: "Lo stato delle versioni preliminari non è disponibile.",
 			updateOpenStore: "Apri le impostazioni dello store",
+			updateOpenHacsDevice: "Apri dispositivo HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -2055,8 +2067,10 @@ var n = Object.freeze({
 			updateStatus: "Updates voor Panel Assistant",
 			updatePrereleaseOn: "Voorlopige versies zijn ingeschakeld.",
 			updatePrereleaseOff: "Voorlopige versies zijn uitgeschakeld.",
+			updatePrereleaseDisabled: "Open Voorlopige versie onder Uitgeschakelde entiteiten op de HACS-apparaatpagina. Zet in de instellingen van de entiteit Ingeschakeld aan en kies Bijwerken. Zet de schakelaar Voorlopige versie aan zodra deze verschijnt.",
 			updatePrereleaseUnknown: "De status van voorlopige versies is niet beschikbaar.",
 			updateOpenStore: "Winkelinstellingen openen",
+			updateOpenHacsDevice: "HACS-apparaat openen",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -2389,8 +2403,10 @@ var n = Object.freeze({
 			updateStatus: "Aktualizacje Panel Assistant",
 			updatePrereleaseOn: "Aktualizacje do wersji przedpremierowych są włączone.",
 			updatePrereleaseOff: "Aktualizacje do wersji przedpremierowych są wyłączone.",
+			updatePrereleaseDisabled: "Na stronie urządzenia HACS w sekcji Wyłączone encje otwórz pozycję Wersja przedpremierowa. W jej ustawieniach włącz opcję Włączona i wybierz Aktualizuj. Gdy pojawi się przełącznik Wersja przedpremierowa, włącz go.",
 			updatePrereleaseUnknown: "Stan aktualizacji do wersji przedpremierowych jest niedostępny.",
 			updateOpenStore: "Otwórz ustawienia sklepu",
+			updateOpenHacsDevice: "Otwórz urządzenie HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -2723,8 +2739,10 @@ var n = Object.freeze({
 			updateStatus: "Atualizações do Panel Assistant",
 			updatePrereleaseOn: "As versões preliminares estão ativadas.",
 			updatePrereleaseOff: "As versões preliminares estão desativadas.",
+			updatePrereleaseDisabled: "Em Entidades desativadas, na página do dispositivo HACS, abra Versão preliminar. Nas configurações da entidade, ligue a opção Ativada e selecione Atualizar. Quando o interruptor Versão preliminar aparecer, ligue-o.",
 			updatePrereleaseUnknown: "O status das versões preliminares está indisponível.",
 			updateOpenStore: "Abrir configurações da loja",
+			updateOpenHacsDevice: "Abrir dispositivo HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -3057,8 +3075,10 @@ var n = Object.freeze({
 			updateStatus: "Оновлення Panel Assistant",
 			updatePrereleaseOn: "Попередні версії увімкнено.",
 			updatePrereleaseOff: "Попередні версії вимкнено.",
+			updatePrereleaseDisabled: "На сторінці пристрою HACS у розділі Вимкнені сутності відкрийте Попередня версія. У налаштуваннях сутності ввімкніть опцію Увімкнено та виберіть Оновити. Коли з’явиться перемикач Попередня версія, увімкніть його.",
 			updatePrereleaseUnknown: "Стан попередніх версій недоступний.",
 			updateOpenStore: "Відкрити налаштування магазину",
+			updateOpenHacsDevice: "Відкрити пристрій HACS",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -3391,8 +3411,10 @@ var n = Object.freeze({
 			updateStatus: "Panel Assistant 更新",
 			updatePrereleaseOn: "预发行版本更新已开启。",
 			updatePrereleaseOff: "预发行版本更新已关闭。",
+			updatePrereleaseDisabled: "在 HACS 设备页面的“已禁用的实体”中，打开“预发行版本”。在其设置中打开“已启用”，然后选择“更新”。出现“预发行版本”开关后，将其打开。",
 			updatePrereleaseUnknown: "无法获取预发行版本更新状态。",
 			updateOpenStore: "打开商店设置",
+			updateOpenHacsDevice: "打开 HACS 设备",
 			updateAvailable: "Panel Assistant {version} is available",
 			updateInstalling: "Installing Panel Assistant {version}…",
 			updateCurrent: "You have {version}.",
@@ -3864,7 +3886,12 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 	setIntegrationStatus(e) {
 		this.#o = ie(e?.pending);
 		let t = e?.store_prerelease;
-		this.#s = t?.state === "on" || t?.state === "off" || t?.state === "unknown" ? t : null, this.refresh(), this.#_(this.#m());
+		this.#s = [
+			"on",
+			"off",
+			"unknown",
+			"disabled"
+		].includes(t?.state) ? t : null, this.refresh(), this.#_(this.#m());
 	}
 	refresh() {
 		let e = this.#n();
@@ -3893,10 +3920,11 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 		t("update-store").hidden = !n || !t("update-confirm").hidden, t("update-prerelease").textContent = {
 			on: e.updatePrereleaseOn,
 			off: e.updatePrereleaseOff,
-			unknown: e.updatePrereleaseUnknown
+			unknown: e.updatePrereleaseUnknown,
+			disabled: e.updatePrereleaseDisabled
 		}[n] ?? "";
 		let i = t("update-store-link");
-		i.textContent = e.updateOpenStore, i.hidden = typeof r != "string" || !/^\/(?!\/)[^\\\s]*$/.test(r), i.hidden ? i.removeAttribute("href") : i.setAttribute("href", r);
+		i.textContent = n === "disabled" ? e.updateOpenHacsDevice : e.updateOpenStore, i.hidden = typeof r != "string" || !/^\/(?!\/)[^\\\s]*$/.test(r), i.hidden ? i.removeAttribute("href") : i.setAttribute("href", r);
 	}
 	#v() {
 		let e = this.#e.querySelector("#update-notes"), t = this.#c, n = t?.kind === "update" ? this.#f.get(`${t.entityId} ${t.latest}`) ?? [] : [];

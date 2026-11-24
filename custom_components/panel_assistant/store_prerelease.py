@@ -32,17 +32,20 @@ def store_prerelease(hass: HomeAssistant) -> StorePrerelease:
         if entity_id is None or (entry := registry.async_get(entity_id)) is None:
             continue
         current = hass.states.get(entity_id) if entry.disabled_by is None else None
-        state = current.state if current else None
-        return {
-            "store": store,
-            "entity_id": entity_id,
-            "state": state if state in (STATE_ON, STATE_OFF) else "unknown",
-            "url": (
-                f"/config/devices/device/{entry.device_id}"
-                if entry.device_id and entry.disabled_by is None
-                else f"/{store}/repository?{_REPOSITORY_QUERY}&category=integration"
-            ),
-        }
+        state = (
+            current.state
+            if current and current.state in (STATE_ON, STATE_OFF)
+            else "unknown"
+        )
+        url = f"/{store}/repository?{_REPOSITORY_QUERY}&category=integration"
+        if entry.device_id:
+            if entry.disabled_by is None or store == "hacs":
+                url = f"/config/devices/device/{entry.device_id}"
+            if entry.disabled_by is not None and store == "hacs":
+                # HACS keeps this switch disabled by default. Its repository page
+                # has no persistent pre-release control.
+                state = "disabled"
+        return {"store": store, "entity_id": entity_id, "state": state, "url": url}
 
     for store in STORE_DOMAINS:
         if hass.config_entries.async_entries(store):

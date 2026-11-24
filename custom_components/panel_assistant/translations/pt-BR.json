@@ -2482,6 +2482,7 @@
     "abort": {
       "store_prerelease_on": "As versões de pré-lançamento estão ativadas na loja.\n\n[Abrir o Panel Assistant na loja]({store_url})",
       "store_prerelease_off": "As versões de pré-lançamento estão desativadas na loja.\n\n[Abrir o Panel Assistant na loja]({store_url})",
+      "store_prerelease_disabled": "Em Entidades desativadas, na página do dispositivo HACS, abra Versão preliminar. Nas configurações da entidade, ligue a opção Ativada e selecione Atualizar. Quando o interruptor Versão preliminar aparecer, ligue-o.\n\n[Abrir dispositivo HACS]({store_url})",
       "store_prerelease_unknown": "A configuração de versões de pré-lançamento da loja está indisponível.\n\n[Abrir o Panel Assistant na loja]({store_url})",
       "removed_entry_deleted": "O Panel Assistant foi removido e o painel foi excluído do Home Assistant.",
       "panel_connected": "O painel está configurado e conectado ao Home Assistant."

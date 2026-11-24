@@ -2482,6 +2482,7 @@
     "abort": {
       "store_prerelease_on": "Передрелізні версії ввімкнено в магазині.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
       "store_prerelease_off": "Передрелізні версії вимкнено в магазині.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
+      "store_prerelease_disabled": "На сторінці пристрою HACS у розділі Вимкнені сутності відкрийте Попередня версія. У налаштуваннях сутності ввімкніть опцію Увімкнено та виберіть Оновити. Коли з’явиться перемикач Попередня версія, увімкніть його.\n\n[Відкрити пристрій HACS]({store_url})",
       "store_prerelease_unknown": "Налаштування передрелізних версій у магазині недоступне.\n\n[Відкрити Panel Assistant у магазині]({store_url})",
       "removed_entry_deleted": "Panel Assistant прибрано, а панель стерто з Home Assistant.",
       "panel_connected": "Панель налаштовано та підключено до Home Assistant."
