@@ -33,6 +33,7 @@ from .client import (
     PANEL_INSTALL_FAILURE_REASONS,
     HaPaneldError,
     InvalidResponseError,
+    PanelHealth,
     is_newer_stable_version,
     is_version_at_least,
 )
@@ -1048,6 +1049,24 @@ def _matches_failed_app(
     return (
         version != target_version
         and is_version_at_least(version, target_version) is True
+    )
+
+
+async def async_setup_update_pending(
+    hass: HomeAssistant, entry_id: str, health: PanelHealth
+) -> bool:
+    """Hold setup debt while an admitted APK can still replace this build."""
+    store = _failure_store(hass)
+    issue_id = panel_failure_issue_id(f"update:{entry_id}")
+    async with store.lock:
+        record = (await store.load()).get(issue_id, {})
+        event = saved_apk_update(record.get("events"))
+    return (
+        event is not None
+        and event.get("apk_submission") is True
+        and not _matches_failed_app(
+            event, health.version, health.version_code, health.package, False, None
+        )
     )
 
 

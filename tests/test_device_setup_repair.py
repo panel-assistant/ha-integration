@@ -1,0 +1,505 @@
+"""The Finish setting up Repair gives an actionable result and follows its panel."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from contextlib import suppress
+from dataclasses import replace
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+from homeassistant.const import CONF_ADDRESS
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.panel_assistant import (
+    adb_protocol,
+    device_setup,
+    local_adb,
+    provisioning,
+)
+from custom_components.panel_assistant.client import parse_health_response
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_OWED,
+    DOMAIN,
+)
+from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
+from custom_components.panel_assistant.panel_operations import (
+    claim_panel_operation,
+    release_panel_operation,
+)
+from custom_components.panel_assistant.release import ReleaseArtifact
+from custom_components.panel_assistant.repairs_failure import (
+    adb_authorization_issue_id,
+    async_record_apk_submission,
+    async_setup_update_pending,
+)
+
+from .test_deferred_admin import DID, PACKAGE, panel  # noqa: F401
+from .test_device_setup_trigger import RECORDED, SESSION_HEALTH, _prepare, _set_up
+from .test_management import MANAGED, STATUS_BODY, _connect
+from .test_transport import WsClientFactory, _receive
+
+
+async def _repair(panel: Any, hass_client: Any) -> tuple[Any, str, str]:  # noqa: F811
+    hass, entry = panel.hass, panel.entry
+    assert await async_setup_component(hass, "repairs", {})
+    hass.config.components.add(DOMAIN)
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL}
+    )
+    await panel.coordinator.async_refresh()
+    device_setup.async_raise_issue(hass, entry)
+    issue_id = device_setup.device_setup_issue_id(entry.entry_id)
+    client = await hass_client()
+    url = await _open_repair(client, issue_id)
+    return client, url, issue_id
+
+
+async def _open_repair(client: Any, issue_id: str) -> str:
+    response = await client.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    menu = await response.json()
+    assert menu.get("menu_options", [None])[0] == "confirm_setup", menu
+    url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await client.post(url, json={"next_step_id": "confirm_setup"})
+    assert response.status == 200
+    assert (await response.json())["errors"] == {}
+    return url
+
+
+@pytest.mark.parametrize(
+    ("blocker", "expected"),
+    [
+        ("busy", "panel_busy"),
+        ("not_loaded", "panel_not_loaded"),
+        ("setup_incomplete", "panel_setup_incomplete"),
+        ("wrong_panel", "panel_identity_changed"),
+        ("installing", "panel_installing"),
+        ("unauthorized", "panel_adb_unauthorized"),
+        ("unconfirmed_admin", "panel_admin_unconfirmed"),
+        ("timeout", "panel_setup_timeout"),
+    ],
+)
+async def test_submit_names_the_blocker_and_keeps_the_repair(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    blocker: str,
+    expected: str,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    if blocker == "busy":
+        assert claim_panel_operation(hass, entry.entry_id)
+    elif blocker == "not_loaded":
+        entry.runtime_data = None
+    elif blocker == "setup_incomplete":
+        panel.state.health = replace(panel.state.health, setup_complete=False)
+    elif blocker == "wrong_panel":
+        panel.state.health = replace(panel.state.health, discovery_id="other-panel")
+    elif blocker == "installing":
+        panel.state.active_install = True
+    elif blocker == "unauthorized":
+        monkeypatch.setattr(
+            provisioning,
+            "async_probe_install_target",
+            AsyncMock(
+                return_value=provisioning.InstallTargetProbe(
+                    provisioning.InstallTargetState.ADB_UNAUTHORIZED
+                )
+            ),
+        )
+    elif blocker == "unconfirmed_admin":
+        panel.state.refused = True
+    elif blocker == "timeout":
+        panel.state.vendor_drop = True
+    try:
+        response = await client.post(url, json={})
+        assert response.status == 200
+        result = await response.json()
+    finally:
+        release_panel_operation(hass, entry.entry_id)
+    assert result["type"] == "form"
+    assert result["errors"] == {"base": expected}
+    if blocker == "wrong_panel":
+        assert panel.coordinator.identity_mismatch
+        assert panel.state.connections == 0
+    assert CONF_DEVICE_SETUP_OWED in entry.data
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+    if blocker == "unauthorized":
+        assert (
+            ir.async_get(hass).async_get_issue(
+                DOMAIN, adb_authorization_issue_id(entry.entry_id)
+            )
+            is not None
+        )
+        assert panel.state.connections == 0
+
+
+@pytest.mark.parametrize("caller", ["repair", "operation"])
+@pytest.mark.parametrize("matching_panel", [True, False])
+async def test_completed_attempt_follows_the_current_entry_for_the_same_panel(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    caller: str,
+    matching_panel: bool,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    current = MockConfigEntry(
+        entry_id=entry.entry_id,
+        domain=DOMAIN,
+        title="Fresh entry",
+        unique_id=DID,
+        data={
+            **entry.data,
+            CONF_ADDRESS: entry.data[CONF_ADDRESS]
+            if matching_panel
+            else "192.168.1.24",
+        },
+    )
+    new_coordinator = HaPaneldDataUpdateCoordinator(
+        hass, panel.coordinator.client, current.entry_id
+    )
+    current.runtime_data = SimpleNamespace(coordinator=new_coordinator)
+    device_cls = adb_protocol.AdbDeviceAsync
+    close = device_cls.close
+
+    async def close_after_readback(device: Any) -> None:
+        await close(device)
+        assert (panel.directory / "admin").exists()
+        if hass.config_entries.async_get_entry(entry.entry_id) is entry:
+            # Simulate storage replacing the ConfigEntry while Android I/O was
+            # in flight. Normal Core reloads can keep the same Python object.
+            del hass.config_entries._entries[entry.entry_id]
+            current.add_to_hass(hass)
+
+    monkeypatch.setattr(device_cls, "close", close_after_readback)
+    monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
+    if caller == "repair":
+        response = await client.post(url, json={})
+        assert response.status == 200
+        result = await response.json()
+        assert result["type"] == ("create_entry" if matching_panel else "form")
+        if not matching_panel:
+            assert result["errors"] == {"base": "panel_identity_changed"}
+    else:
+        device_setup.async_start(hass, entry)
+        async with asyncio.timeout(5):
+            await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.config_entries.async_get_entry(entry.entry_id) is current
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if matching_panel:
+        assert current.data[CONF_DEVICE_SETUP] == RECORDED
+        assert CONF_DEVICE_SETUP_OWED not in current.data
+        assert issue is None
+        assert new_coordinator.last_update_success
+        assert new_coordinator.data.health.discovery_id == DID
+    else:
+        assert CONF_DEVICE_SETUP not in current.data
+        assert CONF_DEVICE_SETUP_OWED in current.data
+        assert issue is not None
+
+
+async def _stop_asking(client: Any, issue_id: str) -> None:
+    response = await client.post(
+        "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
+    )
+    assert response.status == 200
+    menu = await response.json()
+    stopped = await client.post(
+        f"/api/repairs/issues/fix/{menu['flow_id']}",
+        json={"next_step_id": "stop_asking"},
+    )
+    assert (await stopped.json())["type"] == "create_entry"
+
+
+async def test_stop_asking_during_preflight_prevents_device_writes(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    started = asyncio.Event()
+    resume = asyncio.Event()
+    refresh = panel.coordinator.async_refresh
+
+    async def paused_refresh() -> None:
+        started.set()
+        await resume.wait()
+        await refresh()
+
+    monkeypatch.setattr(panel.coordinator, "async_refresh", paused_refresh)
+    submitting = asyncio.create_task(client.post(url, json={}))
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        await _stop_asking(client, issue_id)
+    finally:
+        resume.set()
+        result = await submitting
+    assert (await result.json())["type"] == "create_entry"
+    assert panel.state.connections == 0
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert ir.async_get(panel.hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.parametrize("unauthorized_result", ["probe", "connect"])
+async def test_unauthorized_result_after_stop_asking_does_not_raise_another_repair(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    unauthorized_result: str,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    started = asyncio.Event()
+    resume = asyncio.Event()
+
+    async def unauthorized_probe(*args: Any, **kwargs: Any) -> Any:
+        started.set()
+        await resume.wait()
+        return provisioning.InstallTargetProbe(
+            provisioning.InstallTargetState.ADB_UNAUTHORIZED
+        )
+
+    async def unauthorized_connect(*args: Any, **kwargs: Any) -> Any:
+        started.set()
+        await resume.wait()
+        raise adb_protocol.InstallAdbError(
+            adb_protocol.InstallAdbErrorCode.AUTHORIZATION_REQUIRED
+        )
+
+    if unauthorized_result == "probe":
+        monkeypatch.setattr(
+            provisioning, "async_probe_install_target", unauthorized_probe
+        )
+    else:
+        monkeypatch.setattr(adb_protocol, "_async_connect", unauthorized_connect)
+
+    submitting = asyncio.create_task(client.post(url, json={}))
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        await _stop_asking(client, issue_id)
+    finally:
+        resume.set()
+        result = await submitting
+    assert (await result.json())["type"] == "create_entry"
+    registry = ir.async_get(panel.hass)
+    assert registry.async_get_issue(DOMAIN, issue_id) is None
+    assert (
+        registry.async_get_issue(
+            DOMAIN, adb_authorization_issue_id(panel.entry.entry_id)
+        )
+        is None
+    )
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert panel.state.connections == 0
+
+
+@pytest.mark.parametrize(
+    ("before", "readback", "cleared"),
+    [
+        pytest.param("1", "", False, id="pending-then-omitted"),
+        pytest.param("1", " home_pending=unread", False, id="pending-then-malformed"),
+        pytest.param("1", " home_pending=1", False, id="still-pending"),
+        pytest.param("1", " home_pending=0", True, id="explicitly-cleared"),
+        pytest.param(None, "", True, id="legacy-own-home"),
+        pytest.param("0", "", False, id="known-clear-then-omitted"),
+    ],
+)
+async def test_submit_requires_confirmed_home_readback(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    before: str | None,
+    readback: str,
+    cleared: bool,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    home = panel.directory / "home"
+    if before == "1":
+        home.write_text("com.vendor.launcher/.Home\n")
+        (panel.directory / "home-lock").mkdir()
+        (panel.directory / "flock.unavailable").touch()
+    previous_home = home.read_text()
+    baseline = SESSION_HEALTH.format(vc=1, pending=1)
+    initial_token = "" if before is None else f" home_pending={before}"
+    panel.state.health = parse_health_response(
+        baseline.replace(" home_pending=1", initial_token)
+    )
+    device_cls = adb_protocol.AdbDeviceAsync
+    close = device_cls.close
+
+    async def close_after_claim(device: Any) -> None:
+        await close(device)
+        assert (panel.directory / "admin").exists()
+        assert home.read_text() == previous_home
+        assert not (panel.directory / "home_ack").exists()
+        panel.state.health = parse_health_response(
+            baseline.replace(" home_pending=1", readback)
+        )
+
+    monkeypatch.setattr(device_cls, "close", close_after_claim)
+    response = await client.post(url, json={})
+    assert response.status == 200
+    result = await response.json()
+    registry = ir.async_get(panel.hass)
+    if cleared:
+        assert result["type"] == "create_entry"
+        assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+        assert registry.async_get_issue(DOMAIN, issue_id) is None
+    else:
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "panel_home_pending"}
+        assert CONF_DEVICE_SETUP_OWED in panel.entry.data
+        assert registry.async_get_issue(DOMAIN, issue_id) is not None
+
+
+async def test_submit_settles_native_completion_seen_during_preflight(
+    hass: HomeAssistant,
+    hass_client: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert await async_setup_component(hass, "repairs", {})
+    _prepare(panel, "updated_elsewhere")
+    panel.state.health = replace(panel.state.health, panel_id="alpha")
+    entry = panel.entry
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL}
+    )
+    await _set_up(hass, entry)
+    connected = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, MANAGED
+    )
+    body = json.loads(STATUS_BODY)
+    health = SESSION_HEALTH.format(vc=2, pending=0)
+
+    async def respond() -> None:
+        while True:
+            message = await _receive(connected.client)
+            event = message.get("event", {})
+            if event.get("kind") != "manage":
+                continue
+            if event["op"] != "snapshot":
+                await connected.reply(event, "refused", code="unknown_command")
+                continue
+            await connected.reply(
+                event, "applied", result={"health": health, "status": json.dumps(body)}
+            )
+
+    local_target = AsyncMock(return_value=None)
+    unauthorized = AsyncMock(
+        return_value=provisioning.InstallTargetProbe(
+            provisioning.InstallTargetState.ADB_UNAUTHORIZED
+        )
+    )
+    monkeypatch.setattr(local_adb, "async_target", local_target)
+    monkeypatch.setattr(provisioning, "async_probe_install_target", unauthorized)
+    issue_id = device_setup.device_setup_issue_id(entry.entry_id)
+    adb_issue = adb_authorization_issue_id(entry.entry_id)
+    registry = ir.async_get(hass)
+    client = await hass_client()
+    responder = asyncio.create_task(respond())
+    try:
+        await hass.async_block_till_done()
+        url = await _open_repair(client, issue_id)
+        assert CONF_DEVICE_SETUP_OWED in entry.data
+        assert registry.async_get_issue(DOMAIN, issue_id) is not None
+        assert registry.async_get_issue(DOMAIN, adb_issue) is None
+
+        body["device_setup"] = {"admin_active": True, "vendor_setup_required": False}
+        response = await client.post(url, json={})
+        assert response.status == 200
+        snapshot = entry.runtime_data.coordinator.data
+        assert snapshot.status.device_setup_complete
+        assert snapshot.setup_observation_revision is not None
+        assert (await response.json())["type"] == "create_entry"
+        local_target.assert_not_awaited()
+        unauthorized.assert_not_awaited()
+        assert panel.state.connections == 0
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert registry.async_get_issue(DOMAIN, issue_id) is None
+        assert registry.async_get_issue(DOMAIN, adb_issue) is None
+    finally:
+        responder.cancel()
+        with suppress(asyncio.CancelledError):
+            await responder
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("caller", ["repair", "operation"])
+@pytest.mark.parametrize("reached_build", [False, True], ids=["pending", "reached"])
+async def test_setup_waits_for_saved_apk_build(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    caller: str,
+    reached_build: bool,
+) -> None:
+    client, url, issue_id = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_DEVICE_SETUP: RECORDED,
+            CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE,
+        },
+    )
+    build = ReleaseArtifact(
+        "build-9001", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
+    )
+    await async_record_apk_submission(hass, entry.entry_id, "1.0.0 build 9001", build)
+    if reached_build:
+        panel.state.health = replace(panel.state.health, version_code=9001)
+        await panel.coordinator.async_refresh()
+    assert (
+        await async_setup_update_pending(
+            hass, entry.entry_id, panel.coordinator.data.health
+        )
+    ) is not reached_build
+    manager = await async_get_install_job_manager(hass)
+    address = panel.coordinator.client.address.stored_value
+    assert await manager.async_find_active(address, address) is None
+
+    if caller == "repair":
+        response = await client.post(url, json={})
+        assert response.status == 200
+        result = await response.json()
+        assert result["type"] == ("create_entry" if reached_build else "form")
+        if not reached_build:
+            assert result["errors"] == {"base": "panel_installing"}
+    else:
+        monkeypatch.setattr(device_setup, "SETUP_ATTEMPTS", 1)
+        device_setup.async_start(hass, entry)
+        async with asyncio.timeout(5):
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    if reached_build:
+        assert (panel.directory / "admin").exists()
+        assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 9001
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert issue is None
+    else:
+        assert panel.state.connections == 0
+        assert not (panel.directory / "admin").exists()
+        assert entry.data[CONF_DEVICE_SETUP] == RECORDED
+        assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+        assert issue is not None

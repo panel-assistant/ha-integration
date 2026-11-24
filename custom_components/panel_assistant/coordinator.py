@@ -37,6 +37,7 @@ from .address import (
     managed_endpoint,
     session_candidates,
 )
+from .app_identity import LAUNCH_COMPONENTS
 from .client import (
     CannotConnectError,
     HaPaneldClient,
@@ -49,6 +50,7 @@ from .client import (
 )
 from .const import (
     CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_OWED,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_STATUS_RESPONSE_BYTES,
@@ -66,6 +68,7 @@ from .identity import (
     reinstalled,
 )
 from .local_account_transport import panel_auth_matches
+from .panel_operations import idle_panel_operation_revision
 from .panel_storage import StorageUsage, async_get_panel_storage
 from .repairs_entity_hold import async_reconcile_entity_hold_issue
 from .repairs_permission import (
@@ -140,6 +143,7 @@ class PanelSnapshot:
     status_error: str | None
     # Native session token or HTTP address revision and proof generation.
     status_carrier: str | tuple[int, int] | None = field(default=None, repr=False)
+    setup_observation_revision: int | None = field(default=None, repr=False)
 
 
 class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
@@ -390,6 +394,36 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             if current:
                 return self.data.status.storage_usage
         return None
+
+    @property
+    def reports_device_setup_complete(self) -> bool:
+        """Return completion evidence from this installation's current session."""
+        if (
+            not self.last_update_success
+            or self.identity_mismatch
+            or (entry := self._entry()) is None
+            or not is_installation(entry)
+            or (snapshot := self.data) is None
+            or snapshot.status is None
+            or not snapshot.status.device_setup_complete
+            or (session := self._session()) is None
+            or not session_manages(session)
+            or session.token != snapshot.status_carrier
+            or snapshot.setup_observation_revision is None
+            or snapshot.setup_observation_revision
+            != idle_panel_operation_revision(self.hass, entry.entry_id)
+        ):
+            return False
+        health = snapshot.health
+        return (
+            health.installation_identity
+            and health.discovery_id == entry.unique_id == session.did
+            and health.setup_complete
+            and health.home_pending_known
+            and not health.home_pending
+            and health.package == session.app_package
+            and health.package in LAUNCH_COMPONENTS
+        )
 
     @property
     def certificate_untrusted(self) -> bool:
@@ -912,6 +946,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     async def _async_read_session(self, session: PanelSession) -> PanelSnapshot:
         """Read health and status from the panel's own session."""
         entry = self._entry()
+        setup_revision = (
+            idle_panel_operation_revision(self.hass, entry.entry_id)
+            if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data
+            else None
+        )
         try:
             result = await async_manage(self.hass, session, MANAGE_SNAPSHOT)
             health_line, status_body = result["health"], result["status"]
@@ -971,11 +1010,21 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             async_reconcile_entity_hold_issue(self.hass, entry, status)
             async_reconcile_root_issue(self.hass, entry, status)
             await async_reconcile_webview_issue(self.hass, entry, status)
+        if (
+            entry is not None
+            and setup_revision is not None
+            and status.device_setup_complete
+        ):
+            from .repairs_failure import async_setup_update_pending
+
+            if await async_setup_update_pending(self.hass, entry.entry_id, health):
+                setup_revision = None
         return PanelSnapshot(
             health=health,
             status=status,
             status_error=None,
             status_carrier=session.token,
+            setup_observation_revision=setup_revision,
         )
 
     async def async_verify_address(self) -> bool:
@@ -1200,6 +1249,15 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             scheduled,
             raise_on_entry_error,
         )
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        """Reconcile owed setup when Core has accepted the new observation."""
+        entry = self._entry()
+        if entry is not None and CONF_DEVICE_SETUP_OWED in entry.data:
+            from .device_setup import async_observe_completion
+
+            async_observe_completion(self.hass, entry)
 
     async def _async_clear_update_failure(
         self,

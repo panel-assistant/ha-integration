@@ -74,6 +74,7 @@ class PanelStatus:
     #: Digest of what a restore of this panel would put back; None when the
     #: app does not report one (apps before Panel Assistant kept its backups).
     backup_fingerprint: str | None = None
+    device_setup_complete: bool = False
 
     @property
     def certificate_untrusted(self) -> bool:
@@ -621,6 +622,15 @@ def parse_backup_fingerprint(value: object) -> str | None:
     return None
 
 
+def _device_setup_complete(value: object) -> bool:
+    # Completion needs both explicit JSON booleans from the app.
+    return (
+        isinstance(value, dict)
+        and value.get("admin_active") is True
+        and value.get("vendor_setup_required") is False
+    )
+
+
 def parse_status_response(body: str) -> PanelStatus:
     """Parse status JSON and retain only bounded, privacy-safe known fields."""
     try:
@@ -650,6 +660,7 @@ def parse_status_response(body: str) -> PanelStatus:
         transport_refusal=_transport_refusal(parsed.get("panel_assistant_transport")),
         **_network_adb(parsed.get("network_adb")),
         backup_fingerprint=parse_backup_fingerprint(parsed.get("backup")),
+        device_setup_complete=_device_setup_complete(parsed.get("device_setup")),
         zigbee_gateway=_sanitize_component(
             parsed,
             "zigbee_gateway",

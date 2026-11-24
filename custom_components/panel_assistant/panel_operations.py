@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant, callback
 from .const import DOMAIN
 
 DATA_PANEL_OPERATIONS: Final = "panel_operations"
+_DATA_PANEL_REVISIONS: Final = "panel_operation_revisions"
 
 
 def _operations(hass: HomeAssistant) -> set[str]:
@@ -31,6 +32,8 @@ def claim_panel_operation(hass: HomeAssistant, entry_id: str) -> bool:
     if entry_id in operations:
         return False
     operations.add(entry_id)
+    revisions: dict[str, int] = hass.data[DOMAIN].setdefault(_DATA_PANEL_REVISIONS, {})
+    revisions[entry_id] = revisions.get(entry_id, 0) + 1
     return True
 
 
@@ -38,6 +41,15 @@ def claim_panel_operation(hass: HomeAssistant, entry_id: str) -> bool:
 def panel_operation_active(hass: HomeAssistant, entry_id: str) -> bool:
     """Return whether an app-changing operation owns this panel."""
     return entry_id in hass.data.get(DOMAIN, {}).get(DATA_PANEL_OPERATIONS, ())
+
+
+@callback
+def idle_panel_operation_revision(hass: HomeAssistant, entry_id: str) -> int | None:
+    """Fence a read against operations that start even if they finish during it."""
+    if panel_operation_active(hass, entry_id):
+        return None
+    revisions: dict[str, int] = hass.data.get(DOMAIN, {}).get(_DATA_PANEL_REVISIONS, {})
+    return revisions.get(entry_id, 0)
 
 
 @callback

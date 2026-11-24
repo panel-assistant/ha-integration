@@ -109,6 +109,7 @@ _KNOWN_HEALTH_FIELDS = frozenset(
         "ha_net_age",
         "pa_restarting",
         "adb",
+        "home_pending",
         REST_CHALLENGE_FIELD,
     }
 )
@@ -314,6 +315,8 @@ class PanelHealth:
     # and whenever the panel's network ADB is not announced.
     adb_serial: str | None = None
     http_peer: tuple[str, str] | None = field(default=None, compare=False, repr=False)
+    # Passive completion needs a valid HOME report even when no claim is pending.
+    home_pending_known: bool = False
 
     def as_dict(
         self,
@@ -499,6 +502,7 @@ def parse_health_response(body: str) -> PanelHealth:
         else None
     )
 
+    home_pending = fields.get("home_pending")
     return PanelHealth(
         version=tokens[1],
         panel_id=panel_id,
@@ -511,7 +515,8 @@ def parse_health_response(body: str) -> PanelHealth:
         package=package,
         version_code=version_code,
         setup_complete=fields.get("setup_complete") == "1",
-        home_pending=fields.get("home_pending") == "1",
+        home_pending=home_pending == "1",
+        home_pending_known=home_pending in ("0", "1"),
         protocol=protocol,
         restart=restart,
         # Discovery only, so an unusable value is dropped like `vc`.

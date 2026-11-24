@@ -2332,7 +2332,21 @@
         },
         "error": {
           "panel_not_ready": "{panel} non è ancora pronto: non ha risposto, la sua configurazione non è terminata oppure la richiesta di diventare la schermata Home non è stata completata. Verifica che il pannello sia acceso e che la configurazione sia terminata, poi seleziona nuovamente Invia.\n\nEsito della verifica: {reason}",
-          "panel_busy": "Un'altra operazione sta usando {panel}. Seleziona nuovamente Invia quando sarà terminata."
+          "panel_busy": "Un'altra operazione sta usando {panel}. Seleziona nuovamente Invia quando sarà terminata.",
+          "panel_not_loaded": "Home Assistant has not loaded {panel} yet. In Settings → Devices & services, check that Panel Assistant is enabled for this panel and has finished loading, then select Submit again.",
+          "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
+          "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
+          "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
+          "panel_app_unmanaged": "The app running on {panel} is unsupported by this integration. Check which app is installed on the panel before trying again.",
+          "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
+          "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
+          "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
+          "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
+          "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",
+          "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
+          "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
+          "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
+          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again."
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant. Non gli è stato inviato nulla.\n\nPer risolvere:\n1. Leggi [la guida alle riparazioni]({learn_more_url}).\n2. Aggiungi nuovamente il pannello se lo usi ancora.\n\n[Scopri di più]({learn_more_url})"
