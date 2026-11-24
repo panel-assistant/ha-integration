@@ -25,7 +25,6 @@ from homeassistant.helpers import issue_registry as ir
 from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
 from .client import (
-    _MAX_LEGACY_INFO_BYTES,
     _PACKAGE_NAME_PATTERN,
     CannotConnectError,
     HandBackRefusedError,
@@ -73,7 +72,6 @@ OP_COMMIT: Final = "install.apk.commit"
 OP_DISCARD: Final = "install.apk.discard"
 OP_HEALTH: Final = "health"
 OP_INSTALL_STATUS: Final = "install.status"
-OP_INFO: Final = "info"
 OP_HAND_BACK_HOME: Final = "hand_back_home"
 HAND_BACK_WAIT_SECONDS: Final = 30.0
 # A request the panel asks its owner to approve on its screen waits this long
@@ -271,15 +269,6 @@ class SessionCarrier:
         return parse_panel_install_status(
             _compact(await self._read(OP_INSTALL_STATUS), MAX_INSTALL_RESPONSE_BYTES)
         )
-
-    async def async_get_legacy_install_capability(self) -> bool:
-        """Read the dashboard's privileged-route bit, as HTTP's ``/info`` does."""
-        payload = json.loads(
-            _compact(await self._read(OP_INFO), _MAX_LEGACY_INFO_BYTES)
-        )
-        if not isinstance(payload, dict) or type(payload.get("shot")) is not bool:
-            raise InvalidResponseError
-        return bool(payload["shot"])
 
     async def async_hand_back_home(
         self, *, require_brightness_proof: bool = False
@@ -750,14 +739,6 @@ class SessionFirst:
             "install.status",
             self._session.async_get_panel_install_status,
             lambda client: client.async_get_panel_install_status(),
-        )
-
-    async def async_get_legacy_install_capability(self) -> bool:
-        """Read an older panel's privileged-route bit."""
-        return await self._first(
-            "info",
-            self._session.async_get_legacy_install_capability,
-            lambda client: client.async_get_legacy_install_capability(),
         )
 
     async def async_hand_back_home(self) -> str:

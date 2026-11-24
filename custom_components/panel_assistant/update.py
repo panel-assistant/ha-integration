@@ -90,7 +90,6 @@ from .update_progress import UpdateProgress
 from .update_route import (
     ROUTE_ADB,
     ROUTE_ATTRIBUTE,
-    ROUTE_STAGED,
     ROUTE_UNAVAILABLE_ATTRIBUTE,
     api_capability,
     async_admit_adb_target,
@@ -197,7 +196,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
         self._adb_ready_key: tuple[object, ...] | None = None
-        self._legacy_api_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
         self._route_task: asyncio.Task[None] | None = None
         self._route_attempt_key: tuple[object, ...] | None = None
@@ -286,12 +284,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             return self._session_route()
         if api_capability(self.coordinator.data) == "api":
             return True
-        if (
-            api_capability(self.coordinator.data) is None
-            and self._legacy_api_ready_key is not None
-            and self._legacy_api_ready_key == self._route_key()
-        ):
-            return True
         return (
             self._adb_ready_key is not None
             and self._adb_ready_key == self._route_key()
@@ -308,7 +300,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         )
         if api_capability(self.coordinator.data) == "api" and not needs_verification:
             self._adb_ready_key = None
-            self._legacy_api_ready_key = None
             self._route_checked_key = None
             self._route_attempt_key = None
             self._cancel_route_timer()
@@ -449,7 +440,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if key == self._route_key():
             self._route_checked_key = key
             self._adb_ready_key = key if route == ROUTE_ADB else None
-            self._legacy_api_ready_key = key if route == ROUTE_STAGED else None
             attributes = dict(self._attr_extra_state_attributes)
             if not self._has_install_route():
                 attributes[ROUTE_UNAVAILABLE_ATTRIBUTE] = route_unavailable_reason(

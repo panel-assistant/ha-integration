@@ -625,8 +625,8 @@ async def test_an_app_on_an_older_protocol_is_updated_over_adb(
 ) -> None:
     """It can install for itself only with a session's policy, which it never gets.
 
-    So its own install route, reported in its status or by an older app's
-    privileged-route probe, is passed over for the authorized ADB route.
+    So its own install route, whatever its status reports, is passed over for
+    the authorized ADB route.
     """
     hass.config_entries.async_update_entry(
         route.entry, data={CONF_ADDRESS: "192.168.1.10"}
@@ -639,8 +639,6 @@ async def test_an_app_on_an_older_protocol_is_updated_over_adb(
         ),
         status_error=None,
     )
-    legacy_probe = AsyncMock(return_value=True)
-    route.client.async_get_legacy_install_capability = legacy_probe
     route.client.async_discard_apk = AsyncMock()
     deliver = AsyncMock()
     monkeypatch.setattr(route.entity._delivery, "async_deliver_adb", deliver)
@@ -649,7 +647,6 @@ async def test_an_app_on_an_older_protocol_is_updated_over_adb(
     await route.entity.async_install(None, False)
 
     deliver.assert_awaited_once()
-    legacy_probe.assert_not_awaited()
     route.client.async_stage_apk.assert_not_awaited()
 
 

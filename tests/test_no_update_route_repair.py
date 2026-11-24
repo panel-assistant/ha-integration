@@ -1,7 +1,6 @@
 """A panel that cannot be updated says so, and the link it offers leaks nothing."""
 
 from dataclasses import replace
-from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -43,7 +42,7 @@ def _status(**overrides) -> PanelStatus:
     return PanelStatus(**fields)
 
 
-@pytest.mark.parametrize("reported", ["hardware", "no_device", "no_status"])
+@pytest.mark.parametrize("reported", ["hardware", "no_device"])
 async def test_route_loss_offers_a_hardware_help_url_without_panel_identity(
     hass: HomeAssistant, route, reported: str
 ) -> None:
@@ -53,16 +52,11 @@ async def test_route_loss_offers_a_hardware_help_url_without_panel_identity(
     )
     entry.add_to_hass(hass)
     status = (
-        None
-        if reported == "no_status"
-        else _status(panel_assistant_device=None)
-        if reported == "no_device"
-        else _status()
+        _status(panel_assistant_device=None) if reported == "no_device" else _status()
     )
     route.entity.coordinator.data = replace(
         route.entity.coordinator.data, status=status
     )
-    route.client.async_get_legacy_install_capability = AsyncMock(return_value=False)
     route.probe_target.return_value = InstallTargetProbe(
         state=InstallTargetState.ADB_UNAUTHORIZED
     )

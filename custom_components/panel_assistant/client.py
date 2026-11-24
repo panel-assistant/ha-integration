@@ -37,7 +37,6 @@ from .const import (
     DISPLAY_PATH,
     HAND_BACK_HOME_PATH,
     HEALTH_PATH,
-    INFO_PATH,
     INSTALL_STATUS_PATH,
     MAX_ANDROID_INTEGER,
     MAX_BACKUP_BYTES,
@@ -84,7 +83,6 @@ _SAVED_ACCOUNT_QUERY = "saved_account=1"
 _SIGNED_READ_ROUTES = frozenset(
     {
         f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}",
-        INFO_PATH,
         STATUS_PATH,
         INSTALL_STATUS_PATH,
     }
@@ -776,7 +774,6 @@ def parse_update_approval_response(
     raise unrecognized
 
 
-_MAX_LEGACY_INFO_BYTES = 256 * 1024
 _MAX_SETUP_BYTES = 64 * 1024
 _MAX_REFUSAL_REASON_BYTES = 256
 _MAX_REFUSAL_REASON_CHARS = 120
@@ -1082,25 +1079,6 @@ class HaPaneldClient:
             return parse_status_response(body.decode("utf-8"))
         except UnicodeDecodeError as err:
             raise InvalidResponseError from err
-
-    async def async_get_legacy_install_capability(self) -> bool:
-        """Read the old panel's privileged-route bit until it reports a typed one.
-
-        Older Android builds use this same live bit for their self-installer and
-        the `shot` field on the dashboard hydration response. This compatibility
-        read lets those panels update into the explicit status contract.
-        """
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(INFO_PATH),
-            _MAX_LEGACY_INFO_BYTES,
-        )
-        try:
-            payload = json.loads(body)
-        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as err:
-            raise InvalidResponseError from err
-        if not isinstance(payload, dict) or type(payload.get("shot")) is not bool:
-            raise InvalidResponseError
-        return bool(payload["shot"])
 
     async def async_get_panel_install_status(self) -> PanelInstallStatus:
         """Read fixed operation progress while an accepted update restarts the panel."""

@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -134,7 +135,6 @@ async def test_a_rootless_panel_that_installs_its_own_update_has_a_route(
     await route.entity._async_refresh_route()
 
     assert route.entity._has_install_route()
-    assert route.entity._legacy_api_ready_key is not None
     assert _issue(hass, entry) is None
 
 
@@ -171,6 +171,63 @@ async def test_an_unreachable_panel_is_not_accused_of_losing_its_route(
     route.entity._handle_coordinator_update()
     await hass.async_block_till_done(wait_background_tasks=True)
 
+    assert _issue(hass, entry) is None
+
+
+@pytest.mark.parametrize("has_offer", [True, False])
+@pytest.mark.parametrize("status_error", ["unavailable", None])
+async def test_a_status_not_read_yet_leaves_the_route_to_the_next_poll(
+    route, hass: HomeAssistant, has_offer: bool, status_error: str | None
+) -> None:
+    """Every app this integration admits reports its install capability.
+
+    Until a poll reads it, the route is unknown rather than lost: nothing is
+    offered, no ADB probe reaches the panel and no Repair accuses it. The next
+    poll that reads the status settles the route.
+    """
+    entry = _entry(hass)
+    if not has_offer:
+        _up_to_date(route)
+    route.probe_target.return_value = InstallTargetProbe(
+        state=InstallTargetState.ADB_UNAUTHORIZED
+    )
+    route.client.async_discard_apk = AsyncMock()
+    readable = route.entity.coordinator.data
+    route.entity.coordinator.data = replace(
+        readable,
+        # A failed status read, or a status without the capability field.
+        status=None
+        if status_error
+        else PanelStatus(warning_count=0, capability_count=0),
+        status_error=status_error,
+    )
+
+    route.entity._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert not route.entity._has_install_route()
+    assert route.entity.latest_version == route.entity.installed_version
+    with pytest.raises(HomeAssistantError) as refused:
+        await route.entity.async_install(None, False)
+    assert refused.value.translation_key == "update_unavailable"
+    route.client.async_stage_apk.assert_not_awaited()
+    route.adb_install.assert_not_awaited()
+    route.probe_target.assert_not_awaited()
+    assert _issue(hass, entry) is None
+
+    route.entity.coordinator.data = replace(
+        readable,
+        status=PanelStatus(
+            warning_count=0, capability_count=0, install_capability="api"
+        ),
+    )
+    route.entity._handle_coordinator_update()
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert route.entity._has_install_route()
+    assert route.entity.latest_version == (
+        "0.9.7-rc4 build 772" if has_offer else route.entity.installed_version
+    )
     assert _issue(hass, entry) is None
 
 
