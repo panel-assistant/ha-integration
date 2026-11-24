@@ -63,6 +63,38 @@ _RETAINED = {
 }
 
 
+# RestoreRoutes emits these only after the managed restore has verified the
+# downloaded blob. Panel-side planning failures also use invalid_value, so
+# new or unknown diagnostics must preserve the current recovery pin.
+_ARCHIVE_REJECTION_CODES = {
+    "companion-payload-invalid",
+    "restore-app-state-invalid",
+    "restore-archive-entries-invalid",
+    "restore-archive-metadata-invalid",
+    "restore-companion-section-invalid",
+    "restore-config-invalid",
+    "restore-config-missing",
+    "restore-entity-object-invalid",
+    "restore-entity-owner-missing",
+    "restore-entity-state-invalid",
+    "restore-legacy-too-large",
+    "restore-not-panel-backup",
+    "restore-passphrase-or-bundle-invalid",
+    "restore-passphrase-required",
+    "restore-profile-archive-invalid",
+    "restore-profile-catalog-invalid",
+    "restore-profiles-object-invalid",
+    "restore-schema-missing",
+    "restore-state-object-invalid",
+}
+# These restore checks have no structured presentation in the reply.
+_ARCHIVE_REJECTION_ERRORS = {
+    "bundle-too-large",
+    "invalid dashboard ignored findings",
+    "invalid owner choices",
+}
+
+
 type _CommitResult = Literal[
     "settled", "retained", "recovery-unavailable", "settings-invalid"
 ]
@@ -74,6 +106,19 @@ class ReclaimResponseError(Exception):
 
 class _InvalidSettingsPreview(PanelBackupInvalidError):
     """Android validated the downloaded archive and rejected its settings."""
+
+
+def _archive_rejected(result: dict[str, Any]) -> bool:
+    if result.get("ok") is not False:
+        return False
+    presentation = result.get("presentation")
+    if "presentation" not in result:
+        error = result.get("error")
+        return isinstance(error, str) and error in _ARCHIVE_REJECTION_ERRORS
+    if not isinstance(presentation, dict) or presentation.get("params") != {}:
+        return False
+    code = presentation.get("code")
+    return isinstance(code, str) and code in _ARCHIVE_REJECTION_CODES
 
 
 def _artifact(raw: Any) -> ReclaimArtifact:
@@ -173,16 +218,11 @@ class _Pass:
         result = outcome.result
         if not isinstance(result, dict):
             raise ReclaimResponseError
-        # The same envelope also reports blob transfer failures. The settings
-        # validation body proves Android actually checked the downloaded archive.
         if (
             op == "backup_reclaim_preview"
             and outcome.outcome == OUTCOME_REFUSED
             and outcome.code == ERR_INVALID_VALUE
-            and result.get("ok") is False
-            and result.get("error") == "invalid backup config"
-            and result.get("presentation")
-            == {"code": "restore-config-invalid", "params": {}}
+            and _archive_rejected(result)
         ):
             raise _InvalidSettingsPreview
         if outcome.outcome != OUTCOME_APPLIED:

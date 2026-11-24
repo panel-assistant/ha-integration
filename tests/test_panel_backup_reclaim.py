@@ -46,6 +46,57 @@ DID = "d" * 64
 FINGERPRINT = "a" * 64
 
 
+# Refusals emitted by Android's managed restore after checking the fetched blob.
+_ARCHIVE_REFUSALS = {
+    "restore-not-panel-backup": "not a Panel Assistant backup",
+    "restore-passphrase-required": "this bundle is encrypted — enter its passphrase",
+    "restore-passphrase-or-bundle-invalid": "wrong passphrase or corrupt bundle",
+    "restore-legacy-too-large": (
+        "legacy backup is too large; create a new backup before restoring"
+    ),
+    "restore-config-missing": "backup contains no config object",
+    "restore-schema-missing": "backup contains no valid schema",
+    "restore-config-invalid": "invalid backup config",
+    "restore-entity-object-invalid": "invalid entity_state object",
+    "restore-profiles-object-invalid": "invalid profiles object",
+    "restore-companion-section-invalid": "Invalid Companion restore section",
+    "restore-state-object-invalid": "invalid state object",
+    "restore-archive-metadata-invalid": "invalid backup archive metadata",
+    "restore-archive-entries-invalid": (
+        "backup archive contains missing or unexpected files"
+    ),
+    "restore-entity-state-invalid": "invalid owner-scoped entity state",
+    "restore-entity-owner-missing": "entity state is missing its owner namespace",
+    "restore-app-state-invalid": "invalid app_state payload",
+    "restore-profile-archive-invalid": "invalid profile archive entry",
+    "restore-profile-catalog-invalid": "invalid profile catalog",
+    "companion-payload-invalid": "invalid Companion restore section",
+}
+_ARCHIVE_REFUSALS_WITHOUT_PRESENTATION = {
+    "bundle-too-large": "bundle-too-large",
+    "invalid-dashboard-ignored-findings": "invalid dashboard ignored findings",
+    "invalid-owner-choices": "invalid owner choices",
+}
+
+
+def _archive_refusal(code: str) -> transport_sessions.CommandOutcome:
+    if code in _ARCHIVE_REFUSALS_WITHOUT_PRESENTATION:
+        return transport_sessions.CommandOutcome(
+            "refused",
+            "invalid_value",
+            {"ok": False, "error": _ARCHIVE_REFUSALS_WITHOUT_PRESENTATION[code]},
+        )
+    return transport_sessions.CommandOutcome(
+        "refused",
+        "invalid_value",
+        {
+            "ok": False,
+            "error": _ARCHIVE_REFUSALS[code],
+            "presentation": {"code": code, "params": {}},
+        },
+    )
+
+
 @pytest.fixture
 def hass_storage() -> dict[str, Any]:
     """Use files for the central durability check."""
@@ -104,6 +155,13 @@ def _archive(did: str, *, created: str = "1760000000000") -> bytes:
         "removed",
         "newer-settings",
         "newer-settings-missing-raw",
+        *(f"newer-settings-{code}" for code in _ARCHIVE_REFUSALS),
+        *(f"newer-settings-{code}" for code in _ARCHIVE_REFUSALS_WITHOUT_PRESENTATION),
+        "newer-settings-blob-unavailable",
+        "newer-settings-restore-unavailable",
+        "newer-settings-busy",
+        "newer-settings-profile-not-restorable",
+        "newer-settings-unknown-archive-diagnostic",
         "newer-settings-ambiguous",
         "newer-settings-blob-mismatch",
         "newer-settings-unrecognized-refusal",
@@ -194,17 +252,70 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     requests: list[str] = []
     previews: list[str] = []
     commits: dict[str, int] = {}
-    invalid_settings = {
-        "ok": False,
-        "error": "invalid backup config",
-        "errors": ["invalid setting"],
-        "presentation": {"code": "restore-config-invalid", "params": {}},
+    older_refusal = _archive_refusal("restore-config-invalid")
+    refusal_code = interruption.removeprefix("newer-settings-")
+    if (
+        refusal_code in _ARCHIVE_REFUSALS
+        or refusal_code in _ARCHIVE_REFUSALS_WITHOUT_PRESENTATION
+    ):
+        older_refusal = _archive_refusal(refusal_code)
+    unresolved_replies = {
+        "newer-settings-ambiguous": transport_sessions.CommandOutcome(
+            "failed", "invalid_value", older_refusal.result
+        ),
+        "newer-settings-blob-mismatch": transport_sessions.CommandOutcome(
+            "refused", "invalid_value", {"ok": False, "error": "blob-mismatch"}
+        ),
+        "newer-settings-blob-unavailable": transport_sessions.CommandOutcome(
+            "refused", "failed", {"ok": False, "error": "blob-unavailable"}
+        ),
+        "newer-settings-restore-unavailable": transport_sessions.CommandOutcome(
+            "refused",
+            "hardware_unavailable",
+            {
+                "ok": False,
+                "error": "profile catalog restore is unavailable",
+                "presentation": {
+                    "code": "restore-profile-restore-unavailable",
+                    "params": {},
+                },
+            },
+        ),
+        "newer-settings-busy": transport_sessions.CommandOutcome(
+            "refused", "failed", {"status": "busy"}
+        ),
+        "newer-settings-profile-not-restorable": transport_sessions.CommandOutcome(
+            "refused",
+            "invalid_value",
+            {
+                "ok": False,
+                "error": "profile catalog is not restorable",
+                "presentation": {
+                    "code": "restore-profile-catalog-not-restorable",
+                    "params": {},
+                },
+            },
+        ),
+        "newer-settings-unknown-archive-diagnostic": transport_sessions.CommandOutcome(
+            "refused",
+            "invalid_value",
+            {
+                "ok": False,
+                "error": "unknown restore diagnostic",
+                "presentation": {
+                    "code": "restore-future-section-invalid",
+                    "params": {},
+                },
+            },
+        ),
+        "newer-settings-unrecognized-refusal": transport_sessions.CommandOutcome(
+            "refused", "invalid_value", {"ok": False, "error": "invalid-request"}
+        ),
+        "newer-settings-unsupported-preview": transport_sessions.CommandOutcome(
+            "refused", "unsupported"
+        ),
     }
-    unresolved_preview = interruption in {
-        "newer-settings-ambiguous",
-        "newer-settings-blob-mismatch",
-        "newer-settings-unrecognized-refusal",
-        "newer-settings-unsupported-preview",
+    unresolved_preview = interruption in unresolved_replies or interruption in {
         "newer-settings-preview-io-error",
         "newer-settings-sync-error",
     }
@@ -280,25 +391,7 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                     previews.append(previous_snapshot)
                     if interruption == "newer-settings-preview-io-error":
                         raise OSError("connection closed during preview")
-                    if interruption == "newer-settings-blob-mismatch":
-                        return transport_sessions.CommandOutcome(
-                            "refused",
-                            "invalid_value",
-                            {"ok": False, "error": "blob-mismatch"},
-                        )
-                    if interruption == "newer-settings-unrecognized-refusal":
-                        return transport_sessions.CommandOutcome(
-                            "refused",
-                            "invalid_value",
-                            {"ok": False, "error": "invalid-request"},
-                        )
-                    if interruption == "newer-settings-unsupported-preview":
-                        return transport_sessions.CommandOutcome(
-                            "refused", "unsupported"
-                        )
-                    return transport_sessions.CommandOutcome(
-                        "failed", "invalid_value", invalid_settings
-                    )
+                    return unresolved_replies[interruption]
             response = await client.get(blob["url"])
             assert response.status == 200
             archive = await response.read()
@@ -307,16 +400,12 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 entry.entry_id, previous_snapshot
             ):
                 previews.append(previous_snapshot)
-                return transport_sessions.CommandOutcome(
-                    "refused", "invalid_value", invalid_settings
-                )
+                return older_refusal
             snapshot_id = store.snapshots(entry.entry_id)[0].id
             assert archive == await store.async_archive(entry.entry_id, snapshot_id)
             previews.append(snapshot_id)
             if interruption == "denied-preview":
-                return transport_sessions.CommandOutcome(
-                    "refused", "invalid_value", invalid_settings
-                )
+                return older_refusal
             return transport_sessions.CommandOutcome(
                 "applied", None, {"ok": True, "dry_run": True}
             )
