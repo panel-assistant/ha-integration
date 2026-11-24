@@ -599,6 +599,9 @@ class PanelBackupStore:
         previewed: bytes,
     ) -> None:
         """Exchange pins after verifying the complete replacement recovery point."""
+        # Raw custody is content-addressed and immutable. Its disk checks must
+        # leave the store lock available to Home Assistant's backup hook.
+        await self._async_verify_raw_reclaim(entry_id, intent)
         async with self._lock:
             intents = self.reclaim_intents(entry_id)
             if previous not in intents or self.reclaim_discovery(entry_id) != (
@@ -606,7 +609,6 @@ class PanelBackupStore:
                 intent.snapshot_id,
             ):
                 raise PanelBackupNotFoundError
-            await self._async_verify_raw_reclaim(entry_id, intent)
             archive = await self._async_verify_reclaim_archive(entry_id, intent)
             if archive != previewed:
                 raise PanelBackupInvalidError

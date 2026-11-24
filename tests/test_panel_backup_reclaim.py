@@ -29,6 +29,9 @@ from custom_components.panel_assistant import (
     panel_backup_recovery,
     transport_sessions,
 )
+from custom_components.panel_assistant import (
+    backup as backup_platform,
+)
 from custom_components.panel_assistant.blob import BLOB_PATH, async_get_blobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
@@ -189,6 +192,7 @@ def _archive(
         "newer-settings-replacement-wrong-owner",
         "newer-settings-replacement-sync-error",
         "newer-settings-replacement-changed-bytes",
+        "newer-settings-replacement-ha-backup-freeze",
         "missing-raw",
         "corrupt-raw",
         "pending-raw-fsync",
@@ -247,6 +251,33 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     monkeypatch.setattr(panel_backup_reclaim, "async_get_sessions", lambda _: sessions)
     release_custody = Event()
     custody_started = asyncio.Event()
+    replacement_previewed = Event()
+    replacement_verified = asyncio.Event()
+    hold_outcomes: list[bool] = []
+    during_ha_backup = interruption == "newer-settings-replacement-ha-backup-freeze"
+    if during_ha_backup:
+        loop = asyncio.get_running_loop()
+        verify_raw = store.recovery_custody.verify
+        hold = store.async_hold
+
+        def slow_replacement_verify(*args: Any) -> None:
+            replacement = replacement_previewed.is_set()
+            if replacement:
+                loop.call_soon_threadsafe(custody_started.set)
+                assert release_custody.wait(15)
+            verify_raw(*args)
+            if replacement:
+                loop.call_soon_threadsafe(replacement_verified.set)
+
+        async def observe_hold(wait: float, limit: float) -> bool:
+            acquired = await hold(wait, limit)
+            hold_outcomes.append(acquired)
+            return acquired
+
+        monkeypatch.setattr(store.recovery_custody, "verify", slow_replacement_verify)
+        monkeypatch.setattr(store, "async_hold", observe_hold)
+        # The hold should be available immediately while the raw worker is paused.
+        monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.0)
     if interruption == "concurrent":
         loop = asyncio.get_running_loop()
         keep_file = store.recovery_custody.keep_file
@@ -479,6 +510,8 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 replace_rebuild_once = replacement_fault == "changed-bytes"
             if interruption == "denied-preview":
                 return older_refusal
+            if during_ha_backup and previous_snapshot is not None:
+                replacement_previewed.set()
             return transport_sessions.CommandOutcome(
                 "applied", None, {"ok": True, "dry_run": True}
             )
@@ -653,7 +686,26 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         panel_backup_reclaim.async_follow_reclaim(hass, entry.entry_id)
     else:
         await async_sweep_panel_backups(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
+    if during_ha_backup:
+        try:
+            await asyncio.wait_for(custody_started.wait(), timeout=10)
+            await backup_platform.async_pre_backup(hass)
+            assert hold_outcomes == [True]
+            release_custody.set()
+            await asyncio.wait_for(replacement_verified.wait(), timeout=10)
+            reloaded = type(store)(hass)
+            await reloaded.async_load()
+            (pending,) = reloaded.reclaim_intents(entry.entry_id)
+            assert pending.snapshot_id == previous_snapshot
+            replacement = reloaded.snapshots(entry.entry_id)[0].id
+            assert reloaded.reclaim_discovery(entry.entry_id) == (DID, replacement)
+            assert requests.count("backup_reclaim_commit") == 1
+        finally:
+            release_custody.set()
+            await backup_platform.async_post_backup(hass)
+            await hass.async_block_till_done(wait_background_tasks=True)
+    else:
+        await hass.async_block_till_done(wait_background_tasks=True)
     assert requests.count("backup") == (2 if newer_settings else 1)
     assert requests.count("backup_reclaim_read") == candidates + recapture
     if unresolved_preview:
@@ -732,6 +784,10 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             store.snapshots(entry.entry_id)[0].id,
         ]
     assert requests.count("backup_reclaim_commit") == 2 * candidates
+    if during_ha_backup:
+        assert "home_assistant_backup" in [
+            record["event"] for record in store.log(entry.entry_id)
+        ]
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert store.reclaim_activity(entry.entry_id)["reclaimed_bytes"] == (
         0 if interruption == "lost-result" else candidates * len(raw)
