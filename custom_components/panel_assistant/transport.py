@@ -517,17 +517,6 @@ async def _accept_pending_hello(
     if not admitted(checking_endpoint=recover_endpoint):
         connection.send_error(msg["id"], ERR_UNKNOWN_PANEL, "Panel admission changed.")
         return
-    # Accepting hello consumes the panel's staged recovery proof. Let it retry
-    # until Core's delayed save makes this exact replacement recoverable.
-    removed = _removed_panels(hass)
-    if removed is not None and removed.managed(msg["did"]):
-        saved = await removed.async_confirm_replacement(entry.entry_id, msg["did"])
-        if not saved or not admitted(checking_endpoint=recover_endpoint):
-            if connection.subscriptions.get(msg["id"]) is pending:
-                connection.send_error(
-                    msg["id"], ERR_UNKNOWN_PANEL, "The panel entry is not ready."
-                )
-            return
     if recover_endpoint:
         coordinator = entry.runtime_data.coordinator
         recovered = await coordinator.async_recover_managed_hello(
@@ -569,6 +558,20 @@ async def _accept_pending_hello(
             _LOGGER.debug(
                 "Local panel commands deferred while install custody is unreadable"
             )
+    # Accepting hello consumes the panel's staged recovery proof. Let it retry
+    # until Core's delayed save makes this exact replacement recoverable.
+    removed = _removed_panels(hass)
+    removal_record = None
+    if removed is not None and removed.managed(msg["did"]):
+        removal_record = await removed.async_confirm_replacement(
+            entry.entry_id, msg["did"]
+        )
+        if removal_record is None:
+            if connection.subscriptions.get(msg["id"]) is pending:
+                connection.send_error(
+                    msg["id"], ERR_UNKNOWN_PANEL, "The panel entry is not ready."
+                )
+            return
     if not admitted():
         if connection.subscriptions.get(msg["id"]) is pending:
             connection.send_error(
@@ -582,7 +585,11 @@ async def _accept_pending_hello(
             msg["id"], ERR_SESSION_UNKNOWN, "The panel account is not ready."
         )
         return
-    _accept_hello(hass, connection, msg, entry, high, local_adb_allowed=allowed)
+    accepted = _accept_hello(
+        hass, connection, msg, entry, high, local_adb_allowed=allowed
+    )
+    if accepted and removed is not None and removal_record is not None:
+        await removed.async_retire_replacement(msg["did"], removal_record)
 
 
 @callback
@@ -637,7 +644,7 @@ def _accept_hello(
     high: int,
     *,
     local_adb_allowed: bool = True,
-) -> None:
+) -> bool:
     """Grant a session only after synchronous admission or completed address proof."""
     did = msg["did"]
     user_id = connection.user.id
@@ -804,7 +811,7 @@ def _accept_hello(
     ):
         sessions.close(session, REASON_SUPERSEDED)
         connection.send_error(msg["id"], ERR_SESSION_UNKNOWN, "No such session.")
-        return
+        return False
     if session.voice_stream_client_id is not None:
         assert voice_stream is not None
         voice_stream.attach(
@@ -831,6 +838,7 @@ def _accept_hello(
 
     if (profiles := async_get_profile_convergence(hass)) is not None:
         profiles.changed(session.entry_id)
+    return True
 
 
 def _send_event(

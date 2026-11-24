@@ -78,7 +78,6 @@ from .presence_sources import (
 from .removed_panels import (
     async_forget_removed_panel,
     async_load_removed_panels,
-    async_remember_removed_panel,
 )
 from .repairs_microphone import async_delete_microphone_issue
 from .repairs_not_signed_in import (
@@ -643,7 +642,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
 
     The panel is remembered so its next hello learns of the removal.
     """
-    from .const import CONF_LOCAL_ACCOUNT_REFRESH_ID
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
     from .local_account import async_local_accounts
@@ -651,13 +649,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     from .transport_binding import async_discard_binding_request
 
     accounts = await async_local_accounts(hass)
-    managed = entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None or (
-        accounts.binding(entry.entry_id) is not None
-    )
     async_discard_binding_request(hass, _panel_did(entry))
-    await async_remember_removed_panel(hass, entry, managed=managed)
     try:
-        if not await accounts.async_discard(entry.entry_id) and managed:
+        if not await accounts.async_remove_panel(entry):
             _LOGGER.warning("Could not verify removal of the managed panel grant")
     except Exception:
         _LOGGER.exception("Could not finish removal of the managed panel grant")

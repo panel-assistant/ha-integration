@@ -12,10 +12,12 @@ from uuid import uuid4
 
 from homeassistant.auth.const import GROUP_ID_USER
 from homeassistant.auth.models import TOKEN_TYPE_NORMAL, RefreshToken, User
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
+from .client import is_valid_discovery_id
 from .const import (
     CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_LOCAL_ACCOUNT_SETUP_DID,
@@ -50,6 +52,7 @@ class _Enrollment:
     marker: str
     refresh_id: str | None = None
     status: Literal["pending", "active", "discarding"] = "pending"
+    did: str | None = None
 
 
 def _read_store(path: Path, key: str, maximum: int) -> dict[str, Any]:
@@ -110,6 +113,13 @@ def _load_bindings(
                 or row.marker in seen_markers
                 or not isinstance(row.client_id, str)
                 or not 0 < len(row.client_id) <= 1024
+                or (
+                    row.did is not None
+                    and (
+                        not isinstance(row.did, str)
+                        or not is_valid_discovery_id(row.did)
+                    )
+                )
                 or row.status not in {"pending", "active", "discarding"}
                 or (row.status == "active" and row.refresh_id is None)
                 or (
@@ -438,17 +448,27 @@ class LocalAccounts:
         return client_id
 
     async def async_prepare(
-        self, entry_id: str, old_refresh: RefreshToken
+        self, entry_id: str, old_refresh: RefreshToken, *, did: str | None = None
     ) -> RefreshToken | None:
         """Prepare or resume a replacement for the exact authenticated session."""
         async with self._lock:
             old_user_id = old_refresh.user.id
             if not _identifier(entry_id):
                 return None
+            if did is not None:
+                entry = self.hass.config_entries.async_get_entry(entry_id)
+                if (
+                    not is_valid_discovery_id(did)
+                    or entry is None
+                    or entry.unique_id != did
+                    or entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) != did
+                ):
+                    return None
 
             row = self._bindings.get(entry_id)
             if row is not None and (
                 row.status == "active"
+                or (row.did is not None and did != row.did)
                 or row.previous_user_id != old_user_id
                 or (
                     row.previous_refresh_id == old_refresh.id
@@ -485,7 +505,12 @@ class LocalAccounts:
                     old_refresh.id,
                     client_id,
                     f"Panel Assistant {uuid4().hex}",
+                    did=did,
                 )
+                if not await self._commit(user.id, self._bindings | {entry_id: row}):
+                    return None
+            elif row.did is None and did is not None:
+                row = replace(row, did=did)
                 if not await self._commit(user.id, self._bindings | {entry_id: row}):
                     return None
             refresh, ambiguous = self._find_refresh(user, row)
@@ -558,6 +583,34 @@ class LocalAccounts:
             self.hass.auth.async_get_refresh_token(binding.refresh_id) is refresh
         )
 
+    async def async_remove_panel(self, entry: ConfigEntry) -> bool:
+        """Save the panel's recovery record before revoking its exact grant."""
+        from .removed_panels import async_remember_removed_panel
+        from .transport import _panel_did
+
+        async with self._lock:
+            entry_id = entry.entry_id
+            row = self._bindings.get(entry_id)
+            managed = row is not None or (
+                entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None
+            )
+            if row is not None and row.did is None:
+                did = _panel_did(entry)
+                if isinstance(did, str) and is_valid_discovery_id(did):
+                    row = replace(row, did=did)
+                    if not await self._commit(
+                        self._user_id, self._bindings | {entry_id: row}
+                    ):
+                        return False
+            saved = await async_remember_removed_panel(
+                self.hass, entry, managed=managed
+            )
+            if managed and not saved:
+                return False
+            if row is None:
+                return not managed or self._available
+            return await self._discard(entry_id, row, removal_recorded=True)
+
     async def async_discard(
         self, entry_id: str, *, refresh_id: str | None = None
     ) -> bool:
@@ -588,7 +641,9 @@ class LocalAccounts:
                 return False
             return await self._discard(entry_id, row)
 
-    async def _discard(self, entry_id: str, row: _Enrollment) -> bool:
+    async def _discard(
+        self, entry_id: str, row: _Enrollment, *, removal_recorded: bool = False
+    ) -> bool:
         user_id = self._user_id
         if user_id is None:
             return False
@@ -596,7 +651,20 @@ class LocalAccounts:
             user_id, self._bindings | {entry_id: replace(row, status="discarding")}
         ):
             return False
-        if (user := await self.hass.auth.async_get_user(user_id)) is not None:
+        user = await self.hass.auth.async_get_user(user_id)
+        if (
+            not removal_recorded
+            and row.did is not None
+            and self.hass.config_entries.async_get_entry(entry_id) is None
+        ):
+            from .removed_panels import async_load_removed_panels
+
+            # Core removes the entry before the integration callback runs. On
+            # restart, restore the same recovery record before retrying revocation.
+            removed = await async_load_removed_panels(self.hass)
+            if not await removed.async_add(row.did, managed=True):
+                return False
+        if user is not None:
             refresh, ambiguous = self._find_refresh(user, row)
             if ambiguous:
                 return False

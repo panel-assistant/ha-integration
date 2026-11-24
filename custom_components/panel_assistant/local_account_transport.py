@@ -220,7 +220,7 @@ async def _offer(
             _finish_setup(hass, entry)
         return
     try:
-        candidate = await accounts.async_prepare(entry.entry_id, old)
+        candidate = await accounts.async_prepare(entry.entry_id, old, did=session.did)
         if candidate is None or not _eligible(hass, entry, session):
             return
         result = await async_manage_outcome(

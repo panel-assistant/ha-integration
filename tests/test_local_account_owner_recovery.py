@@ -21,8 +21,10 @@ from homeassistant.config_entries import SOURCE_ZEROCONF, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import storage
 from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
+from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
     async_test_home_assistant,
@@ -43,6 +45,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.install_network import async_pin_install_target
 from custom_components.panel_assistant.removed_panels import (
     MAX_REMOVED_PANELS,
+    REMOVED_PANELS_STORAGE_KEY,
     RemovedPanels,
 )
 from custom_components.panel_assistant.transport import DATA_REMOVED_PANELS
@@ -54,6 +57,8 @@ from .test_local_account_transport import (
     _exchange,
     _hello_as,
     _managed_panel,
+    _offered,
+    _open,
     _setup,
 )
 from .test_native import panel_patches
@@ -231,13 +236,15 @@ async def test_first_add_after_restart_listens_for_recovered_panel(
         )
 
 
+@pytest.mark.parametrize("repeat_remove", [False, True])
 async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
     tmp_path: Path,
+    repeat_remove: bool,
 ) -> None:
-    """A second Add recovers from the actual stores left by the first Add."""
+    """Add recovers after a crash, including after Remove and Add happen again."""
     entry, previous, managed, http = offline_panel
     await hass.config_entries.async_remove(entry.entry_id)
     assert await _exchange(http, managed) is None
@@ -281,7 +288,6 @@ async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
         added = result["result"]
         assert added.state is ConfigEntryState.LOADED
         assert added.unique_id == DID
-        assert added.data[CONF_TRANSPORT_USER_ID] == user.id
         return added
 
     async with TestServer(app) as server:
@@ -290,7 +296,17 @@ async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
             form = await start_add(hass, address)
             assert form["step_id"] == "reconnect_removed"
             socket = await hass_ws_client(hass, access)
-            first = await finish_add(hass, form, socket)
+            replacement = await finish_add(hass, form, socket)
+            assert replacement.data[CONF_TRANSPORT_USER_ID] == user.id
+            if repeat_remove:
+                removed_id = replacement.entry_id
+                removal = await hass.config_entries.async_remove(removed_id)
+                assert not removal["require_restart"]
+                form = await start_add(hass, address)
+                assert form["step_id"] == "reconnect_removed"
+                replacement = await finish_add(hass, form, socket)
+                assert replacement.entry_id != removed_id
+            replacement_user = replacement.data.get(CONF_TRANSPORT_USER_ID)
             early_hello = await _send(socket, _hello(did=DID, readd_setup_proof=proof))
             await socket.close()
             await hass.async_block_till_done()
@@ -298,7 +314,7 @@ async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
             await hass.async_add_executor_job(
                 copytree, hass.config.path(".storage"), tmp_path / ".storage"
             )
-            assert await hass.config_entries.async_unload(first.entry_id)
+            assert await hass.config_entries.async_unload(replacement.entry_id)
 
         async with async_test_home_assistant(config_dir=str(tmp_path)) as restarted:
             try:
@@ -320,9 +336,12 @@ async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
                     ) as saved:
                         second = await finish_add(restarted, form, socket)
                         await asyncio.wait_for(saved.wait(), timeout=10)
-                    assert second.entry_id != first.entry_id
+                    assert second.entry_id != replacement.entry_id
+                    assert replacement_user == user.id
+                    assert second.data[CONF_TRANSPORT_USER_ID] == user.id
                     assert early_hello.get("error", {}).get("code") == "unknown_panel"
-                    assert scoped_reads == ["/api/v1/setup"] * 2
+                    add_attempts = 3 if repeat_remove else 2
+                    assert scoped_reads == ["/api/v1/setup"] * add_attempts
 
                     assert (await _hello_as(socket, DID, management=False))["success"]
                     await socket.close()
@@ -338,6 +357,83 @@ async def test_rest_off_add_can_retry_after_crash_before_core_saves_entry(
                 for loaded in restarted.config_entries.async_loaded_entries(DOMAIN):
                     assert await restarted.config_entries.async_unload(loaded.entry_id)
                 await restarted.async_stop(force=True)
+
+
+async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    offline_panel: tuple[MockConfigEntry, RefreshToken, str, Any],
+    aiohttp_client: Any,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+) -> None:
+    """Startup writes recovery before revoking the removed panel's grant."""
+    entry, previous, managed, http = offline_panel
+    sibling = await _setup(hass, previous, OTHER_DID)
+    access = await _exchange(http, previous.token)
+    assert access is not None
+    socket = await hass_ws_client(hass, access)
+    offer, _ = await _offered(socket, previous, OTHER_DID)
+    sibling_grant = _open(offer, previous.token)["refresh_token"]
+    await socket.close()
+    sibling_access = await _exchange(http, sibling_grant)
+    assert sibling_access is not None
+    socket = await hass_ws_client(hass, sibling_access)
+    assert (await _hello_as(socket, OTHER_DID, management=False))["success"]
+    assert sibling.data[CONF_TRANSPORT_USER_ID] == entry.data[CONF_TRANSPORT_USER_ID]
+    await socket.close()
+    await hass.async_block_till_done()
+
+    recovery_path = hass.config.path(".storage", REMOVED_PANELS_STORAGE_KEY)
+    atomic_write = storage.write_utf8_file_atomic
+
+    def fail_recovery_write(path: str, *args: Any, **kwargs: Any) -> None:
+        if path == recovery_path:
+            raise WriteError("injected recovery write failure")
+        atomic_write(path, *args, **kwargs)
+
+    with (
+        patch.object(storage, "write_utf8_file_atomic", fail_recovery_write),
+        _observe_store_write(hass, "core.config_entries") as saved,
+    ):
+        assert not (await hass.config_entries.async_remove(entry.entry_id))[
+            "require_restart"
+        ]
+        await asyncio.wait_for(saved.wait(), timeout=10)
+    assert f"Error writing config for {REMOVED_PANELS_STORAGE_KEY}" in caplog.text
+    history = RemovedPanels(hass)
+    await history.async_load()
+    assert DID not in history
+    assert await _exchange(http, managed) is not None
+    assert await _exchange(http, sibling_grant) is not None
+
+    await hass.async_add_executor_job(
+        copytree, hass.config.path(".storage"), tmp_path / ".storage"
+    )
+    async with async_test_home_assistant(config_dir=str(tmp_path)) as restarted:
+        try:
+            restarted.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+            restarted.auth = await auth_manager_from_config(restarted, [], [])
+            await restarted.config_entries.async_initialize()
+            assert restarted.config_entries.async_get_entry(entry.entry_id) is None
+            entries = restarted.config_entries.async_entries(DOMAIN)
+            assert [loaded.entry_id for loaded in entries] == [sibling.entry_id]
+            assert restarted.auth.async_get_refresh_token_by_token(managed) is not None
+            sibling_health = replace(test_native.HEALTH, discovery_id=OTHER_DID)
+            with patch.object(test_native, "HEALTH", sibling_health), panel_patches():
+                assert await async_setup_component(restarted, DOMAIN, {})
+                await restarted.async_block_till_done(wait_background_tasks=True)
+            history = RemovedPanels(restarted)
+            await history.async_load()
+            assert history.managed(DID)
+            assert await async_setup_component(restarted, "auth", {})
+            restarted_http = await aiohttp_client(restarted.http.app)
+            assert await _exchange(restarted_http, managed) is None
+            assert await _exchange(restarted_http, sibling_grant) is not None
+        finally:
+            for loaded in restarted.config_entries.async_loaded_entries(DOMAIN):
+                assert await restarted.config_entries.async_unload(loaded.entry_id)
+            await restarted.async_stop(force=True)
 
 
 @pytest.mark.parametrize("changed_identity", [False, True])
