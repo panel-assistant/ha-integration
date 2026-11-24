@@ -221,22 +221,25 @@ class LocalAccounts:
         self._auth_path = Path(hass.config.path(".storage", "auth"))
         self._lock = asyncio.Lock()
         self._loaded = False
+        self._recovery_started = False
         self._available = False
         self._user_id: str | None = None
         self._creation_name: str | None = None
         self._bindings: dict[str, _Enrollment] = {}
 
-    async def async_load(self) -> None:
+    async def async_load(self, *, recover: bool = True) -> None:
         async with self._lock:
-            if self._loaded:
+            if not self._loaded:
+                state = await self.hass.async_add_executor_job(
+                    _load_bindings, Path(self._store.path)
+                )
+                if state is not None:
+                    self._user_id, self._creation_name, self._bindings = state
+                    self._available = True
+                self._loaded = True
+            if self._recovery_started or not recover:
                 return
-            state = await self.hass.async_add_executor_job(
-                _load_bindings, Path(self._store.path)
-            )
-            if state is not None:
-                self._user_id, self._creation_name, self._bindings = state
-                self._available = True
-            self._loaded = True
+            self._recovery_started = True
             interrupted = tuple(
                 entry_id
                 for entry_id, row in self._bindings.items()
@@ -269,6 +272,24 @@ class LocalAccounts:
                     or not self._entry_retains_binding(entry_id, row)
                 ):
                     await self._discard(entry_id, row)
+
+    async def async_recover_removed_panel(self, did: str) -> None:
+        """Retry an interrupted Remove when the owner asks to re-add that panel."""
+        async with self._lock:
+            for entry_id, row in tuple(self._bindings.items()):
+                if (
+                    row.did == did
+                    and self.hass.config_entries.async_get_entry(entry_id) is None
+                ):
+                    if not await self._async_record_removal(did):
+                        return
+                    await self._discard(entry_id, row, removal_recorded=True)
+
+    async def _async_record_removal(self, did: str) -> bool:
+        from .removed_panels import async_load_removed_panels
+
+        removed = await async_load_removed_panels(self.hass)
+        return await removed.async_add(did, managed=True)
 
     def manages_user(self, user_id: str) -> bool:
         """Reserve the stored user ID for exact managed bindings."""
@@ -652,24 +673,25 @@ class LocalAccounts:
         ):
             return False
         user = await self.hass.auth.async_get_user(user_id)
+        orphaned = (
+            not removal_recorded
+            and self.hass.config_entries.async_get_entry(entry_id) is None
+        )
+        if (
+            orphaned
+            and row.did is not None
+            and not await self._async_record_removal(row.did)
+        ):
+            return False
         if user is not None:
             refresh, ambiguous = self._find_refresh(user, row)
             if ambiguous:
                 return False
             if refresh is not None:
-                if (
-                    not removal_recorded
-                    and self.hass.config_entries.async_get_entry(entry_id) is None
-                ):
-                    from .removed_panels import async_load_removed_panels
-
-                    # An older journal may have lost its panel identity with
-                    # the entry. Preserve its grant if recovery cannot be recorded.
-                    if row.did is None:
-                        return False
-                    removed = await async_load_removed_panels(self.hass)
-                    if not await removed.async_add(row.did, managed=True):
-                        return False
+                # Preserve an old orphan grant if the journal lost the DID
+                # needed to record its removal and recover the panel.
+                if orphaned and row.did is None:
+                    return False
                 self.hass.auth.async_remove_refresh_token(refresh)
         if not await self._wait_auth(
             user_id,
@@ -685,11 +707,13 @@ class LocalAccounts:
         )
 
 
-async def async_local_accounts(hass: HomeAssistant) -> LocalAccounts:
+async def async_local_accounts(
+    hass: HomeAssistant, *, recover: bool = True
+) -> LocalAccounts:
     """Return the loaded singleton for this Home Assistant instance."""
     if (accounts := hass.data.get(_DATA)) is None:
         accounts = hass.data[_DATA] = LocalAccounts(hass)
-    await accounts.async_load()
+    await accounts.async_load(recover=recover)
     return accounts
 
 

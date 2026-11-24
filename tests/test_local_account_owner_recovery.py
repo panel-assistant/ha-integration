@@ -6,8 +6,9 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from dataclasses import replace
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
-from shutil import copytree
+from shutil import copytree, ignore_patterns
 from typing import Any
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -53,6 +54,7 @@ from custom_components.panel_assistant.transport import DATA_REMOVED_PANELS
 
 from . import config_flow_helpers, test_native
 from .config_flow_helpers import _connect_found, _start_step, _zeroconf_info
+from .test_availability import _health_by_host
 from .test_local_account_transport import (
     STORED,
     _exchange,
@@ -382,7 +384,7 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
     caplog: pytest.LogCaptureFixture,
     tmp_path: Path,
 ) -> None:
-    """Startup writes recovery before revoking the removed panel's grant."""
+    """Add after restart writes recovery before revoking the removed grant."""
     entry, previous, managed, http = offline_panel
     sibling = await _setup(hass, previous, OTHER_DID)
     access = await _exchange(http, previous.token)
@@ -430,9 +432,25 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
         entries = restarted.config_entries.async_entries(DOMAIN)
         assert [loaded.entry_id for loaded in entries] == [sibling.entry_id]
         assert restarted.auth.async_get_refresh_token_by_token(managed) is not None
+        assert DOMAIN not in restarted.config.components
         sibling_health = replace(test_native.HEALTH, discovery_id=OTHER_DID)
-        with patch.object(test_native, "HEALTH", sibling_health), panel_patches():
-            assert await async_setup_component(restarted, DOMAIN, {})
+        health = _health_by_host(
+            {STORED: test_native.HEALTH, sibling.data[CONF_ADDRESS]: sibling_health}
+        )
+        with (
+            panel_patches(),
+            patch.object(HaPaneldClient, "async_get_health", health),
+            patch.object(
+                HaPaneldClient,
+                "async_get_setup_state",
+                AsyncMock(side_effect=RequestRefusedError(403, "rest_api_off")),
+            ),
+        ):
+            form = await _start_step(restarted, "add_panel")
+            form = await restarted.config_entries.flow.async_configure(
+                form["flow_id"], {CONF_ADDRESS: STORED}
+            )
+            assert form["step_id"] == "reconnect_removed"
             await restarted.async_block_till_done(wait_background_tasks=True)
         history = RemovedPanels(restarted)
         await history.async_load()
@@ -455,14 +473,19 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
     journal_key = f"{DOMAIN}.local_account"
     legacy = tmp_path / "legacy"
     crashed = tmp_path / "crashed"
+    # A crash preserves completed atomic writes and can lose their temp files.
+    copy_saved_storage = partial(copytree, ignore=ignore_patterns("tmp*"))
 
     def make_legacy_storage() -> None:
-        copytree(hass.config.path(".storage"), legacy / ".storage")
+        copy_saved_storage(hass.config.path(".storage"), legacy / ".storage")
         journal = legacy / ".storage" / journal_key
         document = json.loads(journal.read_bytes())
         del document["data"]["bindings"][entry.entry_id]["did"]
         journal.write_text(json.dumps(document), encoding="utf-8")
 
+    with _observe_store_write(hass, "core.config_entries") as saved:
+        hass.config_entries.async_update_entry(entry, title="Legacy panel")
+        await asyncio.wait_for(saved.wait(), timeout=10)
     await hass.async_add_executor_job(make_legacy_storage)
     atomic_write = storage.write_utf8_file_atomic
     failed_paths = {
@@ -474,8 +497,9 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
             raise WriteError("injected legacy removal write failure")
         atomic_write(path, *args, **kwargs)
 
-    async with _reopen_core(legacy) as core, panel_patches():
-        assert await async_setup_component(core, DOMAIN, {})
+    async with _reopen_core(legacy) as core:
+        with panel_patches():
+            assert await async_setup_component(core, DOMAIN, {})
         loaded = core.config_entries.async_get_entry(entry.entry_id)
         assert loaded is not None and loaded.state is ConfigEntryState.LOADED
         with (
@@ -488,13 +512,14 @@ async def test_legacy_managed_grant_survives_restart_when_remove_writes_fail(
         assert f"Error writing config for {journal_key}" in caplog.text
         assert core.auth.async_get_refresh_token_by_token(managed) is not None
         await core.async_add_executor_job(
-            copytree, core.config.path(".storage"), crashed / ".storage"
+            copy_saved_storage, core.config.path(".storage"), crashed / ".storage"
         )
 
-    async with _reopen_core(crashed) as restarted, panel_patches():
+    async with _reopen_core(crashed) as restarted:
         assert restarted.config_entries.async_get_entry(entry.entry_id) is None
-        assert await async_setup_component(restarted, DOMAIN, {})
-        await restarted.async_block_till_done(wait_background_tasks=True)
+        with panel_patches():
+            assert await async_setup_component(restarted, DOMAIN, {})
+            await restarted.async_block_till_done(wait_background_tasks=True)
         assert await async_setup_component(restarted, "auth", {})
         http = await aiohttp_client(restarted.http.app)
         assert await _exchange(http, managed) is not None

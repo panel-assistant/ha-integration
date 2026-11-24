@@ -849,6 +849,12 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         ):
             return None
+        from .local_account import async_local_accounts
+
+        # After removing the last entry, the integration may not have started
+        # on this Core boot. Let explicit Add recover that panel's removal.
+        accounts = await async_local_accounts(self.hass, recover=False)
+        await accounts.async_recover_removed_panel(did)
         removed = await async_load_removed_panels(self.hass)
         return removed if did in removed else None
 
