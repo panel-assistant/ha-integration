@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import AsyncIterable, Callable
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType
@@ -351,10 +351,9 @@ async def test_paired_wake_words_require_reconnection_before_a_write(
     assert async_get_sessions(hass).get(entry.entry_id) is None
 
     admin = await hass_ws_client(hass)
-    with patch(
-        "custom_components.panel_assistant.client.HaPaneldClient.async_set_voice_wake_words",
-        AsyncMock(),
-    ) as written:
+    # The panel's own client refuses the write; nothing reaches its address.
+    http = MagicMock()
+    with patch.object(entry.runtime_data.coordinator.client, "_session", http):
         # Core invokes the setter for an empty selection even when the current
         # session supplying the list of available wake words has disappeared.
         response = await _send(
@@ -365,10 +364,10 @@ async def test_paired_wake_words_require_reconnection_before_a_write(
                 "wake_word_ids": [],
             },
         )
+    assert http.mock_calls == []
     assert response["success"] is False
     assert response["error"]["translation_domain"] == DOMAIN
     assert response["error"]["translation_key"] == "panel_session_required"
-    written.assert_not_awaited()
 
 
 async def test_rejected_wake_words_return_a_translatable_error_to_the_selector(
