@@ -2342,6 +2342,7 @@
           "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
           "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
           "panel_update_unverified": "Home Assistant could not verify the update on {panel}. Open the update Repair for {panel} and follow its instructions. Then return here and select Submit again if this Repair is still open.",
+          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If you cannot finish the update there, retry it from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
           "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
           "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
           "panel_adb_unauthorized": "{panel} has not authorized Home Assistant to use Android debugging. In Repairs, open Allow updates for {panel} and approve debugging on the panel, then return here and select Submit again.",

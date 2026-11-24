@@ -513,7 +513,7 @@ async def test_setup_waits_for_saved_apk_build(
             blocker = (
                 "panel_update_unverified"
                 if install_reason is not None
-                else "panel_installing"
+                else "panel_update_pending"
             )
             assert result["errors"] == {"base": blocker}
     else:
@@ -634,3 +634,167 @@ async def test_submit_aborts_if_entry_is_removed_after_panel_grant(
     assert hass.config_entries.async_get_entry(entry.entry_id) is None
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert (panel.directory / "admin").exists()
+
+
+@pytest.mark.parametrize("reached_build", [False, True], ids=["uncertain", "confirmed"])
+async def test_clearing_update_repair_preserves_unverified_setup_debt(
+    panel: Any,  # noqa: F811
+    hass_client: Any,
+    reached_build: bool,
+) -> None:
+    client, setup_url, issue_id = await _repair(panel, hass_client)
+    hass, entry = panel.hass, panel.entry
+    hass.config_entries.async_update_entry(
+        entry,
+        data={
+            **entry.data,
+            CONF_DEVICE_SETUP: RECORDED,
+            CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE,
+        },
+    )
+    build = ReleaseArtifact(
+        "build-9001", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
+    )
+    target = "1.0.0 build 9001"
+    await async_record_apk_submission(hass, entry.entry_id, target, build)
+    await async_record_update_failure(
+        hass,
+        entry.entry_id,
+        entry.title,
+        target,
+        PanelInstallFailureError(
+            entry.title, "unknown_reply", "Install outcome unknown."
+        ),
+        artifact={"tag": build.tag, "version": build.version},
+    )
+    update_issue_id = panel_failure_issue_id(f"update:{entry.entry_id}")
+    pre_response = await client.post(setup_url, json={})
+    pre_result = await pre_response.json()
+    assert pre_result["errors"] == {"base": "panel_update_unverified"}
+    assert not (panel.directory / "admin").exists()
+
+    response = await client.post(
+        "/api/repairs/issues/fix",
+        json={
+            "handler": DOMAIN,
+            "issue_id": update_issue_id,
+        },
+    )
+    assert response.status == 200
+    menu = await response.json()
+    assert "clear_error" in menu["menu_options"], menu
+    update_url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+    response = await client.post(update_url, json={"next_step_id": "clear_error"})
+    assert (await response.json())["step_id"] == "clear_error"
+    response = await client.post(update_url, json={})
+    assert (await response.json())["type"] == "create_entry"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue_id) is None
+
+    if reached_build:
+        panel.state.health = replace(panel.state.health, version_code=9001)
+
+    response = await client.post(setup_url, json={})
+    assert response.status == 200
+    result = await response.json()
+    setup_issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, update_issue_id) is None
+    if reached_build:
+        assert result["type"] == "create_entry"
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert entry.data[CONF_DEVICE_SETUP]["version_code"] == 9001
+        assert setup_issue is None
+        assert (panel.directory / "admin").exists()
+    else:
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "panel_update_pending"}
+        assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+        assert entry.data[CONF_DEVICE_SETUP] == RECORDED
+        assert setup_issue is not None
+        assert panel.state.connections == 0
+        assert not (panel.directory / "admin").exists()
+
+
+async def test_stop_asking_disallows_late_adb_recover(
+    hass: HomeAssistant,
+    hass_client: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+) -> None:
+    assert await async_setup_component(hass, "repairs", {})
+    _prepare(panel, "updated_elsewhere")
+    panel.state.health = replace(panel.state.health, panel_id="alpha")
+    entry = panel.entry
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL}
+    )
+    await _set_up(hass, entry)
+    connected = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, [*MANAGED, "local_adb"]
+    )
+    started, resume = asyncio.Event(), asyncio.Event()
+    after_stop: list[str] = []
+    health = SESSION_HEALTH.format(vc=2, pending=0)
+
+    async def respond() -> None:
+        while True:
+            message = await _receive(connected.client)
+            event = message.get("event", {})
+            if event.get("kind") != "manage":
+                continue
+            op = event["op"]
+            if resume.is_set():
+                after_stop.append(op)
+            if op == "snapshot":
+                result = {"health": health, "status": STATUS_BODY}
+            elif op == "adb.ready":
+                result = {
+                    "ready": True,
+                    "managed": True,
+                    "recovery_hold": False,
+                    "build_id": "a" * 64,
+                }
+            elif op == "adb.prepare":
+                started.set()
+                await resume.wait()
+                sha = "c" * 64
+                result = {
+                    "path": (
+                        f"/data/user/0/{PACKAGE}/cache/adb-recovery/managed-{sha}"
+                    ),
+                    "sha256": sha,
+                    "build_id": "b" * 64,
+                    "lease": "d" * 32,
+                }
+            elif op == "adb.release":
+                result = {"released": True}
+            else:
+                await connected.reply(event, "refused", code="unknown_command")
+                continue
+            await connected.reply(event, "applied", result=result)
+
+    issue_id = device_setup.device_setup_issue_id(entry.entry_id)
+    client = await hass_client()
+    responder = asyncio.create_task(respond())
+    try:
+        await hass.async_block_till_done()
+        url = await _open_repair(client, issue_id)
+        assert CONF_DEVICE_SETUP_OWED in entry.data
+        submitting = asyncio.create_task(client.post(url, json={}))
+        try:
+            await asyncio.wait_for(started.wait(), 5)
+            await _stop_asking(client, issue_id)
+            assert CONF_DEVICE_SETUP_OWED not in entry.data
+        finally:
+            resume.set()
+            submitted = await asyncio.wait_for(submitting, 8)
+        assert submitted.status == 200
+        assert (await submitted.json())["type"] == "create_entry"
+        assert "adb.recover" not in after_stop
+        assert panel.state.connections == 0
+        assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    finally:
+        responder.cancel()
+        with suppress(asyncio.CancelledError):
+            await responder
+        await hass.config_entries.async_unload(entry.entry_id)

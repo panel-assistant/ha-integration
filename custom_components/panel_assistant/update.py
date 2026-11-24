@@ -64,6 +64,7 @@ from .repairs_failure import (
     async_record_update_bundle,
     async_record_update_failure,
     async_refresh_update_failure_name,
+    async_setup_update_pending,
 )
 from .repairs_update_route import (
     async_reconcile_update_route_issue,
@@ -801,7 +802,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
 
         owed, self._setup_owed = self._setup_owed, False
         owner = self.hass.config_entries.async_get_entry(self._entry_id)
-        if owed is False or owner is None:
+        if owed is False or owner is None or CONF_DEVICE_SETUP_OWED not in owner.data:
             return
         if isinstance(owed, asyncio.Task) and not owed.done():
             # A repair cancelled by an unload leaves what is owed recorded;
@@ -817,6 +818,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if self.coordinator.identity_mismatch:
             raise _update_error("update_unavailable", "The panel identity has changed")
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        setup_was_owed = entry is not None and CONF_DEVICE_SETUP_OWED in entry.data
         if (
             entry is not None
             and self.coordinator.data is not None
@@ -937,9 +939,9 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._progress.begin(self.hass, self.installed_version, self.latest_version)
         self.async_write_ha_state()
         # Recorded before delivery: the panel may install the build before it
-        # reports it, so a restart in between still leaves the Repair. A
-        # delivery that fails while Home Assistant runs takes it back.
-        owed_by_delivery = self._record_setup_owed()
+        # reports it, so a restart in between still leaves the Repair. Honor
+        # a dismissal during preparation or delivery for this same update.
+        owed_by_delivery = self._record_setup_owed(unless_dismissed=setup_was_owed)
         delivered = False
         try:
             if feed is not None:
@@ -973,7 +975,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # ends, and stays recorded through the WebView step, so a restart
             # or unload during that step still leaves the Repair.
             delivered = True
-            self._mark_setup_owed()
+            self._setup_owed = True
             await async_record_update_bundle(
                 self.hass,
                 self._entry_id,
@@ -1008,8 +1010,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             )
             raise error from None
         except Exception as err:
-            if not delivered:
-                self._withdraw_setup_owed(owed_by_delivery)
             await async_record_update_failure(
                 self.hass,
                 self._entry_id,
@@ -1020,6 +1020,17 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
                 webview_pending=webview_pending,
                 app_verified=delivered,
             )
+            if not delivered:
+                if getattr(
+                    err, "translation_key", None
+                ) != "update_rejected" and await async_setup_update_pending(
+                    self.hass, self._entry_id
+                ):
+                    # The commit can still take effect. Keep the Repair, but
+                    # don't start a setup pass against an unverified build.
+                    self._raise_owed_setup_issue()
+                else:
+                    self._withdraw_setup_owed(owed_by_delivery)
             raise
         else:
             await async_clear_update_failure_if_installed(
@@ -1076,7 +1087,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         )
         raise error
 
-    def _record_setup_owed(self) -> bool:
+    def _record_setup_owed(self, *, unless_dismissed: bool) -> bool:
         """Record the pass on the entry; True when this update added the record."""
         from .device_setup import OWED_UPDATE, async_mark_owed
 
@@ -1084,6 +1095,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if owner is None:
             return False
         added = CONF_DEVICE_SETUP_OWED not in owner.data
+        if added and unless_dismissed:
+            return False
         async_mark_owed(self.hass, owner, OWED_UPDATE)
         return added
 
@@ -1095,11 +1108,13 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if added and owner is not None:
             async_withdraw_owed(self.hass, owner, OWED_UPDATE)
 
-    def _mark_setup_owed(self) -> None:
-        """Record that this update owes the panel the device setup pass."""
-        self._record_setup_owed()
-        if self.hass.config_entries.async_get_entry(self._entry_id) is not None:
-            self._setup_owed = True
+    def _raise_owed_setup_issue(self) -> None:
+        """Expose retained setup debt if the owner has not dismissed it."""
+        from .device_setup import async_raise_issue
+
+        owner = self.hass.config_entries.async_get_entry(self._entry_id)
+        if owner is not None and CONF_DEVICE_SETUP_OWED in owner.data:
+            async_raise_issue(self.hass, owner)
 
     def _schedule_permission_repair(
         self, route: str, repair_artifact: ReleaseArtifact | None
@@ -1107,7 +1122,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         """Restore the panel's permissions after an app delivery succeeded.
 
         The device setup pass this update owes was recorded before delivery
-        (``_mark_setup_owed``) and starts when the install ends
+        (``_record_setup_owed``) and starts when the install ends
         (``_start_owed_setup``). Over ADB the launch has already repaired the
         grants.
         """

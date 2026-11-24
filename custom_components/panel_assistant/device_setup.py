@@ -535,12 +535,17 @@ async def async_attempt(
                 return blocked(
                     "panel_update_unverified"
                     if issue is not None and not issue.dismissed_version
-                    else "panel_installing",
+                    else "panel_update_pending",
                     "an admitted app update is still pending",
                 )
             manager = await async_get_install_job_manager(hass)
+            require_current_attempt()
             target = await local_adb.async_target(
-                hass, entry, coordinator.client.address, approval=approval
+                hass,
+                entry,
+                coordinator.client.address,
+                approval=approval,
+                before_write=require_current_attempt,
             )
             signer = None
             if target is None:

@@ -391,6 +391,8 @@ class _FailureStore:
         event: dict[str, Any],
         after_save: Callable[[], None] | None = None,
         when: Callable[[], bool] | None = None,
+        *,
+        reopen_report: bool = False,
     ) -> None:
         async with self.lock:
             records = await self.load()
@@ -402,9 +404,14 @@ class _FailureStore:
                 events = []
             recent = [*events, event]
             if len(recent) > _MAX_EVENTS:
-                # Drop the oldest diagnostics first, keeping the submitted goal
-                # and last concrete panel reason in their chronological order.
-                pinned = {id(saved_apk_update(events)), id(saved_typed_update(events))}
+                # Drop the oldest diagnostics first. Keep unresolved goals,
+                # the last concrete panel reason and the new observation.
+                pinned = {
+                    id(event),
+                    id(saved_apk_update(events)),
+                    id(saved_typed_update(events)),
+                    *(id(goal) for goal in _unresolved_apk_updates(events)),
+                }
                 excess = len(recent) - _MAX_EVENTS
                 kept = []
                 for saved in recent:
@@ -413,7 +420,8 @@ class _FailureStore:
                     else:
                         kept.append(saved)
                 recent = kept
-            updated = {**records, issue_id: {"events": recent}}
+            report = {} if reopen_report else previous
+            updated = {**records, issue_id: {**report, "events": recent}}
             await self.store.async_save(updated)
             self.records = updated
             if after_save is not None:
@@ -428,14 +436,15 @@ class _FailureStore:
         """Change an event only while that exact saved observation survives."""
         async with self.lock:
             records = await self.load()
-            events = records.get(issue_id, {}).get("events", [])
+            previous = records.get(issue_id, {})
+            events = previous.get("events", [])
             for index, saved in enumerate(events):
                 if saved is event:
                     events = [*events]
                     events[index : index + 1] = (
                         [] if replacement is None else [replacement]
                     )
-                    updated = {**records, issue_id: {"events": events}}
+                    updated = {**records, issue_id: {**previous, "events": events}}
                     try:
                         await self.store.async_save(updated)
                     except UpdateReportStorageError:
@@ -454,7 +463,8 @@ class _FailureStore:
         after_clear: Callable[[], None] | None = None,
         when: Callable[[dict[str, Any]], bool] | None = None,
         *,
-        preserve_submission: bool = False,
+        dismiss_report: bool = False,
+        retain_apk: Callable[[dict[str, Any]], bool] | None = None,
     ) -> None:
         async with self.lock:
             records = await self.load()
@@ -464,23 +474,32 @@ class _FailureStore:
                 updated = {
                     key: value for key, value in records.items() if key != issue_id
                 }
-                if preserve_submission and (pending := self.submissions.get(issue_id)):
-                    submission, owner = pending
+                if dismiss_report or retain_apk is not None:
                     events = records[issue_id].get("events")
-                    if (
-                        not owner.done()
-                        and isinstance(events, list)
-                        and events
-                        and events[-1] is submission
-                        and panel_operation_active(
-                            self.store.hass, submission["entry_id"]
+                    unresolved = [
+                        event
+                        for event in _unresolved_apk_updates(events)
+                        if retain_apk is None or retain_apk(event)
+                    ]
+                    if unresolved:
+                        submission = unresolved[-1]
+                        pending = self.submissions.get(issue_id)
+                        active = (
+                            pending is not None
+                            and pending[0] is submission
+                            and not pending[1].done()
+                            and isinstance(events, list)
+                            and events[-1] is submission
+                            and panel_operation_active(
+                                self.store.hass, submission["entry_id"]
+                            )
                         )
-                    ):
-                        # Dismiss the old report without erasing a command whose
-                        # result this operation may still need to reconcile.
+                        # A dismissed report can still have a package-changing
+                        # command outstanding on the panel.
                         updated[issue_id] = {
-                            "events": [submission],
+                            "events": unresolved,
                             "owner_cleared": True,
+                            "report_hidden": not active,
                         }
                 if when is None:
                     await self.store.async_save(updated)
@@ -862,6 +881,7 @@ async def async_record_update_failure(
         ),
         # An entry removed during the awaits above keeps neither report nor Repair.
         lambda: hass.config_entries.async_get_entry(entry_id) is entry,
+        reopen_report=raise_issue,
     )
 
 
@@ -1010,6 +1030,41 @@ def _saved_target_code(target: str, artifact: object) -> int | None:
     return parse_build_request(target)
 
 
+def _saved_target_package(artifact: object) -> str:
+    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
+    package = descriptor.get("package_id") if isinstance(descriptor, dict) else None
+    return package if isinstance(package, str) else PACKAGE_ID
+
+
+def _unresolved_apk_updates(events: object) -> list[dict[str, Any]]:
+    """Track each APK goal until a result for that goal settles its outcome."""
+    unresolved: dict[tuple[str, int | None, str], dict[str, Any]] = {}
+    if not isinstance(events, list):
+        return []
+    for event in events:
+        if not isinstance(event, dict) or event.get("kind") != "update":
+            continue
+        target = event.get("target_version")
+        if not isinstance(target, str):
+            continue
+        artifact = event.get("artifact")
+        goal = (
+            target.partition(" build ")[0].removeprefix("v"),
+            _saved_target_code(target, artifact),
+            _saved_target_package(artifact),
+        )
+        reason = saved_panel_install_reason(event)
+        if event.get("apk_submission") is True or reason in {
+            "unknown_reply",
+            "helper_failure",
+        }:
+            unresolved.pop(goal, None)
+            unresolved[goal] = event
+        elif reason is not None or _verified_app_bundle(event):
+            unresolved.pop(goal, None)
+    return list(unresolved.values())
+
+
 def _matches_failed_app(
     event: dict[str, Any],
     version: str,
@@ -1024,11 +1079,7 @@ def _matches_failed_app(
     target_version = target.partition(" build ")[0].removeprefix("v")
     artifact = event.get("artifact")
     target_code = _saved_target_code(target, artifact)
-    target_package = PACKAGE_ID
-    descriptor = artifact.get("descriptor") if isinstance(artifact, dict) else None
-    if isinstance(descriptor, dict) and isinstance(descriptor.get("package_id"), str):
-        target_package = descriptor["package_id"]
-    if not reports_package(package, target_package):
+    if not reports_package(package, _saved_target_package(artifact)):
         return False
     # Old stable receipts have only a version label. Only a signed stable
     # descriptor for this version can supply their missing build identity.
@@ -1053,24 +1104,21 @@ def _matches_failed_app(
 
 
 async def async_setup_update_pending(
-    hass: HomeAssistant, entry_id: str, health: PanelHealth
+    hass: HomeAssistant, entry_id: str, health: PanelHealth | None = None
 ) -> bool:
-    """Hold setup debt while an admitted APK can still replace this build."""
+    """Check outstanding APK goals, optionally against current panel health."""
     store = _failure_store(hass)
     issue_id = panel_failure_issue_id(f"update:{entry_id}")
     async with store.lock:
         record = (await store.load()).get(issue_id, {})
-        event = saved_apk_update(record.get("events"))
-    return (
-        event is not None
-        and (
-            event.get("apk_submission") is True
-            # An unknown or legacy generic helper reply can follow a commit.
-            or saved_panel_install_reason(event) in {"unknown_reply", "helper_failure"}
-        )
-        and not _matches_failed_app(
+        unresolved = _unresolved_apk_updates(record.get("events"))
+    if health is None:
+        return bool(unresolved)
+    return any(
+        not _matches_failed_app(
             event, health.version, health.version_code, health.package, False, None
         )
+        for event in unresolved
     )
 
 
@@ -1242,7 +1290,22 @@ async def async_clear_update_failure_if_installed(
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
     clear = hass.async_create_task(
-        store.clear(issue_id, cleared, reached), "Resolve proved panel update"
+        store.clear(
+            issue_id,
+            cleared,
+            reached,
+            retain_apk=lambda event: (
+                not _matches_failed_app(
+                    event,
+                    installed_version,
+                    installed_code,
+                    installed_package,
+                    verified_successor,
+                    verified_stable_code,
+                )
+            ),
+        ),
+        "Resolve proved panel update",
     )
     try:
         await asyncio.shield(clear)
@@ -1258,7 +1321,10 @@ async def async_failure_events(
     store = _failure_store(hass)
     async with store.lock:
         records = await store.load()
-        value = records.get(issue_id, {}).get("events", [])
+        record = records.get(issue_id, {})
+        if record.get("report_hidden") is True:
+            return []
+        value = record.get("events", [])
         if isinstance(value, list) and value:
             return value
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
@@ -1288,7 +1354,7 @@ async def async_failure_events(
 
 async def async_clear_failure(hass: HomeAssistant, issue_id: str) -> None:
     """Clear the stored report when the owner clears the repair."""
-    await _failure_store(hass).clear(issue_id, preserve_submission=True)
+    await _failure_store(hass).clear(issue_id, dismiss_report=True)
 
 
 async def async_delete_issue_and_report(hass: HomeAssistant, issue_id: str) -> None:
@@ -1461,6 +1527,7 @@ async def async_record_retry_hold(
         else lambda: (
             entry is not None and hass.config_entries.async_get_entry(entry_id) is entry
         ),
+        reopen_report=True,
     )
 
 

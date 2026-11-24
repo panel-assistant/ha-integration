@@ -8,7 +8,7 @@ import binascii
 import logging
 import math
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, replace
 from secrets import token_hex
 from typing import Any
@@ -151,6 +151,7 @@ async def async_shell(
     *,
     session: PanelSession | None = None,
     approval: bool = True,
+    before_write: Callable[[], None] | None = None,
 ) -> bytes:
     """Execute once; an incomplete or ambiguous result is never retried.
 
@@ -166,6 +167,8 @@ async def async_shell(
         or not 1 <= timeout_ms <= 180000
     ):
         raise _failure()
+    if before_write is not None:
+        before_write()
     result = await _request(
         hass,
         entry,
@@ -203,9 +206,11 @@ class LocalAdbDevice(AdbDeviceAsync):
         entry: ConfigEntry,
         session: PanelSession,
         approval: bool = True,
+        before_write: Callable[[], None] | None = None,
     ) -> None:
         self.hass, self.entry, self.session = hass, entry, session
         self.approval = approval
+        self.before_write = before_write
 
     async def streaming_shell(
         self,
@@ -221,6 +226,7 @@ class LocalAdbDevice(AdbDeviceAsync):
             min(180000, max(1, int(read_timeout_s * 1000))),
             session=self.session,
             approval=self.approval,
+            before_write=self.before_write,
         )
         yield body.decode() if decode else body
 
@@ -246,9 +252,11 @@ class LocalAdbCommands:
         entry: ConfigEntry,
         session: PanelSession,
         approval: bool = True,
+        before_write: Callable[[], None] | None = None,
     ) -> None:
         self.hass, self.entry, self.session = hass, entry, session
         self.approval = approval
+        self.before_write = before_write
 
     async def run(self, verb: str, args: tuple[str, ...] = ()) -> dict[str, str]:
         """Run one command; return its bounded fields or raise its refusal."""
@@ -261,6 +269,8 @@ class LocalAdbCommands:
             or session.local_adb_commands_disabled
         ):
             raise _failure()
+        if self.before_write is not None:
+            self.before_write()
         try:
             outcome = await async_manage_outcome(
                 self.hass,
@@ -299,6 +309,7 @@ def commands_for(
     entry: ConfigEntry,
     session: PanelSession,
     approval: bool = True,
+    before_write: Callable[[], None] | None = None,
 ) -> LocalAdbCommands | None:
     """Typed commands when the session was granted them and has not lost them."""
     if (
@@ -306,7 +317,7 @@ def commands_for(
         or session.local_adb_commands_disabled
     ):
         return None
-    return LocalAdbCommands(hass, entry, session, approval)
+    return LocalAdbCommands(hass, entry, session, approval, before_write)
 
 
 def _ready(result: dict[str, Any]) -> bool:
@@ -327,13 +338,20 @@ def _ready(result: dict[str, Any]) -> bool:
 
 
 async def _prepare(
-    hass: HomeAssistant, entry: ConfigEntry, session: PanelSession
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    session: PanelSession,
+    before_write: Callable[[], None] | None,
 ) -> local_adb_bootstrap.PreparedAsset:
+    if before_write is not None:
+        before_write()
     outcome = await _request_outcome(
         hass, entry, session, "adb.prepare", {"leased": True}, 30
     )
     if _shape_refused(outcome):
         # The app explicitly rejected the arguments before exporting an asset.
+        if before_write is not None:
+            before_write()
         result = await _request(hass, entry, session, "adb.prepare", {}, 30)
         return local_adb_bootstrap.prepared_asset(result)
     return local_adb_bootstrap.prepared_asset(_applied_result(outcome), leased=True)
@@ -369,6 +387,7 @@ async def _bootstrap(
     session: PanelSession,
     address: PanelAddress,
     prepared: local_adb_bootstrap.PreparedAsset | None,
+    before_write: Callable[[], None] | None,
 ) -> local_adb_bootstrap.PreparedAsset | None:
     """Keep the original admitted network route until independent recovery works."""
     from .adb_credentials import AdbCredentialError, async_get_durable_adb_credential
@@ -383,6 +402,12 @@ async def _bootstrap(
     snapshot = getattr(coordinator, "data", None)
     if snapshot is None or getattr(coordinator, "identity_mismatch", False):
         return None
+
+    def before_mutation() -> bool:
+        if before_write is not None:
+            before_write()
+        return session_for(hass, entry) is session
+
     try:
         credential = await async_get_durable_adb_credential(hass)
         pinned = await async_pin_entry_target(
@@ -396,14 +421,14 @@ async def _bootstrap(
             return None
         require_recovery_identity(hass, entry, target)
         if prepared is None:
-            prepared = await _prepare(hass, entry, session)
+            prepared = await _prepare(hass, entry, session, before_write)
         await async_revalidate_install_target(hass, pinned)
         launched = await local_adb_bootstrap.async_bootstrap(
             target,
             credential.signer,
             prepared.path,
             prepared.sha256,
-            before_mutation=lambda: session_for(hass, entry) is session,
+            before_mutation=before_mutation,
         )
         return prepared if launched else None
     except AdbCredentialError, InstallNetworkError:
@@ -417,9 +442,10 @@ async def _async_start_recovery(
     address: PanelAddress,
     prepared: local_adb_bootstrap.PreparedAsset | None,
     legacy: bool,
+    before_write: Callable[[], None] | None = None,
 ) -> bool:
     """Bootstrap over network ADB, then require the launched build to answer."""
-    prepared = await _bootstrap(hass, entry, session, address, prepared)
+    prepared = await _bootstrap(hass, entry, session, address, prepared, before_write)
     if prepared is None:
         return False
     build = prepared.build_id
@@ -472,10 +498,12 @@ async def async_target(
     address: PanelAddress,
     *,
     approval: bool = True,
+    before_write: Callable[[], None] | None = None,
 ) -> adb.AdbInstallTarget | None:
     """Prove actual readiness and physical identity before selecting local I/O.
 
     ``approval`` applies to every shell the returned target carries.
+    ``before_write`` can retire the attempt before recovery or any local command.
     """
     session = session_for(hass, entry)
     if session is None:
@@ -487,24 +515,30 @@ async def async_target(
     legacy = "build_id" not in ready
     prepared = None
     if is_ready and not legacy:
-        prepared = await _prepare(hass, entry, session)
+        prepared = await _prepare(hass, entry, session, before_write)
         if ready["build_id"] == prepared.build_id:
             await _release(hass, entry, session, prepared)
         else:
             # Explicitly reopen the original route before replacing its recovery
             # owner. The root bootstrap still pins and revalidates this panel.
-            await async_recover(hass, entry, approval=approval)
+            if before_write is not None and session_for(hass, entry) is not session:
+                raise _failure()
+            await async_recover(
+                hass, entry, approval=approval, before_write=before_write
+            )
             is_ready = False
     if not is_ready and not await _async_start_recovery(
-        hass, entry, session, address, prepared, legacy
+        hass, entry, session, address, prepared, legacy, before_write
     ):
         return None
-    device = LocalAdbDevice(hass, entry, session, approval)
-    commands = commands_for(hass, entry, session, approval)
+    device = LocalAdbDevice(hass, entry, session, approval, before_write)
+    commands = commands_for(hass, entry, session, approval, before_write)
     if commands is not None:
         target = await _typed_identity(commands, address)
     else:
-        target = await _shell_identity(hass, entry, session, address, approval)
+        target = await _shell_identity(
+            hass, entry, session, address, approval, before_write
+        )
     identity = (target.serial, target.model, target.primary_abi, target.android_sdk)
     if (
         session.local_adb_identity is not None
@@ -540,6 +574,7 @@ async def _shell_identity(
     session: PanelSession,
     address: PanelAddress,
     approval: bool,
+    before_write: Callable[[], None] | None,
 ) -> adb.AdbInstallTarget:
     nonce = token_hex(16)
     try:
@@ -551,6 +586,7 @@ async def _shell_identity(
                 10000,
                 session=session,
                 approval=approval,
+                before_write=before_write,
             ),
             nonce,
             "ID",
@@ -571,6 +607,7 @@ async def _shell_identity(
                 10000,
                 session=session,
                 approval=approval,
+                before_write=before_write,
             ),
             nonce,
             target,
@@ -581,12 +618,18 @@ async def _shell_identity(
 
 
 async def async_recover(
-    hass: HomeAssistant, entry: ConfigEntry, *, approval: bool = True
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    *,
+    approval: bool = True,
+    before_write: Callable[[], None] | None = None,
 ) -> None:
     """Request independent network recovery; callers still prove its identity."""
     session = session_for(hass, entry)
     if session is None:
         raise _failure()
+    if before_write is not None:
+        before_write()
     result = await _request(hass, entry, session, "adb.recover", {}, 30, approval)
     if set(result) != {"enabled"} or result["enabled"] is not True:
         raise _failure()

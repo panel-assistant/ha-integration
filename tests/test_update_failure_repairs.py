@@ -35,16 +35,23 @@ from custom_components.panel_assistant.build_feed import (
     feed_release_artifact,
 )
 from custom_components.panel_assistant.client import (
+    CannotConnectError,
     PanelHealth,
     PanelInstallStatus,
     StagedApk,
     UpdateBusyError,
+    UpdateRejectedError,
 )
-from custom_components.panel_assistant.const import CONF_PRERELEASE_PANEL_BUILDS, DOMAIN
+from custom_components.panel_assistant.const import (
+    CONF_DEVICE_SETUP_OWED,
+    CONF_PRERELEASE_PANEL_BUILDS,
+    DOMAIN,
+)
 from custom_components.panel_assistant.coordinator import (
     HaPaneldDataUpdateCoordinator,
     PanelSnapshot,
 )
+from custom_components.panel_assistant.device_setup import OWED_UPDATE
 from custom_components.panel_assistant.feed_coordinator import (
     DATA_BUILD_FEED,
     BuildFeedCoordinator,
@@ -55,6 +62,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_clear_update_failure_if_installed,
     async_failure_events,
     async_record_update_failure,
+    async_setup_update_pending,
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
@@ -64,6 +72,9 @@ from custom_components.panel_assistant.update_coordinator import (
     PanelUpdateCoordinator,
     PanelUpdateSnapshot,
 )
+from custom_components.panel_assistant.update_errors import PanelInstallFailureError
+
+from .test_update import _connection_refused
 
 
 @pytest.fixture
@@ -1179,6 +1190,82 @@ async def test_accepted_staged_update_failure_creates_repair(
     )
     assert isinstance(repairs.record.await_args.args[4], HomeAssistantError)
     repairs.clear.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("commit_error", "owed", "attempts"),
+    [
+        pytest.param(CannotConnectError(), OWED_UPDATE, 1, id="lost_reply"),
+        pytest.param(UpdateRejectedError("Refused"), None, 1, id="refused"),
+        pytest.param(_connection_refused(), None, 2, id="connection_unstarted"),
+    ],
+)
+@pytest.mark.usefixtures("legacy_panel_entry")
+async def test_staged_commit_keeps_setup_debt_for_uncertain_admission(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    commit_error: Exception,
+    owed: str | None,
+    attempts: int,
+) -> None:
+    """A lost commit reply leaves the panel able to install the admitted build."""
+    entity, client = _entity(hass, feed=True)
+    monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
+    entry = hass.config_entries.async_get_entry("entry-id")
+    assert entry is not None
+    assert CONF_DEVICE_SETUP_OWED not in entry.data
+    health = entity.coordinator.data.health
+
+    async def commit(_token: str) -> None:
+        assert entry.data[CONF_DEVICE_SETUP_OWED] == OWED_UPDATE
+        assert await async_setup_update_pending(hass, entry.entry_id, health)
+        raise commit_error
+
+    client.async_commit_apk.side_effect = commit
+
+    with pytest.raises(HomeAssistantError):
+        await entity.async_install(None, backup=False)
+
+    assert client.async_commit_apk.await_count == attempts
+    assert await async_setup_update_pending(hass, entry.entry_id, health) is bool(owed)
+    assert entry.data.get(CONF_DEVICE_SETUP_OWED) == owed
+
+
+@pytest.mark.parametrize(
+    ("later_target", "pending"),
+    [
+        pytest.param("0.9.10 build 102", False, id="same_build"),
+        pytest.param("0.9.10 build 103", True, id="different_build"),
+    ],
+)
+@pytest.mark.usefixtures("legacy_panel_entry")
+async def test_later_terminal_update_failure_only_settles_matching_admission(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    later_target: str,
+    pending: bool,
+) -> None:
+    """An installer result for another build cannot retire the pending APK."""
+    entity, client = _entity(hass, feed=True)
+    monkeypatch.setattr(update_staging, "async_store_panel_backup", AsyncMock())
+    client.async_commit_apk.side_effect = CannotConnectError()
+    with pytest.raises(HomeAssistantError):
+        await entity.async_install(None, backup=False)
+
+    health = entity.coordinator.data.health
+    assert await async_setup_update_pending(hass, "entry-id", health)
+
+    await async_record_update_failure(
+        hass,
+        "entry-id",
+        "Test panel",
+        later_target,
+        PanelInstallFailureError("Test panel", "invalid_apk", "Invalid APK"),
+    )
+
+    assert await async_setup_update_pending(hass, "entry-id", health) is pending
+    installed = replace(health, version="0.9.10", version_code=102)
+    assert not await async_setup_update_pending(hass, "entry-id", installed)
 
 
 @pytest.mark.parametrize(
