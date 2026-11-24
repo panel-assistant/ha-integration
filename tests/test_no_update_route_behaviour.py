@@ -9,12 +9,14 @@ other two leave a panel accused of something that is no longer true.
 import asyncio
 from dataclasses import replace
 from datetime import timedelta
-from unittest.mock import AsyncMock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import update_route
@@ -24,10 +26,16 @@ from custom_components.panel_assistant.provisioning import (
     InstallTargetProbe,
     InstallTargetState,
 )
+from custom_components.panel_assistant.repairs_failure import panel_failure_issue_id
 from custom_components.panel_assistant.repairs_update_route import (
     no_update_route_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
+from custom_components.panel_assistant.transport_sessions import (
+    PanelSession,
+    async_get_sessions,
+)
+from custom_components.panel_assistant.update_route import ROUTE_UNAVAILABLE_ATTRIBUTE
 from tests.test_repair_links import assert_repair_links
 from tests.test_update_adb_route import route as route
 
@@ -174,61 +182,91 @@ async def test_an_unreachable_panel_is_not_accused_of_losing_its_route(
     assert _issue(hass, entry) is None
 
 
-@pytest.mark.parametrize("has_offer", [True, False])
-@pytest.mark.parametrize("status_error", ["unavailable", None])
-async def test_a_status_not_read_yet_leaves_the_route_to_the_next_poll(
-    route, hass: HomeAssistant, has_offer: bool, status_error: str | None
+def _managing_session(route) -> PanelSession:
+    """A live session that carries management, as a connected 1.0 app's does."""
+    health = route.entity.coordinator.data.health
+    return PanelSession(
+        entry_id=route.entry.entry_id,
+        did="a" * 64,
+        token="session-a",
+        connection=SimpleNamespace(subscriptions={}, send_message=MagicMock()),
+        subscription_id=1,
+        user_id="owner",
+        protocol=5,
+        app_version=health.version,
+        app_version_code=health.version_code,
+        contract_digest="c" * 64,
+        capabilities=frozenset({"management"}),
+        descriptors={},
+        opened_at=dt_util.utcnow(),
+    )
+
+
+@pytest.mark.parametrize("managed", [False, True], ids=["address", "session"])
+@pytest.mark.parametrize(
+    "later", [("api",), ("none", "api")], ids=["then-api", "then-none-then-api"]
+)
+async def test_an_unread_status_neither_offers_nor_accuses_until_a_poll_reads_it(
+    route, hass: HomeAssistant, managed: bool, later: tuple[str, ...]
 ) -> None:
     """Every app this integration admits reports its install capability.
 
-    Until a poll reads it, the route is unknown rather than lost: nothing is
-    offered, no ADB probe reaches the panel and no Repair accuses it. The next
-    poll that reads the status settles the route.
+    A poll that could not read the status leaves the route unknown: no update
+    is offered that the install would refuse, no Repair accuses the panel and
+    no reason is shown. The next poll that reads the status settles all three,
+    and a reason shown for a lost route goes once the panel can install for
+    itself again.
     """
     entry = _entry(hass)
-    if not has_offer:
-        _up_to_date(route)
     route.probe_target.return_value = InstallTargetProbe(
         state=InstallTargetState.ADB_UNAUTHORIZED
     )
     route.client.async_discard_apk = AsyncMock()
+    if managed:
+        async_get_sessions(hass).open(_managing_session(route))
     readable = route.entity.coordinator.data
-    route.entity.coordinator.data = replace(
-        readable,
-        # A failed status read, or a status without the capability field.
-        status=None
-        if status_error
-        else PanelStatus(warning_count=0, capability_count=0),
-        status_error=status_error,
-    )
+    failure_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
 
-    route.entity._handle_coordinator_update()
-    await hass.async_block_till_done(wait_background_tasks=True)
+    async def poll(capability: str | None) -> None:
+        route.entity.coordinator.data = replace(
+            readable,
+            status=None
+            if capability is None
+            else PanelStatus(
+                warning_count=0, capability_count=0, install_capability=capability
+            ),
+            status_error="unavailable" if capability is None else None,
+        )
+        route.entity._handle_coordinator_update()
+        await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert not route.entity._has_install_route()
+    await poll(None)
+
     assert route.entity.latest_version == route.entity.installed_version
+    assert ROUTE_UNAVAILABLE_ATTRIBUTE not in route.entity.extra_state_attributes
     with pytest.raises(HomeAssistantError) as refused:
         await route.entity.async_install(None, False)
     assert refused.value.translation_key == "update_unavailable"
     route.client.async_stage_apk.assert_not_awaited()
     route.adb_install.assert_not_awaited()
     route.probe_target.assert_not_awaited()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
     assert _issue(hass, entry) is None
 
-    route.entity.coordinator.data = replace(
-        readable,
-        status=PanelStatus(
-            warning_count=0, capability_count=0, install_capability="api"
-        ),
-    )
-    route.entity._handle_coordinator_update()
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-    assert route.entity._has_install_route()
-    assert route.entity.latest_version == (
-        "0.9.7-rc4 build 772" if has_offer else route.entity.installed_version
-    )
-    assert _issue(hass, entry) is None
+    for capability in later:
+        await poll(capability)
+        # Only a panel that cannot install for itself, with no session to
+        # carry the update and no authorized ADB, has lost its route. Over a
+        # session ADB is proved when an update needs it, as before.
+        lost = capability == "none" and not managed
+        assert route.entity.latest_version == (
+            route.entity.installed_version if lost else "0.9.7-rc4 build 772"
+        )
+        assert (
+            ROUTE_UNAVAILABLE_ATTRIBUTE in route.entity.extra_state_attributes
+        ) is lost
+        assert (_issue(hass, entry) is not None) is lost
+        assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
 
 
 async def test_an_established_repair_outlives_an_offline_spell(
