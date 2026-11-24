@@ -25,7 +25,6 @@ from homeassistant.helpers import issue_registry as ir
 from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
 from .client import (
-    _PACKAGE_NAME_PATTERN,
     CannotConnectError,
     HandBackRefusedError,
     HaPaneldClient,
@@ -41,7 +40,7 @@ from .client import (
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
-    check_vendor_brightness_restore,
+    handed_back_launcher,
     parse_health_response,
     parse_panel_install_status,
     parse_staged_apk,
@@ -292,14 +291,7 @@ class SessionCarrier:
         if require_brightness_proof and result.get("vendor_brightness") is None:
             # An incomplete acknowledgement cannot release brightness custody.
             raise InvalidResponseError
-        check_vendor_brightness_restore(result)
-        handed = result.get("home_handed_to")
-        if (
-            not isinstance(handed, str)
-            or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None
-        ):
-            raise HandBackRefusedError.from_not_handed(result)
-        return handed
+        return handed_back_launcher(result)
 
     async def async_get_status(
         self,

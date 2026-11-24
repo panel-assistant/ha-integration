@@ -259,6 +259,19 @@ def check_vendor_brightness_restore(result: dict[str, Any]) -> None:
         raise HandBackRefusedError("vendor-brightness-unrestored")
 
 
+def handed_back_launcher(result: dict[str, Any]) -> str:
+    """Return the launcher an applied hand-back names as holding HOME now.
+
+    Whichever carrier brought the answer, a success that does not name that
+    launcher is a refusal.
+    """
+    check_vendor_brightness_restore(result)
+    handed = result.get("home_handed_to")
+    if not isinstance(handed, str) or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None:
+        raise HandBackRefusedError.from_not_handed(result)
+    return handed
+
+
 def is_valid_discovery_id(value: str) -> bool:
     """Return whether an mDNS/health discovery token has the Android contract shape."""
     return _DISCOVERY_ID_PATTERN.fullmatch(value) is not None
@@ -1280,15 +1293,7 @@ class HaPaneldClient:
             )
         if status != 200:
             raise UpdateRejectedError if 400 <= status < 500 else CannotConnectError
-        result = _load_json_object(body)
-        check_vendor_brightness_restore(result)
-        handed_to = result.get("home_handed_to")
-        if (
-            not isinstance(handed_to, str)
-            or _PACKAGE_NAME_PATTERN.fullmatch(handed_to) is None
-        ):
-            raise HandBackRefusedError.from_not_handed(result)
-        return handed_to
+        return handed_back_launcher(_load_json_object(body))
 
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Upload app bytes for the panel to inspect before anything installs."""
