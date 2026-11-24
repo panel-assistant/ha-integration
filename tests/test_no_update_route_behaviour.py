@@ -204,18 +204,20 @@ def _managing_session(route) -> PanelSession:
 
 @pytest.mark.parametrize("managed", [False, True], ids=["address", "session"])
 @pytest.mark.parametrize(
-    "later", [("api",), ("none", "api")], ids=["then-api", "then-none-then-api"]
+    "later",
+    [("api",), ("none", None, "api")],
+    ids=["then-api", "then-none-then-unread-then-api"],
 )
 async def test_an_unread_status_neither_offers_nor_accuses_until_a_poll_reads_it(
-    route, hass: HomeAssistant, managed: bool, later: tuple[str, ...]
+    route, hass: HomeAssistant, managed: bool, later: tuple[str | None, ...]
 ) -> None:
     """Every app this integration admits reports its install capability.
 
     A poll that could not read the status leaves the route unknown: no update
     is offered that the install would refuse, no Repair accuses the panel and
-    no reason is shown. The next poll that reads the status settles all three,
-    and a reason shown for a lost route goes once the panel can install for
-    itself again.
+    no reason is shown. The next poll that reads the status settles all three.
+    A route already found lost keeps its Repair through an unread poll, but
+    not its reason, and both go once the panel can install for itself again.
     """
     entry = _entry(hass)
     route.probe_target.return_value = InstallTargetProbe(
@@ -253,19 +255,24 @@ async def test_an_unread_status_neither_offers_nor_accuses_until_a_poll_reads_it
     assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
     assert _issue(hass, entry) is None
 
+    repaired = False
     for capability in later:
         await poll(capability)
         # Only a panel that cannot install for itself, with no session to
         # carry the update and no authorized ADB, has lost its route. Over a
         # session ADB is proved when an update needs it, as before.
         lost = capability == "none" and not managed
+        if capability is not None:
+            repaired = lost
         assert route.entity.latest_version == (
-            route.entity.installed_version if lost else "0.9.7-rc4 build 772"
+            route.entity.installed_version
+            if lost or capability is None
+            else "0.9.7-rc4 build 772"
         )
         assert (
             ROUTE_UNAVAILABLE_ATTRIBUTE in route.entity.extra_state_attributes
         ) is lost
-        assert (_issue(hass, entry) is not None) is lost
+        assert (_issue(hass, entry) is not None) is repaired
         assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
 
 

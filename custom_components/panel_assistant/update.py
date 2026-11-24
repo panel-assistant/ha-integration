@@ -450,14 +450,17 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self._route_checked_key = key
             self._adb_ready_key = key if route == ROUTE_ADB else None
             attributes = dict(self._attr_extra_state_attributes)
-            if self._has_install_route():
-                attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
-            elif error is not None or api_capability(self.coordinator.data) is not None:
-                # Until a status read says how the panel installs, its route is
-                # unknown rather than lost, so no reason is given yet.
+            if not self._has_install_route() and (
+                error is not None or api_capability(self.coordinator.data) is not None
+            ):
                 attributes[ROUTE_UNAVAILABLE_ATTRIBUTE] = route_unavailable_reason(
                     error, has_adb_artifact=self._offer.adb_artifact() is not None
                 )
+            else:
+                # A route needs no reason. Until a status read says how the
+                # panel installs, its route is unknown rather than lost, so it
+                # gets none either; a Repair already raised waits for that read.
+                attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
             if self._route_observed() and has_route is not None:
                 self._async_reconcile_route_issue(has_route=has_route)
             self._attr_extra_state_attributes = attributes
