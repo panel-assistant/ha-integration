@@ -434,8 +434,12 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
         assert restarted.auth.async_get_refresh_token_by_token(managed) is not None
         assert DOMAIN not in restarted.config.components
         sibling_health = replace(test_native.HEALTH, discovery_id=OTHER_DID)
+        add_address = "192.168.1.23"
         health = _health_by_host(
-            {STORED: test_native.HEALTH, sibling.data[CONF_ADDRESS]: sibling_health}
+            {
+                add_address: test_native.HEALTH,
+                sibling.data[CONF_ADDRESS]: sibling_health,
+            }
         )
         with (
             panel_patches(),
@@ -448,9 +452,9 @@ async def test_remove_keeps_managed_grant_when_core_cannot_write_recovery(
         ):
             form = await _start_step(restarted, "add_panel")
             form = await restarted.config_entries.flow.async_configure(
-                form["flow_id"], {CONF_ADDRESS: STORED}
+                form["flow_id"], {CONF_ADDRESS: add_address}
             )
-            assert form["step_id"] == "reconnect_removed"
+            assert form["step_id"] == "reconnect_removed", form.get("errors")
             await restarted.async_block_till_done(wait_background_tasks=True)
         history = RemovedPanels(restarted)
         await history.async_load()
