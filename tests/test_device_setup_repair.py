@@ -16,13 +16,17 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from yarl import URL
 
 from custom_components.panel_assistant import (
     adb_protocol,
+    coordinator,
     device_setup,
     local_adb,
     provisioning,
 )
+from custom_components.panel_assistant.app_identity import LAUNCH_COMPONENTS
+from custom_components.panel_assistant.build_feed import BuildFeed, FeedBuild
 from custom_components.panel_assistant.client import parse_health_response
 from custom_components.panel_assistant.const import (
     CONF_DEVICE_SETUP,
@@ -30,6 +34,7 @@ from custom_components.panel_assistant.const import (
     DOMAIN,
 )
 from custom_components.panel_assistant.coordinator import HaPaneldDataUpdateCoordinator
+from custom_components.panel_assistant.feed_coordinator import BuildFeedCoordinator
 from custom_components.panel_assistant.install_jobs import async_get_install_job_manager
 from custom_components.panel_assistant.panel_operations import (
     claim_panel_operation,
@@ -793,6 +798,137 @@ async def test_stop_asking_disallows_late_adb_recover(
         assert "adb.recover" not in after_stop
         assert panel.state.connections == 0
         assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+    finally:
+        responder.cancel()
+        with suppress(asyncio.CancelledError):
+            await responder
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "clear_report", [False, True], ids=["visible-control", "cleared"]
+)
+async def test_successor_completion_after_update_report_dismissal(
+    hass: HomeAssistant,
+    hass_client: Any,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    panel: Any,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    clear_report: bool,
+) -> None:
+    """A fresh signed successor can settle the pending APK after Clear error."""
+    assert await async_setup_component(hass, "repairs", {})
+    _prepare(panel, "updated_elsewhere")
+    panel.state.health = replace(panel.state.health, panel_id="alpha")
+    entry = panel.entry
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE}
+    )
+    await _set_up(hass, entry)
+    candidate = FeedBuild(
+        version_code=3,
+        version_name="1.0.0",
+        apk_url=URL("https://example.test/panel-3.apk"),
+        apk_sha256="a" * 64,
+        apk_size=3,
+        commit="0" * 40,
+        database_compatibility="hapaneld-db:v1:ha-paneld.db:11:14",
+        min_sdk=26,
+        published="2026-11-24T00:00:00Z",
+        package_id=PACKAGE,
+        launch_component=LAUNCH_COMPONENTS[PACKAGE][0],
+        protocol_min=5,
+        protocol_max=5,
+    )
+    feed = BuildFeedCoordinator(hass, URL("https://example.test/feed"))
+    feed.data = BuildFeed(channel="maintainer", builds=(candidate,))
+    feed.last_update_success = True
+    feed._verified_apks[candidate.apk_sha256] = b"apk"
+    runtime_coordinator = entry.runtime_data.coordinator
+    monkeypatch.setattr(coordinator, "async_get_feed_coordinator", lambda _hass: feed)
+    connected = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, MANAGED
+    )
+    status_body = json.loads(STATUS_BODY)
+    status_body["home_ui"] = {
+        "state": "ready",
+        "reason": "home_ready",
+        "evidence": "dashboard_visible",
+    }
+    status_body["device_setup"] = {"admin_active": True, "vendor_setup_required": False}
+    running_code = 1
+    operations: list[str] = []
+
+    async def respond() -> None:
+        while True:
+            message = await _receive(connected.client)
+            event = message.get("event", {})
+            if event.get("kind") != "manage":
+                continue
+            op = event["op"]
+            operations.append(op)
+            if op == "snapshot":
+                health_line = SESSION_HEALTH.format(vc=running_code, pending=0).replace(
+                    "build=2000", f"build=200{running_code}"
+                )
+                result = {"health": health_line, "status": json.dumps(status_body)}
+            elif op == "status":
+                result = status_body
+            else:
+                await connected.reply(event, "refused", code="unknown_command")
+                continue
+            await connected.reply(event, "applied", result=result)
+
+    responder = asyncio.create_task(respond())
+    try:
+        build = ReleaseArtifact(
+            "build-2", "1.0.0", "panel.apk", "https://example.test/panel.apk", "0" * 64
+        )
+        target = "1.0.0 build 2"
+        await async_record_apk_submission(hass, entry.entry_id, target, build)
+        await async_record_update_failure(
+            hass,
+            entry.entry_id,
+            entry.title,
+            target,
+            PanelInstallFailureError(
+                entry.title, "unknown_reply", "Install outcome unknown."
+            ),
+            artifact={"tag": build.tag, "version": build.version},
+        )
+        failure_issue = panel_failure_issue_id(f"update:{entry.entry_id}")
+        setup_issue = device_setup.device_setup_issue_id(entry.entry_id)
+        assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is not None
+        client = await hass_client()
+        await runtime_coordinator.async_refresh()
+        assert runtime_coordinator.data.health.version_code == 1
+        assert entry.data[CONF_DEVICE_SETUP_OWED] == device_setup.OWED_UPDATE
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is not None
+        if clear_report:
+            response = await client.post(
+                "/api/repairs/issues/fix",
+                json={"handler": DOMAIN, "issue_id": failure_issue},
+            )
+            menu = await response.json()
+            assert "clear_error" in menu["menu_options"], menu
+            update_url = f"/api/repairs/issues/fix/{menu['flow_id']}"
+            response = await client.post(
+                update_url, json={"next_step_id": "clear_error"}
+            )
+            assert (await response.json())["step_id"] == "clear_error"
+            response = await client.post(update_url, json={})
+            assert (await response.json())["type"] == "create_entry"
+            assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
+
+        running_code = 3
+        await runtime_coordinator.async_refresh()
+        assert runtime_coordinator.data.health.version_code == 3
+        assert runtime_coordinator.data.status.device_setup_complete
+        assert set(operations) <= {"snapshot", "status"}
+        assert CONF_DEVICE_SETUP_OWED not in entry.data
+        assert ir.async_get(hass).async_get_issue(DOMAIN, setup_issue) is None
+        assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
     finally:
         responder.cancel()
         with suppress(asyncio.CancelledError):

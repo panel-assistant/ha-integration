@@ -991,6 +991,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 read_home_proof=partial(
                     carrier.async_get_status, home_proof=True, session=session
                 ),
+                setup_revision=setup_revision,
                 is_current=lambda: (
                     not self.identity_mismatch
                     and self._entry() is entry
@@ -1266,6 +1267,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         is_current: Callable[[], bool] | None = None,
         webview_completed: bool = False,
         read_home_proof: Callable[[], Awaitable[PanelStatus]] | None = None,
+        setup_revision: int | None = None,
     ) -> None:
         """Withdraw a failed-update repair once the panel runs the build it named.
 
@@ -1275,12 +1277,35 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             return
         from .repairs_failure import (
             async_clear_update_failure_if_installed,
+            async_setup_update_pending,
             panel_failure_issue_id,
         )
 
-        issue_id = panel_failure_issue_id(f"update:{self._entry_id}")
+        entry_id = self._entry_id
+        issue_id = panel_failure_issue_id(f"update:{entry_id}")
         if ir.async_get(self.hass).async_get_issue(DOMAIN, issue_id) is None:
-            return
+            # Clear error hides the report but keeps its unresolved APK receipt.
+            # A native snapshot for owed setup can still supply the required proof.
+            if setup_revision is None or is_current is None:
+                return
+            snapshot_is_current = is_current
+
+            def setup_is_current() -> bool:
+                return (
+                    snapshot_is_current()
+                    and (entry := self._entry()) is not None
+                    and CONF_DEVICE_SETUP_OWED in entry.data
+                    and setup_revision
+                    == idle_panel_operation_revision(self.hass, entry_id)
+                )
+
+            # An exact build already satisfies the setup check. Only a
+            # different build needs the additional signed successor proof.
+            if not setup_is_current() or not await async_setup_update_pending(
+                self.hass, entry_id, health
+            ):
+                return
+            is_current = setup_is_current
         installed_code = health.version_code
         if is_current is not None and not is_current():
             return
