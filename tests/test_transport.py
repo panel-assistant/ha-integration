@@ -44,6 +44,7 @@ from custom_components.panel_assistant.const import (
 from custom_components.panel_assistant.diagnostics import (
     async_get_config_entry_diagnostics,
 )
+from custom_components.panel_assistant.install_jobs import InstallJobManager
 from custom_components.panel_assistant.rest_api_fallback import paired_session_required
 from custom_components.panel_assistant.session_loss import SESSION_LOST_GRACE
 from custom_components.panel_assistant.status import PanelStatus
@@ -1148,6 +1149,53 @@ async def test_rest_fallback_key_requires_explicit_supported_hello(
     assert "rest_api_fallback_key" not in hello["result"]
     assert CONF_REST_API_FALLBACK not in entry.data
     assert not paired_session_required(entry)
+
+
+@pytest.mark.parametrize(
+    ("fallback", "local_adb", "certificate_feature", "deferred", "recovery"),
+    [
+        pytest.param(True, True, True, False, True, id="signed-recovery"),
+        pytest.param(True, True, False, False, False, id="older-panel"),
+        pytest.param(False, True, True, False, False, id="no-pairing-proof-key"),
+        pytest.param(True, False, True, False, False, id="no-adb-offer"),
+        pytest.param(True, True, True, True, False, id="adb-grant-deferred"),
+    ],
+)
+async def test_hello_advertises_signed_certificate_recovery_only_when_available(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+    fallback: bool,
+    local_adb: bool,
+    certificate_feature: bool,
+    deferred: bool,
+    recovery: bool,
+) -> None:
+    """A panel should release its lease only when its pairing can recover TLS."""
+    if deferred:
+        monkeypatch.setattr(
+            InstallJobManager, "async_list", AsyncMock(side_effect=OSError)
+        )
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(
+        panel,
+        _hello(
+            capabilities=["management", "rest_api_optional"]
+            + (["local_adb"] if local_adb else []),
+            features=["ha_trusted_certificates_v1"] if certificate_feature else [],
+            **({"rest_api_fallback": 1} if fallback else {}),
+        ),
+    )
+    assert hello["success"], hello
+    result = hello["result"]
+    assert ("rest_api_fallback_key" in result) is fallback
+    assert ("local_adb" in result["capabilities"]) is (local_adb and not deferred)
+    if recovery:
+        assert result["ha_certificate_recovery"] is True
+    else:
+        assert "ha_certificate_recovery" not in result
 
 
 async def test_diagnostics_show_the_session_without_identity(

@@ -94,6 +94,7 @@ from .transport_binding import (
 from .transport_protocol import (
     _VALUE_VALIDATORS,
     CAPABILITY_ENTITY_FILTER,
+    CAPABILITY_LOCAL_ADB,
     CAPABILITY_LOCAL_ADB_COMMANDS,
     CAPABILITY_MANAGEMENT,
     CAPABILITY_NOTIFICATION_RICH,
@@ -110,6 +111,7 @@ from .transport_protocol import (
     ERR_SESSION_UNKNOWN,
     ERR_UNKNOWN_CHANNEL,
     ERR_UNKNOWN_PANEL,
+    FEATURE_HA_TRUSTED_CERTIFICATES,
     HELLO_SCHEMA,
     KNOWN_CAPABILITIES,
     OUTCOME_PENDING_APPROVAL,
@@ -829,6 +831,11 @@ def _accept_hello(
         result["rest_api_fallback_key"] = async_fallback_public_key(
             hass, entry, user_id
         )
+        if (
+            CAPABILITY_LOCAL_ADB in capabilities
+            and FEATURE_HA_TRUSTED_CERTIFICATES in session.features
+        ):
+            result["ha_certificate_recovery"] = True
     connection.send_result(msg["id"], result)
     async_local_account_hello(hass, entry, session)
     from .shared_settings import async_get_shared_settings
