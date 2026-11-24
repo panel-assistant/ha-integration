@@ -444,12 +444,21 @@ async def _async_record_profile_reply(
     if (
         mutation is not None
         and outcome.outcome == OUTCOME_REFUSED
-        and outcome.code in ("approval_denied", "approval_timeout")
-        and outcome.status in (None, 400)
         and outcome.result is None
         and data is None
+        and (
+            (
+                outcome.code in ("approval_denied", "approval_timeout")
+                and outcome.status in (None, 400)
+            )
+            or (
+                op == "profiles.managed_apply"
+                and outcome.code == "expired"
+                and outcome.status is None
+            )
+        )
     ):
-        # The panel's approval dispatcher ends this attempt before the operation runs.
+        # The native approval or dispatch gate ended this attempt before it ran.
         try:
             await library.async_cancel_catalog_mutation(session, mutation)
         except HomeAssistantError, OSError:

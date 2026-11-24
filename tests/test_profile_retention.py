@@ -370,6 +370,124 @@ async def test_managed_apply_settles_catalogue_custody(
     ] == desired_yaml
 
 
+@pytest.mark.parametrize(
+    "case", ["expired", "expired-after-lost-select", "structured-expiry"]
+)
+async def test_managed_apply_pre_dispatch_expiry_releases_only_its_request(
+    hass: HomeAssistant,
+    admin: Any,
+    entry: MockConfigEntry,
+    managed_live: SessionPanel,
+    native: NativeProfiles,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    case: str,
+) -> None:
+    if setup_worker := async_get_profile_convergence(hass):
+        await setup_worker.async_stop()
+    unrelated = (await _save(admin))["profile"]
+    desired_yaml = YAML.replace("id: owner-test", "id: followed-profile")
+    desired = (await _save(admin, desired_yaml))["profile"]
+    bundled = {
+        "ref": {"id": "generic", "revision": "0" * 64},
+        "origin": "bundled",
+        "schema": 2,
+        "compatible": True,
+    }
+    native.status = {**_catalog(7, None), "profiles": [bundled], "active": bundled}
+
+    async def inventory(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": native.status}
+
+    managed_live.answers["profiles"] = inventory
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+        "catalog"
+    ] == native.status
+    assert _can_delete(await _ok(admin, "list"), unrelated["key"])
+
+    if case == "expired-after-lost-select":
+
+        async def lose_reply(event: dict[str, Any]) -> dict[str, Any]:
+            await _disconnect_native(hass, entry.entry_id, managed_live)
+            raise asyncio.CancelledError
+
+        managed_live.answers["profiles.select"] = lose_reply
+        async with asyncio.timeout(5):
+            lost = await _request(
+                admin,
+                "select_auto",
+                entry_id=entry.entry_id,
+                expected_catalog_revision=7,
+                confirm=True,
+            )
+        assert not lost["success"] and lost["error"]["code"] == "profile_unavailable"
+        lost_event = await managed_live.event("profiles.select")
+        assert lost_event["args"]["expected_catalog_revision"] == 7
+        managed_live = await _connect_panel(
+            hass,
+            hass_ws_client,
+            hass_client,
+            session_panels,
+            entry,
+            hass_read_only_user.id,
+            hass_read_only_access_token,
+            {**HELLO, "managed_profiles": {"version": 1}},
+        )
+        native.serve(managed_live)
+        managed_live.answers["profiles"] = inventory
+
+    async def expire(event: dict[str, Any]) -> dict[str, Any]:
+        reply: dict[str, Any] = {"outcome": "refused", "code": "expired"}
+        if case == "structured-expiry":
+            # A dispatched operation's result is not the session's pre-dispatch refusal.
+            reply["result"] = {"ok": False, "error": "expired"}
+        return reply
+
+    managed_live.answers["profiles.managed_apply"] = expire
+    profiles = hass.data[DOMAIN][DATA_PROFILES]
+    worker = ProfileConvergence(hass, profiles)
+    unsubscribe = profiles.async_listen(worker.changed)
+    try:
+        async with asyncio.timeout(10):
+            await worker.async_start()
+            await hass.async_block_till_done(wait_background_tasks=True)
+            await _assign(admin, "panel", entry.entry_id, desired["key"])
+            await hass.async_block_till_done(wait_background_tasks=True)
+        dispatched = await managed_live.event("profiles.managed_apply")
+        assert dispatched["args"]["expected_catalog_revision"] == 7
+        assert dispatched["args"]["body"] == desired_yaml
+        view = await _ok(admin, "list")
+        panel = next(row for row in view["panels"] if row["entry_id"] == entry.entry_id)
+        assert panel["convergence"]["state"] == "error"
+        assert panel["convergence"]["desired_ref"] == desired["ref"]
+    finally:
+        unsubscribe()
+        await worker.async_stop()
+
+    for _ in range(2):
+        assert (await _ok(admin, "panel", entry_id=entry.entry_id))[
+            "catalog"
+        ] == native.status
+    if case != "expired":
+        await _assert_rollback_preserved(admin, unrelated["key"])
+        native.status["catalog_revision"] = 8
+        await _ok(admin, "panel", entry_id=entry.entry_id)
+    before = await _ok(admin, "list")
+    deleted = await _request(
+        admin, "delete", key=unrelated["key"], expected_generation=before["generation"]
+    )
+    assert deleted["success"], (_can_delete(before, unrelated["key"]), deleted)
+    assert _can_delete(before, unrelated["key"])
+    missing = await _request(admin, "get", key=unrelated["key"])
+    assert not missing["success"] and missing["error"]["code"] == "profile_invalid"
+    assert (await _ok(admin, "get", key=desired["key"]))["profile"][
+        "yaml"
+    ] == desired_yaml
+
+
 @pytest.mark.parametrize("source", ["inspect", "managed-worker"])
 async def test_catalog_read_error_preserves_revision_until_clean_inventory(
     hass: HomeAssistant,
