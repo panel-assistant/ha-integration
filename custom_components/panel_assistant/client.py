@@ -189,7 +189,7 @@ class UploadDisabledError(StagingUnavailableError):
 
 
 class UpdateApprovalRequiredError(UpdateRejectedError):
-    """Raised when Hardened mode requires physical panel approval before retry."""
+    """An older panel requires approval on its own screen before retry."""
 
 
 class HandBackRefusedError(UpdateRejectedError):
@@ -770,7 +770,7 @@ def _optional_string(value: Any) -> str | None:
 def parse_update_approval_response(
     body: bytes, *, unrecognized: type[HaPaneldError] = UpdateRejectedError
 ) -> NoReturn:
-    """Recognize the one non-success response that requires a physical retry."""
+    """Recognize the legacy HTTP response that requires on-panel approval."""
     if _load_json_object(body).get("error") == "approval-required":
         raise UpdateApprovalRequiredError
     raise unrecognized

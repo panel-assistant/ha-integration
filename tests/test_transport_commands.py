@@ -11,6 +11,7 @@ import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant import transport_sessions
@@ -396,6 +397,7 @@ async def test_superseded_returns_and_values_stay_out_of_diagnostics(
     ("outcome", "code"),
     [
         ("refused", "approval_denied"),
+        ("refused", "refused_hardened"),
         ("refused", "unknown_channel"),
         ("failed", "hardware_unavailable"),
         ("failed", "failed"),
@@ -422,6 +424,11 @@ async def test_refused_and_failed_raise_their_code(
 
     error = await _raised(call)
     assert error.translation_key == code
+    if code == "refused_hardened":
+        strings = await async_get_translations(hass, "en", "exceptions", {DOMAIN})
+        assert strings[f"component.{DOMAIN}.exceptions.{code}.message"] == (
+            "This panel refused the remote command. Try the action on the panel."
+        )
     commands = await _commands(hass, native)
     assert commands["recent"][-1]["code"] == code
     assert commands["counts"][outcome] == 1

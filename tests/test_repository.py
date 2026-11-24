@@ -71,12 +71,11 @@ TRANSLATED_LANGUAGES = (
     "uk",
     "zh-Hans",
 )
-# These product names are protected only where they name the product/mode.
+# Preserve product names only where the translation names the product.
 NATIVE_PRODUCT_LITERALS = {
     ("entity", "select", "companion_update_channel", "name"): "Companion",
     ("entity", "switch", "companion_auto_update", "name"): "Companion",
     ("entity", "update", "update_companion", "name"): "Companion",
-    ("exceptions", "refused_hardened", "message"): "Hardened",
 }
 
 

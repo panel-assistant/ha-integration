@@ -958,7 +958,7 @@ async def test_typed_capability_is_stripped_when_local_adb_is_not_allowed(
     assert "local_adb_commands_v1" not in panel.result["capabilities"]
 
 
-async def test_hardened_typed_command_waits_for_approval_like_a_shell(
+async def test_typed_command_waits_for_legacy_approval_like_a_shell(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,

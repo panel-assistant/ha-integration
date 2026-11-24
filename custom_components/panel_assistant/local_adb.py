@@ -650,7 +650,7 @@ async def async_hand_back_home(hass: HomeAssistant, entry: ConfigEntry) -> None:
             approval_seconds=LOCAL_ADB_APPROVAL_SECONDS,
         )
     except HomeAssistantError as err:
-        if err.translation_key == "approval_pending":
+        if err.translation_key == ERR_APPROVAL_PENDING:
             raise UpdateApprovalRequiredError from err
         raise HaPaneldError from err
     result = outcome.result if isinstance(outcome.result, dict) else {}

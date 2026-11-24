@@ -304,7 +304,7 @@ async def test_local_target_proves_readiness_and_physical_identity_on_the_sessio
     assert async_get_sessions(hass).get(entry.entry_id) is not None
 
 
-async def test_hardened_local_command_waits_for_approval_and_its_final_result(
+async def test_local_command_waits_for_legacy_approval_and_its_final_result(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_user: Any,

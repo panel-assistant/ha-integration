@@ -464,8 +464,8 @@ async def test_failed_rebooted_bootstrap_does_not_rerun_the_admin_pass(
     try:
         await _polls(entry.runtime_data.coordinator, now, 3)
         # The launch fails once and succeeds on the spaced retry. The finished
-        # admin pass is never repeated, so no shell (and no approval prompt on
-        # a Hardened panel) is sent over the local channel.
+        # admin pass is never repeated, so no local shell can raise an
+        # approval prompt on an older panel.
         assert panel.bootstraps == [PINNED, PINNED]
         assert panel.daemon_running
         assert [op for op in panel.requests if op.startswith("adb.")] == [

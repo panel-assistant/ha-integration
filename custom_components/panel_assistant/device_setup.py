@@ -318,8 +318,8 @@ async def _async_run(hass: HomeAssistant, entry_id: str, run: _Run) -> None:
                     coordinator,
                 )
             except SetupApprovalPending:
-                # Hardened mode: someone must be at the panel for every shell.
-                # One prompt, then the Repair, never a prompt per retry.
+                # An older panel can require approval for each local command.
+                # Leave the Repair after one prompt.
                 break
             if record is None:
                 continue

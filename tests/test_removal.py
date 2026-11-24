@@ -27,6 +27,7 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from yarl import URL
 
@@ -600,7 +601,7 @@ async def test_the_risks_link_survives_a_panel_adb_cannot_reach(
     )
 
 
-async def test_hardened_approval_stops_with_nothing_removed_and_a_retry_finishes(
+async def test_legacy_approval_stops_with_nothing_removed_and_a_retry_finishes(
     hass: HomeAssistant, panel: tuple[FakePanel, TestServer]
 ) -> None:
     fake, server = panel
@@ -611,6 +612,10 @@ async def test_hardened_approval_stops_with_nothing_removed_and_a_retry_finishes
     result = await hass.config_entries.options.async_configure(form["flow_id"], {})
 
     assert result.get("errors") == {"base": "removal_approval_required"}
+    strings = await async_get_translations(hass, "en", "options", {DOMAIN})
+    message = strings[f"component.{DOMAIN}.options.error.removal_approval_required"]
+    assert "This panel requires approval to hand back its home screen." in message
+    assert "Approve the request on the panel, then submit again." in message
     assert fake.installed == [PACKAGE_ID]
     assert fake.read()["home"] == APP_HOME
 
