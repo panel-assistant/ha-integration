@@ -73,6 +73,7 @@ async def panel(
             discovery_id=DID,
             package=PACKAGE,
             version_code=1,
+            home_pending_known=True,
         ),
         connections=0,
         closes=0,
