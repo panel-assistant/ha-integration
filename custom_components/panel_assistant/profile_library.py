@@ -1503,7 +1503,12 @@ class ProfileLibrary:
             a for a in assignments if a["scope"] == "type" and a["target"] in types
         ]
         if not overrides and candidates and len(types) > 1:
-            return {"state": "ambiguous", "types": sorted(types), "candidates": []}
+            return {
+                "state": "ambiguous",
+                "types": sorted(types),
+                "candidates": [],
+                "type_assignment_conflict": True,
+            }
         if not candidates and types and catalog.get("automatic_ref", {}) is not None:
             previous = self._intents.get(entry_id, {})
             selection = catalog.get("selection", {})

@@ -75,10 +75,12 @@ export function embedToken(url) {
 // A route `/<entry>/<page>/<anchor>` opens that panel at one of its pages, scrolled to the element
 // the anchor names (a Repair's link to a settings card). Anything else after the entry is ignored.
 // `/all/<tab>` opens All panels at one of its tabs; a route naming no panel opens All panels too.
-const ROUTE_PAGES = new Set(['configure', 'setup', 'profiles', 'install', 'logs', 'entities']);
+const ROUTE_PAGES = new Set(['configure', 'setup', 'install', 'logs', 'entities']);
 export function routeTarget(path) {
   const [entryId = '', page, anchor] = typeof path === 'string' ? path.slice(1).split('/') : [];
   if (entryId === ALL) return { entryId, suffix: ALL_TABS.includes(page) ? page : '' };
+  // Bookmarks to the old embedded Profile page now open the central library.
+  if (entryId && page === 'profiles') return { entryId: ALL, suffix: page, replace: true };
   if (!ROUTE_PAGES.has(page)) return { entryId, suffix: '' };
   return { entryId, suffix: /^[A-Za-z0-9_-]{1,64}$/.test(anchor ?? '') ? `${page}#${anchor}` : page };
 }
@@ -331,7 +333,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     const target = routeTarget(value?.path);
     if (target.entryId === ALL || !target.entryId) {
       this.#deepLink = null;
-      this.#chooseAll(target.suffix || this.#allTab, false);
+      this.#chooseAll(target.suffix || this.#allTab, target.replace === true);
       return;
     }
     this.#deepLink = target.suffix ? target : null;

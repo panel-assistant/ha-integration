@@ -1048,13 +1048,31 @@ test('the device icon leaves a top-level return entry for the selected panel and
   panel.isConnected = false; panel.disconnectedCallback(); await tick(); store.clear();
 });
 
+test('legacy panel Profile bookmarks open the native Profiles tab', async () => {
+  const { panel, $, subs } = await mount(fakeHass(), false, '/one/profiles');
+  assert.equal($('#panels').value, 'all');
+  assert.equal($('#all-profiles').hidden, false);
+  assert.equal($('#frame').getAttribute('src'), null);
+  assert.equal(subs.length, 0);
+  assert.equal(replaced.at(-1)[2], '/panel-assistant/all/profiles');
+
+  panel.route = { path: '/one' }; await tick();
+  subs[0].callback({ kind: 'opened', url: url(TOKEN) });
+  panel.route = { path: '/one/profiles/managed' }; await tick();
+  assert.equal($('#all-profiles').hidden, false);
+  assert.equal($('#frame').getAttribute('src'), null);
+  assert.equal(subs[0].unsubscribed, 1);
+  assert.equal(replaced.at(-1)[2], '/panel-assistant/all/profiles');
+  panel.disconnectedCallback(); store.clear();
+});
+
 test('served tabs replace the reload route without adding history or accepting stale pages', async () => {
   const { panel, $, subs } = await mount(fakeHass(), false, '/one/configure/voice');
   subs[0].callback({ kind: 'opened', url: url(TOKEN) });
   const before = replaced.length, historyBefore = pushed.length;
   for (const page of ['configure', 'profiles', 'entities', 'install', 'logs', '']) served($('#frame'), page);
   assert.deepEqual(replaced.slice(before).map(args => args[2]),
-    ['configure', 'profiles', 'entities', 'install', 'logs', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')));
+    ['configure', 'entities', 'install', 'logs', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')));
   const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });

@@ -336,3 +336,38 @@ test('a refresh with unchanged data keeps the profile and panel menu option node
   assert.ok(calls(hass).filter(m=>m.action==='list').length>lists,'the library change notice read the library again');
   for(const [id,options] of menus)options.forEach((option,index)=>assert.equal($(id).children[index],option,`${id} option ${index}`));
 });
+
+test('Profile recovery confirms the exact current panel and refreshes its catalogue after the request',async()=>{
+  const f=fixture();
+  const original=f.hass.handlers['panel_assistant/profiles'];
+  let catalog={catalog_revision:7,profiles:[panelProfile],selection:{mode:'pinned',ref:{...ref,revision:'b'.repeat(64)}}};
+  let recovery={select_auto:true,rollback:true};
+  f.hass.handlers['panel_assistant/profiles']=m=>{
+    if(m.action==='desired')return {state:'unassigned',generation:1,catalog,recovery};
+    if(m.action==='panel')return {catalog};
+    if(m.action==='select_auto'){
+      catalog={...catalog,catalog_revision:8,selection:{mode:'auto'}};
+      recovery={select_auto:false,rollback:false};
+      return {outcome:'applied',result:{ok:true,restart_required:true}};
+    }
+    return original(m);
+  };
+  const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();
+  assert.equal($('#pr-select_auto').disabled,false);
+  assert.equal($('#pr-rollback').disabled,false);
+  const confirm=window.confirm;
+  try {
+    window.confirm=message=>{assert.match(message,/Kitchen/);return false;};
+    click($,'rollback');await tick();
+    assert.equal(calls(f.hass).some(m=>m.action==='rollback'),false);
+    window.confirm=()=>true;
+    click($,'select_auto');await tick();await tick();
+    assert.deepEqual(calls(f.hass).find(m=>m.action==='select_auto'),{
+      type:'panel_assistant/profiles',action:'select_auto',entry_id:'one',
+      expected_catalog_revision:7,expected_generation:1,confirm:true,
+    });
+    assert.equal($('#pr-select_auto').disabled,true);
+    assert.equal($('#pr-rollback').disabled,true);
+    assert.match($('#pr-status').textContent,/requested/);
+  }finally{window.confirm=confirm;}
+});

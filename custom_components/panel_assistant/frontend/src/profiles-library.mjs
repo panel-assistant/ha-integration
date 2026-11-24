@@ -96,10 +96,13 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 <details id="pr-recovery-section" class="card">
   <summary id="pr-recovery-title"></summary>
   <div class="frow frow-action frow-buttons"><div class="fctl">
+    <button id="pr-select_auto" class="pbtn" type="button"></button>
+    <button id="pr-rollback" class="pbtn" type="button"></button>
     <button id="pr-reconcile" class="pbtn" type="button"></button>
     <button id="pr-migrate" class="pbtn" type="button"></button>
     <button id="pr-migration" class="pbtn" type="button"></button>
   </div></div>
+  <p id="pr-central-recovery-note" class="note" hidden></p>
   <pre id="pr-receipt" class="wiz-preview"></pre>
   <p id="pr-migration-groups" class="note"></p>
   <div class="frow frow-field"><label id="pr-history-label" class="flabel" for="pr-history"></label><div class="fctl"><select id="pr-history"></select></div></div>
@@ -110,7 +113,8 @@ export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
 </details>
 </div>
 </div>`;
-const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', delete:'delete', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
+const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', delete:'delete', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', select_auto:'selectAuto', rollback:'rollback', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
+const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
 const operationDetails = view => {
@@ -227,7 +231,7 @@ export class ProfilesLibrary {
     this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
     this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#profiles.some(p=>p.key===this.#key))this.#get(this.#key);else{this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);this.render();}});
     this.#$('validate').addEventListener('click',()=>this.#validate());
-    for(const action of ['save','delete','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export'])this.#$(action).addEventListener('click',()=>this.#run(action));
+    for(const action of ['save','delete','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export',...Object.keys(PANEL_RECOVERY)])this.#$(action).addEventListener('click',()=>this.#run(action));
   }
   show() {
     if (!this.#shown) {
@@ -628,6 +632,12 @@ export class ProfilesLibrary {
     if(['inspect','preview','deliver','capture','activate','assign-panel','clear-panel','reconcile','migrate','migration'].includes(action)&&!target)return;
     if(action==='export'&&!this.#$('recovery').value)return;
     if(action==='activate'&&!this.#canActivate())return;
+    const recovery = Object.hasOwn(PANEL_RECOVERY,action);
+    if(recovery) {
+      if(!this.#canRecover(action))return;
+      const message=formatFrontendMessage(this.#m[PANEL_RECOVERY[action]],{panel:this.#panelName(target)});
+      if(!window.confirm(message))return;
+    }
     if(action==='save'&&!this.#dirty)return;
     if(action==='delete') {
       if(this.#dirty||selected?.can_delete!==true)return;
@@ -679,6 +689,16 @@ export class ProfilesLibrary {
         if(edits===this.#edits) {this.#key=view.profile.key;this.#copy=false;this.#editKey=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
         this.#status=edits===this.#edits?(editsShared?this.#m.savedFollowing:this.#m.saved):this.#m.unsaved;
         await this.load();
+      } else if(recovery) {
+        view=await this.#ws(action,{
+          entry_id:target,expected_generation:this.#generation,
+          expected_catalog_revision:this.#catalog.catalog_revision,confirm:true,
+        });
+        const ok=view.outcome==='applied'&&view.result?.ok===true;
+        this.#error=!ok;
+        this.#status=ok?this.#m.activationRequested:this.#m.refused;
+        this.#detail=operationDetails(view);
+        await this.#readDesired(target);
       } else {
         const fields={entry_id:target,key};
         if(action==='activate')Object.assign(fields,{expected_catalog_revision:this.#catalog.catalog_revision,confirm:true});
@@ -696,6 +716,12 @@ export class ProfilesLibrary {
       this.#error=true;
     }
     finally{this.#busy=false;this.render();}
+  }
+  #canRecover(action) {
+    const revision=this.#catalog?.catalog_revision;
+    return this.#targetOnline()&&this.#observation(this.#target).fresh
+      &&Number.isInteger(revision)&&this.#desired?.catalog?.catalog_revision===revision
+      &&this.#desired.generation===this.#generation&&this.#desired.recovery?.[action]===true;
   }
   #canActivate() {
     const selected=this.#profiles.find(p=>p.key===this.#key);
@@ -890,6 +916,9 @@ export class ProfilesLibrary {
       setDisabled(this.#$(`assign-${scope}`),blocked||!this.#writable||!target||!this.#key||this.#dirty||selected?.is_head===false);
       setDisabled(this.#$(`clear-${scope}`),blocked||!this.#writable||!target||!this.#assignments.some(a=>a.scope===scope&&a.target===target));
     }
+    for(const action of Object.keys(PANEL_RECOVERY))setDisabled(this.#$(action),blocked||!this.#canRecover(action));
+    setText(this.#$('central-recovery-note'),m.centralRecoveryManaged);
+    setHidden(this.#$('central-recovery-note'),!desired?.recovery?.managed);
     setDisabled(this.#$('reconcile'),blocked||!this.#target||!this.#loaded||!this.#writable);
     setDisabled(this.#$('migrate'),blocked||!online||!this.#writable);
     setDisabled(this.#$('migration'),blocked||!this.#target||!this.#loaded);

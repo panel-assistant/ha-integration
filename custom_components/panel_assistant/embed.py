@@ -125,7 +125,8 @@ BASE_WINDOW: Final = 4096
 BASE_ELEMENT: Final = b'<base href="/">'
 
 # The API page is a developer page whose calls would escape the embed view.
-ALWAYS_HIDDEN: Final = ("api",)
+# Profile settings are managed by Panel Assistant, including for older panel apps.
+ALWAYS_HIDDEN: Final = ("api", "profiles")
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 _LANGUAGE = re.compile(r"[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*")
 _MAX_LANGUAGE = 35
@@ -134,7 +135,6 @@ PAGES: Final = {
     "": "info",
     "configure": "configure",
     "setup": "setup",
-    "profiles": "profiles",
     "install": "install",
     "logs": "logs",
     "entities": "entities",
@@ -719,6 +719,9 @@ class EmbedView(HomeAssistantView):
         if (admitted := self._admit(request, token)) is None:
             return _respond(404)
         session, entry = admitted
+        if path == "profiles":
+            # A still-open frame can retain a link to the retired tab.
+            return _respond(302, headers={"Location": session.url})
         if (name := PAGES.get(path)) is not None:
             return await self._page(request, session, entry, name)
         if path in BUNDLE_FILES or path.startswith("assets/"):

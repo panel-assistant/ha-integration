@@ -198,6 +198,103 @@ async def _reconcile(
     }
 
 
+def _recovery_actions(
+    library: ProfileLibrary,
+    entry_id: str,
+    catalog: dict[str, Any],
+    desired: dict[str, Any],
+    *,
+    legacy_session: bool,
+) -> dict[str, bool]:
+    """Offer only selections expected to survive central convergence."""
+    actions = {"select_auto": False, "rollback": False, "managed": False}
+    actions["managed"] = (
+        desired.get("assignment", {}).get("scope") in {"panel", "type"}
+        or desired.get("type_assignment_conflict") is True
+    )
+    selection = catalog.get("selection")
+    if (
+        actions["managed"]
+        or not isinstance(selection, dict)
+        or selection.get("mode") not in {"auto", "pinned"}
+        or catalog.get("activation", {}).get("state") in {"pending", "applying"}
+    ):
+        return actions
+    automatic = {"mode": "auto"}
+    rollback = (
+        automatic
+        if catalog.get("rollback_auto") is True
+        else {"mode": "pinned", "ref": catalog["rollback_ref"]}
+        if catalog.get("rollback_ref")
+        else None
+    )
+    for action, target in (("select_auto", automatic), ("rollback", rollback)):
+        if target is None or target == selection:
+            continue
+        auto = target == automatic
+        legacy_auto = auto and legacy_session and "automatic_ref" not in catalog
+        ref = catalog.get("automatic_ref") if auto else target["ref"]
+        eligible = [
+            p
+            for p in catalog.get("profiles", [])
+            if p.get("compatible") is True and isinstance(p.get("ref"), dict)
+        ]
+        if legacy_auto:
+            profile = next(
+                (
+                    p
+                    for p in eligible
+                    if p.get("origin") == "bundled"
+                    and (
+                        p.get("matches_this_device") is True
+                        or p["ref"].get("id") == "generic"
+                    )
+                ),
+                None,
+            )
+        else:
+            profile = next(
+                (
+                    p
+                    for p in eligible
+                    if p["ref"] == ref
+                    and (
+                        p.get("origin") == "bundled"
+                        or (not auto and p.get("matches_this_device") is True)
+                    )
+                ),
+                None,
+            )
+        if profile is None:
+            continue
+        if legacy_auto:
+            # The session cannot apply convergence writes. The panel resolves
+            # Auto itself and checks the catalogue revision before changing it.
+            actions[action] = True
+            continue
+        projected = library.desired(
+            entry_id,
+            {
+                **catalog,
+                "selection": target,
+                "active": profile,
+                "activation": {"state": "active"},
+            },
+        )
+        if projected["state"] == "assigned":
+            follow_ref = projected["profile"]["ref"]
+        elif not legacy_session:
+            # An unresolved projection can retain a previous convergence intent.
+            follow_ref = projected["convergence"]["desired_ref"]
+        else:
+            follow_ref = None
+        if follow_ref is not None and follow_ref != ref:
+            actions["managed"] = True
+            continue
+        actions[action] = True
+    return actions
+
+
 @require_admin
 @websocket_command(
     {
@@ -280,11 +377,24 @@ async def ws_profiles(
             result = library.recovery(msg["ref"])
         elif action == "desired":
             entry_id = msg["entry_id"]
+            session = live_ui_session(hass, entry_id)
             catalog = await _catalog(hass, connection, entry_id)
+            desired = library.desired(entry_id, catalog)
             result = {
-                **library.desired(entry_id, catalog),
+                **desired,
                 "catalog": catalog,
                 "generation": library.generation,
+                "recovery": _recovery_actions(
+                    library,
+                    entry_id,
+                    catalog,
+                    desired,
+                    legacy_session=(
+                        session is not None
+                        and session.managed_profiles_offer is None
+                        and live_ui_session(hass, entry_id) is session
+                    ),
+                ),
             }
         elif action == "reconcile":
             generation = msg["expected_generation"]
@@ -351,8 +461,57 @@ async def ws_profiles(
                 if action == "panel_delete"
                 else "profiles.select"
             )
+            entry_id = msg["entry_id"]
+            before_dispatch = None
+            # The sidebar supplies the central generation. Existing native
+            # recovery callers can still use the panel-only CAS contract.
+            generation = msg.get("expected_generation")
+            if action != "panel_delete" and generation is not None:
+                session = live_ui_session(hass, entry_id)
+
+                async def check_assignment() -> None:
+                    if library.generation != generation:
+                        raise ProfileConflict(
+                            "The assignments changed. Refresh before recovery."
+                        )
+                    if live_ui_session(hass, entry_id) is not session:
+                        raise ProfileConflict(
+                            "The panel reconnected. Refresh before recovery."
+                        )
+
+                await check_assignment()
+                catalog = await _catalog(hass, connection, entry_id)
+                await check_assignment()
+                if catalog.get("catalog_revision") != revision:
+                    raise ProfileConflict(
+                        "The panel catalogue changed. Refresh before recovery."
+                    )
+                desired = library.desired(entry_id, catalog)
+                recovery = _recovery_actions(
+                    library,
+                    entry_id,
+                    catalog,
+                    desired,
+                    legacy_session=(
+                        session is not None and session.managed_profiles_offer is None
+                    ),
+                )
+                if not recovery[action]:
+                    raise ValueError(
+                        "A central assignment controls this panel's profile."
+                        if recovery["managed"]
+                        else "Recovery is unavailable for the current panel profile."
+                    )
+                before_dispatch = check_assignment
             result = _frame(
-                await _async_json_manage(hass, connection, msg["entry_id"], op, args)
+                await _async_json_manage(
+                    hass,
+                    connection,
+                    entry_id,
+                    op,
+                    args,
+                    before_dispatch=before_dispatch,
+                )
             )
         elif action == "capture":
             outcome, data = await async_browser_manage(

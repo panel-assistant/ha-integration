@@ -1078,7 +1078,7 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     )
     request = await live.event("page.info")
     assert {k: v for k, v in request["args"].items() if k != "blob_token"} == {
-        "embed": "v=1;theme=dark;hide=api",
+        "embed": "v=1;theme=dark;hide=api,profiles",
         "lang": "fr",
         "ha_lang": "de-CH",
         "theme": "light",
@@ -1268,6 +1268,34 @@ async def test_one_link_holds_only_a_few_page_renders_at_once(
     failing = True
     for _ in range(embed.MAX_PAGES_IN_FLIGHT + 1):
         assert (await browser.get(url)).status == 503
+
+
+async def test_legacy_profile_frame_url_falls_back_without_requesting_profile_html(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client_no_auth: Any,
+    entry: MockConfigEntry,
+    live: SessionPanel,
+) -> None:
+    asked = []
+
+    async def profile(event: dict[str, Any]) -> dict[str, Any]:
+        asked.append(event)
+        return {"outcome": "applied", "result": PAGE}
+
+    live.answers["page.profiles"] = profile
+    ws = await hass_ws_client(hass)
+    _, url = await _open_session(ws, entry.entry_id)
+    browser = await hass_client_no_auth()
+
+    response = await browser.get(url + "profiles", allow_redirects=False)
+
+    assert response.status == 302
+    assert response.headers["Location"] == url
+    response = await browser.get(response.headers["Location"])
+    assert response.status == 200
+    assert _announced(await response.text())["page"] == ""
+    assert not asked
 
 
 @pytest.mark.parametrize("missing", [False, True])
