@@ -15,7 +15,13 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from .client import PanelHealth, is_valid_discovery_id
-from .const import CONF_CUTOVER, DOMAIN, help_url
+from .const import (
+    CONF_CUTOVER,
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
+    CONF_LOCAL_ACCOUNT_SETUP_DID,
+    DOMAIN,
+    help_url,
+)
 
 CONF_INSTALL_IDENTITY = "installation_identity"
 CONF_PREVIOUS_IDENTITY = "previous_installation_identity"
@@ -34,6 +40,14 @@ def is_installation(entry: ConfigEntry) -> bool:
     return entry.data.get(CONF_INSTALL_IDENTITY) is True
 
 
+def has_local_account_custody(entry: ConfigEntry) -> bool:
+    """Whether an enrollment or its managed grant is tied to this installation."""
+    return (
+        entry.data.get(CONF_LOCAL_ACCOUNT_SETUP_DID) is not None
+        or entry.data.get(CONF_LOCAL_ACCOUNT_REFRESH_ID) is not None
+    )
+
+
 def identity_available(hass: HomeAssistant, entry: ConfigEntry, did: str) -> bool:
     """Include unloaded entries when reserving an identity."""
     return not any(
@@ -50,6 +64,31 @@ def _native_identities(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
         )
         if item.platform == DOMAIN and re.fullmatch(r"[0-9a-f]{64}_.+", item.unique_id)
     }
+
+
+def has_historical_owner(hass: HomeAssistant, health: PanelHealth) -> bool:
+    """Whether any saved identity could belong to this installation.
+
+    A shared legacy link is too ambiguous for adoption. It still rules out
+    automatic account handoff because the panel may have an existing owner.
+    """
+    identities = {health.discovery_id, health.legacy_discovery_id} - {None}
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        cutover = entry.data.get(CONF_CUTOVER)
+        pending = entry.data.get(CONF_IDENTITY_PENDING)
+        recorded = (
+            entry.unique_id,
+            entry.data.get(CONF_LEGACY_DID),
+            entry.data.get(CONF_PREVIOUS_IDENTITY),
+            cutover.get("did") if isinstance(cutover, dict) else None,
+            pending.get("did") if isinstance(pending, dict) else None,
+            pending.get("legacy_did") if isinstance(pending, dict) else None,
+        )
+        if any(did in recorded for did in identities) or identities.intersection(
+            _native_identities(hass, entry)
+        ):
+            return True
+    return False
 
 
 def migration_candidate(entry: ConfigEntry, health: PanelHealth) -> bool:
@@ -73,8 +112,10 @@ def reinstalled(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) ->
     another entry holds it too (two panels from one factory image share it,
     since it comes from the Android ID) or already owns the new identity.
     """
-    return _linked_reinstall(hass, entry, health) and not _link_holders(
-        hass, entry, health.legacy_discovery_id
+    return (
+        not has_local_account_custody(entry)
+        and _linked_reinstall(hass, entry, health)
+        and not _link_holders(hass, entry, health.legacy_discovery_id)
     )
 
 
@@ -181,7 +222,7 @@ def can_confirm_identity(
     hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth
 ) -> bool:
     """Preflight identity adoption without changing any registry or entry."""
-    if not migration_candidate(entry, health):
+    if has_local_account_custody(entry) or not migration_candidate(entry, health):
         return False
     did = health.discovery_id
     assert did is not None
@@ -229,11 +270,11 @@ def adopt_moved_identity(
 ) -> bool:
     """Rekey an entry to a new identity of the panel it already holds.
 
-    The caller has the evidence: the panel was reinstalled and its link to
-    this entry alone is the one ``reinstalled`` follows.
+    The caller has already checked the legacy link for this ordinary entry.
     """
     if (
-        entry.unique_id is None
+        has_local_account_custody(entry)
+        or entry.unique_id is None
         or not is_valid_discovery_id(did)
         or did == entry.unique_id
         or not identity_available(hass, entry, did)
@@ -309,7 +350,8 @@ def reconcile_identity(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     previous = entry.data.get(CONF_PREVIOUS_IDENTITY)
     recorded = _native_identities(hass, entry)
     if (
-        is_installation(entry)
+        not has_local_account_custody(entry)
+        and is_installation(entry)
         and entry.unique_id is not None
         and len(recorded) == 1
         and (ahead := next(iter(recorded))) not in (entry.unique_id, previous)
@@ -444,6 +486,8 @@ def accept_health(hass: HomeAssistant, entry: ConfigEntry, health: PanelHealth) 
             hass.config_entries.async_update_entry(entry, data=data)
         _claim_link(hass, entry)
         return True
+    if has_local_account_custody(entry):
+        return _reject_health(hass, entry)
     if migration_candidate(entry, health):
         assert did is not None
         if _prior_installation(hass, entry, did) and confirm_identity(
@@ -499,10 +543,10 @@ def _claim_link(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The link is this entry's now: an entry left behind when the panel was
     added again, whose own panel no longer answers, gives it up."""
     link = entry.data.get(CONF_LEGACY_DID)
-    if link is None:
+    if link is None or has_local_account_custody(entry):
         return
     for other in _link_holders(hass, entry, link):
-        if not _answers_as_itself(other):
+        if not has_local_account_custody(other) and not _answers_as_itself(other):
             data = dict(other.data)
             del data[CONF_LEGACY_DID]
             hass.config_entries.async_update_entry(other, data=data)
@@ -540,7 +584,6 @@ def _adopt_reinstalled(hass: HomeAssistant, entry: ConfigEntry, did: str) -> boo
     try:
         if not adopt_moved_identity(hass, entry, did):
             return _reject_health(hass, entry)
-        # A reinstalled app binds the account it now signs in as, on every route.
         async_unbind_user(hass, entry)
         # A removal the owner asked for but never confirmed targeted the old app.
         ir.async_delete_issue(hass, DOMAIN, removal_issue_id(entry.entry_id))

@@ -77,6 +77,10 @@
           "connect_found": "Collega il pannello a Home Assistant senza completare prima la sua configurazione."
         }
       },
+      "reconnect_removed": {
+        "title": "Ricollega il pannello rimosso",
+        "description": "Sul pannello all’indirizzo {address}, apri le impostazioni e seleziona «Connessione a Home Assistant». Verifica l’indirizzo di Home Assistant e accedi di nuovo tramite «Accesso dal browser». Completa la configurazione sul pannello, quindi seleziona «Invia» qui."
+      },
       "panel_setup": {
         "title": "Completa il setup del pannello",
         "description": "Completa la [pagina di configurazione]({setup_url}) del pannello, poi seleziona Invia per collegare il pannello a Home Assistant."
@@ -149,6 +153,7 @@
       "updating_webview": "Aggiornamento del motore del browser del pannello all'indirizzo {address}…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant attende che il pannello completi la configurazione e si connetta con il nuovo accesso.",
       "panel_setup_not_finished": "Il pannello non ha ancora completato la configurazione. Completa la pagina di configurazione, poi seleziona di nuovo Invia.",
       "panel_setup_refused": "Il pannello ha rifiutato di indicare se la configurazione è terminata. Ha risposto: {refusal}. Seleziona Invia per riprovare.",
       "old_app_installed": "Questo pannello esegue ancora la vecchia app ha-paneld. Segui i [passaggi per un ripristino sicuro]({old_app_help_url}): esporta le impostazioni, disinstalla la vecchia app, rimuovi la voce Panel Assistant esistente, se presente, poi aggiungi il pannello con la versione attuale di Panel Assistant. Completa la configurazione del pannello e seleziona Invia in Home Assistant, importa le impostazioni, poi accedi nuovamente a Home Assistant. Controlla l'anteprima dell'importazione; le impostazioni MQTT non vengono trasferite.",
@@ -1212,6 +1217,7 @@
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})",
+          "binding_installation_changed": "Questa richiesta di collegamento dell’account al pannello non è più valida.\n\nPer risolvere:\n1. Controlla ogni nuova richiesta in [Riparazioni](/config/repairs) prima di consentire a un altro account di collegarsi.\n\n[Scopri di più]({learn_more_url})",
           "user_unavailable": "L'utente che ha effettuato la richiesta non esiste più o è disattivato; non è stato modificato nulla.\n\nPer risolvere:\n1. [Controlla l'accesso del pannello]({configure_url}).\n2. Effettua l'accesso con l'account attivo che vuoi usare su questo pannello, poi conferma solo una richiesta che riconosci.\n\n[Scopri di più]({learn_more_url})"
         }
       }

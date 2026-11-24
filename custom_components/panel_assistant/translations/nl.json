@@ -77,6 +77,10 @@
           "connect_found": "Verbindt het paneel met Home Assistant zonder eerst de eigen instelling af te ronden."
         }
       },
+      "reconnect_removed": {
+        "title": "Verwijderd paneel opnieuw verbinden",
+        "description": "Open op het paneel met adres {address} de instellingen en kies ‘Home Assistant-verbinding’. Controleer het adres van Home Assistant en meld je opnieuw aan via ‘Inloggen via de browser’. Rond de installatie op het paneel af en kies hier ‘Verzenden’."
+      },
       "panel_setup": {
         "title": "Rond de installatie van het paneel af",
         "description": "Rond de [instelpagina]({setup_url}) van het paneel af en selecteer daarna Verzenden om het paneel met Home Assistant te verbinden."
@@ -149,6 +153,7 @@
       "updating_webview": "De browserengine van het paneel op {address} wordt bijgewerkt…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant wacht tot het paneel de installatie heeft afgerond en met de nieuwe aanmelding verbinding maakt.",
       "panel_setup_not_finished": "Het paneel is nog niet klaar met instellen. Rond de instelpagina af en selecteer daarna opnieuw Verzenden.",
       "panel_setup_refused": "Het paneel weigerde te zeggen of de configuratie voltooid is. Het antwoord was: {refusal}. Selecteer Verzenden om het opnieuw te proberen.",
       "old_app_installed": "Op dit paneel draait nog de oude ha-paneld-app. Volg de [veilige herstelstappen]({old_app_help_url}): exporteer de instellingen, verwijder de oude app, verwijder de bestaande Panel Assistant-vermelding indien aanwezig en voeg het paneel daarna toe met de huidige versie van Panel Assistant. Rond de installatie op het paneel af en selecteer Verzenden in Home Assistant, importeer de instellingen en meld je daarna opnieuw aan bij Home Assistant. Controleer het importvoorbeeld; MQTT-instellingen worden niet overgenomen.",
@@ -1212,6 +1217,7 @@
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})",
+          "binding_installation_changed": "Dit accountverzoek is niet meer geldig voor het paneel.\n\nOm dit op te lossen:\n1. Controleer elk nieuw verzoek in [Reparaties](/config/repairs) voordat je een ander account toestaat verbinding te maken.\n\n[Meer informatie]({learn_more_url})",
           "user_unavailable": "De gebruiker die het verzoek heeft gedaan, bestaat niet meer of is gedeactiveerd; er is niets gewijzigd.\n\nOm dit op te lossen:\n1. [Controleer de aanmelding van het paneel]({configure_url}).\n2. Meld je aan met het actieve account dat je voor dit paneel wilt gebruiken en bevestig daarna alleen een verzoek dat je herkent.\n\n[Meer informatie]({learn_more_url})"
         }
       }

@@ -26,11 +26,13 @@ from datetime import datetime
 from typing import Any, Final
 
 from aiohttp import web
+from homeassistant.components.http.const import KEY_HASS_REFRESH_TOKEN_ID
 from homeassistant.core import CALLBACK_TYPE, HassJob, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.http import HomeAssistantView
 
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN
+from .const import DOMAIN
+from .local_account_transport import panel_auth_matches
 
 DATA_BLOBS: Final = "blobs"
 BLOB_PATH: Final = "/api/panel_assistant/blob/"
@@ -228,7 +230,13 @@ class BlobRegistry:
             received.exception()
 
     def claim(
-        self, token: str, user_id: str, *, upload: bool, entry_id: str | None = None
+        self,
+        token: str,
+        user_id: str,
+        *,
+        upload: bool,
+        entry_id: str | None = None,
+        refresh_id: str | None = None,
     ) -> _Transfer | None:
         """Use a live transfer of the right direction, for its own user only.
 
@@ -249,7 +257,7 @@ class BlobRegistry:
             if (
                 transfer.user_id is not None
                 or entry is None
-                or entry.data.get(CONF_TRANSPORT_USER_ID) != user_id
+                or not panel_auth_matches(self._hass, entry, user_id, refresh_id)
             ):
                 return None
         elif transfer.user_id != user_id or transfer.entry_id != entry_id:
@@ -334,12 +342,22 @@ class BlobView(HomeAssistantView):
 
     async def get(self, request: web.Request, token: str) -> web.StreamResponse:
         """Send registered bytes once."""
-        transfer = self.registry.claim(token, request["hass_user"].id, upload=False)
+        transfer = self.registry.claim(
+            token,
+            request["hass_user"].id,
+            upload=False,
+            refresh_id=request.get(KEY_HASS_REFRESH_TOKEN_ID),
+        )
         return _not_found() if transfer is None else send(transfer)
 
     async def put(self, request: web.Request, token: str) -> web.Response:
         """Receive one bounded upload into its waiting slot."""
-        transfer = self.registry.claim(token, request["hass_user"].id, upload=True)
+        transfer = self.registry.claim(
+            token,
+            request["hass_user"].id,
+            upload=True,
+            refresh_id=request.get(KEY_HASS_REFRESH_TOKEN_ID),
+        )
         return _not_found() if transfer is None else await receive(request, transfer)
 
 

@@ -80,7 +80,6 @@ from .presence_sources import (
 from .removed_panels import (
     async_forget_removed_panel,
     async_load_removed_panels,
-    async_remember_removed_panel,
 )
 from .repairs_microphone import async_delete_microphone_issue
 from .repairs_not_signed_in import (
@@ -216,6 +215,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass,
         enrolled=frozenset(config.get(DOMAIN, {}).get(CONF_ENTITY_FILTER_ENTRIES, ())),
     )
+    from .local_account import async_local_accounts
+
+    await async_local_accounts(hass)
     async_setup_transport(hass)
     async_setup_notification_callbacks(hass)
     async_setup_presence_commands(hass)
@@ -650,7 +652,17 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     """
     from .entity_filter_documents import DATA_DOCUMENTS
     from .entity_filter_runtime import async_get_filter_runtime
+    from .local_account import async_local_accounts
+    from .transport import _panel_did
+    from .transport_binding import async_discard_binding_request
 
+    accounts = await async_local_accounts(hass)
+    async_discard_binding_request(hass, _panel_did(entry))
+    try:
+        if not await accounts.async_remove_panel(entry):
+            _LOGGER.warning("Could not verify removal of the managed panel grant")
+    except Exception:
+        _LOGGER.exception("Could not finish removal of the managed panel grant")
     if (filters := async_get_filter_runtime(hass)) is not None:
         await filters.async_detach(entry.entry_id, forget=True, entry=entry)
     if (documents := hass.data.get(DOMAIN, {}).get(DATA_DOCUMENTS)) is not None:
@@ -669,7 +681,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     # The panel's Sendspin key goes with its entry; a re-added panel gets a new one.
     if (voice_stream := async_get_voice_stream(hass)) is not None:
         await voice_stream.async_revoke(entry.entry_id)
-    await async_remember_removed_panel(hass, entry)
     # Its backups stay a while, so they can be restored onto its replacement.
     if (backups := async_get_panel_backups(hass)) is not None:
         try:

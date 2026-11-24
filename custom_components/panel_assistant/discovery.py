@@ -63,7 +63,12 @@ from .client import (
 )
 from .const import DEFAULT_TIMEOUT_SECONDS, DOMAIN
 from .ha_url import async_offer_ha_url
-from .identity import accept_health, is_installation, reinstalled
+from .identity import (
+    accept_health,
+    has_local_account_custody,
+    is_installation,
+    reinstalled,
+)
 from .install_network import is_allowed_install_address
 from .provisioning import InstallTargetState, async_probe_install_target
 
@@ -955,7 +960,9 @@ async def _async_discovered_app(
     known = flow.hass.config_entries.async_entry_for_domain_unique_id(
         DOMAIN, discovery_id
     )
-    if known is not None and not is_installation(known):
+    if known is not None and (
+        not is_installation(known) or has_local_account_custody(known)
+    ):
         return flow.async_abort(reason="already_configured")
     # A verified listener change on the stored host updates its port even
     # while the previous listener or its session still answers. An IP move

@@ -2524,6 +2524,16 @@ async def test_an_already_satisfied_target_skips_to_installed_with_its_evidence(
     manager = InstallJobManager(hass, now=Clock())
     receipt = await receipt_at_phase(manager, InstallPhase.PREFLIGHT)
 
+    with pytest.raises(InstallJobTransitionError):
+        await manager.async_transition(
+            receipt.job_id,
+            receipt.revision,
+            InstallPhase.INSTALLED,
+            preflight_root_mode="rootless",
+            actual_apk_bytes=12_345,
+            installed_by_job=True,
+        )
+
     installed = await manager.async_transition(
         receipt.job_id,
         receipt.revision,

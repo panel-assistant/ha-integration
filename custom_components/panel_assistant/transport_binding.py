@@ -12,6 +12,7 @@ confirming it moves the panel to that account.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Final
 
@@ -30,6 +31,7 @@ from .const import (
     help_url,
 )
 from .device import panel_display_name, sidebar_url
+from .identity import has_local_account_custody
 from .transport_protocol import (
     ERR_PANEL_USER_MISMATCH,
     REASON_BINDING_CHANGED,
@@ -46,6 +48,7 @@ DATA_BINDING_REQUESTS: Final = "binding_requests"
 ISSUE_PANEL_USER_MISMATCH: Final = ERR_PANEL_USER_MISMATCH
 ISSUE_DATA_ENTRY_ID: Final = "entry_id"
 ISSUE_DATA_USER_ID: Final = "user_id"
+ISSUE_DATA_FORMER_SETUP: Final = "former_setup"
 
 
 # ---------------------------------------------------------------------------
@@ -71,42 +74,74 @@ def _may_ask_to_bind(hass: HomeAssistant, connection: ActiveConnection) -> bool:
     A removed user's socket survives its removal, but its refresh token does
     not. Such a connection, and Home Assistant's own accounts, may not even ask.
     """
+    from .local_account import get_local_accounts
+
+    accounts = get_local_accounts(hass)
     return (
-        not connection.user.system_generated
+        (accounts is None or not accounts.manages_user(connection.user.id))
+        and not connection.user.system_generated
         and connection.refresh_token_id is not None
         and hass.auth.async_get_refresh_token(connection.refresh_token_id) is not None
     )
 
 
+@dataclass(frozen=True, slots=True)
+class BindingRequest:
+    """An ordinary user's recent hello before an entry exists."""
+
+    user_id: str
+    asked_at: datetime
+    setup_proof: str | None = field(repr=False)
+    refresh_id: str | None = field(repr=False)
+
+
 @callback
-def async_record_binding_request(hass: HomeAssistant, did: str, user_id: str) -> None:
+def async_record_binding_request(
+    hass: HomeAssistant,
+    did: str,
+    user_id: str,
+    *,
+    setup_proof: str | None = None,
+    refresh_id: str | None = None,
+) -> None:
     """Remember the account a panel asked to connect as before binding."""
-    requests: dict[str, tuple[str, datetime]] = hass.data.setdefault(
-        DOMAIN, {}
-    ).setdefault(DATA_BINDING_REQUESTS, {})
-    requests[did] = (user_id, dt_util.utcnow())
-    for stale in sorted(requests, key=lambda panel: requests[panel][1])[
+    requests: dict[str, BindingRequest] = hass.data.setdefault(DOMAIN, {}).setdefault(
+        DATA_BINDING_REQUESTS, {}
+    )
+    if setup_proof is None:
+        pending = async_fresh_binding_request(hass, did)
+        if pending is not None and pending.setup_proof is not None:
+            # Ordinary retries cannot displace or renew a pending recovery grant.
+            return
+    requests[did] = BindingRequest(user_id, dt_util.utcnow(), setup_proof, refresh_id)
+    for stale in sorted(requests, key=lambda panel: requests[panel].asked_at)[
         :-MAX_BINDING_REQUESTS
     ]:
         del requests[stale]
 
 
 @callback
-def async_binding_request(hass: HomeAssistant, did: str | None) -> str | None:
-    """Return the account a panel asked to connect as, while that is still fresh."""
+def async_fresh_binding_request(
+    hass: HomeAssistant, did: str | None
+) -> BindingRequest | None:
+    """Return a recent request and its optional exact setup-read grant."""
     if did is None:
         return None
-    requests: dict[str, tuple[str, datetime]] = hass.data.get(DOMAIN, {}).get(
+    requests: dict[str, BindingRequest] = hass.data.get(DOMAIN, {}).get(
         DATA_BINDING_REQUESTS, {}
     )
     record = requests.get(did)
-    if record is None:
-        return None
-    user_id, asked_at = record
-    if dt_util.utcnow() - asked_at > BINDING_REQUEST_TTL:
+    if record is not None and dt_util.utcnow() - record.asked_at > BINDING_REQUEST_TTL:
         del requests[did]
         return None
-    return user_id
+    return record
+
+
+@callback
+def async_binding_request(hass: HomeAssistant, did: str | None) -> str | None:
+    """Return the account a panel asked to connect as, while that is still fresh."""
+    record = async_fresh_binding_request(hass, did)
+    return record.user_id if record is not None else None
 
 
 async def async_confirmable_user(
@@ -129,15 +164,25 @@ def async_discard_binding_request(hass: HomeAssistant, did: str | None) -> None:
 
 @callback
 def async_raise_binding_issue(
-    hass: HomeAssistant, entry: ConfigEntry, user_id: str
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    user_id: str,
+    *,
+    former_setup: bool = False,
 ) -> None:
     """Ask an administrator whether this user may connect as the entry's panel."""
     from .foreign_ha import async_clear_foreign_ha_issue
 
     async_clear_foreign_ha_issue(hass, entry.entry_id)
     issue_id = binding_issue_id(entry.entry_id)
+    data: dict[str, str | int | float | None] = {
+        ISSUE_DATA_ENTRY_ID: entry.entry_id,
+        ISSUE_DATA_USER_ID: user_id,
+    }
+    if former_setup:
+        data[ISSUE_DATA_FORMER_SETUP] = True
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
-    if issue is not None and (issue.data or {}).get(ISSUE_DATA_USER_ID) != user_id:
+    if issue is not None and issue.data != data:
         # Replacing an issue keeps its dismissal, and any signed-in user may
         # dismiss one. A request from someone new must be seen again.
         ir.async_delete_issue(hass, DOMAIN, issue_id)
@@ -145,7 +190,7 @@ def async_raise_binding_issue(
         hass,
         DOMAIN,
         issue_id,
-        data={ISSUE_DATA_ENTRY_ID: entry.entry_id, ISSUE_DATA_USER_ID: user_id},
+        data=data,
         is_fixable=True,
         is_persistent=False,
         severity=ir.IssueSeverity.WARNING,
@@ -161,20 +206,47 @@ def async_raise_binding_issue(
 
 @callback
 def async_delete_binding_issue(
-    hass: HomeAssistant, entry_id: str, user_id: str | None = None
+    hass: HomeAssistant,
+    entry_id: str,
+    user_id: str | None = None,
+    *,
+    also_former_setup: bool = False,
 ) -> None:
-    """Delete an entry's binding issue, or only one that proposes this user."""
+    """Delete a matching binding request, including obsolete setup Recovery."""
     issue_id = binding_issue_id(entry_id)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     if issue is None:
         return
-    if user_id is None or (issue.data or {}).get(ISSUE_DATA_USER_ID) == user_id:
+    data = issue.data or {}
+    if (
+        user_id is None
+        or data.get(ISSUE_DATA_USER_ID) == user_id
+        or (also_former_setup and data.get(ISSUE_DATA_FORMER_SETUP) is True)
+    ):
         ir.async_delete_issue(hass, DOMAIN, issue_id)
 
 
 @callback
-def async_bind_user(hass: HomeAssistant, entry: ConfigEntry, user_id: str) -> None:
-    """Bind an entry to a user, ending another user's session on it."""
+def async_bind_user(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    user_id: str,
+    *,
+    release_local_account: bool = False,
+    preserve_setup: bool = False,
+) -> None:
+    """Bind an entry to a user, preserving eligibility on its fresh setup bind."""
+    from .local_account_transport import async_release_local_account
+
+    bound = entry.data.get(CONF_TRANSPORT_USER_ID)
+    if release_local_account or (
+        bound != user_id
+        and (
+            bound is not None
+            or (has_local_account_custody(entry) and not preserve_setup)
+        )
+    ):
+        async_release_local_account(hass, entry)
     sessions = async_get_sessions(hass)
     session = sessions.get(entry.entry_id)
     if session is not None and session.user_id != user_id:
@@ -192,6 +264,9 @@ def async_bind_user(hass: HomeAssistant, entry: ConfigEntry, user_id: str) -> No
 @callback
 def async_unbind_user(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Forget an entry's account, so the panel's next hello binds its own."""
+    from .local_account_transport import async_release_local_account
+
+    async_release_local_account(hass, entry)
     if CONF_TRANSPORT_USER_ID in entry.data:
         data = dict(entry.data)
         del data[CONF_TRANSPORT_USER_ID]

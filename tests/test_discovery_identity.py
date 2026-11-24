@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
 from custom_components.panel_assistant.const import (
+    CONF_LOCAL_ACCOUNT_REFRESH_ID,
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
     SOURCE_USB_INSTALL,
@@ -206,6 +207,41 @@ async def test_reinstall_discovery_preserves_live_or_busy_original(
     finally:
         if hold == "operation":
             release_panel_operation(hass, original.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("host", "port"), [(_NEW, 8888), ("192.168.1.20", 9999)], ids=["host", "port"]
+)
+async def test_public_health_cannot_change_managed_panel_address(
+    hass, hass_read_only_user, host, port
+):
+    stored = "192.168.1.20"
+    original = await _load(hass, hass_read_only_user.id, unique_id=DID, address=stored)
+    hass.config_entries.async_update_entry(
+        original,
+        data={
+            **original.data,
+            CONF_INSTALL_IDENTITY: True,
+            CONF_LOCAL_ACCOUNT_REFRESH_ID: "grant",
+        },
+    )
+    await _poll(hass, original, {stored: CannotConnectError()})
+    with patch.object(
+        HaPaneldClient,
+        "async_get_health",
+        AsyncMock(return_value=replace(_REINSTALLED, discovery_id=DID)),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": config_entries.SOURCE_ZEROCONF},
+            data=_zeroconf_info(discovery_id=DID, host=host, port=port),
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert original.data[CONF_ADDRESS] == stored
+    assert original.runtime_data.client.address.stored_value == stored
 
 
 @pytest.mark.parametrize("with_card", [False, True])

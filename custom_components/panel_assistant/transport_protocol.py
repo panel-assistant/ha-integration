@@ -498,6 +498,12 @@ HELLO_SCHEMA: Final = vol.Schema(
         ),
         # Absent or null when the panel has no Android ID to derive it from.
         vol.Optional("did", default=None): _optional(_did),
+        vol.Optional("readd_setup_proof"): vol.All(
+            str,
+            vol.Match(
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z"
+            ),
+        ),
         vol.Required("app"): vol.Schema(
             {
                 vol.Optional("package"): _plain_string(256),

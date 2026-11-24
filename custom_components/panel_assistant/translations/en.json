@@ -77,6 +77,10 @@
           "connect_found": "Connect the panel to Home Assistant without finishing its own setup first."
         }
       },
+      "reconnect_removed": {
+        "title": "Reconnect the removed panel",
+        "description": "On the panel at {address}, open settings and select Home Assistant connection. Check the Home Assistant address, then use Browser sign-in to sign in again. Finish any setup shown on the panel, then select Submit here."
+      },
       "panel_setup": {
         "title": "Finish the panel's setup",
         "description": "Complete the panel's [setup page]({setup_url}), then select Submit to connect the panel to Home Assistant."
@@ -149,6 +153,7 @@
       "updating_webview": "Updating the panel's browser engine on {address}…"
     },
     "error": {
+      "reconnect_pending": "Home Assistant is still waiting for the panel to finish setup and connect with its new sign-in.",
       "panel_setup_not_finished": "The panel has not finished its setup yet. Finish the setup page, then select Submit again.",
       "panel_setup_refused": "The panel refused to say whether its setup is finished. It answered: {refusal}. Select Submit to try again.",
       "old_app_installed": "This panel still runs the old ha-paneld app. Follow the [safe recovery steps]({old_app_help_url}): export its settings, uninstall the old app, remove its existing Panel Assistant entry if present, then add it with the current Panel Assistant. Finish the panel's setup and select Submit in Home Assistant, import the settings, then sign in to Home Assistant again. Check the import preview; MQTT settings do not carry across.",
@@ -1212,6 +1217,7 @@
         },
         "abort": {
           "entry_removed": "This panel is no longer set up in Home Assistant.\n\nTo fix:\n1. [Open Panel Assistant devices](/config/integrations/integration/panel_assistant) if you want to add it again.\n2. Otherwise, close this dialog.\n\n[Learn more]({learn_more_url})",
+          "binding_installation_changed": "This account request is no longer current for the panel.\n\nTo fix:\n1. Review any new request in [Repairs](/config/repairs) before allowing another account to connect.\n\n[Learn more]({learn_more_url})",
           "user_unavailable": "The requesting user no longer exists or is deactivated; nothing was changed.\n\nTo fix:\n1. [Check the panel’s sign-in]({configure_url}).\n2. Sign in with the active account you want this panel to use, then confirm only a request you recognise.\n\n[Learn more]({learn_more_url})"
         }
       }

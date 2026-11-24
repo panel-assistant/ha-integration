@@ -77,6 +77,10 @@
           "connect_found": "Conecta o painel ao Home Assistant sem concluir antes a configuração dele."
         }
       },
+      "reconnect_removed": {
+        "title": "Reconectar o painel removido",
+        "description": "No painel em {address}, abra as configurações e selecione “Conexão com o Home Assistant”. Confira o endereço do Home Assistant e use “Entrar pelo navegador” para entrar novamente. Conclua a configuração no painel e selecione “Enviar” aqui."
+      },
       "panel_setup": {
         "title": "Concluir a configuração do painel",
         "description": "Conclua a [página de configuração]({setup_url}) do painel e, em seguida, selecione Enviar para conectar o painel ao Home Assistant."
@@ -149,6 +153,7 @@
       "updating_webview": "Atualizando o mecanismo do navegador do painel em {address}…"
     },
     "error": {
+      "reconnect_pending": "O Home Assistant aguarda o painel concluir a configuração e se conectar com o novo login.",
       "panel_setup_not_finished": "O painel ainda não concluiu sua configuração. Conclua a página de configuração e, em seguida, selecione Enviar novamente.",
       "panel_setup_refused": "O painel se recusou a informar se a configuração foi concluída. Ele respondeu: {refusal}. Selecione Enviar para tentar novamente.",
       "old_app_installed": "Este painel ainda usa o aplicativo ha-paneld antigo. Siga as [etapas de recuperação segura]({old_app_help_url}): exporte as configurações, desinstale o aplicativo antigo, remova a entrada existente do painel no Panel Assistant, se houver, e adicione-o com a versão atual do Panel Assistant. Conclua a configuração do painel e selecione Enviar no Home Assistant, importe as configurações e entre novamente no Home Assistant. Confira a prévia da importação; as configurações de MQTT não são transferidas.",
@@ -1212,6 +1217,7 @@
         },
         "abort": {
           "entry_removed": "Este painel não está mais configurado no Home Assistant.\n\nPara corrigir:\n1. [Abra os dispositivos do Panel Assistant](/config/integrations/integration/panel_assistant) se quiser adicioná-lo novamente.\n2. Caso contrário, feche esta caixa de diálogo.\n\n[Saiba mais]({learn_more_url})",
+          "binding_installation_changed": "Esta solicitação de conta não é mais válida para o painel.\n\nPara corrigir:\n1. Confira qualquer nova solicitação em [Reparos](/config/repairs) antes de permitir que outra conta se conecte.\n\n[Saiba mais]({learn_more_url})",
           "user_unavailable": "O usuário que fez a solicitação não existe mais ou está desativado; nada foi alterado.\n\nPara corrigir:\n1. [Verifique o login do painel]({configure_url}).\n2. Faça login com a conta ativa que você quer que este painel use e confirme somente uma solicitação que você reconheça.\n\n[Saiba mais]({learn_more_url})"
         }
       }
