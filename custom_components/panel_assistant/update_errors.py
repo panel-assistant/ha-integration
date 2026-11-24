@@ -69,6 +69,14 @@ class _KeyedUpdateRefusalError(_UpdateRefusalError):
         self.translation_placeholders = placeholders
 
 
+def older_panel_approval_refusal() -> _KeyedUpdateRefusalError:
+    """Older panel apps hold an update for approval on the panel until they update."""
+    return _KeyedUpdateRefusalError(
+        "update_approval_required",
+        "Approve this update on the panel, then try again",
+    )
+
+
 class PanelInstallFailureError(_KeyedUpdateRefusalError):
     """A terminal APK failure reported by the panel's committed install."""
 

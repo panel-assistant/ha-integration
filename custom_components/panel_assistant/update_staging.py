@@ -71,10 +71,10 @@ from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import (
     PanelInstallFailureError,
     PanelInstallOutcomeUnknownError,
-    _KeyedUpdateRefusalError,
     _update_error,
     _UpdateRefusalError,
     _verification_error,
+    older_panel_approval_refusal,
     panel_session_error,
 )
 from .update_offer import UpdateOffer
@@ -344,10 +344,7 @@ class BuildDelivery:
                 "update_busy", "The panel is busy with another operation"
             ) from err
         except UpdateApprovalRequiredError as err:
-            raise _KeyedUpdateRefusalError(
-                "update_approval_required",
-                "Approve this update on the panel, then try again",
-            ) from err
+            raise older_panel_approval_refusal() from err
         except (CannotConnectError, InvalidResponseError) as err:
             raise _update_error(
                 "update_not_accepted", "The panel did not accept the update request"
@@ -489,10 +486,7 @@ class BuildDelivery:
         except PanelSessionRequiredError as err:
             raise panel_session_error() from err
         except UpdateApprovalRequiredError as err:
-            raise _KeyedUpdateRefusalError(
-                "update_approval_required",
-                "Approve this update on the panel, then try again",
-            ) from err
+            raise older_panel_approval_refusal() from err
         if backup_busy:
             # An active Configure operation is invisible to install status.
             raise _update_error(
