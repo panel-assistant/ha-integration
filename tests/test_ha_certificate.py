@@ -7,9 +7,9 @@ fixture carries a real network's address and no key is committed.
 from __future__ import annotations
 
 import asyncio
+import errno
 import json
 import ssl
-import sys
 from collections.abc import AsyncGenerator, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -177,10 +177,15 @@ class Served:
 
 
 @pytest.fixture
+def bind_host() -> str:
+    return "127.0.0.1"
+
+
+@pytest.fixture
 async def core_tls(
-    socket_enabled: None, tmp_path: Path, hass: HomeAssistant
+    socket_enabled: None, tmp_path: Path, hass: HomeAssistant, bind_host: str
 ) -> AsyncGenerator[tuple[Served, Issued, Issued]]:
-    """A TLS listener on loopback standing in for Core, on a private CA's leaf."""
+    """A live TLS listener with the same socket ownership as Core's HTTP service."""
     ca, ca_key = _issue("private CA", ca=True, san=False)
     leaf, _ = _issue("leaf", issuer=(ca, ca_key))
     (tmp_path / "leaf.pem").write_text(leaf.pem + ca.pem)
@@ -193,27 +198,29 @@ async def core_tls(
         accepted.append(1)
         writer.close()
 
-    server = await asyncio.start_server(handle, "127.0.0.1", 0, ssl=context)
+    try:
+        server = await asyncio.start_server(handle, bind_host, 0, ssl=context)
+    except OSError as err:
+        if ":" in bind_host and err.errno in (errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL):
+            pytest.skip("IPv6 is unavailable")
+        raise
     port = server.sockets[0].getsockname()[1]
     api = _core_api(local_ip=LOCAL_IP, use_ssl=True)
     api.port = port
     hass.config.api = api
-    yield Served(port, accepted), leaf, ca
-    server.close()
-    await server.wait_closed()
+    previous_http = hass.http
+    hass.http = SimpleNamespace(  # type: ignore[assignment]
+        _server=server, context=context, ssl_certificate=str(tmp_path / "leaf.pem")
+    )
+    try:
+        yield Served(port, accepted), leaf, ca
+    finally:
+        hass.http = previous_http
+        server.close()
+        await server.wait_closed()
 
 
-@pytest.fixture
-def http_store(hass: HomeAssistant) -> Iterator[SimpleNamespace]:
-    """Core's 2026.11 HTTP settings store, as the private module exposes it."""
-    module = SimpleNamespace(DATA_STORE="http_config_store_stand_in")
-    store = SimpleNamespace(active_config_type="stable", stable={}, pending=None)
-    hass.data[module.DATA_STORE] = store
-    with patch.dict(sys.modules, {ha_certificate._HTTP_CONFIG_MODULE: module}):
-        yield store
-
-
-async def test_the_chain_core_serves_is_read_over_loopback(
+async def test_the_chain_core_serves_is_read(
     hass: HomeAssistant, core_tls: tuple[Served, Issued, Issued]
 ) -> None:
     _, leaf, ca = core_tls
@@ -222,19 +229,17 @@ async def test_the_chain_core_serves_is_read_over_loopback(
     )
 
 
+@pytest.mark.allow_hosts(["127.0.0.2", "::1"])
+@pytest.mark.parametrize("bind_host", ["127.0.0.2", "::1"])
 async def test_a_renewed_file_waiting_for_a_restart_is_delivered_with_the_served_one(
     hass: HomeAssistant,
     core_tls: tuple[Served, Issued, Issued],
-    http_store: SimpleNamespace,
     tmp_path: Path,
 ) -> None:
-    """The pending slot is the one Core runs; its file can already hold the renewal."""
+    """The file used by the active listener can already hold the renewal."""
     _, leaf, ca = core_tls
     renewed, _ = _issue("renewed")
-    (tmp_path / "renewed.pem").write_text(renewed.key_pem + renewed.pem)
-    http_store.active_config_type = "pending"
-    http_store.stable = {"ssl_certificate": "/nonexistent/stable.pem"}
-    http_store.pending = {"ssl_certificate": str(tmp_path / "renewed.pem")}
+    (tmp_path / "leaf.pem").write_text(renewed.key_pem + renewed.pem)
 
     text = await async_get_ha_certificates(hass).async_bundle()
 
@@ -242,28 +247,13 @@ async def test_a_renewed_file_waiting_for_a_restart_is_delivered_with_the_served
     assert "PRIVATE" not in text
 
 
-@pytest.mark.parametrize(
-    "broken",
-    [
-        {"active_config_type": property(lambda _self: 1 / 0)},
-        {"stable": "not a mapping"},
-        {"stable": {"ssl_certificate": "/nonexistent/file.pem"}},
-    ],
-    ids=["store-raises", "store-shape-changed", "file-missing"],
-)
-async def test_a_changed_private_store_degrades_to_the_loopback_read(
+async def test_a_missing_certificate_file_still_delivers_the_served_chain(
     hass: HomeAssistant,
     core_tls: tuple[Served, Issued, Issued],
-    http_store: SimpleNamespace,
-    broken: dict[str, Any],
+    tmp_path: Path,
 ) -> None:
     _, leaf, ca = core_tls
-    if isinstance(prop := broken.get("active_config_type"), property):
-        stand_in = type("Store", (), {"active_config_type": prop})()
-        hass.data["http_config_store_stand_in"] = stand_in
-    else:
-        for name, value in broken.items():
-            setattr(http_store, name, value)
+    (tmp_path / "leaf.pem").unlink()
 
     assert await async_get_ha_certificates(hass).async_bundle() == (
         f"{_block(leaf)}\n{_block(ca)}\n"
@@ -295,13 +285,22 @@ async def test_plain_http_or_a_tls_proxy_delivers_nothing_quietly(
     assert not [r for r in caplog.records if r.levelname in ("WARNING", "ERROR")]
 
 
-async def test_a_core_that_does_not_answer_on_loopback_delivers_nothing(
+async def test_a_core_without_an_active_listener_delivers_nothing(
     socket_enabled: None, hass: HomeAssistant, unused_tcp_port: int
 ) -> None:
     api = _core_api(local_ip=LOCAL_IP, use_ssl=True)
     api.port = unused_tcp_port
     hass.config.api = api
     assert await async_get_ha_certificates(hass).async_bundle() is None
+
+
+async def test_a_different_tls_listener_at_the_core_port_delivers_nothing(
+    hass: HomeAssistant, core_tls: tuple[Served, Issued, Issued]
+) -> None:
+    served, _, _ = core_tls
+    hass.http = None  # type: ignore[assignment]
+    assert await async_get_ha_certificates(hass).async_bundle() is None
+    assert served.accepted == []
 
 
 # --------------------------------------------------------------------------
@@ -317,6 +316,10 @@ def _setup_panel(features: list[str]) -> _FakePanel:
     return panel
 
 
+@pytest.mark.allow_hosts(["127.0.0.1", "127.0.0.2", "::1"])
+@pytest.mark.parametrize(
+    "bind_host", ["127.0.0.1", "127.0.0.2", "::1", "0.0.0.0", "::"]
+)
 async def test_a_panel_that_takes_the_certificate_gets_it_with_the_address(
     hass: HomeAssistant, core_tls: tuple[Served, Issued, Issued]
 ) -> None:
@@ -432,7 +435,7 @@ BUNDLE_B = "-----BEGIN CERTIFICATE-----\nBBBB\n-----END CERTIFICATE-----\n"
 
 
 class _Reads:
-    """What the loopback read answers, changed by the test between checks."""
+    """What the served chain read answers, changed by the test between checks."""
 
     def __init__(self) -> None:
         self.value: str | None = BUNDLE_A

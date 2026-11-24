@@ -10,9 +10,9 @@ Assistant's host only and only when Android's own store does not.
 
 What is delivered, and why it is authoritative:
 
-* **The chain Core serves**, read over a loopback TLS connection to Core's own
-  port. Loopback leaves no one in between, so this is the certificate the panel
-  will be shown, whoever issued it.
+* **The chain Core serves**, read directly from a socket of its running HTTPS
+  server. A wildcard bind is reached over loopback in its own address family.
+  This is the certificate Core presents, whoever issued it.
 * **The configured certificate file**, when Home Assistant's HTTP settings name
   one. It can carry the issuing CA, which keeps panels working across leaf
   renewals, and it shows a renewed certificate before Core restarts into it.
@@ -45,11 +45,11 @@ import asyncio
 import logging
 import re
 import ssl
-import sys
 from collections.abc import Callable
 from contextlib import suppress
 from datetime import timedelta
 from ipaddress import ip_address
+from socket import AF_INET, AF_INET6
 from typing import Any, Final
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -77,21 +77,16 @@ _LOGGER = logging.getLogger(__name__)
 DATA_HA_CERTIFICATES: Final = "ha_certificates"
 # How often the bundle is compared with what each connected panel holds. A
 # renewal waits for a restart, which an owner starts by hand, so minutes are
-# enough; the read is one loopback handshake and, with a configured file, one
+# enough; the read is one local handshake and, with a configured file, one
 # small file read in the executor.
 CHECK_INTERVAL: Final = timedelta(minutes=10)
 # A chain is a handful of certificates; anything bigger is not one. The panel
 # refuses a setting over 16 KB.
 MAX_BUNDLE_BYTES: Final = 16 * 1024
-_LOOPBACK: Final = "127.0.0.1"
-_LOOPBACK_TIMEOUT: Final = 5.0
+_HANDSHAKE_TIMEOUT: Final = 5.0
 _BEGIN: Final = "-----BEGIN CERTIFICATE-----"
 _END: Final = "-----END CERTIFICATE-----"
 _PEM_BLOCK = re.compile(rf"{_BEGIN}[A-Za-z0-9+/=\s]+?{_END}")
-# Core's private HTTP settings store (2026.11). Looked up, never imported: the
-# http component loads it at startup when Core has it, and an older or changed
-# Core simply has no configured file to offer.
-_HTTP_CONFIG_MODULE: Final = "homeassistant.components.http.config"
 
 
 def _pem_blocks(text: str) -> list[str]:
@@ -151,24 +146,11 @@ def certificate_names(pem: str, host: str) -> bool:
     return False
 
 
-async def _async_served_chain(hass: HomeAssistant) -> list[str]:
-    """The chain Core presents on its own port, read over loopback; empty for HTTP."""
-    api = hass.config.api
-    if api is None or not api.use_ssl:
-        return []
-    # Reading, not trusting: this connection carries nothing and only reports
-    # what Core presents. Validation happens on the panel, against this answer.
-    # Core builds its no-verify contexts at import, so taking one blocks nothing.
-    try:
-        _, writer = await asyncio.wait_for(
-            asyncio.open_connection(
-                _LOOPBACK, api.port, ssl=client_context_no_verify()
-            ),
-            _LOOPBACK_TIMEOUT,
-        )
-    except OSError, TimeoutError:
-        _LOGGER.debug("Could not read the certificate Home Assistant serves")
-        return []
+async def _async_peer_chain(host: str, port: int) -> list[str]:
+    """Read the peer certificates without sending HTTP traffic."""
+    _, writer = await asyncio.open_connection(
+        host, port, ssl=client_context_no_verify()
+    )
     try:
         ssl_object = writer.get_extra_info("ssl_object")
         chain = ssl_object.get_unverified_chain() if ssl_object else None
@@ -181,33 +163,50 @@ async def _async_served_chain(hass: HomeAssistant) -> list[str]:
             await writer.wait_closed()
 
 
-def _configured_certificate_path(hass: HomeAssistant) -> str | None:
-    """The certificate file Core's running HTTP settings name, if any.
+async def _async_served_chain(hass: HomeAssistant) -> list[str]:
+    """Read the chain Core's native HTTP server is serving over TLS."""
+    api = hass.config.api
+    http = hass.http
+    if api is None or not api.use_ssl or http is None or http.context is None:
+        return []
 
-    Read from the store Core has already loaded, in the slot it is running.
-    It is a private Core API: anything unexpected means no configured file,
-    and the loopback read alone still answers.
-    """
-    module = sys.modules.get(_HTTP_CONFIG_MODULE)
-    if module is None:
-        return None
+    # Core binds the native server before starting its AppRunner. Use the
+    # serving socket addresses, never an advertised URL or another runner site.
+    server = getattr(http, "_server", None)
+    if not isinstance(server, asyncio.Server) or not server.is_serving():
+        return []
     try:
-        store = hass.data.get(module.DATA_STORE)
-        if store is None:
-            return None
-        active = (
-            store.pending if store.active_config_type == "pending" else store.stable
-        )
-        path = active.get("ssl_certificate") if isinstance(active, dict) else None
-    except Exception:
-        _LOGGER.debug("Could not read Home Assistant's HTTP settings", exc_info=True)
-        return None
-    return path if isinstance(path, str) and path else None
+        async with asyncio.timeout(_HANDSHAKE_TIMEOUT):
+            for sock in server.sockets:
+                if sock.family == AF_INET:
+                    host, port = sock.getsockname()
+                    if host == "0.0.0.0":
+                        host = "127.0.0.1"
+                elif sock.family == AF_INET6:
+                    host, port, _, scope = sock.getsockname()
+                    if host == "::":
+                        host = "::1"
+                    elif scope:
+                        host = f"{host}%{scope}"
+                else:
+                    continue
+                if port != api.port:
+                    continue
+                try:
+                    chain = await _async_peer_chain(host, port)
+                except OSError:
+                    continue
+                if chain and hass.http is http and server.is_serving():
+                    return chain
+    except TimeoutError:
+        pass
+    _LOGGER.debug("Could not read the certificate Home Assistant serves")
+    return []
 
 
 async def _async_configured_chain(hass: HomeAssistant) -> list[str]:
-    """Certificates in the file Home Assistant's HTTP settings name, if any."""
-    if (path := _configured_certificate_path(hass)) is None:
+    """Read the certificate file loaded by the running Core HTTP server."""
+    if (http := hass.http) is None or not (path := http.ssl_certificate):
         return []
 
     def _read() -> str:
@@ -223,10 +222,12 @@ async def _async_configured_chain(hass: HomeAssistant) -> list[str]:
 
 
 async def _async_read_bundle(hass: HomeAssistant) -> str | None:
+    http = hass.http
     served = await _async_served_chain(hass)
-    if not served:
+    if not served or hass.http is not http:
         return None
-    return bundle(served, await _async_configured_chain(hass))
+    configured = await _async_configured_chain(hass)
+    return bundle(served, configured) if hass.http is http else None
 
 
 def takes_certificates(session: PanelSession | None) -> bool:

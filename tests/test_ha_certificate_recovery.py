@@ -486,7 +486,9 @@ async def test_native_certificate_refusal_recovers_with_an_admitted_renderer(
     )
 
     aioclient_mock.get(
-        client.address.base_url.with_path("/api/v1/config").with_query(saved_account="1"),
+        client.address.base_url.with_path("/api/v1/config").with_query(
+            saved_account="1"
+        ),
         json={"ha_auth": {"configured": False}},
     )
 
