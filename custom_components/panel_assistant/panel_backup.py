@@ -561,22 +561,12 @@ class PanelBackupStore:
         *,
         repairing: bool = False,
     ) -> None:
-        """Keep the raw backup for a newly discovered or already pinned point."""
-        discovery = (intent.did, intent.snapshot_id)
-        async with self._lock:
-            self._record(entry_id, intent.snapshot_id)
-            present = intent in self.reclaim_intents(entry_id)
-            if repairing and not present:
-                raise PanelBackupNotFoundError
-            if not repairing and self.reclaim_discovery(entry_id) != discovery:
-                raise PanelBackupNotFoundError
-            if present and not repairing:
-                return
+        """Publish raw custody before retaining a newly discovered point."""
+        record = self._record(entry_id, intent.snapshot_id)
         artifact = intent.artifact
         await _finish_write(
             self._hass.async_add_executor_job(
-                self.recovery_custody.keep_file,
-                entry_id,
+                self.recovery_custody.verify_staged,
                 source,
                 artifact.sha256,
                 artifact.size,
@@ -584,20 +574,52 @@ class PanelBackupStore:
             )
         )
         async with self._lock:
-            intents = self.reclaim_intents(entry_id)
-            if repairing:
-                if intent not in intents:
-                    raise PanelBackupNotFoundError
+            self._check_reclaim_capture(entry_id, intent, record, repairing=repairing)
+            if not repairing and intent in self.reclaim_intents(entry_id):
                 return
-            if self.reclaim_discovery(entry_id) != discovery:
-                raise PanelBackupNotFoundError
-            if intent in intents:
+            destination = await _finish_write(
+                self._hass.async_add_executor_job(
+                    self.recovery_custody.publish_file,
+                    entry_id,
+                    source,
+                    artifact.sha256,
+                )
+            )
+        # The file is complete and immutable. A concurrent HA backup can copy
+        # it while the directory sync completes, before any new pin is saved.
+        await self._hass.async_add_executor_job(
+            self.recovery_custody.sync_publication, destination
+        )
+        async with self._lock:
+            self._check_reclaim_capture(entry_id, intent, record, repairing=repairing)
+            intents = self.reclaim_intents(entry_id)
+            if repairing or intent in intents:
                 return
             panels = self._copy_panels()
             panel = panels[entry_id]
             panel["reclaim"] = [asdict(pending) for pending in (*intents, intent)]
             self._reclaim_activity(panel, "pending", digest=artifact.sha256)
             await self._async_save(panels)
+
+    def _check_reclaim_capture(
+        self,
+        entry_id: str,
+        intent: ReclaimIntent,
+        record: dict[str, Any],
+        *,
+        repairing: bool,
+    ) -> None:
+        if self._record(entry_id, intent.snapshot_id) is not record:
+            raise PanelBackupNotFoundError
+        if repairing:
+            current = intent in self.reclaim_intents(entry_id)
+        else:
+            current = self.reclaim_discovery(entry_id) == (
+                intent.did,
+                intent.snapshot_id,
+            )
+        if not current:
+            raise PanelBackupNotFoundError
 
     async def async_replace_reclaim(
         self,

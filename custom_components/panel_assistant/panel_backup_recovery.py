@@ -10,8 +10,6 @@ from contextlib import closing
 from datetime import UTC, datetime
 from hashlib import file_digest
 from pathlib import Path
-from shutil import copyfileobj
-from tempfile import NamedTemporaryFile
 
 from aiohttp import web
 from homeassistant.components.http.decorators import require_admin
@@ -43,44 +41,29 @@ class RecoveryCustody:
     def _directories(self, path: Path) -> tuple[Path, ...]:
         return (path.parent, path.parent.parent, self._root, self._root.parent)
 
-    def _sync_publication(self, path: Path) -> None:
+    def sync_publication(self, path: Path) -> None:
+        """Make the published name durable before setting the reclaim pin."""
         for directory in (*self._directories(path), self._root.parent.parent):
             _sync_directory(directory)
 
-    def keep_file(
-        self, entry_id: str, source: Path, digest: str, size: int, version: int
-    ) -> None:
-        """Publish a verified, durable, byte-identical SQLite file."""
+    @staticmethod
+    def verify_staged(path: Path, digest: str, size: int, version: int) -> None:
+        """Verify and sync a complete upload before it can enter the backup tree."""
+        _verify_file(path, digest, size, version, sync=True)
+
+    def publish_file(self, entry_id: str, source: Path, digest: str) -> Path:
+        """Move a verified upload into the store while the caller holds its lock."""
         destination = self._path(entry_id, digest)
-        # Include every directory in the durability barrier: this may be the
-        # first backup under the integration's /config directory.
         for directory in reversed(self._directories(destination)):
             directory.mkdir(mode=0o700, exist_ok=True)
-
-        temporary = None
-        try:
-            with (
-                source.open("rb") as original,
-                NamedTemporaryFile(
-                    dir=destination.parent, suffix=".partial", delete=False
-                ) as handle,
-            ):
-                temporary = Path(handle.name)
-                copyfileobj(original, handle)
-                handle.flush()
-                os.fsync(handle.fileno())
-            _verify_file(temporary, digest, size, version)
-            os.replace(temporary, destination)
-            self._sync_publication(destination)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+        os.replace(source, destination)
+        return destination
 
     def verify(self, entry_id: str, digest: str, size: int, version: int) -> None:
         """Recheck the exact stored SQLite image before a retry releases custody."""
         path = self._path(entry_id, digest)
         _verify_file(path, digest, size, version, sync=True)
-        self._sync_publication(path)
+        self.sync_publication(path)
 
     def verified_path(self, entry_id: str, digest: str) -> Path:
         """Return a verified SQLite file for an administrator download."""

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import sqlite3
+import tarfile
 from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
@@ -15,6 +16,7 @@ from typing import Any
 from zipfile import ZipFile
 
 import pytest
+from homeassistant.components.backup.manager import CoreBackupReaderWriter
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -36,6 +38,7 @@ from custom_components.panel_assistant.blob import BLOB_PATH, async_get_blobs
 from custom_components.panel_assistant.const import CONF_TRANSPORT_USER_ID, DOMAIN
 from custom_components.panel_assistant.panel_backup import (
     DATA_PANEL_BACKUPS,
+    STORE_KEY,
     TRIGGER_MANUAL,
     PanelBackupPinnedError,
     async_setup_panel_backups,
@@ -158,6 +161,24 @@ def _archive(
     return buffer.getvalue()
 
 
+def _ha_archive_files(hass: HomeAssistant, path: Path) -> dict[str, bytes]:
+    CoreBackupReaderWriter(hass)._mkdir_and_generate_backup_contents(
+        {}, True, None, path
+    )
+    with tarfile.open(path) as outer:
+        core = outer.extractfile("homeassistant.tar.gz")
+        assert core is not None
+        with core, tarfile.open(fileobj=core) as archive:
+            contents = {}
+            for member in archive:
+                if member.isfile():
+                    file = archive.extractfile(member)
+                    assert file is not None
+                    with file:
+                        contents[member.name] = file.read()
+            return contents
+
+
 @pytest.mark.parametrize(
     "interruption",
     [
@@ -170,6 +191,8 @@ def _archive(
         "save-failed",
         "unsupported",
         "concurrent",
+        "capture-during-ha-backup",
+        "slow-inventory",
         "slow-raw-read",
         "slow-raw-read-wrong-token",
         "slow-raw-read-wrong-digest",
@@ -329,16 +352,31 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
         monkeypatch.setattr(store, "async_hold", observe_hold)
         # The hold should be available immediately while the worker is paused.
         monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.0)
-    if interruption == "concurrent":
+    capture_during_ha_backup = interruption == "capture-during-ha-backup"
+    staged_raw: Path | None = None
+    if interruption == "concurrent" or capture_during_ha_backup:
         loop = asyncio.get_running_loop()
-        keep_file = store.recovery_custody.keep_file
+        verify_file = panel_backup_recovery._verify_file
 
-        def hold_custody(*args: Any) -> None:
-            loop.call_soon_threadsafe(custody_started.set)
-            assert release_custody.wait(5)
-            keep_file(*args)
+        def pause_capture(path: Path, *args: Any, **kwargs: Any) -> None:
+            nonlocal staged_raw
+            if staged_raw is None:
+                staged_raw = path
+                loop.call_soon_threadsafe(custody_started.set)
+                assert release_custody.wait(10)
+            verify_file(path, *args, **kwargs)
 
-        monkeypatch.setattr(store.recovery_custody, "keep_file", hold_custody)
+        monkeypatch.setattr(panel_backup_recovery, "_verify_file", pause_capture)
+    if capture_during_ha_backup:
+        hold = store.async_hold
+
+        async def observe_capture_hold(wait: float, limit: float) -> bool:
+            acquired = await hold(wait, limit)
+            hold_outcomes.append(acquired)
+            return acquired
+
+        monkeypatch.setattr(store, "async_hold", observe_capture_hold)
+        monkeypatch.setattr(backup_platform, "HOOK_WAIT_SECONDS", 0.0)
     if interruption == "fsync-failed":
 
         def fail_sync(*_args: Any) -> None:
@@ -528,6 +566,13 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
                 },
             )
         if op == "backup_reclaim_inventory":
+            if interruption == "slow-inventory":
+                # The panel hashes candidate SQLite before returning inventory.
+                assert 0 < fields["deadline_ms"] <= 60_000
+                if _wait < 31:
+                    raise HomeAssistantError(
+                        "Inventory reply arrived after HA timed out"
+                    )
             if interruption == "unsupported":
                 return transport_sessions.CommandOutcome("refused", "unknown_command")
             if interruption == "partial" and not commits:
@@ -638,6 +683,81 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
             assert later_backup.id
         finally:
             release_custody.set()
+    if capture_during_ha_backup:
+        raw_member = f"data/{DOMAIN}/backups/recovery/{entry.entry_id}/{digest}.sqlite"
+        index_member = f"data/.storage/{STORE_KEY}"
+        try:
+            await asyncio.wait_for(custody_started.wait(), timeout=5)
+            await backup_platform.async_pre_backup(hass)
+            assert hold_outcomes == [True]
+
+            add = tarfile.TarFile.add
+            replace_file = panel_backup_recovery.os.replace
+            published = Event()
+
+            def observe_replace(
+                source: str | Path, target: str | Path, **kwargs: Any
+            ) -> None:
+                replace_file(source, target, **kwargs)
+                if Path(source) == staged_raw:
+                    published.set()
+
+            def add_after_enumerating(
+                archive: tarfile.TarFile, name: str, **kwargs: Any
+            ) -> None:
+                if Path(name) == staged_raw:
+                    # If Core sees the staged file, publish it before Core opens it.
+                    release_custody.set()
+                    assert published.wait(5)
+                add(archive, name, **kwargs)
+
+            with monkeypatch.context() as overlap:
+                overlap.setattr(tarfile.TarFile, "add", add_after_enumerating)
+                overlap.setattr(panel_backup_recovery.os, "replace", observe_replace)
+                captured = await hass.async_add_executor_job(
+                    _ha_archive_files, hass, tmp_path / "during-capture.tar"
+                )
+            panel = json.loads(captured[index_member])["data"]["panels"][entry.entry_id]
+            assert panel["snapshots"][0]["id"] == store.snapshots(entry.entry_id)[0].id
+            assert any(
+                name.startswith(f"data/{DOMAIN}/backups/objects/") for name in captured
+            )
+            assert not any(name.endswith(".partial") for name in captured)
+            assert raw_member not in captured
+            assert not panel.get("reclaim")
+            assert "backup_reclaim_commit" not in requests
+
+            publication_waiting = asyncio.Event()
+            acquire = store._lock.acquire
+
+            async def observe_publication_wait() -> bool:
+                publication_waiting.set()
+                return await acquire()
+
+            with monkeypatch.context() as overlap:
+                overlap.setattr(store._lock, "acquire", observe_publication_wait)
+                release_custody.set()
+                await asyncio.wait_for(publication_waiting.wait(), timeout=5)
+                destination = Path(hass.config.path(*raw_member.split("/")[1:]))
+                assert not await hass.async_add_executor_job(destination.is_file)
+                assert not store.reclaim_intents(entry.entry_id)
+                assert "backup_reclaim_commit" not in requests
+        finally:
+            release_custody.set()
+            await backup_platform.async_post_backup(hass)
+            await hass.async_block_till_done(wait_background_tasks=True)
+        await backup_platform.async_pre_backup(hass)
+        try:
+            captured = await hass.async_add_executor_job(
+                _ha_archive_files, hass, tmp_path / "after-capture.tar"
+            )
+            assert captured[raw_member] == raw
+            panel = json.loads(captured[index_member])["data"]["panels"][entry.entry_id]
+            (intent,) = panel["reclaim"]
+            assert intent["snapshot_id"] == store.snapshots(entry.entry_id)[0].id
+            assert intent["artifact"] == artifact
+        finally:
+            await backup_platform.async_post_backup(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
     if interruption == "unsupported":
         assert requests == ["backup", "backup_reclaim_inventory"]

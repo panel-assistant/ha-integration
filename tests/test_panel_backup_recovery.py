@@ -31,6 +31,19 @@ def recovery_db(tmp_path: Path) -> Path:
     return path
 
 
+def _keep_file(
+    custody: RecoveryCustody, source: Path, digest: str, size: int, version: int
+) -> None:
+    staged = source.with_suffix(".partial")
+    try:
+        staged.write_bytes(source.read_bytes())
+        custody.verify_staged(staged, digest, size, version)
+        destination = custody.publish_file("panel", staged, digest)
+        custody.sync_publication(destination)
+    finally:
+        staged.unlink(missing_ok=True)
+
+
 @pytest.mark.parametrize(
     "fault", ["wrong_digest", "wrong_size", "wrong_version", "truncated"]
 )
@@ -48,7 +61,7 @@ def test_custody_refuses_an_unverified_database(
     version = 8 if fault == "wrong_version" else 7
 
     with pytest.raises(RecoveryInvalidError):
-        custody.keep_file("panel", recovery_db, digest, size, version)
+        _keep_file(custody, recovery_db, digest, size, version)
     assert custody.list_all() == {}
     assert not list(root.rglob("*.partial"))
 
@@ -70,11 +83,11 @@ def test_retry_recovers_a_failed_publication(
             disk_failure,
         )
         with pytest.raises(OSError, match="write failed"):
-            custody.keep_file("panel", recovery_db, digest, len(sent), 7)
+            _keep_file(custody, recovery_db, digest, len(sent), 7)
         with pytest.raises(FileNotFoundError):
             custody.verified_path("panel", digest)
 
-    custody.keep_file("panel", recovery_db, digest, len(sent), 7)
+    _keep_file(custody, recovery_db, digest, len(sent), 7)
     assert RecoveryCustody(root).verified_path("panel", digest).read_bytes() == sent
     assert list((root / "recovery" / "panel").iterdir()) == [
         root / "recovery" / "panel" / f"{digest}.sqlite"
@@ -101,9 +114,9 @@ def test_directory_sync_failure_does_not_confirm_custody(
             disk_failure,
         )
         with pytest.raises(OSError, match="directory sync failed"):
-            custody.keep_file("panel", recovery_db, digest, len(sent), 7)
+            _keep_file(custody, recovery_db, digest, len(sent), 7)
 
-    custody.keep_file("panel", recovery_db, digest, len(sent), 7)
+    _keep_file(custody, recovery_db, digest, len(sent), 7)
     RecoveryCustody(root).verify("panel", digest, len(sent), 7)
 
 
@@ -120,7 +133,7 @@ async def test_administrator_downloads_exact_recovery_after_store_restart(
     root = Path(hass.config.path("panel_assistant", "backups"))
     custody = RecoveryCustody(root)
     await hass.async_add_executor_job(
-        custody.keep_file, "panel", recovery_db, digest, len(sent), 7
+        _keep_file, custody, recovery_db, digest, len(sent), 7
     )
     reloaded = RecoveryCustody(root)
     listed = await hass.async_add_executor_job(reloaded.list_all)

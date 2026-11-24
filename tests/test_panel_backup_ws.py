@@ -123,7 +123,9 @@ async def test_list_keeps_manual_recovery_discoverable_after_panel_removal(
             db.execute("CREATE TABLE settings (name TEXT)")
         contents = source.read_bytes()
         digest = sha256(contents).hexdigest()
-        store.recovery_custody.keep_file("retired", source, digest, len(contents), 7)
+        custody = store.recovery_custody
+        custody.verify_staged(source, digest, len(contents), 7)
+        custody.sync_publication(custody.publish_file("retired", source, digest))
         return digest, len(contents)
 
     digest, size = await hass.async_add_executor_job(keep_recovery)

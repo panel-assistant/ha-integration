@@ -7,7 +7,6 @@ import os
 import re
 from dataclasses import asdict
 from pathlib import Path
-from tempfile import gettempdir
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -33,7 +32,6 @@ from .panel_backup import (
 from .panel_backup_recovery import RecoveryInvalidError
 from .transport_protocol import (
     COMMAND_DEADLINE_MS,
-    COMMAND_TIMEOUT,
     ERR_INVALID_VALUE,
     MAX_COMMAND_DEADLINE_MS,
     OUTCOME_APPLIED,
@@ -138,6 +136,7 @@ def _artifact(raw: Any) -> ReclaimArtifact:
 
 
 def _spool(path: Path) -> None:
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
 
 
@@ -193,20 +192,23 @@ class _Pass:
             and session_manages(self.session)
         )
 
-    async def _ask(
-        self, op: str, args: dict[str, Any], wait_seconds: float = COMMAND_TIMEOUT
-    ) -> dict[str, Any] | None:
+    async def _ask(self, op: str, args: dict[str, Any]) -> dict[str, Any] | None:
         if not self._current():
             raise HomeAssistantError("Panel session changed")
-        raw_operation = op in {"backup_reclaim_read", "backup_reclaim_commit"}
+        # Inventory also hashes the entire raw candidate before replying.
+        scans_database = op in {
+            "backup_reclaim_inventory",
+            "backup_reclaim_read",
+            "backup_reclaim_commit",
+        }
         try:
             outcome = await async_manage_outcome(
                 self.hass,
                 self.session,
                 op,
-                BACKUP_TIMEOUT_SECONDS if raw_operation else wait_seconds,
+                BACKUP_TIMEOUT_SECONDS,
                 deadline_ms=(
-                    MAX_COMMAND_DEADLINE_MS if raw_operation else COMMAND_DEADLINE_MS
+                    MAX_COMMAND_DEADLINE_MS if scans_database else COMMAND_DEADLINE_MS
                 ),
                 args=args,
                 wait_for_approval=False,
@@ -233,7 +235,12 @@ class _Pass:
 
     async def _capture(self, intent: ReclaimIntent, *, repairing: bool = False) -> None:
         artifact = intent.artifact
-        spool = Path(gettempdir()) / f".panel-assistant-reclaim-{uuid4().hex}"
+        # Core and Supervisor exclude .cache/* from the config archive.
+        spool = Path(
+            self.hass.config.path(
+                ".cache", "panel_assistant", f"reclaim-{uuid4().hex}.partial"
+            )
+        )
         blobs = async_get_blobs(self.hass)
         token = None
         try:
@@ -276,7 +283,6 @@ class _Pass:
             preview = await self._ask(
                 "backup_reclaim_preview",
                 {"blob": reference},
-                BACKUP_TIMEOUT_SECONDS,
             )
             if (
                 preview is None
