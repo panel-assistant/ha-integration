@@ -1,4 +1,6 @@
 // Exercise the built sidebar with Home Assistant response fixtures in both browser engines.
+// Page callbacks use these globals from the HTML fixture below.
+/* global readFailure:writable, report, requests, state */
 // PLAYWRIGHT_MODULE may name an externally installed playwright-core module.
 import assert from 'node:assert/strict';
 import http from 'node:http';
