@@ -331,7 +331,17 @@ async def test_unreadable_adb_app_facts_preserve_issue(
 async def test_a_route_check_that_raises_waits_for_the_next_poll(route, hass):
     """A failed check is not repeated at once: that spun the event loop."""
     _up_to_date(route)
-    route.probe_target.side_effect = RuntimeError("unexpected")
+
+    async def failed_probe(*_args: object, **_kwargs: object) -> None:
+        coordinator = route.entity.coordinator
+        if route.probe_target.await_count == 1:
+            coordinator.data = replace(
+                coordinator.data,
+                health=replace(coordinator.data.health, build="changed-during-check"),
+            )
+        raise RuntimeError("unexpected")
+
+    route.probe_target.side_effect = failed_probe
 
     route.entity._schedule_route_refresh()
     async with asyncio.timeout(5):
