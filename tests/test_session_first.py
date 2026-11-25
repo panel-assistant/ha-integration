@@ -193,6 +193,9 @@ async def test_a_commit_the_session_left_unanswered_is_never_sent_again(
     """The panel may already be installing; a second commit could only fail."""
     entity, panel = offline
     client = _answering_address(entity, panel)
+    client.async_commit_apk.side_effect = AssertionError(
+        "an unanswered session commit was replayed over HTTP"
+    )
     monkeypatch.setattr(transport_protocol, "COMMAND_TIMEOUT", 0.2)
 
     async def silent(_args: dict[str, Any]) -> list[Answer]:
