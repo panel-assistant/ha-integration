@@ -295,7 +295,19 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             and self._offer.adb_artifact() is not None
         )
 
+    def _withdraw_route_reason(self) -> None:
+        if ROUTE_UNAVAILABLE_ATTRIBUTE in self._attr_extra_state_attributes:
+            attributes = dict(self._attr_extra_state_attributes)
+            del attributes[ROUTE_UNAVAILABLE_ATTRIBUTE]
+            self._attr_extra_state_attributes = attributes
+
     def _schedule_route_refresh(self) -> None:
+        if api_capability(self.coordinator.data) is None:
+            # Until a status read says how the panel installs, its route is
+            # unknown rather than lost. That holds whatever carries the panel
+            # and however a check ends, so no reason is shown, and a Repair
+            # already raised waits for the read that settles it.
+            self._withdraw_route_reason()
         artifact = self._offer.host_release()
         build = self._offer.selected_feed_build(artifact)
         needs_verification = (
@@ -315,9 +327,7 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             if self._route_observed():
                 self._async_reconcile_route_issue(has_route=True)
             if self._has_install_route():
-                attributes = dict(self._attr_extra_state_attributes)
-                attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
-                self._attr_extra_state_attributes = attributes
+                self._withdraw_route_reason()
             return
         if self._route_task is not None and not self._route_task.done():
             return
@@ -450,16 +460,15 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             self._route_checked_key = key
             self._adb_ready_key = key if route == ROUTE_ADB else None
             attributes = dict(self._attr_extra_state_attributes)
-            if not self._has_install_route() and (
-                error is not None or api_capability(self.coordinator.data) is not None
+            if (
+                not self._has_install_route()
+                and api_capability(self.coordinator.data) is not None
             ):
                 attributes[ROUTE_UNAVAILABLE_ATTRIBUTE] = route_unavailable_reason(
                     error, has_adb_artifact=self._offer.adb_artifact() is not None
                 )
             else:
-                # A route needs no reason. Until a status read says how the
-                # panel installs, its route is unknown rather than lost, so it
-                # gets none either; a Repair already raised waits for that read.
+                # A route needs no reason, nor does an unknown one.
                 attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
             if self._route_observed() and has_route is not None:
                 self._async_reconcile_route_issue(has_route=has_route)
