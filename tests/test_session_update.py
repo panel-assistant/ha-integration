@@ -455,7 +455,18 @@ async def test_an_unreachable_panel_updates_over_its_session(
 
     monkeypatch.setattr(SessionCarrier, "async_get_status", status_with_poll)
     assert entity.installed_version == "0.9.9"
-    assert entity.latest_version == VERSION
+    # The session is sufficient for the offer when no direct ADB artifact is present.
+    with patch.object(type(entity._offer), "adb_artifact", return_value=None):
+        assert entity.latest_version == VERSION
+
+    panel.status = {**panel.status, "permissions": {"camera": "missing"}}
+    await entity.coordinator.async_refresh()
+    assert (
+        ir.async_get(hass).async_get_issue(
+            DOMAIN, f"panel_permissions_{entity._entry_id}"
+        )
+        is not None
+    )
 
     await _install(entity)
 
