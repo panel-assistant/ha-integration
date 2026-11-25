@@ -333,6 +333,53 @@ async def test_an_unread_status_neither_offers_nor_accuses_until_a_poll_reads_it
         assert ir.async_get(hass).async_get_issue(DOMAIN, failure_issue) is None
 
 
+@pytest.mark.parametrize(
+    ("state", "probes"),
+    [
+        pytest.param(InstallTargetState.INSTALLED, 1, id="authorized-adb-found"),
+        pytest.param(InstallTargetState.ADB_UNAUTHORIZED, 2, id="passive-refusal"),
+    ],
+)
+async def test_a_status_read_only_while_the_check_ran_settles_nothing(
+    route, hass: HomeAssistant, state: InstallTargetState, probes: int
+) -> None:
+    """A check that saw a status read is answered by the status it ends under.
+
+    When the status is unread again by then, the check neither offers an update
+    the install would refuse nor accuses the panel.
+    """
+    entry = _entry(hass)
+    readable = route.entity.coordinator.data
+    unread = replace(readable, status=None, status_error="unavailable")
+    route.entity.coordinator.data = unread
+    calls = 0
+
+    async def read_while_checking(_build) -> None:
+        route.entity.coordinator.data = readable
+
+    async def probe(*_args) -> InstallTargetProbe:
+        nonlocal calls
+        calls += 1
+        if calls == probes:
+            route.entity.coordinator.data = unread
+        if state is InstallTargetState.INSTALLED:
+            return route.probe
+        return InstallTargetProbe(state=state)
+
+    route.probe_target.side_effect = probe
+    with patch.object(
+        route.entity._offer.feed,
+        "async_verify_build",
+        AsyncMock(side_effect=read_while_checking),
+    ):
+        await route.entity._async_refresh_route()
+
+    assert calls == probes
+    assert route.entity.latest_version == route.entity.installed_version
+    assert ROUTE_UNAVAILABLE_ATTRIBUTE not in route.entity.extra_state_attributes
+    assert _issue(hass, entry) is None
+
+
 async def test_an_established_repair_outlives_an_offline_spell(
     route, hass: HomeAssistant
 ) -> None:

@@ -457,20 +457,20 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if issue_revision != update_route_issue_revision(self.hass, self._entry_id):
             return
         if key == self._route_key():
+            # The status the check ends under answers it. One read only while
+            # it ran, and unread again now, offers nothing and settles nothing.
+            read = api_capability(self.coordinator.data) is not None
             self._route_checked_key = key
-            self._adb_ready_key = key if route == ROUTE_ADB else None
+            self._adb_ready_key = key if route == ROUTE_ADB and read else None
             attributes = dict(self._attr_extra_state_attributes)
-            if (
-                not self._has_install_route()
-                and api_capability(self.coordinator.data) is not None
-            ):
+            if not self._has_install_route() and read:
                 attributes[ROUTE_UNAVAILABLE_ATTRIBUTE] = route_unavailable_reason(
                     error, has_adb_artifact=self._offer.adb_artifact() is not None
                 )
             else:
                 # A route needs no reason, nor does an unknown one.
                 attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
-            if self._route_observed() and has_route is not None:
+            if read and self._route_observed() and has_route is not None:
                 self._async_reconcile_route_issue(has_route=has_route)
             self._attr_extra_state_attributes = attributes
         self.async_write_ha_state()
