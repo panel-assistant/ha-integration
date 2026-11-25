@@ -5,13 +5,20 @@ import { mount, fakeHass, tick, markup } from './fixtures/sidebar-harness.mjs';
 const ref={id:'panel',revision:'a'.repeat(64)};
 const profile={key:'stock:panel:a',ref,display_name:'<b>Panel</b>',content_version:'1.0',source:'stock',yaml:'schema: 2\nid: panel\n'};
 const panelProfile={ref,display_name:'Panel',origin:'bundled',compatible:true,matches_this_device:true};
+const recoveryRef={id:'legacy',revision:'f'.repeat(64)};
+const recoveryYaml='# café\nschema: 2\nid: legacy\n';
+const all=el=>[el,...(el.children??[]).filter(c=>typeof c==='object').flatMap(all)];
+const text=el=>all(el).map(n=>n.textContent).filter(Boolean).join(' ');
+const installedButton=$=>all($('#pr-installed')).find(n=>n.tagName==='button');
 function fixture() {
   const hass=fakeHass();
   let catalog={catalog_revision:7,profiles:[panelProfile],active:panelProfile,activation:{state:'active'}};
   let generation=1;
   const saved={...profile,key:'custom:panel:b',source:'custom',ref:{...ref,revision:'b'.repeat(64)}};
   hass.handlers['panel_assistant/profiles']=async m=>{
-    if(m.action==='list')return {profiles:[profile,...(generation>1?[saved]:[])],panels:[{entry_id:'one',title:'Kitchen',online:true}],generation};
+    if(m.action==='list'||m.action==='assign'){if(m.action==='assign')generation++;return {profiles:[profile,...(generation>1?[saved]:[])],panels:[{entry_id:'one',title:'Kitchen',online:true}],recovery:[{ref:recoveryRef,display_name:'Older panel copy'}],generation};}
+    if(m.action==='recovery')return {ref:m.ref,yaml:recoveryYaml,origin:'imported'};
+    if(m.action==='report')return {facts:null};
     if(m.action==='get')return {profile:m.key===profile.key?profile:saved,generation};
     if(m.action==='panel')return {catalog};
     if(m.action==='save'||m.action==='capture'){generation++;return {profile:{...saved,yaml:m.yaml??'captured YAML'},generation};}
@@ -36,7 +43,6 @@ test('Profiles displays stored size and deletes only the confirmed library selec
     return original(m);
   };
   const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
-  $('#pr-view').checked=false;$('#pr-view').fire('change');await tick();
   assert.equal($('#pr-library-size').hidden,false);
   assert.match($('#pr-library-size').textContent,/1\.3 kB/);
   assert.equal($('#pr-delete').disabled,true);
@@ -65,7 +71,7 @@ test('Profiles displays stored size and deletes only the confirmed library selec
   } finally {window.confirm=confirm;}
 });
 
-test('Profiles is a native All panels route; delivery and activation are separate with exact catalog CAS',async()=>{
+test('Profiles is a native All panels route that opens the profile a panel runs, with catalogue names as text',async()=>{
   markup.length=0;
   const {hass}=fixture();const {$,subs}=await mount(hass,false,'/all/profiles');await tick();await tick();
   assert.equal($('#all-profiles').hidden,false);
@@ -75,14 +81,10 @@ test('Profiles is a native All panels route; delivery and activation are separat
   assert.equal($('#pr-delete').disabled,true);
   assert.equal($('#pr-yaml').value,profile.yaml);
   assert.ok(!subs.some(s=>s.message.type==='panel_assistant/embed_session'));
-  click($,'inspect');await tick();
-  assert.equal($('#pr-activate').disabled,false);
-  click($,'deliver');await tick();
-  assert.deepEqual(calls(hass).find(m=>m.action==='deliver'),{type:'panel_assistant/profiles',action:'deliver',entry_id:'one',key:profile.key});
-  assert.equal(calls(hass).filter(m=>m.action==='activate').length,0);
-  click($,'activate');await tick();
-  assert.deepEqual(calls(hass).find(m=>m.action==='activate'),{type:'panel_assistant/profiles',action:'activate',entry_id:'one',key:profile.key,expected_catalog_revision:7,confirm:true});
-  assert.match($('#pr-status').textContent,/requested/);
+  click($,'inspect');await tick();await tick();
+  assert.match($('#pr-status').textContent,/refreshed/);
+  assert.match(text($('#pr-installed')),/Panel/);
+  assert.equal(calls(hass).some(m=>!['list','get','panel','desired','schema','report'].includes(m.action)),false,'opening and refreshing write nothing');
   assert.ok(!markup.some(html=>html.includes(profile.display_name)),'catalogue names are text, never markup');
 });
 
@@ -96,49 +98,111 @@ test('dirty YAML survives list refresh, inspect, reconnect and edits during save
   click($,'save');await tick();
   $('#pr-yaml').value='newer edit';$('#pr-yaml').fire('input');
   release({profile:{...profile,key:'custom',yaml:'first edit'},generation:2});await tick();await tick();
-  assert.equal($('#pr-yaml').value,'newer edit');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-deliver').disabled,true);
+  assert.equal($('#pr-yaml').value,'newer edit');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-assign-panel').disabled,true,'Try on needs the edit saved');
   assert.equal(calls(hass).find(m=>m.action==='save').yaml,'first edit');
 });
 
-test('capture copies exact panel ref; mismatched/incompatible panel revisions cannot activate',async()=>{
-  const f=fixture();const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();
-  f.setCatalog({catalog_revision:8,profiles:[{...panelProfile,matches_this_device:false}],active:null,activation:{state:'pending'}});
-  click($,'inspect');await tick();assert.equal($('#pr-activate').disabled,true);
-  click($,'capture');await tick();await tick();
-  assert.deepEqual(calls(f.hass).find(m=>m.action==='capture'),{type:'panel_assistant/profiles',action:'capture',entry_id:'one',ref,expected_generation:1});
+test('a panel-only custom row copies that exact revision to the library, and a library row is used by assigning it',async()=>{
+  const f=fixture();
+  const localRef={id:'local',revision:'e'.repeat(64)};
+  f.setCatalog({catalog_revision:8,profiles:[{ref:localRef,display_name:'Panel-only',origin:'imported',active:true},panelProfile],active:{ref:localRef},activation:{state:'active'}});
+  const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();await tick();
+  const capture=installedButton($);
+  assert.equal(capture.textContent,'Copy to library');
+  $('#pr-installed').fire('click',{target:capture});await tick();await tick();
+  assert.deepEqual(calls(f.hass).filter(m=>m.action==='capture'),[{type:'panel_assistant/profiles',action:'capture',entry_id:'one',ref:localRef,expected_generation:1}]);
   assert.equal($('#pr-yaml').value,'captured YAML');
-  assert.equal(calls(f.hass).some(m=>m.action==='activate'||m.action==='deliver'),false);
+  await tick();await tick();
+  // The supplied row is in the library and not running: Use this one makes it this panel's choice.
+  const use=all($('#pr-installed')).find(n=>n.tagName==='button'&&n.textContent==='Use this one');
+  assert.deepEqual(JSON.parse(use.dataset.ref),ref);
+  $('#pr-installed').fire('click',{target:use});await tick();await tick();
+  assert.deepEqual(calls(f.hass).filter(m=>m.action==='assign'),[{type:'panel_assistant/profiles',action:'assign',scope:'panel',target:'one',key:profile.key,expected_generation:2}]);
+  assert.equal(calls(f.hass).some(m=>['activate','deliver','preview','reconcile'].includes(m.action)),false);
 });
 
-test('applied transport with rejected app result is reported as refusal, preserving details',async()=>{
+test('a running revision the library keeps as history offers no copy, and a capture that returns one opens read-only',async()=>{
+  const f=fixture();
+  const oldRef={id:'panel',revision:'c'.repeat(64)};const newRef={id:'panel',revision:'d'.repeat(64)};
+  const head={...profile,key:'custom:new',source:'custom',profile_id:'kitchen',is_head:true,ref:newRef,yaml:'new'};
+  const kept={...head,key:'custom:old',is_head:false,ref:oldRef,yaml:'old'};
+  const original=f.hass.handlers['panel_assistant/profiles'];let captured=false;
+  f.hass.handlers['panel_assistant/profiles']=m=>{
+    if(m.action==='list')return {profiles:[profile,head,...(captured?[kept]:[])],panels:[{entry_id:'one',title:'Kitchen',online:true}],generation:1};
+    if(m.action==='capture')return {profile:kept,generation:1};
+    return original(m);
+  };
+  f.setCatalog({catalog_revision:8,profiles:[{ref:oldRef,display_name:'Kitchen',origin:'imported',active:true}],active:{ref:oldRef},activation:{state:'active'}});
+  const {$,sidebar}=await mount(f.hass,false,'/all/profiles');await tick();await tick();await tick();
+  // A list that predates the kept revision still offers the copy; the reply is the retained revision.
+  const capture=installedButton($);assert.equal(capture.textContent,'Copy to library');
+  captured=true;$('#pr-installed').fire('click',{target:capture});await tick();await tick();await tick();
+  assert.equal($('#pr-yaml').value,'old');
+  assert.equal($('#pr-yaml').readOnly,true,'a retained revision is history, not an editable copy');
+  assert.equal($('#pr-save').disabled,true);
+  assert.match($('#pr-status').textContent,/Earlier revision \(read-only\)/);
+  assert.equal(calls(f.hass).some(m=>m.action==='save'),false);
+  // Once the library lists it, the running row has nothing to copy.
+  assert.equal(installedButton($),undefined);
+});
+
+test('Profiles on this panel says Last seen running for a list kept from before the panel went offline',async()=>{
+  const f=fixture();
+  f.setCatalog({catalog_revision:7,profiles:[{...panelProfile,active:true}],active:panelProfile,activation:{state:'active'}});
+  const original=f.hass.handlers['panel_assistant/profiles'];let online=true;
+  f.hass.handlers['panel_assistant/profiles']=m=>m.action==='list'?{profiles:[profile],panels:[{entry_id:'one',title:'Kitchen',online}],generation:1}:original(m);
+  const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();await tick();
+  assert.match(text($('#pr-installed')),/Panel Running/);
+  online=false;await f.hass.notice('profiles');for(let n=0;n<4;n++)await tick();
+  assert.match(text($('#pr-installed')),/Last seen running/);
+  assert.doesNotMatch(text($('#pr-installed')),/Panel Running/);
+});
+
+test('a recovery acknowledgement the app refused is reported as refusal, preserving details',async()=>{
   const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
-  hass.handlers['panel_assistant/profiles']=m=>m.action==='deliver'?{outcome:'applied',result:{ok:false,message:'catalog changed'}}:original(m);
+  const catalog={catalog_revision:7,profiles:[panelProfile],active:panelProfile,activation:{state:'active'}};
+  hass.handlers['panel_assistant/profiles']=m=>m.action==='desired'?{state:'unassigned',generation:1,catalog,recovery:{select_auto:true,rollback:true}}
+    :m.action==='select_auto'?{outcome:'applied',result:{ok:false,message:'catalog changed'}}:original(m);
   const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
-  click($,'deliver');await tick();assert.equal($('#pr-status').getAttribute('data-kind'),'error');
+  const confirm=window.confirm;
+  try{window.confirm=()=>true;click($,'select_auto');await tick();await tick();}finally{window.confirm=confirm;}
+  assert.equal($('#pr-status').getAttribute('data-kind'),'error');
   assert.match($('#pr-detail').textContent,/catalog changed/);
-  assert.equal(calls(hass).some(m=>m.action==='activate'),false);
 });
 
-test('an incompatible preview without ok stays a refusal and does not import or activate',async()=>{
-  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
-  hass.handlers['panel_assistant/profiles']=m=>m.action==='preview'?{outcome:'applied',result:{compatible:false,summary:{...panelProfile,matches_this_device:false},issues:[{severity:'error',path:'drivers',message:'Required driver missing'}]}}:original(m);
-  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
-  click($,'preview');await tick();assert.equal($('#pr-status').getAttribute('data-kind'),'error');
-  assert.match($('#pr-detail').textContent,/Required driver missing/);
-  assert.equal(calls(hass).some(m=>m.action==='deliver'||m.action==='activate'),false);
+test('Open in editor loads a previous version as a new unsaved profile and sends nothing until Save',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  // A saved custom profile is open, so a save that kept its identity would overwrite it.
+  click($,'fork');click($,'save');await tick();await tick();await tick();
+  assert.equal(calls(hass).filter(m=>m.action==='save').length,1);
+  assert.equal($('#pr-save').disabled,true);
+  assert.deepEqual(all($('#pr-recovery')).filter(n=>n.tagName==='option').map(o=>o.value),['',JSON.stringify(recoveryRef)]);
+  $('#pr-recovery').value=JSON.stringify(recoveryRef);
+  const before=calls(hass).length;
+  click($,'open-copy');await tick();await tick();
+  assert.deepEqual(calls(hass).slice(before).map(m=>[m.action,m.ref]),[['recovery',recoveryRef]],'only the version is read');
+  assert.equal($('#pr-yaml').value,recoveryYaml);
+  assert.equal($('#pr-yaml').readOnly,false,'the copy is editable');
+  assert.equal($('#pr-save').disabled,false,'the copy is unsaved');
+  assert.match($('#pr-status').textContent,/new, unsaved profile/);
+  click($,'save');await tick();await tick();
+  const save=calls(hass).filter(m=>m.action==='save')[1];
+  assert.equal(save.yaml,recoveryYaml);
+  assert.equal(Object.hasOwn(save,'edit_key'),false,'saved as a new profile, not over the one that was open');
 });
 
-test('a successful select acknowledgement still shows requested until active status is verified',async()=>{
-  const f=fixture();const {$}=await mount(f.hass,false,'/all/profiles');await tick();await tick();
-  click($,'inspect');await tick();
-  f.setCatalog({catalog_revision:8,profiles:[panelProfile],active:panelProfile,activation:{state:'pending'}});
-  click($,'activate');await tick();
-  assert.match($('#pr-status').textContent,/requested/);
-  assert.match($('#pr-detail').textContent,/pending/);
-  assert.match($('#pr-detail').textContent,/Reported profile/);
+test('Open in editor keeps an unsaved draft and reads nothing until it is saved or discarded',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  click($,'fork');$('#pr-yaml').value='unsaved local draft';$('#pr-yaml').fire('input');
+  $('#pr-recovery').value=JSON.stringify(recoveryRef);
+  const before=calls(hass).length;
+  click($,'open-copy');await tick();await tick();
+  assert.equal(calls(hass).length,before,'no version is read over a draft');
+  assert.equal($('#pr-yaml').value,'unsaved local draft');
+  assert.match($('#pr-status').textContent,/Save or discard/);
 });
 
-test('choosing another library revision blocks delivery, activation and capture until its YAML arrives',async()=>{
+test('choosing another library profile blocks Try on, Check and editing until its YAML arrives',async()=>{
   const {hass}=fixture();
   const handler=hass.handlers['panel_assistant/profiles'];
   hass.handlers['panel_assistant/profiles']=async m=>{
@@ -151,12 +215,13 @@ test('choosing another library revision blocks delivery, activation and capture 
   const original=hass.handlers['panel_assistant/profiles'];let resolveGet;
   hass.handlers['panel_assistant/profiles']=m=>m.action==='get'?new Promise(resolve=>{resolveGet=resolve;}):original(m);
   $('#pr-library').value='custom:next';$('#pr-library').fire('change');
-  for(const id of ['deliver','activate','capture','save','fork','new'])assert.equal($(`#pr-${id}`).disabled,true,id);
-  click($,'deliver');click($,'activate');click($,'capture');
-  assert.equal(calls(hass).some(m=>['deliver','activate','capture'].includes(m.action)),false);
+  for(const id of ['assign-panel','assign-type','validate','save','fork','new'])assert.equal($(`#pr-${id}`).disabled,true,id);
+  click($,'assign-panel');
+  assert.equal(calls(hass).some(m=>['assign','validate'].includes(m.action)),false);
   resolveGet({profile:{...profile,key:'custom:next',yaml:'next YAML'},generation:1});await tick();
   assert.equal($('#pr-yaml').value,'next YAML');
-  click($,'deliver');await tick();assert.equal(calls(hass).find(m=>m.action==='deliver').key,'custom:next');
+  click($,'assign-panel');await tick();
+  assert.deepEqual(calls(hass).find(m=>m.action==='assign'),{type:'panel_assistant/profiles',action:'assign',scope:'panel',target:'one',key:'custom:next',expected_generation:1});
 });
 
 test('typing while a library read is pending keeps the draft instead of replacing it with fetched YAML',async()=>{
@@ -166,7 +231,7 @@ test('typing while a library read is pending keeps the draft instead of replacin
   $('#pr-library').value='custom:next';$('#pr-library').fire('change');
   $('#pr-yaml').value='local draft';$('#pr-yaml').fire('input');
   resolveGet({profile:{...profile,yaml:'late YAML'},generation:1});await tick();
-  assert.equal($('#pr-yaml').value,'local draft');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-deliver').disabled,true);
+  assert.equal($('#pr-yaml').value,'local draft');assert.equal($('#pr-save').disabled,false);assert.equal($('#pr-assign-panel').disabled,true);
 });
 
 test('New starts a draft that Save sends, and Discard brings back the library YAML',async()=>{
@@ -218,7 +283,7 @@ test('Validate checks the unsaved editor text on the target panel and lists issu
   assert.equal($('#pr-status').getAttribute('data-kind'),'error');
   assert.equal(calls(hass).some(m=>m.action==='save'),false,'validation stores nothing');
   $('#pr-yaml').value='schema: 2\n';$('#pr-yaml').fire('input');
-  assert.deepEqual(issueRows($).map(row=>[row.className,row.children[1].textContent]),[['profile-issue info','YAML changed; validate it to refresh issues.']]);
+  assert.deepEqual(issueRows($).map(row=>[row.className,row.children[1].textContent]),[['profile-issue info','YAML changed; check it to refresh issues.']]);
   assert.match($('#pr-status').textContent,/YAML changed/);
 });
 
@@ -311,9 +376,9 @@ test('after validation the changes against the active profile list each path wit
   assert.ok(!markup.some(html=>html.includes('<b>x</b>')),'changed paths are text, never markup');
 });
 
-test('a validation with no differences says so, and before any validation the comparison asks for one',async()=>{
+test('a validation with no differences says so, and before any validation the comparison shows nothing',async()=>{
   const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
-  assert.match(diffEmpty($),/Validate the current YAML/);
+  assert.deepEqual($('#pr-diff').children,[]);
   const $2=await validateWith(realReply([]));
   assert.deepEqual(diffRows($2),[]);
   assert.match(diffEmpty($2),/No semantic changes/);
@@ -323,18 +388,19 @@ test('editing after a validation clears the comparison',async()=>{
   const $=await validateWith(realReply([{path:'id',before:'wf1589t',after:'generic'}]));
   assert.equal(diffRows($).length,1);
   $('#pr-yaml').value='schema: 2\nid: other\n';$('#pr-yaml').fire('input');
-  assert.deepEqual(diffRows($),[]);
-  assert.match(diffEmpty($),/Validate the current YAML/);
+  assert.deepEqual($('#pr-diff').children,[]);
 });
 
 test('a refresh with unchanged data keeps the profile and panel menu option nodes',async()=>{
   const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');for(let n=0;n<4;n++)await tick();
-  const menus=['#pr-library','#pr-target','#pr-type'].map(id=>[id,[...$(id).children]]);
+  const menus=['#pr-library','#pr-target','#pr-tools-target','#pr-panels'].map(id=>[id,[...$(id).children]]);
   assert.ok(menus.every(([,options])=>options.length>0));
   const lists=calls(hass).filter(m=>m.action==='list').length;
   await hass.notice('profiles');for(let n=0;n<4;n++)await tick();
   assert.ok(calls(hass).filter(m=>m.action==='list').length>lists,'the library change notice read the library again');
   for(const [id,options] of menus)options.forEach((option,index)=>assert.equal($(id).children[index],option,`${id} option ${index}`));
+  const rowMenu=all($('#pr-panels')).find(n=>n.tagName==='select');
+  assert.ok(rowMenu.children.length>0);
 });
 
 test('Profile recovery confirms the exact current panel and refreshes its catalogue after the request',async()=>{
@@ -445,4 +511,45 @@ test('Profile recovery refreshes a stale confirmation and acknowledges uncertain
         expected_catalog_revision:8,expected_generation:2,confirm:true,acknowledge_automatic_uncertainty:true},
     ]);
   } finally {window.confirm=confirm;panel.isConnected=false;panel.disconnectedCallback();}
+});
+
+test('YAML typed while a previous version is on its way survives the reply as the draft',async()=>{
+  const {hass}=fixture();const original=hass.handlers['panel_assistant/profiles'];
+  let release;const held=new Promise(resolve=>{release=resolve;});
+  hass.handlers['panel_assistant/profiles']=async m=>{if(m.action==='recovery')await held;return original(m);};
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  $('#pr-recovery').value=JSON.stringify(recoveryRef);$('#pr-recovery').fire('change');
+  click($,'open-copy');await tick();
+  $('#pr-yaml').value='typed while waiting';$('#pr-yaml').fire('input');
+  release();await tick();await tick();await tick();
+  assert.equal($('#pr-yaml').value,'typed while waiting','the reply does not replace the typing');
+  assert.match($('#pr-status').textContent,/Save or discard/);
+  assert.equal($('#pr-save').disabled,false,'the typing stays an unsaved draft');
+});
+
+test('choosing a previous version enables Open in editor at once',async()=>{
+  const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal($('#pr-open-copy').disabled,true,'nothing chosen yet');
+  $('#pr-recovery').value=JSON.stringify(recoveryRef);$('#pr-recovery').fire('change');
+  assert.equal($('#pr-open-copy').disabled,false);
+});
+
+test('earlier versions follow the saved profile, not the YAML id two saved copies share',async()=>{
+  const hass=fakeHass();
+  // Two saved copies of the same supplied profile keep its YAML id; each has a head and one earlier revision.
+  const copy=(n,rev,head,name)=>({key:`custom:${n}:${rev}`,ref:{id:'panel',revision:rev.repeat(64)},display_name:name,content_version:rev,source:'custom',profile_id:`custom:${n}`,is_head:head,yaml:`schema: 2\nid: panel\n# ${n} ${rev}\n`});
+  const profiles=[copy('kitchen','b',true,'Kitchen screen'),copy('kitchen','c',false,'Kitchen screen'),copy('office','d',true,'Office screen'),copy('office','e',false,'Office screen')];
+  hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='list')return {profiles,panels:[{entry_id:'one',title:'Kitchen',online:true}],generation:1,writable:true,assignments:[],recovery:[]};
+    if(m.action==='get')return {profile:profiles.find(p=>p.key===m.key),generation:1};
+    if(m.action==='panel'||m.action==='desired')return {catalog:{catalog_revision:7,profiles:[panelProfile],active:panelProfile,activation:{state:'active'}},generation:1,state:'unassigned'};
+    if(m.action==='report')return {facts:null};
+    throw Error(`Unexpected profile action: ${m.action}`);
+  };
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  const groups=()=>all($('#pr-library')).filter(n=>n.tagName==='optgroup').map(g=>[g.label,all(g).filter(n=>n.tagName==='option').map(o=>o.value)]);
+  $('#pr-library').value='custom:office:d';$('#pr-library').fire('change');await tick();await tick();
+  assert.deepEqual(groups().find(([label])=>label.startsWith('Earlier versions')),['Earlier versions of Office screen',['custom:office:e']]);
+  $('#pr-library').value='custom:kitchen:c';$('#pr-library').fire('change');await tick();await tick();
+  assert.deepEqual(groups().find(([label])=>label.startsWith('Earlier versions')),['Earlier versions of Kitchen screen',['custom:kitchen:c']],'an earlier version names its own copy');
 });

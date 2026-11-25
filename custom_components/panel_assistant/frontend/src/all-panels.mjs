@@ -35,25 +35,75 @@ export const ALL_PANELS_CSS = `
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  /* A field row's button may wrap its label; it then grows from the shared 34 px height instead of drawing
-     its second line below its box. */
-  .all #pr-assign-section .fctl>.pbtn,.all #pr-recovery-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box;height:auto;min-height:34px}
-  /* The editor's actions share a phone's width two to a line: a long label wraps inside its button
-     rather than running over the one beside it. */
-  .all .profile-actions .pbtn{white-space:normal;height:auto;min-height:32px}
-  /* A field row's menu starts at its own width, so when the label beside it leaves too little room the
-     menu moves below the label instead of cutting its choice. The library picker keeps its set width. */
-  .all #all-profiles .frow-field>.flabel:not(#pr-library-label)+.fctl{flex-basis:auto}
-  /* A fact longer than its line wraps with a hanging indent: its first line starts with the separator in
-     the clipped margin (tokens .fact-line), the lines after it start inside the line, not in that margin. */
-  .all .fact-line .fact{box-sizing:border-box;padding-left:1.1em;text-indent:-1.1em}
-  .all .fact-line .fact>*{text-indent:0}
-  /* The library filter is a switch on the profile picker's own line; on a line too short for its label
-     (a phone, a long translation, enlarged text) the label wraps beside the switch. */
-  /* The picker's choices are long; it keeps a set width so the switch stays on its line. */
-  .all #pr-library{max-width:24rem}
-  .all #pr-library-label~.fctl{max-width:none}
-  .all .profile-filter{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;align-items:center;gap:8px;cursor:pointer}
+  /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before
+     its card title; Check and Send share a row on a laptop and stack on a phone. */
+  .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}
+  .all .pr-step::before{content:attr(data-step)}
+  .all .pr-step{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:6px;border-radius:50%;background:var(--primary);color:var(--primary-text);font-size:.78em;letter-spacing:0;vertical-align:.1em}
+  .all .pr-warning{background:var(--setup-bg);color:var(--setup-fg);border-radius:10px;padding:10px 14px}
+  .all .pr-quiet{color:var(--dim);font-size:.82rem;margin:4px 0}
+  .all #pr-panels-section>summary .pill{font-weight:400;text-transform:none;letter-spacing:0}
+  .all .pr-attention{color:var(--fg-warn);font-weight:600}
+  /* A menu and the button beside it share the label's text baseline, not the row's centre line. */
+  .all #all-profiles .frow-field>.fctl{align-items:baseline}
+  /* Your panels: one grid per row, with the same column widths in every row so the menus line up. */
+  .all .pr-prow{display:grid;grid-template-columns:minmax(9em,1fr) minmax(14em,1.6fr) 19em;gap:4px 16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--config-divider)}
+  .all .pr-prow-head{border-top:0;padding:0 0 4px;margin-top:10px;font-size:.75rem;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+  .all .pr-prow-head>:last-child,.all .pr-pstate{justify-self:end;text-align:right}
+  .all .pr-pname{font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .all .pr-pname small{display:block;font-weight:400;color:var(--dim);font-size:.78rem}
+  .all .pr-pchoice{min-width:0}
+  .all .pr-pchoice select{max-width:100%}
+  .all .pr-pstate{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+  .all .pr-pstate small{display:block;color:var(--dim);font-size:.75rem;margin-top:2px}
+  .all .pr-chip{display:inline-block;font-size:.72rem;line-height:1.3;padding:1px 7px;border-radius:10px;border:1px solid var(--border-strong);color:var(--text-soft);white-space:nowrap}
+  .all .pr-chip.ok{color:var(--fg-ok);border-color:currentColor}
+  .all .pr-chip.wait{color:var(--fg-warn);border-color:currentColor}
+  .all .pr-chip.bad{color:var(--fg-bad);border-color:currentColor}
+  .all .pr-chip.run{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
+  /* Viewport queries, not a container: a container would hold the full-window editor inside it. */
+  @media (max-width:760px){
+    .all .pr-prow{grid-template-columns:minmax(0,1fr) auto}
+    .all .pr-prow-head{display:none}
+    .all .pr-pchoice{grid-column:1 / -1;grid-row:2}
+    .all .pr-pchoice select{width:100%}
+  }
+  /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */
+  .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}
+  .all .pr-editor-frame{border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
+  .all .pr-editor-frame .profile-editor,.all .pr-editor-frame .profile-source-fallback{height:100%;min-height:0}
+  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}
+  .all .pr-grip-bar{width:40px;height:4px;border-radius:2px;background:var(--border-strong)}
+  .all .pr-grip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .all .pr-edit-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}
+  .all .pr-edit-foot .note{margin:0}
+  .all .pr-full{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+  .all .pr-full[hidden]{display:none}
+  .all .pr-full:focus{outline:none}
+  .all .pr-full-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+  .all .pr-full-bar b{margin-right:auto}
+  .all .pr-full-home{min-height:0;min-width:0}
+  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border);border-radius:8px}
+  /* Check: problems, then the changes against what the panel runs. */
+  .all .pr-result{display:grid;gap:10px}
+  /* Send: buttons and their descriptions top-aligned, descriptions sharing one left edge. */
+  .all .pr-send{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);column-gap:14px;align-items:start}
+  .all .pr-send .pbtn{white-space:normal;height:auto;min-height:32px;text-align:left}
+  /* The type menu takes a line of its own under its button and help, across the card, so a long type name is not cut. */
+  .all .pr-send-row>.pr-type-pick{grid-column:1/-1;border-top:0;padding-top:0}
+  /* A menu sizes itself to its longest choice; at 100% of its cell it takes the column's width instead of setting it. */
+  .all .pr-type-pick select{width:100%;min-width:0}
+  .all .pr-send-row{display:contents}
+  .all .pr-send-row>*{padding:10px 0;border-top:1px solid var(--config-divider)}
+  .all .pr-send-row:first-child>*{border-top:0;padding-top:0}
+  .all .pr-send-row p{margin:0;font-size:.85rem;color:var(--text-soft);line-height:1.4}
+  @media (max-width:560px){.all .pr-send{grid-template-columns:minmax(0,1fr)}.all .pr-send-row>p{border-top:0;padding-top:0}}
+  /* Panel tools: one line per listed profile, its own button at the end. */
+  .all .pr-irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--config-divider)}
+  .all .pr-irow:first-child{border-top:0}
+  .all .pr-iname{font-weight:600}
+  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem}
+  .all .pr-irow>.pbtn{grid-column:2;grid-row:1 / span 2}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
   @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}

@@ -204,6 +204,46 @@ async def test_explicit_type_and_panel_choices_win_over_supplied_default(
     assert intent["ref"] == stock["ref"]
 
 
+async def test_view_names_the_default_a_panel_follows_without_its_override(
+    hass: HomeAssistant, library: None, entry: MockConfigEntry
+) -> None:
+    profiles = await async_get_profile_library(hass)
+
+    def default() -> Any:
+        return next(
+            p["default"]
+            for p in profiles.view()["panels"]
+            if p["entry_id"] == entry.entry_id
+        )
+
+    assert default() is None, "no catalogue yet, so nothing is claimed"
+    stock = supplied(profiles)
+    other = supplied(profiles, "tpa10")
+    observed = catalog(stock)
+    saved = (await profiles.async_save(YAML, profiles.generation))["profile"]
+    # One shared profile is the default for two hardware types.
+    await profiles.async_assign(
+        "type", other["ref"]["id"], saved["key"], profiles.generation
+    )
+    await profiles.async_assign(
+        "type", stock["ref"]["id"], saved["key"], profiles.generation
+    )
+    await profiles.async_follow_intent(entry.entry_id, observed)
+    expected = {
+        "state": "assigned",
+        "scope": "type",
+        "target": stock["ref"]["id"],
+        "key": saved["key"],
+    }
+    assert default() == expected
+    # A panel override does not change what clearing it would give.
+    await profiles.async_assign(
+        "panel", entry.entry_id, stock["key"], profiles.generation
+    )
+    await profiles.async_follow_intent(entry.entry_id, observed)
+    assert default() == expected
+
+
 @pytest.mark.parametrize(
     ("scope", "clear_when", "stock_id", "overlap_id"),
     [

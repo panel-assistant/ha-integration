@@ -321,6 +321,7 @@ def _recovery_actions(
                 "get",
                 "save",
                 "panel",
+                "report",
                 "capture",
                 "preview",
                 "schema",
@@ -563,6 +564,22 @@ async def ws_profiles(
                     "The panel did not return its profile catalogue."
                 )
             result = {"catalog": outcome.result}
+        elif action == "report":
+            # The panel's own hardware facts, which supplied profiles match on.
+            # None when the panel has no report yet or its app predates it.
+            outcome = await _async_json_manage(
+                hass, connection, msg["entry_id"], "profiles.report", {}
+            )
+            report = outcome.result if outcome.outcome == "applied" else None
+            facts = report.get("facts") if isinstance(report, dict) else None
+            result = {
+                "facts": {
+                    key: facts.get(key)
+                    for key in ("model", "device", "product_version")
+                }
+                if isinstance(facts, dict)
+                else None
+            }
         elif action == "deliver":
             key = msg["key"]
 
