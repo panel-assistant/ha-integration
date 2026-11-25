@@ -332,19 +332,23 @@ async def test_a_route_check_that_raises_waits_for_the_next_poll(route, hass):
     """A failed check is not repeated at once: that spun the event loop."""
     _up_to_date(route)
 
-    async def failed_probe(*_args: object, **_kwargs: object) -> None:
+    async def failed_probe(*_args: object, **_kwargs: object) -> InstallTargetProbe:
         coordinator = route.entity.coordinator
         if route.probe_target.await_count == 1:
             coordinator.data = replace(
                 coordinator.data,
                 health=replace(coordinator.data.health, build="changed-during-check"),
             )
-        raise RuntimeError("unexpected")
+            raise RuntimeError("unexpected")
+        return route.probe_target.return_value
 
     route.probe_target.side_effect = failed_probe
 
     route.entity._schedule_route_refresh()
+    failed_task = route.entity._route_task
     async with asyncio.timeout(5):
         await hass.async_block_till_done(wait_background_tasks=True)
 
+    assert failed_task is not None
+    assert isinstance(failed_task.exception(), RuntimeError)
     assert route.probe_target.await_count == 1
