@@ -75,7 +75,6 @@ MAX_ZIGBEE_CPU_PERCENT = 1000
 
 HAND_BACK_HOME_PATH = "/api/v1/hand-back-home"
 HEALTH_PATH = "/api/v1/health"
-INFO_PATH = "/api/v1/info"
 STATUS_PATH = "/api/v1/status"
 INSTALL_STATUS_PATH = "/api/v1/install/status"
 APK_STAGE_PATH = "/api/v1/install/apk"

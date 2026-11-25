@@ -32,7 +32,6 @@ from custom_components.panel_assistant.repairs_failure import (
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.status import PanelStatus
-from custom_components.panel_assistant.transport_sessions import async_get_sessions
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_errors import _UpdateRefusalError
 from tests.backup_helpers import kept_backups
@@ -245,33 +244,6 @@ async def test_install_progress_and_identity_are_polled_over_the_session(
     assert updates.restore_snapshot is not None
     assert {"install.status", "health"} <= set(panel.ops)
     assert panel.http_calls == []
-
-
-async def test_an_older_panel_reports_its_install_route_over_the_session(
-    hass: HomeAssistant, offline: Any
-) -> None:
-    """Without the typed field, the legacy capability is read on the session."""
-    entity, panel = offline
-    client = _answering_address(entity, panel)
-    asked_with_session_up: list[bool] = []
-
-    async def legacy() -> bool:
-        session = async_get_sessions(hass).get(entity._entry_id)
-        asked_with_session_up.append(session is not None)
-        raise CannotConnectError
-
-    client.async_get_legacy_install_capability = AsyncMock(side_effect=legacy)
-    panel.status = {
-        name: value for name, value in _STATUS.items() if name != "install_capability"
-    }
-    await entity.coordinator.async_refresh()
-
-    await _install(entity)
-
-    assert "info" in panel.ops
-    # Only while the app restarted, its session gone, was the address asked.
-    assert True not in asked_with_session_up
-    assert entity.installed_version == VERSION
 
 
 async def test_a_backup_the_owner_approves_goes_on_in_one_go(

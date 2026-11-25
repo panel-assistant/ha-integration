@@ -23,13 +23,12 @@ from . import adb_protocol as adb
 from . import local_adb_bootstrap
 from . import local_commands as typed
 from .client import (
-    _PACKAGE_NAME_PATTERN,
     HandBackRefusedError,
     HaPaneldClient,
     HaPaneldError,
     PanelAddress,
     UpdateApprovalRequiredError,
-    check_vendor_brightness_restore,
+    handed_back_launcher,
 )
 from .rest_api_fallback import current_fallback_credentials
 from .transport_protocol import (
@@ -658,10 +657,7 @@ async def async_hand_back_home(hass: HomeAssistant, entry: ConfigEntry) -> None:
         raise HandBackRefusedError.from_refusal(
             result.get("error"), result.get("original_home")
         )
-    check_vendor_brightness_restore(result)
-    handed = result.get("home_handed_to")
-    if not isinstance(handed, str) or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None:
-        raise HandBackRefusedError.from_not_handed(result)
+    handed_back_launcher(result)
 
 
 def installation_finished(hass: HomeAssistant, entry_id: str) -> None:

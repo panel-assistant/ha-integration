@@ -937,16 +937,6 @@ def _client(session: FakeSession) -> HaPaneldClient:
     return HaPaneldClient(session, normalize_address("panel.local"))  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize("ready", [True, False])
-async def test_client_reads_legacy_panel_install_privilege(ready: bool) -> None:
-    """Older panels report the same privileged-route observation as `shot`."""
-    session = _session(body=json.dumps({"shot": ready}).encode())
-
-    assert await _client(session).async_get_legacy_install_capability() is ready
-    assert session.requests
-    assert str(session.requests[-1][0]) == "http://panel.local:8888/api/v1/info"
-
-
 def test_parse_staged_apk_accepts_the_fixed_preview() -> None:
     """A preview is ok:true plus four printable strings."""
     staged = parse_staged_apk(json.dumps(_PREVIEW).encode())
@@ -1193,7 +1183,6 @@ async def test_health_read_remembers_the_actual_http_peer(
     [
         ("signed", None),
         ("legacy", None),
-        ("legacy_info", None),
         ("foreign_panel", InvalidResponseError),
         ("foreign_legacy_panel", InvalidResponseError),
         ("moved", CannotConnectError),
@@ -1230,10 +1219,9 @@ async def test_paired_diagnostic_reads_use_only_the_current_panels_challenge(
                     credentials = (did, "b" * 64)
             return super().get(url, **kwargs)
 
-    response = (
-        b'{"shot": true}' if variant == "legacy_info" else STATUS_FIXTURE.read_bytes()
+    session = ChangingSession(
+        [health, FakeResponse(body=STATUS_FIXTURE.read_bytes())], allow_post=False
     )
-    session = ChangingSession([health, FakeResponse(body=response)], allow_post=False)
     client = HaPaneldClient(
         session,
         normalize_address("192.0.2.1"),
@@ -1247,13 +1235,9 @@ async def test_paired_diagnostic_reads_use_only_the_current_panels_challenge(
         ]
         return
 
-    if variant == "legacy_info":
-        assert await client.async_get_legacy_install_capability() is True
-        target = "/api/v1/info"
-    else:
-        status = await client.async_get_status(home_proof=True, setup_foreground=True)
-        assert status.warning_count == 1
-        target = "/api/v1/status?home_proof=1&setup_foreground=1"
+    status = await client.async_get_status(home_proof=True, setup_foreground=True)
+    assert status.warning_count == 1
+    target = "/api/v1/status?home_proof=1&setup_foreground=1"
     assert [url.raw_path_qs for url, _ in session.requests] == [
         "/api/v1/health?rest_api_challenge=1",
         target,

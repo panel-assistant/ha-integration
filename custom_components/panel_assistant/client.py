@@ -37,7 +37,6 @@ from .const import (
     DISPLAY_PATH,
     HAND_BACK_HOME_PATH,
     HEALTH_PATH,
-    INFO_PATH,
     INSTALL_STATUS_PATH,
     MAX_ANDROID_INTEGER,
     MAX_BACKUP_BYTES,
@@ -84,7 +83,6 @@ _SAVED_ACCOUNT_QUERY = "saved_account=1"
 _SIGNED_READ_ROUTES = frozenset(
     {
         f"{CONFIG_PATH}?{_SAVED_ACCOUNT_QUERY}",
-        INFO_PATH,
         STATUS_PATH,
         INSTALL_STATUS_PATH,
     }
@@ -259,6 +257,19 @@ def check_vendor_brightness_restore(result: dict[str, Any]) -> None:
         )
     elif outcome is not None and outcome not in ("restored", "untouched"):
         raise HandBackRefusedError("vendor-brightness-unrestored")
+
+
+def handed_back_launcher(result: dict[str, Any]) -> str:
+    """Return the launcher an applied hand-back names as holding HOME now.
+
+    Whichever carrier brought the answer, a success that does not name that
+    launcher is a refusal.
+    """
+    check_vendor_brightness_restore(result)
+    handed = result.get("home_handed_to")
+    if not isinstance(handed, str) or _PACKAGE_NAME_PATTERN.fullmatch(handed) is None:
+        raise HandBackRefusedError.from_not_handed(result)
+    return handed
 
 
 def is_valid_discovery_id(value: str) -> bool:
@@ -776,7 +787,6 @@ def parse_update_approval_response(
     raise unrecognized
 
 
-_MAX_LEGACY_INFO_BYTES = 256 * 1024
 _MAX_SETUP_BYTES = 64 * 1024
 _MAX_REFUSAL_REASON_BYTES = 256
 _MAX_REFUSAL_REASON_CHARS = 120
@@ -1083,25 +1093,6 @@ class HaPaneldClient:
         except UnicodeDecodeError as err:
             raise InvalidResponseError from err
 
-    async def async_get_legacy_install_capability(self) -> bool:
-        """Read the old panel's privileged-route bit until it reports a typed one.
-
-        Older Android builds use this same live bit for their self-installer and
-        the `shot` field on the dashboard hydration response. This compatibility
-        read lets those panels update into the explicit status contract.
-        """
-        body = await self._async_get_bounded(
-            self.address.base_url.with_path(INFO_PATH),
-            _MAX_LEGACY_INFO_BYTES,
-        )
-        try:
-            payload = json.loads(body)
-        except (UnicodeDecodeError, json.JSONDecodeError, RecursionError) as err:
-            raise InvalidResponseError from err
-        if not isinstance(payload, dict) or type(payload.get("shot")) is not bool:
-            raise InvalidResponseError
-        return bool(payload["shot"])
-
     async def async_get_panel_install_status(self) -> PanelInstallStatus:
         """Read fixed operation progress while an accepted update restarts the panel."""
         body = await self._async_get_bounded(
@@ -1302,15 +1293,7 @@ class HaPaneldClient:
             )
         if status != 200:
             raise UpdateRejectedError if 400 <= status < 500 else CannotConnectError
-        result = _load_json_object(body)
-        check_vendor_brightness_restore(result)
-        handed_to = result.get("home_handed_to")
-        if (
-            not isinstance(handed_to, str)
-            or _PACKAGE_NAME_PATTERN.fullmatch(handed_to) is None
-        ):
-            raise HandBackRefusedError.from_not_handed(result)
-        return handed_to
+        return handed_back_launcher(_load_json_object(body))
 
     async def async_stage_apk(self, apk: bytes) -> StagedApk:
         """Upload app bytes for the panel to inspect before anything installs."""

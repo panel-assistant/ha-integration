@@ -289,8 +289,6 @@ class FakePanel:
             return True
         elif op == "health":
             answer = ("applied", None, _health(version, build, shown))
-        elif op == "info":
-            answer = ("applied", None, {"shot": True})
         elif op == "install.apk.discard":
             answer = ("applied", None, {"ok": True})
         elif op == "install.status":

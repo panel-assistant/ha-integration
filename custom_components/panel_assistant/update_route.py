@@ -28,7 +28,7 @@ from .adb_protocol import (
     InstallAdbErrorCode,
     LaunchOutcome,
 )
-from .client import HaPaneldError, PanelSessionRequiredError, is_valid_discovery_id
+from .client import HaPaneldError, is_valid_discovery_id
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .install_adb import (
     async_installed_artifact_size,
@@ -48,7 +48,6 @@ from .repairs_failure import async_clear_adb_authorization
 from .repairs_permission import turned_off_reporter
 from .repairs_upgrade import speaks_this_protocol
 from .rest_api_fallback import paired_session_required
-from .session_carrier import SessionFirst
 from .transport_sessions import async_get_sessions, session_manages
 from .update_errors import UPDATE_LOGGER as _LOGGER
 from .update_errors import adb_authorization_error, panel_session_error
@@ -108,23 +107,12 @@ async def async_install_route(
         return ROUTE_SESSION, None, None
     if paired and not session_manages(async_get_sessions(hass).get(entry_id)):
         raise panel_session_error()
-    if coordinator.data is None or not coordinator.reachable:
-        return None, None, None
     capability = api_capability(coordinator.data)
-    if capability is None:
-        try:
-            # Older panels exported this exact privileged-route observation
-            # as the dashboard's `shot` bit before the typed status field.
-            carrier = SessionFirst(hass, entry_id, lambda: coordinator.client)
-            if await carrier.async_get_legacy_install_capability():
-                route = ROUTE_SESSION if carrier.requires_session else ROUTE_STAGED
-                return route, None, None
-        except PanelSessionRequiredError as err:
-            raise panel_session_error() from err
-        except HaPaneldError:
-            if paired:
-                raise
-    elif capability == "api":
+    if capability is None or not coordinator.reachable:
+        # Every app this integration admits reports its install capability in
+        # its status, so a status not read yet leaves no route until it is.
+        return None, None, None
+    if capability == "api":
         return ROUTE_STAGED, None, None
     adb = await async_adb_route(hass, entry_id, coordinator, offer, panel_name)
     if paired_session_required(
@@ -299,13 +287,8 @@ async def async_observe_update_route(
         if capability == "api":
             return True
         if capability is None:
-            try:
-                if await SessionFirst(
-                    hass, entry_id, lambda: coordinator.client
-                ).async_get_legacy_install_capability():
-                    return True
-            except HaPaneldError:
-                pass
+            # Unknown until the status is read: a failed read accuses no panel.
+            return None
         try:
             credential = await async_get_durable_adb_credential(hass)
         except AdbCredentialMissingError:

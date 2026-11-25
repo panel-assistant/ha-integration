@@ -90,7 +90,6 @@ from .update_progress import UpdateProgress
 from .update_route import (
     ROUTE_ADB,
     ROUTE_ATTRIBUTE,
-    ROUTE_STAGED,
     ROUTE_UNAVAILABLE_ATTRIBUTE,
     api_capability,
     async_admit_adb_target,
@@ -196,7 +195,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         self._recovery_started = False
         self._attr_extra_state_attributes = {}
         self._adb_ready_key: tuple[object, ...] | None = None
-        self._legacy_api_ready_key: tuple[object, ...] | None = None
         self._route_checked_key: tuple[object, ...] | None = None
         self._route_task: asyncio.Task[None] | None = None
         self._route_attempt_key: tuple[object, ...] | None = None
@@ -277,19 +275,18 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if paired_session_required(entry) and not managing:
             return False
-        if managing and self._offer.adb_artifact() is not None:
+        if (
+            managing
+            and self._offer.adb_artifact() is not None
+            and api_capability(self.coordinator.data) is not None
+        ):
             # Offer the update without probing an otherwise idle address.
-            # The requested job still proves and admits its actual route.
+            # The requested job still proves and admits its actual route,
+            # which waits for a status read to say how the panel installs.
             return True
         if not self.coordinator.reachable:
             return self._session_route()
         if api_capability(self.coordinator.data) == "api":
-            return True
-        if (
-            api_capability(self.coordinator.data) is None
-            and self._legacy_api_ready_key is not None
-            and self._legacy_api_ready_key == self._route_key()
-        ):
             return True
         return (
             self._adb_ready_key is not None
@@ -297,7 +294,19 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             and self._offer.adb_artifact() is not None
         )
 
+    def _withdraw_route_reason(self) -> None:
+        if ROUTE_UNAVAILABLE_ATTRIBUTE in self._attr_extra_state_attributes:
+            attributes = dict(self._attr_extra_state_attributes)
+            del attributes[ROUTE_UNAVAILABLE_ATTRIBUTE]
+            self._attr_extra_state_attributes = attributes
+
     def _schedule_route_refresh(self) -> None:
+        if api_capability(self.coordinator.data) is None:
+            # Until a status read says how the panel installs, its route is
+            # unknown rather than lost. That holds whatever carries the panel
+            # and however a check ends, so no reason is shown, and a Repair
+            # already raised waits for the read that settles it.
+            self._withdraw_route_reason()
         artifact = self._offer.host_release()
         build = self._offer.selected_feed_build(artifact)
         needs_verification = (
@@ -307,7 +316,6 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         )
         if api_capability(self.coordinator.data) == "api" and not needs_verification:
             self._adb_ready_key = None
-            self._legacy_api_ready_key = None
             self._route_checked_key = None
             self._route_attempt_key = None
             self._cancel_route_timer()
@@ -317,6 +325,8 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
             # cannot be updated.
             if self._route_observed():
                 self._async_reconcile_route_issue(has_route=True)
+            if self._has_install_route():
+                self._withdraw_route_reason()
             return
         if self._route_task is not None and not self._route_task.done():
             return
@@ -446,17 +456,20 @@ class HaPaneldUpdateEntity(PanelCoordinatorEntity, UpdateEntity):
         if issue_revision != update_route_issue_revision(self.hass, self._entry_id):
             return
         if key == self._route_key():
+            # The status the check ends under answers it. One read only while
+            # it ran, and unread again now, offers nothing and settles nothing.
+            read = api_capability(self.coordinator.data) is not None
             self._route_checked_key = key
-            self._adb_ready_key = key if route == ROUTE_ADB else None
-            self._legacy_api_ready_key = key if route == ROUTE_STAGED else None
+            self._adb_ready_key = key if route == ROUTE_ADB and read else None
             attributes = dict(self._attr_extra_state_attributes)
-            if not self._has_install_route():
+            if not self._has_install_route() and read:
                 attributes[ROUTE_UNAVAILABLE_ATTRIBUTE] = route_unavailable_reason(
                     error, has_adb_artifact=self._offer.adb_artifact() is not None
                 )
             else:
+                # A route needs no reason, nor does an unknown one.
                 attributes.pop(ROUTE_UNAVAILABLE_ATTRIBUTE, None)
-            if self._route_observed() and has_route is not None:
+            if read and self._route_observed() and has_route is not None:
                 self._async_reconcile_route_issue(has_route=has_route)
             self._attr_extra_state_attributes = attributes
         self.async_write_ha_state()

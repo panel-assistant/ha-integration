@@ -76,7 +76,6 @@ def _entity(
             data={CONF_ADDRESS: f"{entry_id}.local"},
         ).add_to_hass(hass)
     client = SimpleNamespace(
-        async_get_legacy_install_capability=AsyncMock(return_value=True),
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=True, component="APK")
         ),
@@ -174,35 +173,6 @@ async def test_panel_without_an_install_route_offers_nothing(
     )
     with pytest.raises(HomeAssistantError, match="unavailable"):
         await entity.async_install(None, backup=False)
-
-
-async def test_older_api_panel_keeps_its_existing_update_route(
-    hass: HomeAssistant,
-) -> None:
-    """An older panel's reported privileged-route bit preserves API updates."""
-    entity, client = _entity(hass, install_capability=None)
-    entity.coordinator.async_request_refresh = AsyncMock()
-    entity._update_coordinator.async_request_refresh = AsyncMock()
-
-    assert entity.latest_version == entity.installed_version
-    await entity._async_refresh_route()
-    assert entity.latest_version == "0.9.10"
-    client.async_get_legacy_install_capability.assert_awaited()
-
-
-async def test_changed_health_invalidates_a_cached_legacy_api_route(
-    hass: HomeAssistant,
-) -> None:
-    """An older panel's proven route counts only for the panel it was proven on."""
-    entity, _ = _entity(hass, install_capability=None)
-    entity.coordinator.async_request_refresh = AsyncMock()
-    await entity._async_refresh_route()
-    assert entity.latest_version == "0.9.10"
-
-    data = entity.coordinator.data
-    entity.coordinator.data = replace(data, health=replace(data.health, build="1001"))
-
-    assert entity.latest_version == entity.installed_version
 
 
 def test_unparseable_versions_are_never_newer(hass: HomeAssistant) -> None:

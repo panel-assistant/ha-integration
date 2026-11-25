@@ -380,8 +380,6 @@ class PanelAssistSatellite(AssistSatelliteEntity):
                     MANAGE_SETTINGS,
                     settings={"voice_wake_words": json.dumps(wake_words)},
                 )
-            elif paired_session_required(entry):
-                raise PanelSessionRequiredError
             else:
                 await entry.runtime_data.coordinator.client.async_set_voice_wake_words(
                     wake_words
