@@ -117,7 +117,7 @@ class FinalProof:
             async def async_get_health(self) -> PanelHealth:
                 proof.health_reads += 1
                 proof.health_started.set()
-                if proof.hold_health:
+                if proof.hold_health and proof.health_reads == 1:
                     await proof.release_health.wait()
                 return PanelHealth(
                     version=proof.version or artifact().version_name,

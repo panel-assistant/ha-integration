@@ -1468,6 +1468,7 @@ async def test_an_unavailable_adb_repair_keeps_a_successful_lan_dashboard_runnin
 ) -> None:
     panel = await _lan_grant_repair_panel(hass, monkeypatch, key, signer, tmp_path)
     entity = panel.entity
+    monkeypatch.setattr(update_panel_install, "_PERMISSION_REPAIR_ATTEMPTS", 1)
     if unavailable == "missing-key":
         panel.key_load.side_effect = AdbCredentialMissingError
     elif unavailable == "invalid-key":
@@ -1504,6 +1505,8 @@ async def test_an_unavailable_adb_repair_keeps_a_successful_lan_dashboard_runnin
         await entity.async_install(None, False)
     except AdbCredentialError as err:
         failure = err
+
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert failure is None, "ADB unavailability must preserve a successful LAN update"
     assert not (tmp_path / "calls").exists()

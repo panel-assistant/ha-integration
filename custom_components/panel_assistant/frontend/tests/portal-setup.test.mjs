@@ -23,7 +23,7 @@ am() {
       else echo 'Broadcast completed: result=1, data="panel-assistant-home-builtin"'; fi ;;
     *"operation setup_eligibility"*)
       if [ -f "$STATE/legacy.receiver" ]; then echo "Broadcast completed: result=1"
-      elif [ -f "$STATE/incomplete.setup" ]; then echo "Broadcast completed: result=0"
+      elif [ -f "$STATE/incomplete.setup" ] || [ -f "$STATE/setup.eligibility.refused" ]; then echo "Broadcast completed: result=0"
       else echo 'Broadcast completed: result=1, data="panel-assistant-setup-eligible"'; fi ;;
     *"operation acknowledge_home"*) echo "Broadcast completed: result=1" ;;
   esac
@@ -222,6 +222,7 @@ test('a camera listed with a version and no microphone gets the camera alone', a
 test('a feature list Android fails to give grants neither permission and reads unknown, as the network install does', async () => {
   const p = panel({camera: true});
   writeFileSync(join(p.state, 'features.fail'), '');
+  writeFileSync(join(p.state, 'permission.android.permission.CAMERA'), 'true');
   try {
     const result = await p.commission();
     assert.equal(result.permissionsVerified, true);
@@ -369,6 +370,18 @@ test('incomplete USB setup keeps the previous HOME and vendor settings until dur
       assert.notEqual(p.read('restore-record'), null);
     } finally { p.cleanup(); }
   }
+});
+
+test('USB setup keeps the previous HOME when durable setup refuses a built-in claim', async () => {
+  const p = panel({portal: true});
+  try {
+    writeFileSync(join(p.state, 'home'), 'com.vendor.launcher/.Home\n');
+    writeFileSync(join(p.state, 'setup.eligibility.refused'), '');
+    const result = await p.commission();
+    assert.equal(result.home, false);
+    assert.equal(p.read('home'), 'com.vendor.launcher/.Home');
+    assert.equal(p.read('restore-record'), null);
+  } finally { p.cleanup(); }
 });
 
 test('a readable old app without the eligibility receiver retains USB HOME and vendor setup', async () => {
