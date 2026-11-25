@@ -290,6 +290,27 @@ def test_receipt_rc_tag_change_without_new_plan_hash_is_refused() -> None:
         install_jobs._parse_receipt(document)
 
 
+@pytest.mark.parametrize(
+    "result_code",
+    [None, *(code for code in InstallResultCode if code not in FAILURE_RESULT_CODES)],
+)
+def test_stored_failed_receipt_without_detail_needs_a_failure_code(
+    result_code: InstallResultCode | None,
+) -> None:
+    """The primary store keeps no failure stage, so the per-phase check cannot apply."""
+    failed = replace(
+        durable_receipt(),
+        phase=InstallPhase.FAILED,
+        result_code=InstallResultCode.TRANSPORT_FAILED,
+    )
+    stored = install_jobs._serialize_receipt(failed)
+    assert install_jobs._parse_receipt(stored) == failed
+
+    document = install_jobs._serialize_receipt(replace(failed, result_code=result_code))
+    with pytest.raises(InstallJobStoreError):
+        install_jobs._parse_receipt(document)
+
+
 async def transition_to_staging(
     manager: InstallJobManager, job_id: str, revision: int = 0
 ):
