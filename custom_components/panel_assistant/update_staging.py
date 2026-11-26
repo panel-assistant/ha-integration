@@ -47,6 +47,7 @@ from .client import (
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
+    normalize_address,
 )
 from .const import DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
@@ -93,6 +94,10 @@ _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
 _BUSY_BACKUP_RETRY_SECONDS = 5
 
 type _PanelTarget = tuple[ConfigEntry | None, str | None, str | None]
+
+
+class _BackupTargetChangedError(Exception):
+    """The update no longer owns the target of its backup retry."""
 
 
 def _write_update_apk(apk: bytes) -> Path:
@@ -419,12 +424,25 @@ class BuildDelivery:
     ) -> None:
         """Require a verified fresh backup if the panel first reports contention."""
 
-        async def save_backup(*, recheck_target: bool = False) -> bool:
-            if recheck_target and not self._panel_target_current(hass, target):
-                return False
-            data, fingerprint = await carrier.async_backup_with_fingerprint()
-            if recheck_target and not self._panel_target_current(hass, target):
-                return False
+        configured_address = target[1]
+
+        def check_target() -> None:
+            if (
+                not self._panel_target_current(hass, target)
+                or configured_address is None
+                or self._coordinator.client.address
+                != normalize_address(configured_address)
+            ):
+                raise _BackupTargetChangedError
+
+        async def save_backup(*, recheck_target: bool = False) -> None:
+            if recheck_target:
+                check_target()
+            data, fingerprint = await carrier.async_backup_with_fingerprint(
+                before_http=check_target if recheck_target else None
+            )
+            if recheck_target:
+                check_target()
             await async_store_panel_backup(
                 hass,
                 self._entry_id,
@@ -433,23 +451,27 @@ class BuildDelivery:
                 fingerprint=fingerprint,
                 reclaim_did=carrier.backup_did,
             )
-            return True
 
         notification_id = f"{DOMAIN}_update_backup_failed_{self._entry_id}"
         retrying = False
         try:
             try:
-                saved = await save_backup()
+                await save_backup()
             except UpdateBusyError:
                 retrying = True
                 # Progress can be idle while a backup still owns its delivery gate.
                 await asyncio.sleep(_BUSY_BACKUP_RETRY_SECONDS)
-                saved = await save_backup(recheck_target=True)
-        except PanelSessionRequiredError:
-            raise
+                await save_backup(recheck_target=True)
+        except _BackupTargetChangedError as err:
+            raise _update_error(
+                "panel_changed_during_update",
+                "The panel changed while preparing the update",
+            ) from err
         except Exception as err:
-            if isinstance(err, UpdateApprovalRequiredError) and (
-                retrying or carrier.requires_session
+            session_required = isinstance(err, PanelSessionRequiredError)
+            if (session_required and not retrying) or (
+                isinstance(err, UpdateApprovalRequiredError)
+                and (retrying or carrier.requires_session)
             ):
                 raise
             panel = self._panel_name()
@@ -459,6 +481,13 @@ class BuildDelivery:
                         f"Update stopped for {panel} because the panel is still busy. "
                         "Check the panel's Install tab and try "
                         "again when its current operation finishes."
+                    )
+                elif session_required:
+                    message = (
+                        f"Update stopped for {panel} because Panel Assistant could not "
+                        "verify a fresh backup after the panel was busy. "
+                        "Wait for the panel to reconnect to Home Assistant, "
+                        "then try again."
                     )
                 else:
                     message = (
@@ -479,15 +508,12 @@ class BuildDelivery:
                 title="Pre-update backup failed",
                 notification_id=notification_id,
             )
+            if session_required:
+                raise
             if retrying:
                 raise UpdateBusyError("pre-update backup still unavailable") from err
             return
 
-        if not saved:
-            raise _update_error(
-                "panel_changed_during_update",
-                "The panel changed while preparing the update",
-            )
         persistent_notification.async_dismiss(hass, notification_id)
 
     async def async_deliver_adb(

@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.components import persistent_notification
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
@@ -39,6 +40,7 @@ from custom_components.panel_assistant.client import (
     HaPaneldError,
     InvalidResponseError,
     UpdateBusyError,
+    normalize_address,
 )
 from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
@@ -830,6 +832,46 @@ async def test_legacy_busy_backup_retry_gates_update(
     assert not async_get_blobs(hass)._transfers
 
 
+@pytest.mark.parametrize("retarget", ["config", "runtime"])
+async def test_busy_backup_retry_rejects_retarget_after_session_expiry(
+    hass: HomeAssistant,
+    offline: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    retarget: str,
+) -> None:
+    entity, panel = offline
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None and not paired_session_required(entry)
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+    post = AsyncMock(return_value=(200, panel.backup))
+    monkeypatch.setattr(HaPaneldClient, "_async_post_bounded", post)
+    monkeypatch.setattr(HaPaneldClient, "async_backup_panel", _legacy_http_backup)
+
+    async def retarget_then_expire(_args: dict[str, Any]) -> list[Answer]:
+        if panel.ops.count("backup") == 1:
+            return [("refused", "failed", {"error": "busy"})]
+        address = "192.0.2.11"
+        if retarget == "config":
+            hass.config_entries.async_update_entry(
+                entry, data={**entry.data, CONF_ADDRESS: address}
+            )
+            await hass.async_block_till_done()
+        else:
+            entity.coordinator.client.address = normalize_address(address)
+            assert entry.data[CONF_ADDRESS] != address
+        assert entity.coordinator.client.address.stored_value == address
+        return [("failed", "expired", None)]
+
+    panel.answers["backup"] = retarget_then_expire
+    error = await _refused(entity)
+
+    assert panel.ops.count("backup") == 2
+    assert [call.args[0] for call in post.await_args_list] == []
+    assert error.translation_key == "panel_changed_during_update"
+    assert await kept_backups(hass, entity._entry_id) == []
+    assert "install.apk" not in panel.ops
+
+
 async def test_a_busy_upload_slot_reads_as_busy(
     hass: HomeAssistant, offline: Any
 ) -> None:
@@ -938,6 +980,43 @@ async def paired(
     )
     assert entity.latest_version == VERSION
     return entity, panel
+
+
+@pytest.mark.parametrize("failure", ["digest", "expired"])
+async def test_paired_busy_backup_retry_failure_notifies_to_reconnect(
+    hass: HomeAssistant,
+    paired: tuple[HaPaneldUpdateEntity, FakePanel],
+    monkeypatch: pytest.MonkeyPatch,
+    failure: str,
+) -> None:
+    entity, panel = paired
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+
+    async def busy_then_fail(args: dict[str, Any]) -> list[Answer]:
+        if panel.ops.count("backup") == 1:
+            return [("refused", "failed", {"error": "busy"})]
+        if failure == "expired":
+            return [("failed", "expired", None)]
+        url = f"{blob.BLOB_PATH}{args['blob_token']}"
+        response = await panel.http.put(url, data=panel.backup)
+        assert response.status == 200
+        reference = {"url": url, "size": len(panel.backup), "sha256": "0" * 64}
+        return [("applied", None, {"blob": reference})]
+
+    panel.answers["backup"] = busy_then_fail
+    error = await _refused(entity)
+
+    assert error.translation_key == "panel_session_required"
+    assert panel.ops.count("backup") == 2
+    assert panel.http_calls == []
+    assert "install.apk" not in panel.ops
+    assert await kept_backups(hass, entity._entry_id) == []
+    notice_id = f"panel_assistant_update_backup_failed_{entity._entry_id}"
+    notice = persistent_notification._async_get_or_create_notifications(hass)[notice_id]
+    assert notice["title"] == "Pre-update backup failed"
+    message = notice["message"].lower()
+    assert "after the panel was busy" in message
+    assert "reconnect" in message
 
 
 @pytest.mark.parametrize(
