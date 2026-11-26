@@ -22,6 +22,7 @@ function fixture(panels){
     if(m.action==='panel')return {catalog:await state.read(m.entry_id)};
     if(m.action==='desired')return {state:'unassigned',generation:1,catalog:await state.read(m.entry_id)};
     if(m.action==='schema')return {fields:[]};
+    if(m.action==='report')return {facts:null};
     throw Error(`Unexpected: ${m.action}`);
   };
   return {hass,state};
@@ -37,13 +38,12 @@ test('an Inspect answer older than a newer read shows the newer catalogue under 
   $('#pr-inspect').fire('click');await settle();
   await hass.push([{...row('kitchen','reachable','Kitchen'),catalog:1}]);await settle();
   older.resolve(catalog(summary(used),1,'pending'));await settle();
-  const opts=$('#pr-panel-profile').children.map(o=>o.textContent);
-  assert.doesNotMatch($('#pr-detail').textContent,/pending/,`detail still shows the first inspection while tools show ${JSON.stringify(opts)}: ${$('#pr-detail').textContent}`);
+  assert.doesNotMatch($('#pr-detail').textContent,/pending/,`detail still shows the first inspection while tools show ${text($('#pr-installed'))}: ${$('#pr-detail').textContent}`);
 });
 test('a panel recovering from a transient read failure is read again on the next push',async()=>{
   const {hass,state}=fixture([panel('kitchen','Kitchen'),panel('office','Office')]);
   let fail=true;state.read=async id=>{if(id==='office'&&fail)throw Error('timed out');return catalog(summary(used));};
   const {$}=await mount(hass,false,'/all/profiles');await settle();
   fail=false;hass.ws.length=0;await hass.push();await settle();
-  assert.ok(hass.ws.some(m=>m.action==='panel'&&m.entry_id==='office'),`office not re-read; fleet note: ${text($('#pr-fleet-note'))}`);
+  assert.ok(hass.ws.some(m=>m.action==='panel'&&m.entry_id==='office'),`office not re-read; panel rows: ${text($('#pr-panels'))}`);
 });

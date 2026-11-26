@@ -23,13 +23,15 @@ const old={...custom,key:'custom:previous',is_head:false,ref:ref('a'),display_na
 window.state={generation:4,profiles:[custom,old],panels:[{entry_id:'one',title:'Kitchen',online:true,convergence:{state:'applying',desired_ref:custom.ref,applied_ref:old.ref}},{entry_id:'two',title:'Hall',online:false,convergence:{state:'offline',desired_ref:custom.ref,applied_ref:old.ref}}],discovery:{state:'active',errors:[]}};
 window.report={catalog_revision:4,profiles:[],selection:{mode:'auto'},active:{ref:old.ref,display_name:old.display_name,origin:'imported'},activation:{state:'active'}};
 window.readFailure=false;
-window.requests=[];window.listeners=new Map();
-window.hass={user:{id:'user',is_admin:true},language:'en',themes:{darkMode:false},connection:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){},subscribeMessage:async(cb,m)=>{if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels:state.panels.map(p=>({entry_id:p.entry_id,title:p.title,state:p.online?'reachable':'unreachable',device_id:null,catalog:0}))}),0);return ()=>{};}},callWS:async m=>{
+window.requests=[];window.listeners=new Map();window.pushes=[];let revision=0;
+window.push=()=>{revision++;for(const cb of pushes){cb({kind:'panels',panels:state.panels.map(p=>({entry_id:p.entry_id,title:p.title,state:p.online?'reachable':'unreachable',device_id:null,catalog:revision}))});cb({kind:'changed',topic:'profiles'});}};
+window.hass={user:{id:'user',is_admin:true},language:'en',themes:{darkMode:false},connection:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){},subscribeMessage:async(cb,m)=>{if(m.type==='panel_assistant/sidebar_updates'){pushes.push(cb);}if(m.type==='panel_assistant/sidebar_updates')setTimeout(()=>cb({kind:'panels',panels:state.panels.map(p=>({entry_id:p.entry_id,title:p.title,state:p.online?'reachable':'unreachable',device_id:null,catalog:0}))}),0);return ()=>{};}},callWS:async m=>{
 requests.push(m);
 if(m.type!=='panel_assistant/profiles')throw Error('Unexpected command '+m.type);
 if(m.action==='list')return structuredClone(state);
 if(m.action==='get')return {generation:state.generation,profile:state.profiles.find(p=>p.key===m.key)};
 if(m.action==='schema')return {fields:[]};
+if(m.action==='report')return {facts:null};
 if(m.action==='panel'){if(readFailure)throw Error('Panel read unavailable');return {catalog:structuredClone(report)};}
 if(m.action==='desired')return {generation:state.generation,state:'assigned',profile:custom,assignment:{scope:'type',target:'panel',key:custom.key},convergence:state.panels[0].convergence};
 if(m.action==='save'){
@@ -52,10 +54,15 @@ const server=http.createServer(async(req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const results=[];
-const refresh=async(page,expected,selector='#pr-following')=>{
-  if(await page.locator('#pr-recovery-section').getAttribute('open')===null)await page.locator('#pr-recovery-section > summary').click();
-  await page.locator('#pr-reload').click();
-  await page.waitForFunction(({text,selector})=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector(selector).textContent.includes(text),{text:expected,selector});
+// One panel's row in Your panels: its state chip and the note under it.
+const row=(page,title)=>page.evaluate(title=>{const r=document.querySelector('panel-assistant-sidebar').shadowRoot;const el=[...r.querySelectorAll('#pr-panels .pr-prow')].find(x=>x.querySelector('.pr-pname')?.firstChild?.textContent===title);
+  if(!el)return null;const note=el.querySelector('.pr-pstate small');return {chip:el.querySelector('.pr-chip')?.textContent,note:note&&note.checkVisibility()?note.textContent:'',again:!!el.querySelector('.pr-pstate button')?.checkVisibility()};},title);
+// Home Assistant pushes a change: the library and every panel's catalogue are read again.
+// The tabs collapse to a menu button when they do not fit one line, as on a phone.
+const openTab=async(page,id)=>{if(!await page.locator(`#${id}`).isVisible())await page.locator('#all-menu').click();await page.locator(`#${id}`).click();};
+const refresh=async(page,title,chip)=>{
+  await page.evaluate(()=>window.push());
+  await page.waitForFunction(({title,chip})=>{const r=document.querySelector('panel-assistant-sidebar').shadowRoot;const el=[...r.querySelectorAll('#pr-panels .pr-prow')].find(x=>x.querySelector('.pr-pname')?.firstChild?.textContent===title);return el?.querySelector('.pr-chip')?.textContent===chip;},{title,chip});
 };
 try {
   for(const [engine,type] of [['chromium',chromium],['webkit',webkit]]){
@@ -65,22 +72,30 @@ try {
         const page=await browser.newPage({viewport:{width,height:900}});const errors=[];
         page.on('pageerror',error=>errors.push(String(error)));
         await page.goto(`http://127.0.0.1:${server.address().port}/`);
-        await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar')?.shadowRoot.querySelector('#pr-save-impact').textContent.includes('2 following panels'));
-        assert.match(await page.locator('#pr-following').textContent(),/Kitchen: Applying profile/);
-        assert.match(await page.locator('#pr-following').textContent(),/Hall: Waiting for panel to reconnect/);
-        assert.notEqual(await page.locator('#pr-delivery-section').getAttribute('open'),null,'Panel tools start open');
+        await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar')?.shadowRoot.querySelector('#pr-panels .pr-chip')?.textContent==='Applying profile');
+        let kitchen=await row(page,'Kitchen');
+        assert.equal(kitchen.chip,'Applying profile');
+        assert.match(kitchen.note,/Runs Original panel label · aaaaaaaa/,'the row says what the panel reports it runs');
+        const hall=await row(page,'Hall');
+        assert.equal(hall.chip,'Offline');assert.match(hall.note,/Updates when it reconnects/);
+        // Open the shared head and edit it.
+        await page.locator('#pr-library').selectOption('custom:head');
+        await page.waitForFunction(()=>{const y=document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-yaml');return y.value.startsWith('schema: 2')&&!y.readOnly;});
         await page.locator('#pr-yaml').fill('shared settings edit');
-        await page.locator('#tab-logs').click();
+        assert.match(await page.locator('#pr-save-impact').textContent(),/Saving updates 2 following panels/);
+        await openTab(page,'tab-logs');
         await page.locator('#all-logs').waitFor({state:'visible'});
         assert.equal(await page.evaluate(()=>requests.some(m=>m.action==='save')),false);
-        await page.locator('#tab-profiles').click();
+        await openTab(page,'tab-profiles');
         await page.locator('#pr-yaml').waitFor({state:'visible'});
         assert.equal(await page.locator('#pr-yaml').inputValue(),'shared settings edit');
         assert.match(page.url(),/\/all\/profiles$/);
         await page.locator('#pr-save').focus();await page.keyboard.press('Enter');
         await page.waitForFunction(()=>requests.some(m=>m.action==='save'));
         assert.deepEqual(await page.evaluate(()=>requests.filter(m=>m.action==='save').map(m=>m.edit_key)),['custom:head']);
-        assert.equal(await page.evaluate(()=>requests.some(m=>['activate','deliver','reconcile'].includes(m.action))),false);
+        await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-status').textContent.includes('Following panels update automatically'));
+        assert.equal(await page.evaluate(()=>requests.some(m=>['activate','deliver','reconcile','assign'].includes(m.action))),false);
+        // An independent copy: the same YAML is refused, a changed one saves without the shared key.
         await page.locator('#pr-fork').click();
         assert.match(await page.locator('#pr-save-impact').textContent(),/independent copy/);
         await page.locator('#pr-save').click();
@@ -92,31 +107,35 @@ try {
         assert.equal(await page.evaluate(()=>requests.filter(m=>m.action==='save').slice(1).every(m=>!Object.hasOwn(m,'edit_key'))),true);
         assert.equal(await page.evaluate(()=>state.profiles.find(p=>p.key==='custom:head').yaml),'shared settings edit');
         assert.equal(await page.evaluate(()=>state.profiles.find(p=>p.key==='custom:head').follower_count),2);
-        await page.evaluate(()=>{state.panels[0].convergence.state='applied';});await refresh(page,'Kitchen: Waiting for automatic profile update');
-        assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen: Applied/);
-        await page.evaluate(()=>{state.panels[0].convergence.applied_ref=state.panels[0].convergence.desired_ref;});await refresh(page,'Kitchen: Waiting for automatic profile update');
-        assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen: Applied/,'a durable receipt cannot replace fresh proof of the running profile');
-        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
-        await page.evaluate(()=>{report.active={...report.active,ref:state.panels[0].convergence.desired_ref,display_name:state.profiles[0].display_name};});await refresh(page,'1 up to date','#pr-updates-summary');
-        assert.doesNotMatch(await page.locator('#pr-following').textContent(),/Kitchen/,'fresh healthy panels are summarized without repeating their details');
-        assert.match(await page.locator('#pr-following').textContent(),/Hall: Waiting for panel to reconnect/);
-        await page.evaluate(()=>{state.panels[0].online=false;});await refresh(page,'Kitchen: Waiting for panel to reconnect');
-        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
-        await page.evaluate(()=>{state.panels[0].online=true;readFailure=true;});await refresh(page,'Kitchen: Not confirmed');
-        assert.match(await page.locator('#pr-following').textContent(),/Last observed profile/);
-        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
-        await page.evaluate(()=>{readFailure=false;state.panels[0].convergence.error='Profile transfer refused';});await refresh(page,'Profile transfer refused');
-        assert.match(await page.locator('#pr-following').textContent(),/Kitchen: Profile update failed/);
-        assert.match(await page.locator('#pr-updates-summary').textContent(),/0 up to date/);
-        await page.evaluate(()=>{state.panels[0].convergence.state='rolled_back';state.panels[0].convergence.error='Driver unavailable';state.discovery={state:'error',errors:['Cannot subscribe']};});await refresh(page,'Driver unavailable');
-        assert.match(await page.locator('#pr-following').textContent(),/rolled back; last working profile retained/);
-        assert.match(await page.locator('#pr-discovery').textContent(),/Cannot subscribe/);
-        await page.evaluate(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-recovery-section').open=true);
-        await page.locator('#pr-history').selectOption('custom:previous');
+        // What each panel row says follows what the panel reports, never the saved receipt alone.
+        await page.evaluate(()=>{state.panels[0].convergence.state='applied';});await refresh(page,'Kitchen','Waiting for automatic profile update');
+        await page.evaluate(()=>{state.panels[0].convergence.applied_ref=state.panels[0].convergence.desired_ref;});await refresh(page,'Kitchen','Waiting for automatic profile update');
+        assert.match((await row(page,'Kitchen')).note,/Runs Original panel label/,'a durable receipt cannot replace fresh proof of the running profile');
+        await page.evaluate(()=>{report.active={...report.active,ref:state.panels[0].convergence.desired_ref,display_name:state.profiles[0].display_name};});await refresh(page,'Kitchen','Up to date');
+        assert.equal((await row(page,'Kitchen')).note,'','a healthy panel is not described twice');
+        assert.equal((await row(page,'Hall')).chip,'Offline');
+        await page.evaluate(()=>{state.panels[0].online=false;});await refresh(page,'Kitchen','Offline');
+        await page.evaluate(()=>{state.panels[0].online=true;readFailure=true;});await refresh(page,'Kitchen','Not confirmed');
+        await page.evaluate(()=>{readFailure=false;state.panels[0].convergence.error='Profile transfer refused';});await refresh(page,'Kitchen','Profile update failed');
+        kitchen=await row(page,'Kitchen');
+        assert.match(kitchen.note,/Profile transfer refused/,'the panel\'s own reason stays readable');
+        assert.equal(kitchen.again,true,'a failed update offers Send again');
+        await page.evaluate(()=>{state.panels[0].convergence.state='rolled_back';state.panels[0].convergence.error='Driver unavailable';state.discovery={state:'error',errors:['Cannot subscribe']};});
+        await refresh(page,'Kitchen','Profile rolled back; last working profile retained');
+        kitchen=await row(page,'Kitchen');
+        assert.match(kitchen.note,/Kept its last working profile · Driver unavailable/);
+        assert.equal(kitchen.again,true);
+        await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-discovery').textContent.includes('Cannot subscribe'));
+        assert.equal(await page.locator('#pr-discovery').isVisible(),true);
+        // An earlier version of the shared profile opens read-only and cannot be saved or tried on.
+        await page.locator('#pr-library').selectOption('custom:head');
+        await page.waitForFunction(()=>[...document.querySelector('panel-assistant-sidebar').shadowRoot.querySelectorAll('#pr-library option')].some(o=>o.value==='custom:previous'));
+        await page.locator('#pr-library').selectOption('custom:previous');
         await page.waitForFunction(()=>document.querySelector('panel-assistant-sidebar').shadowRoot.querySelector('#pr-yaml').readOnly);
         assert.equal(await page.locator('#pr-save').isDisabled(),true);
         assert.equal(await page.locator('#pr-assign-panel').isDisabled(),true);
-        const geometry=await page.evaluate(()=>{const r=document.querySelector('panel-assistant-sidebar').shadowRoot;const all=r.querySelector('#all');return {document:document.documentElement.scrollWidth-innerWidth,page:all.scrollWidth-all.clientWidth,all:{left:all.getBoundingClientRect().left,right:all.getBoundingClientRect().right,client:all.clientWidth,scroll:all.scrollWidth},overflow:[...all.querySelectorAll('*')].filter(el=>el.scrollWidth>el.clientWidth+1&&el.clientWidth>0).map(el=>({id:el.id,tag:el.tagName,width:el.getBoundingClientRect().width,right:el.getBoundingClientRect().right,scroll:el.scrollWidth,client:el.clientWidth})).slice(0,12)};});
+        assert.equal(await page.evaluate(()=>requests.some(m=>['activate','deliver','reconcile'].includes(m.action))),false);
+        const geometry=await page.evaluate(()=>{const r=document.querySelector('panel-assistant-sidebar').shadowRoot;const all=r.querySelector('#all');return {document:document.documentElement.scrollWidth-innerWidth,page:all.scrollWidth-all.clientWidth,overflow:[...all.querySelectorAll('*')].filter(el=>el.scrollWidth>el.clientWidth+1&&el.clientWidth>0).map(el=>({id:el.id,tag:el.tagName,scroll:el.scrollWidth,client:el.clientWidth})).slice(0,12)};});
         assert.ok(geometry.document<=1&&geometry.page<=1,JSON.stringify(geometry));
         assert.deepEqual(errors,[]);
         if(output)await page.screenshot({path:path.join(output,`${engine}-${width}.png`),fullPage:true});
@@ -125,4 +144,4 @@ try {
     }finally{await browser.close();}
   }
 }finally{server.close();if(output)await writeFile(path.join(output,'results.json'),JSON.stringify({bundleSha256:createHash('sha256').update(await readFile(bundle)).digest('hex'),results},null,2));}
-console.log(`${results.length}/4 browser scenarios passed (shared keyboard save, no-save navigation, copy, healthy receipt, rollback, discovery, history and phone layout)`);
+console.log(`${results.length}/4 browser scenarios passed (shared keyboard save, no-save navigation, copy, panel rows from what panels report, failure reasons, discovery, history and phone layout)`);

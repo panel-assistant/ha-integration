@@ -27,7 +27,8 @@ if(m.type!=='panel_assistant/profiles')throw Error('Unexpected command '+m.type)
 if(m.action==='list')return {generation:4,profiles:[stock,custom],panels,writable:true,storage_status:'ready',assignments:[{scope:'type',target:'shelly-wall-display',key:custom.key}],recovery:[{ref:ref('shelly-wall-display','9'),reason:'superseded'}],discovery:{state:'active',errors:[]}};
 if(m.action==='get')return {generation:4,profile:[stock,custom].find(p=>p.key===m.key)};
 if(m.action==='schema')return {fields:[]};
-if(m.action==='panel')return {catalog:{catalog_revision:7,profiles:[],active:{...custom,origin:'imported'},activation:{state:'active'}}};
+if(m.action==='report')return {facts:{model:'SAWD-0A1XX10EU1',device:'wall-display',product_version:'2.4.4'}};
+if(m.action==='panel')return {catalog:{catalog_revision:7,profiles:[{ref:custom.ref,display_name:custom.display_name,origin:'imported',active:true,selected:true},{ref:stock.ref,display_name:stock.display_name,origin:'bundled',compatible:true,matches_this_device:true}],active:{...custom,origin:'imported'},activation:{state:'active'}}};
 if(m.action==='desired')return {generation:4,state:'assigned',profile:custom,assignment:{scope:'type',target:'shelly-wall-display',key:custom.key},convergence:panels[0].convergence};
 throw Error('Unexpected profile action '+m.action);
 }};
@@ -54,42 +55,45 @@ function enlargeText(f) {
 }
 
 // What a person cannot reach or read: the tab scrolling sideways, a label past the window, buttons drawn over each
-// other or text past its button, a fact's wrapped line starting in its line's clipped margin, and on a laptop a
-// field row's menu cutting its own choice.
+// other or text past its button, a panel row's name, menu and state drawn over each other or past the row, and on a
+// laptop a menu cutting its own choice.
 function problems(laptop) {
   const r = document.querySelector('panel-assistant-sidebar').shadowRoot;
   const out = [];
   const all = r.querySelector('#all');
   if (all.scrollWidth > all.clientWidth + 1) out.push(`All panels scrolls sideways: ${all.scrollWidth} > ${all.clientWidth}`);
-  const label = r.querySelector('#pr-view-label').getBoundingClientRect();
-  if (label.right > innerWidth + 1) out.push(`library filter label ends at ${Math.round(label.right)} past ${innerWidth}`);
-  for (const id of ['pr-export']) { const b = r.querySelector(`#${id}`).getBoundingClientRect(); if (b.right > all.getBoundingClientRect().right + 1) out.push(`#${id} ends at ${Math.round(b.right)}`); }
+  for (const id of ['pr-library-label', 'pr-target-label', 'pr-tools-label', 'pr-recovery-label']) {
+    const el = r.querySelector(`#${id}`); if (!el?.offsetWidth) continue;
+    const box = el.getBoundingClientRect(); if (box.right > all.getBoundingClientRect().right + 1) out.push(`#${id} ends at ${Math.round(box.right)} past ${Math.round(all.getBoundingClientRect().right)}`);
+  }
   const buttons = [...r.querySelectorAll('#all-profiles .pbtn')].filter(b => b.offsetWidth);
   for (const button of buttons) {
     const box = button.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(button);
     const rects = [...range.getClientRects()];
-    if (rects.some(x => x.right > box.right + 1 || x.bottom > box.bottom + 1)) out.push(`#${button.id} text runs past its button`);
+    if (rects.some(x => x.right > box.right + 1 || x.bottom > box.bottom + 1)) out.push(`#${button.id || button.textContent} text runs past its button`);
   }
   for (let i = 0; i < buttons.length; i++) for (let j = i + 1; j < buttons.length; j++) {
     const a = buttons[i].getBoundingClientRect(), b = buttons[j].getBoundingClientRect();
-    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`#${buttons[i].id} overlaps #${buttons[j].id}`);
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`#${buttons[i].id || buttons[i].textContent} overlaps #${buttons[j].id || buttons[j].textContent}`);
   }
-  for (const line of r.querySelectorAll('#pr-usage .fact-line')) {
-    const box = line.getBoundingClientRect();
-    for (const text of line.querySelectorAll('.fact>span:not(.fact-sep)')) {
-      const range = document.createRange(); range.selectNodeContents(text);
-      for (const rect of range.getClientRects()) if (rect.left < box.left - 1 || rect.right > box.right + 1) out.push(`fact "${text.textContent}" drawn at ${Math.round(rect.left)}-${Math.round(rect.right)} outside ${Math.round(box.left)}-${Math.round(box.right)}`);
+  for (const row of r.querySelectorAll('#pr-panels .pr-prow')) {
+    const box = row.getBoundingClientRect();
+    const parts = ['.pr-pname', '.pr-pchoice', '.pr-pstate'].map(sel => row.querySelector(sel)).filter(Boolean).map(el => [el.className, el.getBoundingClientRect()]);
+    for (const [name, rect] of parts) if (rect.left < box.left - 1 || rect.right > box.right + 1) out.push(`panel row ${name} drawn at ${Math.round(rect.left)}-${Math.round(rect.right)} outside ${Math.round(box.left)}-${Math.round(box.right)}`);
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      const [an, a] = parts[i], [bn, b] = parts[j];
+      if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`panel row ${an} overlaps ${bn}`);
     }
   }
   const canvas = document.createElement('canvas').getContext('2d');
   // On a phone a menu already has the card's full width; one that still cannot show its choice is a wording question.
-  for (const id of laptop ? ['pr-history', 'pr-recovery', 'pr-type', 'pr-target'] : []) {
-    const menu = r.querySelector(`#${id}`); const s = getComputedStyle(menu);
+  for (const menu of laptop ? ['#pr-library', '#pr-recovery', '#pr-type', '#pr-target', '#pr-tools-target'].map(sel => r.querySelector(sel)) : []) {
+    if (!menu?.offsetWidth || !menu.selectedOptions[0]) continue;
+    const s = getComputedStyle(menu);
     canvas.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
-    if (!menu.selectedOptions[0]) continue;
     const need = canvas.measureText(menu.selectedOptions[0].textContent).width;
     const room = menu.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - (s.appearance === 'none' ? 0 : 20);
-    if (need > room + 1) out.push(`#${id} cuts "${menu.selectedOptions[0].textContent}": needs ${Math.round(need)} px, has ${Math.round(room)}`);
+    if (need > room + 1) out.push(`#${menu.id} cuts "${menu.selectedOptions[0].textContent}": needs ${Math.round(need)} px, has ${Math.round(room)}`);
   }
   return out;
 }
@@ -104,7 +108,7 @@ try {
         const page = await browser.newPage({ viewport: { width, height: 900 } });
         const errors = []; page.on('pageerror', error => errors.push(String(error)));
         await page.goto(`http://127.0.0.1:${server.address().port}/?lang=${lang}`);
-        await page.waitForFunction(() => { const r = document.querySelector('panel-assistant-sidebar')?.shadowRoot; return r?.querySelector('#pr-library')?.value && r.querySelectorAll('#pr-usage .fact-line').length >= 3 && r.querySelectorAll('#pr-recovery option').length >= 2; });
+        await page.waitForFunction(() => { const r = document.querySelector('panel-assistant-sidebar')?.shadowRoot; return r?.querySelector('#pr-library')?.value && r.querySelectorAll('#pr-panels .pr-prow').length >= 3 && r.querySelectorAll('#pr-recovery option').length >= 2 && r.querySelector('#pr-installed .pr-irow'); });
         await page.evaluate(() => document.querySelector('panel-assistant-sidebar').shadowRoot.querySelectorAll('details').forEach(d => { d.open = true; }));
         if (scale !== 1) await page.evaluate(enlargeText, scale);
         await page.waitForTimeout(100);

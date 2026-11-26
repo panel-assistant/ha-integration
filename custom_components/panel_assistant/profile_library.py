@@ -1333,6 +1333,7 @@ class ProfileLibrary:
                     "title": panel_display_name(self.hass, entry),
                     "online": live_ui_session(self.hass, entry.entry_id) is not None,
                     "convergence": self.convergence(entry.entry_id),
+                    "default": self._default(entry.entry_id),
                 }
                 for entry in self.hass.config_entries.async_entries(DOMAIN)
             ],
@@ -1455,6 +1456,42 @@ class ProfileLibrary:
                     cleared_assignment=(scope, target) if key is None else None,
                 )
             return self.view()
+
+    def _default(self, entry_id: str) -> dict[str, Any] | None:
+        """What the panel would follow with no panel override (cached catalogue).
+
+        The Profiles tab names this beside a panel's choice, so it shows the
+        resolver's outcome rather than guessing from type matches.
+        """
+        catalog = self._catalogs.get(entry_id)
+        if not catalog:
+            return None
+        others = [
+            a
+            for a in self._assignments
+            if not (a["scope"] == "panel" and a["target"] == entry_id)
+        ]
+        try:
+            resolved = self._resolve(
+                entry_id,
+                catalog,
+                others,
+                self._heads,
+                self._members,
+                self._custom,
+                self._retained,
+                released=len(others) != len(self._assignments),
+            )
+        except KeyError, StopIteration:
+            return None
+        if resolved.get("state") != "assigned":
+            return {"state": resolved.get("state")}
+        return {
+            "state": "assigned",
+            "scope": resolved["assignment"]["scope"],
+            "target": resolved["assignment"]["target"],
+            "key": resolved["profile"]["key"],
+        }
 
     def desired(self, entry_id: str, catalog: dict[str, Any]) -> dict[str, Any]:
         """Resolve panel overrides; ambiguous type matches remain unresolved."""

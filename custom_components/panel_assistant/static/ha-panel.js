@@ -262,7 +262,7 @@ var n = Object.freeze({
 			searchSaved: "Saved."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Live updates are unavailable. Shown facts may be stale. Reload to reconnect.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Tick entities to change several in one edit; ticks are kept from page to page. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardware profiles\",\"note\":\"Shared profiles update their assigned panels automatically when saved. Offline panels update when they reconnect. Supplied profiles stay unchanged; edit a copy to customise one. Use Migration and recovery below to recover a panel.\",\"about\":\"About hardware profiles\",\"library\":\"Profiles and revision history\",\"librarySize\":\"Stored YAML: {size}\",\"delete\":\"Delete revision\",\"deleteConfirm\":\"Permanently delete this revision of “{profile}” from Home Assistant’s library? Copies on panels stay in place. A panel may still need the library copy for recovery.\",\"deleted\":\"Revision deleted from the library.\",\"new\":\"New profile\",\"fork\":\"Edit a copy\",\"discard\":\"Discard edits\",\"yaml\":\"Profile YAML (paste YAML to import)\",\"save\":\"Save profile\",\"target\":\"Target panel\",\"inspect\":\"Refresh panel status\",\"preview\":\"Validate for panel\",\"deliver\":\"Deliver to panel\",\"panelProfiles\":\"Profiles on this panel\",\"capture\":\"Copy panel revision to library\",\"activate\":\"Activate library revision (restart app)\",\"chooseProfile\":\"Choose a profile or revision\",\"choosePanel\":\"Choose a panel\",\"stock\":\"Supplied\",\"custom\":\"Custom\",\"offline\":\"offline\",\"stockHelp\":\"Supplied revisions stay unchanged. Editing saves a custom revision.\",\"customHelp\":\"Editing the latest revision updates all followers. Saving keeps earlier revisions a panel may need.\",\"unsaved\":\"Unsaved edits. Validate checks them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Save or discard your edits before choosing another profile.\",\"forkHelp\":\"Edit and save an independent custom profile. Existing followers keep their current profile.\",\"failed\":\"The operation failed. Refresh and try again.\",\"working\":\"Working…\",\"saved\":\"Profile saved to the library.\",\"refreshed\":\"Panel status refreshed.\",\"validated\":\"Validation returned. Review the details before delivery.\",\"delivered\":\"Revision delivered. The current panel profile was kept.\",\"activationRequested\":\"Activation requested. Refresh status after the app restarts to verify the active revision.\",\"refused\":\"The panel did not complete this operation. Review the details.\",\"activationState\":\"Activation state\",\"active\":\"Active profile\",\"reportedProfile\":\"Reported profile\",\"reload\":\"Reload library and assignments\",\"profileType\":\"Supplied panel type\",\"chooseType\":\"Choose a panel type\",\"assignType\":\"Use profile as shared type default\",\"clearType\":\"Clear shared type default\",\"assignPanel\":\"Use profile for this panel\",\"clearPanel\":\"Clear panel override\",\"storedAssignments\":\"Stored assignments (panel override takes precedence)\",\"desired\":\"Desired profile\",\"assignmentSaved\":\"Assignment saved. Assigned panels will update automatically.\",\"offlineDesired\":\"Panel offline. Its saved assignment is retained and updates when it reconnects. The running profile is not yet confirmed.\",\"reconcile\":\"Deliver assigned revision to this panel\",\"reconcileResult\":\"Delivery results received. Assigned panels also update automatically; check the confirmed running status below.\",\"migrate\":\"Capture panel inventory into library\",\"migration\":\"Refresh capture receipt\",\"migrationComplete\":\"Capture complete for the exported inventory.\",\"migrationIncomplete\":\"Capture incomplete. Retained local revisions and recovery references are listed below.\",\"migrationBound\":\"Capture preserves original revisions and recovery references. Matching effective settings can share one managed profile. This receipt is not a full backup and does not permit removal of panel originals.\",\"noMigration\":\"No inventory capture receipt for this panel.\",\"recovery\":\"Retained recovery bytes\",\"chooseRecovery\":\"Choose retained bytes to export\",\"recoveryHelp\":\"Recovery bytes are kept separately from usable library profiles. Export preserves the exact retained YAML; it does not validate, assign or activate it.\",\"export\":\"Export exact recovery YAML\",\"exported\":\"Exact recovery YAML exported.\",\"storageLoading\":\"Loading profile storage…\",\"storageReady\":\"Profile storage is writable.\",\"storageReadOnly\":\"Profile storage is read-only. Central changes are disabled; available profiles and recovery exports remain readable.\",\"storageUnreadable\":\"Profile storage could not be read. Central changes are disabled. The displayed supplied profiles do not represent an empty, healthy library. Reload after restoring storage.\",\"conflict\":\"The library changed. Your draft was kept and assignments refreshed. Review the current state, then retry your intended action explicitly.\",\"selection\":\"Panel selection\",\"stateAssigned\":\"Revision assigned\",\"stateUnassigned\":\"No assignment\",\"stateAmbiguous\":\"Assignment is ambiguous: multiple panel types or defaults match. Review the matching types and shared defaults; use an explicit panel override if needed.\",\"statePending\":\"Waiting for automatic profile update\",\"stateDelivered\":\"Revision delivered; activation unchanged\",\"stateRefused\":\"Delivery refused\",\"assignmentChanged\":\"Assignments changed during delivery. Completed deliveries are retained below. Current assignments were refreshed; review them before retrying explicitly.\",\"validate\":\"Validate\",\"validating\":\"Validating YAML…\",\"validationNeedsPanel\":\"Validation needs a connected panel. Choose one under Panel tools.\",\"valid\":\"Valid profile.\",\"incompatible\":\"Profile is not compatible; fix the reported issues.\",\"invalidProfile\":\"Invalid profile\",\"noIssues\":\"No validation issues.\",\"notValidated\":\"Not validated yet. Validate checks this YAML on the target panel without saving it.\",\"yamlChanged\":\"YAML changed. Validate before saving or activating.\",\"yamlChangedIssue\":\"YAML changed; validate it to refresh issues.\",\"lineColumn\":\"line {line}:{column}\",\"deliverSection\":\"Panel tools\",\"assignSection\":\"Shared type default\",\"selectAuto\":\"Use automatic\",\"rollback\":\"Roll back\",\"selectAutoConfirm\":\"Use automatic profile selection on {panel}? The panel app may restart.\",\"rollbackConfirm\":\"Roll back {panel} to its last known good profile? The panel app may restart.\",\"automaticRecoveryUncertain\":\"This panel does not report which profile automatic selection will use. Panel Assistant’s default profile may replace the profile chosen by the panel.\",\"centralRecoveryManaged\":\"A central assignment or the default profile policy can override this recovery action.\",\"recoverySection\":\"Migration and recovery\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Compared with active\",\"comparePending\":\"Validate the current YAML to compare it with the active profile.\",\"compareNoChanges\":\"No semantic changes from the active profile.\",\"compareUnset\":\"(unset)\",\"assignHelp\":\"Use one shared profile for panels matching the same supplied type. Saving edits automatically updates all panels following that profile.\",\"panelOverrideSection\":\"Use a different profile for one panel\",\"panelOverrideHelp\":\"Any panel can use a different whole profile. Choose the target under Panel tools, then set its override. Clearing it returns to the shared type default.\",\"effectiveTypeDefault\":\"Effective source: shared type default\",\"effectivePanelOverride\":\"Effective source: per-panel override\",\"effectiveUnassigned\":\"Effective source: no assignment\",\"effectiveAmbiguous\":\"Effective source: unresolved matching types\",\"effectiveUnavailable\":\"Effective source: not freshly resolved\",\"saveFollowers\":\"Saving updates {count} following panels automatically. Offline panels update when they reconnect.\",\"saveProfile\":\"Saving advances this shared profile. Panels using it update automatically.\",\"copyHelp\":\"This is an independent copy. Existing followers keep their current profile.\",\"copyNeedsChange\":\"This YAML already exists as a custom profile. Change the copy before saving; existing profiles and their followers are unchanged.\",\"revisionHistory\":\"Earlier revision (read-only); edit a copy to use it separately.\",\"followingSection\":\"Automatic profile updates\",\"followingHelp\":\"Supplied profiles follow distribution updates automatically. Shared profiles follow saved edits. Only panels waiting or needing attention are listed here.\",\"desiredRevision\":\"Desired revision\",\"appliedRevision\":\"Confirmed running revision\",\"stateOffline\":\"Waiting for panel to reconnect\",\"stateApplying\":\"Applying profile\",\"stateApplied\":\"Applied\",\"stateRejected\":\"Profile rejected; last working profile retained\",\"stateRolledBack\":\"Profile rolled back; last working profile retained\",\"stateUnsupported\":\"Panel app update required for automatic profiles\",\"stateError\":\"Profile update failed\",\"stateUnknown\":\"Not confirmed\",\"noFollowers\":\"No panels are available.\",\"discoveryActive\":\"Profile discovery rules are active.\",\"discoveryPending\":\"Profile discovery rules are waiting to start.\",\"discoveryFailed\":\"Some profile discovery rules could not start.\",\"discoverySection\":\"Discovery\",\"migrationGroups\":\"Matching effective settings share one profile. Original revisions and labels remain in the receipt.\",\"sourceRevisions\":\"Original revisions\",\"savedFollowing\":\"Profile saved. Following panels update automatically.\",\"historical\":\"Earlier revision\",\"editingShared\":\"Editing shared profile\",\"fleetHelp\":\"Start with the profiles reported by your panels and their saved assignments. Turn the switch off to browse the rest of the library.\",\"fleetReading\":\"Reading profiles from your panels…\",\"fleetUnknown\":\"Some panels could not be read. Their current profile usage is unknown.\",\"fleetEmpty\":\"No matching library profiles are reported or assigned. Turn the switch off to browse every profile, or copy a panel revision into the library using Panel tools.\",\"fleetOnlyOnPanel\":\"This exact revision is only on the panel. Use Panel tools to copy it into the library.\",\"fleetCount\":\"Reporting panels: {count}\",\"usageSection\":\"Where this profile is used\",\"usageHelp\":\"Reported panel profiles and saved assignments are shown separately. Matching hardware alone does not mean a profile is in use.\",\"usageNone\":\"No panels reported this profile.\",\"usageFollowing\":\"Following this profile\",\"usageLastObserved\":\"Last observed profile; current use is not confirmed\",\"updatesSummary\":\"{enrolled} of {total} panels enrolled · {current} up to date · {waiting} waiting · {attention} need attention\",\"updateSource\":\"Update source\",\"sourceSupplied\":\"Supplied profile automatically\",\"sourceType\":\"Shared type default\",\"sourcePanel\":\"Per-panel override\",\"sourceAssigned\":\"Saved assignment\",\"sourceNotEnrolled\":\"Not enrolled\",\"stateCurrent\":\"Up to date\",\"runningUnknown\":\"Running profile not confirmed\",\"updateTarget\":\"Update target\",\"stateNotEnrolled\":\"Not enrolled\",\"effectiveSupplied\":\"Effective source: supplied automatic default\",\"viewFleetOnly\":\"Only profiles your panels use\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardware profiles\",\"note\":\"Shared profiles update their assigned panels automatically when saved. Offline panels update when they reconnect. Supplied profiles stay unchanged; edit a copy to customise one. Use Migration and recovery below to recover a panel.\",\"about\":\"About hardware profiles\",\"library\":\"Profiles and revision history\",\"librarySize\":\"Stored YAML: {size}\",\"delete\":\"Delete revision\",\"deleteConfirm\":\"Permanently delete this revision of “{profile}” from Home Assistant’s library? Copies on panels stay in place. A panel may still need the library copy for recovery.\",\"deleted\":\"Revision deleted from the library.\",\"new\":\"New profile\",\"fork\":\"Edit a copy\",\"discard\":\"Discard edits\",\"yaml\":\"Profile YAML (paste YAML to import)\",\"save\":\"Save profile\",\"target\":\"Target panel\",\"inspect\":\"Refresh panel status\",\"preview\":\"Validate for panel\",\"deliver\":\"Deliver to panel\",\"panelProfiles\":\"Profiles on this panel\",\"capture\":\"Copy panel revision to library\",\"activate\":\"Activate library revision (restart app)\",\"chooseProfile\":\"Choose a profile or revision\",\"choosePanel\":\"Choose a panel\",\"stock\":\"Supplied\",\"custom\":\"Custom\",\"offline\":\"offline\",\"stockHelp\":\"Supplied revisions stay unchanged. Editing saves a custom revision.\",\"customHelp\":\"Editing the latest revision updates all followers. Saving keeps earlier revisions a panel may need.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Save or discard your edits before choosing another profile.\",\"forkHelp\":\"Edit and save an independent custom profile. Existing followers keep their current profile.\",\"failed\":\"The operation failed. Refresh and try again.\",\"working\":\"Working…\",\"saved\":\"Profile saved to the library.\",\"refreshed\":\"Panel status refreshed.\",\"validated\":\"Validation returned. Review the details before delivery.\",\"delivered\":\"Revision delivered. The current panel profile was kept.\",\"activationRequested\":\"Activation requested. Refresh status after the app restarts to verify the active revision.\",\"refused\":\"The panel did not complete this operation. Review the details.\",\"activationState\":\"Activation state\",\"active\":\"Active profile\",\"reportedProfile\":\"Reported profile\",\"reload\":\"Reload library and assignments\",\"profileType\":\"Supplied panel type\",\"chooseType\":\"Choose a panel type\",\"assignType\":\"Use profile as shared type default\",\"clearType\":\"Clear shared type default\",\"assignPanel\":\"Use profile for this panel\",\"clearPanel\":\"Clear panel override\",\"storedAssignments\":\"Stored assignments (panel override takes precedence)\",\"desired\":\"Desired profile\",\"assignmentSaved\":\"Assignment saved. Assigned panels will update automatically.\",\"offlineDesired\":\"Panel offline. Its saved assignment is retained and updates when it reconnects. The running profile is not yet confirmed.\",\"reconcile\":\"Deliver assigned revision to this panel\",\"reconcileResult\":\"Delivery results received. Assigned panels also update automatically; check the confirmed running status below.\",\"migrate\":\"Capture panel inventory into library\",\"migration\":\"Refresh capture receipt\",\"migrationComplete\":\"Capture complete for the exported inventory.\",\"migrationIncomplete\":\"Capture incomplete. Retained local revisions and recovery references are listed below.\",\"migrationBound\":\"Capture preserves original revisions and recovery references. Matching effective settings can share one managed profile. This receipt is not a full backup and does not permit removal of panel originals.\",\"noMigration\":\"No inventory capture receipt for this panel.\",\"recovery\":\"Retained recovery bytes\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Recovery bytes are kept separately from usable library profiles. Export preserves the exact retained YAML; it does not validate, assign or activate it.\",\"export\":\"Export exact recovery YAML\",\"exported\":\"Exact recovery YAML exported.\",\"storageLoading\":\"Loading profile storage…\",\"storageReady\":\"Profile storage is writable.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Profile storage could not be read. Central changes are disabled. The displayed supplied profiles do not represent an empty, healthy library. Reload after restoring storage.\",\"conflict\":\"The library changed. Your draft was kept and assignments refreshed. Review the current state, then retry your intended action explicitly.\",\"selection\":\"Panel selection\",\"stateAssigned\":\"Revision assigned\",\"stateUnassigned\":\"No assignment\",\"stateAmbiguous\":\"Assignment is ambiguous: multiple panel types or defaults match. Review the matching types and shared defaults; use an explicit panel override if needed.\",\"statePending\":\"Waiting for automatic profile update\",\"stateDelivered\":\"Revision delivered; activation unchanged\",\"stateRefused\":\"Delivery refused\",\"assignmentChanged\":\"Assignments changed during delivery. Completed deliveries are retained below. Current assignments were refreshed; review them before retrying explicitly.\",\"validate\":\"Validate\",\"validating\":\"Validating YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Valid profile.\",\"incompatible\":\"Profile is not compatible; fix the reported issues.\",\"invalidProfile\":\"Invalid profile\",\"noIssues\":\"No validation issues.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"line {line}:{column}\",\"deliverSection\":\"Panel tools\",\"assignSection\":\"Shared type default\",\"selectAuto\":\"Use automatic\",\"rollback\":\"Roll back\",\"selectAutoConfirm\":\"Use automatic profile selection on {panel}? The panel app may restart.\",\"rollbackConfirm\":\"Roll back {panel} to its last known good profile? The panel app may restart.\",\"automaticRecoveryUncertain\":\"This panel does not report which profile automatic selection will use. Panel Assistant’s default profile may replace the profile chosen by the panel.\",\"centralRecoveryManaged\":\"A central assignment or the default profile policy can override this recovery action.\",\"recoverySection\":\"Migration and recovery\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Compared with active\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"No semantic changes from the active profile.\",\"compareUnset\":\"(unset)\",\"assignHelp\":\"Use one shared profile for panels matching the same supplied type. Saving edits automatically updates all panels following that profile.\",\"panelOverrideSection\":\"Use a different profile for one panel\",\"panelOverrideHelp\":\"Any panel can use a different whole profile. Choose the target under Panel tools, then set its override. Clearing it returns to the shared type default.\",\"effectiveTypeDefault\":\"Effective source: shared type default\",\"effectivePanelOverride\":\"Effective source: per-panel override\",\"effectiveUnassigned\":\"Effective source: no assignment\",\"effectiveAmbiguous\":\"Effective source: unresolved matching types\",\"effectiveUnavailable\":\"Effective source: not freshly resolved\",\"saveFollowers\":\"Saving updates {count} following panels automatically. Offline panels update when they reconnect.\",\"saveProfile\":\"Saving advances this shared profile. Panels using it update automatically.\",\"copyHelp\":\"This is an independent copy. Existing followers keep their current profile.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"This YAML already exists as a custom profile. Change the copy before saving; existing profiles and their followers are unchanged.\",\"revisionHistory\":\"Earlier revision (read-only); edit a copy to use it separately.\",\"followingSection\":\"Automatic profile updates\",\"followingHelp\":\"Supplied profiles follow distribution updates automatically. Shared profiles follow saved edits. Only panels waiting or needing attention are listed here.\",\"desiredRevision\":\"Desired revision\",\"appliedRevision\":\"Confirmed running revision\",\"stateOffline\":\"Waiting for panel to reconnect\",\"stateApplying\":\"Applying profile\",\"stateApplied\":\"Applied\",\"stateRejected\":\"Profile rejected; last working profile retained\",\"stateRolledBack\":\"Profile rolled back; last working profile retained\",\"stateUnsupported\":\"Panel app update required for automatic profiles\",\"stateError\":\"Profile update failed\",\"stateUnknown\":\"Not confirmed\",\"noFollowers\":\"No panels are available.\",\"discoveryActive\":\"Profile discovery rules are active.\",\"discoveryPending\":\"Profile discovery rules are waiting to start.\",\"discoveryFailed\":\"Some profile discovery rules could not start.\",\"discoverySection\":\"Discovery\",\"migrationGroups\":\"Matching effective settings share one profile. Original revisions and labels remain in the receipt.\",\"sourceRevisions\":\"Original revisions\",\"savedFollowing\":\"Profile saved. Following panels update automatically.\",\"historical\":\"Earlier revision\",\"editingShared\":\"Editing shared profile\",\"fleetHelp\":\"Start with the profiles reported by your panels and their saved assignments. Turn the switch off to browse the rest of the library.\",\"fleetReading\":\"Reading profiles from your panels…\",\"fleetUnknown\":\"Some panels could not be read. Their current profile usage is unknown.\",\"fleetEmpty\":\"No matching library profiles are reported or assigned. Turn the switch off to browse every profile, or copy a panel revision into the library using Panel tools.\",\"fleetOnlyOnPanel\":\"This exact revision is only on the panel. Use Panel tools to copy it into the library.\",\"fleetCount\":\"Reporting panels: {count}\",\"usageSection\":\"Where this profile is used\",\"usageHelp\":\"Reported panel profiles and saved assignments are shown separately. Matching hardware alone does not mean a profile is in use.\",\"usageNone\":\"No panels reported this profile.\",\"usageFollowing\":\"Following this profile\",\"usageLastObserved\":\"Last observed profile; current use is not confirmed\",\"updatesSummary\":\"{enrolled} of {total} panels enrolled · {current} up to date · {waiting} waiting · {attention} need attention\",\"updateSource\":\"Update source\",\"sourceSupplied\":\"Supplied profile automatically\",\"sourceType\":\"Shared type default\",\"sourcePanel\":\"Per-panel override\",\"sourceAssigned\":\"Saved assignment\",\"sourceNotEnrolled\":\"Not enrolled\",\"stateCurrent\":\"Up to date\",\"runningUnknown\":\"Running profile not confirmed\",\"updateTarget\":\"Update target\",\"stateNotEnrolled\":\"Not enrolled\",\"effectiveSupplied\":\"Effective source: supplied automatic default\",\"viewFleetOnly\":\"Only profiles your panels use\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Panel backup cleanup is pending.",
 			reclaimCompleted: "Panel backup cleanup completed.",
@@ -598,7 +598,7 @@ var n = Object.freeze({
 			searchSaved: "Uloženo."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Průběžné aktualizace nejsou dostupné. Zobrazené údaje mohou být zastaralé. Znovu načtěte pro obnovení spojení.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardwarové profily\",\"note\":\"Sdílené profily po uložení automaticky aktualizují přiřazené panely. Panely offline se aktualizují po opětovném připojení. Dodané profily zůstávají beze změny; pro úpravy vytvořte kopii. K obnově panelu použijte níže uvedenou část „Migrace a obnova“.\",\"about\":\"O hardwarových profilech\",\"library\":\"Profily a historie revizí\",\"librarySize\":\"Velikost uložených souborů YAML: {size}\",\"delete\":\"Smazat revizi\",\"deleteConfirm\":\"Trvale smazat tuto revizi profilu „{profile}“ z knihovny Home Assistantu? Kopie na panelech zůstanou. Panel může kopii z knihovny stále potřebovat k obnově.\",\"deleted\":\"Revize byla smazána z knihovny.\",\"new\":\"Nový profil\",\"fork\":\"Upravit kopii\",\"discard\":\"Zahodit úpravy\",\"yaml\":\"YAML profilu (pro import vložte YAML)\",\"save\":\"Uložit profil\",\"target\":\"Cílový panel\",\"inspect\":\"Obnovit stav panelu\",\"preview\":\"Ověřit pro panel\",\"deliver\":\"Odeslat do panelu\",\"panelProfiles\":\"Profily na tomto panelu\",\"capture\":\"Zkopírovat revizi z panelu do knihovny\",\"activate\":\"Aktivovat revizi z knihovny (restartuje aplikaci)\",\"chooseProfile\":\"Vyberte profil nebo revizi\",\"choosePanel\":\"Vyberte panel\",\"stock\":\"Dodané\",\"custom\":\"Vlastní\",\"offline\":\"offline\",\"stockHelp\":\"Dodané revize zůstávají beze změny. Úpravy se ukládají jako vlastní revize.\",\"customHelp\":\"Úprava nejnovější revize aktualizuje všechny panely, které ji používají. Při uložení se zachovají starší revize, které může panel potřebovat.\",\"unsaved\":\"Neuložené úpravy. Ověření je zkontroluje bez uložení. Uložení sdíleného profilu aktualizuje panely, které jej používají.\",\"keepDraft\":\"Před výběrem jiného profilu úpravy uložte nebo zahoďte.\",\"forkHelp\":\"Upravte a uložte samostatný vlastní profil. Ostatní panely si ponechají svůj současný profil.\",\"failed\":\"Operace selhala. Obnovte stav a zkuste to znovu.\",\"working\":\"Pracuji…\",\"saved\":\"Profil uložen do knihovny.\",\"refreshed\":\"Stav panelu byl obnoven.\",\"validated\":\"Ověření vrátilo výsledek. Před odesláním zkontrolujte podrobnosti.\",\"delivered\":\"Revize byla odeslána. Aktuální profil panelu byl zachován.\",\"activationRequested\":\"Aktivace byla vyžádána. Po restartu aplikace obnovte stav a ověřte aktivní revizi.\",\"refused\":\"Panel tuto operaci nedokončil. Zkontrolujte podrobnosti.\",\"activationState\":\"Stav aktivace\",\"active\":\"Aktivní profil\",\"reportedProfile\":\"Hlášený profil\",\"reload\":\"Znovu načíst knihovnu a přiřazení\",\"profileType\":\"Dodaný typ panelu\",\"chooseType\":\"Vyberte typ panelu\",\"assignType\":\"Použít profil jako společný výchozí pro typ\",\"clearType\":\"Zrušit společnou výchozí revizi pro typ\",\"assignPanel\":\"Použít profil pro tento panel\",\"clearPanel\":\"Zrušit výjimku pro panel\",\"storedAssignments\":\"Uložená přiřazení (výjimka pro panel má přednost)\",\"desired\":\"Požadovaný profil\",\"assignmentSaved\":\"Přiřazení uloženo. Přiřazené panely se aktualizují automaticky.\",\"offlineDesired\":\"Panel je offline. Uložené přiřazení zůstává zachováno a použije se po opětovném připojení. Běžící profil zatím není potvrzen.\",\"reconcile\":\"Doručit přiřazenou revizi tomuto panelu\",\"reconcileResult\":\"Výsledky doručení přijaty. Přiřazené panely se aktualizují také automaticky; níže ověřte potvrzený běžící profil.\",\"migrate\":\"Zkopírovat inventář panelu do knihovny\",\"migration\":\"Obnovit záznam o kopírování\",\"migrationComplete\":\"Kopírování exportovaného inventáře dokončeno.\",\"migrationIncomplete\":\"Kopírování není úplné. Zachované místní revize a odkazy pro obnovu jsou uvedeny níže.\",\"migrationBound\":\"Kopírování zachovává původní revize a odkazy pro obnovu. Shodná účinná nastavení mohou sdílet jeden spravovaný profil. Tento záznam není úplnou zálohou a neopravňuje k odstranění originálů z panelu.\",\"noMigration\":\"Pro tento panel neexistuje záznam o kopírování inventáře.\",\"recovery\":\"Zachované bajty pro obnovu\",\"chooseRecovery\":\"Vyberte zachované bajty k exportu\",\"recoveryHelp\":\"Bajty pro obnovu se uchovávají odděleně od použitelných profilů knihovny. Export zachová přesné znění uloženého YAML; neověřuje jej, nepřiřazuje ani neaktivuje.\",\"export\":\"Exportovat přesný YAML pro obnovu\",\"exported\":\"Přesný YAML pro obnovu exportován.\",\"storageLoading\":\"Načítání úložiště profilů…\",\"storageReady\":\"Do úložiště profilů lze zapisovat.\",\"storageReadOnly\":\"Úložiště profilů je pouze pro čtení. Centrální změny jsou zakázány; dostupné profily a exporty pro obnovu lze nadále číst.\",\"storageUnreadable\":\"Úložiště profilů nelze přečíst. Centrální změny jsou zakázány. Zobrazené dodané profily nepředstavují prázdnou a funkční knihovnu. Po obnově úložiště je znovu načtěte.\",\"conflict\":\"Knihovna se změnila. Návrh byl zachován a přiřazení obnovena. Zkontrolujte aktuální stav a pak výslovně zopakujte zamýšlenou akci.\",\"selection\":\"Výběr panelu\",\"stateAssigned\":\"Revize přiřazena\",\"stateUnassigned\":\"Žádné přiřazení\",\"stateAmbiguous\":\"Přiřazení je nejednoznačné: odpovídá více typů panelu nebo výchozích revizí. Zkontrolujte odpovídající typy a společné výchozí revize; podle potřeby nastavte výslovnou výjimku pro panel.\",\"statePending\":\"Čeká se na automatickou aktualizaci profilu\",\"stateDelivered\":\"Revize doručena; aktivace beze změny\",\"stateRefused\":\"Doručení odmítnuto\",\"assignmentChanged\":\"Přiřazení se během doručování změnila. Dokončená doručení jsou zachována níže. Aktuální přiřazení byla obnovena; před výslovným opakováním je zkontrolujte.\",\"validate\":\"Ověřit\",\"validating\":\"Ověřuji YAML…\",\"validationNeedsPanel\":\"Ověření vyžaduje připojený panel. Vyberte jej v části Nástroje panelu.\",\"valid\":\"Platný profil.\",\"incompatible\":\"Profil není kompatibilní; opravte hlášené problémy.\",\"invalidProfile\":\"Neplatný profil\",\"noIssues\":\"Ověření nezjistilo žádné problémy.\",\"notValidated\":\"Dosud neověřeno. Ověření zkontroluje tento YAML na cílovém panelu bez uložení.\",\"yamlChanged\":\"YAML se změnil. Před uložením nebo aktivací jej ověřte.\",\"yamlChangedIssue\":\"YAML se změnil; ověřením aktualizujte seznam problémů.\",\"lineColumn\":\"řádek {line}:{column}\",\"deliverSection\":\"Nástroje panelu\",\"assignSection\":\"Společná výchozí revize pro typ\",\"assignHelp\":\"Používejte jeden sdílený profil pro panely odpovídající stejnému dodanému typu. Uložení úprav automaticky aktualizuje všechny panely, které tento profil používají.\",\"panelOverrideSection\":\"Použít jiný profil pro jeden panel\",\"panelOverrideHelp\":\"Kterýkoli panel může používat jiný úplný profil. Vyberte cíl v části Nástroje panelu a nastavte výjimku. Jejím zrušením se vrátíte ke společnému výchozímu profilu pro typ.\",\"effectiveTypeDefault\":\"Použitý zdroj: společná výchozí revize pro typ\",\"effectivePanelOverride\":\"Použitý zdroj: výjimka pro panel\",\"effectiveUnassigned\":\"Použitý zdroj: bez přiřazení\",\"effectiveAmbiguous\":\"Použitý zdroj: nevyřešená shoda typů\",\"effectiveUnavailable\":\"Použitý zdroj: aktuálně nezjištěn\",\"selectAuto\":\"Použít automatický výběr\",\"rollback\":\"Vrátit profil\",\"selectAutoConfirm\":\"Použít automatický výběr profilu na panelu {panel}? Aplikace panelu se může restartovat.\",\"rollbackConfirm\":\"Vrátit panel {panel} k poslednímu funkčnímu profilu? Aplikace panelu se může restartovat.\",\"automaticRecoveryUncertain\":\"Tento panel nehlásí, který profil automatický výběr použije. Výchozí profil Panel Assistantu může profil vybraný panelem nahradit.\",\"centralRecoveryManaged\":\"Centrální přiřazení nebo výchozí pravidla pro profily mohou mít před touto akcí obnovy přednost.\",\"recoverySection\":\"Migrace a obnova\",\"validationTitle\":\"Ověření\",\"comparedActive\":\"Porovnání s aktivním profilem\",\"comparePending\":\"Ověřte aktuální YAML a porovnejte jej s aktivním profilem.\",\"compareNoChanges\":\"Oproti aktivnímu profilu nejsou žádné významové změny.\",\"compareUnset\":\"(nenastaveno)\",\"saveFollowers\":\"Uložení automaticky aktualizuje {count} panelů používajících tento profil. Panely offline se aktualizují po opětovném připojení.\",\"saveProfile\":\"Uložení vytvoří novou revizi tohoto sdíleného profilu. Panely, které jej používají, se aktualizují automaticky.\",\"copyHelp\":\"Toto je samostatná kopie. Ostatní panely si ponechají svůj současný profil.\",\"copyNeedsChange\":\"Tento YAML již existuje jako vlastní profil. Před uložením kopii změňte; stávající profily a panely, které je používají, zůstanou beze změny.\",\"revisionHistory\":\"Starší revize (pouze pro čtení); pro samostatné použití upravte kopii.\",\"followingSection\":\"Automatické aktualizace profilů\",\"followingHelp\":\"Dodané profily automaticky přebírají aktualizace distribuce. Sdílené profily přebírají uložené úpravy. Zde jsou uvedeny pouze panely, které čekají nebo vyžadují pozornost.\",\"desiredRevision\":\"Požadovaná revize\",\"appliedRevision\":\"Potvrzená běžící revize\",\"stateOffline\":\"Čeká se na opětovné připojení panelu\",\"stateApplying\":\"Aplikování profilu\",\"stateApplied\":\"Použito\",\"stateRejected\":\"Profil odmítnut; poslední funkční profil zachován\",\"stateRolledBack\":\"Profil vrácen zpět; poslední funkční profil zachován\",\"stateUnsupported\":\"Automatické profily vyžadují aktualizaci aplikace panelu\",\"stateError\":\"Aktualizace profilu selhala\",\"stateUnknown\":\"Nepotvrzeno\",\"noFollowers\":\"Nejsou k dispozici žádné panely.\",\"discoveryActive\":\"Pravidla vyhledávání z profilů jsou aktivní.\",\"discoveryPending\":\"Pravidla vyhledávání z profilů čekají na spuštění.\",\"discoveryFailed\":\"Některá pravidla vyhledávání z profilů se nepodařilo spustit.\",\"discoverySection\":\"Vyhledávání zařízení\",\"migrationGroups\":\"Shodná účinná nastavení sdílejí jeden profil. Původní revize a názvy zůstávají v záznamu.\",\"sourceRevisions\":\"Původní revize\",\"savedFollowing\":\"Profil uložen. Panely, které jej používají, se aktualizují automaticky.\",\"historical\":\"Starší revize\",\"editingShared\":\"Úprava sdíleného profilu\",\"fleetHelp\":\"Začněte profily hlášenými vašimi panely a jejich uloženými přiřazeními. Vypnutím přepínače můžete procházet zbytek knihovny.\",\"fleetReading\":\"Načítání profilů z vašich panelů…\",\"fleetUnknown\":\"Některé panely se nepodařilo načíst. Jejich aktuální používání profilů není známo.\",\"fleetEmpty\":\"Nejsou hlášeny ani přiřazeny žádné odpovídající profily z knihovny. Vypnutím přepínače zobrazíte všechny profily, nebo pomocí nástrojů panelu zkopírujte revizi panelu do knihovny.\",\"fleetOnlyOnPanel\":\"Tato přesná revize je pouze na panelu. Pomocí nástrojů panelu ji zkopírujte do knihovny.\",\"fleetCount\":\"Hlásící panely: {count}\",\"usageSection\":\"Kde se tento profil používá\",\"usageHelp\":\"Profily hlášené panely a uložená přiřazení se zobrazují odděleně. Samotná shoda hardwaru neznamená, že se profil používá.\",\"usageNone\":\"Žádný panel nehlásil tento profil.\",\"usageFollowing\":\"Sledují tento profil\",\"usageLastObserved\":\"Naposledy zjištěný profil; aktuální používání není potvrzeno\",\"updatesSummary\":\"Zapojené panely: {enrolled} z {total} · aktuální: {current} · čekající: {waiting} · vyžadující pozornost: {attention}\",\"updateSource\":\"Zdroj aktualizace\",\"sourceSupplied\":\"Dodaný profil automaticky\",\"sourceType\":\"Sdílený výchozí profil typu\",\"sourcePanel\":\"Přepsání pro konkrétní panel\",\"sourceAssigned\":\"Uložené přiřazení\",\"sourceNotEnrolled\":\"Nezapojeno\",\"stateCurrent\":\"Aktuální\",\"runningUnknown\":\"Běžící profil není potvrzen\",\"updateTarget\":\"Cíl aktualizace\",\"stateNotEnrolled\":\"Nezapojeno\",\"effectiveSupplied\":\"Skutečný zdroj: dodaný automatický výchozí profil\",\"viewFleetOnly\":\"Pouze profily používané vašimi panely\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardwarové profily\",\"note\":\"Sdílené profily po uložení automaticky aktualizují přiřazené panely. Panely offline se aktualizují po opětovném připojení. Dodané profily zůstávají beze změny; pro úpravy vytvořte kopii. K obnově panelu použijte níže uvedenou část „Migrace a obnova“.\",\"about\":\"O hardwarových profilech\",\"library\":\"Profily a historie revizí\",\"librarySize\":\"Velikost uložených souborů YAML: {size}\",\"delete\":\"Smazat revizi\",\"deleteConfirm\":\"Trvale smazat tuto revizi profilu „{profile}“ z knihovny Home Assistantu? Kopie na panelech zůstanou. Panel může kopii z knihovny stále potřebovat k obnově.\",\"deleted\":\"Revize byla smazána z knihovny.\",\"new\":\"Nový profil\",\"fork\":\"Upravit kopii\",\"discard\":\"Zahodit úpravy\",\"yaml\":\"YAML profilu (pro import vložte YAML)\",\"save\":\"Uložit profil\",\"target\":\"Cílový panel\",\"inspect\":\"Obnovit stav panelu\",\"preview\":\"Ověřit pro panel\",\"deliver\":\"Odeslat do panelu\",\"panelProfiles\":\"Profily na tomto panelu\",\"capture\":\"Zkopírovat revizi z panelu do knihovny\",\"activate\":\"Aktivovat revizi z knihovny (restartuje aplikaci)\",\"chooseProfile\":\"Vyberte profil nebo revizi\",\"choosePanel\":\"Vyberte panel\",\"stock\":\"Dodané\",\"custom\":\"Vlastní\",\"offline\":\"offline\",\"stockHelp\":\"Dodané revize zůstávají beze změny. Úpravy se ukládají jako vlastní revize.\",\"customHelp\":\"Úprava nejnovější revize aktualizuje všechny panely, které ji používají. Při uložení se zachovají starší revize, které může panel potřebovat.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Před výběrem jiného profilu úpravy uložte nebo zahoďte.\",\"forkHelp\":\"Upravte a uložte samostatný vlastní profil. Ostatní panely si ponechají svůj současný profil.\",\"failed\":\"Operace selhala. Obnovte stav a zkuste to znovu.\",\"working\":\"Pracuji…\",\"saved\":\"Profil uložen do knihovny.\",\"refreshed\":\"Stav panelu byl obnoven.\",\"validated\":\"Ověření vrátilo výsledek. Před odesláním zkontrolujte podrobnosti.\",\"delivered\":\"Revize byla odeslána. Aktuální profil panelu byl zachován.\",\"activationRequested\":\"Aktivace byla vyžádána. Po restartu aplikace obnovte stav a ověřte aktivní revizi.\",\"refused\":\"Panel tuto operaci nedokončil. Zkontrolujte podrobnosti.\",\"activationState\":\"Stav aktivace\",\"active\":\"Aktivní profil\",\"reportedProfile\":\"Hlášený profil\",\"reload\":\"Znovu načíst knihovnu a přiřazení\",\"profileType\":\"Dodaný typ panelu\",\"chooseType\":\"Vyberte typ panelu\",\"assignType\":\"Použít profil jako společný výchozí pro typ\",\"clearType\":\"Zrušit společnou výchozí revizi pro typ\",\"assignPanel\":\"Použít profil pro tento panel\",\"clearPanel\":\"Zrušit výjimku pro panel\",\"storedAssignments\":\"Uložená přiřazení (výjimka pro panel má přednost)\",\"desired\":\"Požadovaný profil\",\"assignmentSaved\":\"Přiřazení uloženo. Přiřazené panely se aktualizují automaticky.\",\"offlineDesired\":\"Panel je offline. Uložené přiřazení zůstává zachováno a použije se po opětovném připojení. Běžící profil zatím není potvrzen.\",\"reconcile\":\"Doručit přiřazenou revizi tomuto panelu\",\"reconcileResult\":\"Výsledky doručení přijaty. Přiřazené panely se aktualizují také automaticky; níže ověřte potvrzený běžící profil.\",\"migrate\":\"Zkopírovat inventář panelu do knihovny\",\"migration\":\"Obnovit záznam o kopírování\",\"migrationComplete\":\"Kopírování exportovaného inventáře dokončeno.\",\"migrationIncomplete\":\"Kopírování není úplné. Zachované místní revize a odkazy pro obnovu jsou uvedeny níže.\",\"migrationBound\":\"Kopírování zachovává původní revize a odkazy pro obnovu. Shodná účinná nastavení mohou sdílet jeden spravovaný profil. Tento záznam není úplnou zálohou a neopravňuje k odstranění originálů z panelu.\",\"noMigration\":\"Pro tento panel neexistuje záznam o kopírování inventáře.\",\"recovery\":\"Zachované bajty pro obnovu\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Bajty pro obnovu se uchovávají odděleně od použitelných profilů knihovny. Export zachová přesné znění uloženého YAML; neověřuje jej, nepřiřazuje ani neaktivuje.\",\"export\":\"Exportovat přesný YAML pro obnovu\",\"exported\":\"Přesný YAML pro obnovu exportován.\",\"storageLoading\":\"Načítání úložiště profilů…\",\"storageReady\":\"Do úložiště profilů lze zapisovat.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Úložiště profilů nelze přečíst. Centrální změny jsou zakázány. Zobrazené dodané profily nepředstavují prázdnou a funkční knihovnu. Po obnově úložiště je znovu načtěte.\",\"conflict\":\"Knihovna se změnila. Návrh byl zachován a přiřazení obnovena. Zkontrolujte aktuální stav a pak výslovně zopakujte zamýšlenou akci.\",\"selection\":\"Výběr panelu\",\"stateAssigned\":\"Revize přiřazena\",\"stateUnassigned\":\"Žádné přiřazení\",\"stateAmbiguous\":\"Přiřazení je nejednoznačné: odpovídá více typů panelu nebo výchozích revizí. Zkontrolujte odpovídající typy a společné výchozí revize; podle potřeby nastavte výslovnou výjimku pro panel.\",\"statePending\":\"Čeká se na automatickou aktualizaci profilu\",\"stateDelivered\":\"Revize doručena; aktivace beze změny\",\"stateRefused\":\"Doručení odmítnuto\",\"assignmentChanged\":\"Přiřazení se během doručování změnila. Dokončená doručení jsou zachována níže. Aktuální přiřazení byla obnovena; před výslovným opakováním je zkontrolujte.\",\"validate\":\"Ověřit\",\"validating\":\"Ověřuji YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Platný profil.\",\"incompatible\":\"Profil není kompatibilní; opravte hlášené problémy.\",\"invalidProfile\":\"Neplatný profil\",\"noIssues\":\"Ověření nezjistilo žádné problémy.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"řádek {line}:{column}\",\"deliverSection\":\"Nástroje panelu\",\"assignSection\":\"Společná výchozí revize pro typ\",\"assignHelp\":\"Používejte jeden sdílený profil pro panely odpovídající stejnému dodanému typu. Uložení úprav automaticky aktualizuje všechny panely, které tento profil používají.\",\"panelOverrideSection\":\"Použít jiný profil pro jeden panel\",\"panelOverrideHelp\":\"Kterýkoli panel může používat jiný úplný profil. Vyberte cíl v části Nástroje panelu a nastavte výjimku. Jejím zrušením se vrátíte ke společnému výchozímu profilu pro typ.\",\"effectiveTypeDefault\":\"Použitý zdroj: společná výchozí revize pro typ\",\"effectivePanelOverride\":\"Použitý zdroj: výjimka pro panel\",\"effectiveUnassigned\":\"Použitý zdroj: bez přiřazení\",\"effectiveAmbiguous\":\"Použitý zdroj: nevyřešená shoda typů\",\"effectiveUnavailable\":\"Použitý zdroj: aktuálně nezjištěn\",\"selectAuto\":\"Použít automatický výběr\",\"rollback\":\"Vrátit profil\",\"selectAutoConfirm\":\"Použít automatický výběr profilu na panelu {panel}? Aplikace panelu se může restartovat.\",\"rollbackConfirm\":\"Vrátit panel {panel} k poslednímu funkčnímu profilu? Aplikace panelu se může restartovat.\",\"automaticRecoveryUncertain\":\"Tento panel nehlásí, který profil automatický výběr použije. Výchozí profil Panel Assistantu může profil vybraný panelem nahradit.\",\"centralRecoveryManaged\":\"Centrální přiřazení nebo výchozí pravidla pro profily mohou mít před touto akcí obnovy přednost.\",\"recoverySection\":\"Migrace a obnova\",\"validationTitle\":\"Ověření\",\"comparedActive\":\"Porovnání s aktivním profilem\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Oproti aktivnímu profilu nejsou žádné významové změny.\",\"compareUnset\":\"(nenastaveno)\",\"saveFollowers\":\"Uložení automaticky aktualizuje {count} panelů používajících tento profil. Panely offline se aktualizují po opětovném připojení.\",\"saveProfile\":\"Uložení vytvoří novou revizi tohoto sdíleného profilu. Panely, které jej používají, se aktualizují automaticky.\",\"copyHelp\":\"Toto je samostatná kopie. Ostatní panely si ponechají svůj současný profil.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Tento YAML již existuje jako vlastní profil. Před uložením kopii změňte; stávající profily a panely, které je používají, zůstanou beze změny.\",\"revisionHistory\":\"Starší revize (pouze pro čtení); pro samostatné použití upravte kopii.\",\"followingSection\":\"Automatické aktualizace profilů\",\"followingHelp\":\"Dodané profily automaticky přebírají aktualizace distribuce. Sdílené profily přebírají uložené úpravy. Zde jsou uvedeny pouze panely, které čekají nebo vyžadují pozornost.\",\"desiredRevision\":\"Požadovaná revize\",\"appliedRevision\":\"Potvrzená běžící revize\",\"stateOffline\":\"Čeká se na opětovné připojení panelu\",\"stateApplying\":\"Aplikování profilu\",\"stateApplied\":\"Použito\",\"stateRejected\":\"Profil odmítnut; poslední funkční profil zachován\",\"stateRolledBack\":\"Profil vrácen zpět; poslední funkční profil zachován\",\"stateUnsupported\":\"Automatické profily vyžadují aktualizaci aplikace panelu\",\"stateError\":\"Aktualizace profilu selhala\",\"stateUnknown\":\"Nepotvrzeno\",\"noFollowers\":\"Nejsou k dispozici žádné panely.\",\"discoveryActive\":\"Pravidla vyhledávání z profilů jsou aktivní.\",\"discoveryPending\":\"Pravidla vyhledávání z profilů čekají na spuštění.\",\"discoveryFailed\":\"Některá pravidla vyhledávání z profilů se nepodařilo spustit.\",\"discoverySection\":\"Vyhledávání zařízení\",\"migrationGroups\":\"Shodná účinná nastavení sdílejí jeden profil. Původní revize a názvy zůstávají v záznamu.\",\"sourceRevisions\":\"Původní revize\",\"savedFollowing\":\"Profil uložen. Panely, které jej používají, se aktualizují automaticky.\",\"historical\":\"Starší revize\",\"editingShared\":\"Úprava sdíleného profilu\",\"fleetHelp\":\"Začněte profily hlášenými vašimi panely a jejich uloženými přiřazeními. Vypnutím přepínače můžete procházet zbytek knihovny.\",\"fleetReading\":\"Načítání profilů z vašich panelů…\",\"fleetUnknown\":\"Některé panely se nepodařilo načíst. Jejich aktuální používání profilů není známo.\",\"fleetEmpty\":\"Nejsou hlášeny ani přiřazeny žádné odpovídající profily z knihovny. Vypnutím přepínače zobrazíte všechny profily, nebo pomocí nástrojů panelu zkopírujte revizi panelu do knihovny.\",\"fleetOnlyOnPanel\":\"Tato přesná revize je pouze na panelu. Pomocí nástrojů panelu ji zkopírujte do knihovny.\",\"fleetCount\":\"Hlásící panely: {count}\",\"usageSection\":\"Kde se tento profil používá\",\"usageHelp\":\"Profily hlášené panely a uložená přiřazení se zobrazují odděleně. Samotná shoda hardwaru neznamená, že se profil používá.\",\"usageNone\":\"Žádný panel nehlásil tento profil.\",\"usageFollowing\":\"Sledují tento profil\",\"usageLastObserved\":\"Naposledy zjištěný profil; aktuální používání není potvrzeno\",\"updatesSummary\":\"Zapojené panely: {enrolled} z {total} · aktuální: {current} · čekající: {waiting} · vyžadující pozornost: {attention}\",\"updateSource\":\"Zdroj aktualizace\",\"sourceSupplied\":\"Dodaný profil automaticky\",\"sourceType\":\"Sdílený výchozí profil typu\",\"sourcePanel\":\"Přepsání pro konkrétní panel\",\"sourceAssigned\":\"Uložené přiřazení\",\"sourceNotEnrolled\":\"Nezapojeno\",\"stateCurrent\":\"Aktuální\",\"runningUnknown\":\"Běžící profil není potvrzen\",\"updateTarget\":\"Cíl aktualizace\",\"stateNotEnrolled\":\"Nezapojeno\",\"effectiveSupplied\":\"Skutečný zdroj: dodaný automatický výchozí profil\",\"viewFleetOnly\":\"Pouze profily používané vašimi panely\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Čeká se na vyčištění záloh na panelu.",
 			reclaimCompleted: "Vyčištění záloh na panelu bylo dokončeno.",
@@ -934,7 +934,7 @@ var n = Object.freeze({
 			searchSaved: "Gespeichert."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Live-Aktualisierungen sind nicht verfügbar. Angezeigte Daten können veraltet sein. Zum erneuten Verbinden neu laden.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardwareprofile\",\"note\":\"Gemeinsame Profile aktualisieren zugewiesene Panels nach dem Speichern automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert. Mitgelieferte Profile bleiben unverändert; bearbeiten Sie zum Anpassen eine Kopie. Verwende zur Wiederherstellung eines Panels den Abschnitt „Migration und Wiederherstellung“ weiter unten.\",\"about\":\"Über Hardwareprofile\",\"library\":\"Profile und Versionsverlauf\",\"librarySize\":\"Gespeicherte YAML-Daten: {size}\",\"delete\":\"Version löschen\",\"deleteConfirm\":\"Diese Version von „{profile}“ dauerhaft aus der Home Assistant-Bibliothek löschen? Kopien auf den Panels bleiben erhalten. Ein Panel könnte die Bibliothekskopie noch für die Wiederherstellung benötigen.\",\"deleted\":\"Version aus der Bibliothek gelöscht.\",\"new\":\"Neues Profil\",\"fork\":\"Kopie bearbeiten\",\"discard\":\"Änderungen verwerfen\",\"yaml\":\"Profil-YAML (zum Importieren YAML einfügen)\",\"save\":\"Profil speichern\",\"target\":\"Zielpanel\",\"inspect\":\"Panelstatus aktualisieren\",\"preview\":\"Für Panel validieren\",\"deliver\":\"An Panel übertragen\",\"panelProfiles\":\"Profile auf diesem Panel\",\"capture\":\"Revision vom Panel in die Bibliothek kopieren\",\"activate\":\"Bibliotheksrevision aktivieren (App neu starten)\",\"chooseProfile\":\"Profil oder Revision auswählen\",\"choosePanel\":\"Panel auswählen\",\"stock\":\"Mitgeliefert\",\"custom\":\"Benutzerdefiniert\",\"offline\":\"offline\",\"stockHelp\":\"Mitgelieferte Revisionen bleiben unverändert. Änderungen werden als benutzerdefinierte Revision gespeichert.\",\"customHelp\":\"Änderungen an der neuesten Revision aktualisieren alle zugeordneten Panels. Beim Speichern bleiben frühere Revisionen erhalten, die ein Panel möglicherweise benötigt.\",\"unsaved\":\"Ungespeicherte Änderungen. Die Prüfung kontrolliert sie ohne zu speichern. Das Speichern eines gemeinsamen Profils aktualisiert die zugeordneten Panels.\",\"keepDraft\":\"Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie ein anderes Profil auswählen.\",\"forkHelp\":\"Bearbeiten und speichern Sie ein eigenständiges benutzerdefiniertes Profil. Bisherige Zuordnungen behalten ihr aktuelles Profil.\",\"failed\":\"Der Vorgang ist fehlgeschlagen. Aktualisiere den Status und versuche es erneut.\",\"working\":\"Wird bearbeitet…\",\"saved\":\"Profil in der Bibliothek gespeichert.\",\"refreshed\":\"Panelstatus aktualisiert.\",\"validated\":\"Die Validierung hat ein Ergebnis geliefert. Prüfe vor der Übertragung die Details.\",\"delivered\":\"Revision übertragen. Das aktuelle Panelprofil wurde beibehalten.\",\"activationRequested\":\"Aktivierung angefordert. Aktualisiere den Status nach dem Neustart der App, um die aktive Revision zu überprüfen.\",\"refused\":\"Das Panel hat diesen Vorgang nicht abgeschlossen. Prüfe die Details.\",\"activationState\":\"Aktivierungsstatus\",\"active\":\"Aktives Profil\",\"reportedProfile\":\"Gemeldetes Profil\",\"reload\":\"Bibliothek und Zuweisungen neu laden\",\"profileType\":\"Mitgelieferter Paneltyp\",\"chooseType\":\"Paneltyp wählen\",\"assignType\":\"Profil als gemeinsamen Typstandard verwenden\",\"clearType\":\"Gemeinsamen Typstandard löschen\",\"assignPanel\":\"Profil für dieses Panel verwenden\",\"clearPanel\":\"Panelausnahme löschen\",\"storedAssignments\":\"Gespeicherte Zuweisungen (Panelausnahme hat Vorrang)\",\"desired\":\"Gewünschtes Profil\",\"assignmentSaved\":\"Zuordnung gespeichert. Zugewiesene Panels werden automatisch aktualisiert.\",\"offlineDesired\":\"Panel offline. Die gespeicherte Zuordnung bleibt erhalten und wird beim erneuten Verbinden angewendet. Das laufende Profil ist noch nicht bestätigt.\",\"reconcile\":\"Zugewiesene Revision an dieses Panel übertragen\",\"reconcileResult\":\"Übertragungsergebnisse empfangen. Zugewiesene Panels werden auch automatisch aktualisiert; prüfen Sie unten den bestätigten Betriebsstatus.\",\"migrate\":\"Panelinventar in die Bibliothek kopieren\",\"migration\":\"Kopiernachweis aktualisieren\",\"migrationComplete\":\"Kopie des exportierten Inventars vollständig.\",\"migrationIncomplete\":\"Kopie unvollständig. Erhaltene lokale Revisionen und Wiederherstellungsverweise stehen unten.\",\"migrationBound\":\"Die Erfassung bewahrt ursprüngliche Revisionen und Wiederherstellungsverweise. Gleiche wirksame Einstellungen können ein verwaltetes Profil teilen. Dieser Nachweis ist keine vollständige Sicherung und erlaubt nicht das Entfernen der Originale vom Panel.\",\"noMigration\":\"Kein Inventar-Kopiernachweis für dieses Panel.\",\"recovery\":\"Erhaltene Wiederherstellungsbytes\",\"chooseRecovery\":\"Erhaltene Bytes zum Export wählen\",\"recoveryHelp\":\"Wiederherstellungsbytes werden getrennt von nutzbaren Bibliotheksprofilen aufbewahrt. Der Export erhält das gespeicherte YAML exakt; er prüft es nicht und weist es weder zu noch aktiviert er es.\",\"export\":\"Exaktes Wiederherstellungs-YAML exportieren\",\"exported\":\"Exaktes Wiederherstellungs-YAML exportiert.\",\"storageLoading\":\"Profilspeicher wird geladen…\",\"storageReady\":\"Profilspeicher ist beschreibbar.\",\"storageReadOnly\":\"Profilspeicher ist schreibgeschützt. Zentrale Änderungen sind deaktiviert; verfügbare Profile und Wiederherstellungsexporte bleiben lesbar.\",\"storageUnreadable\":\"Profilspeicher konnte nicht gelesen werden. Zentrale Änderungen sind deaktiviert. Die angezeigten mitgelieferten Profile stellen keine leere, intakte Bibliothek dar. Lade nach der Wiederherstellung des Speichers neu.\",\"conflict\":\"Die Bibliothek wurde geändert. Dein Entwurf blieb erhalten und die Zuweisungen wurden aktualisiert. Prüfe den aktuellen Stand und wiederhole dann die gewünschte Aktion ausdrücklich.\",\"selection\":\"Panelauswahl\",\"stateAssigned\":\"Revision zugewiesen\",\"stateUnassigned\":\"Keine Zuweisung\",\"stateAmbiguous\":\"Zuweisung ist mehrdeutig: Mehrere Paneltypen oder Standards passen. Prüfe die passenden Typen und gemeinsamen Standards; lege bei Bedarf ausdrücklich eine Panelausnahme fest.\",\"statePending\":\"Warten auf automatische Profilaktualisierung\",\"stateDelivered\":\"Revision übertragen; Aktivierung unverändert\",\"stateRefused\":\"Übertragung abgelehnt\",\"assignmentChanged\":\"Zuweisungen wurden während der Übertragung geändert. Abgeschlossene Übertragungen bleiben unten erhalten. Aktuelle Zuweisungen wurden aktualisiert; prüfe sie vor einem ausdrücklichen neuen Versuch.\",\"validate\":\"Validieren\",\"validating\":\"YAML wird validiert…\",\"validationNeedsPanel\":\"Die Prüfung benötigt ein verbundenes Panel. Wählen Sie eines unter Panel-Werkzeuge aus.\",\"valid\":\"Gültiges Profil.\",\"incompatible\":\"Das Profil ist nicht kompatibel; behebe die gemeldeten Probleme.\",\"invalidProfile\":\"Ungültiges Profil\",\"noIssues\":\"Keine Validierungsprobleme.\",\"notValidated\":\"Noch nicht validiert. Die Validierung prüft dieses YAML auf dem Zielpanel, ohne es zu speichern.\",\"yamlChanged\":\"YAML geändert. Vor dem Speichern oder Aktivieren validieren.\",\"yamlChangedIssue\":\"YAML geändert; validiere es, um die Problemliste zu aktualisieren.\",\"lineColumn\":\"Zeile {line}:{column}\",\"deliverSection\":\"Panel-Werkzeuge\",\"assignSection\":\"Gemeinsamer Typstandard\",\"assignHelp\":\"Verwenden Sie ein gemeinsames Profil für Panels desselben mitgelieferten Typs. Gespeicherte Änderungen aktualisieren alle diesem Profil zugeordneten Panels automatisch.\",\"panelOverrideSection\":\"Anderes Profil für ein einzelnes Panel verwenden\",\"panelOverrideHelp\":\"Jedes Panel kann ein anderes vollständiges Profil verwenden. Wählen Sie das Ziel unter Panel-Werkzeuge und legen Sie seine Ausnahme fest. Das Aufheben stellt den gemeinsamen Typstandard wieder her.\",\"effectiveTypeDefault\":\"Wirksame Quelle: gemeinsamer Typstandard\",\"effectivePanelOverride\":\"Wirksame Quelle: Panelausnahme\",\"effectiveUnassigned\":\"Wirksame Quelle: keine Zuweisung\",\"effectiveAmbiguous\":\"Wirksame Quelle: passende Typen nicht eindeutig\",\"effectiveUnavailable\":\"Wirksame Quelle: nicht aktuell ermittelt\",\"selectAuto\":\"Automatisch auswählen\",\"rollback\":\"Profil zurücksetzen\",\"selectAutoConfirm\":\"Die automatische Profilauswahl für {panel} verwenden? Die Panel-App wird möglicherweise neu gestartet.\",\"rollbackConfirm\":\"{panel} auf das letzte funktionierende Profil zurücksetzen? Die Panel-App wird möglicherweise neu gestartet.\",\"automaticRecoveryUncertain\":\"Dieses Panel meldet nicht, welches Profil die automatische Auswahl verwendet. Das Standardprofil von Panel Assistant kann das vom Panel gewählte Profil ersetzen.\",\"centralRecoveryManaged\":\"Eine zentrale Zuweisung oder die Standardregeln für Profile können Vorrang vor dieser Wiederherstellungsaktion haben.\",\"recoverySection\":\"Migration und Wiederherstellung\",\"validationTitle\":\"Validierung\",\"comparedActive\":\"Vergleich mit aktivem Profil\",\"comparePending\":\"Validiere das aktuelle YAML, um es mit dem aktiven Profil zu vergleichen.\",\"compareNoChanges\":\"Keine inhaltlichen Änderungen gegenüber dem aktiven Profil.\",\"compareUnset\":\"(nicht festgelegt)\",\"saveFollowers\":\"Das Speichern aktualisiert {count} zugeordnete Panels automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert.\",\"saveProfile\":\"Das Speichern erstellt die nächste Revision dieses gemeinsamen Profils. Zugeordnete Panels werden automatisch aktualisiert.\",\"copyHelp\":\"Dies ist eine eigenständige Kopie. Bisherige Zuordnungen behalten ihr aktuelles Profil.\",\"copyNeedsChange\":\"Dieses YAML ist bereits als benutzerdefiniertes Profil vorhanden. Ändern Sie die Kopie vor dem Speichern; bestehende Profile und die ihnen zugeordneten Panels bleiben unverändert.\",\"revisionHistory\":\"Frühere Revision (schreibgeschützt); bearbeiten Sie eine Kopie zur eigenständigen Verwendung.\",\"followingSection\":\"Automatische Profilaktualisierungen\",\"followingHelp\":\"Mitgelieferte Profile folgen automatisch den Aktualisierungen der Distribution. Gemeinsame Profile folgen gespeicherten Änderungen. Hier werden nur wartende Panels und Panels mit Handlungsbedarf aufgeführt.\",\"desiredRevision\":\"Gewünschte Revision\",\"appliedRevision\":\"Bestätigte laufende Revision\",\"stateOffline\":\"Warten auf erneute Panel-Verbindung\",\"stateApplying\":\"Profil wird angewendet\",\"stateApplied\":\"Angewendet\",\"stateRejected\":\"Profil abgelehnt; letztes funktionierendes Profil beibehalten\",\"stateRolledBack\":\"Profil zurückgesetzt; letztes funktionierendes Profil beibehalten\",\"stateUnsupported\":\"Für automatische Profile ist ein Update der Panel-App erforderlich\",\"stateError\":\"Profilaktualisierung fehlgeschlagen\",\"stateUnknown\":\"Nicht bestätigt\",\"noFollowers\":\"Keine Panels verfügbar.\",\"discoveryActive\":\"Profilspezifische Erkennungsregeln sind aktiv.\",\"discoveryPending\":\"Profilspezifische Erkennungsregeln warten auf den Start.\",\"discoveryFailed\":\"Einige profilspezifische Erkennungsregeln konnten nicht gestartet werden.\",\"discoverySection\":\"Geräteerkennung\",\"migrationGroups\":\"Gleiche wirksame Einstellungen teilen ein Profil. Ursprüngliche Revisionen und Bezeichnungen bleiben im Nachweis erhalten.\",\"sourceRevisions\":\"Ursprüngliche Revisionen\",\"savedFollowing\":\"Profil gespeichert. Zugeordnete Panels werden automatisch aktualisiert.\",\"historical\":\"Frühere Revision\",\"editingShared\":\"Gemeinsames Profil bearbeiten\",\"fleetHelp\":\"Beginnen Sie mit den von Ihren Panels gemeldeten Profilen und ihren gespeicherten Zuordnungen. Schalten Sie den Schalter aus, um die übrige Bibliothek zu durchsuchen.\",\"fleetReading\":\"Profile werden von Ihren Panels gelesen…\",\"fleetUnknown\":\"Einige Panels konnten nicht ausgelesen werden. Ihre aktuelle Profilnutzung ist unbekannt.\",\"fleetEmpty\":\"Keine passenden Bibliotheksprofile wurden gemeldet oder zugeordnet. Schalten Sie den Schalter aus, um alle Profile zu durchsuchen, oder kopieren Sie eine Panel-Revision mit den Panel-Werkzeugen in die Bibliothek.\",\"fleetOnlyOnPanel\":\"Diese genaue Revision ist nur auf dem Panel vorhanden. Kopieren Sie sie mit den Panel-Werkzeugen in die Bibliothek.\",\"fleetCount\":\"Meldende Panels: {count}\",\"usageSection\":\"Wo dieses Profil verwendet wird\",\"usageHelp\":\"Von Panels gemeldete Profile und gespeicherte Zuordnungen werden getrennt angezeigt. Passende Hardware allein bedeutet nicht, dass ein Profil verwendet wird.\",\"usageNone\":\"Keine Panels haben dieses Profil gemeldet.\",\"usageFollowing\":\"Diesem Profil folgend\",\"usageLastObserved\":\"Zuletzt beobachtetes Profil; aktuelle Nutzung nicht bestätigt\",\"updatesSummary\":\"{enrolled} von {total} Panels angemeldet · aktuell: {current} · wartend: {waiting} · Handlungsbedarf: {attention}\",\"updateSource\":\"Aktualisierungsquelle\",\"sourceSupplied\":\"Mitgeliefertes Profil automatisch\",\"sourceType\":\"Gemeinsamer Typstandard\",\"sourcePanel\":\"Panelspezifische Überschreibung\",\"sourceAssigned\":\"Gespeicherte Zuordnung\",\"sourceNotEnrolled\":\"Nicht angemeldet\",\"stateCurrent\":\"Aktuell\",\"runningUnknown\":\"Laufendes Profil nicht bestätigt\",\"updateTarget\":\"Aktualisierungsziel\",\"stateNotEnrolled\":\"Nicht angemeldet\",\"effectiveSupplied\":\"Wirksame Quelle: mitgeliefertes automatisches Standardprofil\",\"viewFleetOnly\":\"Nur Profile, die Ihre Panels verwenden\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardwareprofile\",\"note\":\"Gemeinsame Profile aktualisieren zugewiesene Panels nach dem Speichern automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert. Mitgelieferte Profile bleiben unverändert; bearbeiten Sie zum Anpassen eine Kopie. Verwende zur Wiederherstellung eines Panels den Abschnitt „Migration und Wiederherstellung“ weiter unten.\",\"about\":\"Über Hardwareprofile\",\"library\":\"Profile und Versionsverlauf\",\"librarySize\":\"Gespeicherte YAML-Daten: {size}\",\"delete\":\"Version löschen\",\"deleteConfirm\":\"Diese Version von „{profile}“ dauerhaft aus der Home Assistant-Bibliothek löschen? Kopien auf den Panels bleiben erhalten. Ein Panel könnte die Bibliothekskopie noch für die Wiederherstellung benötigen.\",\"deleted\":\"Version aus der Bibliothek gelöscht.\",\"new\":\"Neues Profil\",\"fork\":\"Kopie bearbeiten\",\"discard\":\"Änderungen verwerfen\",\"yaml\":\"Profil-YAML (zum Importieren YAML einfügen)\",\"save\":\"Profil speichern\",\"target\":\"Zielpanel\",\"inspect\":\"Panelstatus aktualisieren\",\"preview\":\"Für Panel validieren\",\"deliver\":\"An Panel übertragen\",\"panelProfiles\":\"Profile auf diesem Panel\",\"capture\":\"Revision vom Panel in die Bibliothek kopieren\",\"activate\":\"Bibliotheksrevision aktivieren (App neu starten)\",\"chooseProfile\":\"Profil oder Revision auswählen\",\"choosePanel\":\"Panel auswählen\",\"stock\":\"Mitgeliefert\",\"custom\":\"Benutzerdefiniert\",\"offline\":\"offline\",\"stockHelp\":\"Mitgelieferte Revisionen bleiben unverändert. Änderungen werden als benutzerdefinierte Revision gespeichert.\",\"customHelp\":\"Änderungen an der neuesten Revision aktualisieren alle zugeordneten Panels. Beim Speichern bleiben frühere Revisionen erhalten, die ein Panel möglicherweise benötigt.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Speichern oder verwerfen Sie Ihre Änderungen, bevor Sie ein anderes Profil auswählen.\",\"forkHelp\":\"Bearbeiten und speichern Sie ein eigenständiges benutzerdefiniertes Profil. Bisherige Zuordnungen behalten ihr aktuelles Profil.\",\"failed\":\"Der Vorgang ist fehlgeschlagen. Aktualisiere den Status und versuche es erneut.\",\"working\":\"Wird bearbeitet…\",\"saved\":\"Profil in der Bibliothek gespeichert.\",\"refreshed\":\"Panelstatus aktualisiert.\",\"validated\":\"Die Validierung hat ein Ergebnis geliefert. Prüfe vor der Übertragung die Details.\",\"delivered\":\"Revision übertragen. Das aktuelle Panelprofil wurde beibehalten.\",\"activationRequested\":\"Aktivierung angefordert. Aktualisiere den Status nach dem Neustart der App, um die aktive Revision zu überprüfen.\",\"refused\":\"Das Panel hat diesen Vorgang nicht abgeschlossen. Prüfe die Details.\",\"activationState\":\"Aktivierungsstatus\",\"active\":\"Aktives Profil\",\"reportedProfile\":\"Gemeldetes Profil\",\"reload\":\"Bibliothek und Zuweisungen neu laden\",\"profileType\":\"Mitgelieferter Paneltyp\",\"chooseType\":\"Paneltyp wählen\",\"assignType\":\"Profil als gemeinsamen Typstandard verwenden\",\"clearType\":\"Gemeinsamen Typstandard löschen\",\"assignPanel\":\"Profil für dieses Panel verwenden\",\"clearPanel\":\"Panelausnahme löschen\",\"storedAssignments\":\"Gespeicherte Zuweisungen (Panelausnahme hat Vorrang)\",\"desired\":\"Gewünschtes Profil\",\"assignmentSaved\":\"Zuordnung gespeichert. Zugewiesene Panels werden automatisch aktualisiert.\",\"offlineDesired\":\"Panel offline. Die gespeicherte Zuordnung bleibt erhalten und wird beim erneuten Verbinden angewendet. Das laufende Profil ist noch nicht bestätigt.\",\"reconcile\":\"Zugewiesene Revision an dieses Panel übertragen\",\"reconcileResult\":\"Übertragungsergebnisse empfangen. Zugewiesene Panels werden auch automatisch aktualisiert; prüfen Sie unten den bestätigten Betriebsstatus.\",\"migrate\":\"Panelinventar in die Bibliothek kopieren\",\"migration\":\"Kopiernachweis aktualisieren\",\"migrationComplete\":\"Kopie des exportierten Inventars vollständig.\",\"migrationIncomplete\":\"Kopie unvollständig. Erhaltene lokale Revisionen und Wiederherstellungsverweise stehen unten.\",\"migrationBound\":\"Die Erfassung bewahrt ursprüngliche Revisionen und Wiederherstellungsverweise. Gleiche wirksame Einstellungen können ein verwaltetes Profil teilen. Dieser Nachweis ist keine vollständige Sicherung und erlaubt nicht das Entfernen der Originale vom Panel.\",\"noMigration\":\"Kein Inventar-Kopiernachweis für dieses Panel.\",\"recovery\":\"Erhaltene Wiederherstellungsbytes\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Wiederherstellungsbytes werden getrennt von nutzbaren Bibliotheksprofilen aufbewahrt. Der Export erhält das gespeicherte YAML exakt; er prüft es nicht und weist es weder zu noch aktiviert er es.\",\"export\":\"Exaktes Wiederherstellungs-YAML exportieren\",\"exported\":\"Exaktes Wiederherstellungs-YAML exportiert.\",\"storageLoading\":\"Profilspeicher wird geladen…\",\"storageReady\":\"Profilspeicher ist beschreibbar.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Profilspeicher konnte nicht gelesen werden. Zentrale Änderungen sind deaktiviert. Die angezeigten mitgelieferten Profile stellen keine leere, intakte Bibliothek dar. Lade nach der Wiederherstellung des Speichers neu.\",\"conflict\":\"Die Bibliothek wurde geändert. Dein Entwurf blieb erhalten und die Zuweisungen wurden aktualisiert. Prüfe den aktuellen Stand und wiederhole dann die gewünschte Aktion ausdrücklich.\",\"selection\":\"Panelauswahl\",\"stateAssigned\":\"Revision zugewiesen\",\"stateUnassigned\":\"Keine Zuweisung\",\"stateAmbiguous\":\"Zuweisung ist mehrdeutig: Mehrere Paneltypen oder Standards passen. Prüfe die passenden Typen und gemeinsamen Standards; lege bei Bedarf ausdrücklich eine Panelausnahme fest.\",\"statePending\":\"Warten auf automatische Profilaktualisierung\",\"stateDelivered\":\"Revision übertragen; Aktivierung unverändert\",\"stateRefused\":\"Übertragung abgelehnt\",\"assignmentChanged\":\"Zuweisungen wurden während der Übertragung geändert. Abgeschlossene Übertragungen bleiben unten erhalten. Aktuelle Zuweisungen wurden aktualisiert; prüfe sie vor einem ausdrücklichen neuen Versuch.\",\"validate\":\"Validieren\",\"validating\":\"YAML wird validiert…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Gültiges Profil.\",\"incompatible\":\"Das Profil ist nicht kompatibel; behebe die gemeldeten Probleme.\",\"invalidProfile\":\"Ungültiges Profil\",\"noIssues\":\"Keine Validierungsprobleme.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"Zeile {line}:{column}\",\"deliverSection\":\"Panel-Werkzeuge\",\"assignSection\":\"Gemeinsamer Typstandard\",\"assignHelp\":\"Verwenden Sie ein gemeinsames Profil für Panels desselben mitgelieferten Typs. Gespeicherte Änderungen aktualisieren alle diesem Profil zugeordneten Panels automatisch.\",\"panelOverrideSection\":\"Anderes Profil für ein einzelnes Panel verwenden\",\"panelOverrideHelp\":\"Jedes Panel kann ein anderes vollständiges Profil verwenden. Wählen Sie das Ziel unter Panel-Werkzeuge und legen Sie seine Ausnahme fest. Das Aufheben stellt den gemeinsamen Typstandard wieder her.\",\"effectiveTypeDefault\":\"Wirksame Quelle: gemeinsamer Typstandard\",\"effectivePanelOverride\":\"Wirksame Quelle: Panelausnahme\",\"effectiveUnassigned\":\"Wirksame Quelle: keine Zuweisung\",\"effectiveAmbiguous\":\"Wirksame Quelle: passende Typen nicht eindeutig\",\"effectiveUnavailable\":\"Wirksame Quelle: nicht aktuell ermittelt\",\"selectAuto\":\"Automatisch auswählen\",\"rollback\":\"Profil zurücksetzen\",\"selectAutoConfirm\":\"Die automatische Profilauswahl für {panel} verwenden? Die Panel-App wird möglicherweise neu gestartet.\",\"rollbackConfirm\":\"{panel} auf das letzte funktionierende Profil zurücksetzen? Die Panel-App wird möglicherweise neu gestartet.\",\"automaticRecoveryUncertain\":\"Dieses Panel meldet nicht, welches Profil die automatische Auswahl verwendet. Das Standardprofil von Panel Assistant kann das vom Panel gewählte Profil ersetzen.\",\"centralRecoveryManaged\":\"Eine zentrale Zuweisung oder die Standardregeln für Profile können Vorrang vor dieser Wiederherstellungsaktion haben.\",\"recoverySection\":\"Migration und Wiederherstellung\",\"validationTitle\":\"Validierung\",\"comparedActive\":\"Vergleich mit aktivem Profil\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Keine inhaltlichen Änderungen gegenüber dem aktiven Profil.\",\"compareUnset\":\"(nicht festgelegt)\",\"saveFollowers\":\"Das Speichern aktualisiert {count} zugeordnete Panels automatisch. Offline-Panels werden beim erneuten Verbinden aktualisiert.\",\"saveProfile\":\"Das Speichern erstellt die nächste Revision dieses gemeinsamen Profils. Zugeordnete Panels werden automatisch aktualisiert.\",\"copyHelp\":\"Dies ist eine eigenständige Kopie. Bisherige Zuordnungen behalten ihr aktuelles Profil.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Dieses YAML ist bereits als benutzerdefiniertes Profil vorhanden. Ändern Sie die Kopie vor dem Speichern; bestehende Profile und die ihnen zugeordneten Panels bleiben unverändert.\",\"revisionHistory\":\"Frühere Revision (schreibgeschützt); bearbeiten Sie eine Kopie zur eigenständigen Verwendung.\",\"followingSection\":\"Automatische Profilaktualisierungen\",\"followingHelp\":\"Mitgelieferte Profile folgen automatisch den Aktualisierungen der Distribution. Gemeinsame Profile folgen gespeicherten Änderungen. Hier werden nur wartende Panels und Panels mit Handlungsbedarf aufgeführt.\",\"desiredRevision\":\"Gewünschte Revision\",\"appliedRevision\":\"Bestätigte laufende Revision\",\"stateOffline\":\"Warten auf erneute Panel-Verbindung\",\"stateApplying\":\"Profil wird angewendet\",\"stateApplied\":\"Angewendet\",\"stateRejected\":\"Profil abgelehnt; letztes funktionierendes Profil beibehalten\",\"stateRolledBack\":\"Profil zurückgesetzt; letztes funktionierendes Profil beibehalten\",\"stateUnsupported\":\"Für automatische Profile ist ein Update der Panel-App erforderlich\",\"stateError\":\"Profilaktualisierung fehlgeschlagen\",\"stateUnknown\":\"Nicht bestätigt\",\"noFollowers\":\"Keine Panels verfügbar.\",\"discoveryActive\":\"Profilspezifische Erkennungsregeln sind aktiv.\",\"discoveryPending\":\"Profilspezifische Erkennungsregeln warten auf den Start.\",\"discoveryFailed\":\"Einige profilspezifische Erkennungsregeln konnten nicht gestartet werden.\",\"discoverySection\":\"Geräteerkennung\",\"migrationGroups\":\"Gleiche wirksame Einstellungen teilen ein Profil. Ursprüngliche Revisionen und Bezeichnungen bleiben im Nachweis erhalten.\",\"sourceRevisions\":\"Ursprüngliche Revisionen\",\"savedFollowing\":\"Profil gespeichert. Zugeordnete Panels werden automatisch aktualisiert.\",\"historical\":\"Frühere Revision\",\"editingShared\":\"Gemeinsames Profil bearbeiten\",\"fleetHelp\":\"Beginnen Sie mit den von Ihren Panels gemeldeten Profilen und ihren gespeicherten Zuordnungen. Schalten Sie den Schalter aus, um die übrige Bibliothek zu durchsuchen.\",\"fleetReading\":\"Profile werden von Ihren Panels gelesen…\",\"fleetUnknown\":\"Einige Panels konnten nicht ausgelesen werden. Ihre aktuelle Profilnutzung ist unbekannt.\",\"fleetEmpty\":\"Keine passenden Bibliotheksprofile wurden gemeldet oder zugeordnet. Schalten Sie den Schalter aus, um alle Profile zu durchsuchen, oder kopieren Sie eine Panel-Revision mit den Panel-Werkzeugen in die Bibliothek.\",\"fleetOnlyOnPanel\":\"Diese genaue Revision ist nur auf dem Panel vorhanden. Kopieren Sie sie mit den Panel-Werkzeugen in die Bibliothek.\",\"fleetCount\":\"Meldende Panels: {count}\",\"usageSection\":\"Wo dieses Profil verwendet wird\",\"usageHelp\":\"Von Panels gemeldete Profile und gespeicherte Zuordnungen werden getrennt angezeigt. Passende Hardware allein bedeutet nicht, dass ein Profil verwendet wird.\",\"usageNone\":\"Keine Panels haben dieses Profil gemeldet.\",\"usageFollowing\":\"Diesem Profil folgend\",\"usageLastObserved\":\"Zuletzt beobachtetes Profil; aktuelle Nutzung nicht bestätigt\",\"updatesSummary\":\"{enrolled} von {total} Panels angemeldet · aktuell: {current} · wartend: {waiting} · Handlungsbedarf: {attention}\",\"updateSource\":\"Aktualisierungsquelle\",\"sourceSupplied\":\"Mitgeliefertes Profil automatisch\",\"sourceType\":\"Gemeinsamer Typstandard\",\"sourcePanel\":\"Panelspezifische Überschreibung\",\"sourceAssigned\":\"Gespeicherte Zuordnung\",\"sourceNotEnrolled\":\"Nicht angemeldet\",\"stateCurrent\":\"Aktuell\",\"runningUnknown\":\"Laufendes Profil nicht bestätigt\",\"updateTarget\":\"Aktualisierungsziel\",\"stateNotEnrolled\":\"Nicht angemeldet\",\"effectiveSupplied\":\"Wirksame Quelle: mitgeliefertes automatisches Standardprofil\",\"viewFleetOnly\":\"Nur Profile, die Ihre Panels verwenden\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Die Bereinigung der Sicherungen auf dem Panel steht aus.",
 			reclaimCompleted: "Die Bereinigung der Sicherungen auf dem Panel ist abgeschlossen.",
@@ -1270,7 +1270,7 @@ var n = Object.freeze({
 			searchSaved: "Guardado."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Las actualizaciones en directo no están disponibles. Los datos mostrados pueden estar desactualizados. Recarga para volver a conectar.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Perfiles de hardware\",\"note\":\"Los perfiles compartidos actualizan automáticamente los paneles asignados al guardarse. Los paneles sin conexión se actualizan al reconectarse. Los perfiles incluidos no cambian; edite una copia para personalizarlos. Para recuperar un panel, use la sección «Migración y recuperación» más abajo.\",\"about\":\"Acerca de los perfiles de hardware\",\"library\":\"Perfiles e historial de revisiones\",\"librarySize\":\"YAML almacenado: {size}\",\"delete\":\"Eliminar revisión\",\"deleteConfirm\":\"¿Eliminar permanentemente esta revisión de «{profile}» de la biblioteca de Home Assistant? Las copias de los paneles se conservan. Es posible que algún panel siga necesitando la copia de la biblioteca para recuperarse.\",\"deleted\":\"Revisión eliminada de la biblioteca.\",\"new\":\"Nuevo perfil\",\"fork\":\"Editar una copia\",\"discard\":\"Descartar cambios\",\"yaml\":\"YAML del perfil (pega YAML para importar)\",\"save\":\"Guardar perfil\",\"target\":\"Panel de destino\",\"inspect\":\"Actualizar el estado del panel\",\"preview\":\"Validar para el panel\",\"deliver\":\"Enviar al panel\",\"panelProfiles\":\"Perfiles de este panel\",\"capture\":\"Copiar la revisión del panel a la biblioteca\",\"activate\":\"Activar la revisión de la biblioteca (reiniciar la aplicación)\",\"chooseProfile\":\"Elija un perfil o una revisión\",\"choosePanel\":\"Elige un panel\",\"stock\":\"Incluido\",\"custom\":\"Personalizado\",\"offline\":\"offline\",\"stockHelp\":\"Las revisiones incluidas no se modifican. Al editarlas se guarda una revisión personalizada.\",\"customHelp\":\"Editar la última revisión actualiza todos los paneles que la siguen. Al guardar se conservan las revisiones anteriores que algún panel pueda necesitar.\",\"unsaved\":\"Cambios sin guardar. La validación los comprueba sin guardarlos. Guardar un perfil compartido actualiza los paneles que lo siguen.\",\"keepDraft\":\"Guarde o descarte los cambios antes de elegir otro perfil.\",\"forkHelp\":\"Edite y guarde un perfil personalizado independiente. Los paneles que siguen el original mantienen su perfil actual.\",\"failed\":\"La operación ha fallado. Actualiza y vuelve a intentarlo.\",\"working\":\"En curso…\",\"saved\":\"Perfil guardado en la biblioteca.\",\"refreshed\":\"Estado del panel actualizado.\",\"validated\":\"Se ha recibido el resultado de la validación. Revisa los detalles antes de enviarlo.\",\"delivered\":\"Revisión enviada. Se ha conservado el perfil actual del panel.\",\"activationRequested\":\"Activación solicitada. Actualiza el estado después de que la aplicación se reinicie para verificar la revisión activa.\",\"refused\":\"El panel no ha completado esta operación. Revisa los detalles.\",\"activationState\":\"Estado de activación\",\"active\":\"Perfil activo\",\"reportedProfile\":\"Perfil comunicado\",\"reload\":\"Recargar biblioteca y asignaciones\",\"profileType\":\"Tipo de panel incluido\",\"chooseType\":\"Elige un tipo de panel\",\"assignType\":\"Usar perfil como predeterminado compartido del tipo\",\"clearType\":\"Borrar valor predeterminado compartido del tipo\",\"assignPanel\":\"Usar perfil para este panel\",\"clearPanel\":\"Borrar excepción del panel\",\"storedAssignments\":\"Asignaciones guardadas (la excepción del panel tiene prioridad)\",\"desired\":\"Perfil deseado\",\"assignmentSaved\":\"Asignación guardada. Los paneles asignados se actualizarán automáticamente.\",\"offlineDesired\":\"Panel sin conexión. Su asignación guardada se conserva y se aplicará al reconectarse. El perfil en ejecución aún no está confirmado.\",\"reconcile\":\"Transferir la revisión asignada a este panel\",\"reconcileResult\":\"Resultados de entrega recibidos. Los paneles asignados también se actualizan automáticamente; compruebe el estado de ejecución confirmado a continuación.\",\"migrate\":\"Copiar inventario del panel a la biblioteca\",\"migration\":\"Actualizar comprobante de copia\",\"migrationComplete\":\"Copia completa del inventario exportado.\",\"migrationIncomplete\":\"Copia incompleta. Las revisiones locales conservadas y las referencias de recuperación se indican abajo.\",\"migrationBound\":\"La captura conserva las revisiones originales y las referencias de recuperación. Una configuración efectiva idéntica puede compartir un perfil administrado. Este comprobante no es una copia de seguridad completa ni permite eliminar los originales del panel.\",\"noMigration\":\"No hay comprobante de copia del inventario para este panel.\",\"recovery\":\"Bytes de recuperación conservados\",\"chooseRecovery\":\"Elige bytes guardados para exportar\",\"recoveryHelp\":\"Los bytes de recuperación se guardan separados de los perfiles utilizables de la biblioteca. La exportación conserva exactamente el YAML guardado; no lo valida, asigna ni activa.\",\"export\":\"Exportar YAML de recuperación exacto\",\"exported\":\"YAML de recuperación exacto exportado.\",\"storageLoading\":\"Cargando almacenamiento de perfiles…\",\"storageReady\":\"El almacenamiento de perfiles permite escritura.\",\"storageReadOnly\":\"El almacenamiento de perfiles es de solo lectura. Los cambios centrales están desactivados; los perfiles disponibles y las exportaciones de recuperación siguen siendo legibles.\",\"storageUnreadable\":\"No se ha podido leer el almacenamiento de perfiles. Los cambios centrales están desactivados. Los perfiles incluidos que se muestran no representan una biblioteca vacía en buen estado. Recarga después de restaurar el almacenamiento.\",\"conflict\":\"La biblioteca ha cambiado. Se ha conservado tu borrador y se han actualizado las asignaciones. Revisa el estado actual y vuelve a intentar explícitamente la acción deseada.\",\"selection\":\"Selección del panel\",\"stateAssigned\":\"Revisión asignada\",\"stateUnassigned\":\"Sin asignación\",\"stateAmbiguous\":\"La asignación es ambigua: coinciden varios tipos de panel o valores predeterminados. Revisa los tipos coincidentes y los valores predeterminados compartidos; establece una excepción explícita del panel si es necesario.\",\"statePending\":\"Esperando la actualización automática del perfil\",\"stateDelivered\":\"Revisión transferida; activación sin cambios\",\"stateRefused\":\"Transferencia rechazada\",\"assignmentChanged\":\"Las asignaciones cambiaron durante la transferencia. Las transferencias completadas se conservan abajo. Las asignaciones actuales se han actualizado; revísalas antes de reintentar explícitamente.\",\"validate\":\"Validar\",\"validating\":\"Validando YAML…\",\"validationNeedsPanel\":\"La validación necesita un panel conectado. Elija uno en Herramientas del panel.\",\"valid\":\"Perfil válido.\",\"incompatible\":\"El perfil no es compatible; corrige los problemas indicados.\",\"invalidProfile\":\"Perfil no válido\",\"noIssues\":\"No hay problemas de validación.\",\"notValidated\":\"Aún no se ha validado. Validar comprueba este YAML en el panel de destino sin guardarlo.\",\"yamlChanged\":\"El YAML ha cambiado. Valídalo antes de guardar o activar.\",\"yamlChangedIssue\":\"El YAML ha cambiado; valídalo para actualizar los problemas.\",\"lineColumn\":\"línea {line}:{column}\",\"deliverSection\":\"Herramientas del panel\",\"assignSection\":\"Valor predeterminado compartido del tipo\",\"assignHelp\":\"Use un perfil compartido para los paneles que coincidan con el mismo tipo incluido. Guardar los cambios actualiza automáticamente todos los paneles que siguen ese perfil.\",\"panelOverrideSection\":\"Usar un perfil diferente para un panel\",\"panelOverrideHelp\":\"Cualquier panel puede usar un perfil completo diferente. Elija el destino en Herramientas del panel y establezca su excepción. Al borrarla vuelve al perfil predeterminado compartido del tipo.\",\"effectiveTypeDefault\":\"Origen efectivo: valor predeterminado compartido del tipo\",\"effectivePanelOverride\":\"Origen efectivo: excepción del panel\",\"effectiveUnassigned\":\"Origen efectivo: sin asignación\",\"effectiveAmbiguous\":\"Origen efectivo: tipos coincidentes sin resolver\",\"effectiveUnavailable\":\"Origen efectivo: sin resolución actualizada\",\"selectAuto\":\"Usar selección automática\",\"rollback\":\"Revertir perfil\",\"selectAutoConfirm\":\"¿Usar la selección automática de perfil en {panel}? Es posible que la aplicación del panel se reinicie.\",\"rollbackConfirm\":\"¿Restaurar el último perfil válido de {panel}? Es posible que la aplicación del panel se reinicie.\",\"automaticRecoveryUncertain\":\"Este panel no indica qué perfil usará la selección automática. El perfil predeterminado de Panel Assistant puede sustituir al elegido por el panel.\",\"centralRecoveryManaged\":\"Una asignación central o la política de perfiles predeterminada puede prevalecer sobre esta acción de recuperación.\",\"recoverySection\":\"Migración y recuperación\",\"validationTitle\":\"Validación\",\"comparedActive\":\"Comparado con el activo\",\"comparePending\":\"Valida el YAML actual para compararlo con el perfil activo.\",\"compareNoChanges\":\"No hay cambios semánticos respecto al perfil activo.\",\"compareUnset\":\"(sin definir)\",\"saveFollowers\":\"Guardar actualiza automáticamente {count} paneles que siguen este perfil. Los paneles sin conexión se actualizan al reconectarse.\",\"saveProfile\":\"Guardar crea la siguiente revisión de este perfil compartido. Los paneles que lo usan se actualizan automáticamente.\",\"copyHelp\":\"Esta es una copia independiente. Los paneles que siguen el original mantienen su perfil actual.\",\"copyNeedsChange\":\"Este YAML ya existe como perfil personalizado. Modifique la copia antes de guardarla; los perfiles existentes y los paneles que los siguen no cambian.\",\"revisionHistory\":\"Revisión anterior (solo lectura); edite una copia para usarla por separado.\",\"followingSection\":\"Actualizaciones automáticas de perfiles\",\"followingHelp\":\"Los perfiles incluidos siguen automáticamente las actualizaciones de la distribución. Los perfiles compartidos siguen los cambios guardados. Aquí solo se muestran los paneles en espera o que requieren atención.\",\"desiredRevision\":\"Revisión deseada\",\"appliedRevision\":\"Revisión en ejecución confirmada\",\"stateOffline\":\"Esperando que el panel se reconecte\",\"stateApplying\":\"Aplicando perfil\",\"stateApplied\":\"Aplicado\",\"stateRejected\":\"Perfil rechazado; se conserva el último perfil funcional\",\"stateRolledBack\":\"Perfil revertido; se conserva el último perfil funcional\",\"stateUnsupported\":\"Los perfiles automáticos requieren actualizar la aplicación del panel\",\"stateError\":\"Error al actualizar el perfil\",\"stateUnknown\":\"Sin confirmar\",\"noFollowers\":\"No hay paneles disponibles.\",\"discoveryActive\":\"Las reglas de detección de perfiles están activas.\",\"discoveryPending\":\"Las reglas de detección de perfiles esperan iniciarse.\",\"discoveryFailed\":\"No se pudieron iniciar algunas reglas de detección de perfiles.\",\"discoverySection\":\"Detección\",\"migrationGroups\":\"Una configuración efectiva idéntica comparte un perfil. Las revisiones y los nombres originales permanecen en el comprobante.\",\"sourceRevisions\":\"Revisiones originales\",\"savedFollowing\":\"Perfil guardado. Los paneles que lo siguen se actualizan automáticamente.\",\"historical\":\"Revisión anterior\",\"editingShared\":\"Editando perfil compartido\",\"fleetHelp\":\"Empieza por los perfiles que indican tus paneles y sus asignaciones guardadas. Desactiva el interruptor para explorar el resto de la biblioteca.\",\"fleetReading\":\"Leyendo perfiles de tus paneles…\",\"fleetUnknown\":\"No se pudieron leer algunos paneles. Se desconoce qué perfil usan actualmente.\",\"fleetEmpty\":\"No se indican ni hay asignados perfiles coincidentes de la biblioteca. Desactiva el interruptor para explorar todos los perfiles o copia una revisión del panel a la biblioteca con las herramientas del panel.\",\"fleetOnlyOnPanel\":\"Esta revisión exacta solo está en el panel. Usa las herramientas del panel para copiarla a la biblioteca.\",\"fleetCount\":\"Paneles que informan: {count}\",\"usageSection\":\"Dónde se usa este perfil\",\"usageHelp\":\"Los perfiles indicados por los paneles y las asignaciones guardadas se muestran por separado. Que el hardware coincida no significa por sí solo que se esté usando un perfil.\",\"usageNone\":\"Ningún panel ha indicado este perfil.\",\"usageFollowing\":\"Siguiendo este perfil\",\"usageLastObserved\":\"Último perfil observado; uso actual sin confirmar\",\"updatesSummary\":\"Paneles inscritos: {enrolled} de {total} · actualizados: {current} · en espera: {waiting} · requieren atención: {attention}\",\"updateSource\":\"Origen de la actualización\",\"sourceSupplied\":\"Perfil incluido automáticamente\",\"sourceType\":\"Predeterminado compartido por tipo\",\"sourcePanel\":\"Excepción por panel\",\"sourceAssigned\":\"Asignación guardada\",\"sourceNotEnrolled\":\"Sin inscribir\",\"stateCurrent\":\"Actualizado\",\"runningUnknown\":\"Perfil en ejecución sin confirmar\",\"updateTarget\":\"Destino de la actualización\",\"stateNotEnrolled\":\"Sin inscribir\",\"effectiveSupplied\":\"Origen efectivo: predeterminado automático incluido\",\"viewFleetOnly\":\"Solo perfiles que usan tus paneles\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Perfiles de hardware\",\"note\":\"Los perfiles compartidos actualizan automáticamente los paneles asignados al guardarse. Los paneles sin conexión se actualizan al reconectarse. Los perfiles incluidos no cambian; edite una copia para personalizarlos. Para recuperar un panel, use la sección «Migración y recuperación» más abajo.\",\"about\":\"Acerca de los perfiles de hardware\",\"library\":\"Perfiles e historial de revisiones\",\"librarySize\":\"YAML almacenado: {size}\",\"delete\":\"Eliminar revisión\",\"deleteConfirm\":\"¿Eliminar permanentemente esta revisión de «{profile}» de la biblioteca de Home Assistant? Las copias de los paneles se conservan. Es posible que algún panel siga necesitando la copia de la biblioteca para recuperarse.\",\"deleted\":\"Revisión eliminada de la biblioteca.\",\"new\":\"Nuevo perfil\",\"fork\":\"Editar una copia\",\"discard\":\"Descartar cambios\",\"yaml\":\"YAML del perfil (pega YAML para importar)\",\"save\":\"Guardar perfil\",\"target\":\"Panel de destino\",\"inspect\":\"Actualizar el estado del panel\",\"preview\":\"Validar para el panel\",\"deliver\":\"Enviar al panel\",\"panelProfiles\":\"Perfiles de este panel\",\"capture\":\"Copiar la revisión del panel a la biblioteca\",\"activate\":\"Activar la revisión de la biblioteca (reiniciar la aplicación)\",\"chooseProfile\":\"Elija un perfil o una revisión\",\"choosePanel\":\"Elige un panel\",\"stock\":\"Incluido\",\"custom\":\"Personalizado\",\"offline\":\"offline\",\"stockHelp\":\"Las revisiones incluidas no se modifican. Al editarlas se guarda una revisión personalizada.\",\"customHelp\":\"Editar la última revisión actualiza todos los paneles que la siguen. Al guardar se conservan las revisiones anteriores que algún panel pueda necesitar.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Guarde o descarte los cambios antes de elegir otro perfil.\",\"forkHelp\":\"Edite y guarde un perfil personalizado independiente. Los paneles que siguen el original mantienen su perfil actual.\",\"failed\":\"La operación ha fallado. Actualiza y vuelve a intentarlo.\",\"working\":\"En curso…\",\"saved\":\"Perfil guardado en la biblioteca.\",\"refreshed\":\"Estado del panel actualizado.\",\"validated\":\"Se ha recibido el resultado de la validación. Revisa los detalles antes de enviarlo.\",\"delivered\":\"Revisión enviada. Se ha conservado el perfil actual del panel.\",\"activationRequested\":\"Activación solicitada. Actualiza el estado después de que la aplicación se reinicie para verificar la revisión activa.\",\"refused\":\"El panel no ha completado esta operación. Revisa los detalles.\",\"activationState\":\"Estado de activación\",\"active\":\"Perfil activo\",\"reportedProfile\":\"Perfil comunicado\",\"reload\":\"Recargar biblioteca y asignaciones\",\"profileType\":\"Tipo de panel incluido\",\"chooseType\":\"Elige un tipo de panel\",\"assignType\":\"Usar perfil como predeterminado compartido del tipo\",\"clearType\":\"Borrar valor predeterminado compartido del tipo\",\"assignPanel\":\"Usar perfil para este panel\",\"clearPanel\":\"Borrar excepción del panel\",\"storedAssignments\":\"Asignaciones guardadas (la excepción del panel tiene prioridad)\",\"desired\":\"Perfil deseado\",\"assignmentSaved\":\"Asignación guardada. Los paneles asignados se actualizarán automáticamente.\",\"offlineDesired\":\"Panel sin conexión. Su asignación guardada se conserva y se aplicará al reconectarse. El perfil en ejecución aún no está confirmado.\",\"reconcile\":\"Transferir la revisión asignada a este panel\",\"reconcileResult\":\"Resultados de entrega recibidos. Los paneles asignados también se actualizan automáticamente; compruebe el estado de ejecución confirmado a continuación.\",\"migrate\":\"Copiar inventario del panel a la biblioteca\",\"migration\":\"Actualizar comprobante de copia\",\"migrationComplete\":\"Copia completa del inventario exportado.\",\"migrationIncomplete\":\"Copia incompleta. Las revisiones locales conservadas y las referencias de recuperación se indican abajo.\",\"migrationBound\":\"La captura conserva las revisiones originales y las referencias de recuperación. Una configuración efectiva idéntica puede compartir un perfil administrado. Este comprobante no es una copia de seguridad completa ni permite eliminar los originales del panel.\",\"noMigration\":\"No hay comprobante de copia del inventario para este panel.\",\"recovery\":\"Bytes de recuperación conservados\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Los bytes de recuperación se guardan separados de los perfiles utilizables de la biblioteca. La exportación conserva exactamente el YAML guardado; no lo valida, asigna ni activa.\",\"export\":\"Exportar YAML de recuperación exacto\",\"exported\":\"YAML de recuperación exacto exportado.\",\"storageLoading\":\"Cargando almacenamiento de perfiles…\",\"storageReady\":\"El almacenamiento de perfiles permite escritura.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"No se ha podido leer el almacenamiento de perfiles. Los cambios centrales están desactivados. Los perfiles incluidos que se muestran no representan una biblioteca vacía en buen estado. Recarga después de restaurar el almacenamiento.\",\"conflict\":\"La biblioteca ha cambiado. Se ha conservado tu borrador y se han actualizado las asignaciones. Revisa el estado actual y vuelve a intentar explícitamente la acción deseada.\",\"selection\":\"Selección del panel\",\"stateAssigned\":\"Revisión asignada\",\"stateUnassigned\":\"Sin asignación\",\"stateAmbiguous\":\"La asignación es ambigua: coinciden varios tipos de panel o valores predeterminados. Revisa los tipos coincidentes y los valores predeterminados compartidos; establece una excepción explícita del panel si es necesario.\",\"statePending\":\"Esperando la actualización automática del perfil\",\"stateDelivered\":\"Revisión transferida; activación sin cambios\",\"stateRefused\":\"Transferencia rechazada\",\"assignmentChanged\":\"Las asignaciones cambiaron durante la transferencia. Las transferencias completadas se conservan abajo. Las asignaciones actuales se han actualizado; revísalas antes de reintentar explícitamente.\",\"validate\":\"Validar\",\"validating\":\"Validando YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Perfil válido.\",\"incompatible\":\"El perfil no es compatible; corrige los problemas indicados.\",\"invalidProfile\":\"Perfil no válido\",\"noIssues\":\"No hay problemas de validación.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"línea {line}:{column}\",\"deliverSection\":\"Herramientas del panel\",\"assignSection\":\"Valor predeterminado compartido del tipo\",\"assignHelp\":\"Use un perfil compartido para los paneles que coincidan con el mismo tipo incluido. Guardar los cambios actualiza automáticamente todos los paneles que siguen ese perfil.\",\"panelOverrideSection\":\"Usar un perfil diferente para un panel\",\"panelOverrideHelp\":\"Cualquier panel puede usar un perfil completo diferente. Elija el destino en Herramientas del panel y establezca su excepción. Al borrarla vuelve al perfil predeterminado compartido del tipo.\",\"effectiveTypeDefault\":\"Origen efectivo: valor predeterminado compartido del tipo\",\"effectivePanelOverride\":\"Origen efectivo: excepción del panel\",\"effectiveUnassigned\":\"Origen efectivo: sin asignación\",\"effectiveAmbiguous\":\"Origen efectivo: tipos coincidentes sin resolver\",\"effectiveUnavailable\":\"Origen efectivo: sin resolución actualizada\",\"selectAuto\":\"Usar selección automática\",\"rollback\":\"Revertir perfil\",\"selectAutoConfirm\":\"¿Usar la selección automática de perfil en {panel}? Es posible que la aplicación del panel se reinicie.\",\"rollbackConfirm\":\"¿Restaurar el último perfil válido de {panel}? Es posible que la aplicación del panel se reinicie.\",\"automaticRecoveryUncertain\":\"Este panel no indica qué perfil usará la selección automática. El perfil predeterminado de Panel Assistant puede sustituir al elegido por el panel.\",\"centralRecoveryManaged\":\"Una asignación central o la política de perfiles predeterminada puede prevalecer sobre esta acción de recuperación.\",\"recoverySection\":\"Migración y recuperación\",\"validationTitle\":\"Validación\",\"comparedActive\":\"Comparado con el activo\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"No hay cambios semánticos respecto al perfil activo.\",\"compareUnset\":\"(sin definir)\",\"saveFollowers\":\"Guardar actualiza automáticamente {count} paneles que siguen este perfil. Los paneles sin conexión se actualizan al reconectarse.\",\"saveProfile\":\"Guardar crea la siguiente revisión de este perfil compartido. Los paneles que lo usan se actualizan automáticamente.\",\"copyHelp\":\"Esta es una copia independiente. Los paneles que siguen el original mantienen su perfil actual.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Este YAML ya existe como perfil personalizado. Modifique la copia antes de guardarla; los perfiles existentes y los paneles que los siguen no cambian.\",\"revisionHistory\":\"Revisión anterior (solo lectura); edite una copia para usarla por separado.\",\"followingSection\":\"Actualizaciones automáticas de perfiles\",\"followingHelp\":\"Los perfiles incluidos siguen automáticamente las actualizaciones de la distribución. Los perfiles compartidos siguen los cambios guardados. Aquí solo se muestran los paneles en espera o que requieren atención.\",\"desiredRevision\":\"Revisión deseada\",\"appliedRevision\":\"Revisión en ejecución confirmada\",\"stateOffline\":\"Esperando que el panel se reconecte\",\"stateApplying\":\"Aplicando perfil\",\"stateApplied\":\"Aplicado\",\"stateRejected\":\"Perfil rechazado; se conserva el último perfil funcional\",\"stateRolledBack\":\"Perfil revertido; se conserva el último perfil funcional\",\"stateUnsupported\":\"Los perfiles automáticos requieren actualizar la aplicación del panel\",\"stateError\":\"Error al actualizar el perfil\",\"stateUnknown\":\"Sin confirmar\",\"noFollowers\":\"No hay paneles disponibles.\",\"discoveryActive\":\"Las reglas de detección de perfiles están activas.\",\"discoveryPending\":\"Las reglas de detección de perfiles esperan iniciarse.\",\"discoveryFailed\":\"No se pudieron iniciar algunas reglas de detección de perfiles.\",\"discoverySection\":\"Detección\",\"migrationGroups\":\"Una configuración efectiva idéntica comparte un perfil. Las revisiones y los nombres originales permanecen en el comprobante.\",\"sourceRevisions\":\"Revisiones originales\",\"savedFollowing\":\"Perfil guardado. Los paneles que lo siguen se actualizan automáticamente.\",\"historical\":\"Revisión anterior\",\"editingShared\":\"Editando perfil compartido\",\"fleetHelp\":\"Empieza por los perfiles que indican tus paneles y sus asignaciones guardadas. Desactiva el interruptor para explorar el resto de la biblioteca.\",\"fleetReading\":\"Leyendo perfiles de tus paneles…\",\"fleetUnknown\":\"No se pudieron leer algunos paneles. Se desconoce qué perfil usan actualmente.\",\"fleetEmpty\":\"No se indican ni hay asignados perfiles coincidentes de la biblioteca. Desactiva el interruptor para explorar todos los perfiles o copia una revisión del panel a la biblioteca con las herramientas del panel.\",\"fleetOnlyOnPanel\":\"Esta revisión exacta solo está en el panel. Usa las herramientas del panel para copiarla a la biblioteca.\",\"fleetCount\":\"Paneles que informan: {count}\",\"usageSection\":\"Dónde se usa este perfil\",\"usageHelp\":\"Los perfiles indicados por los paneles y las asignaciones guardadas se muestran por separado. Que el hardware coincida no significa por sí solo que se esté usando un perfil.\",\"usageNone\":\"Ningún panel ha indicado este perfil.\",\"usageFollowing\":\"Siguiendo este perfil\",\"usageLastObserved\":\"Último perfil observado; uso actual sin confirmar\",\"updatesSummary\":\"Paneles inscritos: {enrolled} de {total} · actualizados: {current} · en espera: {waiting} · requieren atención: {attention}\",\"updateSource\":\"Origen de la actualización\",\"sourceSupplied\":\"Perfil incluido automáticamente\",\"sourceType\":\"Predeterminado compartido por tipo\",\"sourcePanel\":\"Excepción por panel\",\"sourceAssigned\":\"Asignación guardada\",\"sourceNotEnrolled\":\"Sin inscribir\",\"stateCurrent\":\"Actualizado\",\"runningUnknown\":\"Perfil en ejecución sin confirmar\",\"updateTarget\":\"Destino de la actualización\",\"stateNotEnrolled\":\"Sin inscribir\",\"effectiveSupplied\":\"Origen efectivo: predeterminado automático incluido\",\"viewFleetOnly\":\"Solo perfiles que usan tus paneles\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "La limpieza de copias de seguridad del panel está pendiente.",
 			reclaimCompleted: "Se completó la limpieza de copias de seguridad del panel.",
@@ -1606,7 +1606,7 @@ var n = Object.freeze({
 			searchSaved: "Enregistré."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Les mises à jour en direct sont indisponibles. Les données affichées peuvent être obsolètes. Rechargez pour vous reconnecter.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profils matériels\",\"note\":\"Les profils partagés mettent automatiquement à jour les panneaux affectés lors de leur enregistrement. Les panneaux hors ligne sont mis à jour à leur reconnexion. Les profils fournis restent inchangés ; modifiez une copie pour les personnaliser. Pour rétablir un panneau, utilisez la section « Migration et récupération » ci-dessous.\",\"about\":\"À propos des profils matériels\",\"library\":\"Profils et historique des révisions\",\"librarySize\":\"YAML stocké : {size}\",\"delete\":\"Supprimer la révision\",\"deleteConfirm\":\"Supprimer définitivement cette révision de « {profile} » de la bibliothèque de Home Assistant ? Les copies présentes sur les panneaux sont conservées. Un panneau pourrait encore avoir besoin de la copie de la bibliothèque pour sa récupération.\",\"deleted\":\"Révision supprimée de la bibliothèque.\",\"new\":\"Nouveau profil\",\"fork\":\"Modifier une copie\",\"discard\":\"Abandonner les modifications\",\"yaml\":\"YAML du profil (collez du YAML pour importer)\",\"save\":\"Enregistrer le profil\",\"target\":\"Panneau cible\",\"inspect\":\"Actualiser l’état du panneau\",\"preview\":\"Valider pour le panneau\",\"deliver\":\"Envoyer au panneau\",\"panelProfiles\":\"Profils sur ce panneau\",\"capture\":\"Copier la révision du panneau dans la bibliothèque\",\"activate\":\"Activer la révision de la bibliothèque (redémarrer l’application)\",\"chooseProfile\":\"Choisir un profil ou une révision\",\"choosePanel\":\"Choisissez un panneau\",\"stock\":\"Fourni\",\"custom\":\"Personnalisé\",\"offline\":\"hors ligne\",\"stockHelp\":\"Les révisions fournies restent inchangées. Leur modification enregistre une révision personnalisée.\",\"customHelp\":\"Modifier la dernière révision met à jour tous les panneaux qui la suivent. L’enregistrement conserve les révisions précédentes dont un panneau peut avoir besoin.\",\"unsaved\":\"Modifications non enregistrées. La validation les vérifie sans les enregistrer. Enregistrer un profil partagé met à jour les panneaux qui le suivent.\",\"keepDraft\":\"Enregistrez ou abandonnez vos modifications avant de choisir un autre profil.\",\"forkHelp\":\"Modifiez et enregistrez un profil personnalisé indépendant. Les panneaux suivant l’original conservent leur profil actuel.\",\"failed\":\"L’opération a échoué. Actualisez et réessayez.\",\"working\":\"En cours…\",\"saved\":\"Profil enregistré dans la bibliothèque.\",\"refreshed\":\"État du panneau actualisé.\",\"validated\":\"Le résultat de la validation a été reçu. Examinez les détails avant l’envoi.\",\"delivered\":\"Révision envoyée. Le profil actuel du panneau a été conservé.\",\"activationRequested\":\"Activation demandée. Actualisez l’état après le redémarrage de l’application pour vérifier la révision active.\",\"refused\":\"Le panneau n’a pas terminé cette opération. Examinez les détails.\",\"activationState\":\"État d’activation\",\"active\":\"Profil actif\",\"reportedProfile\":\"Profil signalé\",\"reload\":\"Recharger la bibliothèque et les affectations\",\"profileType\":\"Type de panneau fourni\",\"chooseType\":\"Quel type de panneau ?\",\"assignType\":\"Utiliser le profil comme valeur partagée par défaut du type\",\"clearType\":\"Effacer la valeur par défaut commune au type\",\"assignPanel\":\"Utiliser le profil pour ce panneau\",\"clearPanel\":\"Effacer l’exception du panneau\",\"storedAssignments\":\"Affectations enregistrées (l’exception du panneau est prioritaire)\",\"desired\":\"Profil souhaité\",\"assignmentSaved\":\"Affectation enregistrée. Les panneaux affectés seront mis à jour automatiquement.\",\"offlineDesired\":\"Panneau hors ligne. Son affectation enregistrée est conservée et sera appliquée à sa reconnexion. Le profil en cours d’exécution n’est pas encore confirmé.\",\"reconcile\":\"Transférer la révision affectée à ce panneau\",\"reconcileResult\":\"Résultats du transfert reçus. Les panneaux affectés se mettent aussi à jour automatiquement ; vérifiez ci-dessous l’état d’exécution confirmé.\",\"migrate\":\"Copier l’inventaire du panneau dans la bibliothèque\",\"migration\":\"Actualiser le compte rendu de copie\",\"migrationComplete\":\"Copie complète de l’inventaire exporté.\",\"migrationIncomplete\":\"Copie incomplète. Les révisions locales conservées et les références de récupération sont indiquées ci-dessous.\",\"migrationBound\":\"La capture conserve les révisions d’origine et les références de récupération. Des réglages effectifs identiques peuvent partager un profil géré. Ce reçu n’est pas une sauvegarde complète et n’autorise pas la suppression des originaux sur le panneau.\",\"noMigration\":\"Aucun compte rendu de copie d’inventaire pour ce panneau.\",\"recovery\":\"Octets de récupération conservés\",\"chooseRecovery\":\"Choisir les octets gardés à exporter\",\"recoveryHelp\":\"Les octets de récupération sont conservés séparément des profils utilisables de la bibliothèque. L’export préserve exactement le YAML conservé ; il ne le valide, ne l’affecte ni ne l’active.\",\"export\":\"Exporter le YAML de récupération exact\",\"exported\":\"YAML de récupération exact exporté.\",\"storageLoading\":\"Chargement du stockage des profils…\",\"storageReady\":\"Le stockage des profils est accessible en écriture.\",\"storageReadOnly\":\"Le stockage des profils est en lecture seule. Les modifications centrales sont désactivées ; les profils disponibles et les exports de récupération restent lisibles.\",\"storageUnreadable\":\"Impossible de lire le stockage des profils. Les modifications centrales sont désactivées. Les profils fournis affichés ne représentent pas une bibliothèque vide et fonctionnelle. Rechargez après avoir restauré le stockage.\",\"conflict\":\"La bibliothèque a changé. Votre brouillon a été conservé et les affectations actualisées. Vérifiez l’état actuel, puis relancez explicitement l’action souhaitée.\",\"selection\":\"Choix du panneau\",\"stateAssigned\":\"Révision affectée\",\"stateUnassigned\":\"Aucune affectation\",\"stateAmbiguous\":\"L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Vérifiez les types correspondants et les valeurs par défaut communes ; définissez une exception explicite pour le panneau si nécessaire.\",\"statePending\":\"En attente de mise à jour automatique du profil\",\"stateDelivered\":\"Révision transférée ; activation inchangée\",\"stateRefused\":\"Transfert refusé\",\"assignmentChanged\":\"Les affectations ont changé pendant le transfert. Les transferts terminés sont conservés ci-dessous. Les affectations actuelles ont été actualisées ; vérifiez-les avant de réessayer explicitement.\",\"validate\":\"Valider\",\"validating\":\"Validation du YAML…\",\"validationNeedsPanel\":\"La validation nécessite un panneau connecté. Choisissez-en un dans Outils du panneau.\",\"valid\":\"Profil valide.\",\"incompatible\":\"Le profil n’est pas compatible ; corrigez les problèmes signalés.\",\"invalidProfile\":\"Profil non valide\",\"noIssues\":\"Aucun problème de validation.\",\"notValidated\":\"Pas encore validé. Valider vérifie ce YAML sur le panneau cible sans l’enregistrer.\",\"yamlChanged\":\"Le YAML a changé. Validez-le avant d’enregistrer ou d’activer.\",\"yamlChangedIssue\":\"Le YAML a changé ; validez-le pour actualiser les problèmes.\",\"lineColumn\":\"ligne {line}:{column}\",\"deliverSection\":\"Outils du panneau\",\"assignSection\":\"Valeur par défaut commune au type\",\"assignHelp\":\"Utilisez un profil partagé pour les panneaux correspondant au même type fourni. Enregistrer les modifications met automatiquement à jour tous les panneaux qui suivent ce profil.\",\"panelOverrideSection\":\"Utiliser un autre profil pour un seul panneau\",\"panelOverrideHelp\":\"Chaque panneau peut utiliser un autre profil complet. Choisissez la cible dans Outils du panneau, puis définissez son exception. La supprimer rétablit le profil partagé par défaut du type.\",\"effectiveTypeDefault\":\"Source effective : valeur par défaut commune au type\",\"effectivePanelOverride\":\"Source effective : exception du panneau\",\"effectiveUnassigned\":\"Source effective : aucune affectation\",\"effectiveAmbiguous\":\"Source effective : types correspondants non résolus\",\"effectiveUnavailable\":\"Source effective : non déterminée récemment\",\"selectAuto\":\"Utiliser la sélection automatique\",\"rollback\":\"Rétablir le profil\",\"selectAutoConfirm\":\"Utiliser la sélection automatique du profil sur {panel} ? L’application du panneau peut redémarrer.\",\"rollbackConfirm\":\"Rétablir le dernier profil fonctionnel de {panel} ? L’application du panneau peut redémarrer.\",\"automaticRecoveryUncertain\":\"Ce panneau n’indique pas quel profil sera utilisé par la sélection automatique. Le profil par défaut de Panel Assistant peut remplacer celui choisi par le panneau.\",\"centralRecoveryManaged\":\"Une affectation centrale ou la politique de profil par défaut peut prendre le pas sur cette action de récupération.\",\"recoverySection\":\"Migration et récupération\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Comparaison avec le profil actif\",\"comparePending\":\"Validez le YAML actuel pour le comparer au profil actif.\",\"compareNoChanges\":\"Aucun changement sémantique par rapport au profil actif.\",\"compareUnset\":\"(non défini)\",\"saveFollowers\":\"L’enregistrement met automatiquement à jour {count} panneaux suivant ce profil. Les panneaux hors ligne sont mis à jour à leur reconnexion.\",\"saveProfile\":\"L’enregistrement crée la révision suivante de ce profil partagé. Les panneaux qui l’utilisent se mettent à jour automatiquement.\",\"copyHelp\":\"Il s’agit d’une copie indépendante. Les panneaux suivant l’original conservent leur profil actuel.\",\"copyNeedsChange\":\"Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.\",\"revisionHistory\":\"Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.\",\"followingSection\":\"Mises à jour automatiques des profils\",\"followingHelp\":\"Les profils fournis suivent automatiquement les mises à jour de la distribution. Les profils partagés suivent les modifications enregistrées. Seuls les panneaux en attente ou nécessitant une intervention sont affichés ici.\",\"desiredRevision\":\"Révision souhaitée\",\"appliedRevision\":\"Révision en cours d’exécution confirmée\",\"stateOffline\":\"En attente de reconnexion du panneau\",\"stateApplying\":\"Application du profil\",\"stateApplied\":\"Appliqué\",\"stateRejected\":\"Profil refusé ; dernier profil fonctionnel conservé\",\"stateRolledBack\":\"Profil rétabli ; dernier profil fonctionnel conservé\",\"stateUnsupported\":\"Une mise à jour de l’application du panneau est requise pour les profils automatiques\",\"stateError\":\"Échec de la mise à jour du profil\",\"stateUnknown\":\"Non confirmé\",\"noFollowers\":\"Aucun panneau disponible.\",\"discoveryActive\":\"Les règles de découverte des profils sont actives.\",\"discoveryPending\":\"Les règles de découverte des profils attendent leur démarrage.\",\"discoveryFailed\":\"Certaines règles de découverte des profils n’ont pas pu démarrer.\",\"discoverySection\":\"Découverte\",\"migrationGroups\":\"Des réglages effectifs identiques partagent un profil. Les révisions et libellés d’origine restent dans le reçu.\",\"sourceRevisions\":\"Révisions d’origine\",\"savedFollowing\":\"Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.\",\"historical\":\"Révision précédente\",\"editingShared\":\"Modification du profil partagé\",\"fleetHelp\":\"Commencez par les profils signalés par vos panneaux et leurs affectations enregistrées. Désactivez l’interrupteur pour parcourir le reste de la bibliothèque.\",\"fleetReading\":\"Lecture des profils de vos panneaux…\",\"fleetUnknown\":\"Certains panneaux n’ont pas pu être lus. Leur utilisation actuelle des profils est inconnue.\",\"fleetEmpty\":\"Aucun profil correspondant de la bibliothèque n’est signalé ou affecté. Désactivez l’interrupteur pour parcourir tous les profils ou copiez une révision du panneau dans la bibliothèque avec les outils du panneau.\",\"fleetOnlyOnPanel\":\"Cette révision exacte se trouve uniquement sur le panneau. Utilisez les outils du panneau pour la copier dans la bibliothèque.\",\"fleetCount\":\"Panneaux signalant ce profil : {count}\",\"usageSection\":\"Où ce profil est utilisé\",\"usageHelp\":\"Les profils signalés par les panneaux et les affectations enregistrées sont affichés séparément. La seule correspondance du matériel ne signifie pas qu’un profil est utilisé.\",\"usageNone\":\"Aucun panneau n’a signalé ce profil.\",\"usageFollowing\":\"Suivent ce profil\",\"usageLastObserved\":\"Dernier profil observé ; utilisation actuelle non confirmée\",\"updatesSummary\":\"Panneaux inscrits : {enrolled} sur {total} · à jour : {current} · en attente : {waiting} · nécessitant une intervention : {attention}\",\"updateSource\":\"Source de mise à jour\",\"sourceSupplied\":\"Profil fourni automatiquement\",\"sourceType\":\"Valeur partagée par défaut du type\",\"sourcePanel\":\"Dérogation par panneau\",\"sourceAssigned\":\"Affectation enregistrée\",\"sourceNotEnrolled\":\"Non inscrit\",\"stateCurrent\":\"À jour\",\"runningUnknown\":\"Profil en cours d’exécution non confirmé\",\"updateTarget\":\"Cible de mise à jour\",\"stateNotEnrolled\":\"Non inscrit\",\"effectiveSupplied\":\"Source effective : profil fourni par défaut automatiquement\",\"viewFleetOnly\":\"Uniquement les profils utilisés par vos panneaux\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profils matériels\",\"note\":\"Les profils partagés mettent automatiquement à jour les panneaux affectés lors de leur enregistrement. Les panneaux hors ligne sont mis à jour à leur reconnexion. Les profils fournis restent inchangés ; modifiez une copie pour les personnaliser. Pour rétablir un panneau, utilisez la section « Migration et récupération » ci-dessous.\",\"about\":\"À propos des profils matériels\",\"library\":\"Profils et historique des révisions\",\"librarySize\":\"YAML stocké : {size}\",\"delete\":\"Supprimer la révision\",\"deleteConfirm\":\"Supprimer définitivement cette révision de « {profile} » de la bibliothèque de Home Assistant ? Les copies présentes sur les panneaux sont conservées. Un panneau pourrait encore avoir besoin de la copie de la bibliothèque pour sa récupération.\",\"deleted\":\"Révision supprimée de la bibliothèque.\",\"new\":\"Nouveau profil\",\"fork\":\"Modifier une copie\",\"discard\":\"Abandonner les modifications\",\"yaml\":\"YAML du profil (collez du YAML pour importer)\",\"save\":\"Enregistrer le profil\",\"target\":\"Panneau cible\",\"inspect\":\"Actualiser l’état du panneau\",\"preview\":\"Valider pour le panneau\",\"deliver\":\"Envoyer au panneau\",\"panelProfiles\":\"Profils sur ce panneau\",\"capture\":\"Copier la révision du panneau dans la bibliothèque\",\"activate\":\"Activer la révision de la bibliothèque (redémarrer l’application)\",\"chooseProfile\":\"Choisir un profil ou une révision\",\"choosePanel\":\"Choisissez un panneau\",\"stock\":\"Fourni\",\"custom\":\"Personnalisé\",\"offline\":\"hors ligne\",\"stockHelp\":\"Les révisions fournies restent inchangées. Leur modification enregistre une révision personnalisée.\",\"customHelp\":\"Modifier la dernière révision met à jour tous les panneaux qui la suivent. L’enregistrement conserve les révisions précédentes dont un panneau peut avoir besoin.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Enregistrez ou abandonnez vos modifications avant de choisir un autre profil.\",\"forkHelp\":\"Modifiez et enregistrez un profil personnalisé indépendant. Les panneaux suivant l’original conservent leur profil actuel.\",\"failed\":\"L’opération a échoué. Actualisez et réessayez.\",\"working\":\"En cours…\",\"saved\":\"Profil enregistré dans la bibliothèque.\",\"refreshed\":\"État du panneau actualisé.\",\"validated\":\"Le résultat de la validation a été reçu. Examinez les détails avant l’envoi.\",\"delivered\":\"Révision envoyée. Le profil actuel du panneau a été conservé.\",\"activationRequested\":\"Activation demandée. Actualisez l’état après le redémarrage de l’application pour vérifier la révision active.\",\"refused\":\"Le panneau n’a pas terminé cette opération. Examinez les détails.\",\"activationState\":\"État d’activation\",\"active\":\"Profil actif\",\"reportedProfile\":\"Profil signalé\",\"reload\":\"Recharger la bibliothèque et les affectations\",\"profileType\":\"Type de panneau fourni\",\"chooseType\":\"Quel type de panneau ?\",\"assignType\":\"Utiliser le profil comme valeur partagée par défaut du type\",\"clearType\":\"Effacer la valeur par défaut commune au type\",\"assignPanel\":\"Utiliser le profil pour ce panneau\",\"clearPanel\":\"Effacer l’exception du panneau\",\"storedAssignments\":\"Affectations enregistrées (l’exception du panneau est prioritaire)\",\"desired\":\"Profil souhaité\",\"assignmentSaved\":\"Affectation enregistrée. Les panneaux affectés seront mis à jour automatiquement.\",\"offlineDesired\":\"Panneau hors ligne. Son affectation enregistrée est conservée et sera appliquée à sa reconnexion. Le profil en cours d’exécution n’est pas encore confirmé.\",\"reconcile\":\"Transférer la révision affectée à ce panneau\",\"reconcileResult\":\"Résultats du transfert reçus. Les panneaux affectés se mettent aussi à jour automatiquement ; vérifiez ci-dessous l’état d’exécution confirmé.\",\"migrate\":\"Copier l’inventaire du panneau dans la bibliothèque\",\"migration\":\"Actualiser le compte rendu de copie\",\"migrationComplete\":\"Copie complète de l’inventaire exporté.\",\"migrationIncomplete\":\"Copie incomplète. Les révisions locales conservées et les références de récupération sont indiquées ci-dessous.\",\"migrationBound\":\"La capture conserve les révisions d’origine et les références de récupération. Des réglages effectifs identiques peuvent partager un profil géré. Ce reçu n’est pas une sauvegarde complète et n’autorise pas la suppression des originaux sur le panneau.\",\"noMigration\":\"Aucun compte rendu de copie d’inventaire pour ce panneau.\",\"recovery\":\"Octets de récupération conservés\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Les octets de récupération sont conservés séparément des profils utilisables de la bibliothèque. L’export préserve exactement le YAML conservé ; il ne le valide, ne l’affecte ni ne l’active.\",\"export\":\"Exporter le YAML de récupération exact\",\"exported\":\"YAML de récupération exact exporté.\",\"storageLoading\":\"Chargement du stockage des profils…\",\"storageReady\":\"Le stockage des profils est accessible en écriture.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Impossible de lire le stockage des profils. Les modifications centrales sont désactivées. Les profils fournis affichés ne représentent pas une bibliothèque vide et fonctionnelle. Rechargez après avoir restauré le stockage.\",\"conflict\":\"La bibliothèque a changé. Votre brouillon a été conservé et les affectations actualisées. Vérifiez l’état actuel, puis relancez explicitement l’action souhaitée.\",\"selection\":\"Choix du panneau\",\"stateAssigned\":\"Révision affectée\",\"stateUnassigned\":\"Aucune affectation\",\"stateAmbiguous\":\"L’affectation est ambiguë : plusieurs types de panneau ou valeurs par défaut correspondent. Vérifiez les types correspondants et les valeurs par défaut communes ; définissez une exception explicite pour le panneau si nécessaire.\",\"statePending\":\"En attente de mise à jour automatique du profil\",\"stateDelivered\":\"Révision transférée ; activation inchangée\",\"stateRefused\":\"Transfert refusé\",\"assignmentChanged\":\"Les affectations ont changé pendant le transfert. Les transferts terminés sont conservés ci-dessous. Les affectations actuelles ont été actualisées ; vérifiez-les avant de réessayer explicitement.\",\"validate\":\"Valider\",\"validating\":\"Validation du YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Profil valide.\",\"incompatible\":\"Le profil n’est pas compatible ; corrigez les problèmes signalés.\",\"invalidProfile\":\"Profil non valide\",\"noIssues\":\"Aucun problème de validation.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"ligne {line}:{column}\",\"deliverSection\":\"Outils du panneau\",\"assignSection\":\"Valeur par défaut commune au type\",\"assignHelp\":\"Utilisez un profil partagé pour les panneaux correspondant au même type fourni. Enregistrer les modifications met automatiquement à jour tous les panneaux qui suivent ce profil.\",\"panelOverrideSection\":\"Utiliser un autre profil pour un seul panneau\",\"panelOverrideHelp\":\"Chaque panneau peut utiliser un autre profil complet. Choisissez la cible dans Outils du panneau, puis définissez son exception. La supprimer rétablit le profil partagé par défaut du type.\",\"effectiveTypeDefault\":\"Source effective : valeur par défaut commune au type\",\"effectivePanelOverride\":\"Source effective : exception du panneau\",\"effectiveUnassigned\":\"Source effective : aucune affectation\",\"effectiveAmbiguous\":\"Source effective : types correspondants non résolus\",\"effectiveUnavailable\":\"Source effective : non déterminée récemment\",\"selectAuto\":\"Utiliser la sélection automatique\",\"rollback\":\"Rétablir le profil\",\"selectAutoConfirm\":\"Utiliser la sélection automatique du profil sur {panel} ? L’application du panneau peut redémarrer.\",\"rollbackConfirm\":\"Rétablir le dernier profil fonctionnel de {panel} ? L’application du panneau peut redémarrer.\",\"automaticRecoveryUncertain\":\"Ce panneau n’indique pas quel profil sera utilisé par la sélection automatique. Le profil par défaut de Panel Assistant peut remplacer celui choisi par le panneau.\",\"centralRecoveryManaged\":\"Une affectation centrale ou la politique de profil par défaut peut prendre le pas sur cette action de récupération.\",\"recoverySection\":\"Migration et récupération\",\"validationTitle\":\"Validation\",\"comparedActive\":\"Comparaison avec le profil actif\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Aucun changement sémantique par rapport au profil actif.\",\"compareUnset\":\"(non défini)\",\"saveFollowers\":\"L’enregistrement met automatiquement à jour {count} panneaux suivant ce profil. Les panneaux hors ligne sont mis à jour à leur reconnexion.\",\"saveProfile\":\"L’enregistrement crée la révision suivante de ce profil partagé. Les panneaux qui l’utilisent se mettent à jour automatiquement.\",\"copyHelp\":\"Il s’agit d’une copie indépendante. Les panneaux suivant l’original conservent leur profil actuel.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Ce YAML existe déjà comme profil personnalisé. Modifiez la copie avant de l’enregistrer ; les profils existants et les panneaux qui les suivent restent inchangés.\",\"revisionHistory\":\"Révision précédente (lecture seule) ; modifiez une copie pour l’utiliser séparément.\",\"followingSection\":\"Mises à jour automatiques des profils\",\"followingHelp\":\"Les profils fournis suivent automatiquement les mises à jour de la distribution. Les profils partagés suivent les modifications enregistrées. Seuls les panneaux en attente ou nécessitant une intervention sont affichés ici.\",\"desiredRevision\":\"Révision souhaitée\",\"appliedRevision\":\"Révision en cours d’exécution confirmée\",\"stateOffline\":\"En attente de reconnexion du panneau\",\"stateApplying\":\"Application du profil\",\"stateApplied\":\"Appliqué\",\"stateRejected\":\"Profil refusé ; dernier profil fonctionnel conservé\",\"stateRolledBack\":\"Profil rétabli ; dernier profil fonctionnel conservé\",\"stateUnsupported\":\"Une mise à jour de l’application du panneau est requise pour les profils automatiques\",\"stateError\":\"Échec de la mise à jour du profil\",\"stateUnknown\":\"Non confirmé\",\"noFollowers\":\"Aucun panneau disponible.\",\"discoveryActive\":\"Les règles de découverte des profils sont actives.\",\"discoveryPending\":\"Les règles de découverte des profils attendent leur démarrage.\",\"discoveryFailed\":\"Certaines règles de découverte des profils n’ont pas pu démarrer.\",\"discoverySection\":\"Découverte\",\"migrationGroups\":\"Des réglages effectifs identiques partagent un profil. Les révisions et libellés d’origine restent dans le reçu.\",\"sourceRevisions\":\"Révisions d’origine\",\"savedFollowing\":\"Profil enregistré. Les panneaux qui le suivent se mettent à jour automatiquement.\",\"historical\":\"Révision précédente\",\"editingShared\":\"Modification du profil partagé\",\"fleetHelp\":\"Commencez par les profils signalés par vos panneaux et leurs affectations enregistrées. Désactivez l’interrupteur pour parcourir le reste de la bibliothèque.\",\"fleetReading\":\"Lecture des profils de vos panneaux…\",\"fleetUnknown\":\"Certains panneaux n’ont pas pu être lus. Leur utilisation actuelle des profils est inconnue.\",\"fleetEmpty\":\"Aucun profil correspondant de la bibliothèque n’est signalé ou affecté. Désactivez l’interrupteur pour parcourir tous les profils ou copiez une révision du panneau dans la bibliothèque avec les outils du panneau.\",\"fleetOnlyOnPanel\":\"Cette révision exacte se trouve uniquement sur le panneau. Utilisez les outils du panneau pour la copier dans la bibliothèque.\",\"fleetCount\":\"Panneaux signalant ce profil : {count}\",\"usageSection\":\"Où ce profil est utilisé\",\"usageHelp\":\"Les profils signalés par les panneaux et les affectations enregistrées sont affichés séparément. La seule correspondance du matériel ne signifie pas qu’un profil est utilisé.\",\"usageNone\":\"Aucun panneau n’a signalé ce profil.\",\"usageFollowing\":\"Suivent ce profil\",\"usageLastObserved\":\"Dernier profil observé ; utilisation actuelle non confirmée\",\"updatesSummary\":\"Panneaux inscrits : {enrolled} sur {total} · à jour : {current} · en attente : {waiting} · nécessitant une intervention : {attention}\",\"updateSource\":\"Source de mise à jour\",\"sourceSupplied\":\"Profil fourni automatiquement\",\"sourceType\":\"Valeur partagée par défaut du type\",\"sourcePanel\":\"Dérogation par panneau\",\"sourceAssigned\":\"Affectation enregistrée\",\"sourceNotEnrolled\":\"Non inscrit\",\"stateCurrent\":\"À jour\",\"runningUnknown\":\"Profil en cours d’exécution non confirmé\",\"updateTarget\":\"Cible de mise à jour\",\"stateNotEnrolled\":\"Non inscrit\",\"effectiveSupplied\":\"Source effective : profil fourni par défaut automatiquement\",\"viewFleetOnly\":\"Uniquement les profils utilisés par vos panneaux\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Le nettoyage des sauvegardes du panneau est en attente.",
 			reclaimCompleted: "Le nettoyage des sauvegardes du panneau est terminé.",
@@ -1942,7 +1942,7 @@ var n = Object.freeze({
 			searchSaved: "Salvato."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Gli aggiornamenti in tempo reale non sono disponibili. I dati visualizzati potrebbero essere obsoleti. Ricarica per riconnetterti.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profili hardware\",\"note\":\"I profili condivisi aggiornano automaticamente i pannelli assegnati quando vengono salvati. I pannelli offline si aggiornano alla riconnessione. I profili forniti restano invariati; modificarne una copia per personalizzarli. Per ripristinare un pannello, usare la sezione «Migrazione e ripristino» qui sotto.\",\"about\":\"Informazioni sui profili hardware\",\"library\":\"Profili e cronologia delle revisioni\",\"librarySize\":\"YAML archiviato: {size}\",\"delete\":\"Elimina revisione\",\"deleteConfirm\":\"Eliminare definitivamente questa revisione di «{profile}» dalla libreria di Home Assistant? Le copie sui pannelli rimangono al loro posto. Un pannello potrebbe ancora aver bisogno della copia nella libreria per il ripristino.\",\"deleted\":\"Revisione eliminata dalla libreria.\",\"new\":\"Nuovo profilo\",\"fork\":\"Modifica una copia\",\"discard\":\"Scarta le modifiche\",\"yaml\":\"YAML del profilo (incolla YAML per importare)\",\"save\":\"Salva profilo\",\"target\":\"Pannello di destinazione\",\"inspect\":\"Aggiorna lo stato del pannello\",\"preview\":\"Convalida per il pannello\",\"deliver\":\"Invia al pannello\",\"panelProfiles\":\"Profili su questo pannello\",\"capture\":\"Copia la revisione del pannello nella libreria\",\"activate\":\"Attiva la revisione della libreria (riavvia l'app)\",\"chooseProfile\":\"Scegli un profilo o una revisione\",\"choosePanel\":\"Scegli un pannello\",\"stock\":\"Fornito\",\"custom\":\"Personalizzato\",\"offline\":\"offline\",\"stockHelp\":\"Le revisioni fornite restano invariate. Le modifiche vengono salvate in una revisione personalizzata.\",\"customHelp\":\"Modificare la revisione più recente aggiorna tutti i pannelli che la seguono. Il salvataggio conserva le revisioni precedenti che potrebbero servire a un pannello.\",\"unsaved\":\"Modifiche non salvate. La convalida le verifica senza salvarle. Salvare un profilo condiviso aggiorna i pannelli che lo seguono.\",\"keepDraft\":\"Salvare o scartare le modifiche prima di scegliere un altro profilo.\",\"forkHelp\":\"Modificare e salvare un profilo personalizzato indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.\",\"failed\":\"Operazione non riuscita. Aggiorna e riprova.\",\"working\":\"Operazione in corso…\",\"saved\":\"Profilo salvato nella libreria.\",\"refreshed\":\"Stato del pannello aggiornato.\",\"validated\":\"Risultato della convalida ricevuto. Controlla i dettagli prima dell'invio.\",\"delivered\":\"Revisione inviata. Il profilo attuale del pannello è stato mantenuto.\",\"activationRequested\":\"Attivazione richiesta. Aggiorna lo stato dopo il riavvio dell'app per verificare la revisione attiva.\",\"refused\":\"Il pannello non ha completato questa operazione. Controlla i dettagli.\",\"activationState\":\"Stato di attivazione\",\"active\":\"Profilo attivo\",\"reportedProfile\":\"Profilo segnalato\",\"reload\":\"Ricarica libreria e assegnazioni\",\"profileType\":\"Tipo di pannello fornito\",\"chooseType\":\"Scegli un tipo di pannello\",\"assignType\":\"Usa profilo come predefinito condiviso del tipo\",\"clearType\":\"Rimuovi predefinita condivisa del tipo\",\"assignPanel\":\"Usa profilo per questo pannello\",\"clearPanel\":\"Rimuovi eccezione del pannello\",\"storedAssignments\":\"Assegnazioni salvate (l’eccezione del pannello ha precedenza)\",\"desired\":\"Profilo desiderato\",\"assignmentSaved\":\"Assegnazione salvata. I pannelli assegnati si aggiorneranno automaticamente.\",\"offlineDesired\":\"Pannello offline. L’assegnazione salvata viene conservata e applicata alla riconnessione. Il profilo in esecuzione non è ancora confermato.\",\"reconcile\":\"Trasferisci la revisione assegnata a questo pannello\",\"reconcileResult\":\"Risultati della consegna ricevuti. I pannelli assegnati si aggiornano anche automaticamente; verificare sotto lo stato di esecuzione confermato.\",\"migrate\":\"Copia inventario del pannello nella libreria\",\"migration\":\"Aggiorna ricevuta di copia\",\"migrationComplete\":\"Copia completa dell’inventario esportato.\",\"migrationIncomplete\":\"Copia incompleta. Le revisioni locali conservate e i riferimenti di recupero sono elencati sotto.\",\"migrationBound\":\"L’acquisizione conserva le revisioni originali e i riferimenti di ripristino. Impostazioni effettive identiche possono condividere un profilo gestito. Questa ricevuta non è un backup completo e non consente di rimuovere gli originali dal pannello.\",\"noMigration\":\"Nessuna ricevuta di copia dell’inventario per questo pannello.\",\"recovery\":\"Byte di recupero conservati\",\"chooseRecovery\":\"Scegli i byte conservati da esportare\",\"recoveryHelp\":\"I byte di recupero vengono conservati separatamente dai profili utilizzabili della libreria. L’esportazione mantiene esattamente lo YAML conservato; non lo convalida, assegna o attiva.\",\"export\":\"Esporta YAML di recupero esatto\",\"exported\":\"YAML di recupero esatto esportato.\",\"storageLoading\":\"Caricamento archivio profili…\",\"storageReady\":\"L’archivio profili è scrivibile.\",\"storageReadOnly\":\"L’archivio profili è di sola lettura. Le modifiche centrali sono disabilitate; i profili disponibili e le esportazioni di recupero restano leggibili.\",\"storageUnreadable\":\"Impossibile leggere l’archivio profili. Le modifiche centrali sono disabilitate. I profili forniti visualizzati non rappresentano una libreria vuota e funzionante. Ricarica dopo aver ripristinato l’archivio.\",\"conflict\":\"La libreria è cambiata. La bozza è stata conservata e le assegnazioni aggiornate. Controlla lo stato attuale, poi ripeti esplicitamente l’azione desiderata.\",\"selection\":\"Selezione del pannello\",\"stateAssigned\":\"Revisione assegnata\",\"stateUnassigned\":\"Nessuna assegnazione\",\"stateAmbiguous\":\"L’assegnazione è ambigua: corrispondono più tipi di pannello o revisioni predefinite. Controlla i tipi corrispondenti e le revisioni predefinite condivise; imposta un’eccezione esplicita per il pannello se necessario.\",\"statePending\":\"In attesa dell’aggiornamento automatico del profilo\",\"stateDelivered\":\"Revisione trasferita; attivazione invariata\",\"stateRefused\":\"Trasferimento rifiutato\",\"assignmentChanged\":\"Le assegnazioni sono cambiate durante il trasferimento. I trasferimenti completati sono conservati sotto. Le assegnazioni attuali sono state aggiornate; controllale prima di riprovare esplicitamente.\",\"validate\":\"Convalida\",\"validating\":\"Convalida YAML in corso…\",\"validationNeedsPanel\":\"La convalida richiede un pannello connesso. Sceglierne uno in Strumenti del pannello.\",\"valid\":\"Profilo valido.\",\"incompatible\":\"Il profilo non è compatibile; risolvi i problemi segnalati.\",\"invalidProfile\":\"Profilo non valido\",\"noIssues\":\"Nessun problema di convalida.\",\"notValidated\":\"Non ancora convalidato. Convalida controlla questo YAML sul pannello di destinazione senza salvarlo.\",\"yamlChanged\":\"YAML modificato. Convalida prima di salvare o attivare.\",\"yamlChangedIssue\":\"YAML modificato; convalidalo per aggiornare i problemi.\",\"lineColumn\":\"riga {line}:{column}\",\"deliverSection\":\"Strumenti del pannello\",\"assignSection\":\"Revisione predefinita condivisa per il tipo\",\"assignHelp\":\"Usare un profilo condiviso per i pannelli che corrispondono allo stesso tipo fornito. Salvare le modifiche aggiorna automaticamente tutti i pannelli che seguono quel profilo.\",\"panelOverrideSection\":\"Usa un profilo diverso per un singolo pannello\",\"panelOverrideHelp\":\"Qualsiasi pannello può usare un profilo completo diverso. Scegliere la destinazione in Strumenti del pannello e impostarne l’eccezione. Rimuoverla ripristina il profilo predefinito condiviso del tipo.\",\"effectiveTypeDefault\":\"Origine effettiva: predefinita condivisa del tipo\",\"effectivePanelOverride\":\"Origine effettiva: eccezione del pannello\",\"effectiveUnassigned\":\"Origine effettiva: nessuna assegnazione\",\"effectiveAmbiguous\":\"Origine effettiva: tipi corrispondenti non risolti\",\"effectiveUnavailable\":\"Origine effettiva: non determinata di recente\",\"selectAuto\":\"Usa selezione automatica\",\"rollback\":\"Ripristina profilo\",\"selectAutoConfirm\":\"Usare la selezione automatica del profilo su {panel}? L’app del pannello potrebbe riavviarsi.\",\"rollbackConfirm\":\"Ripristinare l’ultimo profilo funzionante su {panel}? L’app del pannello potrebbe riavviarsi.\",\"automaticRecoveryUncertain\":\"Questo pannello non indica quale profilo verrà usato dalla selezione automatica. Il profilo predefinito di Panel Assistant può sostituire quello scelto dal pannello.\",\"centralRecoveryManaged\":\"Un’assegnazione centralizzata o le regole predefinite per i profili possono avere la precedenza su questa azione di ripristino.\",\"recoverySection\":\"Migrazione e ripristino\",\"validationTitle\":\"Convalida\",\"comparedActive\":\"Confronto con il profilo attivo\",\"comparePending\":\"Convalida lo YAML attuale per confrontarlo con il profilo attivo.\",\"compareNoChanges\":\"Nessuna modifica semantica rispetto al profilo attivo.\",\"compareUnset\":\"(non impostato)\",\"saveFollowers\":\"Il salvataggio aggiorna automaticamente {count} pannelli che seguono questo profilo. I pannelli offline si aggiornano alla riconnessione.\",\"saveProfile\":\"Il salvataggio crea la revisione successiva di questo profilo condiviso. I pannelli che lo usano si aggiornano automaticamente.\",\"copyHelp\":\"Questa è una copia indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.\",\"copyNeedsChange\":\"Questo YAML esiste già come profilo personalizzato. Modificare la copia prima di salvarla; i profili esistenti e i pannelli che li seguono rimangono invariati.\",\"revisionHistory\":\"Revisione precedente (sola lettura); modificarne una copia per usarla separatamente.\",\"followingSection\":\"Aggiornamenti automatici dei profili\",\"followingHelp\":\"I profili forniti seguono automaticamente gli aggiornamenti della distribuzione. I profili condivisi seguono le modifiche salvate. Qui sono elencati solo i pannelli in attesa o che richiedono attenzione.\",\"desiredRevision\":\"Revisione desiderata\",\"appliedRevision\":\"Revisione in esecuzione confermata\",\"stateOffline\":\"In attesa della riconnessione del pannello\",\"stateApplying\":\"Applicazione del profilo\",\"stateApplied\":\"Applicato\",\"stateRejected\":\"Profilo rifiutato; mantenuto l’ultimo profilo funzionante\",\"stateRolledBack\":\"Profilo ripristinato; mantenuto l’ultimo profilo funzionante\",\"stateUnsupported\":\"I profili automatici richiedono un aggiornamento dell’app del pannello\",\"stateError\":\"Aggiornamento del profilo non riuscito\",\"stateUnknown\":\"Non confermato\",\"noFollowers\":\"Nessun pannello disponibile.\",\"discoveryActive\":\"Le regole di rilevamento dei profili sono attive.\",\"discoveryPending\":\"Le regole di rilevamento dei profili sono in attesa di avvio.\",\"discoveryFailed\":\"Impossibile avviare alcune regole di rilevamento dei profili.\",\"discoverySection\":\"Rilevamento\",\"migrationGroups\":\"Impostazioni effettive identiche condividono un profilo. Le revisioni e le etichette originali rimangono nella ricevuta.\",\"sourceRevisions\":\"Revisioni originali\",\"savedFollowing\":\"Profilo salvato. I pannelli che lo seguono si aggiornano automaticamente.\",\"historical\":\"Revisione precedente\",\"editingShared\":\"Modifica del profilo condiviso\",\"fleetHelp\":\"Inizia dai profili segnalati dai tuoi pannelli e dalle loro assegnazioni salvate. Disattiva l’interruttore per esplorare il resto della libreria.\",\"fleetReading\":\"Lettura dei profili dai tuoi pannelli…\",\"fleetUnknown\":\"Non è stato possibile leggere alcuni pannelli. Il loro utilizzo attuale dei profili è sconosciuto.\",\"fleetEmpty\":\"Nessun profilo corrispondente della libreria è segnalato o assegnato. Disattiva l’interruttore per esplorare tutti i profili oppure copia una revisione del pannello nella libreria usando gli strumenti del pannello.\",\"fleetOnlyOnPanel\":\"Questa esatta revisione si trova solo sul pannello. Usa gli strumenti del pannello per copiarla nella libreria.\",\"fleetCount\":\"Pannelli che segnalano il profilo: {count}\",\"usageSection\":\"Dove viene usato questo profilo\",\"usageHelp\":\"I profili segnalati dai pannelli e le assegnazioni salvate sono mostrati separatamente. La sola corrispondenza hardware non significa che un profilo sia in uso.\",\"usageNone\":\"Nessun pannello ha segnalato questo profilo.\",\"usageFollowing\":\"Seguono questo profilo\",\"usageLastObserved\":\"Ultimo profilo osservato; utilizzo attuale non confermato\",\"updatesSummary\":\"Pannelli iscritti: {enrolled} su {total} · aggiornati: {current} · in attesa: {waiting} · richiedono attenzione: {attention}\",\"updateSource\":\"Origine aggiornamento\",\"sourceSupplied\":\"Profilo fornito automaticamente\",\"sourceType\":\"Predefinito condiviso per tipo\",\"sourcePanel\":\"Eccezione per pannello\",\"sourceAssigned\":\"Assegnazione salvata\",\"sourceNotEnrolled\":\"Non iscritto\",\"stateCurrent\":\"Aggiornato\",\"runningUnknown\":\"Profilo in esecuzione non confermato\",\"updateTarget\":\"Destinazione aggiornamento\",\"stateNotEnrolled\":\"Non iscritto\",\"effectiveSupplied\":\"Origine effettiva: profilo predefinito automatico fornito\",\"viewFleetOnly\":\"Solo i profili usati dai tuoi pannelli\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profili hardware\",\"note\":\"I profili condivisi aggiornano automaticamente i pannelli assegnati quando vengono salvati. I pannelli offline si aggiornano alla riconnessione. I profili forniti restano invariati; modificarne una copia per personalizzarli. Per ripristinare un pannello, usare la sezione «Migrazione e ripristino» qui sotto.\",\"about\":\"Informazioni sui profili hardware\",\"library\":\"Profili e cronologia delle revisioni\",\"librarySize\":\"YAML archiviato: {size}\",\"delete\":\"Elimina revisione\",\"deleteConfirm\":\"Eliminare definitivamente questa revisione di «{profile}» dalla libreria di Home Assistant? Le copie sui pannelli rimangono al loro posto. Un pannello potrebbe ancora aver bisogno della copia nella libreria per il ripristino.\",\"deleted\":\"Revisione eliminata dalla libreria.\",\"new\":\"Nuovo profilo\",\"fork\":\"Modifica una copia\",\"discard\":\"Scarta le modifiche\",\"yaml\":\"YAML del profilo (incolla YAML per importare)\",\"save\":\"Salva profilo\",\"target\":\"Pannello di destinazione\",\"inspect\":\"Aggiorna lo stato del pannello\",\"preview\":\"Convalida per il pannello\",\"deliver\":\"Invia al pannello\",\"panelProfiles\":\"Profili su questo pannello\",\"capture\":\"Copia la revisione del pannello nella libreria\",\"activate\":\"Attiva la revisione della libreria (riavvia l'app)\",\"chooseProfile\":\"Scegli un profilo o una revisione\",\"choosePanel\":\"Scegli un pannello\",\"stock\":\"Fornito\",\"custom\":\"Personalizzato\",\"offline\":\"offline\",\"stockHelp\":\"Le revisioni fornite restano invariate. Le modifiche vengono salvate in una revisione personalizzata.\",\"customHelp\":\"Modificare la revisione più recente aggiorna tutti i pannelli che la seguono. Il salvataggio conserva le revisioni precedenti che potrebbero servire a un pannello.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Salvare o scartare le modifiche prima di scegliere un altro profilo.\",\"forkHelp\":\"Modificare e salvare un profilo personalizzato indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.\",\"failed\":\"Operazione non riuscita. Aggiorna e riprova.\",\"working\":\"Operazione in corso…\",\"saved\":\"Profilo salvato nella libreria.\",\"refreshed\":\"Stato del pannello aggiornato.\",\"validated\":\"Risultato della convalida ricevuto. Controlla i dettagli prima dell'invio.\",\"delivered\":\"Revisione inviata. Il profilo attuale del pannello è stato mantenuto.\",\"activationRequested\":\"Attivazione richiesta. Aggiorna lo stato dopo il riavvio dell'app per verificare la revisione attiva.\",\"refused\":\"Il pannello non ha completato questa operazione. Controlla i dettagli.\",\"activationState\":\"Stato di attivazione\",\"active\":\"Profilo attivo\",\"reportedProfile\":\"Profilo segnalato\",\"reload\":\"Ricarica libreria e assegnazioni\",\"profileType\":\"Tipo di pannello fornito\",\"chooseType\":\"Scegli un tipo di pannello\",\"assignType\":\"Usa profilo come predefinito condiviso del tipo\",\"clearType\":\"Rimuovi predefinita condivisa del tipo\",\"assignPanel\":\"Usa profilo per questo pannello\",\"clearPanel\":\"Rimuovi eccezione del pannello\",\"storedAssignments\":\"Assegnazioni salvate (l’eccezione del pannello ha precedenza)\",\"desired\":\"Profilo desiderato\",\"assignmentSaved\":\"Assegnazione salvata. I pannelli assegnati si aggiorneranno automaticamente.\",\"offlineDesired\":\"Pannello offline. L’assegnazione salvata viene conservata e applicata alla riconnessione. Il profilo in esecuzione non è ancora confermato.\",\"reconcile\":\"Trasferisci la revisione assegnata a questo pannello\",\"reconcileResult\":\"Risultati della consegna ricevuti. I pannelli assegnati si aggiornano anche automaticamente; verificare sotto lo stato di esecuzione confermato.\",\"migrate\":\"Copia inventario del pannello nella libreria\",\"migration\":\"Aggiorna ricevuta di copia\",\"migrationComplete\":\"Copia completa dell’inventario esportato.\",\"migrationIncomplete\":\"Copia incompleta. Le revisioni locali conservate e i riferimenti di recupero sono elencati sotto.\",\"migrationBound\":\"L’acquisizione conserva le revisioni originali e i riferimenti di ripristino. Impostazioni effettive identiche possono condividere un profilo gestito. Questa ricevuta non è un backup completo e non consente di rimuovere gli originali dal pannello.\",\"noMigration\":\"Nessuna ricevuta di copia dell’inventario per questo pannello.\",\"recovery\":\"Byte di recupero conservati\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"I byte di recupero vengono conservati separatamente dai profili utilizzabili della libreria. L’esportazione mantiene esattamente lo YAML conservato; non lo convalida, assegna o attiva.\",\"export\":\"Esporta YAML di recupero esatto\",\"exported\":\"YAML di recupero esatto esportato.\",\"storageLoading\":\"Caricamento archivio profili…\",\"storageReady\":\"L’archivio profili è scrivibile.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Impossibile leggere l’archivio profili. Le modifiche centrali sono disabilitate. I profili forniti visualizzati non rappresentano una libreria vuota e funzionante. Ricarica dopo aver ripristinato l’archivio.\",\"conflict\":\"La libreria è cambiata. La bozza è stata conservata e le assegnazioni aggiornate. Controlla lo stato attuale, poi ripeti esplicitamente l’azione desiderata.\",\"selection\":\"Selezione del pannello\",\"stateAssigned\":\"Revisione assegnata\",\"stateUnassigned\":\"Nessuna assegnazione\",\"stateAmbiguous\":\"L’assegnazione è ambigua: corrispondono più tipi di pannello o revisioni predefinite. Controlla i tipi corrispondenti e le revisioni predefinite condivise; imposta un’eccezione esplicita per il pannello se necessario.\",\"statePending\":\"In attesa dell’aggiornamento automatico del profilo\",\"stateDelivered\":\"Revisione trasferita; attivazione invariata\",\"stateRefused\":\"Trasferimento rifiutato\",\"assignmentChanged\":\"Le assegnazioni sono cambiate durante il trasferimento. I trasferimenti completati sono conservati sotto. Le assegnazioni attuali sono state aggiornate; controllale prima di riprovare esplicitamente.\",\"validate\":\"Convalida\",\"validating\":\"Convalida YAML in corso…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Profilo valido.\",\"incompatible\":\"Il profilo non è compatibile; risolvi i problemi segnalati.\",\"invalidProfile\":\"Profilo non valido\",\"noIssues\":\"Nessun problema di convalida.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"riga {line}:{column}\",\"deliverSection\":\"Strumenti del pannello\",\"assignSection\":\"Revisione predefinita condivisa per il tipo\",\"assignHelp\":\"Usare un profilo condiviso per i pannelli che corrispondono allo stesso tipo fornito. Salvare le modifiche aggiorna automaticamente tutti i pannelli che seguono quel profilo.\",\"panelOverrideSection\":\"Usa un profilo diverso per un singolo pannello\",\"panelOverrideHelp\":\"Qualsiasi pannello può usare un profilo completo diverso. Scegliere la destinazione in Strumenti del pannello e impostarne l’eccezione. Rimuoverla ripristina il profilo predefinito condiviso del tipo.\",\"effectiveTypeDefault\":\"Origine effettiva: predefinita condivisa del tipo\",\"effectivePanelOverride\":\"Origine effettiva: eccezione del pannello\",\"effectiveUnassigned\":\"Origine effettiva: nessuna assegnazione\",\"effectiveAmbiguous\":\"Origine effettiva: tipi corrispondenti non risolti\",\"effectiveUnavailable\":\"Origine effettiva: non determinata di recente\",\"selectAuto\":\"Usa selezione automatica\",\"rollback\":\"Ripristina profilo\",\"selectAutoConfirm\":\"Usare la selezione automatica del profilo su {panel}? L’app del pannello potrebbe riavviarsi.\",\"rollbackConfirm\":\"Ripristinare l’ultimo profilo funzionante su {panel}? L’app del pannello potrebbe riavviarsi.\",\"automaticRecoveryUncertain\":\"Questo pannello non indica quale profilo verrà usato dalla selezione automatica. Il profilo predefinito di Panel Assistant può sostituire quello scelto dal pannello.\",\"centralRecoveryManaged\":\"Un’assegnazione centralizzata o le regole predefinite per i profili possono avere la precedenza su questa azione di ripristino.\",\"recoverySection\":\"Migrazione e ripristino\",\"validationTitle\":\"Convalida\",\"comparedActive\":\"Confronto con il profilo attivo\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Nessuna modifica semantica rispetto al profilo attivo.\",\"compareUnset\":\"(non impostato)\",\"saveFollowers\":\"Il salvataggio aggiorna automaticamente {count} pannelli che seguono questo profilo. I pannelli offline si aggiornano alla riconnessione.\",\"saveProfile\":\"Il salvataggio crea la revisione successiva di questo profilo condiviso. I pannelli che lo usano si aggiornano automaticamente.\",\"copyHelp\":\"Questa è una copia indipendente. I pannelli che seguono l’originale mantengono il profilo attuale.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Questo YAML esiste già come profilo personalizzato. Modificare la copia prima di salvarla; i profili esistenti e i pannelli che li seguono rimangono invariati.\",\"revisionHistory\":\"Revisione precedente (sola lettura); modificarne una copia per usarla separatamente.\",\"followingSection\":\"Aggiornamenti automatici dei profili\",\"followingHelp\":\"I profili forniti seguono automaticamente gli aggiornamenti della distribuzione. I profili condivisi seguono le modifiche salvate. Qui sono elencati solo i pannelli in attesa o che richiedono attenzione.\",\"desiredRevision\":\"Revisione desiderata\",\"appliedRevision\":\"Revisione in esecuzione confermata\",\"stateOffline\":\"In attesa della riconnessione del pannello\",\"stateApplying\":\"Applicazione del profilo\",\"stateApplied\":\"Applicato\",\"stateRejected\":\"Profilo rifiutato; mantenuto l’ultimo profilo funzionante\",\"stateRolledBack\":\"Profilo ripristinato; mantenuto l’ultimo profilo funzionante\",\"stateUnsupported\":\"I profili automatici richiedono un aggiornamento dell’app del pannello\",\"stateError\":\"Aggiornamento del profilo non riuscito\",\"stateUnknown\":\"Non confermato\",\"noFollowers\":\"Nessun pannello disponibile.\",\"discoveryActive\":\"Le regole di rilevamento dei profili sono attive.\",\"discoveryPending\":\"Le regole di rilevamento dei profili sono in attesa di avvio.\",\"discoveryFailed\":\"Impossibile avviare alcune regole di rilevamento dei profili.\",\"discoverySection\":\"Rilevamento\",\"migrationGroups\":\"Impostazioni effettive identiche condividono un profilo. Le revisioni e le etichette originali rimangono nella ricevuta.\",\"sourceRevisions\":\"Revisioni originali\",\"savedFollowing\":\"Profilo salvato. I pannelli che lo seguono si aggiornano automaticamente.\",\"historical\":\"Revisione precedente\",\"editingShared\":\"Modifica del profilo condiviso\",\"fleetHelp\":\"Inizia dai profili segnalati dai tuoi pannelli e dalle loro assegnazioni salvate. Disattiva l’interruttore per esplorare il resto della libreria.\",\"fleetReading\":\"Lettura dei profili dai tuoi pannelli…\",\"fleetUnknown\":\"Non è stato possibile leggere alcuni pannelli. Il loro utilizzo attuale dei profili è sconosciuto.\",\"fleetEmpty\":\"Nessun profilo corrispondente della libreria è segnalato o assegnato. Disattiva l’interruttore per esplorare tutti i profili oppure copia una revisione del pannello nella libreria usando gli strumenti del pannello.\",\"fleetOnlyOnPanel\":\"Questa esatta revisione si trova solo sul pannello. Usa gli strumenti del pannello per copiarla nella libreria.\",\"fleetCount\":\"Pannelli che segnalano il profilo: {count}\",\"usageSection\":\"Dove viene usato questo profilo\",\"usageHelp\":\"I profili segnalati dai pannelli e le assegnazioni salvate sono mostrati separatamente. La sola corrispondenza hardware non significa che un profilo sia in uso.\",\"usageNone\":\"Nessun pannello ha segnalato questo profilo.\",\"usageFollowing\":\"Seguono questo profilo\",\"usageLastObserved\":\"Ultimo profilo osservato; utilizzo attuale non confermato\",\"updatesSummary\":\"Pannelli iscritti: {enrolled} su {total} · aggiornati: {current} · in attesa: {waiting} · richiedono attenzione: {attention}\",\"updateSource\":\"Origine aggiornamento\",\"sourceSupplied\":\"Profilo fornito automaticamente\",\"sourceType\":\"Predefinito condiviso per tipo\",\"sourcePanel\":\"Eccezione per pannello\",\"sourceAssigned\":\"Assegnazione salvata\",\"sourceNotEnrolled\":\"Non iscritto\",\"stateCurrent\":\"Aggiornato\",\"runningUnknown\":\"Profilo in esecuzione non confermato\",\"updateTarget\":\"Destinazione aggiornamento\",\"stateNotEnrolled\":\"Non iscritto\",\"effectiveSupplied\":\"Origine effettiva: profilo predefinito automatico fornito\",\"viewFleetOnly\":\"Solo i profili usati dai tuoi pannelli\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "La pulizia dei backup del pannello è in attesa.",
 			reclaimCompleted: "La pulizia dei backup del pannello è terminata.",
@@ -2278,7 +2278,7 @@ var n = Object.freeze({
 			searchSaved: "Opgeslagen."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Live-updates zijn niet beschikbaar. Getoonde gegevens kunnen verouderd zijn. Herlaad om opnieuw te verbinden.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardwareprofielen\",\"note\":\"Gedeelde profielen werken toegewezen panelen automatisch bij na het opslaan. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden. Meegeleverde profielen blijven ongewijzigd; bewerk een kopie om ze aan te passen. Gebruik het onderdeel ‘Migratie en herstel’ hieronder om een paneel te herstellen.\",\"about\":\"Over hardwareprofielen\",\"library\":\"Profielen en revisiegeschiedenis\",\"librarySize\":\"Opgeslagen YAML: {size}\",\"delete\":\"Revisie verwijderen\",\"deleteConfirm\":\"Deze revisie van ‘{profile}’ definitief verwijderen uit de bibliotheek van Home Assistant? Kopieën op panelen blijven behouden. Een paneel kan de kopie in de bibliotheek nog nodig hebben voor herstel.\",\"deleted\":\"Revisie verwijderd uit de bibliotheek.\",\"new\":\"Nieuw profiel\",\"fork\":\"Een kopie bewerken\",\"discard\":\"Wijzigingen verwerpen\",\"yaml\":\"Profiel-YAML (plak YAML om te importeren)\",\"save\":\"Profiel opslaan\",\"target\":\"Doelpaneel\",\"inspect\":\"Paneelstatus vernieuwen\",\"preview\":\"Valideren voor paneel\",\"deliver\":\"Naar paneel verzenden\",\"panelProfiles\":\"Profielen op dit paneel\",\"capture\":\"Paneelrevisie naar bibliotheek kopiëren\",\"activate\":\"Bibliotheekrevisie activeren (app herstarten)\",\"chooseProfile\":\"Kies een profiel of revisie\",\"choosePanel\":\"Kies een paneel\",\"stock\":\"Meegeleverd\",\"custom\":\"Aangepast\",\"offline\":\"offline\",\"stockHelp\":\"Meegeleverde revisies blijven ongewijzigd. Bij bewerken wordt een aangepaste revisie opgeslagen.\",\"customHelp\":\"Het bewerken van de nieuwste revisie werkt alle gekoppelde panelen bij. Bij het opslaan blijven eerdere revisies behouden die een paneel mogelijk nodig heeft.\",\"unsaved\":\"Niet-opgeslagen wijzigingen. Valideren controleert ze zonder op te slaan. Een gedeeld profiel opslaan werkt de gekoppelde panelen bij.\",\"keepDraft\":\"Sla wijzigingen op of verwerp ze voordat u een ander profiel kiest.\",\"forkHelp\":\"Bewerk en bewaar een onafhankelijk aangepast profiel. Bestaande volgers behouden hun huidige profiel.\",\"failed\":\"De bewerking is mislukt. Vernieuw en probeer het opnieuw.\",\"working\":\"Bezig…\",\"saved\":\"Profiel opgeslagen in de bibliotheek.\",\"refreshed\":\"Paneelstatus vernieuwd.\",\"validated\":\"Validatieresultaat ontvangen. Controleer de details vóór het verzenden.\",\"delivered\":\"Revisie verzonden. Het huidige paneelprofiel is behouden.\",\"activationRequested\":\"Activering aangevraagd. Vernieuw de status nadat de app opnieuw is gestart om de actieve revisie te controleren.\",\"refused\":\"Het paneel heeft deze bewerking niet voltooid. Controleer de details.\",\"activationState\":\"Activeringsstatus\",\"active\":\"Actief profiel\",\"reportedProfile\":\"Gemeld profiel\",\"reload\":\"Bibliotheek en toewijzingen opnieuw laden\",\"profileType\":\"Meegeleverd paneeltype\",\"chooseType\":\"Kies een paneeltype\",\"assignType\":\"Profiel als gedeelde typestandaard gebruiken\",\"clearType\":\"Gedeelde standaard voor type wissen\",\"assignPanel\":\"Profiel voor dit paneel gebruiken\",\"clearPanel\":\"Paneeluitzondering wissen\",\"storedAssignments\":\"Opgeslagen toewijzingen (paneeluitzondering heeft voorrang)\",\"desired\":\"Gewenst profiel\",\"assignmentSaved\":\"Toewijzing opgeslagen. Toegewezen panelen worden automatisch bijgewerkt.\",\"offlineDesired\":\"Paneel offline. De opgeslagen toewijzing blijft behouden en wordt toegepast na opnieuw verbinden. Het actieve profiel is nog niet bevestigd.\",\"reconcile\":\"Toegewezen revisie naar dit paneel overdragen\",\"reconcileResult\":\"Overdrachtsresultaten ontvangen. Toegewezen panelen worden ook automatisch bijgewerkt; controleer hieronder de bevestigde actieve status.\",\"migrate\":\"Paneelinventaris naar bibliotheek kopiëren\",\"migration\":\"Kopieerbewijs vernieuwen\",\"migrationComplete\":\"Kopie van de geëxporteerde inventaris voltooid.\",\"migrationIncomplete\":\"Kopie onvolledig. Behouden lokale revisies en herstelverwijzingen staan hieronder.\",\"migrationBound\":\"De inventarisatie bewaart oorspronkelijke revisies en herstelverwijzingen. Gelijke effectieve instellingen kunnen één beheerd profiel delen. Dit bewijs is geen volledige back-up en staat het verwijderen van originelen op het paneel niet toe.\",\"noMigration\":\"Geen bewijs van inventariskopie voor dit paneel.\",\"recovery\":\"Bewaarde herstelbytes\",\"chooseRecovery\":\"Kies te exporteren bewaarde bytes\",\"recoveryHelp\":\"Herstelbytes worden apart van bruikbare bibliotheekprofielen bewaard. Exporteren behoudt de opgeslagen YAML exact; het valideert, wijst toe of activeert deze niet.\",\"export\":\"Exacte herstel-YAML exporteren\",\"exported\":\"Exacte herstel-YAML geëxporteerd.\",\"storageLoading\":\"Profielopslag laden…\",\"storageReady\":\"Profielopslag is beschrijfbaar.\",\"storageReadOnly\":\"Profielopslag is alleen-lezen. Centrale wijzigingen zijn uitgeschakeld; beschikbare profielen en herstelexports blijven leesbaar.\",\"storageUnreadable\":\"Profielopslag kon niet worden gelezen. Centrale wijzigingen zijn uitgeschakeld. De getoonde meegeleverde profielen stellen geen lege, gezonde bibliotheek voor. Laad opnieuw nadat de opslag is hersteld.\",\"conflict\":\"De bibliotheek is gewijzigd. Je concept is behouden en toewijzingen zijn vernieuwd. Bekijk de huidige status en probeer je gewenste actie daarna expliciet opnieuw.\",\"selection\":\"Paneelselectie\",\"stateAssigned\":\"Revisie toegewezen\",\"stateUnassigned\":\"Geen toewijzing\",\"stateAmbiguous\":\"Toewijzing is dubbelzinnig: meerdere paneeltypen of standaarden komen overeen. Controleer de overeenkomende typen en gedeelde standaarden; stel zo nodig expliciet een paneeluitzondering in.\",\"statePending\":\"Wachten op automatische profielupdate\",\"stateDelivered\":\"Revisie overgedragen; activering ongewijzigd\",\"stateRefused\":\"Overdracht geweigerd\",\"assignmentChanged\":\"Toewijzingen zijn tijdens de overdracht gewijzigd. Voltooide overdrachten blijven hieronder behouden. De huidige toewijzingen zijn vernieuwd; bekijk ze voordat je expliciet opnieuw probeert.\",\"validate\":\"Valideren\",\"validating\":\"YAML valideren…\",\"validationNeedsPanel\":\"Validatie vereist een verbonden paneel. Kies er een onder Paneelhulpmiddelen.\",\"valid\":\"Geldig profiel.\",\"incompatible\":\"Het profiel is niet compatibel; verhelp de gemelde problemen.\",\"invalidProfile\":\"Ongeldig profiel\",\"noIssues\":\"Geen validatieproblemen.\",\"notValidated\":\"Nog niet gevalideerd. Valideren controleert deze YAML op het doelpaneel zonder deze op te slaan.\",\"yamlChanged\":\"YAML gewijzigd. Valideer vóór het opslaan of activeren.\",\"yamlChangedIssue\":\"YAML gewijzigd; valideer om de problemen bij te werken.\",\"lineColumn\":\"regel {line}:{column}\",\"deliverSection\":\"Paneelhulpmiddelen\",\"assignSection\":\"Gedeelde standaard voor type\",\"assignHelp\":\"Gebruik één gedeeld profiel voor panelen die overeenkomen met hetzelfde meegeleverde type. Opgeslagen wijzigingen werken automatisch alle panelen bij die dat profiel volgen.\",\"panelOverrideSection\":\"Een ander profiel gebruiken voor één paneel\",\"panelOverrideHelp\":\"Elk paneel kan een ander volledig profiel gebruiken. Kies het doel onder Paneelhulpmiddelen en stel de uitzondering in. Wissen herstelt de gedeelde typestandaard.\",\"effectiveTypeDefault\":\"Effectieve bron: gedeelde standaard voor type\",\"effectivePanelOverride\":\"Effectieve bron: paneeluitzondering\",\"effectiveUnassigned\":\"Effectieve bron: geen toewijzing\",\"effectiveAmbiguous\":\"Effectieve bron: overeenkomende typen niet opgelost\",\"effectiveUnavailable\":\"Effectieve bron: niet opnieuw vastgesteld\",\"selectAuto\":\"Automatisch selecteren\",\"rollback\":\"Profiel terugzetten\",\"selectAutoConfirm\":\"Automatische profielselectie gebruiken op {panel}? De paneelapp kan opnieuw opstarten.\",\"rollbackConfirm\":\"Het laatst werkende profiel op {panel} terugzetten? De paneelapp kan opnieuw opstarten.\",\"automaticRecoveryUncertain\":\"Dit paneel meldt niet welk profiel de automatische selectie zal gebruiken. Het standaardprofiel van Panel Assistant kan het door het paneel gekozen profiel vervangen.\",\"centralRecoveryManaged\":\"Een centrale toewijzing of het standaardbeleid voor profielen kan voorrang krijgen op deze herstelactie.\",\"recoverySection\":\"Migratie en herstel\",\"validationTitle\":\"Validatie\",\"comparedActive\":\"Vergelijking met actief profiel\",\"comparePending\":\"Valideer de huidige YAML om deze met het actieve profiel te vergelijken.\",\"compareNoChanges\":\"Geen semantische wijzigingen ten opzichte van het actieve profiel.\",\"compareUnset\":\"(niet ingesteld)\",\"saveFollowers\":\"Opslaan werkt {count} gekoppelde panelen automatisch bij. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden.\",\"saveProfile\":\"Opslaan maakt de volgende revisie van dit gedeelde profiel. Panelen die het gebruiken worden automatisch bijgewerkt.\",\"copyHelp\":\"Dit is een onafhankelijke kopie. Bestaande volgers behouden hun huidige profiel.\",\"copyNeedsChange\":\"Deze YAML bestaat al als aangepast profiel. Wijzig de kopie voordat u deze opslaat; bestaande profielen en de daaraan gekoppelde panelen blijven ongewijzigd.\",\"revisionHistory\":\"Eerdere revisie (alleen lezen); bewerk een kopie om deze apart te gebruiken.\",\"followingSection\":\"Automatische profielupdates\",\"followingHelp\":\"Meegeleverde profielen volgen automatisch updates van de distributie. Gedeelde profielen volgen opgeslagen wijzigingen. Hier staan alleen panelen die wachten of aandacht nodig hebben.\",\"desiredRevision\":\"Gewenste revisie\",\"appliedRevision\":\"Bevestigde actieve revisie\",\"stateOffline\":\"Wachten totdat het paneel opnieuw verbindt\",\"stateApplying\":\"Profiel toepassen\",\"stateApplied\":\"Toegepast\",\"stateRejected\":\"Profiel geweigerd; laatste werkende profiel behouden\",\"stateRolledBack\":\"Profiel teruggedraaid; laatste werkende profiel behouden\",\"stateUnsupported\":\"Update van de paneelapp vereist voor automatische profielen\",\"stateError\":\"Profielupdate mislukt\",\"stateUnknown\":\"Niet bevestigd\",\"noFollowers\":\"Er zijn geen panelen beschikbaar.\",\"discoveryActive\":\"Regels voor profielherkenning zijn actief.\",\"discoveryPending\":\"Regels voor profielherkenning wachten op starten.\",\"discoveryFailed\":\"Sommige regels voor profielherkenning konden niet starten.\",\"discoverySection\":\"Apparaatdetectie\",\"migrationGroups\":\"Gelijke effectieve instellingen delen één profiel. Oorspronkelijke revisies en namen blijven in het bewijs bewaard.\",\"sourceRevisions\":\"Oorspronkelijke revisies\",\"savedFollowing\":\"Profiel opgeslagen. Gekoppelde panelen worden automatisch bijgewerkt.\",\"historical\":\"Eerdere revisie\",\"editingShared\":\"Gedeeld profiel bewerken\",\"fleetHelp\":\"Begin met de profielen die je panelen melden en hun opgeslagen toewijzingen. Zet de schakelaar uit om de rest van de bibliotheek te bekijken.\",\"fleetReading\":\"Profielen van je panelen lezen…\",\"fleetUnknown\":\"Sommige panelen konden niet worden uitgelezen. Hun huidige profielgebruik is onbekend.\",\"fleetEmpty\":\"Er zijn geen overeenkomende bibliotheekprofielen gemeld of toegewezen. Zet de schakelaar uit om alle profielen te bekijken of kopieer een paneelrevisie naar de bibliotheek met de paneeltools.\",\"fleetOnlyOnPanel\":\"Deze exacte revisie staat alleen op het paneel. Gebruik de paneeltools om deze naar de bibliotheek te kopiëren.\",\"fleetCount\":\"Meldende panelen: {count}\",\"usageSection\":\"Waar dit profiel wordt gebruikt\",\"usageHelp\":\"Profielen die panelen melden en opgeslagen toewijzingen worden apart weergegeven. Alleen overeenkomende hardware betekent niet dat een profiel wordt gebruikt.\",\"usageNone\":\"Geen panelen hebben dit profiel gemeld.\",\"usageFollowing\":\"Volgen dit profiel\",\"usageLastObserved\":\"Laatst waargenomen profiel; huidig gebruik is niet bevestigd\",\"updatesSummary\":\"Aangemelde panelen: {enrolled} van {total} · bijgewerkt: {current} · wachtend: {waiting} · aandacht nodig: {attention}\",\"updateSource\":\"Updatebron\",\"sourceSupplied\":\"Meegeleverd profiel automatisch\",\"sourceType\":\"Gedeelde standaard voor het type\",\"sourcePanel\":\"Afwijking per paneel\",\"sourceAssigned\":\"Opgeslagen toewijzing\",\"sourceNotEnrolled\":\"Niet aangemeld\",\"stateCurrent\":\"Bijgewerkt\",\"runningUnknown\":\"Actief profiel niet bevestigd\",\"updateTarget\":\"Updatedoel\",\"stateNotEnrolled\":\"Niet aangemeld\",\"effectiveSupplied\":\"Effectieve bron: meegeleverde automatische standaard\",\"viewFleetOnly\":\"Alleen profielen die je panelen gebruiken\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Hardwareprofielen\",\"note\":\"Gedeelde profielen werken toegewezen panelen automatisch bij na het opslaan. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden. Meegeleverde profielen blijven ongewijzigd; bewerk een kopie om ze aan te passen. Gebruik het onderdeel ‘Migratie en herstel’ hieronder om een paneel te herstellen.\",\"about\":\"Over hardwareprofielen\",\"library\":\"Profielen en revisiegeschiedenis\",\"librarySize\":\"Opgeslagen YAML: {size}\",\"delete\":\"Revisie verwijderen\",\"deleteConfirm\":\"Deze revisie van ‘{profile}’ definitief verwijderen uit de bibliotheek van Home Assistant? Kopieën op panelen blijven behouden. Een paneel kan de kopie in de bibliotheek nog nodig hebben voor herstel.\",\"deleted\":\"Revisie verwijderd uit de bibliotheek.\",\"new\":\"Nieuw profiel\",\"fork\":\"Een kopie bewerken\",\"discard\":\"Wijzigingen verwerpen\",\"yaml\":\"Profiel-YAML (plak YAML om te importeren)\",\"save\":\"Profiel opslaan\",\"target\":\"Doelpaneel\",\"inspect\":\"Paneelstatus vernieuwen\",\"preview\":\"Valideren voor paneel\",\"deliver\":\"Naar paneel verzenden\",\"panelProfiles\":\"Profielen op dit paneel\",\"capture\":\"Paneelrevisie naar bibliotheek kopiëren\",\"activate\":\"Bibliotheekrevisie activeren (app herstarten)\",\"chooseProfile\":\"Kies een profiel of revisie\",\"choosePanel\":\"Kies een paneel\",\"stock\":\"Meegeleverd\",\"custom\":\"Aangepast\",\"offline\":\"offline\",\"stockHelp\":\"Meegeleverde revisies blijven ongewijzigd. Bij bewerken wordt een aangepaste revisie opgeslagen.\",\"customHelp\":\"Het bewerken van de nieuwste revisie werkt alle gekoppelde panelen bij. Bij het opslaan blijven eerdere revisies behouden die een paneel mogelijk nodig heeft.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Sla wijzigingen op of verwerp ze voordat u een ander profiel kiest.\",\"forkHelp\":\"Bewerk en bewaar een onafhankelijk aangepast profiel. Bestaande volgers behouden hun huidige profiel.\",\"failed\":\"De bewerking is mislukt. Vernieuw en probeer het opnieuw.\",\"working\":\"Bezig…\",\"saved\":\"Profiel opgeslagen in de bibliotheek.\",\"refreshed\":\"Paneelstatus vernieuwd.\",\"validated\":\"Validatieresultaat ontvangen. Controleer de details vóór het verzenden.\",\"delivered\":\"Revisie verzonden. Het huidige paneelprofiel is behouden.\",\"activationRequested\":\"Activering aangevraagd. Vernieuw de status nadat de app opnieuw is gestart om de actieve revisie te controleren.\",\"refused\":\"Het paneel heeft deze bewerking niet voltooid. Controleer de details.\",\"activationState\":\"Activeringsstatus\",\"active\":\"Actief profiel\",\"reportedProfile\":\"Gemeld profiel\",\"reload\":\"Bibliotheek en toewijzingen opnieuw laden\",\"profileType\":\"Meegeleverd paneeltype\",\"chooseType\":\"Kies een paneeltype\",\"assignType\":\"Profiel als gedeelde typestandaard gebruiken\",\"clearType\":\"Gedeelde standaard voor type wissen\",\"assignPanel\":\"Profiel voor dit paneel gebruiken\",\"clearPanel\":\"Paneeluitzondering wissen\",\"storedAssignments\":\"Opgeslagen toewijzingen (paneeluitzondering heeft voorrang)\",\"desired\":\"Gewenst profiel\",\"assignmentSaved\":\"Toewijzing opgeslagen. Toegewezen panelen worden automatisch bijgewerkt.\",\"offlineDesired\":\"Paneel offline. De opgeslagen toewijzing blijft behouden en wordt toegepast na opnieuw verbinden. Het actieve profiel is nog niet bevestigd.\",\"reconcile\":\"Toegewezen revisie naar dit paneel overdragen\",\"reconcileResult\":\"Overdrachtsresultaten ontvangen. Toegewezen panelen worden ook automatisch bijgewerkt; controleer hieronder de bevestigde actieve status.\",\"migrate\":\"Paneelinventaris naar bibliotheek kopiëren\",\"migration\":\"Kopieerbewijs vernieuwen\",\"migrationComplete\":\"Kopie van de geëxporteerde inventaris voltooid.\",\"migrationIncomplete\":\"Kopie onvolledig. Behouden lokale revisies en herstelverwijzingen staan hieronder.\",\"migrationBound\":\"De inventarisatie bewaart oorspronkelijke revisies en herstelverwijzingen. Gelijke effectieve instellingen kunnen één beheerd profiel delen. Dit bewijs is geen volledige back-up en staat het verwijderen van originelen op het paneel niet toe.\",\"noMigration\":\"Geen bewijs van inventariskopie voor dit paneel.\",\"recovery\":\"Bewaarde herstelbytes\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Herstelbytes worden apart van bruikbare bibliotheekprofielen bewaard. Exporteren behoudt de opgeslagen YAML exact; het valideert, wijst toe of activeert deze niet.\",\"export\":\"Exacte herstel-YAML exporteren\",\"exported\":\"Exacte herstel-YAML geëxporteerd.\",\"storageLoading\":\"Profielopslag laden…\",\"storageReady\":\"Profielopslag is beschrijfbaar.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Profielopslag kon niet worden gelezen. Centrale wijzigingen zijn uitgeschakeld. De getoonde meegeleverde profielen stellen geen lege, gezonde bibliotheek voor. Laad opnieuw nadat de opslag is hersteld.\",\"conflict\":\"De bibliotheek is gewijzigd. Je concept is behouden en toewijzingen zijn vernieuwd. Bekijk de huidige status en probeer je gewenste actie daarna expliciet opnieuw.\",\"selection\":\"Paneelselectie\",\"stateAssigned\":\"Revisie toegewezen\",\"stateUnassigned\":\"Geen toewijzing\",\"stateAmbiguous\":\"Toewijzing is dubbelzinnig: meerdere paneeltypen of standaarden komen overeen. Controleer de overeenkomende typen en gedeelde standaarden; stel zo nodig expliciet een paneeluitzondering in.\",\"statePending\":\"Wachten op automatische profielupdate\",\"stateDelivered\":\"Revisie overgedragen; activering ongewijzigd\",\"stateRefused\":\"Overdracht geweigerd\",\"assignmentChanged\":\"Toewijzingen zijn tijdens de overdracht gewijzigd. Voltooide overdrachten blijven hieronder behouden. De huidige toewijzingen zijn vernieuwd; bekijk ze voordat je expliciet opnieuw probeert.\",\"validate\":\"Valideren\",\"validating\":\"YAML valideren…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Geldig profiel.\",\"incompatible\":\"Het profiel is niet compatibel; verhelp de gemelde problemen.\",\"invalidProfile\":\"Ongeldig profiel\",\"noIssues\":\"Geen validatieproblemen.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"regel {line}:{column}\",\"deliverSection\":\"Paneelhulpmiddelen\",\"assignSection\":\"Gedeelde standaard voor type\",\"assignHelp\":\"Gebruik één gedeeld profiel voor panelen die overeenkomen met hetzelfde meegeleverde type. Opgeslagen wijzigingen werken automatisch alle panelen bij die dat profiel volgen.\",\"panelOverrideSection\":\"Een ander profiel gebruiken voor één paneel\",\"panelOverrideHelp\":\"Elk paneel kan een ander volledig profiel gebruiken. Kies het doel onder Paneelhulpmiddelen en stel de uitzondering in. Wissen herstelt de gedeelde typestandaard.\",\"effectiveTypeDefault\":\"Effectieve bron: gedeelde standaard voor type\",\"effectivePanelOverride\":\"Effectieve bron: paneeluitzondering\",\"effectiveUnassigned\":\"Effectieve bron: geen toewijzing\",\"effectiveAmbiguous\":\"Effectieve bron: overeenkomende typen niet opgelost\",\"effectiveUnavailable\":\"Effectieve bron: niet opnieuw vastgesteld\",\"selectAuto\":\"Automatisch selecteren\",\"rollback\":\"Profiel terugzetten\",\"selectAutoConfirm\":\"Automatische profielselectie gebruiken op {panel}? De paneelapp kan opnieuw opstarten.\",\"rollbackConfirm\":\"Het laatst werkende profiel op {panel} terugzetten? De paneelapp kan opnieuw opstarten.\",\"automaticRecoveryUncertain\":\"Dit paneel meldt niet welk profiel de automatische selectie zal gebruiken. Het standaardprofiel van Panel Assistant kan het door het paneel gekozen profiel vervangen.\",\"centralRecoveryManaged\":\"Een centrale toewijzing of het standaardbeleid voor profielen kan voorrang krijgen op deze herstelactie.\",\"recoverySection\":\"Migratie en herstel\",\"validationTitle\":\"Validatie\",\"comparedActive\":\"Vergelijking met actief profiel\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Geen semantische wijzigingen ten opzichte van het actieve profiel.\",\"compareUnset\":\"(niet ingesteld)\",\"saveFollowers\":\"Opslaan werkt {count} gekoppelde panelen automatisch bij. Offline panelen worden bijgewerkt wanneer ze opnieuw verbinden.\",\"saveProfile\":\"Opslaan maakt de volgende revisie van dit gedeelde profiel. Panelen die het gebruiken worden automatisch bijgewerkt.\",\"copyHelp\":\"Dit is een onafhankelijke kopie. Bestaande volgers behouden hun huidige profiel.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Deze YAML bestaat al als aangepast profiel. Wijzig de kopie voordat u deze opslaat; bestaande profielen en de daaraan gekoppelde panelen blijven ongewijzigd.\",\"revisionHistory\":\"Eerdere revisie (alleen lezen); bewerk een kopie om deze apart te gebruiken.\",\"followingSection\":\"Automatische profielupdates\",\"followingHelp\":\"Meegeleverde profielen volgen automatisch updates van de distributie. Gedeelde profielen volgen opgeslagen wijzigingen. Hier staan alleen panelen die wachten of aandacht nodig hebben.\",\"desiredRevision\":\"Gewenste revisie\",\"appliedRevision\":\"Bevestigde actieve revisie\",\"stateOffline\":\"Wachten totdat het paneel opnieuw verbindt\",\"stateApplying\":\"Profiel toepassen\",\"stateApplied\":\"Toegepast\",\"stateRejected\":\"Profiel geweigerd; laatste werkende profiel behouden\",\"stateRolledBack\":\"Profiel teruggedraaid; laatste werkende profiel behouden\",\"stateUnsupported\":\"Update van de paneelapp vereist voor automatische profielen\",\"stateError\":\"Profielupdate mislukt\",\"stateUnknown\":\"Niet bevestigd\",\"noFollowers\":\"Er zijn geen panelen beschikbaar.\",\"discoveryActive\":\"Regels voor profielherkenning zijn actief.\",\"discoveryPending\":\"Regels voor profielherkenning wachten op starten.\",\"discoveryFailed\":\"Sommige regels voor profielherkenning konden niet starten.\",\"discoverySection\":\"Apparaatdetectie\",\"migrationGroups\":\"Gelijke effectieve instellingen delen één profiel. Oorspronkelijke revisies en namen blijven in het bewijs bewaard.\",\"sourceRevisions\":\"Oorspronkelijke revisies\",\"savedFollowing\":\"Profiel opgeslagen. Gekoppelde panelen worden automatisch bijgewerkt.\",\"historical\":\"Eerdere revisie\",\"editingShared\":\"Gedeeld profiel bewerken\",\"fleetHelp\":\"Begin met de profielen die je panelen melden en hun opgeslagen toewijzingen. Zet de schakelaar uit om de rest van de bibliotheek te bekijken.\",\"fleetReading\":\"Profielen van je panelen lezen…\",\"fleetUnknown\":\"Sommige panelen konden niet worden uitgelezen. Hun huidige profielgebruik is onbekend.\",\"fleetEmpty\":\"Er zijn geen overeenkomende bibliotheekprofielen gemeld of toegewezen. Zet de schakelaar uit om alle profielen te bekijken of kopieer een paneelrevisie naar de bibliotheek met de paneeltools.\",\"fleetOnlyOnPanel\":\"Deze exacte revisie staat alleen op het paneel. Gebruik de paneeltools om deze naar de bibliotheek te kopiëren.\",\"fleetCount\":\"Meldende panelen: {count}\",\"usageSection\":\"Waar dit profiel wordt gebruikt\",\"usageHelp\":\"Profielen die panelen melden en opgeslagen toewijzingen worden apart weergegeven. Alleen overeenkomende hardware betekent niet dat een profiel wordt gebruikt.\",\"usageNone\":\"Geen panelen hebben dit profiel gemeld.\",\"usageFollowing\":\"Volgen dit profiel\",\"usageLastObserved\":\"Laatst waargenomen profiel; huidig gebruik is niet bevestigd\",\"updatesSummary\":\"Aangemelde panelen: {enrolled} van {total} · bijgewerkt: {current} · wachtend: {waiting} · aandacht nodig: {attention}\",\"updateSource\":\"Updatebron\",\"sourceSupplied\":\"Meegeleverd profiel automatisch\",\"sourceType\":\"Gedeelde standaard voor het type\",\"sourcePanel\":\"Afwijking per paneel\",\"sourceAssigned\":\"Opgeslagen toewijzing\",\"sourceNotEnrolled\":\"Niet aangemeld\",\"stateCurrent\":\"Bijgewerkt\",\"runningUnknown\":\"Actief profiel niet bevestigd\",\"updateTarget\":\"Updatedoel\",\"stateNotEnrolled\":\"Niet aangemeld\",\"effectiveSupplied\":\"Effectieve bron: meegeleverde automatische standaard\",\"viewFleetOnly\":\"Alleen profielen die je panelen gebruiken\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Het opruimen van back-ups op het paneel staat nog open.",
 			reclaimCompleted: "Het opruimen van back-ups op het paneel is afgerond.",
@@ -2614,7 +2614,7 @@ var n = Object.freeze({
 			searchSaved: "Zapisano."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Aktualizacje na żywo są niedostępne. Wyświetlane dane mogą być nieaktualne. Wczytaj ponownie, aby połączyć się ponownie.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profile sprzętu\",\"note\":\"Współdzielone profile po zapisaniu automatycznie aktualizują przypisane panele. Panele offline aktualizują się po ponownym połączeniu. Dostarczone profile pozostają niezmienione; dostosuj kopię. Aby przywrócić panel, użyj poniższej sekcji „Migracja i przywracanie”.\",\"about\":\"Informacje o profilach sprzętu\",\"library\":\"Profile i historia wersji\",\"librarySize\":\"Zapisane dane YAML: {size}\",\"delete\":\"Usuń wersję\",\"deleteConfirm\":\"Trwale usunąć tę wersję profilu „{profile}” z biblioteki Home Assistant? Kopie na panelach pozostaną na miejscu. Panel może nadal potrzebować kopii z biblioteki do odzyskiwania.\",\"deleted\":\"Wersja została usunięta z biblioteki.\",\"new\":\"Nowy profil\",\"fork\":\"Edytuj kopię\",\"discard\":\"Odrzuć zmiany\",\"yaml\":\"YAML profilu (wklej YAML, aby zaimportować)\",\"save\":\"Zapisz profil\",\"target\":\"Panel docelowy\",\"inspect\":\"Odśwież stan panelu\",\"preview\":\"Sprawdź dla panelu\",\"deliver\":\"Prześlij do panelu\",\"panelProfiles\":\"Profile na tym panelu\",\"capture\":\"Skopiuj wersję z panelu do biblioteki\",\"activate\":\"Aktywuj wersję z biblioteki (uruchom aplikację ponownie)\",\"chooseProfile\":\"Wybierz profil lub wersję\",\"choosePanel\":\"Wybierz panel\",\"stock\":\"Dostarczone\",\"custom\":\"Własne\",\"offline\":\"offline\",\"stockHelp\":\"Dostarczone wersje pozostają bez zmian. Edycja zapisuje własną wersję.\",\"customHelp\":\"Edycja najnowszej wersji aktualizuje wszystkie korzystające z niej panele. Podczas zapisywania zachowywane są wcześniejsze wersje, których panel może potrzebować.\",\"unsaved\":\"Niezapisane zmiany. Walidacja sprawdza je bez zapisywania. Zapisanie współdzielonego profilu aktualizuje korzystające z niego panele.\",\"keepDraft\":\"Przed wybraniem innego profilu zapisz lub odrzuć zmiany.\",\"forkHelp\":\"Edytuj i zapisz niezależny profil niestandardowy. Panele korzystające z oryginału zachowają obecny profil.\",\"failed\":\"Operacja nie powiodła się. Odśwież i spróbuj ponownie.\",\"working\":\"Przetwarzanie…\",\"saved\":\"Profil zapisany w bibliotece.\",\"refreshed\":\"Odświeżono stan panelu.\",\"validated\":\"Otrzymano wynik sprawdzenia. Przejrzyj szczegóły przed przesłaniem.\",\"delivered\":\"Przesłano wersję. Zachowano bieżący profil panelu.\",\"activationRequested\":\"Zażądano aktywacji. Po ponownym uruchomieniu aplikacji odśwież stan, aby sprawdzić aktywną wersję.\",\"refused\":\"Panel nie ukończył tej operacji. Przejrzyj szczegóły.\",\"activationState\":\"Stan aktywacji\",\"active\":\"Aktywny profil\",\"reportedProfile\":\"Zgłoszony profil\",\"reload\":\"Odśwież bibliotekę i przypisania\",\"profileType\":\"Dostarczony typ panelu\",\"chooseType\":\"Wybierz typ panelu\",\"assignType\":\"Użyj profilu jako wspólnego domyślnego dla typu\",\"clearType\":\"Usuń wspólną domyślną rewizję typu\",\"assignPanel\":\"Użyj profilu na tym panelu\",\"clearPanel\":\"Usuń wyjątek panelu\",\"storedAssignments\":\"Zapisane przypisania (wyjątek panelu ma pierwszeństwo)\",\"desired\":\"Żądany profil\",\"assignmentSaved\":\"Przypisanie zapisane. Przypisane panele zaktualizują się automatycznie.\",\"offlineDesired\":\"Panel jest offline. Zapisane przypisanie zostaje zachowane i zastosowane po ponownym połączeniu. Uruchomiony profil nie został jeszcze potwierdzony.\",\"reconcile\":\"Prześlij przypisaną rewizję do tego panelu\",\"reconcileResult\":\"Otrzymano wyniki dostarczenia. Przypisane panele aktualizują się także automatycznie; sprawdź poniżej potwierdzony stan działania.\",\"migrate\":\"Skopiuj inwentarz panelu do biblioteki\",\"migration\":\"Odśwież potwierdzenie kopiowania\",\"migrationComplete\":\"Kopiowanie wyeksportowanego inwentarza zakończone.\",\"migrationIncomplete\":\"Kopiowanie niepełne. Zachowane lokalne rewizje i odwołania do odzyskiwania są wymienione poniżej.\",\"migrationBound\":\"Przechwycenie zachowuje oryginalne wersje i odwołania do odzyskiwania. Zgodne ustawienia efektywne mogą współdzielić jeden zarządzany profil. To potwierdzenie nie jest pełną kopią zapasową i nie pozwala usunąć oryginałów z panelu.\",\"noMigration\":\"Brak potwierdzenia kopiowania inwentarza dla tego panelu.\",\"recovery\":\"Zachowane bajty odzyskiwania\",\"chooseRecovery\":\"Wybierz zachowane bajty do eksportu\",\"recoveryHelp\":\"Bajty odzyskiwania są przechowywane oddzielnie od użytecznych profili biblioteki. Eksport zachowuje dokładnie zapisany YAML; nie sprawdza go, nie przypisuje ani nie aktywuje.\",\"export\":\"Eksportuj dokładny YAML odzyskiwania\",\"exported\":\"Wyeksportowano dokładny YAML odzyskiwania.\",\"storageLoading\":\"Wczytywanie magazynu profili…\",\"storageReady\":\"Magazyn profili umożliwia zapis.\",\"storageReadOnly\":\"Magazyn profili jest tylko do odczytu. Centralne zmiany są wyłączone; dostępne profile i eksporty odzyskiwania pozostają czytelne.\",\"storageUnreadable\":\"Nie można odczytać magazynu profili. Centralne zmiany są wyłączone. Wyświetlone dostarczone profile nie oznaczają pustej, sprawnej biblioteki. Odśwież po przywróceniu magazynu.\",\"conflict\":\"Biblioteka się zmieniła. Wersja robocza została zachowana, a przypisania odświeżone. Sprawdź bieżący stan, a następnie jawnie ponów zamierzoną czynność.\",\"selection\":\"Wybór panelu\",\"stateAssigned\":\"Rewizja przypisana\",\"stateUnassigned\":\"Brak przypisania\",\"stateAmbiguous\":\"Przypisanie jest niejednoznaczne: pasuje wiele typów panelu lub domyślnych rewizji. Sprawdź pasujące typy i wspólne rewizje domyślne; w razie potrzeby ustaw jawny wyjątek dla panelu.\",\"statePending\":\"Oczekiwanie na automatyczną aktualizację profilu\",\"stateDelivered\":\"Rewizja przesłana; aktywacja bez zmian\",\"stateRefused\":\"Przesyłanie odrzucone\",\"assignmentChanged\":\"Przypisania zmieniły się podczas przesyłania. Ukończone przesyłania są zachowane poniżej. Bieżące przypisania zostały odświeżone; sprawdź je przed jawnym ponowieniem próby.\",\"validate\":\"Sprawdź\",\"validating\":\"Sprawdzanie YAML…\",\"validationNeedsPanel\":\"Walidacja wymaga połączonego panelu. Wybierz go w Narzędziach panelu.\",\"valid\":\"Profil jest prawidłowy.\",\"incompatible\":\"Profil jest niezgodny; rozwiąż zgłoszone problemy.\",\"invalidProfile\":\"Nieprawidłowy profil\",\"noIssues\":\"Sprawdzenie nie wykazało problemów.\",\"notValidated\":\"Jeszcze nie sprawdzono. Sprawdzenie weryfikuje ten YAML na panelu docelowym bez zapisywania go.\",\"yamlChanged\":\"YAML został zmieniony. Sprawdź go przed zapisaniem lub aktywacją.\",\"yamlChangedIssue\":\"YAML został zmieniony; sprawdź go, aby odświeżyć listę problemów.\",\"lineColumn\":\"wiersz {line}:{column}\",\"deliverSection\":\"Narzędzia panelu\",\"assignSection\":\"Wspólna domyślna rewizja typu\",\"assignHelp\":\"Używaj jednego współdzielonego profilu dla paneli pasujących do tego samego dostarczonego typu. Zapis zmian automatycznie aktualizuje wszystkie panele korzystające z tego profilu.\",\"panelOverrideSection\":\"Użyj innego profilu dla jednego panelu\",\"panelOverrideHelp\":\"Każdy panel może używać innego kompletnego profilu. Wybierz cel w Narzędziach panelu i ustaw wyjątek. Usunięcie go przywraca wspólny profil domyślny dla typu.\",\"effectiveTypeDefault\":\"Obowiązujące źródło: wspólna domyślna rewizja typu\",\"effectivePanelOverride\":\"Obowiązujące źródło: wyjątek dla panelu\",\"effectiveUnassigned\":\"Obowiązujące źródło: brak przypisania\",\"effectiveAmbiguous\":\"Obowiązujące źródło: nierozstrzygnięte dopasowanie typów\",\"effectiveUnavailable\":\"Obowiązujące źródło: nieustalone na nowo\",\"selectAuto\":\"Wybierz automatycznie\",\"rollback\":\"Przywróć profil\",\"selectAutoConfirm\":\"Włączyć automatyczny wybór profilu na panelu {panel}? Aplikacja panelu może uruchomić się ponownie.\",\"rollbackConfirm\":\"Przywrócić ostatni działający profil panelu {panel}? Aplikacja panelu może uruchomić się ponownie.\",\"automaticRecoveryUncertain\":\"Ten panel nie zgłasza, którego profilu użyje automatyczny wybór. Domyślny profil Panel Assistant może zastąpić profil wybrany przez panel.\",\"centralRecoveryManaged\":\"Centralne przypisanie lub domyślne zasady doboru profilu mogą mieć pierwszeństwo przed tą operacją przywracania.\",\"recoverySection\":\"Migracja i przywracanie\",\"validationTitle\":\"Sprawdzanie\",\"comparedActive\":\"Porównanie z aktywnym profilem\",\"comparePending\":\"Sprawdź bieżący YAML, aby porównać go z aktywnym profilem.\",\"compareNoChanges\":\"Brak zmian znaczeniowych względem aktywnego profilu.\",\"compareUnset\":\"(nie ustawiono)\",\"saveFollowers\":\"Zapis automatycznie aktualizuje {count} paneli korzystających z tego profilu. Panele offline aktualizują się po ponownym połączeniu.\",\"saveProfile\":\"Zapis tworzy kolejną wersję tego współdzielonego profilu. Korzystające z niego panele aktualizują się automatycznie.\",\"copyHelp\":\"To niezależna kopia. Panele korzystające z oryginału zachowają obecny profil.\",\"copyNeedsChange\":\"Ten YAML już istnieje jako profil niestandardowy. Zmień kopię przed zapisaniem; istniejące profile i korzystające z nich panele pozostaną bez zmian.\",\"revisionHistory\":\"Poprzednia wersja (tylko do odczytu); edytuj kopię, aby używać jej osobno.\",\"followingSection\":\"Automatyczne aktualizacje profili\",\"followingHelp\":\"Dostarczone profile automatycznie pobierają aktualizacje dystrybucji. Wspólne profile podążają za zapisanymi zmianami. Tutaj są wyświetlane tylko panele oczekujące lub wymagające uwagi.\",\"desiredRevision\":\"Żądana wersja\",\"appliedRevision\":\"Potwierdzona uruchomiona wersja\",\"stateOffline\":\"Oczekiwanie na ponowne połączenie panelu\",\"stateApplying\":\"Stosowanie profilu\",\"stateApplied\":\"Zastosowano\",\"stateRejected\":\"Profil odrzucony; zachowano ostatni działający profil\",\"stateRolledBack\":\"Profil wycofany; zachowano ostatni działający profil\",\"stateUnsupported\":\"Automatyczne profile wymagają aktualizacji aplikacji panelu\",\"stateError\":\"Aktualizacja profilu nie powiodła się\",\"stateUnknown\":\"Niepotwierdzone\",\"noFollowers\":\"Brak dostępnych paneli.\",\"discoveryActive\":\"Reguły wykrywania z profili są aktywne.\",\"discoveryPending\":\"Reguły wykrywania z profili czekają na uruchomienie.\",\"discoveryFailed\":\"Nie udało się uruchomić niektórych reguł wykrywania z profili.\",\"discoverySection\":\"Wykrywanie\",\"migrationGroups\":\"Zgodne ustawienia efektywne współdzielą jeden profil. Oryginalne wersje i etykiety pozostają w potwierdzeniu.\",\"sourceRevisions\":\"Oryginalne wersje\",\"savedFollowing\":\"Profil zapisany. Korzystające z niego panele aktualizują się automatycznie.\",\"historical\":\"Poprzednia wersja\",\"editingShared\":\"Edycja współdzielonego profilu\",\"fleetHelp\":\"Zacznij od profili zgłaszanych przez Twoje panele i ich zapisanych przypisań. Wyłącz przełącznik, aby przeglądać resztę biblioteki.\",\"fleetReading\":\"Odczytywanie profili z Twoich paneli…\",\"fleetUnknown\":\"Nie udało się odczytać niektórych paneli. Nie wiadomo, jakich profili obecnie używają.\",\"fleetEmpty\":\"Nie zgłoszono ani nie przypisano pasujących profili z biblioteki. Wyłącz przełącznik, aby przeglądać wszystkie profile, lub skopiuj rewizję panelu do biblioteki za pomocą narzędzi panelu.\",\"fleetOnlyOnPanel\":\"Ta konkretna rewizja znajduje się tylko na panelu. Użyj narzędzi panelu, aby skopiować ją do biblioteki.\",\"fleetCount\":\"Liczba paneli zgłaszających ten profil: {count}\",\"usageSection\":\"Gdzie ten profil jest używany\",\"usageHelp\":\"Profile zgłaszane przez panele i zapisane przypisania są wyświetlane oddzielnie. Sama zgodność sprzętu nie oznacza, że profil jest używany.\",\"usageNone\":\"Żaden panel nie zgłosił tego profilu.\",\"usageFollowing\":\"Podążają za tym profilem\",\"usageLastObserved\":\"Ostatnio zaobserwowany profil; bieżące użycie nie jest potwierdzone\",\"updatesSummary\":\"Zarejestrowane panele: {enrolled} z {total} · aktualne: {current} · oczekujące: {waiting} · wymagające uwagi: {attention}\",\"updateSource\":\"Źródło aktualizacji\",\"sourceSupplied\":\"Dostarczony profil automatycznie\",\"sourceType\":\"Wspólny profil domyślny typu\",\"sourcePanel\":\"Nadpisanie dla panelu\",\"sourceAssigned\":\"Zapisane przypisanie\",\"sourceNotEnrolled\":\"Nieobjęty aktualizacjami\",\"stateCurrent\":\"Aktualny\",\"runningUnknown\":\"Uruchomiony profil niepotwierdzony\",\"updateTarget\":\"Cel aktualizacji\",\"stateNotEnrolled\":\"Nieobjęty aktualizacjami\",\"effectiveSupplied\":\"Efektywne źródło: dostarczony automatyczny profil domyślny\",\"viewFleetOnly\":\"Tylko profile używane przez Twoje panele\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Profile sprzętu\",\"note\":\"Współdzielone profile po zapisaniu automatycznie aktualizują przypisane panele. Panele offline aktualizują się po ponownym połączeniu. Dostarczone profile pozostają niezmienione; dostosuj kopię. Aby przywrócić panel, użyj poniższej sekcji „Migracja i przywracanie”.\",\"about\":\"Informacje o profilach sprzętu\",\"library\":\"Profile i historia wersji\",\"librarySize\":\"Zapisane dane YAML: {size}\",\"delete\":\"Usuń wersję\",\"deleteConfirm\":\"Trwale usunąć tę wersję profilu „{profile}” z biblioteki Home Assistant? Kopie na panelach pozostaną na miejscu. Panel może nadal potrzebować kopii z biblioteki do odzyskiwania.\",\"deleted\":\"Wersja została usunięta z biblioteki.\",\"new\":\"Nowy profil\",\"fork\":\"Edytuj kopię\",\"discard\":\"Odrzuć zmiany\",\"yaml\":\"YAML profilu (wklej YAML, aby zaimportować)\",\"save\":\"Zapisz profil\",\"target\":\"Panel docelowy\",\"inspect\":\"Odśwież stan panelu\",\"preview\":\"Sprawdź dla panelu\",\"deliver\":\"Prześlij do panelu\",\"panelProfiles\":\"Profile na tym panelu\",\"capture\":\"Skopiuj wersję z panelu do biblioteki\",\"activate\":\"Aktywuj wersję z biblioteki (uruchom aplikację ponownie)\",\"chooseProfile\":\"Wybierz profil lub wersję\",\"choosePanel\":\"Wybierz panel\",\"stock\":\"Dostarczone\",\"custom\":\"Własne\",\"offline\":\"offline\",\"stockHelp\":\"Dostarczone wersje pozostają bez zmian. Edycja zapisuje własną wersję.\",\"customHelp\":\"Edycja najnowszej wersji aktualizuje wszystkie korzystające z niej panele. Podczas zapisywania zachowywane są wcześniejsze wersje, których panel może potrzebować.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Przed wybraniem innego profilu zapisz lub odrzuć zmiany.\",\"forkHelp\":\"Edytuj i zapisz niezależny profil niestandardowy. Panele korzystające z oryginału zachowają obecny profil.\",\"failed\":\"Operacja nie powiodła się. Odśwież i spróbuj ponownie.\",\"working\":\"Przetwarzanie…\",\"saved\":\"Profil zapisany w bibliotece.\",\"refreshed\":\"Odświeżono stan panelu.\",\"validated\":\"Otrzymano wynik sprawdzenia. Przejrzyj szczegóły przed przesłaniem.\",\"delivered\":\"Przesłano wersję. Zachowano bieżący profil panelu.\",\"activationRequested\":\"Zażądano aktywacji. Po ponownym uruchomieniu aplikacji odśwież stan, aby sprawdzić aktywną wersję.\",\"refused\":\"Panel nie ukończył tej operacji. Przejrzyj szczegóły.\",\"activationState\":\"Stan aktywacji\",\"active\":\"Aktywny profil\",\"reportedProfile\":\"Zgłoszony profil\",\"reload\":\"Odśwież bibliotekę i przypisania\",\"profileType\":\"Dostarczony typ panelu\",\"chooseType\":\"Wybierz typ panelu\",\"assignType\":\"Użyj profilu jako wspólnego domyślnego dla typu\",\"clearType\":\"Usuń wspólną domyślną rewizję typu\",\"assignPanel\":\"Użyj profilu na tym panelu\",\"clearPanel\":\"Usuń wyjątek panelu\",\"storedAssignments\":\"Zapisane przypisania (wyjątek panelu ma pierwszeństwo)\",\"desired\":\"Żądany profil\",\"assignmentSaved\":\"Przypisanie zapisane. Przypisane panele zaktualizują się automatycznie.\",\"offlineDesired\":\"Panel jest offline. Zapisane przypisanie zostaje zachowane i zastosowane po ponownym połączeniu. Uruchomiony profil nie został jeszcze potwierdzony.\",\"reconcile\":\"Prześlij przypisaną rewizję do tego panelu\",\"reconcileResult\":\"Otrzymano wyniki dostarczenia. Przypisane panele aktualizują się także automatycznie; sprawdź poniżej potwierdzony stan działania.\",\"migrate\":\"Skopiuj inwentarz panelu do biblioteki\",\"migration\":\"Odśwież potwierdzenie kopiowania\",\"migrationComplete\":\"Kopiowanie wyeksportowanego inwentarza zakończone.\",\"migrationIncomplete\":\"Kopiowanie niepełne. Zachowane lokalne rewizje i odwołania do odzyskiwania są wymienione poniżej.\",\"migrationBound\":\"Przechwycenie zachowuje oryginalne wersje i odwołania do odzyskiwania. Zgodne ustawienia efektywne mogą współdzielić jeden zarządzany profil. To potwierdzenie nie jest pełną kopią zapasową i nie pozwala usunąć oryginałów z panelu.\",\"noMigration\":\"Brak potwierdzenia kopiowania inwentarza dla tego panelu.\",\"recovery\":\"Zachowane bajty odzyskiwania\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Bajty odzyskiwania są przechowywane oddzielnie od użytecznych profili biblioteki. Eksport zachowuje dokładnie zapisany YAML; nie sprawdza go, nie przypisuje ani nie aktywuje.\",\"export\":\"Eksportuj dokładny YAML odzyskiwania\",\"exported\":\"Wyeksportowano dokładny YAML odzyskiwania.\",\"storageLoading\":\"Wczytywanie magazynu profili…\",\"storageReady\":\"Magazyn profili umożliwia zapis.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Nie można odczytać magazynu profili. Centralne zmiany są wyłączone. Wyświetlone dostarczone profile nie oznaczają pustej, sprawnej biblioteki. Odśwież po przywróceniu magazynu.\",\"conflict\":\"Biblioteka się zmieniła. Wersja robocza została zachowana, a przypisania odświeżone. Sprawdź bieżący stan, a następnie jawnie ponów zamierzoną czynność.\",\"selection\":\"Wybór panelu\",\"stateAssigned\":\"Rewizja przypisana\",\"stateUnassigned\":\"Brak przypisania\",\"stateAmbiguous\":\"Przypisanie jest niejednoznaczne: pasuje wiele typów panelu lub domyślnych rewizji. Sprawdź pasujące typy i wspólne rewizje domyślne; w razie potrzeby ustaw jawny wyjątek dla panelu.\",\"statePending\":\"Oczekiwanie na automatyczną aktualizację profilu\",\"stateDelivered\":\"Rewizja przesłana; aktywacja bez zmian\",\"stateRefused\":\"Przesyłanie odrzucone\",\"assignmentChanged\":\"Przypisania zmieniły się podczas przesyłania. Ukończone przesyłania są zachowane poniżej. Bieżące przypisania zostały odświeżone; sprawdź je przed jawnym ponowieniem próby.\",\"validate\":\"Sprawdź\",\"validating\":\"Sprawdzanie YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Profil jest prawidłowy.\",\"incompatible\":\"Profil jest niezgodny; rozwiąż zgłoszone problemy.\",\"invalidProfile\":\"Nieprawidłowy profil\",\"noIssues\":\"Sprawdzenie nie wykazało problemów.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"wiersz {line}:{column}\",\"deliverSection\":\"Narzędzia panelu\",\"assignSection\":\"Wspólna domyślna rewizja typu\",\"assignHelp\":\"Używaj jednego współdzielonego profilu dla paneli pasujących do tego samego dostarczonego typu. Zapis zmian automatycznie aktualizuje wszystkie panele korzystające z tego profilu.\",\"panelOverrideSection\":\"Użyj innego profilu dla jednego panelu\",\"panelOverrideHelp\":\"Każdy panel może używać innego kompletnego profilu. Wybierz cel w Narzędziach panelu i ustaw wyjątek. Usunięcie go przywraca wspólny profil domyślny dla typu.\",\"effectiveTypeDefault\":\"Obowiązujące źródło: wspólna domyślna rewizja typu\",\"effectivePanelOverride\":\"Obowiązujące źródło: wyjątek dla panelu\",\"effectiveUnassigned\":\"Obowiązujące źródło: brak przypisania\",\"effectiveAmbiguous\":\"Obowiązujące źródło: nierozstrzygnięte dopasowanie typów\",\"effectiveUnavailable\":\"Obowiązujące źródło: nieustalone na nowo\",\"selectAuto\":\"Wybierz automatycznie\",\"rollback\":\"Przywróć profil\",\"selectAutoConfirm\":\"Włączyć automatyczny wybór profilu na panelu {panel}? Aplikacja panelu może uruchomić się ponownie.\",\"rollbackConfirm\":\"Przywrócić ostatni działający profil panelu {panel}? Aplikacja panelu może uruchomić się ponownie.\",\"automaticRecoveryUncertain\":\"Ten panel nie zgłasza, którego profilu użyje automatyczny wybór. Domyślny profil Panel Assistant może zastąpić profil wybrany przez panel.\",\"centralRecoveryManaged\":\"Centralne przypisanie lub domyślne zasady doboru profilu mogą mieć pierwszeństwo przed tą operacją przywracania.\",\"recoverySection\":\"Migracja i przywracanie\",\"validationTitle\":\"Sprawdzanie\",\"comparedActive\":\"Porównanie z aktywnym profilem\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Brak zmian znaczeniowych względem aktywnego profilu.\",\"compareUnset\":\"(nie ustawiono)\",\"saveFollowers\":\"Zapis automatycznie aktualizuje {count} paneli korzystających z tego profilu. Panele offline aktualizują się po ponownym połączeniu.\",\"saveProfile\":\"Zapis tworzy kolejną wersję tego współdzielonego profilu. Korzystające z niego panele aktualizują się automatycznie.\",\"copyHelp\":\"To niezależna kopia. Panele korzystające z oryginału zachowają obecny profil.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Ten YAML już istnieje jako profil niestandardowy. Zmień kopię przed zapisaniem; istniejące profile i korzystające z nich panele pozostaną bez zmian.\",\"revisionHistory\":\"Poprzednia wersja (tylko do odczytu); edytuj kopię, aby używać jej osobno.\",\"followingSection\":\"Automatyczne aktualizacje profili\",\"followingHelp\":\"Dostarczone profile automatycznie pobierają aktualizacje dystrybucji. Wspólne profile podążają za zapisanymi zmianami. Tutaj są wyświetlane tylko panele oczekujące lub wymagające uwagi.\",\"desiredRevision\":\"Żądana wersja\",\"appliedRevision\":\"Potwierdzona uruchomiona wersja\",\"stateOffline\":\"Oczekiwanie na ponowne połączenie panelu\",\"stateApplying\":\"Stosowanie profilu\",\"stateApplied\":\"Zastosowano\",\"stateRejected\":\"Profil odrzucony; zachowano ostatni działający profil\",\"stateRolledBack\":\"Profil wycofany; zachowano ostatni działający profil\",\"stateUnsupported\":\"Automatyczne profile wymagają aktualizacji aplikacji panelu\",\"stateError\":\"Aktualizacja profilu nie powiodła się\",\"stateUnknown\":\"Niepotwierdzone\",\"noFollowers\":\"Brak dostępnych paneli.\",\"discoveryActive\":\"Reguły wykrywania z profili są aktywne.\",\"discoveryPending\":\"Reguły wykrywania z profili czekają na uruchomienie.\",\"discoveryFailed\":\"Nie udało się uruchomić niektórych reguł wykrywania z profili.\",\"discoverySection\":\"Wykrywanie\",\"migrationGroups\":\"Zgodne ustawienia efektywne współdzielą jeden profil. Oryginalne wersje i etykiety pozostają w potwierdzeniu.\",\"sourceRevisions\":\"Oryginalne wersje\",\"savedFollowing\":\"Profil zapisany. Korzystające z niego panele aktualizują się automatycznie.\",\"historical\":\"Poprzednia wersja\",\"editingShared\":\"Edycja współdzielonego profilu\",\"fleetHelp\":\"Zacznij od profili zgłaszanych przez Twoje panele i ich zapisanych przypisań. Wyłącz przełącznik, aby przeglądać resztę biblioteki.\",\"fleetReading\":\"Odczytywanie profili z Twoich paneli…\",\"fleetUnknown\":\"Nie udało się odczytać niektórych paneli. Nie wiadomo, jakich profili obecnie używają.\",\"fleetEmpty\":\"Nie zgłoszono ani nie przypisano pasujących profili z biblioteki. Wyłącz przełącznik, aby przeglądać wszystkie profile, lub skopiuj rewizję panelu do biblioteki za pomocą narzędzi panelu.\",\"fleetOnlyOnPanel\":\"Ta konkretna rewizja znajduje się tylko na panelu. Użyj narzędzi panelu, aby skopiować ją do biblioteki.\",\"fleetCount\":\"Liczba paneli zgłaszających ten profil: {count}\",\"usageSection\":\"Gdzie ten profil jest używany\",\"usageHelp\":\"Profile zgłaszane przez panele i zapisane przypisania są wyświetlane oddzielnie. Sama zgodność sprzętu nie oznacza, że profil jest używany.\",\"usageNone\":\"Żaden panel nie zgłosił tego profilu.\",\"usageFollowing\":\"Podążają za tym profilem\",\"usageLastObserved\":\"Ostatnio zaobserwowany profil; bieżące użycie nie jest potwierdzone\",\"updatesSummary\":\"Zarejestrowane panele: {enrolled} z {total} · aktualne: {current} · oczekujące: {waiting} · wymagające uwagi: {attention}\",\"updateSource\":\"Źródło aktualizacji\",\"sourceSupplied\":\"Dostarczony profil automatycznie\",\"sourceType\":\"Wspólny profil domyślny typu\",\"sourcePanel\":\"Nadpisanie dla panelu\",\"sourceAssigned\":\"Zapisane przypisanie\",\"sourceNotEnrolled\":\"Nieobjęty aktualizacjami\",\"stateCurrent\":\"Aktualny\",\"runningUnknown\":\"Uruchomiony profil niepotwierdzony\",\"updateTarget\":\"Cel aktualizacji\",\"stateNotEnrolled\":\"Nieobjęty aktualizacjami\",\"effectiveSupplied\":\"Efektywne źródło: dostarczony automatyczny profil domyślny\",\"viewFleetOnly\":\"Tylko profile używane przez Twoje panele\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Czyszczenie kopii zapasowych na panelu oczekuje.",
 			reclaimCompleted: "Zakończono czyszczenie kopii zapasowych na panelu.",
@@ -2950,7 +2950,7 @@ var n = Object.freeze({
 			searchSaved: "Salvo."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"As atualizações em tempo real estão indisponíveis. Os dados exibidos podem estar desatualizados. Recarregue para reconectar.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Perfis de hardware\",\"note\":\"Os perfis compartilhados atualizam automaticamente os painéis atribuídos ao serem salvos. Painéis offline são atualizados quando se reconectam. Os perfis fornecidos permanecem intactos; edite uma cópia para personalizá-los. Para recuperar um painel, use a seção “Migração e recuperação” abaixo.\",\"about\":\"Sobre os perfis de hardware\",\"library\":\"Perfis e histórico de revisões\",\"librarySize\":\"YAML armazenado: {size}\",\"delete\":\"Excluir revisão\",\"deleteConfirm\":\"Excluir permanentemente esta revisão de “{profile}” da biblioteca do Home Assistant? As cópias nos painéis são mantidas. Um painel ainda pode precisar da cópia da biblioteca para recuperação.\",\"deleted\":\"Revisão excluída da biblioteca.\",\"new\":\"Novo perfil\",\"fork\":\"Editar uma cópia\",\"discard\":\"Descartar alterações\",\"yaml\":\"YAML do perfil (cole YAML para importar)\",\"save\":\"Salvar perfil\",\"target\":\"Painel de destino\",\"inspect\":\"Atualizar status do painel\",\"preview\":\"Validar para o painel\",\"deliver\":\"Enviar ao painel\",\"panelProfiles\":\"Perfis neste painel\",\"capture\":\"Copiar versão do painel para a biblioteca\",\"activate\":\"Ativar versão da biblioteca (reiniciar aplicativo)\",\"chooseProfile\":\"Escolha um perfil ou revisão\",\"choosePanel\":\"Escolha um painel\",\"stock\":\"Fornecidos\",\"custom\":\"Personalizados\",\"offline\":\"offline\",\"stockHelp\":\"As versões fornecidas permanecem inalteradas. A edição salva uma versão personalizada.\",\"customHelp\":\"Editar a revisão mais recente atualiza todos os painéis que a seguem. Ao salvar, são mantidas as revisões anteriores de que um painel possa precisar.\",\"unsaved\":\"Alterações não salvas. A validação as verifica sem salvar. Salvar um perfil compartilhado atualiza os painéis que o seguem.\",\"keepDraft\":\"Salve ou descarte as alterações antes de escolher outro perfil.\",\"forkHelp\":\"Edite e salve um perfil personalizado independente. Os painéis que seguem o original mantêm o perfil atual.\",\"failed\":\"A operação falhou. Atualize e tente novamente.\",\"working\":\"Processando…\",\"saved\":\"Perfil salvo na biblioteca.\",\"refreshed\":\"Status do painel atualizado.\",\"validated\":\"O resultado da validação chegou. Revise os detalhes antes de enviar.\",\"delivered\":\"Versão enviada. O perfil atual do painel foi mantido.\",\"activationRequested\":\"Ativação solicitada. Atualize o status após a reinicialização do aplicativo para verificar a versão ativa.\",\"refused\":\"O painel não concluiu esta operação. Revise os detalhes.\",\"activationState\":\"Estado da ativação\",\"active\":\"Perfil ativo\",\"reportedProfile\":\"Perfil informado\",\"reload\":\"Recarregar biblioteca e atribuições\",\"profileType\":\"Tipo de painel fornecido\",\"chooseType\":\"Escolha um tipo de painel\",\"assignType\":\"Usar perfil como padrão compartilhado do tipo\",\"clearType\":\"Limpar padrão compartilhado do tipo\",\"assignPanel\":\"Usar perfil neste painel\",\"clearPanel\":\"Limpar exceção do painel\",\"storedAssignments\":\"Atribuições salvas (a exceção do painel tem prioridade)\",\"desired\":\"Perfil desejado\",\"assignmentSaved\":\"Atribuição salva. Os painéis atribuídos serão atualizados automaticamente.\",\"offlineDesired\":\"Painel offline. A atribuição salva é mantida e aplicada quando ele se reconecta. O perfil em execução ainda não foi confirmado.\",\"reconcile\":\"Transferir revisão atribuída para este painel\",\"reconcileResult\":\"Resultados da entrega recebidos. Os painéis atribuídos também são atualizados automaticamente; verifique abaixo o estado de execução confirmado.\",\"migrate\":\"Copiar inventário do painel para a biblioteca\",\"migration\":\"Atualizar comprovante de cópia\",\"migrationComplete\":\"Cópia completa do inventário exportado.\",\"migrationIncomplete\":\"Cópia incompleta. As revisões locais mantidas e as referências de recuperação estão listadas abaixo.\",\"migrationBound\":\"A captura preserva as revisões originais e as referências de recuperação. Configurações efetivas idênticas podem compartilhar um perfil gerenciado. Este comprovante não é um backup completo nem permite remover os originais do painel.\",\"noMigration\":\"Nenhum comprovante de cópia de inventário para este painel.\",\"recovery\":\"Bytes de recuperação mantidos\",\"chooseRecovery\":\"Escolha bytes salvos para exportar\",\"recoveryHelp\":\"Os bytes de recuperação são mantidos separadamente dos perfis utilizáveis da biblioteca. A exportação preserva exatamente o YAML mantido; ela não o valida, atribui nem ativa.\",\"export\":\"Exportar YAML de recuperação exato\",\"exported\":\"YAML de recuperação exato exportado.\",\"storageLoading\":\"Carregando armazenamento de perfis…\",\"storageReady\":\"O armazenamento de perfis permite gravação.\",\"storageReadOnly\":\"O armazenamento de perfis é somente leitura. As alterações centrais estão desativadas; os perfis disponíveis e as exportações de recuperação continuam legíveis.\",\"storageUnreadable\":\"Não foi possível ler o armazenamento de perfis. As alterações centrais estão desativadas. Os perfis fornecidos exibidos não representam uma biblioteca vazia e íntegra. Recarregue após restaurar o armazenamento.\",\"conflict\":\"A biblioteca mudou. Seu rascunho foi mantido e as atribuições foram atualizadas. Confira o estado atual e depois repita explicitamente a ação desejada.\",\"selection\":\"Seleção do painel\",\"stateAssigned\":\"Revisão atribuída\",\"stateUnassigned\":\"Sem atribuição\",\"stateAmbiguous\":\"A atribuição é ambígua: há correspondência com vários tipos de painel ou padrões. Revise os tipos correspondentes e os padrões compartilhados; defina uma exceção explícita do painel se necessário.\",\"statePending\":\"Aguardando atualização automática do perfil\",\"stateDelivered\":\"Revisão transferida; ativação inalterada\",\"stateRefused\":\"Transferência recusada\",\"assignmentChanged\":\"As atribuições mudaram durante a transferência. As transferências concluídas são mantidas abaixo. As atribuições atuais foram atualizadas; confira-as antes de tentar novamente de forma explícita.\",\"validate\":\"Validar\",\"validating\":\"Validando YAML…\",\"validationNeedsPanel\":\"A validação requer um painel conectado. Escolha um em Ferramentas do painel.\",\"valid\":\"Perfil válido.\",\"incompatible\":\"O perfil não é compatível; corrija os problemas informados.\",\"invalidProfile\":\"Perfil inválido\",\"noIssues\":\"Nenhum problema de validação.\",\"notValidated\":\"Ainda não validado. A validação verifica este YAML no painel de destino sem salvá-lo.\",\"yamlChanged\":\"O YAML foi alterado. Valide antes de salvar ou ativar.\",\"yamlChangedIssue\":\"O YAML foi alterado; valide-o para atualizar os problemas.\",\"lineColumn\":\"linha {line}:{column}\",\"deliverSection\":\"Ferramentas do painel\",\"assignSection\":\"Padrão compartilhado do tipo\",\"assignHelp\":\"Use um perfil compartilhado para painéis que correspondam ao mesmo tipo fornecido. Salvar alterações atualiza automaticamente todos os painéis que seguem esse perfil.\",\"panelOverrideSection\":\"Usar um perfil diferente para um painel\",\"panelOverrideHelp\":\"Qualquer painel pode usar outro perfil completo. Escolha o destino em Ferramentas do painel e defina a exceção. Removê-la restaura o padrão compartilhado do tipo.\",\"effectiveTypeDefault\":\"Origem efetiva: padrão compartilhado do tipo\",\"effectivePanelOverride\":\"Origem efetiva: exceção do painel\",\"effectiveUnassigned\":\"Origem efetiva: nenhuma atribuição\",\"effectiveAmbiguous\":\"Origem efetiva: tipos correspondentes não resolvidos\",\"effectiveUnavailable\":\"Origem efetiva: não determinada novamente\",\"selectAuto\":\"Usar seleção automática\",\"rollback\":\"Reverter perfil\",\"selectAutoConfirm\":\"Usar a seleção automática de perfil em {panel}? O aplicativo do painel pode reiniciar.\",\"rollbackConfirm\":\"Restaurar o último perfil funcional de {panel}? O aplicativo do painel pode reiniciar.\",\"automaticRecoveryUncertain\":\"Este painel não informa qual perfil será usado pela seleção automática. O perfil padrão do Panel Assistant pode substituir o perfil escolhido pelo painel.\",\"centralRecoveryManaged\":\"Uma atribuição central ou a política padrão de perfis pode prevalecer sobre esta ação de recuperação.\",\"recoverySection\":\"Migração e recuperação\",\"validationTitle\":\"Validação\",\"comparedActive\":\"Comparação com o perfil ativo\",\"comparePending\":\"Valide o YAML atual para compará-lo com o perfil ativo.\",\"compareNoChanges\":\"Nenhuma alteração semântica em relação ao perfil ativo.\",\"compareUnset\":\"(não definido)\",\"saveFollowers\":\"Salvar atualiza automaticamente {count} painéis que seguem este perfil. Painéis offline são atualizados quando se reconectam.\",\"saveProfile\":\"Salvar cria a próxima revisão deste perfil compartilhado. Os painéis que o usam são atualizados automaticamente.\",\"copyHelp\":\"Esta é uma cópia independente. Os painéis que seguem o original mantêm o perfil atual.\",\"copyNeedsChange\":\"Este YAML já existe como perfil personalizado. Altere a cópia antes de salvar; os perfis existentes e os painéis que os seguem permanecem inalterados.\",\"revisionHistory\":\"Revisão anterior (somente leitura); edite uma cópia para usá-la separadamente.\",\"followingSection\":\"Atualizações automáticas de perfis\",\"followingHelp\":\"Os perfis fornecidos seguem automaticamente as atualizações da distribuição. Os perfis compartilhados seguem as edições salvas. Aqui são listados apenas os painéis aguardando ou que precisam de atenção.\",\"desiredRevision\":\"Revisão desejada\",\"appliedRevision\":\"Revisão em execução confirmada\",\"stateOffline\":\"Aguardando o painel se reconectar\",\"stateApplying\":\"Aplicando perfil\",\"stateApplied\":\"Aplicado\",\"stateRejected\":\"Perfil rejeitado; último perfil funcional mantido\",\"stateRolledBack\":\"Perfil revertido; último perfil funcional mantido\",\"stateUnsupported\":\"Os perfis automáticos exigem atualização do app do painel\",\"stateError\":\"Falha na atualização do perfil\",\"stateUnknown\":\"Não confirmado\",\"noFollowers\":\"Não há painéis disponíveis.\",\"discoveryActive\":\"As regras de descoberta dos perfis estão ativas.\",\"discoveryPending\":\"As regras de descoberta dos perfis aguardam inicialização.\",\"discoveryFailed\":\"Não foi possível iniciar algumas regras de descoberta dos perfis.\",\"discoverySection\":\"Descoberta\",\"migrationGroups\":\"Configurações efetivas idênticas compartilham um perfil. As revisões e os nomes originais permanecem no comprovante.\",\"sourceRevisions\":\"Revisões originais\",\"savedFollowing\":\"Perfil salvo. Os painéis que o seguem são atualizados automaticamente.\",\"historical\":\"Revisão anterior\",\"editingShared\":\"Editando perfil compartilhado\",\"fleetHelp\":\"Comece pelos perfis informados pelos seus painéis e suas atribuições salvas. Desative o interruptor para explorar o restante da biblioteca.\",\"fleetReading\":\"Lendo perfis dos seus painéis…\",\"fleetUnknown\":\"Não foi possível ler alguns painéis. O uso atual de perfis nesses painéis é desconhecido.\",\"fleetEmpty\":\"Nenhum perfil correspondente da biblioteca foi informado ou atribuído. Desative o interruptor para explorar todos os perfis ou copie uma revisão do painel para a biblioteca usando as ferramentas do painel.\",\"fleetOnlyOnPanel\":\"Esta revisão exata está apenas no painel. Use as ferramentas do painel para copiá-la para a biblioteca.\",\"fleetCount\":\"Painéis que informam este perfil: {count}\",\"usageSection\":\"Onde este perfil é usado\",\"usageHelp\":\"Os perfis informados pelos painéis e as atribuições salvas são exibidos separadamente. Apenas a correspondência do hardware não significa que um perfil esteja em uso.\",\"usageNone\":\"Nenhum painel informou este perfil.\",\"usageFollowing\":\"Seguindo este perfil\",\"usageLastObserved\":\"Último perfil observado; uso atual não confirmado\",\"updatesSummary\":\"Painéis inscritos: {enrolled} de {total} · atualizados: {current} · aguardando: {waiting} · precisam de atenção: {attention}\",\"updateSource\":\"Origem da atualização\",\"sourceSupplied\":\"Perfil fornecido automaticamente\",\"sourceType\":\"Padrão compartilhado por tipo\",\"sourcePanel\":\"Exceção por painel\",\"sourceAssigned\":\"Atribuição salva\",\"sourceNotEnrolled\":\"Não inscrito\",\"stateCurrent\":\"Atualizado\",\"runningUnknown\":\"Perfil em execução não confirmado\",\"updateTarget\":\"Destino da atualização\",\"stateNotEnrolled\":\"Não inscrito\",\"effectiveSupplied\":\"Origem efetiva: padrão automático fornecido\",\"viewFleetOnly\":\"Somente perfis usados pelos seus painéis\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Perfis de hardware\",\"note\":\"Os perfis compartilhados atualizam automaticamente os painéis atribuídos ao serem salvos. Painéis offline são atualizados quando se reconectam. Os perfis fornecidos permanecem intactos; edite uma cópia para personalizá-los. Para recuperar um painel, use a seção “Migração e recuperação” abaixo.\",\"about\":\"Sobre os perfis de hardware\",\"library\":\"Perfis e histórico de revisões\",\"librarySize\":\"YAML armazenado: {size}\",\"delete\":\"Excluir revisão\",\"deleteConfirm\":\"Excluir permanentemente esta revisão de “{profile}” da biblioteca do Home Assistant? As cópias nos painéis são mantidas. Um painel ainda pode precisar da cópia da biblioteca para recuperação.\",\"deleted\":\"Revisão excluída da biblioteca.\",\"new\":\"Novo perfil\",\"fork\":\"Editar uma cópia\",\"discard\":\"Descartar alterações\",\"yaml\":\"YAML do perfil (cole YAML para importar)\",\"save\":\"Salvar perfil\",\"target\":\"Painel de destino\",\"inspect\":\"Atualizar status do painel\",\"preview\":\"Validar para o painel\",\"deliver\":\"Enviar ao painel\",\"panelProfiles\":\"Perfis neste painel\",\"capture\":\"Copiar versão do painel para a biblioteca\",\"activate\":\"Ativar versão da biblioteca (reiniciar aplicativo)\",\"chooseProfile\":\"Escolha um perfil ou revisão\",\"choosePanel\":\"Escolha um painel\",\"stock\":\"Fornecidos\",\"custom\":\"Personalizados\",\"offline\":\"offline\",\"stockHelp\":\"As versões fornecidas permanecem inalteradas. A edição salva uma versão personalizada.\",\"customHelp\":\"Editar a revisão mais recente atualiza todos os painéis que a seguem. Ao salvar, são mantidas as revisões anteriores de que um painel possa precisar.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Salve ou descarte as alterações antes de escolher outro perfil.\",\"forkHelp\":\"Edite e salve um perfil personalizado independente. Os painéis que seguem o original mantêm o perfil atual.\",\"failed\":\"A operação falhou. Atualize e tente novamente.\",\"working\":\"Processando…\",\"saved\":\"Perfil salvo na biblioteca.\",\"refreshed\":\"Status do painel atualizado.\",\"validated\":\"O resultado da validação chegou. Revise os detalhes antes de enviar.\",\"delivered\":\"Versão enviada. O perfil atual do painel foi mantido.\",\"activationRequested\":\"Ativação solicitada. Atualize o status após a reinicialização do aplicativo para verificar a versão ativa.\",\"refused\":\"O painel não concluiu esta operação. Revise os detalhes.\",\"activationState\":\"Estado da ativação\",\"active\":\"Perfil ativo\",\"reportedProfile\":\"Perfil informado\",\"reload\":\"Recarregar biblioteca e atribuições\",\"profileType\":\"Tipo de painel fornecido\",\"chooseType\":\"Escolha um tipo de painel\",\"assignType\":\"Usar perfil como padrão compartilhado do tipo\",\"clearType\":\"Limpar padrão compartilhado do tipo\",\"assignPanel\":\"Usar perfil neste painel\",\"clearPanel\":\"Limpar exceção do painel\",\"storedAssignments\":\"Atribuições salvas (a exceção do painel tem prioridade)\",\"desired\":\"Perfil desejado\",\"assignmentSaved\":\"Atribuição salva. Os painéis atribuídos serão atualizados automaticamente.\",\"offlineDesired\":\"Painel offline. A atribuição salva é mantida e aplicada quando ele se reconecta. O perfil em execução ainda não foi confirmado.\",\"reconcile\":\"Transferir revisão atribuída para este painel\",\"reconcileResult\":\"Resultados da entrega recebidos. Os painéis atribuídos também são atualizados automaticamente; verifique abaixo o estado de execução confirmado.\",\"migrate\":\"Copiar inventário do painel para a biblioteca\",\"migration\":\"Atualizar comprovante de cópia\",\"migrationComplete\":\"Cópia completa do inventário exportado.\",\"migrationIncomplete\":\"Cópia incompleta. As revisões locais mantidas e as referências de recuperação estão listadas abaixo.\",\"migrationBound\":\"A captura preserva as revisões originais e as referências de recuperação. Configurações efetivas idênticas podem compartilhar um perfil gerenciado. Este comprovante não é um backup completo nem permite remover os originais do painel.\",\"noMigration\":\"Nenhum comprovante de cópia de inventário para este painel.\",\"recovery\":\"Bytes de recuperação mantidos\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Os bytes de recuperação são mantidos separadamente dos perfis utilizáveis da biblioteca. A exportação preserva exatamente o YAML mantido; ela não o valida, atribui nem ativa.\",\"export\":\"Exportar YAML de recuperação exato\",\"exported\":\"YAML de recuperação exato exportado.\",\"storageLoading\":\"Carregando armazenamento de perfis…\",\"storageReady\":\"O armazenamento de perfis permite gravação.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Não foi possível ler o armazenamento de perfis. As alterações centrais estão desativadas. Os perfis fornecidos exibidos não representam uma biblioteca vazia e íntegra. Recarregue após restaurar o armazenamento.\",\"conflict\":\"A biblioteca mudou. Seu rascunho foi mantido e as atribuições foram atualizadas. Confira o estado atual e depois repita explicitamente a ação desejada.\",\"selection\":\"Seleção do painel\",\"stateAssigned\":\"Revisão atribuída\",\"stateUnassigned\":\"Sem atribuição\",\"stateAmbiguous\":\"A atribuição é ambígua: há correspondência com vários tipos de painel ou padrões. Revise os tipos correspondentes e os padrões compartilhados; defina uma exceção explícita do painel se necessário.\",\"statePending\":\"Aguardando atualização automática do perfil\",\"stateDelivered\":\"Revisão transferida; ativação inalterada\",\"stateRefused\":\"Transferência recusada\",\"assignmentChanged\":\"As atribuições mudaram durante a transferência. As transferências concluídas são mantidas abaixo. As atribuições atuais foram atualizadas; confira-as antes de tentar novamente de forma explícita.\",\"validate\":\"Validar\",\"validating\":\"Validando YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Perfil válido.\",\"incompatible\":\"O perfil não é compatível; corrija os problemas informados.\",\"invalidProfile\":\"Perfil inválido\",\"noIssues\":\"Nenhum problema de validação.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"linha {line}:{column}\",\"deliverSection\":\"Ferramentas do painel\",\"assignSection\":\"Padrão compartilhado do tipo\",\"assignHelp\":\"Use um perfil compartilhado para painéis que correspondam ao mesmo tipo fornecido. Salvar alterações atualiza automaticamente todos os painéis que seguem esse perfil.\",\"panelOverrideSection\":\"Usar um perfil diferente para um painel\",\"panelOverrideHelp\":\"Qualquer painel pode usar outro perfil completo. Escolha o destino em Ferramentas do painel e defina a exceção. Removê-la restaura o padrão compartilhado do tipo.\",\"effectiveTypeDefault\":\"Origem efetiva: padrão compartilhado do tipo\",\"effectivePanelOverride\":\"Origem efetiva: exceção do painel\",\"effectiveUnassigned\":\"Origem efetiva: nenhuma atribuição\",\"effectiveAmbiguous\":\"Origem efetiva: tipos correspondentes não resolvidos\",\"effectiveUnavailable\":\"Origem efetiva: não determinada novamente\",\"selectAuto\":\"Usar seleção automática\",\"rollback\":\"Reverter perfil\",\"selectAutoConfirm\":\"Usar a seleção automática de perfil em {panel}? O aplicativo do painel pode reiniciar.\",\"rollbackConfirm\":\"Restaurar o último perfil funcional de {panel}? O aplicativo do painel pode reiniciar.\",\"automaticRecoveryUncertain\":\"Este painel não informa qual perfil será usado pela seleção automática. O perfil padrão do Panel Assistant pode substituir o perfil escolhido pelo painel.\",\"centralRecoveryManaged\":\"Uma atribuição central ou a política padrão de perfis pode prevalecer sobre esta ação de recuperação.\",\"recoverySection\":\"Migração e recuperação\",\"validationTitle\":\"Validação\",\"comparedActive\":\"Comparação com o perfil ativo\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Nenhuma alteração semântica em relação ao perfil ativo.\",\"compareUnset\":\"(não definido)\",\"saveFollowers\":\"Salvar atualiza automaticamente {count} painéis que seguem este perfil. Painéis offline são atualizados quando se reconectam.\",\"saveProfile\":\"Salvar cria a próxima revisão deste perfil compartilhado. Os painéis que o usam são atualizados automaticamente.\",\"copyHelp\":\"Esta é uma cópia independente. Os painéis que seguem o original mantêm o perfil atual.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Este YAML já existe como perfil personalizado. Altere a cópia antes de salvar; os perfis existentes e os painéis que os seguem permanecem inalterados.\",\"revisionHistory\":\"Revisão anterior (somente leitura); edite uma cópia para usá-la separadamente.\",\"followingSection\":\"Atualizações automáticas de perfis\",\"followingHelp\":\"Os perfis fornecidos seguem automaticamente as atualizações da distribuição. Os perfis compartilhados seguem as edições salvas. Aqui são listados apenas os painéis aguardando ou que precisam de atenção.\",\"desiredRevision\":\"Revisão desejada\",\"appliedRevision\":\"Revisão em execução confirmada\",\"stateOffline\":\"Aguardando o painel se reconectar\",\"stateApplying\":\"Aplicando perfil\",\"stateApplied\":\"Aplicado\",\"stateRejected\":\"Perfil rejeitado; último perfil funcional mantido\",\"stateRolledBack\":\"Perfil revertido; último perfil funcional mantido\",\"stateUnsupported\":\"Os perfis automáticos exigem atualização do app do painel\",\"stateError\":\"Falha na atualização do perfil\",\"stateUnknown\":\"Não confirmado\",\"noFollowers\":\"Não há painéis disponíveis.\",\"discoveryActive\":\"As regras de descoberta dos perfis estão ativas.\",\"discoveryPending\":\"As regras de descoberta dos perfis aguardam inicialização.\",\"discoveryFailed\":\"Não foi possível iniciar algumas regras de descoberta dos perfis.\",\"discoverySection\":\"Descoberta\",\"migrationGroups\":\"Configurações efetivas idênticas compartilham um perfil. As revisões e os nomes originais permanecem no comprovante.\",\"sourceRevisions\":\"Revisões originais\",\"savedFollowing\":\"Perfil salvo. Os painéis que o seguem são atualizados automaticamente.\",\"historical\":\"Revisão anterior\",\"editingShared\":\"Editando perfil compartilhado\",\"fleetHelp\":\"Comece pelos perfis informados pelos seus painéis e suas atribuições salvas. Desative o interruptor para explorar o restante da biblioteca.\",\"fleetReading\":\"Lendo perfis dos seus painéis…\",\"fleetUnknown\":\"Não foi possível ler alguns painéis. O uso atual de perfis nesses painéis é desconhecido.\",\"fleetEmpty\":\"Nenhum perfil correspondente da biblioteca foi informado ou atribuído. Desative o interruptor para explorar todos os perfis ou copie uma revisão do painel para a biblioteca usando as ferramentas do painel.\",\"fleetOnlyOnPanel\":\"Esta revisão exata está apenas no painel. Use as ferramentas do painel para copiá-la para a biblioteca.\",\"fleetCount\":\"Painéis que informam este perfil: {count}\",\"usageSection\":\"Onde este perfil é usado\",\"usageHelp\":\"Os perfis informados pelos painéis e as atribuições salvas são exibidos separadamente. Apenas a correspondência do hardware não significa que um perfil esteja em uso.\",\"usageNone\":\"Nenhum painel informou este perfil.\",\"usageFollowing\":\"Seguindo este perfil\",\"usageLastObserved\":\"Último perfil observado; uso atual não confirmado\",\"updatesSummary\":\"Painéis inscritos: {enrolled} de {total} · atualizados: {current} · aguardando: {waiting} · precisam de atenção: {attention}\",\"updateSource\":\"Origem da atualização\",\"sourceSupplied\":\"Perfil fornecido automaticamente\",\"sourceType\":\"Padrão compartilhado por tipo\",\"sourcePanel\":\"Exceção por painel\",\"sourceAssigned\":\"Atribuição salva\",\"sourceNotEnrolled\":\"Não inscrito\",\"stateCurrent\":\"Atualizado\",\"runningUnknown\":\"Perfil em execução não confirmado\",\"updateTarget\":\"Destino da atualização\",\"stateNotEnrolled\":\"Não inscrito\",\"effectiveSupplied\":\"Origem efetiva: padrão automático fornecido\",\"viewFleetOnly\":\"Somente perfis usados pelos seus painéis\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "A limpeza de backups do painel está pendente.",
 			reclaimCompleted: "A limpeza de backups do painel foi concluída.",
@@ -3286,7 +3286,7 @@ var n = Object.freeze({
 			searchSaved: "Збережено."
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"Оновлення в реальному часі недоступні. Показані дані можуть бути застарілими. Перезавантажте, щоб відновити з’єднання.\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Апаратні профілі\",\"note\":\"Спільні профілі після збереження автоматично оновлюють призначені панелі. Панелі поза мережею оновлюються після повторного підключення. Надані профілі залишаються незмінними; для налаштування редагуйте копію. Щоб відновити панель, скористайтеся розділом «Міграція та відновлення» нижче.\",\"about\":\"Про апаратні профілі\",\"library\":\"Профілі та історія редакцій\",\"librarySize\":\"Збережені дані YAML: {size}\",\"delete\":\"Видалити редакцію\",\"deleteConfirm\":\"Назавжди видалити цю редакцію профілю «{profile}» з бібліотеки Home Assistant? Копії на панелях залишаться. Панелі все ще може знадобитися копія з бібліотеки для відновлення.\",\"deleted\":\"Редакцію видалено з бібліотеки.\",\"new\":\"Новий профіль\",\"fork\":\"Редагувати копію\",\"discard\":\"Відкинути зміни\",\"yaml\":\"YAML профілю (вставте YAML для імпорту)\",\"save\":\"Зберегти профіль\",\"target\":\"Цільова панель\",\"inspect\":\"Оновити стан панелі\",\"preview\":\"Перевірити для панелі\",\"deliver\":\"Передати на панель\",\"panelProfiles\":\"Профілі на цій панелі\",\"capture\":\"Скопіювати версію з панелі до бібліотеки\",\"activate\":\"Активувати версію з бібліотеки (перезапуск програми)\",\"chooseProfile\":\"Виберіть профіль або редакцію\",\"choosePanel\":\"Виберіть панель\",\"stock\":\"Вбудовані\",\"custom\":\"Власні\",\"offline\":\"офлайн\",\"stockHelp\":\"Вбудовані версії залишаються незмінними. Редагування зберігає власну версію.\",\"customHelp\":\"Редагування найновішої редакції оновлює всі панелі, які її використовують. Під час збереження залишаються попередні редакції, які можуть знадобитися панелі.\",\"unsaved\":\"Незбережені зміни. Їх можна перевірити без збереження. Збереження спільного профілю оновлює панелі, які його використовують.\",\"keepDraft\":\"Збережіть або відкиньте зміни, перш ніж вибрати інший профіль.\",\"forkHelp\":\"Відредагуйте й збережіть незалежний власний профіль. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"failed\":\"Не вдалося виконати операцію. Оновіть і спробуйте знову.\",\"working\":\"Виконується…\",\"saved\":\"Профіль збережено в бібліотеці.\",\"refreshed\":\"Стан панелі оновлено.\",\"validated\":\"Отримано результати перевірки. Перегляньте подробиці перед передаванням.\",\"delivered\":\"Версію передано. Поточний профіль панелі збережено без змін.\",\"activationRequested\":\"Запит на активацію надіслано. Оновіть стан після перезапуску програми, щоб перевірити активну версію.\",\"refused\":\"Панель не завершила цю операцію. Перегляньте подробиці.\",\"activationState\":\"Стан активації\",\"active\":\"Активний профіль\",\"reportedProfile\":\"Профіль, про який повідомила панель\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати профіль як спільний типовий для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати профіль для цієї панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажаний профіль\",\"assignmentSaved\":\"Призначення збережено. Призначені панелі оновляться автоматично.\",\"offlineDesired\":\"Панель поза мережею. Збережене призначення залишається й буде застосоване після повторного підключення. Профіль у роботі ще не підтверджено.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Отримано результати передавання. Призначені панелі також оновлюються автоматично; перевірте підтверджений стан роботи нижче.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Копіювання зберігає оригінальні редакції та посилання для відновлення. Однакові чинні налаштування можуть використовувати спільний керований профіль. Це підтвердження не є повною резервною копією й не дозволяє видаляти оригінали з панелі.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Збережені байти для експорту\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Сховище профілів доступне лише для читання. Центральні зміни вимкнено; доступні профілі й експорти для відновлення залишаються доступними для читання.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Очікування автоматичного оновлення профілю\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Перевірити\",\"validating\":\"Перевірка YAML…\",\"validationNeedsPanel\":\"Перевірка потребує підключеної панелі. Виберіть її в розділі Інструменти панелі.\",\"valid\":\"Коректний профіль.\",\"incompatible\":\"Профіль несумісний; виправте зазначені проблеми.\",\"invalidProfile\":\"Некоректний профіль\",\"noIssues\":\"Проблем під час перевірки не виявлено.\",\"notValidated\":\"Ще не перевірено. Команда «Перевірити» перевіряє цей YAML на цільовій панелі без збереження.\",\"yamlChanged\":\"YAML змінено. Перевірте його перед збереженням або активацією.\",\"yamlChangedIssue\":\"YAML змінено; перевірте його, щоб оновити список проблем.\",\"lineColumn\":\"рядок {line}:{column}\",\"deliverSection\":\"Інструменти панелі\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один спільний профіль для панелей, що відповідають тому самому наданому типу. Збереження змін автоматично оновлює всі панелі, які використовують цей профіль.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Будь-яка панель може використовувати інший повний профіль. Виберіть ціль у розділі Інструменти панелі та задайте виняток. Його видалення повертає спільний типовий профіль для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"selectAuto\":\"Вибирати автоматично\",\"rollback\":\"Відновити профіль\",\"selectAutoConfirm\":\"Вибирати профіль автоматично на панелі {panel}? Застосунок панелі може перезапуститися.\",\"rollbackConfirm\":\"Відновити останній робочий профіль панелі {panel}? Застосунок панелі може перезапуститися.\",\"automaticRecoveryUncertain\":\"Ця панель не повідомляє, який профіль буде вибрано автоматично. Стандартний профіль Panel Assistant може замінити профіль, вибраний панеллю.\",\"centralRecoveryManaged\":\"Централізоване призначення або стандартні правила вибору профілю можуть мати пріоритет над цією дією відновлення.\",\"recoverySection\":\"Міграція та відновлення\",\"validationTitle\":\"Перевірка\",\"comparedActive\":\"Порівняння з активним профілем\",\"comparePending\":\"Перевірте поточний YAML, щоб порівняти його з активним профілем.\",\"compareNoChanges\":\"Семантичних змін порівняно з активним профілем немає.\",\"compareUnset\":\"(не задано)\",\"saveFollowers\":\"Збереження автоматично оновлює {count} панелей, які використовують цей профіль. Панелі поза мережею оновлюються після повторного підключення.\",\"saveProfile\":\"Збереження створює наступну редакцію цього спільного профілю. Панелі, які його використовують, оновлюються автоматично.\",\"copyHelp\":\"Це незалежна копія. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"copyNeedsChange\":\"Цей YAML уже існує як власний профіль. Змініть копію перед збереженням; наявні профілі та панелі, які їх використовують, залишаться без змін.\",\"revisionHistory\":\"Попередня редакція (лише читання); відредагуйте копію, щоб використовувати її окремо.\",\"followingSection\":\"Автоматичні оновлення профілів\",\"followingHelp\":\"Надані профілі автоматично отримують оновлення дистрибутива. Спільні профілі отримують збережені зміни. Тут наведено лише панелі, які очікують або потребують уваги.\",\"desiredRevision\":\"Бажана редакція\",\"appliedRevision\":\"Підтверджена редакція в роботі\",\"stateOffline\":\"Очікування повторного підключення панелі\",\"stateApplying\":\"Застосування профілю\",\"stateApplied\":\"Застосовано\",\"stateRejected\":\"Профіль відхилено; збережено останній справний профіль\",\"stateRolledBack\":\"Профіль відкочено; збережено останній справний профіль\",\"stateUnsupported\":\"Автоматичні профілі потребують оновлення застосунку панелі\",\"stateError\":\"Помилка оновлення профілю\",\"stateUnknown\":\"Не підтверджено\",\"noFollowers\":\"Немає доступних панелей.\",\"discoveryActive\":\"Правила виявлення з профілів активні.\",\"discoveryPending\":\"Правила виявлення з профілів очікують запуску.\",\"discoveryFailed\":\"Не вдалося запустити деякі правила виявлення з профілів.\",\"discoverySection\":\"Виявлення пристроїв\",\"migrationGroups\":\"Однакові чинні налаштування використовують спільний профіль. Оригінальні редакції та назви залишаються в підтвердженні.\",\"sourceRevisions\":\"Оригінальні редакції\",\"savedFollowing\":\"Профіль збережено. Панелі, які його використовують, оновлюються автоматично.\",\"historical\":\"Попередня редакція\",\"editingShared\":\"Редагування спільного профілю\",\"fleetHelp\":\"Почніть із профілів, про які повідомляють ваші панелі, та їхніх збережених призначень. Вимкніть перемикач, щоб переглянути решту бібліотеки.\",\"fleetReading\":\"Зчитування профілів із ваших панелей…\",\"fleetUnknown\":\"Не вдалося зчитати деякі панелі. Невідомо, які профілі вони зараз використовують.\",\"fleetEmpty\":\"Жодного відповідного профілю з бібліотеки не повідомлено й не призначено. Вимкніть перемикач, щоб переглянути всі профілі, або скопіюйте ревізію панелі до бібліотеки за допомогою інструментів панелі.\",\"fleetOnlyOnPanel\":\"Ця конкретна ревізія є лише на панелі. Скористайтеся інструментами панелі, щоб скопіювати її до бібліотеки.\",\"fleetCount\":\"Кількість панелей, що повідомляють про цей профіль: {count}\",\"usageSection\":\"Де використовується цей профіль\",\"usageHelp\":\"Профілі, про які повідомляють панелі, та збережені призначення відображаються окремо. Сам збіг обладнання не означає, що профіль використовується.\",\"usageNone\":\"Жодна панель не повідомила про цей профіль.\",\"usageFollowing\":\"Дотримуються цього профілю\",\"usageLastObserved\":\"Останній спостережений профіль; поточне використання не підтверджено\",\"updatesSummary\":\"Зареєстровані панелі: {enrolled} із {total} · актуальні: {current} · очікують: {waiting} · потребують уваги: {attention}\",\"updateSource\":\"Джерело оновлення\",\"sourceSupplied\":\"Наданий профіль автоматично\",\"sourceType\":\"Спільний профіль типу за замовчуванням\",\"sourcePanel\":\"Перевизначення для панелі\",\"sourceAssigned\":\"Збережене призначення\",\"sourceNotEnrolled\":\"Не підключено\",\"stateCurrent\":\"Актуальний\",\"runningUnknown\":\"Активний профіль не підтверджено\",\"updateTarget\":\"Ціль оновлення\",\"stateNotEnrolled\":\"Не підключено\",\"effectiveSupplied\":\"Фактичне джерело: наданий автоматичний профіль за замовчуванням\",\"viewFleetOnly\":\"Лише профілі, які використовують ваші панелі\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"Апаратні профілі\",\"note\":\"Спільні профілі після збереження автоматично оновлюють призначені панелі. Панелі поза мережею оновлюються після повторного підключення. Надані профілі залишаються незмінними; для налаштування редагуйте копію. Щоб відновити панель, скористайтеся розділом «Міграція та відновлення» нижче.\",\"about\":\"Про апаратні профілі\",\"library\":\"Профілі та історія редакцій\",\"librarySize\":\"Збережені дані YAML: {size}\",\"delete\":\"Видалити редакцію\",\"deleteConfirm\":\"Назавжди видалити цю редакцію профілю «{profile}» з бібліотеки Home Assistant? Копії на панелях залишаться. Панелі все ще може знадобитися копія з бібліотеки для відновлення.\",\"deleted\":\"Редакцію видалено з бібліотеки.\",\"new\":\"Новий профіль\",\"fork\":\"Редагувати копію\",\"discard\":\"Відкинути зміни\",\"yaml\":\"YAML профілю (вставте YAML для імпорту)\",\"save\":\"Зберегти профіль\",\"target\":\"Цільова панель\",\"inspect\":\"Оновити стан панелі\",\"preview\":\"Перевірити для панелі\",\"deliver\":\"Передати на панель\",\"panelProfiles\":\"Профілі на цій панелі\",\"capture\":\"Скопіювати версію з панелі до бібліотеки\",\"activate\":\"Активувати версію з бібліотеки (перезапуск програми)\",\"chooseProfile\":\"Виберіть профіль або редакцію\",\"choosePanel\":\"Виберіть панель\",\"stock\":\"Вбудовані\",\"custom\":\"Власні\",\"offline\":\"офлайн\",\"stockHelp\":\"Вбудовані версії залишаються незмінними. Редагування зберігає власну версію.\",\"customHelp\":\"Редагування найновішої редакції оновлює всі панелі, які її використовують. Під час збереження залишаються попередні редакції, які можуть знадобитися панелі.\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"Збережіть або відкиньте зміни, перш ніж вибрати інший профіль.\",\"forkHelp\":\"Відредагуйте й збережіть незалежний власний профіль. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"failed\":\"Не вдалося виконати операцію. Оновіть і спробуйте знову.\",\"working\":\"Виконується…\",\"saved\":\"Профіль збережено в бібліотеці.\",\"refreshed\":\"Стан панелі оновлено.\",\"validated\":\"Отримано результати перевірки. Перегляньте подробиці перед передаванням.\",\"delivered\":\"Версію передано. Поточний профіль панелі збережено без змін.\",\"activationRequested\":\"Запит на активацію надіслано. Оновіть стан після перезапуску програми, щоб перевірити активну версію.\",\"refused\":\"Панель не завершила цю операцію. Перегляньте подробиці.\",\"activationState\":\"Стан активації\",\"active\":\"Активний профіль\",\"reportedProfile\":\"Профіль, про який повідомила панель\",\"reload\":\"Перезавантажити бібліотеку та призначення\",\"profileType\":\"Наданий тип панелі\",\"chooseType\":\"Виберіть тип панелі\",\"assignType\":\"Використати профіль як спільний типовий для типу\",\"clearType\":\"Очистити спільну типову редакцію для типу\",\"assignPanel\":\"Використати профіль для цієї панелі\",\"clearPanel\":\"Очистити виняток панелі\",\"storedAssignments\":\"Збережені призначення (виняток панелі має пріоритет)\",\"desired\":\"Бажаний профіль\",\"assignmentSaved\":\"Призначення збережено. Призначені панелі оновляться автоматично.\",\"offlineDesired\":\"Панель поза мережею. Збережене призначення залишається й буде застосоване після повторного підключення. Профіль у роботі ще не підтверджено.\",\"reconcile\":\"Передати призначену редакцію на цю панель\",\"reconcileResult\":\"Отримано результати передавання. Призначені панелі також оновлюються автоматично; перевірте підтверджений стан роботи нижче.\",\"migrate\":\"Скопіювати інвентар панелі до бібліотеки\",\"migration\":\"Оновити підтвердження копіювання\",\"migrationComplete\":\"Копіювання експортованого інвентарю завершено.\",\"migrationIncomplete\":\"Копіювання неповне. Збережені локальні редакції та посилання для відновлення наведені нижче.\",\"migrationBound\":\"Копіювання зберігає оригінальні редакції та посилання для відновлення. Однакові чинні налаштування можуть використовувати спільний керований профіль. Це підтвердження не є повною резервною копією й не дозволяє видаляти оригінали з панелі.\",\"noMigration\":\"Для цієї панелі немає підтвердження копіювання інвентарю.\",\"recovery\":\"Збережені байти для відновлення\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"Байти для відновлення зберігаються окремо від придатних до використання профілів бібліотеки. Експорт точно зберігає наявний YAML; він не перевіряє, не призначає й не активує його.\",\"export\":\"Експортувати точний YAML для відновлення\",\"exported\":\"Точний YAML для відновлення експортовано.\",\"storageLoading\":\"Завантаження сховища профілів…\",\"storageReady\":\"Сховище профілів доступне для запису.\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"Не вдалося прочитати сховище профілів. Центральні зміни вимкнено. Показані надані профілі не означають, що бібліотека порожня та справна. Перезавантажте після відновлення сховища.\",\"conflict\":\"Бібліотека змінилася. Чернетку збережено, а призначення оновлено. Перевірте поточний стан, а потім явно повторіть бажану дію.\",\"selection\":\"Вибір панелі\",\"stateAssigned\":\"Редакцію призначено\",\"stateUnassigned\":\"Немає призначення\",\"stateAmbiguous\":\"Призначення неоднозначне: відповідають кілька типів панелі або типових редакцій. Перегляньте відповідні типи та спільні типові редакції; за потреби явно задайте виняток для панелі.\",\"statePending\":\"Очікування автоматичного оновлення профілю\",\"stateDelivered\":\"Редакцію передано; активація без змін\",\"stateRefused\":\"Передавання відхилено\",\"assignmentChanged\":\"Призначення змінилися під час передавання. Завершені передавання збережено нижче. Поточні призначення оновлено; перевірте їх перед явною повторною спробою.\",\"validate\":\"Перевірити\",\"validating\":\"Перевірка YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"Коректний профіль.\",\"incompatible\":\"Профіль несумісний; виправте зазначені проблеми.\",\"invalidProfile\":\"Некоректний профіль\",\"noIssues\":\"Проблем під час перевірки не виявлено.\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"рядок {line}:{column}\",\"deliverSection\":\"Інструменти панелі\",\"assignSection\":\"Спільна типова редакція для типу\",\"assignHelp\":\"Використовуйте один спільний профіль для панелей, що відповідають тому самому наданому типу. Збереження змін автоматично оновлює всі панелі, які використовують цей профіль.\",\"panelOverrideSection\":\"Використати інший профіль для окремої панелі\",\"panelOverrideHelp\":\"Будь-яка панель може використовувати інший повний профіль. Виберіть ціль у розділі Інструменти панелі та задайте виняток. Його видалення повертає спільний типовий профіль для типу.\",\"effectiveTypeDefault\":\"Чинне джерело: спільна типова редакція для типу\",\"effectivePanelOverride\":\"Чинне джерело: виняток для панелі\",\"effectiveUnassigned\":\"Чинне джерело: немає призначення\",\"effectiveAmbiguous\":\"Чинне джерело: відповідні типи не визначено однозначно\",\"effectiveUnavailable\":\"Чинне джерело: не визначено заново\",\"selectAuto\":\"Вибирати автоматично\",\"rollback\":\"Відновити профіль\",\"selectAutoConfirm\":\"Вибирати профіль автоматично на панелі {panel}? Застосунок панелі може перезапуститися.\",\"rollbackConfirm\":\"Відновити останній робочий профіль панелі {panel}? Застосунок панелі може перезапуститися.\",\"automaticRecoveryUncertain\":\"Ця панель не повідомляє, який профіль буде вибрано автоматично. Стандартний профіль Panel Assistant може замінити профіль, вибраний панеллю.\",\"centralRecoveryManaged\":\"Централізоване призначення або стандартні правила вибору профілю можуть мати пріоритет над цією дією відновлення.\",\"recoverySection\":\"Міграція та відновлення\",\"validationTitle\":\"Перевірка\",\"comparedActive\":\"Порівняння з активним профілем\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"Семантичних змін порівняно з активним профілем немає.\",\"compareUnset\":\"(не задано)\",\"saveFollowers\":\"Збереження автоматично оновлює {count} панелей, які використовують цей профіль. Панелі поза мережею оновлюються після повторного підключення.\",\"saveProfile\":\"Збереження створює наступну редакцію цього спільного профілю. Панелі, які його використовують, оновлюються автоматично.\",\"copyHelp\":\"Це незалежна копія. Панелі, що використовують оригінал, збережуть поточний профіль.\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"Цей YAML уже існує як власний профіль. Змініть копію перед збереженням; наявні профілі та панелі, які їх використовують, залишаться без змін.\",\"revisionHistory\":\"Попередня редакція (лише читання); відредагуйте копію, щоб використовувати її окремо.\",\"followingSection\":\"Автоматичні оновлення профілів\",\"followingHelp\":\"Надані профілі автоматично отримують оновлення дистрибутива. Спільні профілі отримують збережені зміни. Тут наведено лише панелі, які очікують або потребують уваги.\",\"desiredRevision\":\"Бажана редакція\",\"appliedRevision\":\"Підтверджена редакція в роботі\",\"stateOffline\":\"Очікування повторного підключення панелі\",\"stateApplying\":\"Застосування профілю\",\"stateApplied\":\"Застосовано\",\"stateRejected\":\"Профіль відхилено; збережено останній справний профіль\",\"stateRolledBack\":\"Профіль відкочено; збережено останній справний профіль\",\"stateUnsupported\":\"Автоматичні профілі потребують оновлення застосунку панелі\",\"stateError\":\"Помилка оновлення профілю\",\"stateUnknown\":\"Не підтверджено\",\"noFollowers\":\"Немає доступних панелей.\",\"discoveryActive\":\"Правила виявлення з профілів активні.\",\"discoveryPending\":\"Правила виявлення з профілів очікують запуску.\",\"discoveryFailed\":\"Не вдалося запустити деякі правила виявлення з профілів.\",\"discoverySection\":\"Виявлення пристроїв\",\"migrationGroups\":\"Однакові чинні налаштування використовують спільний профіль. Оригінальні редакції та назви залишаються в підтвердженні.\",\"sourceRevisions\":\"Оригінальні редакції\",\"savedFollowing\":\"Профіль збережено. Панелі, які його використовують, оновлюються автоматично.\",\"historical\":\"Попередня редакція\",\"editingShared\":\"Редагування спільного профілю\",\"fleetHelp\":\"Почніть із профілів, про які повідомляють ваші панелі, та їхніх збережених призначень. Вимкніть перемикач, щоб переглянути решту бібліотеки.\",\"fleetReading\":\"Зчитування профілів із ваших панелей…\",\"fleetUnknown\":\"Не вдалося зчитати деякі панелі. Невідомо, які профілі вони зараз використовують.\",\"fleetEmpty\":\"Жодного відповідного профілю з бібліотеки не повідомлено й не призначено. Вимкніть перемикач, щоб переглянути всі профілі, або скопіюйте ревізію панелі до бібліотеки за допомогою інструментів панелі.\",\"fleetOnlyOnPanel\":\"Ця конкретна ревізія є лише на панелі. Скористайтеся інструментами панелі, щоб скопіювати її до бібліотеки.\",\"fleetCount\":\"Кількість панелей, що повідомляють про цей профіль: {count}\",\"usageSection\":\"Де використовується цей профіль\",\"usageHelp\":\"Профілі, про які повідомляють панелі, та збережені призначення відображаються окремо. Сам збіг обладнання не означає, що профіль використовується.\",\"usageNone\":\"Жодна панель не повідомила про цей профіль.\",\"usageFollowing\":\"Дотримуються цього профілю\",\"usageLastObserved\":\"Останній спостережений профіль; поточне використання не підтверджено\",\"updatesSummary\":\"Зареєстровані панелі: {enrolled} із {total} · актуальні: {current} · очікують: {waiting} · потребують уваги: {attention}\",\"updateSource\":\"Джерело оновлення\",\"sourceSupplied\":\"Наданий профіль автоматично\",\"sourceType\":\"Спільний профіль типу за замовчуванням\",\"sourcePanel\":\"Перевизначення для панелі\",\"sourceAssigned\":\"Збережене призначення\",\"sourceNotEnrolled\":\"Не підключено\",\"stateCurrent\":\"Актуальний\",\"runningUnknown\":\"Активний профіль не підтверджено\",\"updateTarget\":\"Ціль оновлення\",\"stateNotEnrolled\":\"Не підключено\",\"effectiveSupplied\":\"Фактичне джерело: наданий автоматичний профіль за замовчуванням\",\"viewFleetOnly\":\"Лише профілі, які використовують ваші панелі\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "Очищення резервних копій на панелі ще очікує.",
 			reclaimCompleted: "Очищення резервних копій на панелі завершено.",
@@ -3622,7 +3622,7 @@ var n = Object.freeze({
 			searchSaved: "已保存。"
 		},
 		entityFilter: /* @__PURE__ */ JSON.parse("{\"liveUnavailable\":\"实时更新不可用。显示的数据可能已过时。请重新加载以重新连接。\",\"prototype\":\"Development\",\"notice\":\"v1.1 development. Each manual choice is stored in the authoritative dashboard document immediately. Stored choices do not change panel entity filters. Earlier preview choices are not imported.\",\"about\":\"About stored choices\",\"details\":\"Dashboard details\",\"title\":\"Server entity filter\",\"dashboard\":\"Dashboard\",\"findings\":\"Findings\",\"findingsHelp\":\"Acknowledge records review for this finding type and view. Accept stores a finite selector expansion in dashboard facts. Restore removes that review and this selector’s approval. Panel entity filters remain unchanged.\",\"noFindings\":\"No findings from this analysis. This does not prove every entity a dashboard might read is covered.\",\"entities\":\"Entities\",\"search\":\"Search this page\",\"entityId\":\"Entity id\",\"addPin\":\"Add pinned entity\",\"entitiesHelp\":\"Each mode change is stored immediately. Automatic clears Pin or Exclude; Pinned stores an inclusion; Excluded stores an exclusion. Pin an entity id known to Home Assistant, including one without a current state. Search only filters this page.\",\"noEntities\":\"No matching entities.\",\"previous\":\"Previous\",\"next\":\"Next\",\"automatic\":\"Automatic\",\"pinned\":\"Pinned\",\"excluded\":\"Excluded\",\"invalidEntity\":\"Enter a lowercase entity id such as light.kitchen, up to 255 characters.\",\"conflict\":\"Stored choices changed elsewhere. Reload the dashboard before choosing an action again.\",\"unknownDashboard\":\"This dashboard is no longer available. Reload the dashboard list.\",\"confirmationRequired\":\"Exclusion needs current dashboard analysis and, for a dashboard reference, its current confirmation. Reload before trying again.\",\"unavailable\":\"Current dashboard analysis is unavailable. Exclusions and selector approvals cannot be stored. Reload to refresh the available facts.\",\"invalidEdit\":\"Panel Assistant refused this stored choice. Review it and try again.\",\"failed\":\"Panel Assistant could not complete this request. Reload before trying again.\",\"excludeConfirm\":\"The saved dashboard references {entity}. Store an exclusion for this entity? Panel entity filters remain unchanged.\",\"loading\":\"Loading stored dashboard facts…\",\"noDashboards\":\"No dashboards are available.\",\"saving\":\"Storing choice…\",\"saved\":\"Manual choice stored. Panel entity filters are unchanged.\",\"configReference\":\"Dashboard reference\",\"candidate\":\"Candidate\",\"manual\":\"Stored manual choice\",\"modeFor\":\"Mode for {entity}\",\"page\":\"{first}–{last} of {total}\",\"summary\":\"{static} dashboard references · {candidates} candidates · {pins} stored pins · {exclusions} stored exclusions\",\"analyzedAt\":\"Analyzed {time} · revision {revision}\",\"notAnalyzed\":\"This dashboard has not been analyzed yet.\",\"findingSource\":\"View: {view} · {source}\",\"findingSize\":\"Size: {size}\",\"findingLimit\":\"Size: {size} · limit: {limit}\",\"reload\":\"Reload\",\"snapshotChanged\":\"Dashboard facts changed while paging. Reload before continuing.\",\"staleIncarnation\":\"This dashboard was replaced. Reload before choosing an action again.\",\"unknownEntity\":\"Home Assistant does not know this entity id. Pinned and Excluded require a current state or entity registry entry.\",\"storageError\":\"Panel Assistant could not confirm storage. Reload to check the stored choices.\",\"unauthorized\":\"Administrator access is required. Reload after restoring access.\",\"observed\":\"Observed\",\"refreshed\":\"Stored dashboard facts reloaded. Panel entity filters are unchanged.\",\"findingAcknowledge\":\"Acknowledge\",\"findingAccept\":\"Accept\",\"findingRestore\":\"Restore\",\"findingAcknowledged\":\"Acknowledged\",\"findingAccepted\":\"Accepted\",\"findingStale\":\"Approval stale\",\"findingAbsent\":\"No longer present\",\"findingPending\":\"No stored decision\",\"findingAcceptConfirm\":\"Store approval for this selector’s {size} entities ({source})? This changes stored dashboard facts; panel entity filters remain unchanged.\",\"findingSaved\":\"Finding decision stored. Panel entity filters are unchanged.\",\"findingChanged\":\"This finding changed or is no longer available. Reload before choosing an action again.\",\"findingNotAcceptable\":\"This finding cannot be accepted. Reload to review current analysis.\",\"findingConfirmationRequired\":\"Acceptance needs current dashboard analysis and its current confirmation. Reload before trying again.\",\"retiredTitle\":\"Retired dashboards\",\"retiredLoad\":\"Load retired documents\",\"retiredHelp\":\"Inspect historical pins. Adoption adds them to the current document for the same dashboard; current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredEmpty\":\"No retired documents.\",\"retiredInspect\":\"Inspect pins\",\"retiredAt\":\"Retired {time} · incarnation {incarnation}\",\"retiredCounts\":\"{pins} archived pins · {exclusions} archived exclusions\",\"retiredNoPins\":\"This retired document has no pins.\",\"retiredAdopt\":\"Adopt archived pins\",\"retiredTargetRequired\":\"Select the current document for this dashboard to adopt its archived pins.\",\"retiredConfirm\":\"Adopt all {pins} archived pins from {dashboard} ({incarnation}) into its current document? Current exclusions still win. Archived exclusions and finding decisions are not copied. Panel entity filters remain unchanged.\",\"retiredSaved\":\"Stored {added} pins; {already} already pinned; {skipped} skipped because currently excluded. Panel entity filters are unchanged.\",\"retiredNotFound\":\"This retired document is no longer available. Reload retired documents.\",\"retirementPending\":\"Retirement is incomplete. Pins cannot be adopted yet. Reload after retirement completes.\",\"retiredInvalid\":\"This retired document could not be validated. Its pins cannot be adopted.\",\"retiredAttribution\":\"Historical {mode} choice · {actor} · {time}\",\"activateExclusion\":\"Activate exclusion\",\"inactiveLabel\":\"Inactive exclusion · {reason} · {time}\",\"inactiveUnknown\":\"Inactive exclusion · details unavailable\",\"inactivePanelConflict\":\"Panel conflict\",\"inactivePreviouslyServed\":\"Previously served\",\"inactiveUnverifiedImport\":\"Imported exclusion needs review\",\"inactiveConfirm\":\"Activate the inactive exclusion for {entity} on {dashboard}? Historical reason: {reason} · {time}. {impact} Activation removes any current pin for this entity. This stores an active exclusion; panel entity filters remain unchanged.\",\"inactiveStaticImpact\":\"The current dashboard configuration references this entity. Activation excludes that reference from stored dashboard facts.\",\"inactiveSaved\":\"Exclusion activated and stored. Panel entity filters are unchanged.\",\"inactiveChanged\":\"This inactive exclusion changed or is no longer available. Reload before activating it.\",\"inactiveConfirmationRequired\":\"Activation needs current inactive intent and dashboard confirmation. Reload before trying again.\",\"inactiveCount\":\"{count} inactive exclusions\",\"retiredRemove\":\"Remove archived record\",\"retiredRemoveHelp\":\"Permanently remove this archived record. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoveConfirm\":\"Permanently remove the archived record for {dashboard}, incarnation {incarnation}? Its archived pins, exclusions and finding choices will be deleted. This cannot be undone. The current dashboard and panel entity filters stay unchanged.\",\"retiredRemoved\":\"Archived record removed.\",\"retiredRemovalMarker\":\"Removal pending · {actor} · {time}\",\"retiredRemoveRetry\":\"Retry removal\",\"retiredRemovalPending\":\"Removal of this archived record is pending. Reload, load the catalogue and explicitly retry removal; inspection and pin adoption are unavailable.\",\"statusUnavailable\":\"Unavailable\",\"documentTitle\":\"Dashboard title: {title}\",\"documentKey\":\"Dashboard key: {key}\",\"registrationStatus\":\"Registration: {status}\",\"registrationRegistered\":\"Registered\",\"registrationMissing\":\"Missing\",\"registrationReplaced\":\"Replaced\",\"observedCount\":\"Retained observed: {count}\",\"clearObserved\":\"Clear learned observations\",\"clearObservedConfirm\":\"Clear all {count} learned observations for {dashboard}? Raw diagnostics and manual choices are retained. This cannot be undone. Panel entity filters remain unchanged.\",\"observedCleared\":\"Learned observations cleared. Raw diagnostics and manual choices are retained. Panel entity filters are unchanged.\",\"reportDay\":\"Report-day {day}\",\"lastChange\":\"Last document-set change: {time} · {added} added · {removed} removed · {reasons}\",\"lastChangeUnavailable\":\"Last document-set change: {status}\",\"coverageStatus\":\"Coverage: {status}\",\"coverageUnqualified\":\"Unqualified\",\"panelConvergence\":\"Panel convergence: {status}\",\"bulkPin\":\"Pin selected\",\"bulkAutomatic\":\"Automatic for selected\",\"bulkExclude\":\"Exclude selected\",\"bulkSelectFirst\":\"Select at least one entity first.\",\"bulkInactive\":\"{count} of the selected entities have an exclusion waiting to be activated. Activate each from its own row, or clear its tick.\",\"bulkExcludeConfirmOne\":\"Store an exclusion for {count} selected entity? Panel entity filters remain unchanged.\",\"bulkExcludeConfirmOther\":\"Store an exclusion for {count} selected entities? Panel entity filters remain unchanged.\",\"bulkExcludeReferenced\":\"The saved dashboard references {count} of them.\",\"bulkSaved\":\"{changed} of {requested} manual choices changed and stored as one edit. Panel entity filters are unchanged.\",\"bulkSavedSkippedOne\":\"{changed} of {requested} manual choices changed and stored as one edit. 1 row was left as it was: Home Assistant has no entity with that name. Panel entity filters are unchanged.\",\"bulkSavedSkippedOther\":\"{changed} of {requested} manual choices changed and stored as one edit. {skipped} rows were left as they were: Home Assistant has no entities with those names. Panel entity filters are unchanged.\",\"selectedNone\":\"None selected\",\"selectedOne\":\"{count} selected\",\"selectedOther\":\"{count} selected\",\"selectPage\":\"Select every entity shown\",\"selectEntity\":\"Select {entity}\",\"columnEntity\":\"Entity\",\"columnChanges\":\"Changes\",\"columnBytes\":\"Data\",\"columnPeriod\":\"last hour / last day\",\"columnReason\":\"Why listed\",\"columnLastRead\":\"Last read\",\"columnMode\":\"Mode\",\"notRecorded\":\"Not recorded\",\"volumeNote\":\"Changes and Data come from Home Assistant's recorder: the state changes it stored for the entity in the last hour and the last day, and the size of the state and attributes they carried. They estimate what a panel subscribed to the entity receives. Green, amber and red mark the lowest, middle and highest third of this dashboard's entities. Reload reads newer figures; Home Assistant works them out at most every five minutes.\",\"volumeUnavailable\":\"Changes and Data are not shown because Home Assistant's recorder is not running.\",\"lastReadReportDay\":\"Last read: {day}\"}"),
-		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"硬件配置文件\",\"note\":\"保存共享配置后，已分配的面板会自动更新。离线面板会在重新连接时更新。预置配置保持不变；如需自定义，请编辑副本。如需恢复面板，请使用下方的“迁移和恢复”部分。\",\"about\":\"关于硬件配置文件\",\"library\":\"配置与修订历史\",\"librarySize\":\"已存储的 YAML：{size}\",\"delete\":\"删除修订版本\",\"deleteConfirm\":\"要从 Home Assistant 的配置库中永久删除“{profile}”的此修订版本吗？面板上的副本会保留。面板恢复时可能仍需要库中的副本。\",\"deleted\":\"已从库中删除修订版本。\",\"new\":\"新建配置文件\",\"fork\":\"编辑副本\",\"discard\":\"放弃编辑\",\"yaml\":\"配置文件 YAML（粘贴 YAML 以导入）\",\"save\":\"保存配置\",\"target\":\"目标面板\",\"inspect\":\"刷新面板状态\",\"preview\":\"针对面板验证\",\"deliver\":\"发送到面板\",\"panelProfiles\":\"此面板上的配置文件\",\"capture\":\"将面板上的版本复制到库\",\"activate\":\"激活库中的版本（重启应用）\",\"chooseProfile\":\"选择配置或修订版本\",\"choosePanel\":\"选择面板\",\"stock\":\"预置\",\"custom\":\"自定义\",\"offline\":\"离线\",\"stockHelp\":\"预置版本保持不变。编辑后将保存为自定义版本。\",\"customHelp\":\"编辑最新修订版本会更新所有使用该配置的面板。保存时会保留面板可能仍需要的旧修订版本。\",\"unsaved\":\"有未保存的修改。验证只检查修改，不会保存。保存共享配置会更新使用该配置的面板。\",\"keepDraft\":\"选择其他配置前，请先保存或放弃修改。\",\"forkHelp\":\"编辑并保存独立的自定义配置。使用原配置的面板会保持当前配置。\",\"failed\":\"操作失败。请刷新后重试。\",\"working\":\"正在处理…\",\"saved\":\"配置已保存到库中。\",\"refreshed\":\"面板状态已刷新。\",\"validated\":\"已收到验证结果。发送前请查看详情。\",\"delivered\":\"版本已发送。面板当前使用的配置文件保持不变。\",\"activationRequested\":\"已请求激活。应用重启后，请刷新状态以核实当前激活的版本。\",\"refused\":\"面板未完成此操作。请查看详情。\",\"activationState\":\"激活状态\",\"active\":\"当前激活的配置文件\",\"reportedProfile\":\"面板报告的配置文件\",\"reload\":\"重新加载库和分配\",\"profileType\":\"内置面板类型\",\"chooseType\":\"选择面板类型\",\"assignType\":\"将配置用作此类型的共享默认配置\",\"clearType\":\"清除类型共享默认值\",\"assignPanel\":\"对此面板使用该配置\",\"clearPanel\":\"清除面板覆盖项\",\"storedAssignments\":\"已保存的分配（面板覆盖项优先）\",\"desired\":\"目标配置\",\"assignmentSaved\":\"分配已保存。已分配的面板会自动更新。\",\"offlineDesired\":\"面板离线。已保存的分配仍会保留，并在重新连接时应用。目前尚未确认正在运行的配置。\",\"reconcile\":\"将已分配的修订版传送至此面板\",\"reconcileResult\":\"已收到传送结果。已分配的面板也会自动更新；请查看下方已确认的运行状态。\",\"migrate\":\"将面板清单复制到库\",\"migration\":\"刷新复制回执\",\"migrationComplete\":\"已完成所导出清单的复制。\",\"migrationIncomplete\":\"复制不完整。保留的本地修订版和恢复引用列于下方。\",\"migrationBound\":\"采集会保留原始修订版本和恢复引用。生效设置相同的配置可以合并为一个托管配置。此记录并非完整备份，也不代表可以删除面板上的原始配置。\",\"noMigration\":\"此面板没有清单复制回执。\",\"recovery\":\"保留的恢复字节\",\"chooseRecovery\":\"选择要导出的保留字节\",\"recoveryHelp\":\"恢复字节与库中可用的配置分开保存。导出会原样保留已保存的 YAML；不会验证、分配或启用它。\",\"export\":\"原样导出恢复 YAML\",\"exported\":\"已原样导出恢复 YAML。\",\"storageLoading\":\"正在加载配置存储…\",\"storageReady\":\"配置存储可写。\",\"storageReadOnly\":\"配置存储为只读。中央更改已禁用；仍可读取可用配置和恢复导出。\",\"storageUnreadable\":\"无法读取配置存储。中央更改已禁用。显示的内置配置不代表库为空且运行正常。请在恢复存储后重新加载。\",\"conflict\":\"库已更改。草稿已保留，分配已刷新。请查看当前状态，然后明确重试所需操作。\",\"selection\":\"面板选择\",\"stateAssigned\":\"已分配修订版\",\"stateUnassigned\":\"未分配\",\"stateAmbiguous\":\"分配不明确：匹配了多个面板类型或默认值。请检查匹配的类型和共享默认值；如有需要，请明确设置单个面板覆盖项。\",\"statePending\":\"等待自动更新配置\",\"stateDelivered\":\"修订版已传送；启用状态未变\",\"stateRefused\":\"传送被拒绝\",\"assignmentChanged\":\"传送期间分配发生了更改。已完成的传送保留于下方。当前分配已刷新；请先查看，再明确重试。\",\"validate\":\"验证\",\"validating\":\"正在验证 YAML…\",\"validationNeedsPanel\":\"验证需要已连接的面板。请在“面板工具”中选择。\",\"valid\":\"配置文件有效。\",\"incompatible\":\"配置文件不兼容；请修复报告的问题。\",\"invalidProfile\":\"配置文件无效\",\"noIssues\":\"验证未发现问题。\",\"notValidated\":\"尚未验证。验证会在目标面板上检查此 YAML，不会保存。\",\"yamlChanged\":\"YAML 已更改。保存或激活前请先验证。\",\"yamlChangedIssue\":\"YAML 已更改；请验证以刷新问题列表。\",\"lineColumn\":\"第 {line} 行，第 {column} 列\",\"deliverSection\":\"面板工具\",\"assignSection\":\"类型共享默认值\",\"assignHelp\":\"对匹配同一预置类型的面板使用一个共享配置。保存修改后，所有使用该配置的面板会自动更新。\",\"panelOverrideSection\":\"为单个面板使用不同的配置文件\",\"panelOverrideHelp\":\"任何面板都可以使用其他完整配置。请在“面板工具”中选择目标，然后设置单独配置。清除后会恢复使用此类型的共享默认配置。\",\"effectiveTypeDefault\":\"实际来源：类型共享默认值\",\"effectivePanelOverride\":\"实际来源：单个面板覆盖项\",\"effectiveUnassigned\":\"实际来源：未分配\",\"effectiveAmbiguous\":\"实际来源：尚未明确匹配的类型\",\"effectiveUnavailable\":\"实际来源：尚未重新确定\",\"selectAuto\":\"使用自动选择\",\"rollback\":\"回退配置文件\",\"selectAutoConfirm\":\"要在 {panel} 上自动选择配置文件吗？面板应用可能会重启。\",\"rollbackConfirm\":\"要将 {panel} 回退到上一个已知可用的配置文件吗？面板应用可能会重启。\",\"automaticRecoveryUncertain\":\"此面板不会报告自动选择将使用哪个配置文件。Panel Assistant 的默认配置文件可能会替换面板所选的配置文件。\",\"centralRecoveryManaged\":\"中央分配或默认配置文件策略可能优先于此恢复操作。\",\"recoverySection\":\"迁移和恢复\",\"validationTitle\":\"验证\",\"comparedActive\":\"与当前激活的配置文件比较\",\"comparePending\":\"验证当前 YAML，以便与当前激活的配置文件比较。\",\"compareNoChanges\":\"与当前激活的配置文件相比，无语义变化。\",\"compareUnset\":\"（未设置）\",\"saveFollowers\":\"保存会自动更新 {count} 个使用该配置的面板。离线面板会在重新连接时更新。\",\"saveProfile\":\"保存会创建此共享配置的下一个修订版本。使用该配置的面板会自动更新。\",\"copyHelp\":\"这是独立副本。使用原配置的面板会保持当前配置。\",\"copyNeedsChange\":\"此 YAML 已作为自定义配置存在。请先修改副本再保存；现有配置及使用这些配置的面板保持不变。\",\"revisionHistory\":\"旧修订版本（只读）；如需单独使用，请编辑副本。\",\"followingSection\":\"配置自动更新\",\"followingHelp\":\"随附配置文件会自动跟随发行版更新。共享配置文件会跟随已保存的编辑。此处仅列出等待中或需要处理的面板。\",\"desiredRevision\":\"目标修订版本\",\"appliedRevision\":\"已确认运行的修订版本\",\"stateOffline\":\"等待面板重新连接\",\"stateApplying\":\"正在应用配置\",\"stateApplied\":\"已应用\",\"stateRejected\":\"配置被拒绝；已保留上次正常工作的配置\",\"stateRolledBack\":\"配置已回滚；已保留上次正常工作的配置\",\"stateUnsupported\":\"自动配置需要更新面板应用\",\"stateError\":\"配置更新失败\",\"stateUnknown\":\"尚未确认\",\"noFollowers\":\"没有可用的面板。\",\"discoveryActive\":\"配置中的发现规则已启用。\",\"discoveryPending\":\"配置中的发现规则正在等待启动。\",\"discoveryFailed\":\"部分配置发现规则未能启动。\",\"discoverySection\":\"设备发现\",\"migrationGroups\":\"生效设置相同的配置会共享一个配置。原始修订版本和名称仍保留在记录中。\",\"sourceRevisions\":\"原始修订版本\",\"savedFollowing\":\"配置已保存。使用该配置的面板会自动更新。\",\"historical\":\"旧修订版本\",\"editingShared\":\"正在编辑共享配置\",\"fleetHelp\":\"先查看面板报告的配置文件及其已保存的分配。关闭开关可浏览库中的其余配置文件。\",\"fleetReading\":\"正在读取面板的配置文件…\",\"fleetUnknown\":\"无法读取部分面板。它们当前使用的配置文件未知。\",\"fleetEmpty\":\"没有面板报告或分配了库中匹配的配置文件。关闭开关可浏览所有配置文件，或使用面板工具将面板上的修订版复制到库中。\",\"fleetOnlyOnPanel\":\"此确切修订版仅存在于面板上。请使用面板工具将其复制到库中。\",\"fleetCount\":\"报告此配置文件的面板数：{count}\",\"usageSection\":\"此配置文件的使用情况\",\"usageHelp\":\"面板报告的配置文件和已保存的分配分别显示。仅硬件匹配并不表示正在使用该配置文件。\",\"usageNone\":\"没有面板报告使用此配置文件。\",\"usageFollowing\":\"跟随此配置文件\",\"usageLastObserved\":\"上次观察到的配置文件；当前使用情况尚未确认\",\"updatesSummary\":\"已启用的面板：{enrolled}/{total} · 已是最新：{current} · 等待中：{waiting} · 需要处理：{attention}\",\"updateSource\":\"更新来源\",\"sourceSupplied\":\"自动使用随附配置文件\",\"sourceType\":\"共享类型默认配置\",\"sourcePanel\":\"单个面板覆盖配置\",\"sourceAssigned\":\"已保存的分配\",\"sourceNotEnrolled\":\"未启用自动更新\",\"stateCurrent\":\"已是最新\",\"runningUnknown\":\"运行中的配置文件尚未确认\",\"updateTarget\":\"更新目标\",\"stateNotEnrolled\":\"未启用自动更新\",\"effectiveSupplied\":\"实际来源：随附的自动默认配置\",\"viewFleetOnly\":\"仅显示面板使用的配置文件\"}"),
+		profiles: /* @__PURE__ */ JSON.parse("{\"title\":\"硬件配置文件\",\"note\":\"保存共享配置后，已分配的面板会自动更新。离线面板会在重新连接时更新。预置配置保持不变；如需自定义，请编辑副本。如需恢复面板，请使用下方的“迁移和恢复”部分。\",\"about\":\"关于硬件配置文件\",\"library\":\"配置与修订历史\",\"librarySize\":\"已存储的 YAML：{size}\",\"delete\":\"删除修订版本\",\"deleteConfirm\":\"要从 Home Assistant 的配置库中永久删除“{profile}”的此修订版本吗？面板上的副本会保留。面板恢复时可能仍需要库中的副本。\",\"deleted\":\"已从库中删除修订版本。\",\"new\":\"新建配置文件\",\"fork\":\"编辑副本\",\"discard\":\"放弃编辑\",\"yaml\":\"配置文件 YAML（粘贴 YAML 以导入）\",\"save\":\"保存配置\",\"target\":\"目标面板\",\"inspect\":\"刷新面板状态\",\"preview\":\"针对面板验证\",\"deliver\":\"发送到面板\",\"panelProfiles\":\"此面板上的配置文件\",\"capture\":\"将面板上的版本复制到库\",\"activate\":\"激活库中的版本（重启应用）\",\"chooseProfile\":\"选择配置或修订版本\",\"choosePanel\":\"选择面板\",\"stock\":\"预置\",\"custom\":\"自定义\",\"offline\":\"离线\",\"stockHelp\":\"预置版本保持不变。编辑后将保存为自定义版本。\",\"customHelp\":\"编辑最新修订版本会更新所有使用该配置的面板。保存时会保留面板可能仍需要的旧修订版本。\",\"unsaved\":\"Unsaved edits. Check tests them without saving. Saving a shared profile updates its followers.\",\"keepDraft\":\"选择其他配置前，请先保存或放弃修改。\",\"forkHelp\":\"编辑并保存独立的自定义配置。使用原配置的面板会保持当前配置。\",\"failed\":\"操作失败。请刷新后重试。\",\"working\":\"正在处理…\",\"saved\":\"配置已保存到库中。\",\"refreshed\":\"面板状态已刷新。\",\"validated\":\"已收到验证结果。发送前请查看详情。\",\"delivered\":\"版本已发送。面板当前使用的配置文件保持不变。\",\"activationRequested\":\"已请求激活。应用重启后，请刷新状态以核实当前激活的版本。\",\"refused\":\"面板未完成此操作。请查看详情。\",\"activationState\":\"激活状态\",\"active\":\"当前激活的配置文件\",\"reportedProfile\":\"面板报告的配置文件\",\"reload\":\"重新加载库和分配\",\"profileType\":\"内置面板类型\",\"chooseType\":\"选择面板类型\",\"assignType\":\"将配置用作此类型的共享默认配置\",\"clearType\":\"清除类型共享默认值\",\"assignPanel\":\"对此面板使用该配置\",\"clearPanel\":\"清除面板覆盖项\",\"storedAssignments\":\"已保存的分配（面板覆盖项优先）\",\"desired\":\"目标配置\",\"assignmentSaved\":\"分配已保存。已分配的面板会自动更新。\",\"offlineDesired\":\"面板离线。已保存的分配仍会保留，并在重新连接时应用。目前尚未确认正在运行的配置。\",\"reconcile\":\"将已分配的修订版传送至此面板\",\"reconcileResult\":\"已收到传送结果。已分配的面板也会自动更新；请查看下方已确认的运行状态。\",\"migrate\":\"将面板清单复制到库\",\"migration\":\"刷新复制回执\",\"migrationComplete\":\"已完成所导出清单的复制。\",\"migrationIncomplete\":\"复制不完整。保留的本地修订版和恢复引用列于下方。\",\"migrationBound\":\"采集会保留原始修订版本和恢复引用。生效设置相同的配置可以合并为一个托管配置。此记录并非完整备份，也不代表可以删除面板上的原始配置。\",\"noMigration\":\"此面板没有清单复制回执。\",\"recovery\":\"保留的恢复字节\",\"chooseRecovery\":\"Choose a version\",\"recoveryHelp\":\"恢复字节与库中可用的配置分开保存。导出会原样保留已保存的 YAML；不会验证、分配或启用它。\",\"export\":\"原样导出恢复 YAML\",\"exported\":\"已原样导出恢复 YAML。\",\"storageLoading\":\"正在加载配置存储…\",\"storageReady\":\"配置存储可写。\",\"storageReadOnly\":\"Profile storage is read-only. Saving and assignments are off; profiles can still be viewed and checked.\",\"storageUnreadable\":\"无法读取配置存储。中央更改已禁用。显示的内置配置不代表库为空且运行正常。请在恢复存储后重新加载。\",\"conflict\":\"库已更改。草稿已保留，分配已刷新。请查看当前状态，然后明确重试所需操作。\",\"selection\":\"面板选择\",\"stateAssigned\":\"已分配修订版\",\"stateUnassigned\":\"未分配\",\"stateAmbiguous\":\"分配不明确：匹配了多个面板类型或默认值。请检查匹配的类型和共享默认值；如有需要，请明确设置单个面板覆盖项。\",\"statePending\":\"等待自动更新配置\",\"stateDelivered\":\"修订版已传送；启用状态未变\",\"stateRefused\":\"传送被拒绝\",\"assignmentChanged\":\"传送期间分配发生了更改。已完成的传送保留于下方。当前分配已刷新；请先查看，再明确重试。\",\"validate\":\"验证\",\"validating\":\"正在验证 YAML…\",\"validationNeedsPanel\":\"Checking needs a connected panel. Choose one under Check on.\",\"valid\":\"配置文件有效。\",\"incompatible\":\"配置文件不兼容；请修复报告的问题。\",\"invalidProfile\":\"配置文件无效\",\"noIssues\":\"验证未发现问题。\",\"notValidated\":\"Not checked yet. Check tests this YAML on the panel without saving it.\",\"yamlChanged\":\"YAML changed. Check it before saving.\",\"yamlChangedIssue\":\"YAML changed; check it to refresh issues.\",\"lineColumn\":\"第 {line} 行，第 {column} 列\",\"deliverSection\":\"面板工具\",\"assignSection\":\"类型共享默认值\",\"assignHelp\":\"对匹配同一预置类型的面板使用一个共享配置。保存修改后，所有使用该配置的面板会自动更新。\",\"panelOverrideSection\":\"为单个面板使用不同的配置文件\",\"panelOverrideHelp\":\"任何面板都可以使用其他完整配置。请在“面板工具”中选择目标，然后设置单独配置。清除后会恢复使用此类型的共享默认配置。\",\"effectiveTypeDefault\":\"实际来源：类型共享默认值\",\"effectivePanelOverride\":\"实际来源：单个面板覆盖项\",\"effectiveUnassigned\":\"实际来源：未分配\",\"effectiveAmbiguous\":\"实际来源：尚未明确匹配的类型\",\"effectiveUnavailable\":\"实际来源：尚未重新确定\",\"selectAuto\":\"使用自动选择\",\"rollback\":\"回退配置文件\",\"selectAutoConfirm\":\"要在 {panel} 上自动选择配置文件吗？面板应用可能会重启。\",\"rollbackConfirm\":\"要将 {panel} 回退到上一个已知可用的配置文件吗？面板应用可能会重启。\",\"automaticRecoveryUncertain\":\"此面板不会报告自动选择将使用哪个配置文件。Panel Assistant 的默认配置文件可能会替换面板所选的配置文件。\",\"centralRecoveryManaged\":\"中央分配或默认配置文件策略可能优先于此恢复操作。\",\"recoverySection\":\"迁移和恢复\",\"validationTitle\":\"验证\",\"comparedActive\":\"与当前激活的配置文件比较\",\"comparePending\":\"Check the current YAML to compare it with the running profile.\",\"compareNoChanges\":\"与当前激活的配置文件相比，无语义变化。\",\"compareUnset\":\"（未设置）\",\"saveFollowers\":\"保存会自动更新 {count} 个使用该配置的面板。离线面板会在重新连接时更新。\",\"saveProfile\":\"保存会创建此共享配置的下一个修订版本。使用该配置的面板会自动更新。\",\"copyHelp\":\"这是独立副本。使用原配置的面板会保持当前配置。\",\"openProfileFirst\":\"The profile is not open in the editor. Choose it again to send it.\",\"saveNew\":\"Saving adds a new custom profile.\",\"sharedReplaced\":\"Someone else changed or deleted this profile since you opened it. Use Edit a copy to keep your edits as a new profile, or Discard to load the current version.\",\"copyNeedsChange\":\"此 YAML 已作为自定义配置存在。请先修改副本再保存；现有配置及使用这些配置的面板保持不变。\",\"revisionHistory\":\"旧修订版本（只读）；如需单独使用，请编辑副本。\",\"followingSection\":\"配置自动更新\",\"followingHelp\":\"随附配置文件会自动跟随发行版更新。共享配置文件会跟随已保存的编辑。此处仅列出等待中或需要处理的面板。\",\"desiredRevision\":\"目标修订版本\",\"appliedRevision\":\"已确认运行的修订版本\",\"stateOffline\":\"等待面板重新连接\",\"stateApplying\":\"正在应用配置\",\"stateApplied\":\"已应用\",\"stateRejected\":\"配置被拒绝；已保留上次正常工作的配置\",\"stateRolledBack\":\"配置已回滚；已保留上次正常工作的配置\",\"stateUnsupported\":\"自动配置需要更新面板应用\",\"stateError\":\"配置更新失败\",\"stateUnknown\":\"尚未确认\",\"noFollowers\":\"没有可用的面板。\",\"discoveryActive\":\"配置中的发现规则已启用。\",\"discoveryPending\":\"配置中的发现规则正在等待启动。\",\"discoveryFailed\":\"部分配置发现规则未能启动。\",\"discoverySection\":\"设备发现\",\"migrationGroups\":\"生效设置相同的配置会共享一个配置。原始修订版本和名称仍保留在记录中。\",\"sourceRevisions\":\"原始修订版本\",\"savedFollowing\":\"配置已保存。使用该配置的面板会自动更新。\",\"historical\":\"旧修订版本\",\"editingShared\":\"正在编辑共享配置\",\"fleetHelp\":\"先查看面板报告的配置文件及其已保存的分配。关闭开关可浏览库中的其余配置文件。\",\"fleetReading\":\"正在读取面板的配置文件…\",\"fleetUnknown\":\"无法读取部分面板。它们当前使用的配置文件未知。\",\"fleetEmpty\":\"没有面板报告或分配了库中匹配的配置文件。关闭开关可浏览所有配置文件，或使用面板工具将面板上的修订版复制到库中。\",\"fleetOnlyOnPanel\":\"此确切修订版仅存在于面板上。请使用面板工具将其复制到库中。\",\"fleetCount\":\"报告此配置文件的面板数：{count}\",\"usageSection\":\"此配置文件的使用情况\",\"usageHelp\":\"面板报告的配置文件和已保存的分配分别显示。仅硬件匹配并不表示正在使用该配置文件。\",\"usageNone\":\"没有面板报告使用此配置文件。\",\"usageFollowing\":\"跟随此配置文件\",\"usageLastObserved\":\"上次观察到的配置文件；当前使用情况尚未确认\",\"updatesSummary\":\"已启用的面板：{enrolled}/{total} · 已是最新：{current} · 等待中：{waiting} · 需要处理：{attention}\",\"updateSource\":\"更新来源\",\"sourceSupplied\":\"自动使用随附配置文件\",\"sourceType\":\"共享类型默认配置\",\"sourcePanel\":\"单个面板覆盖配置\",\"sourceAssigned\":\"已保存的分配\",\"sourceNotEnrolled\":\"未启用自动更新\",\"stateCurrent\":\"已是最新\",\"runningUnknown\":\"运行中的配置文件尚未确认\",\"updateTarget\":\"更新目标\",\"stateNotEnrolled\":\"未启用自动更新\",\"effectiveSupplied\":\"实际来源：随附的自动默认配置\",\"viewFleetOnly\":\"仅显示面板使用的配置文件\",\"panelsSection\":\"Your panels\",\"panelsHelp\":\"A panel uses the profile for its hardware automatically unless you choose another one here.\",\"panelsCount\":\"{count} panels\",\"panelsAttention\":\"{count} need attention\",\"panelsOffline\":\"{count} offline\",\"columnPanel\":\"Panel\",\"columnProfile\":\"Profile\",\"columnState\":\"State\",\"profileFor\":\"Profile for {panel}\",\"automatic\":\"Automatic\",\"automaticNamed\":\"Automatic · {profile}\",\"everyType\":\"{profile} · every {type}\",\"stateUpToDate\":\"Up to date\",\"stateRunning\":\"Running\",\"offlineShort\":\"Offline\",\"updatesOnReconnect\":\"Updates when it reconnects\",\"keptLastWorking\":\"Kept its last working profile\",\"sendAgain\":\"Send again\",\"editSection\":\"Edit a profile\",\"profileMenu\":\"Profile\",\"groupUsed\":\"Used by your panels\",\"groupEarlier\":\"Earlier versions of {profile}\",\"groupCustom\":\"Other custom profiles\",\"groupSupplied\":\"Other supplied profiles\",\"readOnlyVersion\":\"Version {label} (read-only)\",\"usedBy\":\"Used by {panels}.\",\"yamlLines\":\"Profile YAML · {count} lines\",\"openFull\":\"Open full window\",\"closeFull\":\"Close full window\",\"grip\":\"Drag to show more lines\",\"deleteVersion\":\"Delete this version…\",\"checkSection\":\"Check on a panel\",\"checkOn\":\"Check on\",\"check\":\"Check\",\"checkHelp\":\"The panel tests the profile without saving or using it.\",\"sendSection\":\"Send\",\"saveNothing\":\"Nothing to save yet.\",\"tryOn\":\"Try on {panel}\",\"tryOnHelp\":\"Switches {panel} to this profile. Other panels keep theirs; change it back under Your panels.\",\"tryNeedsSave\":\"Save the profile first.\",\"useForType\":\"Use for every {type}\",\"useForTypeHelp\":\"Panels with this hardware that use their automatic profile switch to it. Panels you chose a profile for keep theirs.\",\"stopForType\":\"Stop using for every {type}\",\"stopForTypeHelp\":\"Those panels go back to their automatic profile.\",\"noType\":\"Open a profile to use it for every panel with its hardware.\",\"toolsSub\":\"· what one panel has installed\",\"toolsPanel\":\"Panel\",\"refresh\":\"Refresh\",\"installedNone\":\"Nothing on this panel is running or matches its hardware.\",\"installedOffline\":\"{panel} is offline.\",\"installedReading\":\"Reading {panel}…\",\"chipRunning\":\"Running\",\"chipSwitching\":\"Switching to\",\"chipLastRunning\":\"Last seen running\",\"chipLastSwitching\":\"Last seen switching to\",\"rowAuto\":\"chosen automatically for this hardware\",\"rowPinned\":\"chosen for this panel\",\"rowMatches\":\"matches this hardware\",\"copyToLibrary\":\"Copy to library\",\"useThis\":\"Use this one\",\"panelFacts\":\"This panel reports product name {product}, model {model} and device {device}. Supplied profiles are matched on these.\",\"lastReply\":\"Last panel reply\",\"recoveryTitle\":\"Recovery\",\"recoverySub\":\"· when a panel's profile goes wrong\",\"recoveryFor\":\"For {panel} (chosen under Check on and Panel tools). Each one may restart the panel app.\",\"goAutomatic\":\"Go back to automatic\",\"rollBackLast\":\"Roll back to last working profile\",\"previousVersions\":\"Previous versions\",\"openInEditor\":\"Open in editor\",\"previousHelp\":\"Opens the version in Edit a profile as a new, unsaved profile. Nothing changes until you save it.\",\"openedCopy\":\"Opened as a new, unsaved profile. Nothing changes until you save it.\",\"runsProfile\":\"Runs {profile}\",\"lastRanProfile\":\"Last seen running {profile}\",\"rowSelected\":\"chosen for this panel, not running yet\",\"chooseTypeHelp\":\"Choose the hardware this custom profile is for.\"}"),
 		backups: {
 			reclaimPending: "正在等待清理面板备份。",
 			reclaimCompleted: "面板备份清理已完成。",
@@ -3776,21 +3776,21 @@ var b = `${c}${l}
 `, x = /* @__PURE__ */ new Set(["marketplace", "hacs"]), S = /\/panel_assistant\/icon\.png(?:[?#]|$)/, C = /^[0-9A-Za-z.+-]{1,32}$/, w = 5, T = 200, E = {
 	update: "M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22M11,10.83V16H13V10.83L15.59,13.41L17,12L12,7L7,12L8.41,13.41L11,10.83Z",
 	restart: "M12,4C14.1,4 16.1,4.8 17.6,6.3C20.7,9.4 20.7,14.5 17.6,17.6C15.8,19.5 13.3,20.2 10.9,19.9L11.4,17.9C13.1,18.1 14.9,17.5 16.2,16.2C18.5,13.9 18.5,10.1 16.2,7.7C15.1,6.6 13.5,6 12,6V10.6L7,5.6L12,0.6V4M6.3,17.6C3.7,15 3.3,11 5.1,7.9L6.6,9.4C5.5,11.6 5.9,14.4 7.8,16.2C8.3,16.7 8.9,17.1 9.6,17.4L9,19.4C8,19 7.1,18.4 6.3,17.6Z"
-}, D = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", ee = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", te = (e) => typeof e == "string" && C.test(e) ? e : null, ne = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, re = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
-function ie(e) {
+}, D = "\n      #update{position:relative;flex-shrink:0;display:inline-flex}\n      #update-button{position:relative;width:40px;height:40px;min-height:40px;border-radius:50%}\n      #update-button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}\n      #update-dot{pointer-events:none;position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;box-sizing:content-box;background:var(--accent-color,#ff9800);border-radius:50%;border:2px solid var(--app-header-background-color,var(--primary-color,#03a9f4))}\n      #update-pop{position:absolute;z-index:3;top:100%;inset-inline-start:0;width:340px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);border-radius:8px;box-shadow:0 2px 4px -1px rgba(0,0,0,.2),0 4px 5px rgba(0,0,0,.14),0 1px 10px rgba(0,0,0,.12);font-size:.875rem;line-height:1.45}\n      #update-pop p,#update-pop ul{margin:0}\n      #update-title{font-size:1rem;font-weight:500;overflow-wrap:anywhere}\n      #update-detail{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-prerelease{color:var(--secondary-text-color,#727272);overflow-wrap:anywhere}\n      #update-notes{padding-inline-start:18px;overflow-wrap:anywhere}\n      #update-actions,#update-confirm{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-top:4px}\n      #update-pop a{color:var(--primary-color,#03a9f4);min-height:36px;display:inline-flex;align-items:center;padding:0 4px;margin-inline-end:auto}\n      #update-pop .pbtn{min-height:36px;padding:0 14px;white-space:nowrap}\n      #update-pop .pbtn,#update-pop a{font-size:.875rem}\n      [data-narrow] #update-pop{position:fixed;top:56px;inset-inline:16px;width:auto;max-width:none}", ee = "<span id=\"update\" hidden><button id=\"update-button\" type=\"button\" aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-controls=\"update-pop\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path id=\"update-icon\"/></svg><span id=\"update-dot\"></span></button><div id=\"update-pop\" role=\"dialog\" aria-labelledby=\"update-title\" hidden><p id=\"update-title\"></p><p id=\"update-detail\"></p><ul id=\"update-notes\"></ul><div id=\"update-store\" hidden><p id=\"update-prerelease\"></p><a id=\"update-store-link\"></a></div><div id=\"update-actions\"><a id=\"update-link\" target=\"_blank\" rel=\"noopener\"></a><button id=\"update-action\" class=\"pbtn primary\" type=\"button\"></button></div><div id=\"update-confirm\" hidden><button id=\"update-cancel\" class=\"pbtn\" type=\"button\"></button><button id=\"update-restart\" class=\"pbtn primary\" type=\"button\"></button></div></div></span>", O = (e) => typeof e == "string" && C.test(e) ? e : null, te = (e) => typeof e == "string" ? e.replace(/^v(?=\d)/, "") : e, ne = (e) => Number.isSafeInteger(e) && e >= 0 ? e : null;
+function re(e) {
 	if (!e || typeof e != "object") return null;
 	let t = {
-		loadedVersion: te(e.loaded_version),
-		loadedBuild: re(e.loaded_build),
-		installedVersion: te(e.installed_version),
-		installedBuild: re(e.installed_build)
+		loadedVersion: O(e.loaded_version),
+		loadedBuild: ne(e.loaded_build),
+		installedVersion: O(e.installed_version),
+		installedBuild: ne(e.installed_build)
 	};
 	return Object.values(t).every((e) => e !== null) ? t : null;
 }
-function ae(e) {
+function ie(e) {
 	return Object.entries(e?.entities ?? {}).filter(([e, t]) => e.startsWith("update.") && x.has(t?.platform)).map(([e]) => e);
 }
-function oe(e, t = ae(e), n) {
+function ae(e, t = ie(e), n) {
 	for (let r of t) {
 		if (n && e?.entities?.[r]?.platform !== n) continue;
 		let t = e?.states?.[r]?.attributes?.entity_picture;
@@ -3798,11 +3798,11 @@ function oe(e, t = ae(e), n) {
 	}
 	return null;
 }
-function se(e, t, n) {
+function oe(e, t, n) {
 	let r = t ? e?.states?.[t] : null;
 	if (r?.state !== "on") return null;
-	let i = r.attributes ?? {}, a = te(i.latest_version), o = te(i.installed_version);
-	return !a || !o || ne(o) !== ne(n) ? null : {
+	let i = r.attributes ?? {}, a = O(i.latest_version), o = O(i.installed_version);
+	return !a || !o || te(o) !== te(n) ? null : {
 		entityId: t,
 		latest: a,
 		installed: o,
@@ -3810,7 +3810,7 @@ function se(e, t, n) {
 		installing: !!i.in_progress
 	};
 }
-function ce(e, t) {
+function se(e, t) {
 	return e ? {
 		kind: "restart",
 		...e
@@ -3819,7 +3819,7 @@ function ce(e, t) {
 		...t
 	} : null;
 }
-function le(e) {
+function ce(e) {
 	if (typeof e != "string") return [];
 	let t = [];
 	for (let n of e.split("\n")) {
@@ -3830,10 +3830,10 @@ function le(e) {
 	}
 	return t;
 }
-var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
+var le = (e, t, n) => s(o("sidebar", e).versionLabel, {
 	version: t,
 	build: n
-}), de = class {
+}), ue = class {
 	#e;
 	#t;
 	#n;
@@ -3884,7 +3884,7 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 		this.#d = !1, this.#b(!1);
 	}
 	setIntegrationStatus(e) {
-		this.#o = ie(e?.pending);
+		this.#o = re(e?.pending);
 		let t = e?.store_prerelease;
 		this.#s = [
 			"on",
@@ -3895,8 +3895,8 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 	}
 	refresh() {
 		let e = this.#n();
-		e?.entities !== this.#i && (this.#i = e?.entities, this.#a = ae(e));
-		let t = oe(e, this.#a, this.#s?.store), n = ce(this.#o, se(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#h()]), i = r === this.#l;
+		e?.entities !== this.#i && (this.#i = e?.entities, this.#a = ie(e));
+		let t = ae(e, this.#a, this.#s?.store), n = se(this.#o, oe(e, t, this.#r())) ?? (this.#s ? { kind: "status" } : null), r = JSON.stringify([n, this.#h()]), i = r === this.#l;
 		this.#c = n, this.#l = r;
 		let a = (e) => this.#e.querySelector(`#${e}`);
 		if (a("update").hidden = n === null, n === null) {
@@ -3941,7 +3941,7 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 			type: "update/release_notes",
 			entity_id: e.entityId
 		})).then((e) => {
-			this.#f.set(t, le(e)), this.#v();
+			this.#f.set(t, ce(e)), this.#v();
 		}).catch(() => {
 			this.#f.delete(t);
 		}));
@@ -3954,8 +3954,8 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 		let t = (e) => this.#e.querySelector(`#${e}`);
 		t("update-confirm").hidden = !e, t("update-actions").hidden = e || this.#c?.kind === "status", t("update-store").hidden = e || !this.#s;
 		let n = this.#c, r = this.#m(), i = this.#h(), a = e ? r.updateRestartConfirm : n?.kind === "restart" ? s(r.updateRestartDetail, {
-			installed: ue(i, n.installedVersion, n.installedBuild),
-			loaded: ue(i, n.loadedVersion, n.loadedBuild)
+			installed: le(i, n.installedVersion, n.installedBuild),
+			loaded: le(i, n.loadedVersion, n.loadedBuild)
 		}) : n?.installed ? s(r.updateCurrent, { version: n.installed }) : "";
 		t("update-detail").textContent = a, t("update-detail").hidden = !a;
 	}
@@ -3967,7 +3967,7 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 			detail: { entityId: e.entityId }
 		})));
 	}
-}, fe = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
+}, de = `/panel_assistant/usb/profile-editor/codemirror.js?v=${Object.freeze({
 	repository: "panel-assistant/android",
 	commit: "07e9568089f07568feded2960c6f68878c44d2f3",
 	sha256: {
@@ -3975,18 +3975,18 @@ var ue = (e, t, n) => s(o("sidebar", e).versionLabel, {
 		"LICENSE.txt": "b397b483bd014c66b49328713f652f4be9247af965b20812549502d9a6215f11",
 		"NOTICE.txt": "782ea9c58bb3e884bd3886b9141d4c681df01eeed0f9e9c0ac4081a05fc4dd2b"
 	}
-}).sha256["codemirror.js"].slice(0, 16)}`, pe = null;
-function me(e = fe) {
-	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (pe ??= new Promise((t) => {
+}).sha256["codemirror.js"].slice(0, 16)}`, fe = null;
+function pe(e = de) {
+	return globalThis.ProfileCodeEditor?.create ? Promise.resolve(globalThis.ProfileCodeEditor) : (fe ??= new Promise((t) => {
 		try {
 			let n = document.createElement("script");
 			n.src = e, n.async = !0, n.addEventListener("load", () => t(globalThis.ProfileCodeEditor?.create ? globalThis.ProfileCodeEditor : null)), n.addEventListener("error", () => t(null)), document.head.append(n);
 		} catch {
 			t(null);
 		}
-	}).then((e) => (e || (pe = null), e)), pe);
+	}).then((e) => (e || (fe = null), e)), fe);
 }
-function he(e, t = {}) {
+function me(e, t = {}) {
 	let { codeEditor: n, textarea: r, label: i, ...a } = t;
 	if (n?.create) try {
 		return n.create(e, a);
@@ -4007,20 +4007,20 @@ function he(e, t = {}) {
 	};
 }
 // src/dom-update.mjs
-function O(e, t) {
+function k(e, t) {
 	let n = String(t ?? "");
 	e.textContent !== n && (e.textContent = n);
 }
-function k(e, t, n) {
+function A(e, t, n) {
 	n == null || n === !1 ? e.getAttribute(t) !== null && e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, String(n));
 }
-function A(e, t) {
+function j(e, t) {
 	e.hidden !== !!t && (e.hidden = !!t);
 }
-function j(e, t) {
+function M(e, t) {
 	e.disabled !== !!t && (e.disabled = !!t);
 }
-function M(e, t, n, r, i) {
+function N(e, t, n, r, i) {
 	let a = /* @__PURE__ */ new Map();
 	for (let t of e.children) t.rowKey !== void 0 && a.set(t.rowKey, t);
 	let o = t.map((e) => {
@@ -4030,7 +4030,7 @@ function M(e, t, n, r, i) {
 	return (s.length !== o.length || o.some((e, t) => s[t] !== e)) && e.replaceChildren(...o), o;
 }
 // src/panel-backups.mjs
-var N = "panel_assistant/panel_backups", ge = {
+var he = "panel_assistant/panel_backups", ge = {
 	scheduled: "triggerScheduled",
 	change: "triggerChange",
 	before_update: "triggerBeforeUpdate",
@@ -4057,12 +4057,12 @@ var N = "panel_assistant/panel_backups", ge = {
 	["expired", "reclaimExpired"],
 	["central-recovery-unavailable", "reclaimCentralUnavailable"],
 	["transfer-failed", "reclaimTransferFailed"]
-]), be = "<div id=\"all-backups\" hidden>\n  <p id=\"pb-intro\" class=\"note note-measure\"></p>\n  <p id=\"pb-status\" class=\"muted\" role=\"status\" aria-live=\"polite\" hidden></p>\n  <div id=\"pb-panels\" class=\"cards\"></div>\n</div>", xe = { "pb-intro": "intro" }, P = (e) => {
+]), be = "<div id=\"all-backups\" hidden>\n  <p id=\"pb-intro\" class=\"note note-measure\"></p>\n  <p id=\"pb-status\" class=\"muted\" role=\"status\" aria-live=\"polite\" hidden></p>\n  <div id=\"pb-panels\" class=\"cards\"></div>\n</div>", xe = { "pb-intro": "intro" }, Se = (e) => {
 	let t = Date.parse(e ?? "");
 	return Number.isNaN(t) ? null : t;
 };
-function F(e, t, n) {
-	let r = P(e);
+function P(e, t, n) {
+	let r = Se(e);
 	if (r === null) return String(e ?? "");
 	let i = new Date(r).getFullYear() === (/* @__PURE__ */ new Date()).getFullYear() ? {} : { year: "numeric" };
 	try {
@@ -4077,7 +4077,7 @@ function F(e, t, n) {
 		return new Date(r).toLocaleString();
 	}
 }
-function Se(e, t) {
+function Ce(e, t) {
 	let n = Number(e) || 0, [r, i] = n < 1e3 ? ["byte", n] : n < 1e6 ? ["kilobyte", n / 1e3] : ["megabyte", n / 1e6];
 	try {
 		return new Intl.NumberFormat(t || void 0, {
@@ -4089,18 +4089,18 @@ function Se(e, t) {
 		return `${i.toFixed(1)} ${r}`;
 	}
 }
-function Ce(e) {
-	return (Array.isArray(e) ? e : []).filter((e) => _e[e?.event] && P(e.at) !== null).reduce((e, t) => !e || P(t.at) > P(e.at) ? t : e, null);
+function we(e) {
+	return (Array.isArray(e) ? e : []).filter((e) => _e[e?.event] && Se(e.at) !== null).reduce((e, t) => !e || Se(t.at) > Se(e.at) ? t : e, null);
 }
-var we = (e) => [...Array.isArray(e) ? e : []].sort((e, t) => (P(t.taken_at) ?? 0) - (P(e.taken_at) ?? 0));
-function Te(e, t) {
+var Te = (e) => [...Array.isArray(e) ? e : []].sort((e, t) => (Se(t.taken_at) ?? 0) - (Se(e.taken_at) ?? 0));
+function Ee(e, t) {
 	let n = e.find((e) => e.entry_id === t)?.profile ?? null;
 	return e.filter((e) => e.entry_id !== t && e.snapshots.length && (n === null || e.profile === null || e.profile === n)).map((e) => ({
 		panel: e,
-		snapshots: we(e.snapshots)
+		snapshots: Te(e.snapshots)
 	}));
 }
-function Ee(e) {
+function De(e) {
 	return Array.isArray(e?.panels) ? e.panels.filter((e) => e && typeof e.entry_id == "string").map((e) => ({
 		entry_id: e.entry_id,
 		name: typeof e.name == "string" && e.name ? e.name : e.entry_id,
@@ -4108,7 +4108,7 @@ function Ee(e) {
 		stored_bytes: Number(e.stored_bytes) || 0,
 		delete_after: typeof e.delete_after == "string" ? e.delete_after : null,
 		profile: typeof e.profile == "string" && e.profile ? e.profile : null,
-		snapshots: we((Array.isArray(e.snapshots) ? e.snapshots : []).filter((e) => e && typeof e.id == "string")),
+		snapshots: Te((Array.isArray(e.snapshots) ? e.snapshots : []).filter((e) => e && typeof e.id == "string")),
 		log: Array.isArray(e.log) ? e.log : [],
 		registered: e.registered !== !1,
 		reclaim: e.reclaim,
@@ -4116,19 +4116,19 @@ function Ee(e) {
 		automatic_backups_available: e.automatic_backups_available !== !1
 	})) : null;
 }
-function I(e, t = {}, n) {
+function F(e, t = {}, n) {
 	let r = document.createElement(e);
 	for (let [e, n] of Object.entries(t)) r.setAttribute(e, n);
 	return n !== void 0 && (r.textContent = n), r;
 }
-var L = (e, t, n) => {
-	let r = I("button", {
+var I = (e, t, n) => {
+	let r = F("button", {
 		class: t ? `pbtn ${t}` : "pbtn",
 		type: "button"
 	}, e);
 	return r.addEventListener("click", n), r;
 };
-function De(e, t) {
+function Oe(e, t) {
 	let n = [];
 	if (!e || typeof e != "object") return n;
 	let r = (e, r) => {
@@ -4140,7 +4140,7 @@ function De(e, t) {
 	for (let t of i(e.config_warnings)) n.push(t);
 	return e.profile_restart_required === !0 && n.push(t.previewRestart), e.state_unavailable === !0 && n.push(t.previewStateUnavailable), n;
 }
-var Oe = class {
+var ke = class {
 	#e;
 	#t;
 	#n = !1;
@@ -4175,7 +4175,7 @@ var Oe = class {
 		if (!this.#n || !e?.callWS) return;
 		let t = ++this.#a;
 		try {
-			let n = Ee(await e.callWS({ type: N }));
+			let n = De(await e.callWS({ type: he }));
 			if (t !== this.#a) return;
 			this.#r = n ?? this.#r, this.#i = !n;
 		} catch {
@@ -4198,7 +4198,7 @@ var Oe = class {
 		this.#h(e, "busy", "backingUp");
 		try {
 			await this.#t.hass().callWS({
-				type: `${N}/back_up`,
+				type: `${he}/back_up`,
 				entry_id: e
 			}), this.#o.set(e, {
 				kind: "ok",
@@ -4216,10 +4216,10 @@ var Oe = class {
 	}
 	async #_(e, t) {
 		let n = this.#p;
-		if (window.confirm(s(n.deleteConfirm, { time: F(t.taken_at, this.#f) }))) {
+		if (window.confirm(s(n.deleteConfirm, { time: P(t.taken_at, this.#f) }))) {
 			try {
 				await this.#t.hass().callWS({
-					type: `${N}/delete`,
+					type: `${he}/delete`,
 					entry_id: e,
 					snapshot_id: t.id
 				}), this.#o.set(e, {
@@ -4241,9 +4241,9 @@ var Oe = class {
 	async #v(e, t, n) {
 		let r = this.#t.hass();
 		try {
-			let i = await r.fetchWithAuth(`/api/${N}/${encodeURIComponent(e)}/${t}`);
+			let i = await r.fetchWithAuth(`/api/${he}/${encodeURIComponent(e)}/${t}`);
 			if (!i.ok) throw Error(String(i.status));
-			let a = URL.createObjectURL(await i.blob()), o = I("a", {
+			let a = URL.createObjectURL(await i.blob()), o = F("a", {
 				href: a,
 				download: n
 			});
@@ -4264,7 +4264,7 @@ var Oe = class {
 		this.#u = i, this.render();
 		try {
 			let n = await this.#t.hass().callWS({
-				type: `${N}/restore`,
+				type: `${he}/restore`,
 				entry_id: e,
 				source_entry_id: t,
 				snapshot_id: r.id,
@@ -4273,7 +4273,7 @@ var Oe = class {
 			if (this.#u !== i) return;
 			Object.assign(i, {
 				phase: "preview",
-				lines: De(n, this.#p)
+				lines: Oe(n, this.#p)
 			});
 		} catch (e) {
 			if (this.#u !== i) return;
@@ -4299,7 +4299,7 @@ var Oe = class {
 			e.phase = "applying", this.render();
 			try {
 				if (await this.#t.hass().callWS({
-					type: `${N}/restore`,
+					type: `${he}/restore`,
 					entry_id: e.target,
 					source_entry_id: e.source,
 					snapshot_id: e.snapshot.id,
@@ -4341,17 +4341,17 @@ var Oe = class {
 		this.#u && this.#l.delete(this.#u.target), this.#u = null, this.render();
 	}
 	render() {
-		if (A(this.#d("all-backups"), !this.#n), !this.#n) return;
+		if (j(this.#d("all-backups"), !this.#n), !this.#n) return;
 		let e = this.#p;
-		for (let [t, n] of Object.entries(xe)) O(this.#d(t), e[n]);
+		for (let [t, n] of Object.entries(xe)) k(this.#d(t), e[n]);
 		let t = this.#d("pb-status"), n = this.#i ? "loadFailed" : this.#r === null ? "loading" : this.#r.length ? "" : "noPanels";
-		O(t, n ? e[n] : ""), k(t, "data-kind", this.#i ? "error" : null), A(t, !n);
+		k(t, n ? e[n] : ""), A(t, "data-kind", this.#i ? "error" : null), j(t, !n);
 		let r = this.#r ?? [], i = this.#f;
-		M(this.#d("pb-panels"), r, (e) => e.entry_id, (t) => JSON.stringify([
+		N(this.#d("pb-panels"), r, (e) => e.entry_id, (t) => JSON.stringify([
 			t,
 			this.#o.get(t.entry_id),
 			this.#u?.target === t.entry_id ? this.#u : null,
-			t.registered && !t.removed_at ? Te(r, t.entry_id) : null,
+			t.registered && !t.removed_at ? Ee(r, t.entry_id) : null,
 			this.#s.has(t.entry_id),
 			this.#c.has(t.entry_id),
 			e.intro,
@@ -4359,29 +4359,29 @@ var Oe = class {
 		]), (t) => this.#C(t, r, e, i));
 	}
 	#C(e, t, n, r) {
-		let i = e.registered && !e.removed_at, a = I("section", {
+		let i = e.registered && !e.removed_at, a = F("section", {
 			class: "card",
 			"data-entry": e.entry_id
-		}), o = I("h2", {}, e.name);
-		i || o.append(I("span", { class: "pill" }, n.removed)), a.append(o);
-		let c = e.snapshots[0], l = I("div", { class: "frow frow-action" }), u = I("div", { class: "flabel" });
-		(c || i) && u.append(I("span", {}, c ? s(n.lastBackup, {
-			time: F(c.taken_at, r),
+		}), o = F("h2", {}, e.name);
+		i || o.append(F("span", { class: "pill" }, n.removed)), a.append(o);
+		let c = e.snapshots[0], l = F("div", { class: "frow frow-action" }), u = F("div", { class: "flabel" });
+		(c || i) && u.append(F("span", {}, c ? s(n.lastBackup, {
+			time: P(c.taken_at, r),
 			reason: n[ge[c.trigger]] ?? c.trigger
 		}) : n.noBackups));
-		let d = Ce(e.log);
-		(i || d) && u.append(I("small", {}, d ? s(n[_e[d.event]], { time: F(d.at, r) }) : n.notChecked)), e.snapshots.length && u.append(I("small", {}, s(n.spaceUsed, { size: Se(e.stored_bytes, r) }))), e.removed_at && e.delete_after ? u.append(I("small", {}, s(n.removedNote, {
-			removed: F(e.removed_at, r, { dateStyle: "medium" }),
-			due: F(e.delete_after, r, { dateStyle: "medium" })
-		}))) : i && !e.automatic_backups_available ? u.append(I("small", {}, n.automaticBackupsUnavailable)) : i && !c && u.append(I("small", {}, n.whenBackedUp));
+		let d = we(e.log);
+		(i || d) && u.append(F("small", {}, d ? s(n[_e[d.event]], { time: P(d.at, r) }) : n.notChecked)), e.snapshots.length && u.append(F("small", {}, s(n.spaceUsed, { size: Ce(e.stored_bytes, r) }))), e.removed_at && e.delete_after ? u.append(F("small", {}, s(n.removedNote, {
+			removed: P(e.removed_at, r, { dateStyle: "medium" }),
+			due: P(e.delete_after, r, { dateStyle: "medium" })
+		}))) : i && !e.automatic_backups_available ? u.append(F("small", {}, n.automaticBackupsUnavailable)) : i && !c && u.append(F("small", {}, n.whenBackedUp));
 		let f = ve.get(e.reclaim?.status);
 		if (f) {
-			e.reclaim.reason !== "unsupported" && u.append(I("small", {}, n[f])), e.reclaim.reclaimed_bytes > 0 && u.append(I("small", {}, s(n.reclaimBytes, { size: Se(e.reclaim.reclaimed_bytes, r) })));
+			e.reclaim.reason !== "unsupported" && u.append(F("small", {}, n[f])), e.reclaim.reclaimed_bytes > 0 && u.append(F("small", {}, s(n.reclaimBytes, { size: Ce(e.reclaim.reclaimed_bytes, r) })));
 			let t = ye.get(e.reclaim.reason);
-			t && u.append(I("small", {}, n[t]));
+			t && u.append(F("small", {}, n[t]));
 		}
 		if (l.append(u), i) {
-			let t = I("div", { class: "fctl" }), r = this.#o.get(e.entry_id)?.kind === "busy", i = L(n.backUpNow, "", () => {
+			let t = F("div", { class: "fctl" }), r = this.#o.get(e.entry_id)?.kind === "busy", i = I(n.backUpNow, "", () => {
 				r || this.#g(e.entry_id);
 			});
 			i.disabled = r, t.append(i), l.append(t);
@@ -4389,7 +4389,7 @@ var Oe = class {
 		(u.children.length || i) && a.append(l);
 		let p = this.#o.get(e.entry_id);
 		if (p) {
-			let e = I("p", {
+			let e = F("p", {
 				class: "muted",
 				role: "status",
 				"aria-live": "polite",
@@ -4398,11 +4398,11 @@ var Oe = class {
 			a.append(e);
 		}
 		if (e.snapshots.length) {
-			let t = I("details", { class: "disclosure" });
+			let t = F("details", { class: "disclosure" });
 			t.open = this.#s.has(e.entry_id), t.addEventListener("toggle", () => {
 				t.open ? this.#s.add(e.entry_id) : this.#s.delete(e.entry_id);
-			}), t.append(I("summary", {}, s(e.snapshots.length === 1 ? n.backupsOne : n.backupsMany, { count: e.snapshots.length })));
-			let i = I("div", { class: "fact-rows" });
+			}), t.append(F("summary", {}, s(e.snapshots.length === 1 ? n.backupsOne : n.backupsMany, { count: e.snapshots.length })));
+			let i = F("div", { class: "fact-rows" });
 			for (let t of e.snapshots) {
 				i.append(this.#w(e, t, n, r));
 				let a = this.#u;
@@ -4411,15 +4411,15 @@ var Oe = class {
 			t.append(i), a.append(t);
 		}
 		e.recovery_files.length && a.append(this.#T(e, n, r));
-		let m = i ? Te(t, e.entry_id) : [];
+		let m = i ? Ee(t, e.entry_id) : [];
 		if (m.length) {
-			let t = I("div", { class: "frow frow-action" }), i = `pb-source-${e.entry_id}`, o = I("div", { class: "flabel" }), c = I("span");
-			c.append(I("label", { for: i }, n.fromAnother)), o.append(c, I("small", {}, n.fromAnotherHelp));
-			let l = I("div", { class: "fctl" }), u = I("select", { id: i });
-			u.append(I("option", { value: "" }, n.chooseBackup));
+			let t = F("div", { class: "frow frow-action" }), i = `pb-source-${e.entry_id}`, o = F("div", { class: "flabel" }), c = F("span");
+			c.append(F("label", { for: i }, n.fromAnother)), o.append(c, F("small", {}, n.fromAnotherHelp));
+			let l = F("div", { class: "fctl" }), u = F("select", { id: i });
+			u.append(F("option", { value: "" }, n.chooseBackup));
 			for (let { panel: e, snapshots: t } of m) {
-				let i = I("optgroup", { label: e.removed_at ? s(n.removedPanelName, { panel: e.name }) : e.name });
-				for (let a of t) i.append(I("option", { value: `${e.entry_id}\n${a.id}` }, `${F(a.taken_at, r)} · ${n[ge[a.trigger]] ?? a.trigger}`));
+				let i = F("optgroup", { label: e.removed_at ? s(n.removedPanelName, { panel: e.name }) : e.name });
+				for (let a of t) i.append(F("option", { value: `${e.entry_id}\n${a.id}` }, `${P(a.taken_at, r)} · ${n[ge[a.trigger]] ?? a.trigger}`));
 				u.append(i);
 			}
 			u.value = this.#l.get(e.entry_id) ?? "", u.addEventListener("change", (t) => {
@@ -4432,27 +4432,27 @@ var Oe = class {
 		return this.#u?.target === e.entry_id && this.#u.source !== e.entry_id && a.append(this.#E(e, n, r)), a;
 	}
 	#w(e, t, n, r) {
-		let i = I("div", {
+		let i = F("div", {
 			class: "frow frow-action",
 			"data-snapshot": t.id
-		}), a = I("div", { class: "flabel" });
-		a.append(I("span", {}, F(t.taken_at, r)));
+		}), a = F("div", { class: "flabel" });
+		a.append(F("span", {}, P(t.taken_at, r)));
 		let o = [n[ge[t.trigger]] ?? t.trigger];
-		Number.isInteger(t.version_code) && o.push(s(n.appBuild, { build: t.version_code })), o.push(Se(t.archive_size, r)), a.append(I("small", {}, o.join(" · ")));
-		let c = I("div", { class: "fctl" });
-		return c.append(L(n.download, "", () => this.#v(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && c.append(L(n.restore, "", () => this.#y(e.entry_id, e.entry_id, t.id))), c.append(L(n.delete, "danger", () => this.#_(e.entry_id, t))), i.append(a, c), i;
+		Number.isInteger(t.version_code) && o.push(s(n.appBuild, { build: t.version_code })), o.push(Ce(t.archive_size, r)), a.append(F("small", {}, o.join(" · ")));
+		let c = F("div", { class: "fctl" });
+		return c.append(I(n.download, "", () => this.#v(e.entry_id, encodeURIComponent(t.id), `panel-backup-${t.id}.zip`))), e.registered && !e.removed_at && c.append(I(n.restore, "", () => this.#y(e.entry_id, e.entry_id, t.id))), c.append(I(n.delete, "danger", () => this.#_(e.entry_id, t))), i.append(a, c), i;
 	}
 	#T(e, t, n) {
-		let r = I("details", { class: "disclosure" });
+		let r = F("details", { class: "disclosure" });
 		r.open = this.#c.has(e.entry_id), r.addEventListener("toggle", () => {
 			r.open ? this.#c.add(e.entry_id) : this.#c.delete(e.entry_id);
-		}), r.append(I("summary", {}, t.recoveryFiles), I("p", { class: "muted" }, t.recoveryFilesHelp));
-		let i = I("div", { class: "fact-rows" });
+		}), r.append(F("summary", {}, t.recoveryFiles), F("p", { class: "muted" }, t.recoveryFilesHelp));
+		let i = F("div", { class: "fact-rows" });
 		for (let r of e.recovery_files) {
-			let a = I("div", { class: "frow frow-action" }), o = I("div", { class: "flabel" });
-			o.append(I("span", {}, F(r.stored_at, n)), I("small", {}, `${r.digest.slice(0, 12)} · ${Se(r.size, n)}`));
-			let s = I("div", { class: "fctl" });
-			s.append(L(t.download, "", () => this.#v(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), a.append(o, s), i.append(a);
+			let a = F("div", { class: "frow frow-action" }), o = F("div", { class: "flabel" });
+			o.append(F("span", {}, P(r.stored_at, n)), F("small", {}, `${r.digest.slice(0, 12)} · ${Ce(r.size, n)}`));
+			let s = F("div", { class: "fctl" });
+			s.append(I(t.download, "", () => this.#v(e.entry_id, `recovery/${r.digest}`, `panel-recovery-${r.digest}.sqlite`))), a.append(o, s), i.append(a);
 		}
 		return r.append(i), r;
 	}
@@ -4460,70 +4460,87 @@ var Oe = class {
 		let r = this.#u, i = this.#m(r.source), a = {
 			panel: e.name,
 			source: i?.name ?? r.source,
-			time: F(r.snapshot.taken_at, n)
-		}, o = I("div", {
+			time: P(r.snapshot.taken_at, n)
+		}, o = F("div", {
 			class: "notice",
 			role: "status",
 			"aria-live": "polite",
 			"data-phase": r.phase
-		}), c = I("div", { class: "notice-text" }), l = r.source === r.target ? t.restoreTitle : t.restoreTitleOther;
-		c.append(I("div", { class: "notice-title" }, s(l, a)));
-		let u = (e) => c.append(I("div", { class: "notice-detail" }, s(t[e], {
+		}), c = F("div", { class: "notice-text" }), l = r.source === r.target ? t.restoreTitle : t.restoreTitleOther;
+		c.append(F("div", { class: "notice-title" }, s(l, a)));
+		let u = (e) => c.append(F("div", { class: "notice-detail" }, s(t[e], {
 			...a,
 			...r.values ?? {}
-		}))), d = I("div", { class: "notice-action" });
+		}))), d = F("div", { class: "notice-action" });
 		if (r.phase === "previewing") u("previewing");
 		else if (r.phase === "preview") {
-			for (let e of r.lines.length ? r.lines : [t.previewNoSummary]) c.append(I("div", {}, e));
-			u("restoreSafety"), d.append(L(t.restoreNow, "primary", () => this.#b()), L(t.cancel, "", () => this.#S()));
-		} else r.phase === "applying" ? u("restoring") : r.phase === "started" ? (u("restoreStarted"), d.append(L(t.close, "", () => this.#S()))) : (u(r.key), d.append(L(t.close, "", () => this.#S())));
+			for (let e of r.lines.length ? r.lines : [t.previewNoSummary]) c.append(F("div", {}, e));
+			u("restoreSafety"), d.append(I(t.restoreNow, "primary", () => this.#b()), I(t.cancel, "", () => this.#S()));
+		} else r.phase === "applying" ? u("restoring") : r.phase === "started" ? (u("restoreStarted"), d.append(I(t.close, "", () => this.#S()))) : (u(r.key), d.append(I(t.close, "", () => this.#S())));
 		return o.append(c), d.children.length && o.append(d), o;
 	}
-}, ke = "<div id=\"all-profiles\" hidden>\n<section class=\"card\">\n  <h2 id=\"pr-title\"></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-library-label\" class=\"flabel\" for=\"pr-library\"></label><div class=\"fctl\"><select id=\"pr-library\"></select><label class=\"profile-filter\" for=\"pr-view\"><input id=\"pr-view\" type=\"checkbox\"><span class=\"toggle\"></span><span id=\"pr-view-label\"></span></label></div></div>\n  <p id=\"pr-library-size\" class=\"note\" hidden></p>\n  <div class=\"profile-toolbar profile-toolbar-start\">\n    <div class=\"profile-actions\">\n      <div class=\"profile-action-group\">\n        <button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-delete\" class=\"pbtn\" type=\"button\"></button>\n      </div>\n      <div class=\"profile-action-group\">\n        <button id=\"pr-validate\" class=\"pbtn\" type=\"button\"></button>\n        <button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button>\n      </div>\n    </div>\n  </div>\n  <p id=\"pr-fleet-note\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n  <div id=\"pr-fleet-unmatched\" class=\"fact-rows\"></div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <p id=\"pr-save-impact\" class=\"note\" aria-live=\"polite\"></p>\n  <details id=\"pr-about\" class=\"disclosure disclosure-spaced\"><summary id=\"pr-about-label\"></summary><p id=\"pr-note\" class=\"note note-measure\"></p></details>\n  <div class=\"profile-workspace\">\n  <div class=\"profile-editor-pane\">\n    <div class=\"profile-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label></div>\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div>\n  <div class=\"profile-side\">\n  <p id=\"pr-validate-note\" class=\"note note-measure\"></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"profile-review profile-review-panes\">\n    <section><h3 id=\"pr-validation-title\"></h3><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div></section>\n    <section><h3 id=\"pr-compared-title\"></h3><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></section>\n  </div>\n  </div>\n  </div>\n</section>\n<div class=\"card-grid\">\n<section id=\"pr-usage-section\" class=\"card\">\n  <h2 id=\"pr-usage-title\"></h2>\n  <p id=\"pr-usage-help\" class=\"note\"></p>\n  <div id=\"pr-usage\" class=\"fact-rows\" aria-live=\"polite\"></div>\n</section>\n<details id=\"pr-delivery-section\" class=\"card\" open>\n  <summary id=\"pr-deliver-title\"></summary>\n  <div class=\"frow frow-field\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-preview\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-deliver\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <div class=\"frow frow-field\"><label id=\"pr-panel-label\" class=\"flabel\" for=\"pr-panel-profile\"></label><div class=\"fctl\"><select id=\"pr-panel-profile\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-capture\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-activate\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <pre id=\"pr-detail\" class=\"wiz-preview\"></pre>\n</details>\n<section id=\"pr-following-section\" class=\"card\">\n  <h2 id=\"pr-following-title\"></h2>\n  <p id=\"pr-following-help\" class=\"note\"></p>\n  <p id=\"pr-updates-summary\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n  <div id=\"pr-following\" class=\"fact-rows\" role=\"status\" aria-live=\"polite\"></div>\n  <p id=\"pr-discovery\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n</section>\n<details id=\"pr-assign-section\" class=\"card\" open>\n  <summary id=\"pr-assign-title\"></summary>\n  <p id=\"pr-assign-help\" class=\"note\"></p>\n  <div class=\"frow frow-field\"><label id=\"pr-type-label\" class=\"flabel\" for=\"pr-type\"></label><div class=\"fctl\"><select id=\"pr-type\"></select></div></div>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-assign-type\" class=\"pbtn primary\" type=\"button\"></button>\n    <button id=\"pr-clear-type\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <p id=\"pr-effective\" class=\"note\" role=\"status\" aria-live=\"polite\"></p>\n  <div id=\"pr-assignments\" class=\"fact-rows\"></div>\n  <div id=\"pr-desired\" class=\"fact-rows\" aria-live=\"polite\"></div>\n  <details id=\"pr-panel-override-section\" class=\"disclosure\">\n    <summary id=\"pr-panel-override-title\"></summary>\n    <p id=\"pr-panel-override-help\" class=\"note\"></p>\n    <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n      <button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button>\n      <button id=\"pr-clear-panel\" class=\"pbtn\" type=\"button\"></button>\n    </div></div>\n  </details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\">\n  <summary id=\"pr-recovery-title\"></summary>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\">\n    <button id=\"pr-select_auto\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-rollback\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-reconcile\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migrate\" class=\"pbtn\" type=\"button\"></button>\n    <button id=\"pr-migration\" class=\"pbtn\" type=\"button\"></button>\n  </div></div>\n  <p id=\"pr-central-recovery-note\" class=\"note\" hidden></p>\n  <pre id=\"pr-receipt\" class=\"wiz-preview\"></pre>\n  <p id=\"pr-migration-groups\" class=\"note\"></p>\n  <div class=\"frow frow-field\"><label id=\"pr-history-label\" class=\"flabel\" for=\"pr-history\"></label><div class=\"fctl\"><select id=\"pr-history\"></select></div></div>\n  <div class=\"frow frow-field\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-export\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n  <p id=\"pr-storage\" class=\"note\" role=\"status\"></p>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\"><button id=\"pr-reload\" class=\"pbtn\" type=\"button\"></button></div></div>\n</details>\n</div>\n</div>", Ae = {
-	title: "title",
-	note: "note",
-	"about-label": "about",
-	"library-label": "library",
+}, Ae = "<div id=\"all-profiles\" hidden>\n<p id=\"pr-storage\" class=\"pr-warning\" role=\"alert\" hidden></p>\n<details id=\"pr-panels-section\" class=\"card\" open>\n  <summary><span id=\"pr-panels-title\"></span><span class=\"pill\"><small id=\"pr-panels-count\"></small><span id=\"pr-panels-attention\" class=\"pr-attention\"></span></span></summary>\n  <p id=\"pr-panels-help\" class=\"note\"></p>\n  <div class=\"pr-prow pr-prow-head\" aria-hidden=\"true\"><span id=\"pr-col-panel\"></span><span id=\"pr-col-profile\"></span><span id=\"pr-col-state\"></span></div>\n  <div id=\"pr-panels\" class=\"pr-panels\"></div>\n  <p id=\"pr-discovery\" class=\"note\" role=\"status\" hidden></p>\n</details>\n<section id=\"pr-edit-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"1\"></span><span id=\"pr-title\"></span></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-library-label\" class=\"flabel\" for=\"pr-library\"></label><div class=\"fctl\"><select id=\"pr-library\"></select><button id=\"pr-fork\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-new\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-source\" class=\"note\"></p>\n  <div class=\"pr-editor-head\"><label id=\"pr-yaml-label\" for=\"pr-yaml\"></label><button id=\"pr-expand\" class=\"pbtn\" type=\"button\" aria-controls=\"pr-full\"></button></div>\n  <div id=\"pr-editor-home\"><div id=\"pr-editor-frame\" class=\"pr-editor-frame\">\n    <div id=\"pr-editor\" class=\"profile-editor\" hidden></div>\n    <textarea id=\"pr-yaml\" class=\"profile-source-fallback\" spellcheck=\"false\" autocomplete=\"off\"></textarea>\n  </div></div>\n  <div id=\"pr-grip\" class=\"pr-grip\" role=\"separator\" aria-orientation=\"horizontal\" aria-controls=\"pr-editor-frame\" tabindex=\"0\"><span class=\"pr-grip-bar\"></span><span id=\"pr-grip-label\"></span></div>\n  <div class=\"pr-edit-foot\"><div class=\"fctl\"><button id=\"pr-discard\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-delete\" class=\"pbtn danger\" type=\"button\"></button></div><span id=\"pr-library-size\" class=\"note\" hidden></span></div>\n</section>\n<div class=\"card-grid pr-pair\">\n<section id=\"pr-check-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"2\"></span><span id=\"pr-check-title\"></span></h2>\n  <div class=\"frow frow-field\"><label id=\"pr-target-label\" class=\"flabel\" for=\"pr-target\"></label><div class=\"fctl\"><select id=\"pr-target\"></select><button id=\"pr-validate\" class=\"pbtn primary\" type=\"button\"></button></div></div>\n  <p id=\"pr-check-help\" class=\"note\"></p>\n  <p id=\"pr-validate-note\" class=\"note\" hidden></p>\n  <p id=\"pr-status\" class=\"profile-status\" role=\"status\" aria-live=\"polite\"></p>\n  <div class=\"pr-result\"><div id=\"pr-issues\" class=\"profile-issues\" aria-live=\"polite\"></div><div id=\"pr-diff\" class=\"profile-diff\" aria-live=\"polite\"></div></div>\n</section>\n<section id=\"pr-send-section\" class=\"card\">\n  <h2><span class=\"pr-step\" data-step=\"3\"></span><span id=\"pr-send-title\"></span></h2>\n  <div class=\"pr-send\">\n    <div class=\"pr-send-row\"><div><button id=\"pr-save\" class=\"pbtn primary\" type=\"button\"></button></div><p id=\"pr-save-impact\"></p></div>\n    <div class=\"pr-send-row\"><div><button id=\"pr-assign-panel\" class=\"pbtn\" type=\"button\"></button></div><p id=\"pr-assign-panel-help\"></p></div>\n    <div class=\"pr-send-row\"><div><button id=\"pr-assign-type\" class=\"pbtn\" type=\"button\"></button></div><p id=\"pr-assign-type-help\"></p><div id=\"pr-type-pick\" class=\"pr-type-pick\" hidden><select id=\"pr-type\" hidden></select></div></div>\n  </div>\n</section>\n</div>\n<div class=\"card-grid pr-pair\">\n<details id=\"pr-delivery-section\" class=\"card\" open>\n  <summary><span id=\"pr-deliver-title\"></span> <small id=\"pr-deliver-sub\"></small></summary>\n  <div class=\"frow frow-field\"><label id=\"pr-tools-label\" class=\"flabel\" for=\"pr-tools-target\"></label><div class=\"fctl\"><select id=\"pr-tools-target\"></select><button id=\"pr-inspect\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-installed-title\" class=\"pr-quiet\"></p>\n  <div id=\"pr-installed\" class=\"pr-installed\" aria-live=\"polite\"></div>\n  <p id=\"pr-facts\" class=\"note\" hidden></p>\n  <details class=\"disclosure\"><summary id=\"pr-detail-label\"></summary><pre id=\"pr-detail\" class=\"wiz-preview\"></pre></details>\n</details>\n<details id=\"pr-recovery-section\" class=\"card\" open>\n  <summary><span id=\"pr-recovery-title\"></span> <small id=\"pr-recovery-sub\"></small></summary>\n  <p id=\"pr-recovery-for\" class=\"note\"></p>\n  <div class=\"frow frow-action frow-buttons\"><div class=\"fctl\"><button id=\"pr-select_auto\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-rollback\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-central-recovery-note\" class=\"note\" hidden></p>\n  <div class=\"frow frow-field\"><label id=\"pr-recovery-label\" class=\"flabel\" for=\"pr-recovery\"></label><div class=\"fctl\"><select id=\"pr-recovery\"></select><button id=\"pr-open-copy\" class=\"pbtn\" type=\"button\"></button></div></div>\n  <p id=\"pr-recovery-note\" class=\"note\"></p>\n</details>\n</div>\n<div id=\"pr-full\" class=\"pr-full\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"pr-full-title\" tabindex=\"-1\" hidden>\n  <div class=\"pr-full-bar\"><b id=\"pr-full-title\"></b><span id=\"pr-full-status\" class=\"pr-quiet\" role=\"status\"></span><button id=\"pr-full-check\" class=\"pbtn\" type=\"button\"></button><button id=\"pr-full-save\" class=\"pbtn primary\" type=\"button\"></button><button id=\"pr-full-close\" class=\"pbtn\" type=\"button\"></button></div>\n  <div id=\"pr-full-home\" class=\"pr-full-home\"></div>\n</div>\n</div>", je = {
+	title: "editSection",
+	"library-label": "profileMenu",
 	new: "new",
 	fork: "fork",
 	discard: "discard",
-	delete: "delete",
+	delete: "deleteVersion",
 	"yaml-label": "yaml",
 	save: "save",
-	"target-label": "target",
-	inspect: "inspect",
-	preview: "preview",
-	deliver: "deliver",
-	"panel-label": "panelProfiles",
-	capture: "capture",
-	activate: "activate",
-	reload: "reload",
-	validate: "validate",
+	"target-label": "checkOn",
+	validate: "check",
+	"check-title": "checkSection",
+	"check-help": "checkHelp",
+	"send-title": "sendSection",
+	"panels-title": "panelsSection",
+	"panels-help": "panelsHelp",
+	"col-panel": "columnPanel",
+	"col-profile": "columnProfile",
+	"col-state": "columnState",
+	expand: "openFull",
+	"grip-label": "grip",
 	"deliver-title": "deliverSection",
-	"assign-title": "assignSection",
-	"assign-help": "assignHelp",
-	"panel-override-title": "panelOverrideSection",
-	"panel-override-help": "panelOverrideHelp",
-	"recovery-title": "recoverySection",
-	"type-label": "profileType",
-	"assign-type": "assignType",
-	"clear-type": "clearType",
-	"assign-panel": "assignPanel",
-	"clear-panel": "clearPanel",
-	select_auto: "selectAuto",
-	rollback: "rollback",
-	reconcile: "reconcile",
-	migrate: "migrate",
-	migration: "migration",
-	"recovery-label": "recovery",
-	export: "export",
-	"recovery-note": "recoveryHelp",
-	"validation-title": "validationTitle",
-	"compared-title": "comparedActive"
-}, je = {
+	"deliver-sub": "toolsSub",
+	"tools-label": "toolsPanel",
+	inspect: "refresh",
+	"installed-title": "panelProfiles",
+	"detail-label": "lastReply",
+	"recovery-title": "recoveryTitle",
+	"recovery-sub": "recoverySub",
+	select_auto: "goAutomatic",
+	rollback: "rollBackLast",
+	"recovery-label": "previousVersions",
+	"open-copy": "openInEditor",
+	"recovery-note": "previousHelp",
+	"full-check": "check",
+	"full-save": "save",
+	"full-close": "closeFull"
+}, Me = 34, Ne = "panel_assistant.profiles.panels_open", Pe = /* @__PURE__ */ new Set([
+	"ambiguous",
+	"refused",
+	"rejected",
+	"rolled_back",
+	"unsupported",
+	"error"
+]), Fe = /* @__PURE__ */ new Set([
+	"refused",
+	"rejected",
+	"rolled_back",
+	"error"
+]);
+function Ie(e) {
+	let t = (e?.profiles ?? []).filter((e) => e.active === !0 || e.selected === !0 || e.matches_this_device === !0), n = (e) => +(e.active === !0), r = /* @__PURE__ */ new Map();
+	for (let e of t) {
+		let t = `${e.origin}:${e.ref?.id}`, i = r.get(t);
+		(!i || n(e) > n(i) || n(e) === n(i) && String(e.imported_at ?? "") > String(i.imported_at ?? "")) && r.set(t, e);
+	}
+	return [...r.values()].sort((e, t) => n(t) - n(e) || String(e.display_name ?? "").localeCompare(String(t.display_name ?? "")));
+}
+var Le = {
 	select_auto: "selectAutoConfirm",
 	rollback: "rollbackConfirm"
-}, R = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, Me = (e) => JSON.stringify(e), Ne = (e) => {
+}, L = (e, t) => !!e && !!t && e.id === t.id && e.revision === t.revision, Re = (e) => JSON.stringify(e), ze = (e) => {
 	let t = e.result ?? {}, n = t.summary, r = [
 		e.code,
 		t.message,
@@ -4533,7 +4550,7 @@ var Oe = class {
 	for (let e of [...t.issues ?? [], ...n?.issues ?? []]) r.push(`${e.severity ?? ""} ${e.path ?? ""}: ${e.message ?? ""}`);
 	return t.diff_from_active && r.push(JSON.stringify(t.diff_from_active, null, 2)), r.filter(Boolean).join("\n");
 };
-function Pe(e, t) {
+function Be(e, t) {
 	if (t.offset != null) {
 		let e = Number(t.offset) || 0;
 		return {
@@ -4556,7 +4573,7 @@ function Pe(e, t) {
 		to: o + r[a].length
 	};
 }
-var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", Ie = class {
+var Ve = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n", He = class {
 	#e;
 	#t;
 	#n = !1;
@@ -4566,251 +4583,354 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#o = 0;
 	#s = "";
 	#c = "";
-	#l = null;
+	#l = !1;
 	#u = !1;
-	#d = !1;
-	#f = null;
-	#p = 0;
-	#m = "";
-	#h = !1;
-	#g = "";
-	#_ = 0;
-	#v = !1;
-	#y = "";
-	#b = null;
-	#x;
+	#d = null;
+	#f = 0;
+	#p = "";
+	#m = !1;
+	#h = "";
+	#g = 0;
+	#_ = !1;
+	#v = "";
+	#y = null;
+	#b;
+	#x = !1;
 	#S = !1;
 	#C = !1;
-	#w = !1;
-	#T = "";
-	#E = null;
-	#D = "";
+	#w = "";
+	#T = null;
+	#E = "";
+	#D = null;
 	#O = null;
-	#k = null;
-	#A = 0;
-	#j = [];
-	#M = {};
-	#N = [];
-	#P = null;
-	#F = "";
+	#k = 0;
+	#A = [];
+	#j = {};
+	#M = [];
+	#N = null;
+	#P = "";
+	#F = !1;
 	#I = !1;
-	#L = "fleet";
-	#R = !1;
-	#z = !1;
+	#L = null;
+	#R = "";
+	#z = "";
 	#B = !1;
 	#V = "";
-	#H = null;
-	#U = 0;
+	#H = !1;
+	#U = "";
 	#W = 0;
-	#G = /* @__PURE__ */ new Map();
-	#K = /* @__PURE__ */ new Map();
+	#G = 0;
+	#K = 0;
 	#q = /* @__PURE__ */ new Map();
-	#J = /* @__PURE__ */ new Map();
-	#Y = /* @__PURE__ */ new Map();
-	#X = /* @__PURE__ */ new Map();
-	#Z = /* @__PURE__ */ new Map();
-	#Q = /* @__PURE__ */ new Map();
-	#$(e) {
-		let t = (this.#Y.get(e) ?? 0) + 1;
-		return this.#Y.set(e, t), {
+	#J = 0;
+	#Y = "";
+	#X = "";
+	#Z = {
+		key: "",
+		type: ""
+	};
+	#Q = !1;
+	#$ = "";
+	#ee = null;
+	#te = 0;
+	#ne = 0;
+	#re = /* @__PURE__ */ new Map();
+	#ie = /* @__PURE__ */ new Map();
+	#ae = /* @__PURE__ */ new Map();
+	#oe = /* @__PURE__ */ new Map();
+	#se = /* @__PURE__ */ new Map();
+	#ce = /* @__PURE__ */ new Map();
+	#le = /* @__PURE__ */ new Map();
+	#ue = /* @__PURE__ */ new Map();
+	#de(e) {
+		let t = (this.#se.get(e) ?? 0) + 1;
+		return this.#se.set(e, t), {
 			entry: e,
 			order: t,
-			epoch: this.#Q.get(e) ?? 0,
-			revision: this.#G.get(e)
+			epoch: this.#ue.get(e) ?? 0,
+			revision: this.#re.get(e)
 		};
 	}
-	#ee(e, t) {
-		if (e.order <= (this.#X.get(e.entry) ?? 0)) return !1;
-		this.#X.set(e.entry, e.order);
+	#fe(e, t) {
+		if (e.order <= (this.#ce.get(e.entry) ?? 0)) return !1;
+		this.#ce.set(e.entry, e.order);
 		let n = `${e.epoch}:${e.revision}`;
-		return t ? (this.#q.set(e.entry, {
+		return t ? (this.#ae.set(e.entry, {
 			catalog: t,
 			epoch: e.epoch,
+			key: n,
 			failed: !1
-		}), this.#J.delete(e.entry), this.#K.set(e.entry, n)) : (this.#q.set(e.entry, {
-			...this.#q.get(e.entry),
+		}), this.#oe.delete(e.entry), this.#ie.set(e.entry, n)) : (this.#ae.set(e.entry, {
+			...this.#ae.get(e.entry),
 			failed: !0
-		}), this.#J.get(e.entry) === n ? this.#K.set(e.entry, n) : this.#J.set(e.entry, n)), !0;
+		}), this.#oe.get(e.entry) === n ? this.#ie.set(e.entry, n) : this.#oe.set(e.entry, n)), !0;
 	}
-	#te(e) {
-		return `${this.#Q.get(e) ?? 0}:${this.#G.get(e)}`;
+	#pe(e) {
+		return `${this.#ue.get(e) ?? 0}:${this.#re.get(e)}`;
 	}
-	#ne(e) {
-		let t = this.#q.get(e), n = !!t?.catalog && !t.failed && this.#Z.get(e) === !0 && t.epoch === (this.#Q.get(e) ?? 0);
+	#me(e) {
+		return `${e}|${this.#pe(e)}|${this.#le.get(e) === !0 ? "on" : "off"}`;
+	}
+	#he(e, { rows: t = !1 } = {}) {
+		let n = this.#ae.get(e), r = !!n?.catalog && !n.failed && this.#le.get(e) === !0 && n.epoch === (this.#ue.get(e) ?? 0);
 		return {
-			catalog: t?.catalog,
-			fresh: n
+			catalog: n?.catalog,
+			fresh: t ? r : r && n.key === this.#pe(e)
 		};
 	}
-	#re = (e) => this.#e.querySelector(`#pr-${e}`);
-	get #ie() {
+	#ge = (e) => this.#e.querySelector(`#pr-${e}`);
+	get #_e() {
 		return o("profiles", this.#t.hass()?.language);
 	}
-	get #ae() {
+	get #ve() {
 		let e = this.#t.hass()?.themes?.darkMode;
 		return typeof e == "boolean" ? e ? "dark" : "light" : null;
 	}
 	constructor(e, t) {
-		this.#e = e, this.#t = t, this.#x = he(this.#re("editor"), {
-			textarea: this.#re("yaml"),
+		this.#e = e, this.#t = t, this.#b = me(this.#ge("editor"), {
+			textarea: this.#ge("yaml"),
 			codeEditor: null,
 			readOnly: !0,
-			onChange: (e) => this.#ce(e)
-		}), this.#re("view").addEventListener("change", () => {
-			if (this.#u || this.#d || this.#f !== null) {
-				this.#m = this.#ie.keepDraft, this.render();
-				return;
+			onChange: (e) => this.#Ee(e)
+		}), this.#ge("library").addEventListener("change", () => {
+			let e = this.#ge("library").value;
+			this.#l ? (this.#p = this.#_e.keepDraft, this.render()) : this.#Ke(e);
+		});
+		for (let e of ["target", "tools-target"]) this.#ge(e).addEventListener("change", () => this.#ye(this.#ge(e).value));
+		let n = this.#ge("panels-section");
+		try {
+			let e = JSON.parse(localStorage.getItem(Ne));
+			typeof e == "boolean" && (n.open = e);
+		} catch {}
+		n.addEventListener("toggle", () => {
+			try {
+				localStorage.setItem(Ne, JSON.stringify(n.open));
+			} catch {}
+		}), this.#ge("panels").addEventListener("change", (e) => {
+			let t = e.target.closest?.("select[data-entry]");
+			t && this.#Ye("assign-panel", {
+				entry: t.dataset.entry,
+				key: t.value || null
+			}).finally(() => this.render());
+		}), this.#ge("panels").addEventListener("click", (e) => {
+			let t = e.target.closest?.("button[data-entry]");
+			t && this.#Ye("reconcile", { entry: t.dataset.entry });
+		}), this.#ge("installed").addEventListener("click", (e) => {
+			let t = e.target.closest?.("button[data-ref]");
+			if (!t) return;
+			let n = JSON.parse(t.dataset.ref);
+			if (this.#he(this.#c).fresh) {
+				if (t.dataset.action === "capture") this.#Ye("capture", { ref: n });
+				else {
+					let e = t.dataset.origin === "bundled" ? "stock" : "custom", r = this.#i.find((t) => t.is_head !== !1 && t.source === e && L(t.ref, n))?.key;
+					r && this.#Ye("assign-panel", {
+						entry: this.#c,
+						key: r
+					});
+				}
 			}
-			this.#L = this.#re("view").checked ? "fleet" : "all";
-			let e = this.#we();
-			e.some((e) => e.key === this.#s) || (this.#s = "", this.#V = "", this.#se("", !1), e[0] && this.#De(e[0].key)), this.render();
-		}), this.#re("library").addEventListener("change", () => {
-			let e = this.#re("library").value;
-			this.#u ? (this.#m = this.#ie.keepDraft, this.render()) : this.#De(e);
-		}), this.#re("target").addEventListener("change", () => {
-			this.#c = this.#re("target").value, this.#l = null, this.#g = "", this.#P = null, this.#F = "", this.render(), this.#Ee(this.#c), this.#de(this.#c);
-		}), this.#re("type").addEventListener("change", () => {
-			this.#I = !0, this.render();
-		}), this.#re("recovery").addEventListener("change", () => this.render()), this.#re("history").addEventListener("change", () => {
-			this.#u ? (this.#m = this.#ie.keepDraft, this.render()) : this.#De(this.#re("history").value);
-		}), this.#re("reload").addEventListener("click", () => {
-			this.#d || this.load();
-		}), this.#re("new").addEventListener("click", () => {
-			this.#u || this.#d || this.#f !== null || (this.#_++, this.#s = "", this.#V = "", this.#B = !0, this.#se(Fe, !0), this.#u = !0, this.#p++, this.#le(), this.render());
-		}), this.#re("fork").addEventListener("click", () => {
-			this.#d || this.#f !== null || (this.#B = !0, this.#V = "", this.#S = !0, this.#x.setReadOnly(!1), this.#le(), this.#u = !0, this.#p++, this.#m = this.#ie.forkHelp, this.render());
-		}), this.#re("discard").addEventListener("click", () => {
-			this.#u = !1, this.#p++, this.#i.some((e) => e.key === this.#s) ? this.#De(this.#s) : (this.#s = "", this.#V = "", this.#B = !1, this.#se("", !1), this.render());
-		}), this.#re("validate").addEventListener("click", () => this.#fe());
+		}), this.#ge("new").addEventListener("click", () => {
+			this.#l || this.#u || this.#d !== null || (this.#g++, this.#p = "", this.#m = !1, this.#s = "", this.#$ = "", this.#Q = !0, this.#Te(Ve, !0), this.#l = !0, this.#f++, this.#De(), this.render());
+		}), this.#ge("fork").addEventListener("click", () => {
+			this.#u || this.#d !== null || (this.#Q = !0, this.#$ = "", this.#x = !0, this.#b.setReadOnly(!1), this.#De(), this.#l = !0, this.#f++, this.#p = this.#_e.forkHelp, this.render());
+		}), this.#ge("discard").addEventListener("click", () => {
+			this.#l = !1, this.#f++, this.#p = "", this.#m = !1, this.#Q = !1, this.#$ = "", this.#Te("", !1);
+			let e = this.#i.find((e) => e.key === this.#s), t = (e) => e.profile_id ?? `${e.source}:${e.ref.id}`, n = (e?.source === "custom" && e.is_head === !1 ? this.#i.find((n) => n.source === "custom" && n.is_head !== !1 && t(n) === t(e)) : null)?.key ?? this.#s;
+			this.#s = "", this.#i.some((e) => e.key === n) ? this.#Ke(n) : (this.#s = "", this.render());
+		});
+		for (let e of ["validate", "full-check"]) this.#ge(e).addEventListener("click", () => this.#Ae());
+		this.#ge("full-save").addEventListener("click", () => this.#Ye("save")), this.#ge("expand").addEventListener("click", () => this.#xe(!0)), this.#ge("full-close").addEventListener("click", () => this.#xe(!1)), this.#e.querySelector("#all-profiles").addEventListener("keydown", (e) => {
+			e.key === "Escape" && !this.#ge("full").hidden && (e.preventDefault(), this.#xe(!1));
+		}), this.#Se(), this.#ge("full").addEventListener("keydown", (e) => {
+			if (e.key !== "Tab") return;
+			let t = this.#e.querySelector("#pr-full-home .cm-content") ?? this.#ge("yaml"), n = [t?.isContentEditable || t?.tagName === "TEXTAREA" && !t.hidden && !t.readOnly ? t : null, ...[
+				"full-check",
+				"full-save",
+				"full-close"
+			].map((e) => this.#ge(e))].filter((e) => e && !e.disabled && !e.hidden), r = n.indexOf(this.#e.activeElement), i = e.shiftKey ? r <= 0 ? n.length - 1 : r - 1 : r < 0 || r === n.length - 1 ? 0 : r + 1;
+			e.preventDefault(), n[i]?.focus();
+		}), this.#ge("open-copy").addEventListener("click", () => this.#Ce()), this.#ge("recovery").addEventListener("change", () => this.render()), this.#ge("type").addEventListener("change", () => {
+			this.#Z = {
+				key: this.#s,
+				type: this.#ge("type").value
+			}, this.render();
+		}), this.#ge("assign-type").addEventListener("click", () => this.#Ye(this.#st() ? "clear-type" : "assign-type"));
 		for (let e of [
 			"save",
 			"delete",
 			"inspect",
-			"preview",
-			"deliver",
-			"capture",
-			"activate",
-			"assign-type",
-			"clear-type",
-			"assign-panel",
-			"clear-panel",
-			"reconcile",
-			"migrate",
-			"migration",
-			"export",
-			...Object.keys(je)
-		]) this.#re(e).addEventListener("click", () => this.#ke(e));
+			...Object.keys(Le)
+		]) this.#ge(e).addEventListener("click", () => this.#Ye(e));
+		this.#ge("assign-panel").addEventListener("click", () => this.#Ye("assign-panel", {
+			entry: this.#c,
+			key: this.#s,
+			send: !0
+		}));
 	}
-	show() {
-		this.#n || (this.#n = !0, this.#oe(), this.load()), this.render();
+	#ye(e) {
+		e !== this.#c && (this.#be(e), this.render(), this.#Ue(this.#c), this.#ke(this.#c));
 	}
-	async #oe() {
-		if (this.#w) return;
-		this.#w = !0;
-		let e = await me();
-		if (!e) {
-			this.#w = !1;
+	#be(e) {
+		this.#c = e, this.#h = "", this.#H = !1, this.#T = null, this.#E = "", this.#b?.setSchema?.([]), this.#N = null, this.#P = "", this.#L = null, this.#ne++, this.#k++, this.#D = null, this.#O = null, this.#V = "", this.#je(), this.#R &&= (this.#p = "", this.#m = !1, "");
+	}
+	#xe(e) {
+		let t = this.#ge("editor-frame");
+		this.#ge("full").hidden = !e, (e ? this.#ge("full-home") : this.#ge("editor-home")).append(t), t.classList?.toggle("pr-editor-full", e), this.render(), setTimeout(() => {
+			try {
+				if (!e) {
+					this.#ge("expand").focus();
+					return;
+				}
+				this.#De(), this.#ge("full").contains(this.#e.activeElement) || this.#ge("full-close").focus();
+			} catch {}
+		}, 0);
+	}
+	#Se() {
+		let e = this.#ge("grip"), t = this.#ge("editor-frame"), n = (e) => {
+			t.style.height = `${Math.max(160, Math.round(e))}px`;
+		}, r = 0, i = 0;
+		e.addEventListener("pointerdown", (n) => {
+			r = n.clientY, i = t.getBoundingClientRect().height, e.setPointerCapture?.(n.pointerId);
+		}), e.addEventListener("pointermove", (t) => {
+			e.hasPointerCapture?.(t.pointerId) && n(i + t.clientY - r);
+		}), e.addEventListener("keydown", (e) => {
+			let r = e.key === "ArrowDown" ? 40 : e.key === "ArrowUp" ? -40 : 0;
+			r && (e.preventDefault(), n(t.getBoundingClientRect().height + r));
+		});
+	}
+	async #Ce() {
+		let e = this.#ge("recovery").value;
+		if (!e || this.#u) return;
+		if (this.#l) {
+			this.#p = this.#_e.keepDraft, this.#m = !0, this.render();
 			return;
 		}
-		let t = this.#re("editor"), n;
+		let t = this.#f;
+		this.#u = !0, this.render();
+		try {
+			let n = await this.#Pe("recovery", { ref: JSON.parse(e) });
+			if (t !== this.#f) {
+				this.#p = this.#_e.keepDraft, this.#m = !0;
+				return;
+			}
+			this.#g++, this.#s = "", this.#$ = "", this.#Q = !0, this.#Te(n.yaml, !0), this.#l = !0, this.#f++, this.#p = this.#_e.openedCopy, this.#m = !1, this.#De();
+		} catch (e) {
+			this.#p = e.message || this.#_e.failed, this.#m = !0;
+		} finally {
+			this.#u = !1, this.render();
+		}
+	}
+	show() {
+		this.#n || (this.#n = !0, this.#we(), this.load()), this.render();
+	}
+	async #we() {
+		if (this.#C) return;
 		this.#C = !0;
+		let e = await pe();
+		if (!e) {
+			this.#C = !1;
+			return;
+		}
+		let t = this.#ge("editor"), n;
+		this.#S = !0;
 		try {
 			t.hidden = !1, n = e.create(t, {
-				value: this.#x.getValue(),
-				readOnly: !this.#S,
-				theme: this.#ae ?? void 0,
-				invalidDiagnostic: this.#ie.invalidProfile,
-				onChange: (e) => this.#ce(e)
+				value: this.#b.getValue(),
+				readOnly: !this.#x,
+				theme: this.#ve ?? void 0,
+				invalidDiagnostic: this.#_e.invalidProfile,
+				onChange: (e) => this.#Ee(e)
 			});
 		} catch {
 			t.hidden = !0;
 			return;
 		} finally {
-			this.#C = !1;
+			this.#S = !1;
 		}
-		this.#re("yaml").hidden = !0, this.#x = n, this.#T = this.#ae ?? "", this.#E && n.setSchema(this.#E), this.#pe();
+		this.#ge("yaml").hidden = !0, this.#b = n, this.#w = this.#ve ?? "", this.#T && n.setSchema(this.#T), this.#je();
 	}
-	#se(e, t) {
-		this.#S = t, this.#O = null, this.#k = null, this.#C = !0;
+	#Te(e, t, n = "") {
+		this.#x = t, this.#z = n, this.#D = null, this.#O = null, this.#k++, this.#V && (this.#V = "", this.#R === this.#c && (this.#p = "", this.#m = !1, this.#R = "")), this.#S = !0;
 		try {
-			this.#x.setValue(e), this.#x.setReadOnly(!t);
+			this.#b.setValue(e), this.#b.setReadOnly(!t);
 		} finally {
-			this.#C = !1;
+			this.#S = !1;
 		}
-		this.#pe();
+		this.#je();
 	}
-	#ce() {
-		this.#C || (this.#u = !0, this.#p++, this.#A++, this.#m = this.#ie.yamlChanged, this.#h = !1, this.#O = [{
+	#Ee() {
+		this.#S || (this.#l = !0, this.#f++, this.#k++, this.#p = this.#_e.yamlChanged, this.#m = !1, this.#D = [{
 			severity: "info",
-			message: this.#ie.yamlChangedIssue
-		}], this.#k = null, this.#pe(), this.render());
+			message: this.#_e.yamlChangedIssue
+		}], this.#O = null, this.#je(), this.render());
 	}
-	#le() {
+	#De() {
 		try {
-			this.#x.focus();
+			this.#b.focus();
 		} catch {}
 	}
-	#ue() {
+	#Oe() {
 		return this.#a.find((e) => e.entry_id === this.#c)?.online === !0;
 	}
-	async #de(e) {
-		if (e && e !== this.#D && this.#ue()) {
-			this.#D = e;
+	async #ke(e) {
+		let t = this.#me(e);
+		if (e && t !== this.#E && this.#Oe()) {
+			this.#E = t;
 			try {
-				let t = await this.#ge("schema", { entry_id: e });
-				if (e !== this.#c || !Array.isArray(t?.fields)) return;
-				this.#E = t.fields, this.#x.setSchema(t.fields);
+				let n = await this.#Pe("schema", { entry_id: e });
+				if (e !== this.#c || t !== this.#me(e) || !Array.isArray(n?.fields)) return;
+				this.#T = n.fields, this.#X = t, this.#b.setSchema(n.fields);
 			} catch {
-				this.#D === e && (this.#D = "");
+				this.#E === t && (this.#E = "");
 			}
 		}
 	}
-	async #fe() {
-		let e = this.#c, t = this.#x.getValue();
-		if (this.#d || !t.trim() || !e) return;
-		if (!this.#ue()) {
-			this.#m = this.#ie.validationNeedsPanel, this.#h = !0, this.render();
+	async #Ae() {
+		let e = this.#c, t = this.#b.getValue();
+		if (this.#u || this.#d !== null || !t.trim() || !e) return;
+		if (!this.#Oe()) {
+			this.#p = this.#_e.validationNeedsPanel, this.#m = !0, this.render();
 			return;
 		}
-		let n = ++this.#A;
-		this.#d = !0, this.#m = this.#ie.validating, this.#h = !1, this.render();
+		let n = ++this.#k;
+		this.#u = !0, this.#p = this.#_e.validating, this.#R = e, this.#V = this.#me(e), this.#m = !1, this.render();
 		try {
-			let r = await this.#ge("validate", {
+			let r = await this.#Pe("validate", {
 				entry_id: e,
 				yaml: t
 			});
-			if (n !== this.#A) return;
+			if (n !== this.#k || this.#V !== this.#me(e)) return;
 			if (r.outcome !== "applied") {
-				this.#O = [{
+				this.#D = [{
 					severity: "error",
-					message: r.code || this.#ie.refused
-				}], this.#k = null, this.#m = this.#ie.refused, this.#h = !0;
+					message: r.code || this.#_e.refused
+				}], this.#O = null, this.#p = this.#_e.refused, this.#m = !0;
 				return;
 			}
 			let i = r.result ?? {}, a = /* @__PURE__ */ new Set();
-			this.#O = [...i.issues ?? [], ...i.summary?.issues ?? []].filter((e) => {
+			this.#D = [...i.issues ?? [], ...i.summary?.issues ?? []].filter((e) => {
 				let t = `${e.severity}|${e.path}|${e.message}`;
 				return !a.has(t) && a.add(t);
-			}), this.#k = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#h = i.compatible !== !0, this.#m = this.#h ? this.#ie.incompatible : this.#ie.valid;
+			}), this.#O = Array.isArray(i.diff_from_active) ? i.diff_from_active : [], this.#m = i.compatible !== !0, this.#p = this.#m ? this.#_e.incompatible : this.#_e.valid;
 		} catch (e) {
-			if (n !== this.#A) return;
-			this.#O = [{
+			if (n !== this.#k) return;
+			this.#D = [{
 				severity: "error",
-				message: e.message || this.#ie.failed
-			}], this.#k = null, this.#m = e.message || this.#ie.failed, this.#h = !0;
+				message: e.message || this.#_e.failed
+			}], this.#O = null, this.#p = e.message || this.#_e.failed, this.#m = !0;
 		} finally {
-			this.#d = !1, this.#pe(), this.render();
+			this.#u = !1, this.#je(), this.render();
 		}
 	}
-	#pe() {
-		let e = this.#ie, t = this.#re("issues");
+	#je() {
+		let e = this.#_e, t = this.#ge("issues");
 		t.replaceChildren();
-		let n = this.#x.getValue(), r = [];
-		if (!this.#O?.length) {
+		let n = this.#b.getValue(), r = [];
+		if (!this.#D?.length) {
 			let n = document.createElement("p");
-			n.className = "profile-empty", n.textContent = this.#O ? e.noIssues : e.notValidated, t.append(n);
+			n.className = "profile-empty", n.textContent = this.#D ? e.noIssues : e.notValidated, t.append(n);
 		}
-		for (let i of this.#O ?? []) {
+		for (let i of this.#D ?? []) {
 			let a = String(i.severity ?? "error").toLowerCase(), o = [
 				"info",
 				"warning",
@@ -4826,24 +4946,25 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			u.className = "profile-issue-loc", u.textContent = l.join(" · ") || o;
 			let d = document.createElement("span");
 			d.textContent = String(i.message || i.code || e.invalidProfile), c.append(u, d), t.append(c);
-			let f = i.path || i.offset != null ? Pe(n, i) : null;
+			let f = i.path || i.offset != null ? Be(n, i) : null;
 			f && r.push({
 				...f,
 				severity: o,
 				message: d.textContent
 			});
 		}
-		this.#x.setDiagnostics(r), this.#me();
+		this.#b.setDiagnostics(r), this.#Me();
 	}
-	#me() {
-		let e = this.#ie, t = this.#re("diff");
-		if (t.replaceChildren(), !this.#k?.length) {
+	#Me() {
+		let e = this.#_e, t = this.#ge("diff");
+		if (t.replaceChildren(), !this.#O) return;
+		if (!this.#O.length) {
 			let n = document.createElement("p");
-			n.className = "profile-empty", n.textContent = this.#k ? e.compareNoChanges : e.comparePending, t.append(n);
+			n.className = "profile-empty", n.textContent = this.#O ? e.compareNoChanges : e.comparePending, t.append(n);
 			return;
 		}
 		let n = (t) => t == null ? e.compareUnset : String(t);
-		for (let e of this.#k) {
+		for (let e of this.#O) {
 			let r = document.createElement("div");
 			r.className = "profile-diff-row";
 			let i = document.createElement("div");
@@ -4853,27 +4974,40 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}
 	}
 	hide() {
-		this.#n = !1, this.#U++, this.#W++, this.render();
+		this.#n = !1, this.#te++, this.#ne++, this.render();
 	}
 	panels(e) {
-		this.#G = new Map(e.map((e) => [e.entry_id, e.catalog])), this.#n && this.#r && this.#he(!1);
+		this.#re = new Map(e.map((e) => [e.entry_id, e.catalog])), this.#K++;
+		for (let t of e) t.state !== "reachable" && this.#q.set(t.entry_id, this.#K);
+		for (let t of e) if (t.state !== "reachable") {
+			this.#le.set(t.entry_id, !1);
+			let e = this.#a.find((e) => e.entry_id === t.entry_id);
+			e && (e.online = !1);
+		}
+		this.#n && this.#r && (this.render(), this.#Ne(!1));
 	}
 	changed() {
-		this.#n && this.#r && this.#he(!0);
+		this.#n && this.#r && this.#Ne(!0);
 	}
-	async #he(e) {
-		let t = this.#U, n;
+	async #Ne(e) {
+		let t = this.#te, n = ++this.#W, r = this.#K, i;
 		try {
-			n = await this.#ge("list");
+			i = await this.#Pe("list");
 		} catch {
 			return;
 		}
-		if (t !== this.#U || !this.#n) return;
-		this.#_e(n), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null);
-		let r = new Set(this.#a.filter((e) => e.online && this.#K.get(e.entry_id) !== this.#te(e.entry_id)).map((e) => e.entry_id));
-		this.render(), await Promise.all([r.size ? this.#ve(t, r) : null, e || r.has(this.#c) ? this.#Ee(this.#c) : null]);
+		if (t !== this.#te || n <= this.#G || !this.#n) return;
+		this.#G = n, this.#Fe(i, r);
+		let a = this.#c;
+		this.#a.some((e) => e.entry_id === this.#c) || this.#be(this.#a[0]?.entry_id ?? "");
+		let o = a !== this.#c, s = new Set(this.#a.filter((e) => e.online && this.#ie.get(e.entry_id) !== this.#pe(e.entry_id)).map((e) => e.entry_id));
+		this.render(), await Promise.all([
+			s.size ? this.#Le(t, s) : null,
+			e || o || s.has(this.#c) || !this.#Oe() ? this.#Ue(this.#c) : null,
+			this.#ke(this.#c)
+		]);
 	}
-	async #ge(e, t = {}) {
+	async #Pe(e, t = {}) {
 		return this.#t.hass().callWS({
 			type: "panel_assistant/profiles",
 			action: e,
@@ -4882,61 +5016,58 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	async load() {
 		if (!this.#n) return;
-		let e = ++this.#U;
+		let e = ++this.#te, t = ++this.#W, n = this.#K;
 		try {
-			let t = await this.#ge("list");
-			if (e !== this.#U || !this.#n || (this.#_e(t), this.#a.some((e) => e.entry_id === this.#c) || (this.#c = this.#a[0]?.entry_id ?? "", this.#l = null), this.render(), await Promise.all([
-				this.#ve(e),
-				this.#Ee(this.#c),
-				this.#de(this.#c)
-			]), e !== this.#U || !this.#n)) return;
-			let n = this.#we()[0];
-			!this.#u && !this.#d && !this.#s && this.#f === null && n && await this.#De(n.key);
+			let r = await this.#Pe("list");
+			if (e !== this.#te || t <= this.#G || !this.#n || (this.#G = t, this.#Fe(r, n), this.#a.some((e) => e.entry_id === this.#c) || this.#be(this.#a[0]?.entry_id ?? ""), this.render(), n !== this.#K && this.#Ne(!1), await Promise.all([
+				this.#Le(e),
+				this.#Ue(this.#c),
+				this.#ke(this.#c)
+			]), e !== this.#te || !this.#n)) return;
+			let i = this.#He()[0];
+			!this.#l && !this.#u && !this.#s && this.#d === null && i && await this.#Ke(i.key);
 		} catch (t) {
-			if (e !== this.#U) return;
-			this.#m = t.message || this.#ie.failed, this.#h = !0;
+			if (e !== this.#te) return;
+			this.#p = t.message || this.#_e.failed, this.#m = !0;
 		}
 		this.render();
 	}
-	#_e(e) {
-		if (!(Number.isInteger(e.generation) && e.generation < this.#o)) {
-			this.#i = e.profiles ?? [], this.#a = e.panels ?? [], this.#o = e.generation, this.#r = !0, this.#v = e.writable !== !1, this.#y = e.storage_status ?? "", this.#b = e.stored_yaml_bytes ?? null, this.#s && !this.#u && !this.#i.some((e) => e.key === this.#s) && (this.#s = "", this.#V = "", this.#B = !1, this.#se("", !1)), this.#j = e.assignments ?? [], this.#M = e.migrations ?? {}, this.#N = e.recovery ?? [], this.#H = e.discovery ?? null;
-			for (let e of this.#a) {
-				let t = e.online === !0;
-				t && this.#Z.get(e.entry_id) !== !0 && this.#Q.set(e.entry_id, (this.#Q.get(e.entry_id) ?? 0) + 1), this.#Z.set(e.entry_id, t);
-			}
+	#Fe(e, t = this.#K) {
+		t >= this.#J && (this.#J = t, this.#Ie(e.panels ?? [], t)), !(Number.isInteger(e.generation) && e.generation < this.#o) && (this.#i = e.profiles ?? [], this.#o = e.generation, this.#r = !0, this.#_ = e.writable !== !1, this.#v = e.storage_status ?? "", this.#y = e.stored_yaml_bytes ?? null, this.#s && !this.#l && !this.#i.some((e) => e.key === this.#s) && (this.#s = "", this.#$ = "", this.#Q = !1, this.#Te("", !1)), this.#$ && !this.#l && this.#i.find((e) => e.key === this.#$)?.is_head === !1 && (this.#$ = "", this.#B = !1, this.#Te(this.#b.getValue(), !1, this.#z)), this.#A = e.assignments ?? [], this.#j = e.migrations ?? {}, this.#M = e.recovery ?? [], this.#ee = e.discovery ?? null);
+	}
+	#Ie(e, t) {
+		this.#a = e;
+		for (let e of this.#a) {
+			let n = e.online === !0 && !((this.#q.get(e.entry_id) ?? 0) > t);
+			e.online = n, n && this.#le.get(e.entry_id) !== !0 && this.#ue.set(e.entry_id, (this.#ue.get(e.entry_id) ?? 0) + 1), this.#le.set(e.entry_id, n);
 		}
 	}
-	async #ve(e, t = null) {
-		let n = this.#a.filter((e) => e.online && (!t || t.has(e.entry_id))).map((e) => this.#$(e.entry_id));
-		this.#R = n.length > 0 && !this.#z, this.#R && this.render(), await Promise.all(Array.from({ length: Math.min(3, n.length) }, async () => {
-			for (; n.length && e === this.#U && this.#n;) {
+	async #Le(e, t = null) {
+		let n = this.#a.filter((e) => e.online && (!t || t.has(e.entry_id))).map((e) => this.#de(e.entry_id));
+		this.#F = n.length > 0 && !this.#I, this.#F && this.render(), await Promise.all(Array.from({ length: Math.min(3, n.length) }, async () => {
+			for (; n.length && e === this.#te && this.#n;) {
 				let t = n.shift(), r = null;
 				try {
-					r = (await this.#ge("panel", { entry_id: t.entry })).catalog ?? null;
+					r = (await this.#Pe("panel", { entry_id: t.entry })).catalog ?? null;
 				} catch {}
-				if (e !== this.#U || !this.#n) return;
-				this.#ee(t, r);
+				if (e !== this.#te || !this.#n) return;
+				this.#fe(t, r);
 			}
-		})), e === this.#U && this.#n && (this.#R = !1, this.#z = !0, this.render());
+		})), e === this.#te && this.#n && (this.#F = !1, this.#I = !0, this.render());
 	}
-	#ye(e) {
-		let t = this.#i.filter((t) => R(t.ref, e?.ref)), n = e?.origin === "bundled" ? "stock" : e?.origin === "imported" ? "custom" : null, r = t.filter((e) => e.source === n), i = r.length ? r : t;
+	#Re(e) {
+		let t = this.#i.filter((t) => L(t.ref, e?.ref)), n = e?.origin === "bundled" ? "stock" : e?.origin === "imported" ? "custom" : null, r = t.filter((e) => e.source === n), i = r.length ? r : t;
 		return i.find((e) => e.is_head !== !1) ?? i[0];
 	}
-	#be(e, t) {
-		return !!e && !!t && (e.key === t.key || e.source === "custom" && t.source === "custom" && !!e.profile_id && e.profile_id === t.profile_id);
+	#ze(e, t) {
+		return !!e && !!t && (e.key === t.key || !!e.profile_id && e.profile_id === t.profile_id && (e.source === "custom" && t.source === "custom" || e.is_head === !1 || t.is_head === !1));
 	}
-	#xe(e) {
-		let t = e.convergence?.desired_ref, n = e.entry_id === this.#c ? this.#P?.profile : null;
-		if (n && R(n.ref, t)) return this.#i.find((e) => e.key === n.key);
-		let r = this.#i.filter((e) => R(e.ref, t));
-		return new Set(r.map((e) => e.source === "custom" ? e.profile_id ?? e.key : e.key)).size === 1 ? r.find((e) => e.is_head !== !1) ?? r[0] : null;
-	}
-	#Se(e) {
+	#Be(e) {
 		return this.#a.flatMap((t) => {
-			let n = this.#ne(t.entry_id), r = n?.catalog?.active, i = this.#ye(r);
-			return this.#be(e, i) ? [{
+			let n = this.#he(t.entry_id, { rows: !0 });
+			if (!n.fresh) return [];
+			let r = n?.catalog?.active, i = this.#Re(r);
+			return this.#ze(e, i) ? [{
 				panel: t,
 				observation: n,
 				active: r,
@@ -4944,245 +5075,207 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}] : [];
 		});
 	}
-	#Ce(e) {
-		return this.#j.filter((t) => this.#be(e, this.#i.find((e) => e.key === t.key)));
+	#Ve(e) {
+		let t = (e) => this.#i.find((t) => t.key === e);
+		return [...this.#A.filter((n) => n.scope === "panel" && this.#ze(e, t(n.key))), ...this.#a.filter((n) => n.default?.state === "assigned" && !this.#A.some((e) => e.scope === "panel" && e.target === n.entry_id) && this.#ze(e, t(n.default.key)))];
 	}
-	#we() {
-		let e = this.#i.filter((e) => e.is_head !== !1);
-		if (this.#L === "all") return e;
-		let t = (e) => {
-			let t = this.#Se(e);
+	#He() {
+		let e = this.#i.filter((e) => e.is_head !== !1), t = (e) => {
+			let t = this.#Be(e);
 			return [
 				t.filter((e) => e.observation.fresh).length,
-				Number(e.follower_count ?? 0) + this.#Ce(e).length,
+				Number(e.follower_count ?? 0) + this.#Ve(e).length,
 				t.length
 			];
 		};
 		return e.map((e) => ({
 			profile: e,
 			score: t(e)
-		})).filter((e) => e.score.some(Boolean) || e.profile.key === this.#s).sort((e, t) => t.score[0] - e.score[0] || t.score[1] - e.score[1] || t.score[2] - e.score[2] || e.profile.display_name.localeCompare(t.profile.display_name)).map((e) => e.profile);
+		})).filter((e) => e.score.some(Boolean)).sort((e, t) => t.score[0] - e.score[0] || t.score[1] - e.score[1] || t.score[2] - e.score[2] || e.profile.display_name.localeCompare(t.profile.display_name)).map((e) => e.profile);
 	}
-	#Te(e) {
-		let t = this.#ie, n = this.#Se(e), r = this.#a.filter((t) => this.#be(e, this.#xe(t))), i = /* @__PURE__ */ new Set(), a = n.map(({ panel: e, observation: n, active: a, member: o }) => {
-			let s = this.#Fe(e), c = n.fresh && r.some((t) => t.entry_id === e.entry_id) && R(a.ref, s.status.desired_ref);
-			return c && i.add(e.entry_id), {
-				label: e.title,
-				inline: !0,
-				lines: [
-					{
-						text: `${n.fresh && !this.#R ? t.reportedProfile : t.usageLastObserved}: ${a.ref.id} @ ${a.ref.revision.slice(0, 8)}`,
-						title: a.ref.revision
-					},
-					...o.is_head === !1 ? [{ text: t.historical }] : [],
-					...n.catalog.activation?.state ? [{ text: `${t.activationState}: ${n.catalog.activation.state}` }] : [],
-					...c ? [{ text: `${t.usageFollowing}: ${this.#Pe(s.state)}` }] : []
-				]
-			};
-		});
-		this.#Be("usage", null, [
-			...a.length ? a : [{ label: e ? t.usageNone : t.chooseProfile }],
-			...r.filter((e) => !i.has(e.entry_id)).map((e) => ({
-				label: `${e.title}: ${t.usageFollowing}`,
-				value: this.#Pe(this.#Fe(e).state)
-			})),
-			...this.#Ce(e).map((e) => this.#Re(e)),
-			...this.#a.some((e) => !this.#ne(e.entry_id)?.fresh) ? [{ label: t.fleetUnknown }] : []
-		]);
-	}
-	async #Ee(e) {
-		let t = ++this.#W;
-		if (!e) return;
+	async #Ue(e) {
+		if (!e || e !== this.#c) return;
+		let t = ++this.#ne;
 		if (!this.#a.find((t) => t.entry_id === e)?.online) {
-			this.#P = null, this.#F = this.#ie.offlineDesired, this.render();
+			this.#N = null, this.#P = this.#_e.offlineDesired, this.render();
 			return;
 		}
-		let n = this.#$(e);
+		let n = this.#de(e), r = this.#me(e);
 		try {
-			let r = await this.#ge("desired", { entry_id: e });
-			if (e !== this.#c || t !== this.#W || r.generation < this.#o) return;
-			this.#P = r, this.#F = "", r.catalog && this.#ee(n, r.catalog) && (this.#l = r.catalog);
+			let i = await this.#Pe("desired", { entry_id: e });
+			if (e !== this.#c || t !== this.#ne || r !== this.#me(e) || i.generation < this.#o) return;
+			this.#N = {
+				...i,
+				readKey: `${n.epoch}:${n.revision}`
+			}, this.#P = "", i.catalog && this.#fe(n, i.catalog);
 		} catch (n) {
-			e === this.#c && t === this.#W && (this.#P = null, this.#F = n.message || this.#ie.failed);
+			e === this.#c && t === this.#ne && (this.#N = null, this.#P = n.message || this.#_e.failed);
 		}
 		this.render();
+		try {
+			let n = await this.#Pe("report", { entry_id: e });
+			e === this.#c && t === this.#ne && r === this.#me(e) && (this.#L = n?.facts ?? null, this.#U = r, this.render());
+		} catch {
+			e === this.#c && t === this.#ne && (this.#L = null, this.render());
+		}
 	}
-	async #De(e) {
+	#We(e, t) {
+		if (e.is_head === !1) return !1;
+		let n = this.#i.find((t) => t.key === e.key);
+		return n ? n.is_head !== !1 : Number.isInteger(t) && t > this.#o;
+	}
+	#Ge(e) {
+		return !!e && this.#i.some((t) => t.key === e) && this.#z === e && this.#B;
+	}
+	async #Ke(e) {
 		if (!e) {
 			this.render();
 			return;
 		}
-		let t = ++this.#_, n = this.#p;
-		this.#f = e, this.render();
+		let t = ++this.#g, n = this.#f;
+		this.#d = e, this.render();
 		try {
-			let r = await this.#ge("get", { key: e });
-			if (t !== this.#_ || n !== this.#p) return;
-			this.#s = e, this.#B = !1, this.#V = r.profile.source === "custom" && r.profile.is_head !== !1 ? e : "", this.#se(r.profile.yaml, r.profile.source !== "stock" && r.profile.is_head !== !1), this.#u = !1, this.#m = "", this.#h = !1;
+			let r = await this.#Pe("get", { key: e });
+			if (t !== this.#g || n !== this.#f) return;
+			let i = this.#i.find((t) => t.key === e), a = !this.#r || this.#We(r.profile, r.generation);
+			if (this.#r && !i && !a) {
+				this.#p = this.#_e.failed, this.#m = !0;
+				return;
+			}
+			this.#B = a, this.#s = e, this.#Q = !1, this.#$ = r.profile.source === "custom" && a ? e : "", this.#Te(r.profile.yaml, r.profile.source !== "stock" && a, e), this.#l = !1, this.#p = "", this.#m = !1;
 		} catch (e) {
-			t === this.#_ && (this.#m = e.message || this.#ie.failed, this.#h = !0);
+			t === this.#g && (this.#p = e.message || this.#_e.failed, this.#m = !0);
 		} finally {
-			t === this.#_ && (this.#f = null), this.render();
+			t === this.#g && (this.#d = null), this.render();
 		}
 	}
-	async #Oe(e) {
-		let t = this.#U, n = this.#$(e), r;
+	async #qe(e) {
+		let t = this.#te, n = this.#de(e), r;
 		try {
-			r = await this.#ge("panel", { entry_id: e });
+			r = await this.#Pe("panel", { entry_id: e });
 		} catch (r) {
-			throw e === this.#c && t === this.#U && this.#n && this.#ee(n, null), r;
+			throw e === this.#c && t === this.#te && this.#n && this.#fe(n, null), r;
 		}
-		if (e !== this.#c || t !== this.#U || !this.#n) return;
-		this.#ee(n, r.catalog ?? null) && (this.#l = r.catalog ?? null);
-		let i = this.#l;
-		i ? (this.#g = `${this.#ie.selection}: ${JSON.stringify(i.selection ?? null)}\n${this.#ie.activationState}: ${i.activation?.state ?? "—"}\n${i.activation?.state === "active" ? this.#ie.active : this.#ie.reportedProfile}: ${i.active?.display_name ?? "—"}${i.active?.ref ? ` (${i.active.ref.id} @ ${i.active.ref.revision})` : ""}`, i.activation?.message && (this.#g += `\n${i.activation.message}`)) : this.#g = "";
+		return e !== this.#c || t !== this.#te || !this.#n ? !1 : (this.#fe(n, r.catalog ?? null), this.#H = !0, !0);
 	}
-	async #ke(e) {
-		if (this.#d || this.#f !== null) return;
-		let t = this.#s, n = this.#c, r = this.#p, i = this.#i.find((e) => e.key === t);
+	#Je() {
+		let e = this.#he(this.#c).fresh ? this.#Xe : null;
+		if (!e) return "";
+		let t = `${this.#_e.selection}: ${JSON.stringify(e.selection ?? null)}\n${this.#_e.activationState}: ${e.activation?.state ?? "—"}\n${e.activation?.state === "active" ? this.#_e.active : this.#_e.reportedProfile}: ${e.active?.display_name ?? "—"}${e.active?.ref ? ` (${e.active.ref.id} @ ${e.active.ref.revision})` : ""}`;
+		return e.activation?.message && (t += `\n${e.activation.message}`), t;
+	}
+	async #Ye(e, t = {}) {
+		if (this.#u || this.#d !== null) return;
+		let n = this.#s, r = this.#c, i = this.#f, a = this.#K, o = this.#i.find((e) => e.key === n);
 		if ([
-			"preview",
-			"deliver",
-			"activate",
-			"assign-type",
-			"assign-panel"
-		].includes(e) && (!i || this.#u) || ["assign-type", "assign-panel"].includes(e) && i?.is_head === !1 || [
 			"save",
 			"delete",
 			"capture",
 			"assign-type",
 			"clear-type",
 			"assign-panel",
-			"clear-panel",
-			"migrate",
 			"reconcile"
-		].includes(e) && !this.#v || ["assign-type", "clear-type"].includes(e) && !this.#re("type").value || [
-			"inspect",
-			"preview",
-			"deliver",
-			"capture",
-			"activate",
-			"assign-panel",
-			"clear-panel",
-			"reconcile",
-			"migrate",
-			"migration"
-		].includes(e) && !n || e === "export" && !this.#re("recovery").value || e === "activate" && !this.#je()) return;
-		let a;
-		if (Object.hasOwn(je, e)) {
-			if (!this.#Ae(e)) return;
-			let t = s(this.#ie[je[e]], { panel: this.#Ne(n) }), r = e === "select_auto" || this.#l.rollback_auto === !0;
-			if (a = {
-				entry_id: n,
+		].includes(e) && !this.#_ || e === "assign-type" && (!o || this.#l || o.is_head === !1) || ["assign-type", "clear-type"].includes(e) && (!this.#ot() || this.#Q || !this.#Ge(n)) || e === "assign-panel" && (!t.entry || t.send && (!this.#Ge(n) || this.#l || o?.is_head === !1)) || ["inspect", "capture"].includes(e) && !r || e === "reconcile" && !t.entry) return;
+		let c;
+		if (Object.hasOwn(Le, e)) {
+			if (!this.#Ze(e)) return;
+			let t = s(this.#_e[Le[e]], { panel: this.#Qe(r) }), n = e === "select_auto" || this.#Xe.rollback_auto === !0;
+			if (c = {
+				entry_id: r,
 				expected_generation: this.#o,
-				expected_catalog_revision: this.#l.catalog_revision,
+				expected_catalog_revision: this.#Xe.catalog_revision,
 				confirm: !0
-			}, r && this.#P.recovery.automatic_uncertain === !0 && (t += `\n\n${this.#ie.automaticRecoveryUncertain}`, a.acknowledge_automatic_uncertainty = !0), !window.confirm(t)) return;
+			}, n && this.#N.recovery.automatic_uncertain === !0 && (t += `\n\n${this.#_e.automaticRecoveryUncertain}`, c.acknowledge_automatic_uncertainty = !0), !window.confirm(t)) return;
 		}
-		if ((e !== "save" || this.#u) && !(e === "delete" && (this.#u || i?.can_delete !== !0 || !window.confirm(s(this.#ie.deleteConfirm, { profile: i.display_name }))))) {
-			this.#d = !0, this.#m = this.#ie.working, this.#h = !1, this.render();
-			try {
-				let i;
-				if (e === "inspect") await this.#Oe(n), await this.#Ee(n), this.#m = this.#ie.refreshed;
-				else if (e === "delete") i = await this.#ge("delete", {
-					key: t,
+		if (e === "save" && !this.#l || e === "delete" && (this.#l || o?.can_delete !== !0 || !window.confirm(s(this.#_e.deleteConfirm, { profile: o.display_name })))) return;
+		let l = [
+			"inspect",
+			"reconcile",
+			"assign-panel",
+			...Object.keys(Le)
+		].includes(e), u = ["reconcile", "assign-panel"].includes(e) ? t.entry : r, d = () => !l || u === this.#c;
+		this.#u = !0, d() && (this.#p = this.#_e.working, this.#m = !1), this.#R = l ? u : "", this.#Y = l ? this.#me(u) : "", this.render();
+		try {
+			let o;
+			if (e === "inspect") {
+				let e = await this.#qe(r);
+				await this.#Ue(r), d() && (this.#p = e ? this.#_e.refreshed : "");
+			} else if (e === "delete") o = await this.#Pe("delete", {
+				key: n,
+				expected_generation: this.#o
+			}), this.#s = "", this.#Q = !1, this.#l || (this.#$ = "", this.#Te("", !1)), this.#Fe(o, a), this.#p = this.#l ? this.#_e.unsaved : this.#_e.deleted;
+			else if ([
+				"assign-type",
+				"clear-type",
+				"assign-panel"
+			].includes(e)) {
+				let i = e === "assign-panel" ? "panel" : "type", s = i === "panel" ? t.key : e === "clear-type" ? null : n;
+				o = await this.#Pe("assign", {
+					scope: i,
+					target: i === "type" ? this.#ot() : t.entry,
+					key: s,
 					expected_generation: this.#o
-				}), this.#s = "", this.#V = "", this.#B = this.#u, this.#u || this.#se("", !1), this.#_e(i), this.#m = this.#u ? this.#ie.unsaved : this.#ie.deleted;
-				else if ([
-					"assign-type",
-					"clear-type",
-					"assign-panel",
-					"clear-panel"
-				].includes(e)) {
-					let r = e.endsWith("type") ? "type" : "panel";
-					i = await this.#ge("assign", {
-						scope: r,
-						target: r === "type" ? this.#re("type").value : n,
-						key: e.startsWith("clear") ? null : t,
-						expected_generation: this.#o
-					}), this.#_e(i), await this.#Ee(n), this.#m = this.#ie.assignmentSaved;
-				} else if (e === "reconcile") {
-					i = await this.#ge("reconcile", {
-						entry_ids: [n],
-						expected_generation: this.#o
-					});
-					let e = i.results ?? [];
-					this.#g = e.map((e) => `${this.#Ne(e.entry_id)}: ${this.#Pe(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#ie.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
+				}), this.#Fe(o, a), await this.#Ue(r), d() && (this.#p = this.#_e.assignmentSaved);
+			} else if (e === "reconcile") {
+				o = await this.#Pe("reconcile", {
+					entry_ids: [t.entry],
+					expected_generation: this.#o
+				});
+				let e = o.results ?? [];
+				if (d()) {
+					this.#H = !1, this.#h = e.map((e) => `${this.#Qe(e.entry_id)}: ${this.#$e(e.state)}${e.ref ? ` · ${e.ref.id} @ ${e.ref.revision}` : ""}${e.reason ? ` · ${e.reason}` : ""}${e.assignment_changed ? ` · ${this.#_e.assignmentChanged}` : ""}`).join("\n") + `\n\n${JSON.stringify(e, null, 2)}`;
 					let t = e.some((e) => e.assignment_changed || e.reason === "assignment_changed");
-					this.#h = e.some((e) => e.state !== "delivered") || t, this.#m = t ? this.#ie.assignmentChanged : this.#ie.reconcileResult, await this.load();
-				} else if (e === "migrate" || e === "migration") i = await this.#ge(e, {
-					entry_id: n,
-					...e === "migrate" ? { expected_generation: this.#o } : {}
-				}), e === "migrate" && await this.load(), this.#M = {
-					...this.#M,
-					[n]: i.migration
-				}, this.#m = i.migration?.complete === !0 ? this.#ie.migrationComplete : i.migration ? this.#ie.migrationIncomplete : this.#ie.noMigration;
-				else if (e === "export") {
-					i = await this.#ge("recovery", { ref: JSON.parse(this.#re("recovery").value) });
-					let e = URL.createObjectURL(new Blob([i.yaml], { type: "application/yaml;charset=utf-8" })), t = document.createElement("a");
-					t.href = e, t.download = `${i.ref.id}-${i.ref.revision}.yaml`, t.click(), setTimeout(() => URL.revokeObjectURL(e), 0), this.#m = this.#ie.exported;
-				} else if (e === "save" || e === "capture") {
-					let t = e === "save" && !!this.#V, a = e === "save" && this.#B, o = this.#o, s = e === "save" ? {
-						yaml: this.#x.getValue(),
-						...t ? { edit_key: this.#V } : {}
-					} : {
-						entry_id: n,
-						ref: JSON.parse(this.#re("panel-profile").value)
-					};
-					if (i = await this.#ge(e, {
-						...s,
-						expected_generation: o
-					}), a && i.generation === o) {
-						this.#m = this.#ie.copyNeedsChange, this.#h = !0;
-						return;
-					}
-					this.#_++, this.#f = null, this.#o = i.generation, r === this.#p && (this.#s = i.profile.key, this.#B = !1, this.#V = i.profile.key, this.#se(i.profile.yaml, !0), this.#u = !1), this.#m = r === this.#p ? t ? this.#ie.savedFollowing : this.#ie.saved : this.#ie.unsaved, await this.load();
-				} else if (a) {
-					i = await this.#ge(e, a);
-					let t = i.outcome === "applied" && i.result?.ok === !0;
-					this.#h = !t, this.#m = t ? this.#ie.activationRequested : this.#ie.refused, this.#g = Ne(i), await this.#Ee(n);
-				} else {
-					let r = {
-						entry_id: n,
-						key: t
-					};
-					e === "activate" && Object.assign(r, {
-						expected_catalog_revision: this.#l.catalog_revision,
-						confirm: !0
-					}), i = await this.#ge(e, r);
-					let a = i.outcome === "applied" && (e === "preview" ? i.result?.compatible === !0 : i.result?.ok === !0);
-					this.#h = !a, this.#m = a ? this.#ie[e === "activate" ? "activationRequested" : e === "deliver" ? "delivered" : "validated"] : this.#ie.refused, this.#g = Ne(i), a && e !== "preview" && await this.#Oe(n);
+					this.#m = e.some((e) => e.state !== "delivered") || t, this.#p = t ? this.#_e.assignmentChanged : this.#_e.reconcileResult;
 				}
-			} catch (e) {
-				e.code === "profile_conflict" || e.error?.code === "profile_conflict" ? (await this.load(), this.#m = this.#ie.conflict) : this.#m = e.message || this.#ie.failed, this.#h = !0;
-			} finally {
-				this.#d = !1, this.render();
+				await this.load();
+			} else if (e === "save" || e === "capture") {
+				let n = e === "save" && !!this.#$, a = e === "save" && this.#Q, s = this.#o, c = e === "save" ? {
+					yaml: this.#b.getValue(),
+					...n ? { edit_key: this.#$ } : {}
+				} : {
+					entry_id: r,
+					ref: t.ref
+				};
+				if (o = await this.#Pe(e, {
+					...c,
+					expected_generation: s
+				}), a && o.generation === s) {
+					this.#p = this.#_e.copyNeedsChange, this.#m = !0;
+					return;
+				}
+				let l = o.profile.source === "custom" && this.#We(o.profile, o.generation);
+				this.#g++, this.#d = null, o.generation > this.#o && (this.#o = o.generation);
+				let u = e === "save" && i !== this.#f;
+				(e === "save" || i === this.#f) && (this.#s = o.profile.key, this.#Q = !1, this.#$ = l || u ? o.profile.key : "", this.#B = l), i === this.#f ? (this.#Te(o.profile.yaml, l, o.profile.key), this.#l = !1) : e === "save" && (this.#z = o.profile.key), this.#p = i === this.#f ? l ? n ? this.#_e.savedFollowing : this.#_e.saved : this.#_e.revisionHistory : this.#_e.unsaved, await this.load();
+			} else if (c) {
+				o = await this.#Pe(e, c);
+				let t = o.outcome === "applied" && o.result?.ok === !0;
+				this.#m = !t, this.#p = t ? this.#_e.activationRequested : this.#_e.refused, this.#h = ze(o), this.#H = !1, d() || (this.#p = "", this.#m = !1, this.#h = ""), await this.#Ue(r);
 			}
+		} catch (t) {
+			let n = t.code === "profile_conflict" || t.error?.code === "profile_conflict";
+			if (!d()) this.#p = "", this.#m = !1, n && await this.load();
+			else {
+				n ? (await this.load(), this.#p = this.#_e.conflict) : this.#p = t.message || this.#_e.failed, this.#m = !0;
+				let r = this.#i.find((e) => e.key === this.#$);
+				e === "save" && this.#$ && (!r || r.is_head === !1) && (this.#p = this.#_e.sharedReplaced);
+			}
+		} finally {
+			d() || (this.#p = "", this.#m = !1, this.#h = ""), this.#u = !1, this.render();
 		}
 	}
-	#Ae(e) {
-		let t = this.#l?.catalog_revision;
-		return this.#ue() && this.#ne(this.#c).fresh && Number.isInteger(t) && this.#P?.catalog?.catalog_revision === t && this.#P.generation === this.#o && this.#P.recovery?.[e] === !0;
+	get #Xe() {
+		return this.#he(this.#c).catalog ?? null;
 	}
-	#je() {
-		let e = this.#i.find((e) => e.key === this.#s), t = this.#l?.profiles?.find((t) => R(t.ref, e?.ref));
-		return !this.#u && !!t?.compatible && t.matches_this_device === !0 && Number.isInteger(this.#l?.catalog_revision);
+	#Ze(e) {
+		let t = this.#he(this.#c), n = t.catalog?.catalog_revision;
+		return this.#Oe() && t.fresh && Number.isInteger(n) && this.#N?.catalog?.catalog_revision === n && this.#N.readKey === this.#pe(this.#c) && this.#N.generation === this.#o && this.#N.recovery?.[e] === !0;
 	}
-	#Me(e, t, n) {
-		let r = this.#re(e), i = JSON.stringify(t);
-		if (r.dataset.options !== i) {
-			r.dataset.options = i, r.replaceChildren();
-			for (let [e, n] of t) {
-				let t = document.createElement("option");
-				t.value = e, t.textContent = n, r.append(t);
-			}
-		}
-		r.value !== n && (r.value = n);
-	}
-	#Ne(e) {
+	#Qe(e) {
 		return this.#a.find((t) => t.entry_id === e)?.title ?? e;
 	}
-	#Pe(e) {
-		return this.#ie[{
+	#$e(e) {
+		return this.#_e[{
 			assigned: "stateAssigned",
 			unassigned: "stateUnassigned",
 			ambiguous: "stateAmbiguous",
@@ -5200,11 +5293,14 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			unknown: "stateUnknown"
 		}[e]] ?? e ?? "—";
 	}
-	#Fe(e) {
-		let t = this.#P?.convergence, n = (e.entry_id === this.#c && t && (!e.convergence || R(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence) ?? {}, r = this.#ne(e.entry_id), i = !!n.desired_ref && !["unassigned", "ambiguous"].includes(n.state), a = n.state === "applied" && !R(n.desired_ref, n.applied_ref) ? "pending" : n.state;
+	get #et() {
+		return this.#N && this.#Oe() && this.#N.readKey === this.#pe(this.#c) ? this.#N : null;
+	}
+	#tt(e) {
+		let t = this.#et?.convergence, n = (e.entry_id === this.#c && t && (!e.convergence || L(t.desired_ref, e.convergence.desired_ref)) ? t : e.convergence) ?? {}, r = this.#he(e.entry_id, { rows: !0 }), i = !!n.desired_ref && !["unassigned", "ambiguous"].includes(n.state), a = n.state === "applied" && !L(n.desired_ref, n.applied_ref) ? "pending" : n.state;
 		if (["current", "applied"].includes(a) && r?.fresh) {
 			let e = r.catalog?.active, t = r.catalog?.activation?.state;
-			e ? R(n.desired_ref, e.ref) ? t !== "active" && (a = [
+			e ? L(n.desired_ref, e.ref) ? t !== "active" && (a = [
 				"pending",
 				"applying",
 				"rejected",
@@ -5212,7 +5308,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			].includes(t) ? t : "unknown") : a = "pending" : a = "unknown";
 		}
 		!["current", "applied"].includes(a) || e.online && r?.fresh || (a = e.online ? "unknown" : "offline"), n.error && ["current", "applied"].includes(a) && (a = "error");
-		let o = i && ["current", "applied"].includes(a) && r?.fresh && r.catalog?.activation?.state === "active" && R(n.desired_ref, r.catalog?.active?.ref) && !n.error;
+		let o = i && ["current", "applied"].includes(a) && r?.fresh && r.catalog?.activation?.state === "active" && L(n.desired_ref, r.catalog?.active?.ref) && !n.error;
 		return {
 			status: n,
 			state: a ?? "unknown",
@@ -5221,215 +5317,237 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			healthy: !!o
 		};
 	}
-	#Ie(e) {
-		let { status: t, state: n, enrolled: r, observation: i } = this.#Fe(e), a = this.#ie, o = this.#xe(e), s = i?.catalog?.active, c = {
-			supplied: a.sourceSupplied,
-			type: a.sourceType,
-			panel: a.sourcePanel
-		}[t.source] ?? (r ? a.sourceAssigned : a.sourceNotEnrolled), l = (e) => e ? `${e.id} @ ${String(e.revision).slice(0, 8)}` : "—";
-		return {
-			label: `${e.title}: ${n === "unassigned" ? a.stateNotEnrolled : this.#Pe(n)}`,
-			lines: [
-				{ text: `${a.updateSource}: ${c}` },
-				...t.desired_ref ? [{
-					text: `${a.updateTarget}: ${o ? `${o.display_name} · ` : ""}${l(t.desired_ref)}`,
-					title: t.desired_ref.revision
-				}] : [],
-				...s ? [{
-					text: `${i.fresh ? a.reportedProfile : a.usageLastObserved}: ${s.display_name ?? s.ref.id} · ${l(s.ref)}`,
-					title: s.ref.revision
-				}] : [{ text: a.runningUnknown }],
-				...t.applied_ref && (!i?.fresh || !R(s?.ref, t.applied_ref)) ? [{
-					text: `${a.appliedRevision}: ${l(t.applied_ref)}`,
-					title: t.applied_ref.revision
-				}] : [],
-				...t.error ? [{ text: t.error }] : []
-			]
-		};
+	#nt() {
+		let e = this.#i.find((e) => e.key === this.#s);
+		return e?.source === "stock" && this.#i.some((t) => t.source === "stock" && t.ref.id === e.ref.id) ? e.ref.id : "";
 	}
-	#Le(e) {
-		return e ? `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}` : "";
+	#rt() {
+		return this.#Z.key === this.#s ? this.#Z.type : "";
 	}
-	#Re(e) {
-		let t = this.#i.find((t) => t.key === e.key), n = e.scope === "panel" ? this.#Ne(e.target) : this.#i.find((t) => t.source === "stock" && t.ref.id === e.target)?.display_name ?? e.target ?? "—";
-		return {
-			label: `${e.scope === "panel" ? this.#ie.target : this.#ie.profileType}: ${n}`,
-			...this.#ze(t, e.key)
-		};
+	#it() {
+		let e = this.#i.find((e) => e.key === this.#s);
+		return e ? this.#A.filter((t) => t.scope === "type" && this.#ze(e, this.#i.find((e) => e.key === t.key))).map((e) => e.target) : [];
 	}
-	#ze(e, t = "") {
-		return e ? {
-			value: `${e.display_name} · ${e.ref.id} @ ${e.ref.revision.slice(0, 8)}`,
-			title: e.ref.revision
-		} : { value: t };
+	#at() {
+		let e = this.#nt();
+		return !!this.#s && (!e || this.#it().some((t) => t !== e));
 	}
-	#Be(e, t, n) {
-		let r = t === null ? n : [{ head: t }, ...n];
-		M(this.#re(e), r, (e) => r.indexOf(e), (e) => JSON.stringify(e), (e) => {
-			if (e.head !== void 0) {
-				let t = document.createElement("p");
-				return t.className = "note", t.textContent = e.head, t;
-			}
-			let t = document.createElement("div");
-			t.className = "frow";
-			let n = document.createElement("div");
-			n.className = "flabel";
-			let r = document.createElement("span");
-			r.textContent = e.label, n.append(r);
-			let i = e.lines ?? (e.value ? [{
-				text: e.value,
-				title: e.title
-			}] : []);
-			if (e.inline) {
-				let e = document.createElement("small");
-				e.className = "fact-line";
-				let t = document.createElement("span");
-				t.className = "fact-run";
-				for (let e of i) {
-					let n = document.createElement("span");
-					n.className = "fact";
-					let r = document.createElement("span");
-					r.className = "fact-sep", r.textContent = "·";
-					let i = document.createElement("span");
-					i.textContent = e.text, e.title && i.setAttribute("title", e.title), n.append(r, i), t.append(n);
+	#ot() {
+		return (this.#at() ? this.#rt() : "") || this.#nt();
+	}
+	#st() {
+		let e = this.#ot(), t = this.#i.find((e) => e.key === this.#s);
+		return !!e && !!t && this.#A.some((n) => n.scope === "type" && n.target === e && this.#ze(t, this.#i.find((e) => e.key === n.key)));
+	}
+	#ct(e) {
+		return this.#i.find((t) => t.source === "stock" && t.ref.id === e && t.is_head !== !1)?.display_name ?? e;
+	}
+	#lt(e, t, n) {
+		let r = JSON.stringify(t);
+		if (e.dataset.options !== r) {
+			e.dataset.options = r, e.replaceChildren();
+			for (let n of t) {
+				if (!n.rows.length) continue;
+				let t = n.label ? document.createElement("optgroup") : e;
+				n.label && (t.label = n.label, e.append(t));
+				for (let [e, r] of n.rows) {
+					let n = document.createElement("option");
+					n.value = e, n.textContent = r, t.append(n);
 				}
-				e.append(t), n.append(e);
-			} else for (let e of i) {
-				let t = document.createElement("small");
-				t.textContent = e.text, e.title && t.setAttribute("title", e.title), n.append(t);
 			}
-			return t.append(n), t;
-		});
+		}
+		e.value !== n && (e.value = n);
 	}
-	#Ve() {
-		let e = this.#P?.catalog?.profiles ?? [], t = [...new Set(e.filter((e) => e.origin === "bundled" && e.compatible === !0 && e.matches_this_device === !0).map((e) => e.ref.id))];
-		return t.length === 1 ? t[0] : !t.length && e.some((e) => e.origin === "bundled" && e.compatible === !0 && e.ref?.id === "generic") ? "generic" : "";
+	#ut(e) {
+		return e?.profiles?.find((e) => e.origin === "bundled" && e.matches_this_device === !0)?.display_name ?? "";
+	}
+	#dt(e) {
+		let t = this.#_e, { status: n, state: r, enrolled: i, observation: a, healthy: o } = this.#tt(e), c = a?.catalog, l = this.#A.find((t) => t.scope === "panel" && t.target === e.entry_id), u = e.default?.state === "assigned" ? e.default : null, d = u ? this.#i.find((e) => e.key === u.key) : null, f = d && u.scope === "type" ? s(t.everyType, {
+			profile: d.display_name,
+			type: this.#ct(u.target)
+		}) : d ? s(t.automaticNamed, { profile: d.display_name }) : t.automatic, p = new Set((c?.profiles ?? []).filter((e) => e.matches_this_device === !0).map((e) => e.ref.id)), m = this.#i.filter((e) => e.is_head !== !1 && (e.source === "custom" || p.has(e.ref.id) || e.key === l?.key)), h = !e.online, g = h ? "wait" : o ? "ok" : Pe.has(r) ? "bad" : i ? "wait" : "", _ = h ? t.offlineShort : o ? t.stateUpToDate : Pe.has(r) ? this.#$e(r) : !i && a?.fresh && c?.active ? t.stateRunning : this.#$e(r), v = c?.active, y = !o && v ? s(a?.fresh && !h ? t.runsProfile : t.lastRanProfile, { profile: `${v.display_name ?? v.ref.id} · ${String(v.ref.revision).slice(0, 8)}` }) : "", b = [
+			h ? t.updatesOnReconnect : Fe.has(r) ? t.keptLastWorking : "",
+			o ? "" : n.error,
+			y
+		].filter(Boolean).join(" · ");
+		return {
+			entry: e.entry_id,
+			title: e.title,
+			hardware: this.#ut(c),
+			automatic: f,
+			value: l?.key ?? "",
+			choices: m.map((e) => [e.key, `${e.display_name}${e.source === "stock" ? ` · ${t.stock}` : ""}`]),
+			tone: g,
+			chip: _,
+			note: b,
+			again: Fe.has(r) && !h && (Fe.has(n.state) || this.#he(e.entry_id).fresh)
+		};
+	}
+	#ft(e) {
+		let t = this.#_e, n = this.#a.map((e) => this.#dt(e)), r = N(this.#ge("panels"), n, (e) => e.entry, (e) => JSON.stringify(e), (e) => {
+			let n = document.createElement("div");
+			n.className = "frow pr-prow";
+			let r = document.createElement("span");
+			if (r.className = "pr-pname", r.textContent = e.title, e.hardware) {
+				let t = document.createElement("small");
+				t.textContent = e.hardware, r.append(t);
+			}
+			let i = document.createElement("span");
+			i.className = "pr-pchoice";
+			let a = document.createElement("select");
+			a.dataset.entry = e.entry, a.setAttribute("aria-label", s(t.profileFor, { panel: e.title })), i.append(a);
+			let o = document.createElement("span");
+			if (o.className = "pr-pstate", e.again) {
+				let r = document.createElement("button");
+				r.type = "button", r.className = "pbtn", r.dataset.entry = e.entry, r.textContent = t.sendAgain, o.append(r), n.again = r;
+			}
+			let c = document.createElement("span"), l = document.createElement("span");
+			if (l.className = `pr-chip${e.tone ? ` ${e.tone}` : ""}`, l.textContent = e.chip, c.append(l), e.note) {
+				let t = document.createElement("small");
+				t.textContent = e.note, c.append(t);
+			}
+			return o.append(c), n.append(r, i, o), n.menu = a, n;
+		});
+		for (let [t, i] of n.entries()) {
+			let n = r[t].menu;
+			this.#lt(n, [{ rows: [["", i.automatic], ...i.choices] }], i.value), M(n, e || !this.#_), r[t].again && M(r[t].again, e || !this.#_);
+		}
+		let i = n.filter((e) => e.tone === "bad").length, a = this.#a.filter((e) => !e.online).length;
+		k(this.#ge("panels-count"), s(t.panelsCount, { count: n.length })), k(this.#ge("panels-attention"), [i ? s(t.panelsAttention, { count: i }) : "", a ? s(t.panelsOffline, { count: a }) : ""].filter(Boolean).map((e) => ` · ${e}`).join(""));
+		let o = this.#ee && (this.#ee.state === "error" || this.#ee.errors?.length);
+		k(this.#ge("discovery"), o ? `${t.discoveryFailed}${this.#ee.errors?.length ? `\n${this.#ee.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), j(this.#ge("discovery"), !o);
+	}
+	#pt(e) {
+		let t = this.#_e, n = this.#a.find((e) => e.entry_id === this.#c), r = this.#he(this.#c), i = r.catalog, a = !!n?.online && r.fresh, o = Ie(i), c = i?.selection?.mode === "pinned", l = n ? o.map((e) => {
+			let n = this.#i.some((t) => L(t.ref, e.ref)), r = this.#i.find((t) => t.is_head !== !1 && t.source === (e.origin === "bundled" ? "stock" : "custom") && L(t.ref, e.ref));
+			return {
+				ref: e.ref,
+				name: e.display_name ?? e.ref.id,
+				running: e.active === !0,
+				switching: e.selected === !0 && e.active !== !0,
+				fresh: a,
+				origin: e.origin === "bundled" ? t.stock : t.custom,
+				bundled: e.origin === "bundled",
+				why: e.active === !0 ? c ? t.rowPinned : t.rowAuto : e.selected === !0 ? t.rowSelected : t.rowMatches,
+				capture: e.origin !== "bundled" && !n,
+				use: e.active !== !0 && e.selected !== !0 && !!r
+			};
+		}) : [], u = n ? n.online ? i ? t.installedNone : s(t.installedReading, { panel: n.title }) : s(t.installedOffline, { panel: n.title }) : t.choosePanel, d = N(this.#ge("installed"), l.length ? l : [{ empty: u }], (e) => e.empty ?? Re(e.ref), (e) => JSON.stringify(e), (e) => this.#mt(e));
+		for (let t of d.map((e) => e.button).filter(Boolean)) M(t, e || !this.#_ || !a || this.#l && t.dataset.action === "capture");
+		let f = this.#U === this.#me(this.#c) ? this.#L : null, p = f && (f.product_version || f.model || f.device) ? s(t.panelFacts, {
+			product: f.product_version ?? "—",
+			model: f.model ?? "—",
+			device: f.device ?? "—"
+		}) : "";
+		k(this.#ge("facts"), p), j(this.#ge("facts"), !p);
+	}
+	#mt(e) {
+		let t = this.#_e;
+		if (e.empty) {
+			let t = document.createElement("p");
+			return t.className = "profile-empty", t.textContent = e.empty, t;
+		}
+		let n = document.createElement("div");
+		n.className = "pr-irow";
+		let r = document.createElement("span");
+		if (r.className = "pr-iname", r.textContent = e.name, e.running || e.switching) {
+			let n = document.createElement("span");
+			n.className = "pr-chip run", n.textContent = e.fresh ? e.running ? t.chipRunning : t.chipSwitching : e.running ? t.chipLastRunning : t.chipLastSwitching, r.append(" ", n);
+		}
+		let i = document.createElement("small");
+		if (i.textContent = `${e.origin} · ${e.why}`, n.append(r, i), e.capture || e.use) {
+			let r = document.createElement("button");
+			r.type = "button", r.className = "pbtn", r.dataset.ref = JSON.stringify(e.ref), r.dataset.origin = e.bundled ? "bundled" : "imported", r.dataset.action = e.capture ? "capture" : "use", r.textContent = e.capture ? t.copyToLibrary : t.useThis, n.append(r), n.button = r;
+		}
+		return n;
+	}
+	#ht() {
+		this.#R && this.#R === this.#c && this.#Y && this.#Y !== this.#me(this.#c) && !this.#u && (this.#p = "", this.#m = !1, this.#h = "", this.#R = "", this.#Y = ""), this.#V && this.#V !== this.#me(this.#c) && (this.#V = "", this.#k++, this.#D = null, this.#O = null, this.#je(), this.#R === this.#c && (this.#p = "", this.#m = !1, this.#R = ""));
 	}
 	render() {
-		let e = this.#ae ?? "";
-		e !== this.#T && (this.#T = e, this.#x.setTheme?.(e || null));
-		let t = this.#ie;
-		A(this.#e.querySelector("#all-profiles"), !this.#n);
-		for (let [e, n] of Object.entries(Ae)) O(this.#re(e), t[n]);
-		if (A(this.#re("library-size"), this.#b === null), this.#b !== null) {
-			let e = Se(this.#b, this.#t.hass()?.language);
-			O(this.#re("library-size"), s(t.librarySize, { size: e }));
-		}
-		this.#re("view").checked !== (this.#L === "fleet") && (this.#re("view").checked = this.#L === "fleet"), O(this.#re("view-label"), t.viewFleetOnly);
-		let n = this.#we();
-		this.#Me("library", [["", t.chooseProfile], ...n.map((e) => {
-			let n = this.#Se(e).filter((e) => e.observation.fresh).length, r = n ? s(t.fleetCount, { count: n }) : this.#Ce(e).length || e.follower_count ? t.stateAssigned : "";
-			return [e.key, `${e.display_name}${r ? ` · ${r}` : ""} · ${e.source === "stock" ? t.stock : t.custom} · ${e.content_version} · ${e.ref.revision.slice(0, 8)}`];
-		})], this.#f ?? this.#s);
-		let r = this.#a.some((e) => !this.#ne(e.entry_id)?.fresh);
-		O(this.#re("fleet-note"), this.#R ? t.fleetReading : [
-			t.fleetHelp,
-			...this.#L === "fleet" && !n.length ? [t.fleetEmpty] : [],
-			...r ? [t.fleetUnknown] : []
-		].join(" "));
-		let i = this.#a.flatMap((e) => {
-			let n = this.#ne(e.entry_id), r = n?.catalog?.active;
-			return r && !this.#ye(r) ? [{
-				label: `${e.title}: ${r.display_name ?? r.ref.id}`,
-				lines: [{
-					text: `${n.fresh && !this.#R ? t.reportedProfile : t.usageLastObserved}: ${r.ref.id} @ ${r.ref.revision.slice(0, 8)}`,
-					title: r.ref.revision
-				}, { text: t.fleetOnlyOnPanel }]
-			}] : [];
-		});
-		this.#Be("fleet-unmatched", null, i), A(this.#re("fleet-unmatched"), !i.length), O(this.#re("usage-title"), t.usageSection), O(this.#re("usage-help"), t.usageHelp), this.#Te(this.#i.find((e) => e.key === this.#s)), O(this.#re("history-label"), t.sourceRevisions), this.#Me("history", [["", t.chooseProfile], ...this.#i.filter((e) => e.is_head === !1).map((e) => [e.key, `${e.display_name} · ${e.ref.id} @ ${e.ref.revision}`])], this.#i.find((e) => e.key === this.#s)?.is_head === !1 ? this.#s : ""), this.#Me("target", [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])], this.#c);
-		let a = [...new Map(this.#i.filter((e) => e.source === "stock").map((e) => [e.ref.id, e.display_name])).entries()], o = this.#Ve(), c = this.#I ? this.#re("type").value : a.some(([e]) => e === o) ? o : "";
-		this.#Me("type", [["", t.chooseType], ...a], c);
-		let l = this.#re("recovery").value;
-		this.#Me("recovery", [["", t.chooseRecovery], ...this.#N.map((e) => [Me(e.ref), `${e.ref.id} · ${e.ref.revision} · ${e.reason}`])], l), O(this.#re("storage"), this.#r ? this.#y === "unreadable" ? t.storageUnreadable : this.#v ? t.storageReady : t.storageReadOnly : t.storageLoading), O(this.#re("following-title"), t.followingSection), O(this.#re("following-help"), t.followingHelp);
-		let u = this.#a.map((e) => this.#Fe(e));
-		O(this.#re("updates-summary"), s(t.updatesSummary, {
-			enrolled: u.filter((e) => e.enrolled).length,
-			total: u.length,
-			current: u.filter((e) => e.healthy).length,
-			waiting: u.filter((e) => e.enrolled && [
-				"pending",
-				"delivered",
-				"offline",
-				"applying",
-				"unknown"
-			].includes(e.state)).length,
-			attention: u.filter((e) => [
-				"ambiguous",
-				"refused",
-				"rejected",
-				"rolled_back",
-				"unsupported",
-				"error"
-			].includes(e.state)).length
-		}));
-		let d = this.#a.filter((e, t) => !u[t].healthy).map((e) => this.#Ie(e));
-		this.#Be("following", null, d), A(this.#re("following"), !d.length), O(this.#re("discovery"), this.#H ? `${t.discoverySection}: ${this.#H.state === "error" || this.#H.errors?.length ? t.discoveryFailed : this.#H.state === "active" ? t.discoveryActive : t.discoveryPending}${this.#H.errors?.length ? `\n${this.#H.errors.map((e) => typeof e == "string" ? e : JSON.stringify(e)).join("\n")}` : ""}` : ""), A(this.#re("discovery"), !this.#H), O(this.#re("migration-groups"), t.migrationGroups);
-		let f = this.#re("type").value, p = this.#j.filter((e) => e.scope === "panel" ? e.target === this.#c : e.target === f);
-		this.#Be("assignments", t.storedAssignments, p.length ? p.map((e) => this.#Re(e)) : [{ label: t.stateUnassigned }]);
-		let m = this.#j.filter((e) => e.scope === "panel" && e.target === this.#c), h = this.#P, g = h?.state === "assigned" ? {
-			type: t.effectiveTypeDefault,
-			panel: t.effectivePanelOverride,
-			supplied: t.effectiveSupplied
-		}[h.assignment?.scope] : h?.state === "ambiguous" ? t.effectiveAmbiguous : h?.state === "unassigned" ? t.effectiveUnassigned : null;
-		O(this.#re("effective"), `${t.target}: ${this.#Ne(this.#c) || "—"} · ${g ?? t.effectiveUnavailable}`);
-		let _ = this.#F ? [
-			{ label: this.#F },
-			{ label: t.storedAssignments },
-			...m.map((e) => this.#Re(e))
-		] : h ? [
+		this.#ht(), this.#T && this.#X !== this.#me(this.#c) && (this.#T = null, this.#X = "", this.#b?.setSchema?.([]));
+		let e = this.#ve ?? "";
+		e !== this.#w && (this.#w = e, this.#b.setTheme?.(e || null));
+		let t = this.#_e;
+		j(this.#e.querySelector("#all-profiles"), !this.#n);
+		for (let [e, n] of Object.entries(je)) k(this.#ge(e), t[n]);
+		let n = this.#u || this.#d !== null, r = this.#r ? this.#v === "unreadable" ? t.storageUnreadable : this.#_ ? "" : t.storageReadOnly : "";
+		k(this.#ge("storage"), r), j(this.#ge("storage"), !r), this.#ft(n);
+		let i = this.#i.find((e) => e.key === this.#s), a = this.#He(), o = (e) => `${e.display_name} · ${e.source === "stock" ? t.stock : t.custom}`, c = (e) => e.profile_id ?? `${e.source}:${e.ref.id}`, l = i ? this.#i.filter((e) => e.is_head === !1 && c(e) === c(i)) : [], u = this.#i.filter((e) => e.is_head !== !1 && !a.includes(e)), d = i?.is_head === !1 ? this.#i.find((e) => e.is_head !== !1 && c(e) === c(i)) : i;
+		this.#lt(this.#ge("library"), [
+			{ rows: [["", t.chooseProfile]] },
 			{
-				label: this.#Pe(h.state),
-				...h.profile ? this.#ze(h.profile) : {}
+				label: t.groupUsed,
+				rows: a.map((e) => [e.key, o(e)])
 			},
-			...(h.candidates ?? []).map((e) => this.#Re(e)),
-			...(h.types ?? []).map((e) => ({ label: this.#i.find((t) => t.source === "stock" && t.ref.id === e)?.display_name ?? e }))
-		] : [{ label: "—" }];
-		this.#Be("desired", t.desired, _);
-		let v = this.#M[this.#c];
-		O(this.#re("receipt"), v ? `${v.complete === !0 ? t.migrationComplete : t.migrationIncomplete}\n${t.migrationBound}\n${JSON.stringify(v, null, 2)}` : t.noMigration);
-		let y = this.#re("panel-profile").value, b = this.#l?.profiles ?? [];
-		this.#Me("panel-profile", b.map((e) => [Me(e.ref), `${e.display_name} · ${e.origin} · ${e.ref.revision.slice(0, 8)}`]), b.some((e) => Me(e.ref) === y) ? y : b[0] ? Me(b[0].ref) : "");
-		let x = this.#i.find((e) => e.key === this.#s), S = x?.is_head === !1 ? this.#Le(x) : this.#re("library").selectedOptions?.[0]?.textContent ?? this.#Le(x), C = !!this.#V, w = this.#B ? t.copyHelp : x?.is_head === !1 && !C ? t.revisionHistory : this.#u ? t.unsaved : x?.source === "stock" ? t.stockHelp : t.customHelp;
-		O(this.#re("source"), this.#s && S ? `${S}. ${w}` : w);
-		let T = C ? x?.follower_count > 0 ? s(t.saveFollowers, { count: x.follower_count }) : t.saveProfile : this.#B ? t.copyHelp : "";
-		O(this.#re("save-impact"), T), A(this.#re("save-impact"), !T), k(this.#re("library"), "title", S || null);
-		let E = this.#d || this.#f !== null;
+			{
+				label: d ? s(t.groupEarlier, { profile: d.display_name }) : "",
+				rows: l.map((e) => [e.key, s(t.readOnlyVersion, { label: [e.content_version, e.ref.revision.slice(0, 8)].filter(Boolean).join(" · ") })])
+			},
+			{
+				label: t.groupCustom,
+				rows: u.filter((e) => e.source === "custom").map((e) => [e.key, o(e)])
+			},
+			{
+				label: t.groupSupplied,
+				rows: u.filter((e) => e.source === "stock").map((e) => [e.key, e.display_name])
+			}
+		], this.#d ?? this.#s);
+		let f = i ? this.#a.filter((e) => this.#Be(i).some((t) => t.panel.entry_id === e.entry_id)).map((e) => e.title) : [], p = !!this.#$, m = this.#Q ? i ? t.copyHelp : t.saveNew : i?.is_head === !1 && !p ? t.revisionHistory : this.#l ? t.unsaved : i?.source === "stock" ? t.stockHelp : i ? t.customHelp : "";
+		k(this.#ge("source"), [f.length ? s(t.usedBy, { panels: f.join(", ") }) : "", m].filter(Boolean).join(" "));
+		let h = this.#b.getValue().split("\n").length;
+		k(this.#ge("yaml-label"), s(t.yamlLines, { count: h })), j(this.#ge("library-size"), this.#y === null), this.#y !== null && k(this.#ge("library-size"), s(t.librarySize, { size: Ce(this.#y, this.#t.hass()?.language) }));
+		let g = this.#ge("editor-frame");
+		g.style && !g.style.height && !g.classList?.contains("pr-editor-full") && (g.style.height = `calc(${Me} * 1.45 * 13px + 8px)`), k(this.#ge("full-title"), this.#Q ? `${i?.display_name ?? t.editSection} · ${i ? t.copyHelp : t.saveNew}` : i?.display_name ?? t.editSection), k(this.#ge("full-status"), this.#p);
+		let _ = [["", t.choosePanel], ...this.#a.map((e) => [e.entry_id, `${e.title}${e.online ? "" : ` (${t.offline})`}`])];
+		for (let e of ["target", "tools-target"]) this.#lt(this.#ge(e), [{ rows: _ }], this.#c);
+		let v = this.#Oe(), y = this.#Qe(this.#c), b = this.#i.find((e) => e.key === this.#$), x = this.#l && !this.#Q && this.#$ && this.#r && (!b || b.is_head === !1) ? t.sharedReplaced : this.#l || this.#Q ? p ? i?.follower_count > 0 ? s(t.saveFollowers, { count: i.follower_count }) : t.saveProfile : this.#Q ? i ? t.copyHelp : t.saveNew : t.saveProfile : t.saveNothing;
+		k(this.#ge("save-impact"), x), k(this.#ge("assign-panel"), s(t.tryOn, { panel: y || "—" }));
+		let S = this.#Ge(this.#s), C = i?.is_head === !1 || !!this.#s && this.#z === this.#s && !this.#B, w = S && !this.#l && i?.is_head !== !1 && !!this.#c;
+		k(this.#ge("assign-panel-help"), this.#c ? C ? t.revisionHistory : this.#s && !S && !this.#l ? t.openProfileFirst : this.#l || !this.#s ? t.tryNeedsSave : `${s(t.tryOnHelp, { panel: y })}${v ? "" : ` ${t.updatesOnReconnect}.`}` : t.choosePanel), this.#nt();
+		let T = [...new Map(this.#i.filter((e) => e.source === "stock" && e.is_head !== !1).map((e) => [e.ref.id, e.display_name])).entries()];
+		this.#lt(this.#ge("type"), [{ rows: [["", t.chooseType], ...T] }], this.#ot());
+		let E = this.#at();
+		j(this.#ge("type"), !E), j(this.#ge("type-pick"), !E), A(this.#ge("type"), "aria-label", t.profileType);
+		let D = this.#ot(), ee = this.#st();
+		k(this.#ge("assign-type"), D ? s(ee ? t.stopForType : t.useForType, { type: this.#ct(D) }) : s(t.useForType, { type: "—" })), k(this.#ge("assign-type-help"), C && !this.#Q ? t.revisionHistory : this.#s && !S && !this.#l && !this.#Q ? t.openProfileFirst : this.#Q ? t.tryNeedsSave : D ? ee ? t.stopForTypeHelp : this.#l || !this.#s ? t.tryNeedsSave : t.useForTypeHelp : E ? t.chooseTypeHelp : this.#l ? t.tryNeedsSave : t.noType), this.#pt(n), k(this.#ge("recovery-for"), this.#c ? s(t.recoveryFor, { panel: y }) : t.choosePanel);
+		let O = this.#ge("recovery").value;
+		this.#lt(this.#ge("recovery"), [{ rows: [["", t.chooseRecovery], ...this.#M.map((e) => [Re(e.ref), `${e.display_name ?? e.ref.id} · ${String(e.ref.revision).slice(0, 8)}`])] }], O), k(this.#ge("central-recovery-note"), t.centralRecoveryManaged), j(this.#ge("central-recovery-note"), !this.#et?.recovery?.managed);
 		for (let e of [
-			"view",
 			"library",
 			"target",
-			"reload",
-			"type",
+			"tools-target",
 			"recovery",
-			"history"
-		]) j(this.#re(e), E);
-		j(this.#re("new"), E || this.#u), j(this.#re("fork"), E || !this.#s), j(this.#re("discard"), E || !this.#u);
-		let D = this.#ue();
-		j(this.#re("validate"), E || !D || !this.#x.getValue().trim()), O(this.#re("validate-note"), D ? "" : t.validationNeedsPanel), A(this.#re("validate-note"), D), j(this.#re("save"), E || !this.#u || !this.#r || !this.#v), j(this.#re("delete"), E || this.#u || !this.#v || x?.can_delete !== !0), j(this.#re("inspect"), E || !D), j(this.#re("capture"), E || !D || !b.length || this.#u || !this.#v);
-		for (let e of ["type", "panel"]) {
-			let t = e === "type" ? f : this.#c;
-			j(this.#re(`assign-${e}`), E || !this.#v || !t || !this.#s || this.#u || x?.is_head === !1), j(this.#re(`clear-${e}`), E || !this.#v || !t || !this.#j.some((n) => n.scope === e && n.target === t));
+			"type"
+		]) M(this.#ge(e), n);
+		M(this.#ge("new"), n || this.#l), M(this.#ge("fork"), n || !this.#s), M(this.#ge("discard"), n || !this.#l);
+		for (let e of ["validate", "full-check"]) M(this.#ge(e), n || !v || !this.#b.getValue().trim());
+		k(this.#ge("validate-note"), this.#c && !v ? t.validationNeedsPanel : ""), j(this.#ge("validate-note"), !this.#c || v);
+		for (let e of ["save", "full-save"]) M(this.#ge(e), n || !this.#l || !this.#r || !this.#_);
+		M(this.#ge("delete"), n || this.#l || !this.#_ || i?.can_delete !== !0), M(this.#ge("inspect"), n || !v), M(this.#ge("assign-panel"), n || !this.#_ || !w), M(this.#ge("assign-type"), n || !this.#_ || this.#Q || !S || !D || !ee && (!this.#s || this.#l || i?.is_head === !1));
+		for (let e of Object.keys(Le)) M(this.#ge(e), n || !this.#Ze(e));
+		M(this.#ge("open-copy"), n || !this.#ge("recovery").value);
+		let te = this.#ge("full");
+		if (!te.hidden) {
+			let e = this.#e.activeElement;
+			e && !e.disabled && te.contains(e) || te.focus?.();
 		}
-		for (let e of Object.keys(je)) j(this.#re(e), E || !this.#Ae(e));
-		O(this.#re("central-recovery-note"), t.centralRecoveryManaged), A(this.#re("central-recovery-note"), !h?.recovery?.managed), j(this.#re("reconcile"), E || !this.#c || !this.#r || !this.#v), j(this.#re("migrate"), E || !D || !this.#v), j(this.#re("migration"), E || !this.#c || !this.#r), j(this.#re("export"), E || !this.#re("recovery").value);
-		for (let e of ["preview", "deliver"]) j(this.#re(e), E || !D || !this.#s || this.#u);
-		j(this.#re("activate"), E || !D || !this.#je()), O(this.#re("status"), this.#m), A(this.#re("status"), !this.#m), k(this.#re("status"), "data-kind", this.#h ? "error" : this.#m === t.valid ? "ok" : "info"), O(this.#re("detail"), this.#g);
+		k(this.#ge("status"), this.#p), j(this.#ge("status"), !this.#p), A(this.#ge("status"), "data-kind", this.#m ? "error" : this.#p === t.valid ? "ok" : "info"), k(this.#ge("detail"), this.#H ? this.#Je() : this.#h);
 	}
-}, Le = "panel_assistant/entity_filter/document/", z = 100, Re = 50, B = 50, V = [
+}, Ue = "panel_assistant/entity_filter/document/", We = 100, Ge = 50, R = 50, z = [
 	"automatic",
 	"pinned",
 	"excluded"
-], ze = {
+], Ke = {
 	registered: "registrationRegistered",
 	missing: "registrationMissing",
 	replaced: "registrationReplaced",
 	unavailable: "statusUnavailable"
-}, Be = {
+}, qe = {
 	panel_conflict: "inactivePanelConflict",
 	previously_served: "inactivePreviouslyServed",
 	unverified_import: "inactiveUnverifiedImport"
-}, Ve = /^[a-z0-9_]+\.[a-z0-9_]+$/, H = /^[a-f0-9]{64}$/, He = /^[a-f0-9]{32}$/, Ue = {
+}, Je = /^[a-z0-9_]+\.[a-z0-9_]+$/, B = /^[a-f0-9]{64}$/, Ye = /^[a-f0-9]{32}$/, Xe = {
 	invalid_entity_id: "invalidEntity",
 	invalid_edit: "invalidEdit",
 	result_limit: "invalidEdit",
@@ -5453,13 +5571,13 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	analysis_unavailable: "unavailable",
 	storage_error: "storageError",
 	unauthorized: "unauthorized"
-}, We = "<div id=\"all-entities\" hidden>\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div class=\"entity-bulk\"><button class=\"pbtn\" id=\"ef-bulk-pinned\" type=\"button\" data-bulk=\"pinned\"></button><button class=\"pbtn\" id=\"ef-bulk-automatic\" type=\"button\" data-bulk=\"automatic\"></button><button class=\"pbtn\" id=\"ef-bulk-excluded\" type=\"button\" data-bulk=\"excluded\"></button><span class=\"muted\" id=\"ef-selected\" role=\"status\" aria-live=\"polite\"></span></div>\n    <div class=\"tablewrap\"><table class=\"entity-table\"><thead><tr><th class=\"col-select\"><input type=\"checkbox\" id=\"ef-select-page\"></th><th class=\"col-entity\"><button type=\"button\" id=\"ef-sort-entity_id\" data-sort=\"entity_id\"><span id=\"ef-col-entity\"></span></button></th><th class=\"col-access\"><button type=\"button\" id=\"ef-sort-changes\" data-sort=\"changes\"><span id=\"ef-col-changes\"></span> <small id=\"ef-col-changes-period\"></small></button></th><th class=\"col-rate\"><button type=\"button\" id=\"ef-sort-bytes\" data-sort=\"bytes\"><span id=\"ef-col-bytes\"></span> <small id=\"ef-col-bytes-period\"></small></button></th><th class=\"col-reason\" id=\"ef-col-reason\"></th><th class=\"col-last\" id=\"ef-col-last\"></th><th class=\"col-override\" id=\"ef-col-mode\"></th></tr></thead><tbody id=\"ef-entities\"></tbody></table></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <p class=\"note note-measure\" id=\"ef-volume-note\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"row-grid\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", Ge = "panel_assistant.entity_filter.open", Ke = {
+}, Ze = "<div id=\"all-entities\" hidden>\n  <div class=\"profile-toolbar profile-toolbar-start profile-toolbar-compact\">\n    <div class=\"profile-pickers\"><label for=\"ef-dashboard\"><span id=\"ef-dashboard-label\"></span></label><select id=\"ef-dashboard\"></select></div>\n    <div class=\"profile-actions\"><div class=\"profile-action-group\"><button class=\"pbtn\" id=\"ef-reload\" type=\"button\"></button></div></div>\n    <span class=\"profile-toolbar-status\"><span id=\"ef-status\" role=\"status\" aria-live=\"polite\"></span> <span id=\"ef-live-status\" role=\"status\" aria-live=\"polite\"></span></span>\n  </div>\n  <details class=\"disclosure disclosure-line\" id=\"ef-about\"><summary><span class=\"pill\" id=\"ef-preview-label\"></span><span class=\"muted\" id=\"ef-title\"></span><span id=\"ef-about-label\"></span></summary><p id=\"ef-notice\" class=\"note\"></p></details>\n  <details class=\"card\" id=\"ef-entities-card\"><summary id=\"ef-entities-title\"></summary>\n    <div class=\"field-bar\"><label for=\"ef-search\"><span id=\"ef-search-label\"></span></label><input id=\"ef-search\" type=\"search\" autocomplete=\"off\" spellcheck=\"false\"><label for=\"ef-add-id\"><span id=\"ef-add-label\"></span></label><input id=\"ef-add-id\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" maxlength=\"255\"><button class=\"pbtn\" id=\"ef-add\" type=\"button\"></button></div>\n    <p id=\"ef-entities-help\" class=\"note note-measure\"></p>\n    <div class=\"entity-bulk\"><button class=\"pbtn\" id=\"ef-bulk-pinned\" type=\"button\" data-bulk=\"pinned\"></button><button class=\"pbtn\" id=\"ef-bulk-automatic\" type=\"button\" data-bulk=\"automatic\"></button><button class=\"pbtn\" id=\"ef-bulk-excluded\" type=\"button\" data-bulk=\"excluded\"></button><span class=\"muted\" id=\"ef-selected\" role=\"status\" aria-live=\"polite\"></span></div>\n    <div class=\"tablewrap\"><table class=\"entity-table\"><thead><tr><th class=\"col-select\"><input type=\"checkbox\" id=\"ef-select-page\"></th><th class=\"col-entity\"><button type=\"button\" id=\"ef-sort-entity_id\" data-sort=\"entity_id\"><span id=\"ef-col-entity\"></span></button></th><th class=\"col-access\"><button type=\"button\" id=\"ef-sort-changes\" data-sort=\"changes\"><span id=\"ef-col-changes\"></span> <small id=\"ef-col-changes-period\"></small></button></th><th class=\"col-rate\"><button type=\"button\" id=\"ef-sort-bytes\" data-sort=\"bytes\"><span id=\"ef-col-bytes\"></span> <small id=\"ef-col-bytes-period\"></small></button></th><th class=\"col-reason\" id=\"ef-col-reason\"></th><th class=\"col-last\" id=\"ef-col-last\"></th><th class=\"col-override\" id=\"ef-col-mode\"></th></tr></thead><tbody id=\"ef-entities\"></tbody></table></div>\n    <p class=\"muted\" id=\"ef-no-entities\"></p>\n    <p class=\"note note-measure\" id=\"ef-volume-note\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-next\" type=\"button\"></button></div></div>\n  </details>\n  <div class=\"card-grid\">\n  <details class=\"card\" id=\"ef-findings-card\"><summary><span id=\"ef-findings-title\"></span><span class=\"pill\" id=\"ef-findings-count\"></span></summary>\n    <p id=\"ef-findings-help\" class=\"note note-measure\"></p>\n    <div id=\"ef-findings\" class=\"row-grid\"></div>\n    <p id=\"ef-no-findings\" class=\"muted\"></p>\n    <div class=\"frow frow-action\"><p id=\"ef-findings-page\" class=\"flabel muted\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-findings-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-findings-next\" type=\"button\"></button></div></div>\n  </details>\n  <details class=\"card\" id=\"ef-retired-card\"><summary id=\"ef-retired-title\"></summary>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-load\" type=\"button\"></button></div></div>\n    <p class=\"muted\" id=\"ef-retired-status\" role=\"status\" aria-live=\"polite\"></p>\n    <div id=\"ef-retired-items\" class=\"row-grid\"></div>\n    <p class=\"muted\" id=\"ef-retired-empty\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-next\" type=\"button\"></button></div></div>\n    <div id=\"ef-retired-preview\" hidden>\n      <p class=\"note\" id=\"ef-retired-identity\"></p><p class=\"muted\" id=\"ef-retired-counts\"></p>\n      <div id=\"ef-retired-pins\" class=\"row-grid\"></div><p class=\"muted\" id=\"ef-retired-no-pins\"></p>\n      <div class=\"frow frow-action\"><p class=\"flabel muted\" id=\"ef-retired-pins-page\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-pins-previous\" type=\"button\"></button><button class=\"pbtn\" id=\"ef-retired-pins-next\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-target\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-adopt\" type=\"button\"></button></div></div>\n      <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-retired-remove-help\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-retired-remove\" type=\"button\"></button></div></div>\n    </div>\n  </details>\n  <details class=\"card\" id=\"ef-detail\"><summary id=\"ef-detail-title\"></summary>\n    <p class=\"note\" id=\"ef-dashboard-title\"></p>\n    <p class=\"note\" id=\"ef-document-key\"></p><p class=\"note\" id=\"ef-registration\"></p>\n    <p class=\"note\" id=\"ef-summary\"></p>\n    <div class=\"frow frow-action\"><p class=\"flabel note\" id=\"ef-observed-count\"></p><div class=\"fctl\"><button class=\"pbtn\" id=\"ef-clear-observed\" type=\"button\"></button></div></div><p class=\"note\" id=\"ef-report-day\"></p>\n    <p class=\"note\" id=\"ef-last-change\"></p>\n    <p class=\"note\" id=\"ef-coverage\"></p><p class=\"note\" id=\"ef-panel-convergence\"></p>\n    <p class=\"note\" id=\"ef-analyzed\"></p>\n  </details>\n  </div>\n</div>", Qe = "panel_assistant.entity_filter.open", $e = {
 	"ef-about": !1,
 	"ef-entities-card": !0,
 	"ef-findings-card": !1,
 	"ef-retired-card": !1,
 	"ef-detail": !1
-}, qe = {
+}, et = {
 	"ef-preview-label": "prototype",
 	"ef-notice": "notice",
 	"ef-title": "title",
@@ -5504,34 +5622,34 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	"ef-col-reason": "columnReason",
 	"ef-col-last": "columnLastRead",
 	"ef-col-mode": "columnMode"
-}, Je = [
+}, tt = [
 	"entity_id",
 	"changes",
 	"bytes"
-], Ye = [
+], nt = [
 	"changes_1h",
 	"changes_24h",
 	"bytes_1h",
 	"bytes_24h"
-], Xe = (e) => e === void 0 || e && typeof e.recorded == "boolean" && Ye.every((t) => G(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), Ze = (e) => e >= 1073741824 ? `${(e / 1073741824).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, Qe = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, $e = ({ volume: e, ...t }) => t, U = (e, t, n) => {
+], rt = (e) => e === void 0 || e && typeof e.recorded == "boolean" && nt.every((t) => U(e[t]) && typeof e[t + "_rank"] == "number" && e[t + "_rank"] >= 0 && e[t + "_rank"] <= 1), it = (e) => e >= 1073741824 ? `${(e / 1073741824).toFixed(1)} GB` : e >= 1048576 ? `${(e / 1048576).toFixed(1)} MB` : e >= 1024 ? `${(e / 1024).toFixed(1)} KB` : `${e} B`, at = (e) => `metric-rank rank-${e <= 1 / 3 ? "low" : e <= 2 / 3 ? "mid" : "high"}`, ot = ({ volume: e, ...t }) => t, V = (e, t, n) => {
 	let r = document.createElement(e);
 	return t !== void 0 && (r.textContent = t), n && r.setAttribute("class", n), r;
-}, W = (e) => {
-	let t = U("small", void 0, "fact-line"), n = U("span", void 0, "fact-run");
+}, H = (e) => {
+	let t = V("small", void 0, "fact-line"), n = V("span", void 0, "fact-run");
 	for (let t of String(e ?? "").split(" · ")) {
-		let e = U("span", void 0, "fact");
-		e.append(U("span", "·", "fact-sep"), U("span", t)), n.append(e);
+		let e = V("span", void 0, "fact");
+		e.append(V("span", "·", "fact-sep"), V("span", t)), n.append(e);
 	}
 	return t.append(n), t;
-}, G = (e) => Number.isSafeInteger(e) && e >= 0, K = (e, t, n) => e && Array.isArray(e.items) && G(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), et = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", tt = (e) => typeof e.id == "string" && H.test(e.id) && [
+}, U = (e) => Number.isSafeInteger(e) && e >= 0, W = (e, t, n) => e && Array.isArray(e.items) && U(e.total) && e.items.length === Math.min(n, Math.max(0, e.total - t)) && e.next_offset === (t + n < e.total ? t + n : null), st = (e) => e.excluded ? "excluded" : e.pinned ? "pinned" : "automatic", ct = (e) => typeof e.id == "string" && B.test(e.id) && [
 	"present",
 	"acknowledged",
 	"accepted",
 	"acceptance_stale"
-].every((t) => typeof e[t] == "boolean"), nt = (e, t) => e.present && e.type === "broad_selector" && G(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && H.test(e.acceptance_confirmation), rt = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), it = (e) => {
+].every((t) => typeof e[t] == "boolean"), lt = (e, t) => e.present && e.type === "broad_selector" && U(e.size) && !e.accepted && t.analysis_available === !0 && !t.unavailable && typeof e.acceptance_confirmation == "string" && B.test(e.acceptance_confirmation), ut = (e) => typeof e == "string" && Number.isFinite(Date.parse(e)), dt = (e) => {
 	let t = e?.document, n = e?.clear_observed_confirmation;
-	return t && typeof t.incarnation == "string" && He.test(t.incarnation) && G(t.edit_revision) && G(t.revision) && G(t.audit_generation) && G(t.counts?.observed) && n && typeof n.snapshot == "string" && H.test(n.snapshot) && G(n.count) && n.count === t.counts.observed;
-}, at = (e) => it(e) && e.clear_observed_confirmation.count > 0 && G(e.document.edit_revision + 1) && G(e.document.audit_generation + 1), ot = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(Be, e.inactive_exclusion.reason) && rt(e.inactive_exclusion.at), st = (e) => !e.excluded && ot(e) && typeof e.inactive_exclusion.snapshot == "string" && H.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && H.test(e.exclusion_confirmation)), ct = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && He.test(e.incarnation) && rt(e.retired_at), lt = (e) => ct(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && H.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && rt(e.removal.at)), ut = class {
+	return t && typeof t.incarnation == "string" && Ye.test(t.incarnation) && U(t.edit_revision) && U(t.revision) && U(t.audit_generation) && U(t.counts?.observed) && n && typeof n.snapshot == "string" && B.test(n.snapshot) && U(n.count) && n.count === t.counts.observed;
+}, ft = (e) => dt(e) && e.clear_observed_confirmation.count > 0 && U(e.document.edit_revision + 1) && U(e.document.audit_generation + 1), pt = (e) => e.inactive_exclusion && typeof e.inactive_exclusion.reason == "string" && Object.hasOwn(qe, e.inactive_exclusion.reason) && ut(e.inactive_exclusion.at), mt = (e) => !e.excluded && pt(e) && typeof e.inactive_exclusion.snapshot == "string" && B.test(e.inactive_exclusion.snapshot) && (!e.static || typeof e.exclusion_confirmation == "string" && B.test(e.exclusion_confirmation)), ht = (e) => e && typeof e.dashboard == "string" && /^[a-z0-9_-]{1,256}$/.test(e.dashboard) && typeof e.identity == "string" && !!e.identity && typeof e.incarnation == "string" && Ye.test(e.incarnation) && ut(e.retired_at), gt = (e) => ht(e) && (e.removal === void 0 || e.removal && typeof e.removal.snapshot == "string" && B.test(e.removal.snapshot) && typeof e.removal.actor == "string" && !!e.removal.actor && ut(e.removal.at)), _t = class {
 	#e;
 	#t;
 	#n = !1;
@@ -5576,21 +5694,21 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}), this.#E("ef-search").addEventListener("input", (e) => {
 			this.#u = e.target.value, this.#n && this.#te();
 		}), this.#E("ef-add").addEventListener("click", () => this.#z());
-		for (let e of V) this.#E("ef-bulk-" + e).addEventListener("click", () => this.#U(e));
+		for (let e of z) this.#E("ef-bulk-" + e).addEventListener("click", () => this.#U(e));
 		this.#E("ef-select-page").addEventListener("change", (e) => {
 			for (let t of this.#V()) e.target.checked ? this.#v.set(t.entity_id, t) : this.#v.delete(t.entity_id);
 			this.#te();
 		});
-		for (let e of Je) this.#E("ef-sort-" + e).addEventListener("click", () => this.#H(e));
+		for (let e of tt) this.#E("ef-sort-" + e).addEventListener("click", () => this.#H(e));
 		let n = this.#E("ef-clear-observed");
 		n.addEventListener("click", () => this.#G(n)), this.#E("ef-add-id").addEventListener("keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.#z());
-		}), this.#E("ef-previous").addEventListener("click", () => this.#R(Math.max(0, this.#d - z), this.#f)), this.#E("ef-next").addEventListener("click", () => {
+		}), this.#E("ef-previous").addEventListener("click", () => this.#R(Math.max(0, this.#d - We), this.#f)), this.#E("ef-next").addEventListener("click", () => {
 			this.#a?.entities.next_offset !== null && this.#R(this.#a?.entities.next_offset, this.#f);
-		}), this.#E("ef-findings-previous").addEventListener("click", () => this.#R(this.#d, Math.max(0, this.#f - Re))), this.#E("ef-findings-next").addEventListener("click", () => {
+		}), this.#E("ef-findings-previous").addEventListener("click", () => this.#R(this.#d, Math.max(0, this.#f - Ge))), this.#E("ef-findings-next").addEventListener("click", () => {
 			this.#a?.findings.next_offset !== null && this.#R(this.#d, this.#a?.findings.next_offset);
-		}), this.#E("ef-retired-load").addEventListener("click", () => this.#J(null, 0, !0)), this.#E("ef-retired-previous").addEventListener("click", () => this.#J(null, Math.max(0, this.#C - B))), this.#E("ef-retired-next").addEventListener("click", () => this.#J(null, this.#x?.retired.next_offset)), this.#E("ef-retired-pins-previous").addEventListener("click", () => {
-			this.#S && this.#J(this.#S.document, Math.max(0, this.#w - B));
+		}), this.#E("ef-retired-load").addEventListener("click", () => this.#J(null, 0, !0)), this.#E("ef-retired-previous").addEventListener("click", () => this.#J(null, Math.max(0, this.#C - R))), this.#E("ef-retired-next").addEventListener("click", () => this.#J(null, this.#x?.retired.next_offset)), this.#E("ef-retired-pins-previous").addEventListener("click", () => {
+			this.#S && this.#J(this.#S.document, Math.max(0, this.#w - R));
 		}), this.#E("ef-retired-pins-next").addEventListener("click", () => {
 			this.#S && this.#J(this.#S.document, this.#S.pins.next_offset);
 		});
@@ -5600,14 +5718,14 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		i.addEventListener("click", () => this.#Z(i));
 		let a = {};
 		try {
-			a = JSON.parse(localStorage.getItem(Ge)) ?? {};
+			a = JSON.parse(localStorage.getItem(Qe)) ?? {};
 		} catch {}
-		for (let [e, t] of Object.entries(Ke)) {
+		for (let [e, t] of Object.entries($e)) {
 			let n = this.#E(e);
 			n.open = typeof a[e] == "boolean" ? a[e] : t, n.addEventListener("toggle", () => {
-				let e = Object.fromEntries(Object.keys(Ke).map((e) => [e, !!this.#E(e).open]));
+				let e = Object.fromEntries(Object.keys($e).map((e) => [e, !!this.#E(e).open]));
 				try {
-					localStorage.setItem(Ge, JSON.stringify(e));
+					localStorage.setItem(Qe, JSON.stringify(e));
 				} catch {}
 			});
 		}
@@ -5641,7 +5759,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			if (!e?.subscribeMessage) throw Error("subscription unavailable");
 			return e.subscribeMessage((e) => {
 				this.#m === t && this.#k(this.#p) && e?.type === "invalidate" && (this.#_ = !0, this.#M());
-			}, { type: Le + "subscribe" }, { resubscribe: !1 });
+			}, { type: Ue + "subscribe" }, { resubscribe: !1 });
 		}), t.unsubscribe.catch(() => {
 			this.#m === t && (t.unavailable = !0, this.render());
 		});
@@ -5657,14 +5775,14 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	async #N(e, t = {}) {
 		return this.#t.hass().callWS({
-			type: Le + e,
+			type: Ue + e,
 			...t
 		});
 	}
 	#P(e, t = !1) {
 		this.#l = {
 			kind: "error",
-			key: Ue[e?.code] ?? "failed"
+			key: Xe[e?.code] ?? "failed"
 		}, t && [
 			"unknown_entity",
 			"invalid_edit",
@@ -5689,10 +5807,10 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			do {
 				let n = await this.#N("list", {
 					offset: a,
-					limit: z
+					limit: We
 				});
 				if (!this.#k(t)) return;
-				if (n?.read_only !== !0 || n.serving !== !1 || !K(n.documents, a, z) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
+				if (n?.read_only !== !0 || n.serving !== !1 || !W(n.documents, a, We) || !n.documents.items.every((e) => typeof e.dashboard == "string")) throw Error("invalid document list");
 				e.push(...n.documents.items), o ||= !!n.unavailable, a = n.documents.next_offset;
 			} while (a !== null);
 			this.#r = e;
@@ -5729,9 +5847,9 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		let o = await this.#N("get", {
 			dashboard: t,
 			offset: n,
-			limit: z,
+			limit: We,
 			findings_offset: r,
-			findings_limit: Re,
+			findings_limit: Ge,
 			volume: !0,
 			sort: this.#y,
 			descending: this.#b,
@@ -5739,15 +5857,15 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		});
 		if (!this.#k(e, t)) return;
 		let s = o?.document;
-		if (o?.read_only !== !0 || o.serving !== !1 || !H.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !G(s.edit_revision) || !G(s.revision) || !K(o.entities, n, z) || !K(o.findings, r, Re) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && Ve.test(e.entity_id) && [
+		if (o?.read_only !== !0 || o.serving !== !1 || !B.test(o.snapshot) || s?.dashboard !== t || typeof s.incarnation != "string" || !s.incarnation || !U(s.edit_revision) || !U(s.revision) || !W(o.entities, n, We) || !W(o.findings, r, Ge) || !o.entities.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && Je.test(e.entity_id) && [
 			"static",
 			"candidate",
 			"pinned",
 			"excluded",
 			"observed"
-		].every((t) => typeof e[t] == "boolean") && Xe(e.volume)) || o.volume !== void 0 && typeof o.volume?.available != "boolean" || i.incarnation && s.incarnation !== i.incarnation || i.snapshot && o.snapshot !== i.snapshot) throw Error("invalid document page");
+		].every((t) => typeof e[t] == "boolean") && rt(e.volume)) || o.volume !== void 0 && typeof o.volume?.available != "boolean" || i.incarnation && s.incarnation !== i.incarnation || i.snapshot && o.snapshot !== i.snapshot) throw Error("invalid document page");
 		if (a) {
-			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, z)), c = Math.min(r, i(o.findings.total, Re));
+			let i = (e, t) => e ? Math.floor((e - 1) / t) * t : 0, a = Math.min(n, i(o.entities.total, We)), c = Math.min(r, i(o.findings.total, Ge));
 			if (a !== n || c !== r) {
 				await this.#L(e, t, a, c, {
 					incarnation: s.incarnation,
@@ -5761,7 +5879,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#d = n, this.#f = r;
 	}
 	async #R(e, t) {
-		if (!this.#n || this.#o || !this.#a || !G(e) || !G(t)) return;
+		if (!this.#n || this.#o || !this.#a || !U(e) || !U(t)) return;
 		let n = this.#p, r = this.#i, i = {
 			incarnation: this.#a.document.incarnation,
 			snapshot: this.#a.snapshot
@@ -5781,20 +5899,20 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	#z() {
 		if (!this.#n || this.#o || !this.#a) return;
 		let e = this.#E("ef-add-id").value.trim();
-		e.length > 255 || !Ve.test(e) ? (this.#l = {
+		e.length > 255 || !Je.test(e) ? (this.#l = {
 			kind: "error",
 			key: "invalidEntity"
 		}, this.render()) : this.#B(e, "pinned");
 	}
 	async #B(e, t, n) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !V.includes(t) || n && !this.#a.entities.items.includes(n)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !z.includes(t) || n && !this.#a.entities.items.includes(n)) return;
 		if (t === "excluded" && n?.inactive_exclusion !== void 0) {
 			this.#te();
 			return;
 		}
 		let r = this.#a.document, i;
 		if (t === "excluded") {
-			if (!r.analysis_available || r.unavailable || n?.static && !H.test(n.exclusion_confirmation)) {
+			if (!r.analysis_available || r.unavailable || n?.static && !B.test(n.exclusion_confirmation)) {
 				this.#l = {
 					kind: "error",
 					key: "confirmationRequired"
@@ -5820,10 +5938,10 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		return (this.#a?.entities.items ?? []).filter((n) => !t || `${n.entity_id} ${e?.[n.entity_id]?.attributes?.friendly_name ?? ""}`.toLowerCase().includes(t));
 	}
 	#H(e) {
-		!Je.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#R(0, this.#f));
+		!tt.includes(e) || !this.#n || this.#o || !this.#a || (this.#b = e === this.#y ? !this.#b : e !== "entity_id", this.#y = e, this.#R(0, this.#f));
 	}
 	async #U(e) {
-		if (!this.#n || this.#o || this.#s || !this.#a || !V.includes(e)) return;
+		if (!this.#n || this.#o || this.#s || !this.#a || !z.includes(e)) return;
 		let t = this.#a.document, n = [...this.#v.values()], r = (e, t) => {
 			this.#l = {
 				kind: "error",
@@ -5843,7 +5961,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				return;
 			}
 			let a = n.filter((e) => e.static);
-			if (!t.analysis_available || t.unavailable || a.some((e) => !H.test(e.exclusion_confirmation))) {
+			if (!t.analysis_available || t.unavailable || a.some((e) => !B.test(e.exclusion_confirmation))) {
 				r("confirmationRequired");
 				return;
 			}
@@ -5858,33 +5976,33 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}, "bulkSaved", !0) && (this.#v.clear(), this.#te());
 	}
 	async #W(e, t) {
-		if (!this.#k(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#E("ef-entities").children).includes(t) || !st(e)) return;
+		if (!this.#k(this.#p) || this.#o || this.#s || !this.#a || !this.#a.entities.items.includes(e) || !Array.from(this.#E("ef-entities").children).includes(t) || !mt(e)) return;
 		let n = this.#p, r = this.#i, i = this.#a.document;
 		window.confirm(this.#O("inactiveConfirm", {
 			entity: e.entity_id,
 			dashboard: r,
-			reason: this.#O(Be[e.inactive_exclusion.reason]),
+			reason: this.#O(qe[e.inactive_exclusion.reason]),
 			time: new Date(e.inactive_exclusion.at).toLocaleString(),
 			impact: e.static ? this.#O("inactiveStaticImpact") : ""
-		})) && (!this.#k(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#E("ef-entities").children).includes(t) || !st(e) || await this.#Q("activate_exclusion", {
+		})) && (!this.#k(n, r) || this.#a?.document !== i || this.#o || this.#s || !this.#a.entities.items.includes(e) || !Array.from(this.#E("ef-entities").children).includes(t) || !mt(e) || await this.#Q("activate_exclusion", {
 			entity_id: e.entity_id,
 			inactive_snapshot: e.inactive_exclusion.snapshot,
 			...e.static ? { exclusion_confirmation: e.exclusion_confirmation } : {}
 		}, "inactiveSaved", !0));
 	}
 	async #G(e) {
-		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#k(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#E("ef-clear-observed") === e && at(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
+		let t = this.#p, n = this.#i, r = this.#a, i = r?.clear_observed_confirmation, a = i?.snapshot, o = i?.count, s = () => this.#k(t, n) && this.#a === r && !this.#o && !this.#s && !this.#c && this.#E("ef-clear-observed") === e && ft(r) && r.clear_observed_confirmation === i && i.snapshot === a && i.count === o;
 		s() && window.confirm(this.#O("clearObservedConfirm", {
 			count: o,
 			dashboard: n
 		})) && s() && await this.#Q("clear_observed", { observed_snapshot: a }, "observedCleared", !0);
 	}
 	async #K(e, t, n) {
-		!this.#k(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#E("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !tt(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
+		!this.#k(this.#p) || this.#o || this.#s || !this.#a || !Array.from(this.#E("ef-findings").children).includes(n) || !this.#a.findings.items.includes(e) || !ct(e) || (t !== "acknowledge" || e.present && !e.acknowledged) && (t !== "restore" || e.acknowledged || e.accepted || e.acceptance_stale || !e.present) && [
 			"acknowledge",
 			"accept",
 			"restore"
-		].includes(t) && (t !== "accept" || nt(e, this.#a.document) && window.confirm(this.#O("findingAcceptConfirm", {
+		].includes(t) && (t !== "accept" || lt(e, this.#a.document) && window.confirm(this.#O("findingAcceptConfirm", {
 			size: e.size,
 			source: e.source
 		}))) && await this.#Q("set_finding", {
@@ -5897,7 +6015,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		this.#x = null, this.#S = null, this.#C = 0, this.#w = 0, this.#T = null;
 	}
 	async #J(e, t, n = !1, r) {
-		if (!this.#k(this.#p) || this.#o || this.#s || !G(t) || e && (!ct(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#E("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
+		if (!this.#k(this.#p) || this.#o || this.#s || !U(t) || e && (!ht(e) || e.removal !== void 0 || (r ? !this.#x?.retired.items.includes(e) || !Array.from(this.#E("ef-retired-items").children).includes(r) : this.#S?.document !== e))) return;
 		let i = e ? this.#S : this.#x, a = n ? null : i?.snapshot;
 		if (!n && !a) return;
 		let o = this.#p, s = this.#i;
@@ -5908,7 +6026,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		try {
 			let n = await this.#N(e ? "retired/get" : "retired/list", {
 				offset: t,
-				limit: B,
+				limit: R,
 				...a ? { snapshot: a } : {},
 				...e ? {
 					dashboard: e.dashboard,
@@ -5916,20 +6034,20 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				} : {}
 			});
 			if (!this.#k(o, s)) return;
-			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !H.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
+			if (n?.read_only !== !0 || n.serving !== !1 || typeof n.snapshot != "string" || !B.test(n.snapshot) || a && n.snapshot !== a) throw Error("invalid retired snapshot");
 			if (e) {
 				let r = n.document;
-				if (!ct(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !G(r.edit_revision) || !G(r.counts?.pins) || !G(r.counts?.exclusions) || !K(n.pins, t, B) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && Ve.test(e.entity_id) && (e.manual === void 0 || e.manual && V.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && rt(e.manual.at)))) throw Error("invalid retired pin page");
+				if (!ht(r) || r.dashboard !== e.dashboard || r.incarnation !== e.incarnation || r.identity !== e.identity || !U(r.edit_revision) || !U(r.counts?.pins) || !U(r.counts?.exclusions) || !W(n.pins, t, R) || n.pins.total !== r.counts.pins || a && n.pins.total !== i.pins.total || !n.pins.items.every((e) => typeof e.entity_id == "string" && e.entity_id.length <= 255 && Je.test(e.entity_id) && (e.manual === void 0 || e.manual && z.includes(e.manual.mode) && typeof e.manual.actor == "string" && !!e.manual.actor && ut(e.manual.at)))) throw Error("invalid retired pin page");
 				this.#S = n, this.#w = t;
 			} else {
-				if (!K(n.retired, t, B) || !n.retired.items.every(lt) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
+				if (!W(n.retired, t, R) || !n.retired.items.every(gt) || a && n.retired.total !== i.retired.total) throw Error("invalid retired catalogue");
 				this.#x = n, this.#C = t;
 			}
 			this.#T = null;
 		} catch (e) {
 			this.#k(o, s) && (this.#q(), this.#T = {
 				kind: "error",
-				key: Ue[e?.code] ?? "failed"
+				key: Xe[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#k(o, s) && (this.#o = !1, this.render(), this.#M());
@@ -5951,8 +6069,8 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		}, "retiredSaved", !0));
 	}
 	async #Z(e, t, n) {
-		let r = this.#p, i = this.#i, a = this.#S, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#k(r, i) && !this.#o && !this.#s && !this.#c && (t ? lt(t) && t.removal && this.#x?.retired.items.includes(t) && Array.from(this.#E("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#S === a && this.#E("ef-retired-remove") === e);
-		if (!c() || !ct(o) || typeof s != "string" || !H.test(s) || !window.confirm(this.#O("retiredRemoveConfirm", {
+		let r = this.#p, i = this.#i, a = this.#S, o = t ?? a?.document, s = t?.removal?.snapshot ?? a?.snapshot, c = () => this.#k(r, i) && !this.#o && !this.#s && !this.#c && (t ? gt(t) && t.removal && this.#x?.retired.items.includes(t) && Array.from(this.#E("ef-retired-items").children).includes(n) && Array.from(n.children).some((t) => Array.from(t.children).includes(e)) : this.#S === a && this.#E("ef-retired-remove") === e);
+		if (!c() || !ht(o) || typeof s != "string" || !B.test(s) || !window.confirm(this.#O("retiredRemoveConfirm", {
 			dashboard: o.dashboard,
 			incarnation: o.incarnation
 		})) || !c()) return;
@@ -5979,11 +6097,11 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			do {
 				let e = p, t = await this.#N("retired/list", {
 					offset: e,
-					limit: B,
+					limit: R,
 					...a ? { snapshot: a } : {}
 				});
 				if (!this.#k(r, i)) return;
-				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !H.test(t.snapshot) || a && t.snapshot !== a || !K(t.retired, e, B) || !t.retired.items.every(lt) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
+				if (t?.read_only !== !0 || t.serving !== !1 || typeof t.snapshot != "string" || !B.test(t.snapshot) || a && t.snapshot !== a || !W(t.retired, e, R) || !t.retired.items.every(gt) || c !== void 0 && t.retired.total !== c || t.retired.items.some((e) => e.dashboard === o.dashboard && e.incarnation === o.incarnation)) throw Error("unconfirmed removal catalogue");
 				a = t.snapshot, c = t.retired.total, e <= f && (n = {
 					catalogue: t,
 					offset: e
@@ -5997,7 +6115,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 		} catch (e) {
 			this.#k(r, i) && (this.#S = null, this.#c = !0, this.#T = {
 				kind: "error",
-				key: Ue[e?.code] ?? "failed"
+				key: Xe[e?.code] ?? "failed"
 			});
 		} finally {
 			this.#k(r, i) && (this.#o = !1, this.render(), this.#M());
@@ -6024,17 +6142,17 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			if (!this.#k(i, a)) return !1;
 			let g = e === "set_mode" ? ["entity_id", "mode"] : f ? ["mode"] : u ? ["entity_id"] : l ? ["retired_incarnation"] : d ? [] : ["finding_id", "action"];
-			if (h?.stored !== !0 || h.serving !== !1 || h.dashboard !== a || h.incarnation !== o.incarnation || !g.every((e) => h[e] === t[e]) || (f ? !G(h.changed) || !G(h.requested) || h.changed > h.requested || h.requested !== t.entity_ids.length || h.skipped !== void 0 && (!G(h.skipped) || h.changed + h.skipped > h.requested) : typeof h.changed != "boolean") || !G(h.edit_revision) || h.edit_revision !== o.edit_revision + +!!h.changed || !G(h.revision) || h.revision < o.revision) throw Error("unconfirmed storage");
+			if (h?.stored !== !0 || h.serving !== !1 || h.dashboard !== a || h.incarnation !== o.incarnation || !g.every((e) => h[e] === t[e]) || (f ? !U(h.changed) || !U(h.requested) || h.changed > h.requested || h.requested !== t.entity_ids.length || h.skipped !== void 0 && (!U(h.skipped) || h.changed + h.skipped > h.requested) : typeof h.changed != "boolean") || !U(h.edit_revision) || h.edit_revision !== o.edit_revision + +!!h.changed || !U(h.revision) || h.revision < o.revision) throw Error("unconfirmed storage");
 			if (u && (h.mode !== "excluded" || h.changed !== !0)) throw Error("unconfirmed activation");
-			if (d && (h.changed !== !0 || h.cleared_observed !== p || !G(h.audit_generation) || h.audit_generation !== o.audit_generation + 1 || h.revision > o.revision + 1)) throw Error("unconfirmed observed clear");
+			if (d && (h.changed !== !0 || h.cleared_observed !== p || !U(h.audit_generation) || h.audit_generation !== o.audit_generation + 1 || h.revision > o.revision + 1)) throw Error("unconfirmed observed clear");
 			if (l && (![
 				"added",
 				"already_pinned",
 				"skipped_excluded"
-			].every((e) => G(h[e])) || h.changed !== h.added > 0 || h.added + h.already_pinned + h.skipped_excluded !== this.#S.pins.total)) throw Error("invalid adoption counts");
+			].every((e) => U(h[e])) || h.changed !== h.added > 0 || h.added + h.already_pinned + h.skipped_excluded !== this.#S.pins.total)) throw Error("invalid adoption counts");
 			if (this.#a = null, await this.#L(i, a, s, c, { incarnation: o.incarnation }, r), !this.#k(i, a)) return !1;
 			if (this.#a.document.edit_revision < h.edit_revision) throw Error("stale storage readback");
-			if (d && (!it(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== h.edit_revision || this.#a.document.revision !== h.revision || this.#a.document.audit_generation !== h.audit_generation)) throw Error("unconfirmed observed clear readback");
+			if (d && (!dt(this.#a) || this.#a.document.counts.observed !== 0 || this.#a.entities.items.some((e) => e.observed) || this.#a.document.edit_revision !== h.edit_revision || this.#a.document.revision !== h.revision || this.#a.document.audit_generation !== h.audit_generation)) throw Error("unconfirmed observed clear readback");
 			if (u) {
 				let e = this.#a.entities.items.find((e) => e.entity_id === t.entity_id);
 				if (this.#a.document.edit_revision !== h.edit_revision || e?.excluded !== !0 || e.pinned !== !1 || e.inactive_exclusion !== void 0) throw Error("unconfirmed activation readback");
@@ -6061,31 +6179,31 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 	}
 	#$(e, t, n) {
 		let r = t === 0 && n === null;
-		A(this.#E(e + "-previous"), r), A(this.#E(e + "-next"), r);
+		j(this.#E(e + "-previous"), r), j(this.#E(e + "-next"), r);
 	}
 	#ee() {
 		let e = this.#D, t = this.#o || !!this.#s, n = this.#T;
-		O(this.#E("ef-retired-status"), n ? this.#O(n.key, n.values) : ""), k(this.#E("ef-retired-status"), "data-kind", n?.kind ?? ""), j(this.#E("ef-retired-load"), t), A(this.#E("ef-retired-empty"), !this.#x || this.#x.retired.total !== 0);
-		let r = this.#t.hass()?.language, i = M(this.#E("ef-retired-items"), this.#x?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
-			let r = U("div", void 0, "frow frow-action");
+		k(this.#E("ef-retired-status"), n ? this.#O(n.key, n.values) : ""), A(this.#E("ef-retired-status"), "data-kind", n?.kind ?? ""), M(this.#E("ef-retired-load"), t), j(this.#E("ef-retired-empty"), !this.#x || this.#x.retired.total !== 0);
+		let r = this.#t.hass()?.language, i = N(this.#E("ef-retired-items"), this.#x?.retired.items ?? [], (e) => e.incarnation, (e) => JSON.stringify([e, r]), (t, n) => {
+			let r = V("div", void 0, "frow frow-action");
 			r.setAttribute("data-retired", t.incarnation);
-			let i = U("div", void 0, "flabel");
-			i.append(U("span", t.dashboard), W(this.#O("retiredAt", {
+			let i = V("div", void 0, "flabel");
+			i.append(V("span", t.dashboard), H(this.#O("retiredAt", {
 				time: new Date(t.retired_at).toLocaleString(),
 				incarnation: t.incarnation
 			})));
-			let a = U("div", void 0, "fctl"), o = U("button", e.retiredInspect, "pbtn");
+			let a = V("div", void 0, "fctl"), o = V("button", e.retiredInspect, "pbtn");
 			if (o.setAttribute("type", "button"), o.setAttribute("data-action", "inspect"), o.addEventListener("click", () => this.#J(n(), 0, !0, r)), a.append(o), r.controls = { inspect: o }, t.removal) {
-				i.append(W(this.#O("retiredRemovalMarker", {
+				i.append(H(this.#O("retiredRemovalMarker", {
 					actor: t.removal.actor,
 					time: new Date(t.removal.at).toLocaleString()
 				})));
-				let o = U("button", e.retiredRemoveRetry, "pbtn");
+				let o = V("button", e.retiredRemoveRetry, "pbtn");
 				o.setAttribute("type", "button"), o.setAttribute("data-action", "retry-remove"), o.addEventListener("click", () => this.#Z(o, n(), r)), a.append(o), r.controls.retry = o;
 			}
 			return r.append(i, a), r;
 		});
-		for (let e of i) j(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && j(e.controls.retry, t || this.#c);
+		for (let e of i) M(e.controls.inspect, t || e.item.removal !== void 0), e.controls.retry && M(e.controls.retry, t || this.#c);
 		for (let [e, n, r] of [[
 			"ef-retired",
 			this.#x?.retired,
@@ -6094,57 +6212,57 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-retired-pins",
 			this.#S?.pins,
 			this.#w
-		]]) O(this.#E(e + "-page"), n ? this.#O("page", {
+		]]) k(this.#E(e + "-page"), n ? this.#O("page", {
 			first: n.items.length ? r + 1 : 0,
 			last: r + n.items.length,
 			total: n.total
-		}) : ""), j(this.#E(e + "-previous"), t || !n || r === 0), j(this.#E(e + "-next"), t || !n || n.next_offset === null), this.#$(e, r, n ? n.next_offset : null);
-		A(this.#E("ef-retired-preview"), !this.#S), j(this.#E("ef-retired-remove"), t || this.#c || !this.#S);
+		}) : ""), M(this.#E(e + "-previous"), t || !n || r === 0), M(this.#E(e + "-next"), t || !n || n.next_offset === null), this.#$(e, r, n ? n.next_offset : null);
+		j(this.#E("ef-retired-preview"), !this.#S), M(this.#E("ef-retired-remove"), t || this.#c || !this.#S);
 		let a = this.#Y();
-		if (A(this.#E("ef-retired-adopt"), !a), j(this.#E("ef-retired-adopt"), t || !a), O(this.#E("ef-retired-target"), a ? "" : e.retiredTargetRequired), M(this.#E("ef-retired-pins"), this.#S?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
-			let n = U("div", void 0, "frow"), r = U("div", void 0, "flabel");
-			return r.append(U("span", t.entity_id)), t.manual && r.append(W(this.#O("retiredAttribution", {
+		if (j(this.#E("ef-retired-adopt"), !a), M(this.#E("ef-retired-adopt"), t || !a), k(this.#E("ef-retired-target"), a ? "" : e.retiredTargetRequired), N(this.#E("ef-retired-pins"), this.#S?.pins.items ?? [], (e) => e.entity_id, (e) => JSON.stringify([e, r]), (t) => {
+			let n = V("div", void 0, "frow"), r = V("div", void 0, "flabel");
+			return r.append(V("span", t.entity_id)), t.manual && r.append(H(this.#O("retiredAttribution", {
 				mode: e[t.manual.mode],
 				actor: t.manual.actor,
 				time: new Date(t.manual.at).toLocaleString()
 			}))), n.append(r), n;
 		}), !this.#S) return;
 		let o = this.#S.document;
-		O(this.#E("ef-retired-identity"), `${o.dashboard} · ${this.#O("retiredAt", {
+		k(this.#E("ef-retired-identity"), `${o.dashboard} · ${this.#O("retiredAt", {
 			time: new Date(o.retired_at).toLocaleString(),
 			incarnation: o.incarnation
-		})}`), O(this.#E("ef-retired-counts"), this.#O("retiredCounts", o.counts)), A(this.#E("ef-retired-no-pins"), this.#S.pins.total !== 0);
+		})}`), k(this.#E("ef-retired-counts"), this.#O("retiredCounts", o.counts)), j(this.#E("ef-retired-no-pins"), this.#S.pins.total !== 0);
 	}
 	#te() {
 		let e = this.#E("ef-entities");
 		if (!this.#a) {
-			M(e, [], () => "", () => "", () => null);
-			for (let e of V) j(this.#E("ef-bulk-" + e), !0);
-			j(this.#E("ef-select-page"), !0), O(this.#E("ef-selected"), ""), O(this.#E("ef-volume-note"), ""), O(this.#E("ef-page"), ""), j(this.#E("ef-previous"), !0), j(this.#E("ef-next"), !0), this.#$("ef", 0, null), A(this.#E("ef-no-entities"), !0);
+			N(e, [], () => "", () => "", () => null);
+			for (let e of z) M(this.#E("ef-bulk-" + e), !0);
+			M(this.#E("ef-select-page"), !0), k(this.#E("ef-selected"), ""), k(this.#E("ef-volume-note"), ""), k(this.#E("ef-page"), ""), M(this.#E("ef-previous"), !0), M(this.#E("ef-next"), !0), this.#$("ef", 0, null), j(this.#E("ef-no-entities"), !0);
 			return;
 		}
 		let t = this.#D, n = this.#t.hass()?.states, r = this.#t.hass()?.language, i = this.#V(), a = (e, ...t) => {
-			let n = U("td", void 0, e);
+			let n = V("td", void 0, e);
 			return n.append(...t), n;
-		}, o = M(e, i, (e) => e.entity_id, (e) => JSON.stringify([
-			$e(e),
+		}, o = N(e, i, (e) => e.entity_id, (e) => JSON.stringify([
+			ot(e),
 			n?.[e.entity_id]?.attributes?.friendly_name ?? null,
 			r
 		]), (e, r) => {
-			let i = e.entity_id, o = e.inactive_exclusion !== void 0, s = U("tr");
+			let i = e.entity_id, o = e.inactive_exclusion !== void 0, s = V("tr");
 			s.setAttribute("data-entity-row", i);
-			let c = U("input");
+			let c = V("input");
 			c.setAttribute("type", "checkbox"), c.setAttribute("data-select", i), c.setAttribute("aria-label", this.#O("selectEntity", { entity: i })), c.addEventListener("change", () => {
 				c.checked ? this.#v.set(i, r()) : this.#v.delete(i), this.#te();
 			});
 			let l = n?.[i]?.attributes?.friendly_name, u = a("col-entity");
-			l && u.append(U("span", l, "entity-name"));
-			let d = U("code", i);
-			d.setAttribute("title", i), u.append(d), o && u.append(W(ot(e) ? this.#O("inactiveLabel", {
-				reason: t[Be[e.inactive_exclusion.reason]],
+			l && u.append(V("span", l, "entity-name"));
+			let d = V("code", i);
+			d.setAttribute("title", i), u.append(d), o && u.append(H(pt(e) ? this.#O("inactiveLabel", {
+				reason: t[qe[e.inactive_exclusion.reason]],
 				time: new Date(e.inactive_exclusion.at).toLocaleString()
 			}) : t.inactiveUnknown));
-			let f = U("small", this.#O("lastReadReportDay", { day: G(e.last_read_report_day) ? this.#O("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }), "entity-last");
+			let f = V("small", this.#O("lastReadReportDay", { day: U(e.last_read_report_day) ? this.#O("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable }), "entity-last");
 			u.append(f);
 			let p = [
 				e.static ? ["▦", t.configReference] : null,
@@ -6152,85 +6270,85 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 				e.observed ? ["↯", t.observed] : null
 			].filter(Boolean);
 			p.length || p.push(["●", t.manual]);
-			let m = U("span", p.map((e) => e[1]).join("\xA0· "), "reason-text");
+			let m = V("span", p.map((e) => e[1]).join("\xA0· "), "reason-text");
 			m.setAttribute("title", m.textContent);
-			let h = U("span", void 0, "reason-icons");
+			let h = V("span", void 0, "reason-icons");
 			for (let [e, t] of p) {
-				let n = U("span", e, "reason-icon");
+				let n = V("span", e, "reason-icon");
 				n.setAttribute("title", t), n.setAttribute("aria-label", t), h.append(n);
 			}
-			let g = U("span", G(e.last_read_report_day) ? this.#O("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable);
+			let g = V("span", U(e.last_read_report_day) ? this.#O("reportDay", { day: e.last_read_report_day }) : t.statusUnavailable);
 			g.setAttribute("data-report-day", "");
-			let _ = U("select");
+			let _ = V("select");
 			_.setAttribute("aria-label", this.#O("modeFor", { entity: i })), _.setAttribute("data-entity", i);
-			for (let e of V) {
+			for (let e of z) {
 				if (o && e === "excluded") continue;
-				let n = U("option", t[e]);
+				let n = V("option", t[e]);
 				n.value = e, _.append(n);
 			}
-			_.value = et(e), _.addEventListener("change", (e) => this.#B(i, e.target.value, r()));
+			_.value = st(e), _.addEventListener("change", (e) => this.#B(i, e.target.value, r()));
 			let v = a("col-override", _);
-			if (s.controls = [_], st(e)) {
-				let e = U("button", t.activateExclusion, "pbtn");
+			if (s.controls = [_], mt(e)) {
+				let e = V("button", t.activateExclusion, "pbtn");
 				e.setAttribute("type", "button"), e.setAttribute("data-action", "activate-exclusion"), e.addEventListener("click", () => this.#W(r(), s)), v.append(e), s.controls.push(e);
 			}
 			return s.pick = c, s.traffic = [a("col-access"), a("col-rate")], s.append(a("col-select", c), u, ...s.traffic, a("col-reason", m, h), a("col-last", g), v), s;
 		}), s = this.#a.volume?.available === !0, c = (e) => e.toLocaleString(r);
 		for (let e of o) {
-			e.controls[0].value !== et(e.item) && (e.controls[0].value = et(e.item));
-			for (let t of e.controls) j(t, this.#o || this.#c);
-			e.pick.checked !== this.#v.has(e.item.entity_id) && (e.pick.checked = this.#v.has(e.item.entity_id)), j(e.pick, this.#o || this.#c);
+			e.controls[0].value !== st(e.item) && (e.controls[0].value = st(e.item));
+			for (let t of e.controls) M(t, this.#o || this.#c);
+			e.pick.checked !== this.#v.has(e.item.entity_id) && (e.pick.checked = this.#v.has(e.item.entity_id)), M(e.pick, this.#o || this.#c);
 			let n = s ? e.item.volume : void 0, i = JSON.stringify([n ?? null, r]);
 			if (e.trafficSignature !== i) {
 				e.trafficSignature = i;
-				let [r, a] = e.traffic, o = (e, t, r) => e.replaceChildren(U("span", r(n[t + "_1h"]), Qe(n[t + "_1h_rank"])), " / ", U("span", r(n[t + "_24h"]), Qe(n[t + "_24h_rank"])));
-				n?.recorded ? (o(r, "changes", c), o(a, "bytes", Ze)) : (r.replaceChildren(U("span", n ? t.notRecorded : "—", "muted")), a.replaceChildren(U("span", "—", "muted")));
+				let [r, a] = e.traffic, o = (e, t, r) => e.replaceChildren(V("span", r(n[t + "_1h"]), at(n[t + "_1h_rank"])), " / ", V("span", r(n[t + "_24h"]), at(n[t + "_24h_rank"])));
+				n?.recorded ? (o(r, "changes", c), o(a, "bytes", it)) : (r.replaceChildren(V("span", n ? t.notRecorded : "—", "muted")), a.replaceChildren(V("span", "—", "muted")));
 			}
 		}
 		let l = this.#v.size;
-		O(this.#E("ef-selected"), l ? this.#O(l === 1 ? "selectedOne" : "selectedOther", { count: l }) : t.selectedNone);
+		k(this.#E("ef-selected"), l ? this.#O(l === 1 ? "selectedOne" : "selectedOther", { count: l }) : t.selectedNone);
 		let u = this.#E("ef-select-page"), d = i.filter((e) => this.#v.has(e.entity_id)).length;
-		u.checked = i.length > 0 && d === i.length, u.indeterminate = d > 0 && d < i.length, k(u, "aria-label", t.selectPage), j(u, this.#o || this.#c || !i.length);
+		u.checked = i.length > 0 && d === i.length, u.indeterminate = d > 0 && d < i.length, A(u, "aria-label", t.selectPage), M(u, this.#o || this.#c || !i.length);
 		let f = !this.#o && !this.#c;
-		for (let e of V) j(this.#E("ef-bulk-" + e), !f || !l);
-		for (let e of Je) {
+		for (let e of z) M(this.#E("ef-bulk-" + e), !f || !l);
+		for (let e of tt) {
 			let t = this.#E("ef-sort-" + e), n = e === this.#y;
-			k(t, "class", n ? "sorted" : ""), k(t, "data-dir", n ? this.#b ? "desc" : "asc" : "");
+			A(t, "class", n ? "sorted" : ""), A(t, "data-dir", n ? this.#b ? "desc" : "asc" : "");
 		}
-		O(this.#E("ef-volume-note"), s ? t.volumeNote : t.volumeUnavailable), A(this.#E("ef-no-entities"), i.length !== 0), O(this.#E("ef-page"), this.#O("page", {
+		k(this.#E("ef-volume-note"), s ? t.volumeNote : t.volumeUnavailable), j(this.#E("ef-no-entities"), i.length !== 0), k(this.#E("ef-page"), this.#O("page", {
 			first: this.#a.entities.items.length ? this.#d + 1 : 0,
 			last: this.#d + this.#a.entities.items.length,
 			total: this.#a.entities.total
-		})), j(this.#E("ef-previous"), this.#o || this.#d === 0), j(this.#E("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#$("ef", this.#d, this.#a.entities.next_offset);
+		})), M(this.#E("ef-previous"), this.#o || this.#d === 0), M(this.#E("ef-next"), this.#o || this.#a.entities.next_offset === null), this.#$("ef", this.#d, this.#a.entities.next_offset);
 	}
 	render() {
 		if (this.#t.hass()?.user?.is_admin === !1) {
 			this.hide();
 			return;
 		}
-		if (A(this.#E("all-entities"), !this.#n), !this.#n) return;
+		if (j(this.#E("all-entities"), !this.#n), !this.#n) return;
 		let e = this.#D;
-		for (let [t, n] of Object.entries(qe)) O(this.#E(t), e[n]);
+		for (let [t, n] of Object.entries(et)) k(this.#E(t), e[n]);
 		let t = this.#E("ef-dashboard"), n = JSON.stringify(this.#r.map((e) => e.dashboard));
 		if (t.dataset.options !== n) {
 			t.dataset.options = n, t.replaceChildren();
 			for (let e of this.#r) {
-				let n = U("option", e.dashboard);
+				let n = V("option", e.dashboard);
 				n.value = e.dashboard, t.append(n);
 			}
 		}
-		t.value !== this.#i && (t.value = this.#i), j(t, this.#o || this.#c || !this.#r.length), j(this.#E("ef-reload"), this.#o);
+		t.value !== this.#i && (t.value = this.#i), M(t, this.#o || this.#c || !this.#r.length), M(this.#E("ef-reload"), this.#o);
 		for (let e of [
 			"ef-add",
 			"ef-add-id",
 			"ef-search"
-		]) j(this.#E(e), this.#o || this.#c || !this.#a);
-		j(this.#E("ef-clear-observed"), this.#o || !!this.#s || this.#c || !at(this.#a));
+		]) M(this.#E(e), this.#o || this.#c || !this.#a);
+		M(this.#E("ef-clear-observed"), this.#o || !!this.#s || this.#c || !ft(this.#a));
 		for (let e of [
 			"ef-entities-card",
 			"ef-findings-card",
 			"ef-detail"
-		]) A(this.#E(e), !this.#a);
+		]) j(this.#E(e), !this.#a);
 		let r = this.#l?.kind === "ok" && ![
 			"findingSaved",
 			"retiredSaved",
@@ -6243,17 +6361,17 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			kind: "error",
 			key: "unavailable"
 		} : null);
-		O(this.#E("ef-status"), r ? this.#O(r.key, r.values) : ""), k(this.#E("ef-status"), "data-kind", r?.kind ?? ""), O(this.#E("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#ee(), this.#te();
+		k(this.#E("ef-status"), r ? this.#O(r.key, r.values) : ""), A(this.#E("ef-status"), "data-kind", r?.kind ?? ""), k(this.#E("ef-live-status"), this.#m?.unavailable ? e.liveUnavailable : ""), this.#ee(), this.#te();
 		let i = this.#a?.document, a = {};
 		if (i) {
 			let t = i.last_change;
 			Object.assign(a, {
 				"ef-dashboard-title": this.#O("documentTitle", { title: i.registration_status === "registered" && typeof i.title == "string" && i.title.trim() ? i.title : e.statusUnavailable }),
 				"ef-document-key": this.#O("documentKey", { key: i.dashboard }),
-				"ef-registration": this.#O("registrationStatus", { status: e[typeof i.registration_status == "string" && Object.hasOwn(ze, i.registration_status) ? ze[i.registration_status] : "statusUnavailable"] }),
-				"ef-observed-count": this.#O("observedCount", { count: G(i.counts?.observed) ? i.counts.observed : e.statusUnavailable }),
-				"ef-report-day": this.#O("reportDay", { day: G(i.report_day) ? i.report_day : e.statusUnavailable }),
-				"ef-last-change": t && rt(t.at) && G(t.added) && G(t.removed) && Array.isArray(t.reasons) && t.reasons.every((e) => typeof e == "string" && e.trim()) ? this.#O("lastChange", {
+				"ef-registration": this.#O("registrationStatus", { status: e[typeof i.registration_status == "string" && Object.hasOwn(Ke, i.registration_status) ? Ke[i.registration_status] : "statusUnavailable"] }),
+				"ef-observed-count": this.#O("observedCount", { count: U(i.counts?.observed) ? i.counts.observed : e.statusUnavailable }),
+				"ef-report-day": this.#O("reportDay", { day: U(i.report_day) ? i.report_day : e.statusUnavailable }),
+				"ef-last-change": t && ut(t.at) && U(t.added) && U(t.removed) && Array.isArray(t.reasons) && t.reasons.every((e) => typeof e == "string" && e.trim()) ? this.#O("lastChange", {
 					time: new Date(t.at).toLocaleString(),
 					added: t.added,
 					removed: t.removed,
@@ -6266,7 +6384,7 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					candidates: i.counts?.candidates ?? 0,
 					pins: i.counts?.pins ?? 0,
 					exclusions: i.counts?.exclusions ?? 0
-				}) + (G(i.counts?.inactive_exclusions) ? ` · ${this.#O("inactiveCount", { count: i.counts.inactive_exclusions })}` : ""),
+				}) + (U(i.counts?.inactive_exclusions) ? ` · ${this.#O("inactiveCount", { count: i.counts.inactive_exclusions })}` : ""),
 				"ef-analyzed": i.analyzed_at ? this.#O("analyzedAt", {
 					time: new Date(i.analyzed_at).toLocaleString(),
 					revision: i.revision
@@ -6292,23 +6410,23 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			"ef-analyzed",
 			"ef-findings-count",
 			"ef-findings-page"
-		]) O(this.#E(e), a[e] ?? "");
-		A(this.#E("ef-no-findings"), !i || this.#a.findings.items.length !== 0), j(this.#E("ef-findings-previous"), !i || this.#o || this.#f === 0), j(this.#E("ef-findings-next"), !i || this.#o || this.#a.findings.next_offset === null), this.#$("ef-findings", this.#f, i ? this.#a.findings.next_offset : null);
-		let o = this.#t.hass()?.language, s = M(this.#E("ef-findings"), this.#a?.findings.items ?? [], (e) => typeof e.id == "string" ? e.id : JSON.stringify(e), (e) => JSON.stringify([
+		]) k(this.#E(e), a[e] ?? "");
+		j(this.#E("ef-no-findings"), !i || this.#a.findings.items.length !== 0), M(this.#E("ef-findings-previous"), !i || this.#o || this.#f === 0), M(this.#E("ef-findings-next"), !i || this.#o || this.#a.findings.next_offset === null), this.#$("ef-findings", this.#f, i ? this.#a.findings.next_offset : null);
+		let o = this.#t.hass()?.language, s = N(this.#E("ef-findings"), this.#a?.findings.items ?? [], (e) => typeof e.id == "string" ? e.id : JSON.stringify(e), (e) => JSON.stringify([
 			e,
-			nt(e, i),
+			lt(e, i),
 			o
 		]), (t, n) => {
-			let r = U("div", void 0, "frow frow-compact");
+			let r = V("div", void 0, "frow frow-compact");
 			r.controls = [];
-			let a = U("div", void 0, "flabel");
-			if (a.append(U("span", String(t.type ?? "").replaceAll("_", " ")), U("small", t.reason)), a.append(W(this.#O("findingSource", {
+			let a = V("div", void 0, "flabel");
+			if (a.append(V("span", String(t.type ?? "").replaceAll("_", " ")), V("small", t.reason)), a.append(H(this.#O("findingSource", {
 				view: t.view ?? e.dashboard,
 				source: t.source
-			}))), t.size !== null && t.size !== void 0 && a.append(W(t.limit == null ? this.#O("findingSize", { size: t.size }) : this.#O("findingLimit", {
+			}))), t.size !== null && t.size !== void 0 && a.append(H(t.limit == null ? this.#O("findingSize", { size: t.size }) : this.#O("findingLimit", {
 				size: t.size,
 				limit: t.limit
-			}))), r.append(a), tt(t)) {
+			}))), r.append(a), ct(t)) {
 				r.setAttribute("data-finding", t.id), r.setAttribute("class", "frow frow-action");
 				let o = [
 					t.acknowledged ? e.findingAcknowledged : null,
@@ -6316,14 +6434,14 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 					t.acceptance_stale ? e.findingStale : null,
 					t.present ? null : e.findingAbsent
 				].filter(Boolean);
-				a.append(W(o.length ? o.join(" · ") : e.findingPending));
-				let s = U("div", void 0, "fctl"), c = [
+				a.append(H(o.length ? o.join(" · ") : e.findingPending));
+				let s = V("div", void 0, "fctl"), c = [
 					t.present && !t.acknowledged ? "acknowledge" : null,
-					nt(t, i) ? "accept" : null,
+					lt(t, i) ? "accept" : null,
 					t.acknowledged || t.accepted || t.acceptance_stale || !t.present ? "restore" : null
 				].filter(Boolean);
 				for (let t of c) {
-					let i = U("button", e[{
+					let i = V("button", e[{
 						acknowledge: "findingAcknowledge",
 						accept: "findingAccept",
 						restore: "findingRestore"
@@ -6334,11 +6452,11 @@ var Fe = "schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Pas
 			}
 			return r;
 		});
-		for (let e of s) for (let t of e.controls) j(t, this.#o || this.#c);
+		for (let e of s) for (let t of e.controls) M(t, this.#o || this.#c);
 	}
 };
 // src/tab-bar.mjs
-function dt({ bar: e, nav: t, burger: n, doc: r }) {
+function vt({ bar: e, nav: t, burger: n, doc: r }) {
 	let i = (t) => e.classList.contains(t);
 	function a(t) {
 		e.classList.toggle("nav-open", !!t), n.setAttribute("aria-expanded", t ? "true" : "false");
@@ -6360,42 +6478,42 @@ function dt({ bar: e, nav: t, burger: n, doc: r }) {
 		setOpen: a
 	};
 }
-var q = Object.freeze([
+var G = Object.freeze([
 	"settings",
 	"entities",
 	"profiles",
 	"backups",
 	"logs"
-]), ft = 5e3, pt = 1e3, mt = [
+]), yt = 5e3, bt = 1e3, xt = [
 	2,
 	3,
 	4,
 	5,
 	6,
 	7
-], ht = {
+], St = {
 	2: "V",
 	3: "D",
 	4: "I",
 	5: "W",
 	6: "E",
 	7: "F"
-}, gt = {
+}, Ct = {
 	2: "levelVerbose",
 	3: "levelDebug",
 	4: "levelInfo",
 	5: "levelWarning",
 	6: "levelError",
 	7: "levelFatal"
-}, _t = /* @__PURE__ */ new Set([
+}, wt = /* @__PURE__ */ new Set([
 	"udp",
 	"tcp",
 	"http"
-]), vt = {
+]), Tt = {
 	log_host_required: "errorHost",
 	log_sink_unavailable: "errorSaved",
 	log_destination_invalid: "errorInvalid"
-}, yt = (e) => `/panel-assistant/all/${e}`, bt = `
+}, Et = (e) => `/panel-assistant/all/${e}`, Dt = `
   .all{flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:0 max(clamp(8px,50vw - 409px,20px),calc(50% - 930px)) clamp(8px,50% - 409px,20px);background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;${p}}
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
@@ -6404,25 +6522,75 @@ var q = Object.freeze([
   .all select{min-height:0;flex:initial}
 
   .all #all-profiles .note,.all #all-profiles pre{overflow-wrap:anywhere}
-  /* A field row's button may wrap its label; it then grows from the shared 34 px height instead of drawing
-     its second line below its box. */
-  .all #pr-assign-section .fctl>.pbtn,.all #pr-recovery-section .fctl>.pbtn{white-space:normal;max-width:100%;box-sizing:border-box;height:auto;min-height:34px}
-  /* The editor's actions share a phone's width two to a line: a long label wraps inside its button
-     rather than running over the one beside it. */
-  .all .profile-actions .pbtn{white-space:normal;height:auto;min-height:32px}
-  /* A field row's menu starts at its own width, so when the label beside it leaves too little room the
-     menu moves below the label instead of cutting its choice. The library picker keeps its set width. */
-  .all #all-profiles .frow-field>.flabel:not(#pr-library-label)+.fctl{flex-basis:auto}
-  /* A fact longer than its line wraps with a hanging indent: its first line starts with the separator in
-     the clipped margin (tokens .fact-line), the lines after it start inside the line, not in that margin. */
-  .all .fact-line .fact{box-sizing:border-box;padding-left:1.1em;text-indent:-1.1em}
-  .all .fact-line .fact>*{text-indent:0}
-  /* The library filter is a switch on the profile picker's own line; on a line too short for its label
-     (a phone, a long translation, enlarged text) the label wraps beside the switch. */
-  /* The picker's choices are long; it keeps a set width so the switch stays on its line. */
-  .all #pr-library{max-width:24rem}
-  .all #pr-library-label~.fctl{max-width:none}
-  .all .profile-filter{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;align-items:center;gap:8px;cursor:pointer}
+  /* Profiles tab (2026-11 redesign): the order of work runs down the page. A numbered step sits before
+     its card title; Check and Send share a row on a laptop and stack on a phone. */
+  .all #all-profiles>.card,.all #all-profiles>.pr-warning{margin:0 0 18px}
+  .all .pr-step::before{content:attr(data-step)}
+  .all .pr-step{display:inline-grid;place-items:center;width:1.35em;height:1.35em;margin-right:6px;border-radius:50%;background:var(--primary);color:var(--primary-text);font-size:.78em;letter-spacing:0;vertical-align:.1em}
+  .all .pr-warning{background:var(--setup-bg);color:var(--setup-fg);border-radius:10px;padding:10px 14px}
+  .all .pr-quiet{color:var(--dim);font-size:.82rem;margin:4px 0}
+  .all #pr-panels-section>summary .pill{font-weight:400;text-transform:none;letter-spacing:0}
+  .all .pr-attention{color:var(--fg-warn);font-weight:600}
+  /* A menu and the button beside it share the label's text baseline, not the row's centre line. */
+  .all #all-profiles .frow-field>.fctl{align-items:baseline}
+  /* Your panels: one grid per row, with the same column widths in every row so the menus line up. */
+  .all .pr-prow{display:grid;grid-template-columns:minmax(9em,1fr) minmax(14em,1.6fr) 19em;gap:4px 16px;align-items:baseline;padding:10px 0;border-top:1px solid var(--config-divider)}
+  .all .pr-prow-head{border-top:0;padding:0 0 4px;margin-top:10px;font-size:.75rem;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+  .all .pr-prow-head>:last-child,.all .pr-pstate{justify-self:end;text-align:right}
+  .all .pr-pname{font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .all .pr-pname small{display:block;font-weight:400;color:var(--dim);font-size:.78rem}
+  .all .pr-pchoice{min-width:0}
+  .all .pr-pchoice select{max-width:100%}
+  .all .pr-pstate{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+  .all .pr-pstate small{display:block;color:var(--dim);font-size:.75rem;margin-top:2px}
+  .all .pr-chip{display:inline-block;font-size:.72rem;line-height:1.3;padding:1px 7px;border-radius:10px;border:1px solid var(--border-strong);color:var(--text-soft);white-space:nowrap}
+  .all .pr-chip.ok{color:var(--fg-ok);border-color:currentColor}
+  .all .pr-chip.wait{color:var(--fg-warn);border-color:currentColor}
+  .all .pr-chip.bad{color:var(--fg-bad);border-color:currentColor}
+  .all .pr-chip.run{background:var(--primary);border-color:var(--primary);color:var(--primary-text)}
+  /* Viewport queries, not a container: a container would hold the full-window editor inside it. */
+  @media (max-width:760px){
+    .all .pr-prow{grid-template-columns:minmax(0,1fr) auto}
+    .all .pr-prow-head{display:none}
+    .all .pr-pchoice{grid-column:1 / -1;grid-row:2}
+    .all .pr-pchoice select{width:100%}
+  }
+  /* Edit: the editor keeps the height its bar was dragged to; over the whole window it fills it. */
+  .all .pr-editor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:.82rem;color:var(--dim)}
+  .all .pr-editor-frame{border:1px solid var(--border);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
+  .all .pr-editor-frame .profile-editor,.all .pr-editor-frame .profile-source-fallback{height:100%;min-height:0}
+  .all .pr-grip{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--dim);border:1px solid var(--border);border-radius:0 0 8px 8px;padding:4px 0 5px;cursor:ns-resize;user-select:none;touch-action:none;background:var(--input-bg)}
+  .all .pr-grip-bar{width:40px;height:4px;border-radius:2px;background:var(--border-strong)}
+  .all .pr-grip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .all .pr-edit-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}
+  .all .pr-edit-foot .note{margin:0}
+  .all .pr-full{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:10px;padding:12px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+  .all .pr-full[hidden]{display:none}
+  .all .pr-full:focus{outline:none}
+  .all .pr-full-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline}
+  .all .pr-full-bar b{margin-right:auto}
+  .all .pr-full-home{min-height:0;min-width:0}
+  .all .pr-editor-frame.pr-editor-full{height:100%!important;border-bottom:1px solid var(--border);border-radius:8px}
+  /* Check: problems, then the changes against what the panel runs. */
+  .all .pr-result{display:grid;gap:10px}
+  /* Send: buttons and their descriptions top-aligned, descriptions sharing one left edge. */
+  .all .pr-send{display:grid;grid-template-columns:fit-content(45%) minmax(0,1fr);column-gap:14px;align-items:start}
+  .all .pr-send .pbtn{white-space:normal;height:auto;min-height:32px;text-align:left}
+  /* The type menu takes a line of its own under its button and help, across the card, so a long type name is not cut. */
+  .all .pr-send-row>.pr-type-pick{grid-column:1/-1;border-top:0;padding-top:0}
+  /* A menu sizes itself to its longest choice; at 100% of its cell it takes the column's width instead of setting it. */
+  .all .pr-type-pick select{width:100%;min-width:0}
+  .all .pr-send-row{display:contents}
+  .all .pr-send-row>*{padding:10px 0;border-top:1px solid var(--config-divider)}
+  .all .pr-send-row:first-child>*{border-top:0;padding-top:0}
+  .all .pr-send-row p{margin:0;font-size:.85rem;color:var(--text-soft);line-height:1.4}
+  @media (max-width:560px){.all .pr-send{grid-template-columns:minmax(0,1fr)}.all .pr-send-row>p{border-top:0;padding-top:0}}
+  /* Panel tools: one line per listed profile, its own button at the end. */
+  .all .pr-irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--config-divider)}
+  .all .pr-irow:first-child{border-top:0}
+  .all .pr-iname{font-weight:600}
+  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem}
+  .all .pr-irow>.pbtn{grid-column:2;grid-row:1 / span 2}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
   @container entitytable (width > 710px){.all .entity-table .col-access{width:120px}.all .entity-table .col-rate{width:140px}.all .entity-table .col-reason{width:175px}.all .entity-table td.col-reason{white-space:normal}}
@@ -6434,7 +6602,7 @@ var q = Object.freeze([
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
   .all .entity-table td.col-override{white-space:normal}
   .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}
-`, xt = `<section id="all" class="all" hidden>
+`, Ot = `<section id="all" class="all" hidden>
   <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
   <div id="all-settings" class="cards">
     <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
@@ -6453,7 +6621,7 @@ var q = Object.freeze([
     </section>
     <div class="cfg-help" id="log-help" role="dialog" aria-labelledby="log-help-title"><div class="cfg-help-head"><b id="log-help-title"></b><button class="cfg-help-close" id="log-help-close" type="button"></button></div><div class="cfg-help-body"><p id="log-card-help"></p></div></div>
   </div>
-  ${ke}
+  ${Ae}
   ${be}
   <div id="all-logs" hidden>
     <p id="logs-note" class="notice" hidden><span id="logs-note-text" class="notice-text"></span> <span class="notice-action"><a id="logs-note-link"></a></span></p>
@@ -6470,8 +6638,8 @@ var q = Object.freeze([
       <p id="logs-hint" class="note note-measure"></p>
     </section>
   </div>
-  ${We}
-</section>`, St = {
+  ${Ze}
+</section>`, kt = {
 	"tab-settings": "tabSettings",
 	"tab-entities": "tabEntities",
 	"tab-profiles": "tabProfiles",
@@ -6504,35 +6672,35 @@ var q = Object.freeze([
 	"label-search": "searchLabel",
 	"desc-search": "descSearch"
 };
-function Ct(e, t) {
+function At(e, t) {
 	let n = document.createElement("option");
 	return n.value = e, n.textContent = t, n;
 }
-function J(e, t) {
+function K(e, t) {
 	let n = e.value;
 	e.replaceChildren();
-	for (let [n, r] of t) e.append(Ct(n, r));
+	for (let [n, r] of t) e.append(At(n, r));
 	e.value = n;
 }
-function Y(e, t = 2) {
+function q(e, t = 2) {
 	return String(e).padStart(t, "0");
 }
-function wt(e) {
+function jt(e) {
 	let t = new Date(e);
-	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${Y(t.getMonth() + 1)}-${Y(t.getDate())} ${Y(t.getHours())}:${Y(t.getMinutes())}:${Y(t.getSeconds())}.${Y(t.getMilliseconds(), 3)}`;
+	return Number.isNaN(t.getTime()) ? String(e ?? "") : `${t.getFullYear()}-${q(t.getMonth() + 1)}-${q(t.getDate())} ${q(t.getHours())}:${q(t.getMinutes())}:${q(t.getSeconds())}.${q(t.getMilliseconds(), 3)}`;
 }
-function Tt(e) {
-	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && mt.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
+function Mt(e) {
+	return e && typeof e.entry_id == "string" && typeof e.panel == "string" && typeof e.timestamp == "string" && (e.source === "app" || e.source === "system") && xt.includes(e.priority) && typeof e.tag == "string" && typeof e.message == "string" && Number.isInteger(e.pid);
 }
-function Et(e, t, n = !1) {
-	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Tt).map((e) => ({
+function Nt(e, t, n = !1) {
+	let r = n ? 0 : e.reduce((e, t) => Math.max(e, t.order), 0), i = (Array.isArray(t) ? t : []).filter(Mt).map((e) => ({
 		...e,
 		time: Date.parse(e.timestamp) || 0,
 		order: ++r
 	}));
-	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, ft);
+	return [...n ? [] : e, ...i].sort((e, t) => t.time - e.time || t.order - e.order).slice(0, yt);
 }
-function Dt(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
+function Pt(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } = {}) {
 	let a = i.trim().toLowerCase();
 	return e.filter((e) => (!t || e.entry_id === t) && (!n || e.source === n) && e.priority >= r && (!a || [
 		e.panel,
@@ -6540,7 +6708,7 @@ function Dt(e, { panel: t = "", source: n = "", priority: r = 2, text: i = "" } 
 		e.message
 	].some((e) => e.toLowerCase().includes(a))));
 }
-var Ot = class {
+var Ft = class {
 	#e;
 	#t;
 	#n;
@@ -6575,12 +6743,12 @@ var Ot = class {
 	#E = null;
 	#D = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#y = new ut(e, t), this.#e = new Ie(e, t), this.#b = new Oe(e, t);
-		for (let e of q) {
+		this.#t = e, this.#n = t, this.#y = new _t(e, t), this.#e = new He(e, t), this.#b = new ke(e, t);
+		for (let e of G) {
 			let t = this.#D(`tab-${e}`);
-			t.setAttribute("href", yt(e)), t.addEventListener("click", (t) => this.#k(t, e));
+			t.setAttribute("href", Et(e)), t.addEventListener("click", (t) => this.#k(t, e));
 		}
-		this.#S = dt({
+		this.#S = vt({
 			bar: this.#D("all-topbar"),
 			nav: this.#D("all-tabs"),
 			burger: this.#D("all-menu"),
@@ -6593,7 +6761,7 @@ var Ot = class {
 			}, 120);
 		});
 		let r = this.#D("logs-note-link");
-		r.setAttribute("href", yt("settings")), r.addEventListener("click", (e) => this.#k(e, "settings"));
+		r.setAttribute("href", Et("settings")), r.addEventListener("click", (e) => this.#k(e, "settings"));
 		let i = this.#D("log-help"), a = this.#D("log-help-button"), o = (e) => {
 			if (i.classList.toggle("open", e), a.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof a.getBoundingClientRect != "function") return;
 			let t = a.getBoundingClientRect();
@@ -6647,7 +6815,7 @@ var Ot = class {
 	}
 	show(e) {
 		let t = this.#r;
-		this.#r = q.includes(e) ? e : "settings";
+		this.#r = G.includes(e) ? e : "settings";
 		let n = !this.#i;
 		this.#i = !0, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#M(), this.render();
 	}
@@ -6703,9 +6871,9 @@ var Ot = class {
 			if (this.#d !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
 			n !== this.#m && (this.#m = n, this.#h = 0, this.#g = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(Tt).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
-			if (e.kind === "backlog") this.#u = Et([], r, !0);
-			else if (e.kind === "records") this.#u = Et(this.#u, r);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(Mt).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#h = Math.max(this.#h, e.sequence), this.#g === null || e.sequence > this.#g));
+			if (e.kind === "backlog") this.#u = Nt([], r, !0);
+			else if (e.kind === "records") this.#u = Nt(this.#u, r);
 			else return;
 			this.render();
 		}, { type: "panel_assistant/fleet_logs" }, { resubscribe: !1 })), t.unsubscribe.catch(() => {
@@ -6727,8 +6895,8 @@ var Ot = class {
 		]);
 		if (t === this.#_) return;
 		this.#_ = t;
-		let n = mt.map((t) => [String(t), e[gt[t]]]);
-		J(this.#D("log-destination"), [
+		let n = xt.map((t) => [String(t), e[Ct[t]]]);
+		K(this.#D("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -6739,13 +6907,13 @@ var Ot = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), J(this.#D("log-app-level"), n), J(this.#D("log-system-level"), [["0", e.levelOff], ...n]), J(this.#D("log-source"), [
+		]), K(this.#D("log-app-level"), n), K(this.#D("log-system-level"), [["0", e.levelOff], ...n]), K(this.#D("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem]
-		]), J(this.#D("log-priority"), n), this.#D("log-priority").value = String(this.#f.priority);
+		]), K(this.#D("log-priority"), n), this.#D("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), J(this.#D("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#D("log-panel").value = this.#f.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), K(this.#D("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#D("log-panel").value = this.#f.panel;
 	}
 	async #I() {
 		let e = this.#n.hass();
@@ -6755,7 +6923,7 @@ var Ot = class {
 			return;
 		}
 		let t = this.#D("log-destination").value;
-		if (_t.has(t) && !this.#D("log-host").value.trim()) {
+		if (wt.has(t) && !this.#D("log-host").value.trim()) {
 			this.#l = {
 				kind: "error",
 				key: "errorHost"
@@ -6775,7 +6943,7 @@ var Ot = class {
 			system_level: Number(this.#D("log-system-level").value),
 			also_home_assistant: this.#D("log-also").checked === !0
 		};
-		_t.has(t) && (r.host = this.#D("log-host").value, r.port = Number(this.#D("log-port").value) || 514);
+		wt.has(t) && (r.host = this.#D("log-host").value, r.port = Number(this.#D("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
 			this.#a = t, this.#v === n && (this.#o = !1, this.#P(t.policy)), this.#l = {
@@ -6785,7 +6953,7 @@ var Ot = class {
 		} catch (e) {
 			this.#l = {
 				kind: "error",
-				key: vt[e?.code] ?? "errorFailed"
+				key: Tt[e?.code] ?? "errorFailed"
 			};
 		} finally {
 			this.#s = !1;
@@ -6839,34 +7007,34 @@ var Ot = class {
 	}
 	render() {
 		let e = this.#t, t = this.#O;
-		A(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(St)) O(this.#D(e), t[n]);
-		k(this.#D("log-help-button"), "aria-label", t.logsHelp), k(this.#D("log-help-close"), "aria-label", t.close), k(this.#D("all-menu"), "aria-label", t.menu), O(this.#D("all-menu"), "☰"), O(this.#D("log-help-close"), "×");
-		for (let e of q) {
+		j(e.querySelector("#all"), !this.#i);
+		for (let [e, n] of Object.entries(kt)) k(this.#D(e), t[n]);
+		A(this.#D("log-help-button"), "aria-label", t.logsHelp), A(this.#D("log-help-close"), "aria-label", t.close), A(this.#D("all-menu"), "aria-label", t.menu), k(this.#D("all-menu"), "☰"), k(this.#D("log-help-close"), "×");
+		for (let e of G) {
 			let t = this.#D(`tab-${e}`);
-			k(t, "class", e === this.#r ? "active" : null), k(t, "aria-current", e === this.#r ? "page" : null);
+			A(t, "class", e === this.#r ? "active" : null), A(t, "aria-current", e === this.#r ? "page" : null);
 		}
-		let n = q.map((e) => t[St[`tab-${e}`]]).join("\n");
-		if (this.#i && n !== this.#C && this.#S.fit() && (this.#C = n), A(this.#D("all-settings"), this.#r !== "settings"), A(this.#D("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#b.show() : this.#b.hide(), !this.#i) return;
+		let n = G.map((e) => t[kt[`tab-${e}`]]).join("\n");
+		if (this.#i && n !== this.#C && this.#S.fit() && (this.#C = n), j(this.#D("all-settings"), this.#r !== "settings"), j(this.#D("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#y.show() : this.#y.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#b.show() : this.#b.hide(), !this.#i) return;
 		this.#F();
 		let r = this.#D("log-destination").value;
-		A(this.#D("row-host"), !_t.has(r)), A(this.#D("row-port"), !_t.has(r)), A(this.#D("row-also"), !_t.has(r) && !r.startsWith("saved:"));
+		j(this.#D("row-host"), !wt.has(r)), j(this.#D("row-port"), !wt.has(r)), j(this.#D("row-also"), !wt.has(r) && !r.startsWith("saved:"));
 		let i = this.#D("log-result");
-		O(i, this.#l ? t[this.#l.key] : ""), A(this.#D("row-result"), !this.#l), k(i, "data-kind", this.#l ? this.#l.kind : null), A(this.#D("search-card"), !this.#w);
+		k(i, this.#l ? t[this.#l.key] : ""), j(this.#D("row-result"), !this.#l), A(i, "data-kind", this.#l ? this.#l.kind : null), j(this.#D("search-card"), !this.#w);
 		let a = this.#D("search-result");
-		O(a, this.#E ? t[this.#E.key] : ""), A(this.#D("row-search-result"), !this.#E), k(a, "data-kind", this.#E ? this.#E.kind : null);
+		k(a, this.#E ? t[this.#E.key] : ""), j(this.#D("row-search-result"), !this.#E), A(a, "data-kind", this.#E ? this.#E.kind : null);
 		let o = this.#R();
-		A(this.#D("logs-note"), !o), O(this.#D("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), A(this.#D("logs-note-link"), !o?.settings);
+		j(this.#D("logs-note"), !o), k(this.#D("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), j(this.#D("logs-note-link"), !o?.settings);
 		let c = this.#D("log-pause");
-		O(c, this.#p ? t.resume : t.pause), k(c, "class", this.#p ? "pbtn on" : "pbtn"), k(c, "aria-pressed", String(!!this.#p)), k(this.#D("log-filter"), "placeholder", t.filterText), k(this.#D("log-filter"), "aria-label", t.filterText);
-		let l = Dt(this.#p ?? this.#u, this.#f).slice(0, pt), u = this.#D("log-list");
-		M(u, l, (e) => e, () => "", (e) => {
+		k(c, this.#p ? t.resume : t.pause), A(c, "class", this.#p ? "pbtn on" : "pbtn"), A(c, "aria-pressed", String(!!this.#p)), A(this.#D("log-filter"), "placeholder", t.filterText), A(this.#D("log-filter"), "aria-label", t.filterText);
+		let l = Pt(this.#p ?? this.#u, this.#f).slice(0, bt), u = this.#D("log-list");
+		N(u, l, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
-			t.setAttribute("class", `lg-line lg-${ht[e.priority]}`);
+			t.setAttribute("class", `lg-line lg-${St[e.priority]}`);
 			let n = [
-				["lg-meta", wt(e.timestamp)],
+				["lg-meta", jt(e.timestamp)],
 				["lg-panel", e.panel],
-				["lg-meta", `${e.source} ${ht[e.priority]}/${e.tag}(${e.pid})`],
+				["lg-meta", `${e.source} ${St[e.priority]}/${e.tag}(${e.pid})`],
 				["lg-msg", e.message]
 			];
 			for (let [e, r] of n) {
@@ -6874,10 +7042,10 @@ var Ot = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), A(u, l.length === 0), A(this.#D("logs-empty"), l.length !== 0);
+		}), j(u, l.length === 0), j(this.#D("logs-empty"), l.length !== 0);
 	}
-}, kt = "https://github.com/panel-assistant/ha-integration", At = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", X = "panel-assistant-ui", jt = "panel-assistant-config-view", Mt = "ha-paneld.configure.view.v1";
-function Nt(e) {
+}, It = "https://github.com/panel-assistant/ha-integration", Lt = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12", J = "panel-assistant-ui", Rt = "panel-assistant-config-view", zt = "ha-paneld.configure.view.v1";
+function Bt(e) {
 	return !e || typeof e.advanced != "boolean" || typeof e.descriptions != "boolean" || !Array.isArray(e.revealed) || e.revealed.length > 100 || !e.revealed.every((e) => typeof e == "string" && e.length <= 128) || e.filter !== void 0 && (typeof e.filter != "string" || e.filter.length > 512) ? null : {
 		advanced: e.advanced,
 		descriptions: e.descriptions,
@@ -6885,27 +7053,27 @@ function Nt(e) {
 		filter: e.filter ?? ""
 	};
 }
-var Pt = "panel-assistant-wait", Ft = "panel-assistant-ready", It = 2e3, Lt = 15e4, Rt = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", zt = "/config/integrations/dashboard/add?domain=panel_assistant", Bt = "/config/integrations/integration/panel_assistant", Vt = /* @__PURE__ */ new Set([
+var Vt = "panel-assistant-wait", Ht = "panel-assistant-ready", Ut = 2e3, Wt = 15e4, Gt = "allow-scripts allow-forms allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox", Kt = "/config/integrations/dashboard/add?domain=panel_assistant", qt = "/config/integrations/integration/panel_assistant", Jt = /* @__PURE__ */ new Set([
 	"reachable",
 	"unreachable",
 	"not_loaded",
 	"restarting"
-]), Ht = /* @__PURE__ */ new Set([
+]), Yt = /* @__PURE__ */ new Set([
 	"update",
 	"settings",
 	"recovery",
 	"reboot"
-]), Ut = "panel_assistant/sidebar_updates", Wt = 5e3, Gt = /* @__PURE__ */ new Set([
+]), Xt = "panel_assistant/sidebar_updates", Zt = 5e3, Qt = /* @__PURE__ */ new Set([
 	"current",
 	"added",
 	"updated",
 	"removed"
 ]);
-function Kt(e) {
+function $t(e) {
 	if (!e || !Array.isArray(e.panels) || e.panels.length > 200) throw Error("invalid panels");
 	let t = /* @__PURE__ */ new Set();
 	return e.panels.map((e) => {
-		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Vt.has(e.state) || e.state === "restarting" && !Ht.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
+		if (!e || typeof e.entry_id != "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(e.entry_id) || t.has(e.entry_id) || typeof e.title != "string" || e.title.length > 256 || !Jt.has(e.state) || e.state === "restarting" && !Yt.has(e.reason) || e.device_id !== null && e.device_id !== void 0 && typeof e.device_id != "string" || e.catalog !== void 0 && !(Number.isSafeInteger(e.catalog) && e.catalog >= 0)) throw Error("invalid panel");
 		return t.add(e.entry_id), {
 			entry_id: e.entry_id,
 			title: e.title,
@@ -6916,26 +7084,26 @@ function Kt(e) {
 		};
 	});
 }
-function qt(e) {
+function en(e) {
 	return typeof e == "string" ? e.match(/^\/api\/panel_assistant\/embed\/([A-Za-z0-9_-]{43})\/$/)?.[1] ?? null : null;
 }
-var Jt = /* @__PURE__ */ new Set([
+var tn = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
 	"logs",
 	"entities"
 ]);
-function Yt(e) {
+function nn(e) {
 	let [t = "", n, r] = typeof e == "string" ? e.slice(1).split("/") : [];
 	return t === "all" ? {
 		entryId: t,
-		suffix: q.includes(n) ? n : ""
+		suffix: G.includes(n) ? n : ""
 	} : t && n === "profiles" ? {
 		entryId: "all",
 		suffix: n,
 		replace: !0
-	} : Jt.has(n) ? {
+	} : tn.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
 	} : {
@@ -6943,13 +7111,13 @@ function Yt(e) {
 		suffix: ""
 	};
 }
-function Xt(e, t = "en") {
+function rn(e, t = "en") {
 	return s(o("sidebar", t).opening, { panel: typeof e == "string" ? e : "" });
 }
-function Zt(e) {
+function an(e) {
 	history.pushState(null, "", e), window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: !1 } }));
 }
-var Qt = class extends HTMLElement {
+var on = class extends HTMLElement {
 	get #e() {
 		return o("sidebar", this.#t?.language);
 	}
@@ -6978,7 +7146,7 @@ var Qt = class extends HTMLElement {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
 		let n = ++this.#D;
-		this.#Y(() => this.#O >= n, It);
+		this.#Y(() => this.#O >= n, Ut);
 	};
 	#C = /* @__PURE__ */ new Map();
 	#w = 0;
@@ -6988,27 +7156,27 @@ var Qt = class extends HTMLElement {
 	#O = 0;
 	#k = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
-		if (e.data?.type === jt && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
+		if (e.data?.type === Rt && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#E = Nt(JSON.parse(localStorage.getItem(Mt))) ?? this.#E;
+					this.#E = Bt(JSON.parse(localStorage.getItem(zt))) ?? this.#E;
 				} catch {}
 				this.#Q({
-					type: jt,
+					type: Rt,
 					value: this.#E
 				});
 			} else {
-				let t = Nt(e.data.value);
+				let t = Bt(e.data.value);
 				if (!t) return;
 				this.#E = t;
 				try {
-					localStorage.setItem(Mt, JSON.stringify(t));
+					localStorage.setItem(zt, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === Pt || n === Ft) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ft), this.#O++, n === Pt ? this.#X() : this.#J(e.data.page)), this.#te()) : this.#ee(e);
+		} else (n === Vt || n === Ht) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Ht), this.#O++, n === Vt ? this.#X() : this.#J(e.data.page)), this.#te()) : this.#ee(e);
 	};
 	constructor() {
-		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + bt)}
+		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + Dt)}
       :host{display:block;height:100vh;height:100dvh;overflow:hidden;color:var(--primary-text-color,#212121)}
       [hidden]{display:none!important}
       .root{display:flex;flex-direction:column;height:100%;overflow:hidden}
@@ -7081,19 +7249,19 @@ var Qt = class extends HTMLElement {
       <div id="more">
       <a id="device"><svg class="wide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z"/></svg><svg class="menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19,18H5V6H19M21,4H3C1.89,4 1,4.89 1,6V18A2,2 0 0,0 3,20H21A2,2 0 0,0 23,18V6C23,4.89 22.1,4 21,4Z"/></svg><span class="item-label" data-message="showDevice"></span></a>
       <div id="spacer"></div>
-      <a id="github" href="${kt}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${At}"/></svg><span class="item-label" data-message="github"></span></a>
+      <a id="github" href="${It}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${Lt}"/></svg><span class="item-label" data-message="github"></span></a>
       <a id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg><span id="add-label" class="item-label" data-message="addPanel"></span></a>
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${yt("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${xt}<iframe id="frame" sandbox="${Rt}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${Et("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${Ot}<iframe id="frame" sandbox="${Gt}"></iframe></div>`;
 		let e = this.shadowRoot;
-		this.#b = new de(e, {
+		this.#b = new ue(e, {
 			host: this,
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
-			navigate: Zt
-		}), this.#y = new Ot(e, {
+			navigate: an
+		}), this.#y = new Ft(e, {
 			hass: () => this.#t,
 			choose: (e) => this.#H(e)
 		});
@@ -7117,12 +7285,12 @@ var Qt = class extends HTMLElement {
 			if (this.#j(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
 			let n = this.#_;
-			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), Zt(t);
+			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), an(t);
 		});
-		for (let [t, n] of [["add", zt], ["settings", Bt]]) {
+		for (let [t, n] of [["add", Kt], ["settings", qt]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#j(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), Zt(n));
+				this.#j(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), an(n));
 			});
 		}
 		e.querySelector("#empty-backups").addEventListener("click", (e) => {
@@ -7161,7 +7329,7 @@ var Qt = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
-		let n = Yt(e?.path);
+		let n = nn(e?.path);
 		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#H(n.suffix || this.#v, n.replace === !0)) : (this.#d = n.suffix ? n : null, this.#V(n.entryId));
 	}
 	get narrow() {
@@ -7202,7 +7370,7 @@ var Qt = class extends HTMLElement {
 		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#N(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
 	#N(e, t) {
-		if (this.#h === e && Gt.has(t?.type) && t.notifications && typeof t.notifications == "object") {
+		if (this.#h === e && Qt.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
 			else e.notifications = {
@@ -7238,7 +7406,7 @@ var Qt = class extends HTMLElement {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#z(n, e), { type: Ut }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#z(n, e), { type: Xt }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
 			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#q(), this.#te()), this.#B());
 		});
 	}
@@ -7259,32 +7427,32 @@ var Qt = class extends HTMLElement {
 		if (t.kind !== "panels") return;
 		let n;
 		try {
-			n = Kt(t);
+			n = $t(t);
 		} catch {
 			this.#o = null, this.#s = "failed", this.#q(), this.#te();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
-			let e = Yt(this.#r?.path).entryId;
+			let e = nn(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
 		this.#y.panels(n), this.#U();
 		let r = this.#p;
 		this.#T && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#T = !1, this.#Q({
-			type: X,
+			type: J,
 			open: !0
 		}));
 	}
 	#B() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
 			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#U() : this.#L());
-		}, Wt));
+		}, Zt));
 	}
 	#V(e) {
 		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#q(), this.#U());
 	}
 	#H(e, t = !0) {
-		this.#v = q.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", yt(this.#v)), this.#q(), this.#U();
+		this.#v = G.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", Et(this.#v)), this.#q(), this.#U();
 	}
 	#U() {
 		if (this.#u === "all") {
@@ -7320,7 +7488,7 @@ var Qt = class extends HTMLElement {
 	#G(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
-				let n = qt(t.url);
+				let n = en(t.url);
 				if (!n) {
 					this.#q(), this.#p = {
 						entryId: e.entryId,
@@ -7337,12 +7505,12 @@ var Qt = class extends HTMLElement {
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
 				} else e.reopen && this.#Q({
-					type: X,
+					type: J,
 					open: !0
 				}), r.dataset.ready !== "true" && this.#X();
 				e.reopen = !1, this.#te();
 			} else t.kind === "closed" && (this.#Q({
-				type: X,
+				type: J,
 				closed: !0
 			}), this.#q(), this.#p = {
 				entryId: e.entryId,
@@ -7356,7 +7524,7 @@ var Qt = class extends HTMLElement {
 		this.isConnected && (this.#R(!1), this.#L(), this.#y.reconnected());
 		let e = this.#p;
 		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#$(!1), this.#Q({
-			type: X,
+			type: J,
 			closed: !0
 		}), this.#W(e.entryId, e.token, e.url), this.#te());
 	}
@@ -7367,7 +7535,7 @@ var Qt = class extends HTMLElement {
 	}
 	#J(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || Jt.has(e)) && (this.#_ = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
+		t?.state === "open" && (e === "" || tn.has(e)) && (this.#_ = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
 	}
 	#Y(e, t) {
 		let n = this.#p;
@@ -7377,7 +7545,7 @@ var Qt = class extends HTMLElement {
 	}
 	#X() {
 		let e = this.#O;
-		this.#Y(() => this.#O > e, Lt);
+		this.#Y(() => this.#O > e, Wt);
 	}
 	#Z() {
 		let e = this.shadowRoot.querySelector("#frame");
@@ -7400,7 +7568,7 @@ var Qt = class extends HTMLElement {
 		if (e.source !== t && !i) return;
 		let a = this.#w, o = (e) => {
 			!i && a === this.#w && this.#Q({
-				type: X,
+				type: J,
 				frame: e
 			});
 		}, s = () => o({
@@ -7428,7 +7596,7 @@ var Qt = class extends HTMLElement {
 				if (e?.closed === !0) {
 					if (this.#C.delete(n.command_id), a !== this.#w) return;
 					this.#T = !0, this.#Q({
-						type: X,
+						type: J,
 						closed: !0
 					});
 				} else o(e);
@@ -7519,12 +7687,12 @@ var Qt = class extends HTMLElement {
 		let b = e.querySelector("#loading"), x = m === "restarting";
 		b.hidden = !g && !x;
 		let S = e.querySelector("#loading-text");
-		S.hidden = !l, (g || x) && (S.textContent = x ? v.textContent : l ? Xt(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (g || x) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = x ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = _ || !!m || g || f.dataset.ready !== "true";
+		S.hidden = !l, (g || x) && (S.textContent = x ? v.textContent : l ? rn(l.title, t) : ""), e.querySelector("#loading-hint").textContent = l && (g || x) ? n.restartingNext : n.loadingHint, e.querySelector("#loading-pill").textContent = x ? o("sidebarReason", t)[l.reason] : n.pillOpening, f.hidden = _ || !!m || g || f.dataset.ready !== "true";
 	}
 };
-customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", Qt);
+customElements.get("panel-assistant-sidebar") || customElements.define("panel-assistant-sidebar", on);
 // src/display-provisioning.mjs
-function $t(e) {
+function sn(e) {
 	if (typeof e != "object" || !e) return null;
 	let { density: t, font_scale: n } = e;
 	return !(t === null || Number.isInteger(t) && t >= 80 && t <= 640) || !(n === null || typeof n == "number" && n >= .5 && n <= 1.5) || t === null && n === null ? null : Object.freeze({
@@ -7533,31 +7701,31 @@ function $t(e) {
 	});
 }
 // src/app-identity.mjs
-var en = "io.panelassistant.android";
+var cn = "io.panelassistant.android";
 Object.freeze(["io.panelassistant.android.install.v1", "io.github.maxlyth.hapaneld.install.v1"]), Object.freeze(["io.panelassistant.android.buildfeed.v1", "io.github.maxlyth.hapaneld.buildfeed.v1"]);
-var tn = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", nn = "io.panelassistant.android/io.panelassistant.android.MainActivity";
-Object.freeze({ [en]: Object.freeze([tn, nn]) }), Object.freeze({
-	[tn]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
-	[nn]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
+var Y = "io.panelassistant.android/io.github.maxlyth.hapaneld.MainActivity", X = "io.panelassistant.android/io.panelassistant.android.MainActivity";
+Object.freeze({ [cn]: Object.freeze([Y, X]) }), Object.freeze({
+	[Y]: "io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity",
+	[X]: "io.panelassistant.android/io.panelassistant.android.DashboardActivity"
 }), Object.freeze({
-	[tn]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
-	[nn]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
+	[Y]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.DashboardActivity"]),
+	[X]: Object.freeze(["io.panelassistant.android/.DashboardActivity", "io.panelassistant.android/io.panelassistant.android.DashboardActivity"])
 });
-var rn = Object.freeze({
-	[tn]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
-	[nn]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
+var ln = Object.freeze({
+	[Y]: "io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService",
+	[X]: "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"
 });
 Object.freeze({
-	[tn]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
-	[nn]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
-}), Object.freeze({ [nn]: Object.freeze([rn[tn]]) });
-var an = 262144, on = 2147483647, sn = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, cn = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, ln = /^build-([1-9][0-9]{0,9})(-successor)?$/, un = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, dn = (e) => un(sn, e), fn = (e) => un(cn, e), pn = (e) => dn(e) || fn(e);
-function mn(e) {
-	if (!un(ln, e)) return null;
-	let t = Number(ln.exec(e)[1]);
-	return t <= on ? t : null;
+	[Y]: Object.freeze(["io.panelassistant.android/io.github.maxlyth.hapaneld.input.PanelAccessibilityService"]),
+	[X]: Object.freeze(["io.panelassistant.android/.input.PanelAccessibilityService", "io.panelassistant.android/io.panelassistant.android.input.PanelAccessibilityService"])
+}), Object.freeze({ [X]: Object.freeze([ln[Y]]) });
+var un = 262144, dn = 2147483647, fn = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/, pn = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-(?:rc|preview)[1-9][0-9]*$/, mn = /^build-([1-9][0-9]{0,9})(-successor)?$/, hn = (e, t) => typeof t == "string" && t.length <= 64 && e.exec(t)?.[0] === t, gn = (e) => hn(fn, e), _n = (e) => hn(pn, e), vn = (e) => gn(e) || _n(e);
+function yn(e) {
+	if (!hn(mn, e)) return null;
+	let t = Number(mn.exec(e)[1]);
+	return t <= dn ? t : null;
 }
-var hn = (e) => mn(e) !== null, gn = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), _n = (e = crypto) => gn(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), vn = "/api/panel_assistant/usb/release", yn = "/api/panel_assistant/usb/handover", bn = "/api/panel_assistant/usb/adb_key", xn = 35e3, Sn = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, Cn = /[a-z_]{1,48}/, wn = 67108864, Tn = 18e5, En = [
+var bn = (e) => yn(e) !== null, xn = (e) => Array.from(new Uint8Array(e), (e) => e.toString(16).padStart(2, "0")).join(""), Sn = (e = crypto) => xn(e.getRandomValues(/* @__PURE__ */ new Uint8Array(16))), Z = (e, t) => typeof t == "string" && e.exec(t)?.[0] === t, Q = (e, t) => typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).length === t.length && t.every((t) => Object.hasOwn(e, t)), Cn = "/api/panel_assistant/usb/release", wn = "/api/panel_assistant/usb/handover", Tn = "/api/panel_assistant/usb/adb_key", En = 35e3, Dn = /(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?::[1-9][0-9]{0,4})?/, On = /[a-z_]{1,48}/, kn = 67108864, An = 18e5, jn = [
 	"id",
 	"tag",
 	"checksum",
@@ -7566,27 +7734,27 @@ var hn = (e) => mn(e) !== null, gn = (e) => Array.from(new Uint8Array(e), (e) =>
 	"descriptor_signature",
 	"apk_size",
 	"apk_sha256"
-], Dn = [
+], Mn = [
 	"id",
 	"tag",
 	"feed",
 	"feed_signature",
 	"apk_size",
 	"apk_sha256"
-], On = 8192, kn = Math.ceil(an / 3) * 4 + On, An = class extends Error {
+], Nn = 8192, Pn = Math.ceil(un / 3) * 4 + Nn, Fn = class extends Error {
 	constructor(e) {
 		super(e), this.name = "HandoffError", this.code = e;
 	}
 };
 function $(e, t = "invalid_response") {
-	if (!e) throw new An(t);
+	if (!e) throw new Fn(t);
 }
-function jn(e, t, n = !1) {
+function In(e, t, n = !1) {
 	$(typeof e == "string" && e.length <= Math.ceil(t / 3) * 4 && Z(/(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?/, e));
 	let r = atob(e);
 	return $(btoa(r) === e && r.length > 0 && (n ? r.length === t : r.length <= t)), Uint8Array.from(r, (e) => e.charCodeAt(0));
 }
-async function Mn(e, t, n, r = null) {
+async function Ln(e, t, n, r = null) {
 	$(e.status === 200 && !e.redirected && e.body);
 	let i = e.headers.get("content-length");
 	if (i !== null) {
@@ -7611,24 +7779,24 @@ async function Mn(e, t, n, r = null) {
 		n.removeEventListener("abort", o), o(), a.releaseLock();
 	}
 }
-function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
+function Rn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () => {}, windowObject: o = window, timeoutMs: s = 3e5 } = {}) {
 	let c, l, u = new Promise((e, t) => {
 		c = e, l = t;
 	}), d = new AbortController(), f = !1, p, m, h, g, _ = !1, v = !1, y, b, x, S, C = !1, w = () => {
-		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", re);
+		clearInterval(x), clearTimeout(S), y = void 0, o.removeEventListener("message", ne);
 	}, T = (e) => {
 		try {
 			i(e);
 		} catch {}
 	}, E = (e = null) => {
-		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new An(e))) : (x = setInterval(() => {
+		f || (f = !0, d.abort(), clearTimeout(m), T(e ?? "verified"), e ? (w(), l(new Fn(e))) : (x = setInterval(() => {
 			p.closed && w();
-		}, 2e3), S = setTimeout(w, Tn), c()));
+		}, 2e3), S = setTimeout(w, An), c()));
 	};
 	async function D() {
 		try {
 			T("preparing"), $(!f, "cancelled");
-			let t = await e.fetchWithAuth(vn, {
+			let t = await e.fetchWithAuth(Cn, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -7636,33 +7804,33 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: d.signal
 			});
 			$(!f, "cancelled"), $(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let r = await Mn(t, kn, d.signal), i;
+			let r = await Ln(t, Pn, d.signal), i;
 			try {
 				i = JSON.parse(await r.text());
 			} catch {
-				throw new An("invalid_response");
+				throw new Fn("invalid_response");
 			}
-			let a = hn(i?.tag);
-			$(a || r.size <= On), $(!f, "cancelled"), $(Q(i, a ? Dn : En) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? pn(i.tag) || hn(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= wn);
+			let a = bn(i?.tag);
+			$(a || r.size <= Nn), $(!f, "cancelled"), $(Q(i, a ? Mn : jn) && Z(/[0-9a-f]{32}/, i.id) && typeof i.tag == "string" && i.tag.length <= 64 && (n === null ? vn(i.tag) || bn(i.tag) : i.tag === n) && Z(/[0-9a-f]{64}/, i.apk_sha256) && Number.isSafeInteger(i.apk_size) && i.apk_size > 0 && i.apk_size <= kn);
 			let o = a ? {
 				tag: i.tag,
-				feed: jn(i.feed, an),
-				feedSignature: jn(i.feed_signature, 256, !0)
+				feed: In(i.feed, un),
+				feedSignature: In(i.feed_signature, 256, !0)
 			} : {
 				tag: i.tag,
-				checksum: jn(i.checksum, 512),
-				checksumSignature: jn(i.checksum_signature, 256, !0),
-				descriptor: jn(i.descriptor, 4096),
-				descriptorSignature: jn(i.descriptor_signature, 256, !0)
+				checksum: In(i.checksum, 512),
+				checksumSignature: In(i.checksum_signature, 256, !0),
+				descriptor: In(i.descriptor, 4096),
+				descriptorSignature: In(i.descriptor_signature, 256, !0)
 			};
 			T("downloading"), $(!f, "cancelled");
-			let s = await e.fetchWithAuth(`${vn}/${i.id}/apk`, {
+			let s = await e.fetchWithAuth(`${Cn}/${i.id}/apk`, {
 				method: "GET",
 				redirect: "error",
 				signal: d.signal
 			});
 			$(!f, "cancelled");
-			let c = await Mn(s, wn, d.signal, i.apk_size);
+			let c = await Ln(s, kn, d.signal, i.apk_size);
 			$(!f && !p.closed, "window_closed"), v = !0, b = i.apk_sha256, y = {
 				type: "ha-paneld/usb-bundle",
 				nonce: g,
@@ -7670,7 +7838,7 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				apk: c
 			}, p.postMessage(y, h), T("verifying");
 		} catch (e) {
-			E(e instanceof An ? e.code : "delivery_failed");
+			E(e instanceof Fn ? e.code : "delivery_failed");
 		}
 	}
 	async function ee(t) {
@@ -7684,7 +7852,7 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		let r = !1;
 		try {
 			$(t.tag === y.bundle.tag && t.apkSha256 === b);
-			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(vn, {
+			let i = AbortSignal.timeout(Math.min(s, 1e4)), a = await e.fetchWithAuth(Cn, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(n === null ? {} : { release_candidate: n }),
@@ -7692,8 +7860,8 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 				signal: i
 			});
 			$(a.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let o = JSON.parse(await (await Mn(a, hn(t.tag) ? kn : On, i)).text());
-			$(Q(o, hn(t.tag) ? Dn : En) && Z(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
+			let o = JSON.parse(await (await Ln(a, bn(t.tag) ? Pn : Nn, i)).text());
+			$(Q(o, bn(t.tag) ? Mn : jn) && Z(/[0-9a-f]{32}/, o.id) && o.tag === t.tag && o.apk_sha256 === t.apkSha256 && o.apk_size === y.apk.size), r = !0;
 		} catch {}
 		if (y && !p.closed) try {
 			p.postMessage({
@@ -7706,12 +7874,12 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	async function te(t) {
+	async function O(t) {
 		if (C || !f || !y || p.closed || !Q(t, [
 			"type",
 			"nonce",
 			"address"
-		]) || !Z(Sn, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
+		]) || !Z(Dn, t.address) || Number(t.address.split(":")[1] ?? 8888) > 65535) return;
 		C = !0;
 		let n = (e, t = {}) => {
 			try {
@@ -7725,14 +7893,14 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 		n("ha-paneld/usb-handover-accepted");
 		let r, i = null, a;
 		try {
-			let n = await e.fetchWithAuth(yn, {
+			let n = await e.fetchWithAuth(wn, {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ address: t.address }),
 				redirect: "error",
-				signal: AbortSignal.timeout(xn)
+				signal: AbortSignal.timeout(En)
 			}), o = await n.json().catch(() => null), s = n.status === 200 ? o?.outcome : o?.error;
-			r = Z(Cn, s) ? s : `http_${n.status}`, n.status === 200 && (i = $t(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
+			r = Z(On, s) ? s : `http_${n.status}`, n.status === 200 && (i = sn(o?.display)), n.status === 200 && o?.registration === "added_to_another_home_assistant" && (a = o.registration);
 		} catch {
 			r = "request_failed";
 		} finally {
@@ -7747,10 +7915,10 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			...a ? { registration: a } : {}
 		}), T("installed");
 	}
-	async function ne() {
+	async function te() {
 		let t = null;
 		try {
-			let n = await e.fetchWithAuth(bn, {
+			let n = await e.fetchWithAuth(Tn, {
 				method: "GET",
 				redirect: "error",
 				signal: AbortSignal.timeout(Math.min(s, 1e4))
@@ -7765,23 +7933,23 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 			}, h);
 		} catch {}
 	}
-	function re(e) {
-		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && ne() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? te(e.data) : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
+	function ne(e) {
+		e.source === p && e.origin === h && (e.data?.type === "ha-paneld/usb-adb-key" && e.data.nonce === g && Q(e.data, ["type", "nonce"]) ? f && te() : e.data?.type === "ha-paneld/usb-admission" && e.data.nonce === g ? ee(e.data) : e.data?.type === "ha-paneld/usb-handover" && e.data.nonce === g ? O(e.data) : Q(e.data, ["type", "nonce"]) && e.data.nonce === g && (e.data.type === "ha-paneld/usb-ready" ? !_ && !f ? (_ = !0, D()) : y && !p.closed && p.postMessage(y, h) : f || (e.data.type === "ha-paneld/usb-verified" && v ? E() : e.data.type === "ha-paneld/usb-error" && E("verification_failed"))));
 	}
 	try {
-		$(e && typeof e.fetchWithAuth == "function" && (n === null || pn(n) || hn(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
+		$(e && typeof e.fetchWithAuth == "function" && (n === null || vn(n) || bn(n)) && Number.isSafeInteger(s) && s > 0 && s <= 3e5, "invalid_request");
 		let i = new URL(t);
 		$(!i.username && !i.password && !i.hash && (i.protocol === "https:" || i.protocol === "http:" && [
 			"localhost",
 			"127.0.0.1",
 			"[::1]"
-		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = _n(o.crypto), i.hash = new URLSearchParams({
+		].includes(i.hostname)), "invalid_destination"), i.searchParams.set("lang", a(r)), h = i.origin, g = Sn(o.crypto), i.hash = new URLSearchParams({
 			ha_origin: o.location.origin,
 			nonce: g,
 			rc: n ?? ""
-		}).toString(), o.addEventListener("message", re), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
+		}).toString(), o.addEventListener("message", ne), p = o.open(i.href, "_blank"), $(p, "popup_blocked"), m = setTimeout(() => E("timeout"), s), T("waiting");
 	} catch (e) {
-		E(e instanceof An ? e.code : "invalid_request");
+		E(e instanceof Fn ? e.code : "invalid_request");
 	}
 	return {
 		completion: u,
@@ -7791,28 +7959,28 @@ function Nn(e, t, { rcTag: n = null, language: r = e?.language, onState: i = () 
 	};
 }
 // src/release-catalog.mjs
-var Pn = 30, Fn = 500, In = 131072;
-function Ln(e) {
+var zn = 30, Bn = 500, Vn = 131072;
+function Hn(e) {
 	if (!e) throw Error("Invalid release catalogue");
 }
-var Rn = 128, zn = (e) => hn(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Rn;
-function Bn(e) {
-	Ln(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
+var Un = 128, Wn = (e) => bn(e.tag) && typeof e.prerelease == "boolean" && typeof e.name == "string" && e.name.length > 0 && e.name.length <= Un;
+function Gn(e) {
+	Hn(Q(e, ["releases"]) && Array.isArray(e.releases) && e.releases.length <= 530);
 	let t = /* @__PURE__ */ new Set(), n = 0, r = 0;
 	return Object.freeze(e.releases.map((e) => Q(e, [
 		"tag",
 		"prerelease",
 		"name"
-	]) ? (Ln(zn(e) && !t.has(e.tag) && ++r <= Fn), t.add(e.tag), Object.freeze({
+	]) ? (Hn(Wn(e) && !t.has(e.tag) && ++r <= Bn), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease,
 		name: e.name
-	})) : (Ln(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? fn(e.tag) : dn(e.tag)) && !t.has(e.tag) && ++n <= Pn), t.add(e.tag), Object.freeze({
+	})) : (Hn(Q(e, ["tag", "prerelease"]) && typeof e.prerelease == "boolean" && (e.prerelease ? _n(e.tag) : gn(e.tag)) && !t.has(e.tag) && ++n <= zn), t.add(e.tag), Object.freeze({
 		tag: e.tag,
 		prerelease: e.prerelease
 	}))));
 }
-async function Vn(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
+async function Kn(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	let r = new AbortController(), i = () => r.abort();
 	t?.addEventListener("abort", i, { once: !0 }), t?.aborted && i();
 	let a = setTimeout(i, n), o, s = new Promise((e, t) => {
@@ -7820,22 +7988,22 @@ async function Vn(e, { signal: t, timeoutMs: n = 725e3 } = {}) {
 	});
 	r.signal.addEventListener("abort", o, { once: !0 });
 	try {
-		return Ln(!r.signal.aborted), await Promise.race([s, (async () => {
+		return Hn(!r.signal.aborted), await Promise.race([s, (async () => {
 			let t = await e.fetchWithAuth("/api/panel_assistant/usb/releases", {
 				method: "GET",
 				redirect: "error",
 				signal: r.signal
 			});
-			Ln(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
-			let n = await Mn(t, In, r.signal);
-			return Bn(JSON.parse(await n.text()));
+			Hn(t.headers.get("content-type")?.split(";")[0].trim() === "application/json");
+			let n = await Ln(t, Vn, r.signal);
+			return Gn(JSON.parse(await n.text()));
 		})()]);
 	} finally {
 		clearTimeout(a), t?.removeEventListener("abort", i), r.signal.removeEventListener("abort", o), r.abort();
 	}
 }
 // src/ha-install-panel.mjs
-var Hn = class extends HTMLElement {
+var qn = class extends HTMLElement {
 	#e;
 	get #t() {
 		return o("haInstall", this.#e?.language);
@@ -7902,7 +8070,7 @@ var Hn = class extends HTMLElement {
 		let n = new AbortController();
 		this.#c = n;
 		try {
-			let e = await Vn(this.#e, { signal: n.signal });
+			let e = await Kn(this.#e, { signal: n.signal });
 			if (this.#c !== n) return;
 			this.#u = e, this.#l = e.length ? "ready" : "empty";
 			let t = this.shadowRoot.querySelector("#release-choices");
@@ -7945,7 +8113,7 @@ var Hn = class extends HTMLElement {
 		if (!(e === "" ? this.#u[0] : this.#u.find((t) => t.tag === e)) || !this.isConnected || this.#i) return;
 		this.#o?.cancel(), this.#o = void 0;
 		let t;
-		t = Nn(this.#e, this.#r ?? this.#n?.config?.installer_url, {
+		t = Rn(this.#e, this.#r ?? this.#n?.config?.installer_url, {
 			rcTag: e || null,
 			language: a(this.#e?.language),
 			onState: (e) => {
@@ -7958,4 +8126,4 @@ var Hn = class extends HTMLElement {
 		});
 	}
 };
-customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", Hn);
+customElements.get("panel-assistant-usb-install") || customElements.define("panel-assistant-usb-install", qn);

@@ -84,6 +84,7 @@ async def _save(client: Any, document: str = YAML) -> dict[str, Any]:
         "get",
         "save",
         "panel",
+        "report",
         "capture",
         "preview",
         "schema",
@@ -425,6 +426,30 @@ async def test_panel_catalog_preserves_selected_and_applied_distinction(
     live.answers["profiles"] = answer
     result = await _ok(admin, "panel", entry_id=entry.entry_id)
     assert result["catalog"] == catalog
+
+
+async def test_report_returns_only_the_panel_hardware_facts(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel
+) -> None:
+    facts = {"model": "NSPanel", "device": "nspanel_86p", "product_version": "1.2"}
+    report = {"generated_at_epoch_ms": 1, "facts": facts, "items": [], "issues": []}
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, json.dumps(report).encode())},
+        }
+
+    live.answers["profiles.report"] = answer
+    assert await _ok(admin, "report", entry_id=entry.entry_id) == {"facts": facts}
+
+    # The app answers its 404 passive-report-unavailable, and an older app the
+    # unknown op, alike (OpRoutes.manageReplyFor).
+    async def unavailable(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "refused", "code": "unknown_command", "status": 404}
+
+    live.answers["profiles.report"] = unavailable
+    assert await _ok(admin, "report", entry_id=entry.entry_id) == {"facts": None}
 
 
 async def test_malformed_json_catalog_blob_is_rejected(

@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mount as mountSidebar, fakeHass, tick, row } from './fixtures/sidebar-harness.mjs';
+import { ENGLISH_MESSAGES } from '../src/frontend-localization.mjs';
+const M=ENGLISH_MESSAGES.profiles;
 
 const mounted=[];
 const mount=async(...args)=>{const view=await mountSidebar(...args);mounted.push(view.panel);return view;};
@@ -24,7 +26,7 @@ function fixture(panels){
     if(m.action==='panel')return {catalog:await state.read(m.entry_id)};
     if(m.action==='desired')return state.desired(m.entry_id);
     if(m.action==='schema')return {fields:[]};
-    if(m.action==='deliver')return {outcome:'applied',result:{ok:true}};
+    if(m.action==='report')return {facts:null};
     throw Error(`Unexpected: ${m.action}`);
   };
   return {hass,state};
@@ -40,8 +42,9 @@ test('a panel read while it came back online is read again in its new online per
   $('#pr-inspect').fire('click');await settle();       // hall answers: read began in the old online period
   state.listGate=null;gate.resolve();await settle();
   hass.ws.length=0;await hass.push();await settle();     // later pushes do not help either
-  const hall=$('#pr-usage').children.map(text).find(r=>r.includes('Hall'));
-  assert.ok(!/last observed/i.test(hall??''),`Hall online, read at its revision, yet shown as: ${hall}; later panel reads: ${JSON.stringify(asked(hass,'panel'))}`);
+  // An unassigned panel's chip says Running only for a current observation.
+  const hall=$('#pr-panels').children.map(text).find(r=>r.includes('Hall'));
+  assert.ok(hall?.includes(M.stateRunning),`Hall online, read at its revision, yet shown as: ${hall}; later panel reads: ${JSON.stringify(asked(hass,'panel'))}`);
 });
 
 test('an older Inspect answer arriving last does not replace the newer catalogue the tools use',async()=>{
@@ -50,11 +53,11 @@ test('an older Inspect answer arriving last does not replace the newer catalogue
   const older=deferred();let n=0;
   state.read=()=>++n===1?older.promise:Promise.resolve(catalog(summary(other),2));
   state.desired=async()=>({state:'unassigned',generation:1,catalog:catalog(summary(other),2)});
-  $('#pr-deliver').fire('click');await settle();          // deliver ok -> #inspect(kitchen) waits
+  $('#pr-inspect').fire('click');await settle();          // #inspect(kitchen) waits
   await hass.push([{...row('kitchen','reachable','Kitchen'),catalog:1}]);await settle(); // refresh -> readDesired lands rev 2
   older.resolve(catalog(summary(used),1));await settle();  // the earlier read answers last
-  const opts=$('#pr-panel-profile').children.map(o=>o.textContent);
-  assert.ok(opts.some(o=>o.includes('Other hardware')),`tools catalogue went back to the older answer: ${JSON.stringify(opts)}`);
+  const installed=text($('#pr-installed'));
+  assert.ok(installed.includes('Other hardware')&&!installed.includes('Fleet hardware'),`tools catalogue went back to the older answer: ${installed}`);
 });
 
 test('a panel whose read fails is tried once more, then not again until its revision or online period moves',async()=>{

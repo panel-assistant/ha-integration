@@ -3,117 +3,91 @@ import { createProfileEditor, loadProfileEditor } from './profile-editor-loader.
 import { keyedRows, setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 import { backupSize } from './panel-backups.mjs';
 
-// Start with the fleet's observed profiles and assignments. The selected profile's usage follows
-// its content; compact cards keep panel tools next and fleet update exceptions after them.
+// The tab runs in the order of work: what each panel runs, then edit, check and send, then one panel's
+// installed profiles and its recovery. Ids of controls that survived the 2026-11 redesign are unchanged.
 export const PROFILES_MARKUP = `<div id="all-profiles" hidden>
-<section class="card">
-  <h2 id="pr-title"></h2>
-  <div class="frow frow-field"><label id="pr-library-label" class="flabel" for="pr-library"></label><div class="fctl"><select id="pr-library"></select><label class="profile-filter" for="pr-view"><input id="pr-view" type="checkbox"><span class="toggle"></span><span id="pr-view-label"></span></label></div></div>
-  <p id="pr-library-size" class="note" hidden></p>
-  <div class="profile-toolbar profile-toolbar-start">
-    <div class="profile-actions">
-      <div class="profile-action-group">
-        <button id="pr-new" class="pbtn" type="button"></button>
-        <button id="pr-fork" class="pbtn" type="button"></button>
-        <button id="pr-discard" class="pbtn" type="button"></button>
-        <button id="pr-delete" class="pbtn" type="button"></button>
-      </div>
-      <div class="profile-action-group">
-        <button id="pr-validate" class="pbtn" type="button"></button>
-        <button id="pr-save" class="pbtn primary" type="button"></button>
-      </div>
-    </div>
-  </div>
-  <p id="pr-fleet-note" class="note" role="status" aria-live="polite"></p>
-  <div id="pr-fleet-unmatched" class="fact-rows"></div>
+<p id="pr-storage" class="pr-warning" role="alert" hidden></p>
+<details id="pr-panels-section" class="card" open>
+  <summary><span id="pr-panels-title"></span><span class="pill"><small id="pr-panels-count"></small><span id="pr-panels-attention" class="pr-attention"></span></span></summary>
+  <p id="pr-panels-help" class="note"></p>
+  <div class="pr-prow pr-prow-head" aria-hidden="true"><span id="pr-col-panel"></span><span id="pr-col-profile"></span><span id="pr-col-state"></span></div>
+  <div id="pr-panels" class="pr-panels"></div>
+  <p id="pr-discovery" class="note" role="status" hidden></p>
+</details>
+<section id="pr-edit-section" class="card">
+  <h2><span class="pr-step" data-step="1"></span><span id="pr-title"></span></h2>
+  <div class="frow frow-field"><label id="pr-library-label" class="flabel" for="pr-library"></label><div class="fctl"><select id="pr-library"></select><button id="pr-fork" class="pbtn" type="button"></button><button id="pr-new" class="pbtn" type="button"></button></div></div>
   <p id="pr-source" class="note"></p>
-  <p id="pr-save-impact" class="note" aria-live="polite"></p>
-  <details id="pr-about" class="disclosure disclosure-spaced"><summary id="pr-about-label"></summary><p id="pr-note" class="note note-measure"></p></details>
-  <div class="profile-workspace">
-  <div class="profile-editor-pane">
-    <div class="profile-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label></div>
+  <div class="pr-editor-head"><label id="pr-yaml-label" for="pr-yaml"></label><button id="pr-expand" class="pbtn" type="button" aria-controls="pr-full"></button></div>
+  <div id="pr-editor-home"><div id="pr-editor-frame" class="pr-editor-frame">
     <div id="pr-editor" class="profile-editor" hidden></div>
     <textarea id="pr-yaml" class="profile-source-fallback" spellcheck="false" autocomplete="off"></textarea>
-  </div>
-  <div class="profile-side">
-  <p id="pr-validate-note" class="note note-measure"></p>
+  </div></div>
+  <div id="pr-grip" class="pr-grip" role="separator" aria-orientation="horizontal" aria-controls="pr-editor-frame" tabindex="0"><span class="pr-grip-bar"></span><span id="pr-grip-label"></span></div>
+  <div class="pr-edit-foot"><div class="fctl"><button id="pr-discard" class="pbtn" type="button"></button><button id="pr-delete" class="pbtn danger" type="button"></button></div><span id="pr-library-size" class="note" hidden></span></div>
+</section>
+<div class="card-grid pr-pair">
+<section id="pr-check-section" class="card">
+  <h2><span class="pr-step" data-step="2"></span><span id="pr-check-title"></span></h2>
+  <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select><button id="pr-validate" class="pbtn primary" type="button"></button></div></div>
+  <p id="pr-check-help" class="note"></p>
+  <p id="pr-validate-note" class="note" hidden></p>
   <p id="pr-status" class="profile-status" role="status" aria-live="polite"></p>
-  <div class="profile-review profile-review-panes">
-    <section><h3 id="pr-validation-title"></h3><div id="pr-issues" class="profile-issues" aria-live="polite"></div></section>
-    <section><h3 id="pr-compared-title"></h3><div id="pr-diff" class="profile-diff" aria-live="polite"></div></section>
-  </div>
-  </div>
+  <div class="pr-result"><div id="pr-issues" class="profile-issues" aria-live="polite"></div><div id="pr-diff" class="profile-diff" aria-live="polite"></div></div>
+</section>
+<section id="pr-send-section" class="card">
+  <h2><span class="pr-step" data-step="3"></span><span id="pr-send-title"></span></h2>
+  <div class="pr-send">
+    <div class="pr-send-row"><div><button id="pr-save" class="pbtn primary" type="button"></button></div><p id="pr-save-impact"></p></div>
+    <div class="pr-send-row"><div><button id="pr-assign-panel" class="pbtn" type="button"></button></div><p id="pr-assign-panel-help"></p></div>
+    <div class="pr-send-row"><div><button id="pr-assign-type" class="pbtn" type="button"></button></div><p id="pr-assign-type-help"></p><div id="pr-type-pick" class="pr-type-pick" hidden><select id="pr-type" hidden></select></div></div>
   </div>
 </section>
-<div class="card-grid">
-<section id="pr-usage-section" class="card">
-  <h2 id="pr-usage-title"></h2>
-  <p id="pr-usage-help" class="note"></p>
-  <div id="pr-usage" class="fact-rows" aria-live="polite"></div>
-</section>
+</div>
+<div class="card-grid pr-pair">
 <details id="pr-delivery-section" class="card" open>
-  <summary id="pr-deliver-title"></summary>
-  <div class="frow frow-field"><label id="pr-target-label" class="flabel" for="pr-target"></label><div class="fctl"><select id="pr-target"></select></div></div>
-  <div class="frow frow-action frow-buttons"><div class="fctl">
-    <button id="pr-inspect" class="pbtn" type="button"></button>
-    <button id="pr-preview" class="pbtn" type="button"></button>
-    <button id="pr-deliver" class="pbtn" type="button"></button>
-  </div></div>
-  <div class="frow frow-field"><label id="pr-panel-label" class="flabel" for="pr-panel-profile"></label><div class="fctl"><select id="pr-panel-profile"></select></div></div>
-  <div class="frow frow-action frow-buttons"><div class="fctl">
-    <button id="pr-capture" class="pbtn" type="button"></button>
-    <button id="pr-activate" class="pbtn" type="button"></button>
-  </div></div>
-  <pre id="pr-detail" class="wiz-preview"></pre>
+  <summary><span id="pr-deliver-title"></span> <small id="pr-deliver-sub"></small></summary>
+  <div class="frow frow-field"><label id="pr-tools-label" class="flabel" for="pr-tools-target"></label><div class="fctl"><select id="pr-tools-target"></select><button id="pr-inspect" class="pbtn" type="button"></button></div></div>
+  <p id="pr-installed-title" class="pr-quiet"></p>
+  <div id="pr-installed" class="pr-installed" aria-live="polite"></div>
+  <p id="pr-facts" class="note" hidden></p>
+  <details class="disclosure"><summary id="pr-detail-label"></summary><pre id="pr-detail" class="wiz-preview"></pre></details>
 </details>
-<section id="pr-following-section" class="card">
-  <h2 id="pr-following-title"></h2>
-  <p id="pr-following-help" class="note"></p>
-  <p id="pr-updates-summary" class="note" role="status" aria-live="polite"></p>
-  <div id="pr-following" class="fact-rows" role="status" aria-live="polite"></div>
-  <p id="pr-discovery" class="note" role="status" aria-live="polite"></p>
-</section>
-<details id="pr-assign-section" class="card" open>
-  <summary id="pr-assign-title"></summary>
-  <p id="pr-assign-help" class="note"></p>
-  <div class="frow frow-field"><label id="pr-type-label" class="flabel" for="pr-type"></label><div class="fctl"><select id="pr-type"></select></div></div>
-  <div class="frow frow-action frow-buttons"><div class="fctl">
-    <button id="pr-assign-type" class="pbtn primary" type="button"></button>
-    <button id="pr-clear-type" class="pbtn" type="button"></button>
-  </div></div>
-  <p id="pr-effective" class="note" role="status" aria-live="polite"></p>
-  <div id="pr-assignments" class="fact-rows"></div>
-  <div id="pr-desired" class="fact-rows" aria-live="polite"></div>
-  <details id="pr-panel-override-section" class="disclosure">
-    <summary id="pr-panel-override-title"></summary>
-    <p id="pr-panel-override-help" class="note"></p>
-    <div class="frow frow-action frow-buttons"><div class="fctl">
-      <button id="pr-assign-panel" class="pbtn" type="button"></button>
-      <button id="pr-clear-panel" class="pbtn" type="button"></button>
-    </div></div>
-  </details>
-</details>
-<details id="pr-recovery-section" class="card">
-  <summary id="pr-recovery-title"></summary>
-  <div class="frow frow-action frow-buttons"><div class="fctl">
-    <button id="pr-select_auto" class="pbtn" type="button"></button>
-    <button id="pr-rollback" class="pbtn" type="button"></button>
-    <button id="pr-reconcile" class="pbtn" type="button"></button>
-    <button id="pr-migrate" class="pbtn" type="button"></button>
-    <button id="pr-migration" class="pbtn" type="button"></button>
-  </div></div>
+<details id="pr-recovery-section" class="card" open>
+  <summary><span id="pr-recovery-title"></span> <small id="pr-recovery-sub"></small></summary>
+  <p id="pr-recovery-for" class="note"></p>
+  <div class="frow frow-action frow-buttons"><div class="fctl"><button id="pr-select_auto" class="pbtn" type="button"></button><button id="pr-rollback" class="pbtn" type="button"></button></div></div>
   <p id="pr-central-recovery-note" class="note" hidden></p>
-  <pre id="pr-receipt" class="wiz-preview"></pre>
-  <p id="pr-migration-groups" class="note"></p>
-  <div class="frow frow-field"><label id="pr-history-label" class="flabel" for="pr-history"></label><div class="fctl"><select id="pr-history"></select></div></div>
-  <div class="frow frow-field"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-export" class="pbtn" type="button"></button></div></div>
+  <div class="frow frow-field"><label id="pr-recovery-label" class="flabel" for="pr-recovery"></label><div class="fctl"><select id="pr-recovery"></select><button id="pr-open-copy" class="pbtn" type="button"></button></div></div>
   <p id="pr-recovery-note" class="note"></p>
-  <p id="pr-storage" class="note" role="status"></p>
-  <div class="frow frow-action frow-buttons"><div class="fctl"><button id="pr-reload" class="pbtn" type="button"></button></div></div>
 </details>
 </div>
+<div id="pr-full" class="pr-full" role="dialog" aria-modal="true" aria-labelledby="pr-full-title" tabindex="-1" hidden>
+  <div class="pr-full-bar"><b id="pr-full-title"></b><span id="pr-full-status" class="pr-quiet" role="status"></span><button id="pr-full-check" class="pbtn" type="button"></button><button id="pr-full-save" class="pbtn primary" type="button"></button><button id="pr-full-close" class="pbtn" type="button"></button></div>
+  <div id="pr-full-home" class="pr-full-home"></div>
+</div>
 </div>`;
-const TEXT = { title:'title', note:'note', 'about-label':'about', 'library-label':'library', new:'new', fork:'fork', discard:'discard', delete:'delete', 'yaml-label':'yaml', save:'save', 'target-label':'target', inspect:'inspect', preview:'preview', deliver:'deliver', 'panel-label':'panelProfiles', capture:'capture', activate:'activate', reload:'reload', validate:'validate', 'deliver-title':'deliverSection', 'assign-title':'assignSection', 'assign-help':'assignHelp', 'panel-override-title':'panelOverrideSection', 'panel-override-help':'panelOverrideHelp', 'recovery-title':'recoverySection', 'type-label':'profileType', 'assign-type':'assignType', 'clear-type':'clearType', 'assign-panel':'assignPanel', 'clear-panel':'clearPanel', select_auto:'selectAuto', rollback:'rollback', reconcile:'reconcile', migrate:'migrate', migration:'migration', 'recovery-label':'recovery', export:'export', 'recovery-note':'recoveryHelp', 'validation-title':'validationTitle', 'compared-title':'comparedActive' };
+const TEXT = { title:'editSection', 'library-label':'profileMenu', new:'new', fork:'fork', discard:'discard', delete:'deleteVersion', 'yaml-label':'yaml', save:'save', 'target-label':'checkOn', validate:'check', 'check-title':'checkSection', 'check-help':'checkHelp', 'send-title':'sendSection', 'panels-title':'panelsSection', 'panels-help':'panelsHelp', 'col-panel':'columnPanel', 'col-profile':'columnProfile', 'col-state':'columnState', expand:'openFull', 'grip-label':'grip', 'deliver-title':'deliverSection', 'deliver-sub':'toolsSub', 'tools-label':'toolsPanel', inspect:'refresh', 'installed-title':'panelProfiles', 'detail-label':'lastReply', 'recovery-title':'recoveryTitle', 'recovery-sub':'recoverySub', select_auto:'goAutomatic', rollback:'rollBackLast', 'recovery-label':'previousVersions', 'open-copy':'openInEditor', 'recovery-note':'previousHelp', 'full-check':'check', 'full-save':'save', 'full-close':'closeFull' };
+// The editor's height when nobody has dragged it: about 34 lines of the shared editor's type.
+const EDITOR_LINES = 34;
+const PANELS_OPEN_KEY = 'panel_assistant.profiles.panels_open';
+const ATTENTION = new Set(['ambiguous','refused','rejected','rolled_back','unsupported','error']);
+const SEND_AGAIN = new Set(['refused','rejected','rolled_back','error']);
+// What "Profiles on this panel" lists: what the panel runs, is switching to, or matches its hardware. The panel
+// keeps every supplied profile so it can choose by itself; only the list is shorter. Several revisions of one
+// profile show once: the running one, else the newest (approved draft 9); a row being switched to keeps its chip.
+export function installedRows(catalog) {
+  const shown = (catalog?.profiles ?? []).filter(p => p.active === true || p.selected === true || p.matches_this_device === true);
+  const rank = p => (p.active === true ? 1 : 0);
+  // A custom copy can keep its supplied profile's id, so a profile is its id and where it came from.
+  const byId = new Map();
+  for (const row of shown) {
+    const id = `${row.origin}:${row.ref?.id}`;
+    const kept = byId.get(id);
+    if (!kept || rank(row) > rank(kept) || (rank(row) === rank(kept) && String(row.imported_at ?? '') > String(kept.imported_at ?? ''))) byId.set(id, row);
+  }
+  return [...byId.values()].sort((a, b) => rank(b) - rank(a) || String(a.display_name ?? '').localeCompare(String(b.display_name ?? '')));
+}
 const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
@@ -152,11 +126,11 @@ export function issueRange(yaml, issue) {
 const freshYaml = 'schema: 2\nid: my-panel\nversion: 1.0.0\ndisplay_name: My panel\n# Paste or adapt a complete hardware profile here.\n';
 
 export class ProfilesLibrary {
-  #root; #host; #shown=false; #loaded=false; #profiles=[]; #panels=[]; #generation=0; #key=''; #target=''; #catalog=null;
+  #root; #host; #shown=false; #loaded=false; #profiles=[]; #panels=[]; #generation=0; #key=''; #target='';
   #dirty=false; #busy=false; #loadingKey=null; #edits=0; #status=''; #error=false; #detail=''; #request=0;
   #writable=false; #storage=''; #storedYamlBytes=null; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
-  #typeChosen=false; #view='fleet'; #fleetReading=false; #fleetRead=false;
+  #fleetReading=false; #fleetRead=false; #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #pushSeq=0; #downSeq=new Map(); #appliedSent=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
   // Each panel's catalogue revision as Home Assistant last pushed it, and as it was when that panel was
   // last read: a panel is read again only when the two differ.
@@ -179,8 +153,8 @@ export class ProfilesLibrary {
     const key=`${read.epoch}:${read.revision}`;
     // Answered for this online period at this revision: read again only when either moves, so a panel back
     // online is read again. A failed read is tried once more on a later push (a busy panel recovers without
-    // reconnecting); a second failure at the same key waits for a move or Reload, never every push.
-    if(catalog){this.#observed.set(read.entry,{catalog,epoch:read.epoch,failed:false});this.#failedAt.delete(read.entry);this.#readAt.set(read.entry,key);}
+    // reconnecting); a second failure at the same key waits for a move or Refresh, never every push.
+    if(catalog){this.#observed.set(read.entry,{catalog,epoch:read.epoch,key,failed:false});this.#failedAt.delete(read.entry);this.#readAt.set(read.entry,key);}
     else{
       this.#observed.set(read.entry,{...this.#observed.get(read.entry),failed:true});
       if(this.#failedAt.get(read.entry)===key)this.#readAt.set(read.entry,key);else this.#failedAt.set(read.entry,key);
@@ -188,10 +162,19 @@ export class ProfilesLibrary {
     return true;
   }
   #readKey(entry){return `${this.#epoch.get(entry)??0}:${this.#revision.get(entry)}`;}
-  #observation(entry){
+  // The one key every read about a panel is stamped with when it is sent and checked against when it lands, and
+  // every result shown is held against: the panel, its online period, the catalogue marker Home Assistant last
+  // pushed, and whether it is online now. Any change makes what was read before history.
+  #session(entry){return `${entry}|${this.#readKey(entry)}|${this.#online.get(entry)===true?'on':'off'}`;}
+  // `fresh`: read in this online period at the catalogue marker Home Assistant last pushed. A replaced session
+  // moves the marker without the panel going offline, so it makes every earlier read history at once; recovery,
+  // a Check result and Panel tools' list for the Check panel go by it. `held`: read in this online period. The
+  // fleet rows go by it, so the overview stays still while a later read is in flight (23d67b14) and changes
+  // when that read lands.
+  #observation(entry,{rows=false}={}){
     const observed=this.#observed.get(entry);
-    const fresh=!!observed?.catalog&&!observed.failed&&this.#online.get(entry)===true&&observed.epoch===(this.#epoch.get(entry)??0);
-    return {catalog:observed?.catalog,fresh};
+    const held=!!observed?.catalog&&!observed.failed&&this.#online.get(entry)===true&&observed.epoch===(this.#epoch.get(entry)??0);
+    return {catalog:observed?.catalog,fresh:rows?held:held&&observed.key===this.#readKey(entry)};
   }
   #$ = id => this.#root.querySelector(`#pr-${id}`);
   get #m() { return frontendMessages('profiles',this.#host.hass()?.language); }
@@ -207,31 +190,133 @@ export class ProfilesLibrary {
       readOnly: true,
       onChange: value => this.#changed(value),
     });
-    this.#$('view').addEventListener('change',()=>{
-      if(this.#dirty||this.#busy||this.#loadingKey!==null){this.#status=this.#m.keepDraft;this.render();return;}
-      this.#view=this.#$('view').checked?'fleet':'all';
-      const profiles=this.#availableProfiles();
-      if(!profiles.some(p=>p.key===this.#key)){
-        this.#key='';this.#editKey='';this.#setText('',false);
-        if(profiles[0])this.#get(profiles[0].key);
-      }
-      this.render();
-    });
     this.#$('library').addEventListener('change',()=>{
       const key=this.#$('library').value;
       if(this.#dirty) { this.#status=this.#m.keepDraft;this.render();return; }
       this.#get(key);
     });
-    this.#$('target').addEventListener('change',()=>{this.#target=this.#$('target').value;this.#catalog=null;this.#detail='';this.#desired=null;this.#desiredError='';this.render();this.#readDesired(this.#target);this.#readSchema(this.#target);});
-    this.#$('type').addEventListener('change',()=>{this.#typeChosen=true;this.render();});
-    this.#$('recovery').addEventListener('change',()=>this.render());
-    this.#$('history').addEventListener('change',()=>{if(this.#dirty){this.#status=this.#m.keepDraft;this.render();return;}this.#get(this.#$('history').value);});
-    this.#$('reload').addEventListener('click',()=>{if(!this.#busy)this.load();});
-    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
+    // Check's panel and Panel tools' panel are one choice, shown in both places.
+    for(const id of ['target','tools-target'])this.#$(id).addEventListener('change',()=>this.#choose(this.#$(id).value));
+    const panels=this.#$('panels-section');
+    try{const saved=JSON.parse(localStorage.getItem(PANELS_OPEN_KEY));if(typeof saved==='boolean')panels.open=saved;}catch{/* open by default */}
+    panels.addEventListener('toggle',()=>{try{localStorage.setItem(PANELS_OPEN_KEY,JSON.stringify(panels.open));}catch{/* this view only */}});
+    // A panel's menu is its stored assignment: a refused write redraws the stored value.
+    this.#$('panels').addEventListener('change',event=>{
+      const menu=event.target.closest?.('select[data-entry]');
+      // Whatever happens to the write, the menu is redrawn from the stored assignment.
+      if(menu)this.#run('assign-panel',{entry:menu.dataset.entry,key:menu.value||null}).finally(()=>this.render());
+    });
+    this.#$('panels').addEventListener('click',event=>{
+      const button=event.target.closest?.('button[data-entry]');
+      if(button)this.#run('reconcile',{entry:button.dataset.entry});
+    });
+    this.#$('installed').addEventListener('click',event=>{
+      const button=event.target.closest?.('button[data-ref]');
+      if(!button)return;
+      const ref=JSON.parse(button.dataset.ref);
+      // A row is acted on only while the list it came from is still the panel's current one.
+      if(!this.#observation(this.#target).fresh)return;
+      if(button.dataset.action==='capture')this.#run('capture',{ref});
+      else{
+        // The library copy of the row's own origin: a supplied row is the supplied profile, never a custom twin.
+        const source=button.dataset.origin==='bundled'?'stock':'custom';
+        const key=this.#profiles.find(p=>p.is_head!==false&&p.source===source&&sameRef(p.ref,ref))?.key;
+        if(key)this.#run('assign-panel',{entry:this.#target,key});
+      }
+    });
+    this.#$('new').addEventListener('click',()=>{if(this.#dirty||this.#busy||this.#loadingKey!==null)return;this.#request++;this.#status='';this.#error=false;this.#key='';this.#editKey='';this.#copy=true;this.#setText(freshYaml,true);this.#dirty=true;this.#edits++;this.#focusEditor();this.render();});
     this.#$('fork').addEventListener('click',()=>{if(this.#busy||this.#loadingKey!==null)return;this.#copy=true;this.#editKey='';this.#editable=true;this.#editor.setReadOnly(false);this.#focusEditor();this.#dirty=true;this.#edits++;this.#status=this.#m.forkHelp;this.render();});
-    this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;if(this.#profiles.some(p=>p.key===this.#key))this.#get(this.#key);else{this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);this.render();}});
-    this.#$('validate').addEventListener('click',()=>this.#validate());
-    for(const action of ['save','delete','inspect','preview','deliver','capture','activate','assign-type','clear-type','assign-panel','clear-panel','reconcile','migrate','migration','export',...Object.keys(PANEL_RECOVERY)])this.#$(action).addEventListener('click',()=>this.#run(action));
+    this.#$('discard').addEventListener('click',()=>{this.#dirty=false;this.#edits++;this.#status='';this.#error=false;this.#copy=false;this.#editKey='';this.#setText('',false);
+      // Discard loads the current version: for a custom profile that is its logical head, even if the open revision was replaced.
+      const open=this.#profiles.find(p=>p.key===this.#key),logical=p=>p.profile_id??`${p.source}:${p.ref.id}`;
+      const head=open?.source==='custom'&&open.is_head===false?this.#profiles.find(p=>p.source==='custom'&&p.is_head!==false&&logical(p)===logical(open)):null;
+      const target=head?.key??this.#key;
+      // Nothing is selected until the reload lands, so a failed reload leaves nothing for Delete or Edit a copy.
+      this.#key='';
+      if(this.#profiles.some(p=>p.key===target))this.#get(target);else{this.#key='';this.render();}});
+    for(const id of ['validate','full-check'])this.#$(id).addEventListener('click',()=>this.#validate());
+    this.#$('full-save').addEventListener('click',()=>this.#run('save'));
+    this.#$('expand').addEventListener('click',()=>this.#full(true));
+    this.#$('full-close').addEventListener('click',()=>this.#full(false));
+    // Escape closes the full window wherever focus is on the tab.
+    this.#root.querySelector('#all-profiles').addEventListener('keydown',event=>{if(event.key==='Escape'&&!this.#$('full').hidden){event.preventDefault();this.#full(false);}});
+    this.#grip();
+    // Tab and Shift+Tab cycle inside the full window, as a dialog's do.
+    this.#$('full').addEventListener('keydown',event=>{
+      if(event.key!=='Tab')return;
+      // A read-only editor takes no focus, so it is a stop only while it can be edited.
+      const editor=this.#root.querySelector('#pr-full-home .cm-content')??this.#$('yaml');
+      const stops=[editor?.isContentEditable||editor?.tagName==='TEXTAREA'&&!editor.hidden&&!editor.readOnly?editor:null,...['full-check','full-save','full-close'].map(id=>this.#$(id))].filter(el=>el&&!el.disabled&&!el.hidden);
+      const at=stops.indexOf(this.#root.activeElement);
+      const next=event.shiftKey?(at<=0?stops.length-1:at-1):(at<0||at===stops.length-1?0:at+1);
+      event.preventDefault();stops[next]?.focus();
+    });
+    this.#$('open-copy').addEventListener('click',()=>this.#openCopy());
+    this.#$('recovery').addEventListener('change',()=>this.render());
+    this.#$('type').addEventListener('change',()=>{this.#typePick={key:this.#key,type:this.#$('type').value};this.render();});
+    this.#$('assign-type').addEventListener('click',()=>this.#run(this.#typeAssigned()?'clear-type':'assign-type'));
+    for(const action of ['save','delete','inspect',...Object.keys(PANEL_RECOVERY)])this.#$(action).addEventListener('click',()=>this.#run(action));
+    this.#$('assign-panel').addEventListener('click',()=>this.#run('assign-panel',{entry:this.#target,key:this.#key,send:true}));
+  }
+  // The panel Check and Panel tools work on, and Recovery acts on.
+  #choose(target) {
+    if(target===this.#target)return;
+    this.#retarget(target);
+    this.render();this.#readDesired(this.#target);this.#readSchema(this.#target);
+  }
+  // Everything read for one target belongs to it alone: a new target starts with none of it, and a reply
+  // still on its way for the old one is dropped (#desiredRequest).
+  #retarget(target) {
+    this.#target=target;this.#detail='';this.#inspected=false;this.#schema=null;this.#schemaTarget='';this.#editor?.setSchema?.([]);this.#desired=null;this.#desiredError='';this.#hardware=null;this.#desiredRequest++;
+    this.#validating++;this.#issues=null;this.#diff=null;this.#checkedKey='';this.#renderIssues();
+    // A status about the old target (a Check result, Validating, a panel action) goes with it.
+    if(this.#statusFor){this.#status='';this.#error=false;this.#statusFor='';}
+  }
+  // The editor over the whole window: the same editor moves there and back, so nothing is copied or lost.
+  #full(open) {
+    const frame=this.#$('editor-frame');
+    this.#$('full').hidden=!open;
+    (open?this.#$('full-home'):this.#$('editor-home')).append(frame);
+    frame.classList?.toggle('pr-editor-full',open);
+    this.render();
+    // Focus after the move has been laid out; a moved editor does not take focus in the same task.
+    setTimeout(()=>{
+      try{
+        if(!open){this.#$('expand').focus();return;}
+        this.#focusEditor();
+        // A dialog keeps focus inside it: the editor when it takes focus, else the close button.
+        if(!this.#$('full').contains(this.#root.activeElement))this.#$('full-close').focus();
+      }catch{/* a host without focus */}
+    },0);
+  }
+  // Dragging the bar under the editor, or its arrow keys, sets the editor's height.
+  #grip() {
+    const grip=this.#$('grip'),frame=this.#$('editor-frame');
+    const set=height=>{frame.style.height=`${Math.max(160,Math.round(height))}px`;};
+    let start=0,from=0;
+    grip.addEventListener('pointerdown',event=>{start=event.clientY;from=frame.getBoundingClientRect().height;grip.setPointerCapture?.(event.pointerId);});
+    grip.addEventListener('pointermove',event=>{if(grip.hasPointerCapture?.(event.pointerId))set(from+event.clientY-start);});
+    grip.addEventListener('keydown',event=>{
+      const step=event.key==='ArrowDown'?40:event.key==='ArrowUp'?-40:0;
+      if(step){event.preventDefault();set(frame.getBoundingClientRect().height+step);}
+    });
+  }
+  // A previous version opens as a new, unsaved profile; nothing changes until it is saved.
+  async #openCopy() {
+    const value=this.#$('recovery').value;
+    if(!value||this.#busy)return;
+    // As the profile menu does, an unsaved draft is kept: the owner saves or discards it first.
+    if(this.#dirty){this.#status=this.#m.keepDraft;this.#error=true;this.render();return;}
+    const edits=this.#edits;
+    this.#busy=true;this.render();
+    try{
+      const view=await this.#ws('recovery',{ref:JSON.parse(value)});
+      // Typing while the version was on its way makes a draft; the reply does not replace it.
+      if(edits!==this.#edits){this.#status=this.#m.keepDraft;this.#error=true;return;}
+      this.#request++;this.#key='';this.#editKey='';this.#copy=true;this.#setText(view.yaml,true);this.#dirty=true;this.#edits++;
+      this.#status=this.#m.openedCopy;this.#error=false;this.#focusEditor();
+    }catch(e){this.#status=e.message||this.#m.failed;this.#error=true;}
+    finally{this.#busy=false;this.render();}
   }
   show() {
     if (!this.#shown) {
@@ -279,10 +364,15 @@ export class ProfilesLibrary {
 
   // Text arriving from the library, a save or a capture. Supplied profiles stay read-only until
   // Edit a copy; old issues no longer describe the new text.
-  #setText(value, editable) {
+  // `loaded` names the profile whose text this is; Send acts only on a profile whose text the editor holds.
+  #setText(value, editable, loaded = '') {
     this.#editable = editable;
+    this.#loadedKey = loaded;
     this.#issues = null;
     this.#diff = null;
+    // A Check result describes the text it checked: new text drops it, its status and any reply still on its way.
+    this.#validating++;
+    if (this.#checkedKey) { this.#checkedKey = ''; if (this.#statusFor === this.#target) { this.#status = ''; this.#error = false; this.#statusFor = ''; } }
     this.#quiet = true;
     try {
       this.#editor.setValue(value);
@@ -319,15 +409,17 @@ export class ProfilesLibrary {
 
   // Schema hints come from the target panel, which owns the profile format.
   async #readSchema(target) {
-    if (!target || target === this.#schemaTarget || !this.#targetOnline()) return;
-    this.#schemaTarget = target;
+    const at = this.#session(target);
+    if (!target || at === this.#schemaTarget || !this.#targetOnline()) return;
+    this.#schemaTarget = at;
     try {
       const schema = await this.#ws('schema', { entry_id: target });
-      if (target !== this.#target || !Array.isArray(schema?.fields)) return;
+      if (target !== this.#target || at !== this.#session(target) || !Array.isArray(schema?.fields)) return;
       this.#schema = schema.fields;
+      this.#schemaAt = at;
       this.#editor.setSchema(schema.fields);
     } catch {
-      if (this.#schemaTarget === target) this.#schemaTarget = '';
+      if (this.#schemaTarget === at) this.#schemaTarget = '';
     }
   }
 
@@ -335,7 +427,7 @@ export class ProfilesLibrary {
   async #validate() {
     const target = this.#target;
     const yaml = this.#editor.getValue();
-    if (this.#busy || !yaml.trim() || !target) return;
+    if (this.#busy || this.#loadingKey !== null || !yaml.trim() || !target) return;
     if (!this.#targetOnline()) {
       this.#status = this.#m.validationNeedsPanel;
       this.#error = true;
@@ -345,11 +437,13 @@ export class ProfilesLibrary {
     const run = ++this.#validating;
     this.#busy = true;
     this.#status = this.#m.validating;
+    this.#statusFor = target;
+    this.#checkedKey = this.#session(target);
     this.#error = false;
     this.render();
     try {
       const view = await this.#ws('validate', { entry_id: target, yaml });
-      if (run !== this.#validating) return;
+      if (run !== this.#validating || this.#checkedKey !== this.#session(target)) return;
       if (view.outcome !== 'applied') {
         this.#issues = [{ severity: 'error', message: view.code || this.#m.refused }];
         this.#diff = null;
@@ -421,7 +515,8 @@ export class ProfilesLibrary {
     const m = this.#m;
     const root = this.#$('diff');
     root.replaceChildren();
-    if (!this.#diff?.length) {
+    if (!this.#diff) return;
+    if (!this.#diff.length) {
       const empty = document.createElement('p');
       empty.className = 'profile-empty';
       empty.textContent = this.#diff ? m.compareNoChanges : m.comparePending;
@@ -447,7 +542,14 @@ export class ProfilesLibrary {
   // The panel list Home Assistant pushed: kept while hidden, acted on while shown.
   panels(rows) {
     this.#revision=new Map(rows.map(row=>[row.entry_id,row.catalog]));
-    if(this.#shown&&this.#loaded)this.#refresh(false);
+    // A panel the push reports unreachable is offline at once; coming back online waits for the list, which
+    // starts its new online period.
+    // Each push is numbered; a list read sent before a push that reported a panel unreachable cannot bring it back.
+    this.#pushSeq++;
+    for(const row of rows)if(row.state!=='reachable')this.#downSeq.set(row.entry_id,this.#pushSeq);
+    for(const row of rows)if(row.state!=='reachable'){this.#online.set(row.entry_id,false);const panel=this.#panels.find(p=>p.entry_id===row.entry_id);if(panel)panel.online=false;}
+    // Everything read before this push is judged against it at once, before any new read is started.
+    if(this.#shown&&this.#loaded){this.render();this.#refresh(false);}
   }
   // Home Assistant says the profile library changed.
   changed() { if(this.#shown&&this.#loaded)this.#refresh(true); }
@@ -455,26 +557,33 @@ export class ProfilesLibrary {
   // panel whose catalogue may have moved since it was last read is read again, and the chosen panel's
   // desired state when it is one of those or the library moved. Nothing is read on a timer.
   async #refresh(library) {
-    const request=this.#listRequest;
+    const request=this.#listRequest,order=++this.#listOrder,sent=this.#pushSeq;
     let view;
     try{view=await this.#ws('list');}catch{return;}
-    if(request!==this.#listRequest||!this.#shown)return;
-    this.#apply(view);
-    if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
+    // A list reply older than one already applied is dropped: it cannot bring back what a newer one changed.
+    if(request!==this.#listRequest||order<=this.#listApplied||!this.#shown)return;
+    this.#listApplied=order;
+    this.#apply(view,sent);
+    const before=this.#target;
+    if(!this.#panels.some(p=>p.entry_id===this.#target))this.#retarget(this.#panels[0]?.entry_id??'');
+    const retargeted=before!==this.#target;
     const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#readKey(p.entry_id)).map(p=>p.entry_id));
     this.render();
-    await Promise.all([moved.size?this.#readFleet(request,moved):null,library||moved.has(this.#target)?this.#readDesired(this.#target):null]);
+    await Promise.all([moved.size?this.#readFleet(request,moved):null,library||retargeted||moved.has(this.#target)||!this.#targetOnline()?this.#readDesired(this.#target):null,this.#readSchema(this.#target)]);
   }
   async #ws(action,fields={}) { return this.#host.hass().callWS({type:'panel_assistant/profiles',action,...fields}); }
   async load() {
     if(!this.#shown)return;
-    const request=++this.#listRequest;
+    const request=++this.#listRequest,order=++this.#listOrder,sent=this.#pushSeq;
     try {
       const view=await this.#ws('list');
-      if(request!==this.#listRequest||!this.#shown)return;
-      this.#apply(view);
-      if(!this.#panels.some(p=>p.entry_id===this.#target)){this.#target=this.#panels[0]?.entry_id??'';this.#catalog=null;}
+      if(request!==this.#listRequest||order<=this.#listApplied||!this.#shown)return;
+      this.#listApplied=order;
+      this.#apply(view,sent);
+      if(!this.#panels.some(p=>p.entry_id===this.#target))this.#retarget(this.#panels[0]?.entry_id??'');
       this.render();
+      // A push that arrived while this first list was on its way is followed by a list of its own.
+      if(sent!==this.#pushSeq)this.#refresh(false);
       await Promise.all([this.#readFleet(request),this.#readDesired(this.#target),this.#readSchema(this.#target)]);
       if(request!==this.#listRequest||!this.#shown)return;
       const first=this.#availableProfiles()[0];
@@ -482,20 +591,31 @@ export class ProfilesLibrary {
     }catch(e){if(request!==this.#listRequest)return;this.#status=e.message||this.#m.failed;this.#error=true;}
     this.render();
   }
-  #apply(view) {
+  // A snapshot carries two kinds of state with their own order. The library (profiles, assignments) advances by its
+  // generation. Panels (the list, online, convergence) advance by the push the snapshot was sent after (`sent`):
+  // a snapshot sent before a newer one already applied, or before a push that reported a panel unreachable, cannot
+  // undo them. Home Assistant's pushes are the authority on reachability.
+  #apply(view,sent=this.#pushSeq) {
+    if(sent>=this.#appliedSent){this.#appliedSent=sent;this.#applyPanels(view.panels??[],sent);}
     // Only a complete library snapshot advances the token used by central mutations.
     if(Number.isInteger(view.generation)&&view.generation<this.#generation)return;
-    this.#profiles=view.profiles??[];this.#panels=view.panels??[];this.#generation=view.generation;this.#loaded=true;
+    this.#profiles=view.profiles??[];this.#generation=view.generation;this.#loaded=true;
     this.#writable=view.writable!==false;this.#storage=view.storage_status??'';
     this.#storedYamlBytes=view.stored_yaml_bytes??null;
     if(this.#key&&!this.#dirty&&!this.#profiles.some(p=>p.key===this.#key)){
       this.#key='';this.#editKey='';this.#copy=false;this.#setText('',false);
     }
+    // A clean latest revision that another save has replaced is now history: read-only, with nothing to save over.
+    if(this.#editKey&&!this.#dirty&&this.#profiles.find(p=>p.key===this.#editKey)?.is_head===false){this.#editKey='';this.#loadedLatest=false;this.#setText(this.#editor.getValue(),false,this.#loadedKey);}
     this.#assignments=view.assignments??[];this.#migrations=view.migrations??{};this.#recovery=view.recovery??[];
     this.#discovery=view.discovery??null;
+  }
+  #applyPanels(panels,sent) {
+    this.#panels=panels;
     // A panel coming online starts a new online period: what it reported before is no longer current.
     for(const panel of this.#panels){
-      const online=panel.online===true;
+      const online=panel.online===true&&!((this.#downSeq.get(panel.entry_id)??0)>sent);
+      panel.online=online;
       if(online&&this.#online.get(panel.entry_id)!==true)this.#epoch.set(panel.entry_id,(this.#epoch.get(panel.entry_id)??0)+1);
       this.#online.set(panel.entry_id,online);
     }
@@ -530,78 +650,77 @@ export class ProfilesLibrary {
     const candidates=preferred.length?preferred:matches;
     return candidates.find(p=>p.is_head!==false)??candidates[0];
   }
-  #sameProfile(a,b) { return !!a&&!!b&&(a.key===b.key||a.source==='custom'&&b.source==='custom'&&!!a.profile_id&&a.profile_id===b.profile_id); }
-  #followingProfile(panel) {
-    const ref=panel.convergence?.desired_ref;
-    const desired=panel.entry_id===this.#target?this.#desired?.profile:null;
-    if(desired&&sameRef(desired.ref,ref))return this.#profiles.find(p=>p.key===desired.key);
-    // A desired reference alone cannot distinguish supplied bytes from an identical custom copy.
-    const matches=this.#profiles.filter(p=>sameRef(p.ref,ref));
-    const identities=new Set(matches.map(p=>p.source==='custom'?(p.profile_id??p.key):p.key));
-    return identities.size===1?(matches.find(p=>p.is_head!==false)??matches[0]):null;
-  }
+  // Two revisions are the same profile when they share a logical identity: custom revisions by profile_id, and a
+  // supplied revision kept as history with its current one, so a panel running it still counts as using the profile.
+  // Two current supplied revisions stay distinct.
+  #sameProfile(a,b) { return !!a&&!!b&&(a.key===b.key||!!a.profile_id&&a.profile_id===b.profile_id&&(a.source==='custom'&&b.source==='custom'||a.is_head===false||b.is_head===false)); }
   #usage(profile) {
     return this.#panels.flatMap(panel=>{
-      const observation=this.#observation(panel.entry_id);
+      const observation=this.#observation(panel.entry_id,{rows:true});
+      if(!observation.fresh)return [];
       const active=observation?.catalog?.active;
       const member=this.#observedProfile(active);
       return this.#sameProfile(profile,member)?[{panel,observation,active,member}]:[];
     });
   }
+  // Panels that use a profile by assignment: chosen for the panel, or what its default resolves to (a type default
+  // with no panel of that hardware uses nothing).
   #assigned(profile) {
-    return this.#assignments.filter(a=>this.#sameProfile(profile,this.#profiles.find(p=>p.key===a.key)));
+    const byKey=key=>this.#profiles.find(p=>p.key===key);
+    return [...this.#assignments.filter(a=>a.scope==='panel'&&this.#sameProfile(profile,byKey(a.key))),
+      ...this.#panels.filter(panel=>panel.default?.state==='assigned'&&!this.#assignments.some(a=>a.scope==='panel'&&a.target===panel.entry_id)&&this.#sameProfile(profile,byKey(panel.default.key)))];
   }
   #availableProfiles() {
     const heads=this.#profiles.filter(p=>p.is_head!==false);
-    if(this.#view==='all')return heads;
     const score=profile=>{
       const usage=this.#usage(profile);
       return [usage.filter(u=>u.observation.fresh).length,Number(profile.follower_count??0)+this.#assigned(profile).length,usage.length];
     };
-    return heads.map(profile=>({profile,score:score(profile)})).filter(p=>p.score.some(Boolean)||p.profile.key===this.#key)
+    return heads.map(profile=>({profile,score:score(profile)})).filter(p=>p.score.some(Boolean))
       .sort((a,b)=>b.score[0]-a.score[0]||b.score[1]-a.score[1]||b.score[2]-a.score[2]||a.profile.display_name.localeCompare(b.profile.display_name))
       .map(p=>p.profile);
   }
-  #renderUsage(selected) {
-    const m=this.#m;
-    const usage=this.#usage(selected);
-    const following=this.#panels.filter(panel=>this.#sameProfile(selected,this.#followingProfile(panel)));
-    const merged=new Set();
-    const facts=usage.map(({panel,observation,active,member})=>{
-      const update=this.#updateStatus(panel);
-      const follows=observation.fresh&&following.some(p=>p.entry_id===panel.entry_id)&&sameRef(active.ref,update.status.desired_ref);
-      if(follows)merged.add(panel.entry_id);
-      return {label:panel.title,inline:true,lines:[
-        {text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},
-        ...(member.is_head===false?[{text:m.historical}]:[]),
-        ...(observation.catalog.activation?.state?[{text:`${m.activationState}: ${observation.catalog.activation.state}`}]:[]),
-        ...(follows?[{text:`${m.usageFollowing}: ${this.#stateName(update.state)}`}]:[]),
-      ]};
-    });
-    this.#facts('usage',null,[...(facts.length?facts:[{label:selected?m.usageNone:m.chooseProfile}]),
-      ...following.filter(panel=>!merged.has(panel.entry_id)).map(panel=>({label:`${panel.title}: ${m.usageFollowing}`,value:this.#stateName(this.#updateStatus(panel).state)})),
-      ...this.#assigned(selected).map(a=>this.#assignmentFact(a)),
-      ...(this.#panels.some(panel=>!this.#observation(panel.entry_id)?.fresh)?[{label:m.fleetUnknown}]:[])]);
-  }
   async #readDesired(target) {
+    if(!target||target!==this.#target)return;
     const request=++this.#desiredRequest;
-    if(!target)return;
     if(!this.#panels.find(p=>p.entry_id===target)?.online){this.#desired=null;this.#desiredError=this.#m.offlineDesired;this.render();return;}
-    const sent=this.#beginRead(target);
+    const sent=this.#beginRead(target),at=this.#session(target);
     try {
       const view=await this.#ws('desired',{entry_id:target});
-      if(target!==this.#target||request!==this.#desiredRequest||view.generation<this.#generation)return;
-      this.#desired=view;this.#desiredError='';
-      if(view.catalog&&this.#land(sent,view.catalog))this.#catalog=view.catalog;
+      if(target!==this.#target||request!==this.#desiredRequest||at!==this.#session(target)||view.generation<this.#generation)return;
+      // Permissions in a desired state hold for the online period they were read in (sent.epoch), never after a reconnect.
+      this.#desired={...view,readKey:`${sent.epoch}:${sent.revision}`};this.#desiredError='';
+      if(view.catalog)this.#land(sent,view.catalog);
     }catch(e){if(target===this.#target&&request===this.#desiredRequest){this.#desired=null;this.#desiredError=e.message||this.#m.failed;}}
     this.render();
+    // The hardware facts supplied profiles are matched on. An older app has none; the line is then left out.
+    try{const report=await this.#ws('report',{entry_id:target});if(target===this.#target&&request===this.#desiredRequest&&at===this.#session(target)){this.#hardware=report?.facts??null;this.#hardwareAt=at;this.render();}}
+    catch{if(target===this.#target&&request===this.#desiredRequest){this.#hardware=null;this.render();}}
   }
+  // Whether a revision a reply describes is the latest, by the newer of the reply and the applied list. A listed
+  // revision goes by the list; one the list lacks was deleted if the list is at least as new as the reply, and is
+  // simply too new for it otherwise.
+  #latest(profile,generation) {
+    if(profile.is_head===false)return false;
+    const listed=this.#profiles.find(p=>p.key===profile.key);
+    return listed?listed.is_head!==false:Number.isInteger(generation)&&generation>this.#generation;
+  }
+  // Send acts on the profile the editor holds, and only while what was loaded is the latest revision. One rule for
+  // the buttons and for #run.
+  #holds(key) { return !!key&&this.#profiles.some(p=>p.key===key)&&this.#loadedKey===key&&this.#loadedLatest; }
   async #get(key) {
     if(!key){this.render();return;}
     const request=++this.#request, edits=this.#edits;
     this.#loadingKey=key;this.render();
     try {const view=await this.#ws('get',{key});if(request!==this.#request||edits!==this.#edits)return;
-      this.#key=key;this.#copy=false;this.#editKey=view.profile.source==='custom'&&view.profile.is_head!==false?key:'';this.#setText(view.profile.yaml,view.profile.source!=='stock'&&view.profile.is_head!==false);this.#dirty=false;this.#status='';this.#error=false;
+      // A revision is editable only if it is the latest in both the reply and the newest list: a list that landed
+      // first may already have made it history.
+      const listed=this.#profiles.find(p=>p.key===key);
+      const head=!this.#loaded||this.#latest(view.profile,view.generation);
+      // A revision a newer list has deleted opens nothing.
+      if(this.#loaded&&!listed&&!head){this.#status=this.#m.failed;this.#error=true;return;}
+      this.#loadedLatest=head;
+      this.#key=key;this.#copy=false;this.#editKey=view.profile.source==='custom'&&head?key:'';this.#setText(view.profile.yaml,view.profile.source!=='stock'&&head,key);this.#dirty=false;this.#status='';this.#error=false;
     }catch(e){if(request===this.#request){this.#status=e.message||this.#m.failed;this.#error=true;}}
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
@@ -613,33 +732,41 @@ export class ProfilesLibrary {
       if(target===this.#target&&request===this.#listRequest&&this.#shown)this.#land(sent,null);
       throw error;
     }
-    if(target!==this.#target||request!==this.#listRequest||!this.#shown)return;
+    if(target!==this.#target||request!==this.#listRequest||!this.#shown)return false;
     // An older answer arriving after a newer one changes nothing the tools use; what is shown is the newer one.
-    if(this.#land(sent,view.catalog??null))this.#catalog=view.catalog??null;
-    const c=this.#catalog;
-    if(!c){this.#detail='';return;}
-    this.#detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
-    if(c.activation?.message)this.#detail+=`\n${c.activation.message}`;
+    this.#land(sent,view.catalog??null);
+    this.#inspected=true;
+    return true;
   }
-  async #run(action) {
+  // What Refresh shows, drawn from the Check panel's current observation every time, so a newer read replaces it.
+  #inspectDetail() {
+    const c=this.#observation(this.#target).fresh?this.#targetCatalog:null;
+    if(!c)return '';
+    let detail=`${this.#m.selection}: ${JSON.stringify(c.selection??null)}\n${this.#m.activationState}: ${c.activation?.state??'—'}\n${c.activation?.state==='active'?this.#m.active:this.#m.reportedProfile}: ${c.active?.display_name??'—'}${c.active?.ref ? ` (${c.active.ref.id} @ ${c.active.ref.revision})` : ''}`;
+    if(c.activation?.message)detail+=`\n${c.activation.message}`;
+    return detail;
+  }
+  // One action at a time. `opts` carries what a row's own control names: its panel, profile key or panel revision.
+  async #run(action,opts={}) {
     if(this.#busy||this.#loadingKey!==null)return;
-    const key=this.#key,target=this.#target,edits=this.#edits;
+    const key=this.#key,target=this.#target,edits=this.#edits,sentSeq=this.#pushSeq;
     const selected=this.#profiles.find(p=>p.key===key);
-    if(['preview','deliver','activate','assign-type','assign-panel'].includes(action)&&(!selected||this.#dirty))return;
-    if(['assign-type','assign-panel'].includes(action)&&selected?.is_head===false)return;
-    if(['save','delete','capture','assign-type','clear-type','assign-panel','clear-panel','migrate','reconcile'].includes(action)&&!this.#writable)return;
-    if(['assign-type','clear-type'].includes(action)&&!this.#$('type').value)return;
-    if(['inspect','preview','deliver','capture','activate','assign-panel','clear-panel','reconcile','migrate','migration'].includes(action)&&!target)return;
-    if(action==='export'&&!this.#$('recovery').value)return;
-    if(action==='activate'&&!this.#canActivate())return;
+    const writes=['save','delete','capture','assign-type','clear-type','assign-panel','reconcile'];
+    if(writes.includes(action)&&!this.#writable)return;
+    if(action==='assign-type'&&(!selected||this.#dirty||selected.is_head===false))return;
+    if(['assign-type','clear-type'].includes(action)&&(!this.#sendType()||this.#copy||!this.#holds(key)))return;
+    // The Send row assigns the profile in the editor, which must be saved; a panel's menu names its own choice.
+    if(action==='assign-panel'&&(!opts.entry||opts.send&&(!this.#holds(key)||this.#dirty||selected?.is_head===false)))return;
+    if(['inspect','capture'].includes(action)&&!target)return;
+    if(action==='reconcile'&&!opts.entry)return;
     let recoveryFields;
     if(Object.hasOwn(PANEL_RECOVERY,action)) {
       if(!this.#canRecover(action))return;
       let message=formatFrontendMessage(this.#m[PANEL_RECOVERY[action]],{panel:this.#panelName(target)});
-      const selectsAutomatic=action==='select_auto'||this.#catalog.rollback_auto===true;
+      const selectsAutomatic=action==='select_auto'||this.#targetCatalog.rollback_auto===true;
       recoveryFields={
         entry_id:target,expected_generation:this.#generation,
-        expected_catalog_revision:this.#catalog.catalog_revision,confirm:true,
+        expected_catalog_revision:this.#targetCatalog.catalog_revision,confirm:true,
       };
       if(selectsAutomatic&&this.#desired.recovery.automatic_uncertain===true) {
         message+=`\n\n${this.#m.automaticRecoveryUncertain}`;
@@ -652,87 +779,91 @@ export class ProfilesLibrary {
       if(this.#dirty||selected?.can_delete!==true)return;
       if(!window.confirm(formatFrontendMessage(this.#m.deleteConfirm,{profile:selected.display_name})))return;
     }
-    this.#busy=true;this.#status=this.#m.working;this.#error=false;this.render();
+    const scoped=['inspect','reconcile','assign-panel',...Object.keys(PANEL_RECOVERY)].includes(action);
+    // The panel a panel action reports on: a row's own panel for Send again and a row's menu, else the Check panel.
+    // Its result is shown in the Check card only while that is the Check panel (#mine), checked before every write.
+    const entry=['reconcile','assign-panel'].includes(action)?opts.entry:target;
+    const mine=()=>!scoped||entry===this.#target;
+    this.#busy=true;if(mine()){this.#status=this.#m.working;this.#error=false;}this.#statusFor=scoped?entry:'';this.#statusAt=scoped?this.#session(entry):'';this.render();
     try {
       let view;
-      if(action==='inspect') {await this.#inspect(target);await this.#readDesired(target);this.#status=this.#m.refreshed;}
+      if(action==='inspect') {const landed=await this.#inspect(target);await this.#readDesired(target);if(mine())this.#status=landed?this.#m.refreshed:'';}
       else if(action==='delete') {
         view=await this.#ws('delete',{key,expected_generation:this.#generation});
-        this.#key='';this.#editKey='';this.#copy=this.#dirty;
-        if(!this.#dirty)this.#setText('',false);
-        this.#apply(view);this.#status=this.#dirty?this.#m.unsaved:this.#m.deleted;
-      } else if(['assign-type','clear-type','assign-panel','clear-panel'].includes(action)) {
-        const scope=action.endsWith('type')?'type':'panel';
-        view=await this.#ws('assign',{scope,target:scope==='type'?this.#$('type').value:target,key:action.startsWith('clear')?null:key,expected_generation:this.#generation});
-        this.#apply(view);await this.#readDesired(target);this.#status=this.#m.assignmentSaved;
+        // Edits typed while the Delete was on its way stay a shared edit of the deleted profile, as after a Save: the
+        // next Save is refused and the page says to use Edit a copy or Discard. No new profile without Edit a copy.
+        this.#key='';this.#copy=false;if(!this.#dirty){this.#editKey='';this.#setText('',false);}
+        this.#apply(view,sentSeq);this.#status=this.#dirty?this.#m.unsaved:this.#m.deleted;
+      } else if(['assign-type','clear-type','assign-panel'].includes(action)) {
+        const scope=action==='assign-panel'?'panel':'type';
+        const assigned=scope==='panel'?opts.key:action==='clear-type'?null:key;
+        view=await this.#ws('assign',{scope,target:scope==='type'?this.#sendType():opts.entry,key:assigned,expected_generation:this.#generation});
+        this.#apply(view,sentSeq);await this.#readDesired(target);if(mine())this.#status=this.#m.assignmentSaved;
       } else if(action==='reconcile') {
-        view=await this.#ws('reconcile',{entry_ids:[target],expected_generation:this.#generation});
+        view=await this.#ws('reconcile',{entry_ids:[opts.entry],expected_generation:this.#generation});
         const results=view.results??[];
-        this.#detail=results.map(r=>`${this.#panelName(r.entry_id)}: ${this.#stateName(r.state)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${this.#m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
-        const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
-        this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?this.#m.assignmentChanged:this.#m.reconcileResult;
+        if(mine()){
+          this.#inspected=false;this.#detail=results.map(r=>`${this.#panelName(r.entry_id)}: ${this.#stateName(r.state)}${r.ref?` · ${r.ref.id} @ ${r.ref.revision}`:''}${r.reason?` · ${r.reason}`:''}${r.assignment_changed?` · ${this.#m.assignmentChanged}`:''}`).join('\n')+`\n\n${JSON.stringify(results,null,2)}`;
+          const changed=results.some(r=>r.assignment_changed||r.reason==='assignment_changed');
+          this.#error=results.some(r=>r.state!=='delivered')||changed;this.#status=changed?this.#m.assignmentChanged:this.#m.reconcileResult;
+        }
         await this.load();
-      } else if(action==='migrate'||action==='migration') {
-        view=await this.#ws(action,{entry_id:target,...(action==='migrate'?{expected_generation:this.#generation}:{})});
-        if(action==='migrate')await this.load();
-        this.#migrations={...this.#migrations,[target]:view.migration};
-        this.#status=view.migration?.complete===true?this.#m.migrationComplete:view.migration?this.#m.migrationIncomplete:this.#m.noMigration;
-      } else if(action==='export') {
-        view=await this.#ws('recovery',{ref:JSON.parse(this.#$('recovery').value)});
-        const url=URL.createObjectURL(new Blob([view.yaml],{type:'application/yaml;charset=utf-8'}));
-        const link=document.createElement('a');link.href=url;link.download=`${view.ref.id}-${view.ref.revision}.yaml`;
-        link.click();setTimeout(()=>URL.revokeObjectURL(url),0);this.#status=this.#m.exported;
-      }
-      else if(action==='save'||action==='capture') {
+      } else if(action==='save'||action==='capture') {
         // Preserve the edit's original identity across refreshes. A remotely advanced head must
         // conflict rather than silently turning this shared edit into an independent copy.
         const editsShared=action==='save'&&!!this.#editKey;
         const copying=action==='save'&&this.#copy;
         const submittedGeneration=this.#generation;
-        const fields=action==='save'?{yaml:this.#editor.getValue(),...(editsShared?{edit_key:this.#editKey}:{})}:{entry_id:target,ref:JSON.parse(this.#$('panel-profile').value)};
+        const fields=action==='save'?{yaml:this.#editor.getValue(),...(editsShared?{edit_key:this.#editKey}:{})}:{entry_id:target,ref:opts.ref};
         view=await this.#ws(action,{...fields,expected_generation:submittedGeneration});
         // An exact custom revision may already exist, including in another profile's history.
         // That no-op save keeps the generation unchanged; it did not create an independent copy.
         if(copying&&view.generation===submittedGeneration){this.#status=this.#m.copyNeedsChange;this.#error=true;return;}
-        this.#request++;this.#loadingKey=null;this.#generation=view.generation;
-        if(edits===this.#edits) {this.#key=view.profile.key;this.#copy=false;this.#editKey=view.profile.key;this.#setText(view.profile.yaml,true);this.#dirty=false;}
-        this.#status=edits===this.#edits?(editsShared?this.#m.savedFollowing:this.#m.saved):this.#m.unsaved;
+        // A capture can return a revision the library already keeps as history: it opens read-only, as from the history menu.
+        const head=view.profile.source==='custom'&&this.#latest(view.profile,view.generation);
+        this.#request++;this.#loadingKey=null;if(view.generation>this.#generation)this.#generation=view.generation;
+        // A Save's own revision is what the draft now continues, even with edits typed while it was on its way: the
+        // next Save advances it rather than making another copy. A capture is a different profile: a draft typed
+        // while it was on its way keeps the identity it had, and the capture is only added to the library.
+        // Edits typed during a Save stay a shared edit of what was saved, even if another admin has since replaced or
+        // deleted it: the next Save then conflicts and says so (sharedReplaced); only Edit a copy makes a new profile.
+        const pending=action==='save'&&edits!==this.#edits;
+        if(action==='save'||edits===this.#edits){this.#key=view.profile.key;this.#copy=false;this.#editKey=head||pending?view.profile.key:'';this.#loadedLatest=head;}
+        if(edits===this.#edits){this.#setText(view.profile.yaml,head,view.profile.key);this.#dirty=false;}
+        else if(action==='save')this.#loadedKey=view.profile.key;
+        this.#status=edits!==this.#edits?this.#m.unsaved:!head?this.#m.revisionHistory:editsShared?this.#m.savedFollowing:this.#m.saved;
         await this.load();
       } else if(recoveryFields) {
         view=await this.#ws(action,recoveryFields);
         const ok=view.outcome==='applied'&&view.result?.ok===true;
         this.#error=!ok;
         this.#status=ok?this.#m.activationRequested:this.#m.refused;
-        this.#detail=operationDetails(view);
+        this.#detail=operationDetails(view);this.#inspected=false;
+        if(!mine()){this.#status='';this.#error=false;this.#detail='';}
         await this.#readDesired(target);
-      } else {
-        const fields={entry_id:target,key};
-        if(action==='activate')Object.assign(fields,{expected_catalog_revision:this.#catalog.catalog_revision,confirm:true});
-        view=await this.#ws(action,fields);
-        const ok=view.outcome==='applied'&&(action==='preview'?view.result?.compatible===true:view.result?.ok===true);
-        this.#error=!ok;this.#status=ok?this.#m[action==='activate'?'activationRequested':action==='deliver'?'delivered':'validated']:this.#m.refused;
-        this.#detail=operationDetails(view);
-        // Delivery never activates. A selection response is only a request; read applied status again.
-        if(ok&&action!=='preview')await this.#inspect(target);
       }
     }catch(e){
-      if(e.code==='profile_conflict'||e.error?.code==='profile_conflict'){
-        await this.load();this.#status=this.#m.conflict;
-      }else this.#status=e.message||this.#m.failed;
-      this.#error=true;
+      const conflict=e.code==='profile_conflict'||e.error?.code==='profile_conflict';
+      if(!mine()){this.#status='';this.#error=false;if(conflict)await this.load();}
+      else{if(conflict){await this.load();this.#status=this.#m.conflict;}else this.#status=e.message||this.#m.failed;this.#error=true;
+        const edited=this.#profiles.find(p=>p.key===this.#editKey);
+        if(action==='save'&&this.#editKey&&(!edited||edited.is_head===false))this.#status=this.#m.sharedReplaced;}
     }
-    finally{this.#busy=false;this.render();}
+    finally{
+      // A panel action that finishes after Check moved to another panel reports nothing there.
+      if(!mine()){this.#status='';this.#error=false;this.#detail='';}
+      this.#busy=false;this.render();
+    }
   }
+  // The Check panel's catalogue is the one observation every read lands in (#land): what Panel tools show, whether
+  // it is fresh, and the revision recovery is checked against all come from it, never from a copy held aside.
+  get #targetCatalog() { return this.#observation(this.#target).catalog??null; }
   #canRecover(action) {
-    const revision=this.#catalog?.catalog_revision;
-    return this.#targetOnline()&&this.#observation(this.#target).fresh
+    const observation=this.#observation(this.#target),revision=observation.catalog?.catalog_revision;
+    return this.#targetOnline()&&observation.fresh
       &&Number.isInteger(revision)&&this.#desired?.catalog?.catalog_revision===revision
+      &&this.#desired.readKey===this.#readKey(this.#target)
       &&this.#desired.generation===this.#generation&&this.#desired.recovery?.[action]===true;
-  }
-  #canActivate() {
-    const selected=this.#profiles.find(p=>p.key===this.#key);
-    const installed=this.#catalog?.profiles?.find(p=>sameRef(p.ref,selected?.ref));
-    return !this.#dirty&&!!installed?.compatible&&installed.matches_this_device===true&&Number.isInteger(this.#catalog?.catalog_revision);
   }
   // Options are rebuilt only when they change, so an open menu survives a refresh.
   #options(id,rows,value) {
@@ -745,10 +876,12 @@ export class ProfilesLibrary {
   #stateName(state) {
     return this.#m[({assigned:'stateAssigned',unassigned:'stateUnassigned',ambiguous:'stateAmbiguous',pending:'statePending',delivered:'stateDelivered',refused:'stateRefused',offline:'stateOffline',applying:'stateApplying',applied:'stateApplied',current:'stateCurrent',rejected:'stateRejected',rolled_back:'stateRolledBack',unsupported:'stateUnsupported',error:'stateError',unknown:'stateUnknown'})[state]]??state??'—';
   }
+  // The desired state read for the Check panel, only while its session is the current one.
+  get #currentDesired() { return this.#desired&&this.#targetOnline()&&this.#desired.readKey===this.#readKey(this.#target)?this.#desired:null; }
   #updateStatus(panel) {
-    const observed=this.#desired?.convergence;
+    const observed=this.#currentDesired?.convergence;
     const status=(panel.entry_id===this.#target&&observed&&(!panel.convergence||sameRef(observed.desired_ref,panel.convergence.desired_ref))?observed:panel.convergence)??{};
-    const observation=this.#observation(panel.entry_id);
+    const observation=this.#observation(panel.entry_id,{rows:true});
     const enrolled=!!status.desired_ref&&!['unassigned','ambiguous'].includes(status.state);
     // A stale or incomplete receipt cannot mark a newer desired revision applied.
     let state=status.state==='applied'&&!sameRef(status.desired_ref,status.applied_ref)?'pending':status.state;
@@ -766,171 +899,255 @@ export class ProfilesLibrary {
       &&observation.catalog?.activation?.state==='active'&&sameRef(status.desired_ref,observation.catalog?.active?.ref)&&!status.error;
     return {status,state:state??'unknown',enrolled,observation,healthy:!!healthy};
   }
-  // Policy, target and native running state are separate facts: supplied Auto use alone cannot prove
-  // enrollment, and a saved update target cannot prove what the panel is currently running.
-  #convergence(panel) {
-    const {status,state,enrolled,observation}=this.#updateStatus(panel);
-    const m=this.#m;
-    const profile=this.#followingProfile(panel);
-    const active=observation?.catalog?.active;
-    const source=({supplied:m.sourceSupplied,type:m.sourceType,panel:m.sourcePanel})[status.source]??(enrolled?m.sourceAssigned:m.sourceNotEnrolled);
-    const ref=value=>value?`${value.id} @ ${String(value.revision).slice(0,8)}`:'—';
-    return {label:`${panel.title}: ${state==='unassigned'?m.stateNotEnrolled:this.#stateName(state)}`,lines:[
-      {text:`${m.updateSource}: ${source}`},
-      ...(status.desired_ref?[{text:`${m.updateTarget}: ${profile?`${profile.display_name} · `:''}${ref(status.desired_ref)}`,title:status.desired_ref.revision}]:[]),
-      ...(active?[{text:`${observation.fresh?m.reportedProfile:m.usageLastObserved}: ${active.display_name??active.ref.id} · ${ref(active.ref)}`,title:active.ref.revision}]:[{text:m.runningUnknown}]),
-      ...(status.applied_ref&&(!observation?.fresh||!sameRef(active?.ref,status.applied_ref))?[{text:`${m.appliedRevision}: ${ref(status.applied_ref)}`,title:status.applied_ref.revision}]:[]),
-      ...(status.error?[{text:status.error}]:[])]};
+  // The hardware type Use for every acts on comes from the open profile, as draft 9 has it: a supplied profile's
+  // own hardware. For a custom profile the owner picks one, and that pick belongs to the profile it was made for.
+  // The Check panel never decides it.
+  #profileType() {
+    // Only a supplied profile is known to match its own hardware. A custom profile's match rules may differ from
+    // the supplied profile whose id it kept, so its hardware is always the owner's explicit pick.
+    const selected=this.#profiles.find(p=>p.key===this.#key);
+    return selected?.source==='stock'&&this.#profiles.some(p=>p.source==='stock'&&p.ref.id===selected.ref.id)?selected.ref.id:'';
   }
-  #profileName(profile) { return profile?`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision}`:''; }
-  #assignmentFact(assignment) {
-    const profile=this.#profiles.find(p=>p.key===assignment.key);
-    const target=assignment.scope==='panel'?this.#panelName(assignment.target):this.#profiles.find(p=>p.source==='stock'&&p.ref.id===assignment.target)?.display_name??assignment.target??'—';
-    return {label:`${assignment.scope==='panel'?this.#m.target:this.#m.profileType}: ${target}`,...this.#profileFact(profile,assignment.key)};
+  #pickedType() { return this.#typePick.key===this.#key?this.#typePick.type:''; }
+  // The type Send acts on is the one the menu shows: the owner's pick for this profile, else a supplied profile's
+  // own hardware. Use or Stop then follows whether this profile is that type's default, so any number of type
+  // defaults can be added or stopped one at a time.
+  #heldTypes() {
+    const selected=this.#profiles.find(p=>p.key===this.#key);
+    return selected?this.#assignments.filter(a=>a.scope==='type'&&this.#sameProfile(selected,this.#profiles.find(p=>p.key===a.key))).map(a=>a.target):[];
   }
-  #profileFact(profile,fallback='') {
-    return profile?{value:`${profile.display_name} · ${profile.ref.id} @ ${profile.ref.revision.slice(0,8)}`,title:profile.ref.revision}:{value:fallback};
+  // The menu shows for a custom profile, and for a supplied one while it is also another type's default.
+  #picking() { const own=this.#profileType();return !!this.#key&&(!own||this.#heldTypes().some(t=>t!==own)); }
+  // A pick counts only while the menu shows it, so a hidden menu never decides what is written.
+  #sendType() { return (this.#picking()?this.#pickedType():'')||this.#profileType(); }
+  #typeAssigned() {
+    const type=this.#sendType(),selected=this.#profiles.find(p=>p.key===this.#key);
+    return !!type&&!!selected&&this.#assignments.some(a=>a.scope==='type'&&a.target===type&&this.#sameProfile(selected,this.#profiles.find(p=>p.key===a.key)));
   }
-  // Fact rows: an optional heading note, then a row per fact with its label and quiet values.
-  #facts(id,heading,facts) {
-    const items=heading===null?facts:[{head:heading},...facts];
-    keyedRows(this.#$(id),items,fact=>items.indexOf(fact),fact=>JSON.stringify(fact),fact=>{
-      if(fact.head!==undefined){const note=document.createElement('p');note.className='note';note.textContent=fact.head;return note;}
-      const row=document.createElement('div');row.className='frow';
-      const label=document.createElement('div');label.className='flabel';
-      const name=document.createElement('span');name.textContent=fact.label;label.append(name);
-      const lines=fact.lines??(fact.value?[{text:fact.value,title:fact.title}]:[]);
-      if(fact.inline){
-        const value=document.createElement('small');value.className='fact-line';
-        const run=document.createElement('span');run.className='fact-run';
-        for(const line of lines){
-          const item=document.createElement('span');item.className='fact';
-          const separator=document.createElement('span');separator.className='fact-sep';separator.textContent='·';
-          const text=document.createElement('span');text.textContent=line.text;if(line.title)text.setAttribute('title',line.title);
-          item.append(separator,text);run.append(item);
-        }
-        value.append(run);label.append(value);
-      }else for(const line of lines){
-        const value=document.createElement('small');value.textContent=line.text;if(line.title)value.setAttribute('title',line.title);label.append(value);
+  #typeName(id) { return this.#profiles.find(p=>p.source==='stock'&&p.ref.id===id&&p.is_head!==false)?.display_name??id; }
+  // A menu built from groups of [value,label] rows; rebuilt only when its rows change, so an open menu survives
+  // a refresh. A group without a label is plain options.
+  #menu(el,groups,value) {
+    const signature=JSON.stringify(groups);
+    if(el.dataset.options!==signature){
+      el.dataset.options=signature;el.replaceChildren();
+      for(const group of groups){
+        if(!group.rows.length)continue;
+        const parent=group.label?document.createElement('optgroup'):el;
+        if(group.label){parent.label=group.label;el.append(parent);}
+        for(const [key,label] of group.rows){const o=document.createElement('option');o.value=key;o.textContent=label;parent.append(o);}
       }
-      row.append(label);return row;
-    });
+    }
+    if(el.value!==value)el.value=value;
   }
-  #suggestedType() {
-    // Offer only a type the fresh panel catalogue resolves on its own. A deliberate choice, even
-    // the blank option, stays put. This suggestion never creates an assignment.
-    const profiles=this.#desired?.catalog?.profiles??[];
-    const types=[...new Set(profiles.filter(p=>p.origin==='bundled'&&p.compatible===true&&p.matches_this_device===true).map(p=>p.ref.id))];
-    if(types.length===1)return types[0];
-    if(!types.length&&profiles.some(p=>p.origin==='bundled'&&p.compatible===true&&p.ref?.id==='generic'))return 'generic';
-    return '';
+  // The panel's hardware, as the panel's own catalogue names the supplied profile matching it.
+  #hardwareName(catalog) { return catalog?.profiles?.find(p=>p.origin==='bundled'&&p.matches_this_device===true)?.display_name??''; }
+  // One panel's row: its stored assignment in the menu, and its state only from what the panel reports
+  // (#updateStatus). The two are never merged: a saved choice is not proof of what runs.
+  #panelRow(panel) {
+    const m=this.#m;
+    const {status,state,enrolled,observation,healthy}=this.#updateStatus(panel);
+    const catalog=observation?.catalog;
+    const stored=this.#assignments.find(a=>a.scope==='panel'&&a.target===panel.entry_id);
+    // What "no choice for this panel" gives, as Home Assistant's resolver reports it for this panel with any
+    // panel override set aside (panel.default): a shared type default with its own type, or the supplied
+    // automatic profile. Nothing is guessed here; with no resolution the option is plain Automatic.
+    const resolved=panel.default?.state==='assigned'?panel.default:null;
+    const fallback=resolved?this.#profiles.find(p=>p.key===resolved.key):null;
+    const automatic=fallback&&resolved.scope==='type'?formatFrontendMessage(m.everyType,{profile:fallback.display_name,type:this.#typeName(resolved.target)}):fallback?formatFrontendMessage(m.automaticNamed,{profile:fallback.display_name}):m.automatic;
+    const matching=new Set((catalog?.profiles??[]).filter(p=>p.matches_this_device===true).map(p=>p.ref.id));
+    const choices=this.#profiles.filter(p=>p.is_head!==false&&(p.source==='custom'||matching.has(p.ref.id)||p.key===stored?.key));
+    const offline=!panel.online;
+    const tone=offline?'wait':healthy?'ok':ATTENTION.has(state)?'bad':enrolled?'wait':'';
+    const chip=offline?m.offlineShort:healthy?m.stateUpToDate:ATTENTION.has(state)?this.#stateName(state):!enrolled&&observation?.fresh&&catalog?.active?m.stateRunning:this.#stateName(state);
+    // What the panel reports it runs, apart from the saved choice; only when the row is not simply up to date.
+    const reported=catalog?.active;
+    const runs=!healthy&&reported?formatFrontendMessage(observation?.fresh&&!offline?m.runsProfile:m.lastRanProfile,{profile:`${reported.display_name??reported.ref.id} · ${String(reported.ref.revision).slice(0,8)}`}):'';
+    // The panel's own reason for a failed update, as the previous tab showed it.
+    const note=[offline?m.updatesOnReconnect:SEND_AGAIN.has(state)?m.keptLastWorking:'',healthy?'':status.error,runs].filter(Boolean).join(' · ');
+    return {entry:panel.entry_id,title:panel.title,hardware:this.#hardwareName(catalog),automatic,value:stored?.key??'',
+      choices:choices.map(p=>[p.key,`${p.display_name}${p.source==='stock'?` · ${m.stock}`:''}`]),tone,chip,note,again:SEND_AGAIN.has(state)&&!offline&&(SEND_AGAIN.has(status.state)||this.#observation(panel.entry_id).fresh)};
+  }
+  #renderPanels(blocked) {
+    const m=this.#m;
+    const rows=this.#panels.map(panel=>this.#panelRow(panel));
+    const built=keyedRows(this.#$('panels'),rows,row=>row.entry,row=>JSON.stringify(row),row=>{
+      // frow lends the row the shared field-row menu style; .pr-prow sets its grid.
+      const el=document.createElement('div');el.className='frow pr-prow';
+      const name=document.createElement('span');name.className='pr-pname';name.textContent=row.title;
+      if(row.hardware){const hw=document.createElement('small');hw.textContent=row.hardware;name.append(hw);}
+      const choice=document.createElement('span');choice.className='pr-pchoice';
+      const menu=document.createElement('select');menu.dataset.entry=row.entry;menu.setAttribute('aria-label',formatFrontendMessage(m.profileFor,{panel:row.title}));
+      choice.append(menu);
+      const state=document.createElement('span');state.className='pr-pstate';
+      if(row.again){const again=document.createElement('button');again.type='button';again.className='pbtn';again.dataset.entry=row.entry;again.textContent=m.sendAgain;state.append(again);el.again=again;}
+      const words=document.createElement('span');
+      const chip=document.createElement('span');chip.className=`pr-chip${row.tone?` ${row.tone}`:''}`;chip.textContent=row.chip;words.append(chip);
+      if(row.note){const note=document.createElement('small');note.textContent=row.note;words.append(note);}
+      state.append(words);
+      el.append(name,choice,state);el.menu=menu;
+      return el;
+    });
+    // Menus are filled after keyedRows, so a row whose text did not change keeps its open menu and value.
+    for(const [index,row] of rows.entries()){
+      const menu=built[index].menu;
+      this.#menu(menu,[{rows:[['',row.automatic],...row.choices]}],row.value);
+      setDisabled(menu,blocked||!this.#writable);
+      if(built[index].again)setDisabled(built[index].again,blocked||!this.#writable);
+    }
+    const attention=rows.filter(r=>r.tone==='bad').length,offline=this.#panels.filter(p=>!p.online).length;
+    setText(this.#$('panels-count'),formatFrontendMessage(m.panelsCount,{count:rows.length}));
+    setText(this.#$('panels-attention'),[attention?formatFrontendMessage(m.panelsAttention,{count:attention}):'',offline?formatFrontendMessage(m.panelsOffline,{count:offline}):''].filter(Boolean).map(t=>` · ${t}`).join(''));
+    const failing=this.#discovery&&(this.#discovery.state==='error'||this.#discovery.errors?.length);
+    setText(this.#$('discovery'),failing?`${m.discoveryFailed}${this.#discovery.errors?.length?`\n${this.#discovery.errors.map(error=>typeof error==='string'?error:JSON.stringify(error)).join('\n')}`:''}`:'');
+    setHidden(this.#$('discovery'),!failing);
+  }
+  // Profiles on this panel, as the chosen panel last reported them.
+  #renderInstalled(blocked) {
+    const m=this.#m;
+    const panel=this.#panels.find(p=>p.entry_id===this.#target);
+    // One observation gives both the list and whether it is current: a list kept from an earlier read (the panel
+    // offline, or its last read failed) says when it was seen, not what runs now.
+    const observation=this.#observation(this.#target);
+    const catalog=observation.catalog;
+    const fresh=!!panel?.online&&observation.fresh;
+    const rows=installedRows(catalog);
+    const pinned=catalog?.selection?.mode==='pinned';
+    const items=!panel?[]:rows.map(row=>{
+      // Any kept revision counts as in the library; only a current one can be assigned.
+      const kept=this.#profiles.some(p=>sameRef(p.ref,row.ref));
+      const inLibrary=this.#profiles.find(p=>p.is_head!==false&&p.source===(row.origin==='bundled'?'stock':'custom')&&sameRef(p.ref,row.ref));
+      return {ref:row.ref,name:row.display_name??row.ref.id,running:row.active===true,switching:row.selected===true&&row.active!==true,fresh,
+        origin:row.origin==='bundled'?m.stock:m.custom,bundled:row.origin==='bundled',
+        why:row.active===true?(pinned?m.rowPinned:m.rowAuto):row.selected===true?m.rowSelected:m.rowMatches,
+        capture:row.origin!=='bundled'&&!kept,use:row.active!==true&&row.selected!==true&&!!inLibrary};
+    });
+    const empty=!panel?m.choosePanel:!panel.online?formatFrontendMessage(m.installedOffline,{panel:panel.title}):!catalog?formatFrontendMessage(m.installedReading,{panel:panel.title}):m.installedNone;
+    const installed=keyedRows(this.#$('installed'),items.length?items:[{empty}],item=>item.empty??refKey(item.ref),item=>JSON.stringify(item),item=>this.#installedRow(item));
+    for(const button of installed.map(row=>row.button).filter(Boolean))setDisabled(button,blocked||!this.#writable||!fresh||this.#dirty&&button.dataset.action==='capture');
+    // Facts belong to the session they were read in; a newer session shows none until it answers.
+    const hw=this.#hardwareAt===this.#session(this.#target)?this.#hardware:null;
+    const facts=hw&&(hw.product_version||hw.model||hw.device)?formatFrontendMessage(m.panelFacts,{product:hw.product_version??'—',model:hw.model??'—',device:hw.device??'—'}):'';
+    setText(this.#$('facts'),facts);setHidden(this.#$('facts'),!facts);
+  }
+  #installedRow(item) {
+    const m=this.#m;
+      if(item.empty){const p=document.createElement('p');p.className='profile-empty';p.textContent=item.empty;return p;}
+      const el=document.createElement('div');el.className='pr-irow';
+      const name=document.createElement('span');name.className='pr-iname';name.textContent=item.name;
+      if(item.running||item.switching){const chip=document.createElement('span');chip.className='pr-chip run';chip.textContent=item.fresh?(item.running?m.chipRunning:m.chipSwitching):(item.running?m.chipLastRunning:m.chipLastSwitching);name.append(' ',chip);}
+      const why=document.createElement('small');why.textContent=`${item.origin} · ${item.why}`;
+      el.append(name,why);
+      if(item.capture||item.use){
+        const button=document.createElement('button');button.type='button';button.className='pbtn';
+        button.dataset.ref=JSON.stringify(item.ref);button.dataset.origin=item.bundled?'bundled':'imported';button.dataset.action=item.capture?'capture':'use';
+        button.textContent=item.capture?m.copyToLibrary:m.useThis;el.append(button);el.button=button;
+      }
+      return el;
+      }
+  // A Check result describes the panel as it was read when it ran (#checkedKey). Once the panel's session or
+  // catalogue moves on, the result, a reply still on its way and its status are dropped together.
+  #dropStaleCheck() {
+    // A panel action's status and detail go once the session they were made in has moved on.
+    if(this.#statusFor&&this.#statusFor===this.#target&&this.#statusAt&&this.#statusAt!==this.#session(this.#target)&&!this.#busy){this.#status='';this.#error=false;this.#detail='';this.#statusFor='';this.#statusAt='';}
+    if(!this.#checkedKey||this.#checkedKey===this.#session(this.#target))return;
+    this.#checkedKey='';this.#validating++;this.#issues=null;this.#diff=null;this.#renderIssues();
+    if(this.#statusFor===this.#target){this.#status='';this.#error=false;this.#statusFor='';}
   }
   render() {
+    this.#dropStaleCheck();
+    // Schema hints belong to the session they were read in.
+    if(this.#schema&&this.#schemaAt!==this.#session(this.#target)){this.#schema=null;this.#schemaAt='';this.#editor?.setSchema?.([]);}
     const theme=this.#pageTheme??'';
     if(theme!==this.#theme){this.#theme=theme;this.#editor.setTheme?.(theme||null);}
     const m=this.#m;setHidden(this.#root.querySelector('#all-profiles'),!this.#shown);
     for(const [id,key] of Object.entries(TEXT))setText(this.#$(id),m[key]);
-    setHidden(this.#$('library-size'),this.#storedYamlBytes===null);
-    if(this.#storedYamlBytes!==null) {
-      const size=backupSize(this.#storedYamlBytes,this.#host.hass()?.language);
-      setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size}));
-    }
-    // A refused change (an unsaved draft) puts the switch back on the view still shown.
-    if(this.#$('view').checked!==(this.#view==='fleet'))this.#$('view').checked=this.#view==='fleet';
-    setText(this.#$('view-label'),m.viewFleetOnly);
-    const available=this.#availableProfiles();
-    this.#options('library',[['',m.chooseProfile],...available.map(p=>{
-      const count=this.#usage(p).filter(u=>u.observation.fresh).length;
-      const usage=count?formatFrontendMessage(m.fleetCount,{count}):this.#assigned(p).length||p.follower_count?m.stateAssigned:'';
-      return [p.key,`${p.display_name}${usage?` · ${usage}`:''} · ${p.source==='stock'?m.stock:m.custom} · ${p.content_version} · ${p.ref.revision.slice(0,8)}`];
-    })],this.#loadingKey??this.#key);
-    const unknown=this.#panels.some(p=>!this.#observation(p.entry_id)?.fresh);
-    setText(this.#$('fleet-note'),this.#fleetReading?m.fleetReading:[m.fleetHelp,...(this.#view==='fleet'&&!available.length?[m.fleetEmpty]:[]),...(unknown?[m.fleetUnknown]:[])].join(' '));
-    const unmatched=this.#panels.flatMap(panel=>{
-      const observation=this.#observation(panel.entry_id),active=observation?.catalog?.active;
-      return active&&!this.#observedProfile(active)?[{label:`${panel.title}: ${active.display_name??active.ref.id}`,lines:[{text:`${observation.fresh&&!this.#fleetReading?m.reportedProfile:m.usageLastObserved}: ${active.ref.id} @ ${active.ref.revision.slice(0,8)}`,title:active.ref.revision},{text:m.fleetOnlyOnPanel}]}]:[];
-    });
-    this.#facts('fleet-unmatched',null,unmatched);
-    setHidden(this.#$('fleet-unmatched'),!unmatched.length);
-    setText(this.#$('usage-title'),m.usageSection);setText(this.#$('usage-help'),m.usageHelp);
-    this.#renderUsage(this.#profiles.find(p=>p.key===this.#key));
-    setText(this.#$('history-label'),m.sourceRevisions);
-    this.#options('history',[['',m.chooseProfile],...this.#profiles.filter(p=>p.is_head===false).map(p=>[p.key,`${p.display_name} · ${p.ref.id} @ ${p.ref.revision}`])],this.#profiles.find(p=>p.key===this.#key)?.is_head===false?this.#key:'');
-    this.#options('target',[['',m.choosePanel],...this.#panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])],this.#target);
-    const types=[...new Map(this.#profiles.filter(p=>p.source==='stock').map(p=>[p.ref.id,p.display_name])).entries()];
-    const suggested=this.#suggestedType();
-    const typeValue=this.#typeChosen?this.#$('type').value:types.some(([id])=>id===suggested)?suggested:'';
-    this.#options('type',[[ '',m.chooseType],...types],typeValue);
-    const recoveryValue=this.#$('recovery').value;
-    this.#options('recovery',[[ '',m.chooseRecovery],...this.#recovery.map(p=>[refKey(p.ref),`${p.ref.id} · ${p.ref.revision} · ${p.reason}`])],recoveryValue);
-    setText(this.#$('storage'),!this.#loaded?m.storageLoading:this.#storage==='unreadable'?m.storageUnreadable:this.#writable?m.storageReady:m.storageReadOnly);
-    setText(this.#$('following-title'),m.followingSection);
-    setText(this.#$('following-help'),m.followingHelp);
-    const updates=this.#panels.map(p=>this.#updateStatus(p));
-    setText(this.#$('updates-summary'),formatFrontendMessage(m.updatesSummary,{
-      enrolled:updates.filter(p=>p.enrolled).length,total:updates.length,current:updates.filter(p=>p.healthy).length,
-      waiting:updates.filter(p=>p.enrolled&&['pending','delivered','offline','applying','unknown'].includes(p.state)).length,
-      attention:updates.filter(p=>['ambiguous','refused','rejected','rolled_back','unsupported','error'].includes(p.state)).length,
-    }));
-    const following=this.#panels.filter((_,index)=>!updates[index].healthy).map(p=>this.#convergence(p));
-    this.#facts('following',null,following);
-    setHidden(this.#$('following'),!following.length);
-    setText(this.#$('discovery'),this.#discovery?`${m.discoverySection}: ${this.#discovery.state==='error'||this.#discovery.errors?.length?m.discoveryFailed:this.#discovery.state==='active'?m.discoveryActive:m.discoveryPending}${this.#discovery.errors?.length?`\n${this.#discovery.errors.map(error=>typeof error==='string'?error:JSON.stringify(error)).join('\n')}`:''}`:'');
-    setHidden(this.#$('discovery'),!this.#discovery);
-    setText(this.#$('migration-groups'),m.migrationGroups);
-    const type=this.#$('type').value;
-    const assignments=this.#assignments.filter(a=>a.scope==='panel'?a.target===this.#target:a.target===type);
-    this.#facts('assignments',m.storedAssignments,assignments.length?assignments.map(a=>this.#assignmentFact(a)):[{label:m.stateUnassigned}]);
-    const storedOverride=this.#assignments.filter(a=>a.scope==='panel'&&a.target===this.#target);
-    const desired=this.#desired;
-    const effective=desired?.state==='assigned'?({type:m.effectiveTypeDefault,panel:m.effectivePanelOverride,supplied:m.effectiveSupplied})[desired.assignment?.scope]:desired?.state==='ambiguous'?m.effectiveAmbiguous:desired?.state==='unassigned'?m.effectiveUnassigned:null;
-    setText(this.#$('effective'),`${m.target}: ${this.#panelName(this.#target)||'—'} · ${effective??m.effectiveUnavailable}`);
-    const desiredFacts=this.#desiredError?[{label:this.#desiredError},{label:m.storedAssignments},...storedOverride.map(a=>this.#assignmentFact(a))]
-      :desired?[{label:this.#stateName(desired.state),...(desired.profile?this.#profileFact(desired.profile):{})},...(desired.candidates??[]).map(a=>this.#assignmentFact(a)),
-        ...(desired.types??[]).map(id=>({label:this.#profiles.find(p=>p.source==='stock'&&p.ref.id===id)?.display_name??id}))]:[{label:'—'}];
-    this.#facts('desired',m.desired,desiredFacts);
-    const receipt=this.#migrations[this.#target];
-    setText(this.#$('receipt'),receipt?`${receipt.complete===true?m.migrationComplete:m.migrationIncomplete}\n${m.migrationBound}\n${JSON.stringify(receipt,null,2)}`:m.noMigration);
-    const panelValue=this.#$('panel-profile').value;
-    const profiles=this.#catalog?.profiles??[];
-    this.#options('panel-profile',profiles.map(p=>[refKey(p.ref),`${p.display_name} · ${p.origin} · ${p.ref.revision.slice(0,8)}`]),profiles.some(p=>refKey(p.ref)===panelValue)?panelValue:profiles[0]?refKey(profiles[0].ref):'');
-    // The menu clips a long name at phone width, so the note repeats the chosen entry in full.
-    const selected=this.#profiles.find(p=>p.key===this.#key);
-    const chosen=selected?.is_head===false?this.#profileName(selected):this.#$('library').selectedOptions?.[0]?.textContent??this.#profileName(selected);
-    const editingShared=!!this.#editKey;
-    const help=this.#copy?m.copyHelp:selected?.is_head===false&&!editingShared?m.revisionHistory:this.#dirty?m.unsaved:selected?.source==='stock'?m.stockHelp:m.customHelp;
-    setText(this.#$('source'),this.#key&&chosen?`${chosen}. ${help}`:help);
-    const impact=editingShared?(selected?.follower_count>0?formatFrontendMessage(m.saveFollowers,{count:selected.follower_count}):m.saveProfile):this.#copy?m.copyHelp:'';
-    setText(this.#$('save-impact'),impact);
-    setHidden(this.#$('save-impact'),!impact);
-    setAttr(this.#$('library'),'title',chosen||null);
     const blocked=this.#busy||this.#loadingKey!==null;
-    for(const id of ['view','library','target','reload','type','recovery','history'])setDisabled(this.#$(id),blocked);
+    // Storage: a line only when something is wrong, since saving is then off.
+    const storage=!this.#loaded?'':this.#storage==='unreadable'?m.storageUnreadable:this.#writable?'':m.storageReadOnly;
+    setText(this.#$('storage'),storage);setHidden(this.#$('storage'),!storage);
+    this.#renderPanels(blocked);
+    // Edit: the profiles your panels use, earlier versions of the chosen one, then the rest.
+    const selected=this.#profiles.find(p=>p.key===this.#key);
+    const used=this.#availableProfiles();
+    const label=p=>`${p.display_name} · ${p.source==='stock'?m.stock:m.custom}`;
+    // History follows the library's logical identity: two saved copies can share a YAML id.
+    const logical=p=>p.profile_id??`${p.source}:${p.ref.id}`;
+    const earlier=selected?this.#profiles.filter(p=>p.is_head===false&&logical(p)===logical(selected)):[];
+    const rest=this.#profiles.filter(p=>p.is_head!==false&&!used.includes(p));
+    const head=selected?.is_head===false?this.#profiles.find(p=>p.is_head!==false&&logical(p)===logical(selected)):selected;
+    this.#menu(this.#$('library'),[
+      {rows:[['',m.chooseProfile]]},
+      {label:m.groupUsed,rows:used.map(p=>[p.key,label(p)])},
+      {label:head?formatFrontendMessage(m.groupEarlier,{profile:head.display_name}):'',rows:earlier.map(p=>[p.key,formatFrontendMessage(m.readOnlyVersion,{label:[p.content_version,p.ref.revision.slice(0,8)].filter(Boolean).join(' · ')})])},
+      {label:m.groupCustom,rows:rest.filter(p=>p.source==='custom').map(p=>[p.key,label(p)])},
+      {label:m.groupSupplied,rows:rest.filter(p=>p.source==='stock').map(p=>[p.key,p.display_name])},
+    ],this.#loadingKey??this.#key);
+    const users=selected?this.#panels.filter(panel=>this.#usage(selected).some(u=>u.panel.entry_id===panel.entry_id)).map(p=>p.title):[];
+    const editingShared=!!this.#editKey;
+    const help=this.#copy?(selected?m.copyHelp:m.saveNew):selected?.is_head===false&&!editingShared?m.revisionHistory:this.#dirty?m.unsaved:selected?.source==='stock'?m.stockHelp:selected?m.customHelp:'';
+    setText(this.#$('source'),[users.length?formatFrontendMessage(m.usedBy,{panels:users.join(', ')}):'',help].filter(Boolean).join(' '));
+    const lines=this.#editor.getValue().split('\n').length;
+    setText(this.#$('yaml-label'),formatFrontendMessage(m.yamlLines,{count:lines}));
+    setHidden(this.#$('library-size'),this.#storedYamlBytes===null);
+    if(this.#storedYamlBytes!==null)setText(this.#$('library-size'),formatFrontendMessage(m.librarySize,{size:backupSize(this.#storedYamlBytes,this.#host.hass()?.language)}));
+    const frame=this.#$('editor-frame');
+    if(frame.style&&!frame.style.height&&!frame.classList?.contains('pr-editor-full'))frame.style.height=`calc(${EDITOR_LINES} * 1.45 * 13px + 8px)`;
+    setText(this.#$('full-title'),this.#copy?`${selected?.display_name??m.editSection} · ${selected?m.copyHelp:m.saveNew}`:selected?.display_name??m.editSection);
+    setText(this.#$('full-status'),this.#status);
+    // Check
+    const panelRows=[['',m.choosePanel],...this.#panels.map(p=>[p.entry_id,`${p.title}${p.online?'':` (${m.offline})`}`])];
+    for(const id of ['target','tools-target'])this.#menu(this.#$(id),[{rows:panelRows}],this.#target);
+    const online=this.#targetOnline();
+    const targetName=this.#panelName(this.#target);
+    // Send
+    // A shared edit whose revision someone else has since replaced or deleted cannot be saved over it: Save still
+    // sends its own revision, so Home Assistant refuses it rather than a copy being made silently, and the text
+    // here and after a refusal gives the two ways on (Edit a copy, Discard) instead of a retry.
+    const edited=this.#profiles.find(p=>p.key===this.#editKey);
+    const replaced=this.#dirty&&!this.#copy&&!!this.#editKey&&this.#loaded&&(!edited||edited.is_head===false);
+    const impact=replaced?m.sharedReplaced:this.#dirty||this.#copy?(editingShared?(selected?.follower_count>0?formatFrontendMessage(m.saveFollowers,{count:selected.follower_count}):m.saveProfile):this.#copy?(selected?m.copyHelp:m.saveNew):m.saveProfile):m.saveNothing;
+    setText(this.#$('save-impact'),impact);
+    setText(this.#$('assign-panel'),formatFrontendMessage(m.tryOn,{panel:targetName||'—'}));
+    const holds=this.#holds(this.#key);
+    const history=selected?.is_head===false||!!this.#key&&this.#loadedKey===this.#key&&!this.#loadedLatest;
+    const canTry=holds&&!this.#dirty&&selected?.is_head!==false&&!!this.#target;
+    setText(this.#$('assign-panel-help'),!this.#target?m.choosePanel:history?m.revisionHistory:this.#key&&!holds&&!this.#dirty?m.openProfileFirst:this.#dirty||!this.#key?m.tryNeedsSave:`${formatFrontendMessage(m.tryOnHelp,{panel:targetName})}${online?'':` ${m.updatesOnReconnect}.`}`);
+    const own=this.#profileType();
+    const types=[...new Map(this.#profiles.filter(p=>p.source==='stock'&&p.is_head!==false).map(p=>[p.ref.id,p.display_name])).entries()];
+    this.#menu(this.#$('type'),[{rows:[['',m.chooseType],...types]}],this.#sendType());
+    // A custom profile always picks; a supplied one shows the menu only while it is also another type's default.
+    const picking=this.#picking();
+    setHidden(this.#$('type'),!picking);setHidden(this.#$('type-pick'),!picking);setAttr(this.#$('type'),'aria-label',m.profileType);
+    const type=this.#sendType(),assignedType=this.#typeAssigned();
+    setText(this.#$('assign-type'),type?formatFrontendMessage(assignedType?m.stopForType:m.useForType,{type:this.#typeName(type)}):formatFrontendMessage(m.useForType,{type:'—'}));
+    setText(this.#$('assign-type-help'),history&&!this.#copy?m.revisionHistory:this.#key&&!holds&&!this.#dirty&&!this.#copy?m.openProfileFirst:this.#copy?m.tryNeedsSave:!type?(picking?m.chooseTypeHelp:this.#dirty?m.tryNeedsSave:m.noType):assignedType?m.stopForTypeHelp:this.#dirty||!this.#key?m.tryNeedsSave:m.useForTypeHelp);
+    // Panel tools and Recovery
+    this.#renderInstalled(blocked);
+    setText(this.#$('recovery-for'),this.#target?formatFrontendMessage(m.recoveryFor,{panel:targetName}):m.choosePanel);
+    const recoveryValue=this.#$('recovery').value;
+    this.#menu(this.#$('recovery'),[{rows:[['',m.chooseRecovery],...this.#recovery.map(p=>[refKey(p.ref),`${p.display_name??p.ref.id} · ${String(p.ref.revision).slice(0,8)}`])]}],recoveryValue);
+    setText(this.#$('central-recovery-note'),m.centralRecoveryManaged);
+    setHidden(this.#$('central-recovery-note'),!this.#currentDesired?.recovery?.managed);
+    // What can be pressed now
+    for(const id of ['library','target','tools-target','recovery','type'])setDisabled(this.#$(id),blocked);
     setDisabled(this.#$('new'),blocked||this.#dirty);
     setDisabled(this.#$('fork'),blocked||!this.#key);
     setDisabled(this.#$('discard'),blocked||!this.#dirty);
-    const online=this.#targetOnline();
-    setDisabled(this.#$('validate'),blocked||!online||!this.#editor.getValue().trim());
-    setText(this.#$('validate-note'),online?'':m.validationNeedsPanel);
-    setHidden(this.#$('validate-note'),online);
-    setDisabled(this.#$('save'),blocked||!this.#dirty||!this.#loaded||!this.#writable);
+    for(const id of ['validate','full-check'])setDisabled(this.#$(id),blocked||!online||!this.#editor.getValue().trim());
+    setText(this.#$('validate-note'),this.#target&&!online?m.validationNeedsPanel:'');
+    setHidden(this.#$('validate-note'),!this.#target||online);
+    for(const id of ['save','full-save'])setDisabled(this.#$(id),blocked||!this.#dirty||!this.#loaded||!this.#writable);
     setDisabled(this.#$('delete'),blocked||this.#dirty||!this.#writable||selected?.can_delete!==true);
     setDisabled(this.#$('inspect'),blocked||!online);
-    setDisabled(this.#$('capture'),blocked||!online||!profiles.length||this.#dirty||!this.#writable);
-    for(const scope of ['type','panel']) {
-      const target=scope==='type'?type:this.#target;
-      setDisabled(this.#$(`assign-${scope}`),blocked||!this.#writable||!target||!this.#key||this.#dirty||selected?.is_head===false);
-      setDisabled(this.#$(`clear-${scope}`),blocked||!this.#writable||!target||!this.#assignments.some(a=>a.scope===scope&&a.target===target));
-    }
+    setDisabled(this.#$('assign-panel'),blocked||!this.#writable||!canTry);
+    setDisabled(this.#$('assign-type'),blocked||!this.#writable||this.#copy||!holds||!type||!assignedType&&(!this.#key||this.#dirty||selected?.is_head===false));
     for(const action of Object.keys(PANEL_RECOVERY))setDisabled(this.#$(action),blocked||!this.#canRecover(action));
-    setText(this.#$('central-recovery-note'),m.centralRecoveryManaged);
-    setHidden(this.#$('central-recovery-note'),!desired?.recovery?.managed);
-    setDisabled(this.#$('reconcile'),blocked||!this.#target||!this.#loaded||!this.#writable);
-    setDisabled(this.#$('migrate'),blocked||!online||!this.#writable);
-    setDisabled(this.#$('migration'),blocked||!this.#target||!this.#loaded);
-    setDisabled(this.#$('export'),blocked||!this.#$('recovery').value);
-    for(const id of ['preview','deliver'])setDisabled(this.#$(id),blocked||!online||!this.#key||this.#dirty);
-    setDisabled(this.#$('activate'),blocked||!online||!this.#canActivate());
-    setText(this.#$('status'),this.#status);setHidden(this.#$('status'),!this.#status);setAttr(this.#$('status'),'data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');setText(this.#$('detail'),this.#detail);
+    setDisabled(this.#$('open-copy'),blocked||!this.#$('recovery').value);
+    // A focused button that becomes disabled drops focus to the page body, out of the dialog's keys; the
+    // dialog itself takes it, so Escape and Tab still work while an action is pending.
+    const full=this.#$('full');
+    if(!full.hidden){const active=this.#root.activeElement;if(!active||active.disabled||!full.contains(active))full.focus?.();}
+    setText(this.#$('status'),this.#status);setHidden(this.#$('status'),!this.#status);setAttr(this.#$('status'),'data-kind',this.#error?'error':this.#status===m.valid?'ok':'info');setText(this.#$('detail'),this.#inspected?this.#inspectDetail():this.#detail);
   }
 }

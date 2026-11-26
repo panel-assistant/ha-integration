@@ -27,6 +27,12 @@ class Element {
   }
   // Unlaid out: the tab bar has no width to fit (tab-bar.test.mjs drives the fit with measured boxes).
   getClientRects() { return []; }
+  // Delegated handlers ask the event target for `tag[data-name]`; rows have no parent links, so only the
+  // element itself can match.
+  closest(selector) {
+    const [, tag, name] = /^([a-z]+)\[data-([a-z-]+)\]$/.exec(selector) ?? [];
+    return tag === this.tagName && name in this.dataset ? this : null;
+  }
   fire(name, event = {}) { for (const fn of this.listeners[name] ?? []) fn({ currentTarget: this, ...event }); }
 }
 globalThis.HTMLElement = class {
