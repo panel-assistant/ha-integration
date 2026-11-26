@@ -288,3 +288,51 @@ async def test_companion_install_binds_verified_identity_before_setup(
         None if ignored else PANEL_DID
     )
     _assert_one_pass(passes, entry)
+
+
+async def test_companion_install_keeps_ignore_when_host_is_claimed_during_setup(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+    adb_open: SimpleNamespace,  # noqa: F811
+) -> None:
+    """An unrelated owner can claim the host while the setup request is pending."""
+    ignored = MockConfigEntry(
+        domain=DOMAIN, source=SOURCE_IGNORE, unique_id=PANEL_DID, data={}
+    )
+    ignored.add_to_hass(hass)
+    owner = MockConfigEntry(
+        domain=DOMAIN, unique_id="e" * 64, data={CONF_ADDRESS: SEEDED.address}
+    )
+
+    harness.expected_version = "0.1.0"
+    monkeypatch.setattr(install_executor, "async_verify_installed_target", AsyncMock())
+    monkeypatch.setattr(f"{FLOW}.async_offer_ha_url", AsyncMock())
+    _executor_health_names_the_panel(monkeypatch)
+    receipt, manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    _companion(hass, "Wall screen", SEEDED_IP, "wall-screen")
+    adb_open.open.add(SEEDED_IP)
+    await _add_integration_opened(hass)
+    card = _discovered(hass)["Wall screen"]
+
+    async def setup_response() -> SimpleNamespace:
+        owner.add_to_hass(hass)
+        return SimpleNamespace(complete=True)
+
+    setup_response_mock = AsyncMock(side_effect=setup_response)
+    with _app_answers({SEEDED_IP: PANEL_DID}):
+        menu = await hass.config_entries.flow.async_configure(card["flow_id"], {})
+        assert menu["type"] is FlowResultType.MENU
+        with patch(f"{FLOW}.HaPaneldClient.async_get_setup_state", setup_response_mock):
+            result = await _choose(hass, menu, "resume_install")
+
+    setup_response_mock.assert_awaited_once()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert hass.config_entries.async_get_entry(ignored.entry_id) is ignored
+    assert hass.config_entries.async_get_entry(owner.entry_id) is owner
+    assert (
+        await manager.async_get(receipt.job_id)
+    ).phase is InstallPhase.HEALTHY_UNCLAIMED
+    executor = await install_executor.async_get_install_executor(hass)
+    assert not executor.is_finalizer_active(receipt.job_id)

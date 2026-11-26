@@ -1940,6 +1940,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             data[CONF_LOCAL_ACCOUNT_SETUP_DID] = did
 
         if known is not None and known.source == SOURCE_IGNORE:
+            if self._address_is_configured(receipt.target.address):
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                return self.async_abort(reason="already_configured")
             # Core skips async_on_create_entry when replacing Ignore. Remove
             # it explicitly so the receipt and Continue Setup still hand off.
             try:
