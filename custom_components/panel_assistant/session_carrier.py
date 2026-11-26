@@ -25,6 +25,7 @@ from homeassistant.helpers import issue_registry as ir
 from . import transport_protocol, transport_sessions
 from .blob import BLOB_PATH, async_get_blobs, sha256_hex
 from .client import (
+    COMMIT_NOT_DISPATCHED,
     CannotConnectError,
     HandBackRefusedError,
     HaPaneldClient,
@@ -45,6 +46,8 @@ from .client import (
     parse_panel_install_status,
     parse_staged_apk,
     parse_update_start_response,
+    refusal_code,
+    staging_refusal,
 )
 from .const import (
     APK_STAGE_TIMEOUT_SECONDS,
@@ -558,7 +561,7 @@ class SessionCarrier:
             raise UpdateBusyError
         if error in ("no-root", "stopping"):
             raise StagingUnavailableError
-        raise UpdateRejectedError
+        raise staging_refusal(refusal_code(outcome.result, "error"))
 
     async def async_commit_apk(self, token: str) -> str | None:
         """Install the staged upload, after the panel's approval where it asks."""
@@ -574,9 +577,15 @@ class SessionCarrier:
             return parse_update_start_response(_body(outcome.result))
         if _refusal(outcome.result, "status") == "disabled":
             raise UploadDisabledError
-        if outcome.status is None or outcome.status >= 500:
+        code = refusal_code(outcome.result, "status")
+        # A native reply carries no route status, so only a code Android sends
+        # before claiming the upload proves the commit was not dispatched; any
+        # other refusal may have acted and keeps its submission receipt.
+        if code not in COMMIT_NOT_DISPATCHED and (
+            outcome.status is None or outcome.status >= 500
+        ):
             raise SessionUnansweredError
-        raise UpdateRejectedError
+        raise staging_refusal(code)
 
     async def async_discard_apk(self, token: str) -> None:
         """Delete a staged upload that must not be installed."""
