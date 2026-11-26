@@ -75,9 +75,8 @@ from .repairs_failure import (
     async_failure_events,
     async_record_retry_hold,
     async_record_sent_report,
+    async_report_snapshot,
     async_retry_install_job,
-    async_sent_report,
-    async_support_report_upload,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -552,11 +551,10 @@ class InstallerFailureFlow(RepairsFlow):
         errors: dict[str, str] = {}
         if user_input is None:
             # Send only the report this confirmation was opened for.
-            body = await async_support_report_upload(self.hass, self.issue_id)
-            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
-            _sent, self._confirmed_generation = await async_sent_report(
-                self.hass, self.issue_id, self._confirmed_digest
+            body, self._confirmed_generation, _sent = await async_report_snapshot(
+                self.hass, self.issue_id
             )
+            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
         else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
@@ -582,9 +580,11 @@ class InstallerFailureFlow(RepairsFlow):
 
     async def _async_send_report(self) -> str | None:
         """Return the reference for the current report, uploading it only once."""
-        body = await async_support_report_upload(self.hass, self.issue_id)
+        body, generation, sent_references = await async_report_snapshot(
+            self.hass, self.issue_id
+        )
         digest = sha256(body.encode("utf-8")).hexdigest()
-        sent, generation = await async_sent_report(self.hass, self.issue_id, digest)
+        sent = sent_references.get(digest)
         # Checked after the last await, so a cleared or replaced report is never sent.
         if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
             return _REPORT_CLEARED

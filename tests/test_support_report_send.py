@@ -518,3 +518,53 @@ async def test_a_stale_confirmation_never_sends_an_identical_repeat(
     sent = await _send(client, issue_id)
     assert sent["step_id"] == "report_sent"
     assert len(aioclient_mock.mock_calls) == 1
+
+
+async def test_a_clear_and_repeat_during_the_confirmation_read_is_never_sent(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+    freezer: Any,
+) -> None:
+    """The confirmation reads its report and Repair generation in one snapshot."""
+    assert freezer is not None
+    issue_id = await _update_repair(hass)
+    entry_id = hass.config_entries.async_entries(DOMAIN)[0].entry_id
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE, "received": "x"}
+    )
+    store = _failure_store(hass)
+    real_lock = store.lock
+    armed = False
+
+    async def clear_and_repeat() -> None:
+        await async_clear_failure(hass, issue_id)
+        await async_record_update_failure(
+            hass, entry_id, "Kitchen", "0.9.10", RuntimeError("download failed")
+        )
+
+    class RacingLock:
+        """The real lock; the first release while armed lets a Clear and repeat in."""
+
+        async def __aenter__(self) -> None:
+            await real_lock.acquire()
+
+        async def __aexit__(self, *exc: object) -> None:
+            nonlocal armed
+            real_lock.release()
+            if armed:
+                armed = False
+                await clear_and_repeat()
+
+    client = await hass_client()
+    stale = await _open(client, issue_id)
+    store.lock = RacingLock()  # type: ignore[assignment]
+    armed = True
+    await _step(client, stale["flow_id"], {"next_step_id": "send_report"})
+    store.lock = real_lock
+    assert not armed
+
+    result = await _step(client, stale["flow_id"], {})
+    assert result["type"] == "menu"
+    assert aioclient_mock.mock_calls == []

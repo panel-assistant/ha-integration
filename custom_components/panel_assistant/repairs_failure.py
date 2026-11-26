@@ -1019,24 +1019,38 @@ async def async_compact_support_report(hass: HomeAssistant, issue_id: str) -> st
 
 async def async_support_report_upload(hass: HomeAssistant, issue_id: str) -> str:
     """The never-compacted body sent to the developer's report intake."""
-    report = await async_support_report(hass, issue_id)
-    return f"{SUPPORT_REPORT_MARKER}\n\n{report}"
+    body, _generation, _sent = await async_report_snapshot(hass, issue_id)
+    return body
 
 
-async def async_sent_report(
-    hass: HomeAssistant, issue_id: str, digest: str
-) -> tuple[str | None, str | None]:
-    """Return this report's sent reference, if any, and the Repair's generation."""
+async def async_report_snapshot(
+    hass: HomeAssistant, issue_id: str
+) -> tuple[str, str | None, dict[str, str]]:
+    """The upload body, the Repair's generation and its sent references, read once.
+
+    One store read keeps the report and its generation together, so a Clear and a
+    recurrence landing between two reads can never pair one with the other.
+    """
     store = _failure_store(hass)
     async with store.lock:
         records = await store.load()
         record = records.get(issue_id, {})
-    sent = record.get("sent") if isinstance(record, dict) else None
-    generation = record.get("generation") if isinstance(record, dict) else None
-    reference = sent.get(digest) if isinstance(sent, dict) else None
+    record = record if isinstance(record, dict) else {}
+    events = record.get("events")
+    if not (isinstance(events, list) and events):
+        # An install failure without a saved record reads its receipts instead.
+        events = await async_failure_events(hass, issue_id)
+    generation = record.get("generation")
+    sent = record.get("sent")
+    body = f"{SUPPORT_REPORT_MARKER}\n\n{_full_report(issue_id, events)}"
     return (
-        reference if isinstance(reference, str) else None,
+        body,
         generation if isinstance(generation, str) else None,
+        {
+            digest: reference
+            for digest, reference in (sent.items() if isinstance(sent, dict) else [])
+            if isinstance(digest, str) and isinstance(reference, str)
+        },
     )
 
 
