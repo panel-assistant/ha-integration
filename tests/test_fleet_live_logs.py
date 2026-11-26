@@ -265,6 +265,29 @@ async def test_second_viewer_shares_and_last_viewer_closes(
     assert [r["message"] for r in message["event"]["records"]] == ["after"]
 
 
+async def test_a_view_closed_before_its_follow_starts_asks_the_panel_nothing(
+    hass: HomeAssistant,
+    entries: list[MockConfigEntry],
+    hass_ws_client: WsClientFactory,
+) -> None:
+    panel = FakePanel(hass, entries[0].entry_id)
+    admin = await hass_ws_client(hass)
+    # One WebSocket array: Core opens and closes the view before the loop runs
+    # the deferred follow.
+    await admin.send_json(
+        [
+            {"id": 1, "type": "panel_assistant/fleet_logs"},
+            {"id": 2, "type": "unsubscribe_events", "subscription": 1},
+        ]
+    )
+    while (message := await _receive(admin)).get("id") != 2:
+        pass
+    assert message["success"], message
+    await hass.async_block_till_done()
+    assert panel.ops() == [], "a stopped follow never subscribes"
+    assert panel.open() == {}
+
+
 async def test_panel_connecting_while_viewed_is_followed_and_session_end_releases(
     hass: HomeAssistant,
     entries: list[MockConfigEntry],

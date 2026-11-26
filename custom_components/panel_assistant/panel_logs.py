@@ -470,6 +470,8 @@ class PanelLogRouter:
         from .ui_relay import async_manage
 
         session = live.session
+        if live.stopped.is_set():
+            return  # Released before this deferred follow ran: nothing to ask for.
         applied = False
         try:
             async with asyncio.timeout(_LIVE_TIMEOUT):
