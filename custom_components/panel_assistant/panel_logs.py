@@ -467,7 +467,6 @@ class PanelLogRouter:
             self.remember(live.session.entry_id, records)
 
     async def _follow(self, live: _LiveLogs) -> None:
-        from .transport_sessions import async_get_sessions
         from .ui_relay import async_manage
 
         session = live.session
@@ -489,19 +488,19 @@ class PanelLogRouter:
             self._refused.add((session.token, live.source))
             self._stop(live)
         await live.stopped.wait()
-        # The command ID remains the handle even when the subscribe answer was lost.
-        if async_get_sessions(self.hass).get(session.entry_id) is session:
-            try:
-                async with asyncio.timeout(_LIVE_TIMEOUT):
-                    await async_manage(
-                        self.hass,
-                        session,
-                        "unsubscribe",
-                        {"subscription": live.command_id},
-                        live.origin,
-                    )
-            except HomeAssistantError, TimeoutError:
-                pass
+        # The command ID remains the handle even when the subscribe answer was lost;
+        # a session that has ended refuses the call.
+        try:
+            async with asyncio.timeout(_LIVE_TIMEOUT):
+                await async_manage(
+                    self.hass,
+                    session,
+                    "unsubscribe",
+                    {"subscription": live.command_id},
+                    live.origin,
+                )
+        except HomeAssistantError, TimeoutError:
+            pass
 
     @callback
     def panel_logs(self, entry_id: str) -> str:
