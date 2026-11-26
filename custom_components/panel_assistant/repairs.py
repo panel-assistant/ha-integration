@@ -399,8 +399,9 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_reason: str | None = None
         self._adb_authorization = AdbAuthorization()
         self._sent_reference: str | None = None
-        # The report the open Send confirmation describes.
+        # The report, and the Repair generation, the open Send confirmation describes.
         self._confirmed_digest: str | None = None
+        self._confirmed_generation: str | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -553,6 +554,9 @@ class InstallerFailureFlow(RepairsFlow):
             # Send only the report this confirmation was opened for.
             body = await async_support_report_upload(self.hass, self.issue_id)
             self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
+            _sent, self._confirmed_generation = await async_sent_report(
+                self.hass, self.issue_id, self._confirmed_digest
+            )
         else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
@@ -580,11 +584,11 @@ class InstallerFailureFlow(RepairsFlow):
         """Return the reference for the current report, uploading it only once."""
         body = await async_support_report_upload(self.hass, self.issue_id)
         digest = sha256(body.encode("utf-8")).hexdigest()
-        sent = await async_sent_report(self.hass, self.issue_id, digest)
+        sent, generation = await async_sent_report(self.hass, self.issue_id, digest)
         # Checked after the last await, so a cleared or replaced report is never sent.
         if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
             return _REPORT_CLEARED
-        if digest != self._confirmed_digest:
+        if digest != self._confirmed_digest or generation != self._confirmed_generation:
             return _REPORT_CHANGED
         if sent is not None:
             return sent

@@ -246,7 +246,12 @@ class _FailureStore:
                 events = []
             updated = {
                 **records,
-                issue_id: {"events": [*events[-(_MAX_EVENTS - 1) :], event]},
+                issue_id: {
+                    "events": [*events[-(_MAX_EVENTS - 1) :], event],
+                    # A cleared error's next failure starts a new generation,
+                    # even when its report is identical.
+                    "generation": previous.get("generation") or secrets.token_hex(8),
+                },
             }
             await self.store.async_save(updated)
             self.records = updated
@@ -1020,14 +1025,19 @@ async def async_support_report_upload(hass: HomeAssistant, issue_id: str) -> str
 
 async def async_sent_report(
     hass: HomeAssistant, issue_id: str, digest: str
-) -> str | None:
-    """Return the reference this exact report was sent under, if any."""
+) -> tuple[str | None, str | None]:
+    """Return this report's sent reference, if any, and the Repair's generation."""
     store = _failure_store(hass)
     async with store.lock:
         records = await store.load()
-        sent = records.get(issue_id, {}).get("sent")
+        record = records.get(issue_id, {})
+    sent = record.get("sent") if isinstance(record, dict) else None
+    generation = record.get("generation") if isinstance(record, dict) else None
     reference = sent.get(digest) if isinstance(sent, dict) else None
-    return reference if isinstance(reference, str) else None
+    return (
+        reference if isinstance(reference, str) else None,
+        generation if isinstance(generation, str) else None,
+    )
 
 
 async def async_record_sent_report(

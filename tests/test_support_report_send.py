@@ -34,6 +34,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_clear_failure,
     async_record_update_failure,
     async_support_report,
+    async_support_report_upload,
 )
 
 REFERENCE = "PA-482913"
@@ -480,6 +481,40 @@ async def test_a_stale_confirmation_never_sends_a_newer_failure(
             {"next_step_id": "support_report"},
         )
     )
+    sent = await _send(client, issue_id)
+    assert sent["step_id"] == "report_sent"
+    assert len(aioclient_mock.mock_calls) == 1
+
+
+async def test_a_stale_confirmation_never_sends_an_identical_repeat(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+    freezer: Any,
+) -> None:
+    """A cleared error that recurs identically is a new Repair to confirm."""
+    # The frozen clock gives the repeat the same recorded time, so the same report.
+    assert freezer is not None
+    issue_id = await _update_repair(hass)
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE, "received": "x"}
+    )
+    client = await hass_client()
+    stale = await _open(client, issue_id)
+    await _step(client, stale["flow_id"], {"next_step_id": "send_report"})
+    confirmed = await async_support_report_upload(hass, issue_id)
+    await async_clear_failure(hass, issue_id)
+    entry_id = hass.config_entries.async_entries(DOMAIN)[0].entry_id
+    await async_record_update_failure(
+        hass, entry_id, "Kitchen", "0.9.10", RuntimeError("download failed")
+    )
+    # The repeat's report is byte for byte the one the stale dialog confirmed.
+    assert await async_support_report_upload(hass, issue_id) == confirmed
+
+    result = await _step(client, stale["flow_id"], {})
+    assert result["type"] == "menu"
+    assert aioclient_mock.mock_calls == []
     sent = await _send(client, issue_id)
     assert sent["step_id"] == "report_sent"
     assert len(aioclient_mock.mock_calls) == 1
