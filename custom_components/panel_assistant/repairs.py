@@ -4,19 +4,22 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from dataclasses import asdict
 from typing import Any
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
+from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType, UnknownStep
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.translation import async_get_translations
 
 from .build_feed import build_label, parse_build_request
@@ -356,6 +359,8 @@ class InstallerFailureFlow(RepairsFlow):
 
     def __init__(self) -> None:
         self._retry_task: asyncio.Task[str | None] | None = None
+        # The owner-facing message of the error that ended the latest retry.
+        self._retry_reason: str | None = None
         self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
 
@@ -652,14 +657,21 @@ class InstallerFailureFlow(RepairsFlow):
             except UpdateReportStorageError:
                 return await self.async_step_support_report(storage_error=True)
             return self.async_create_entry(data={})
+        if reason == "retry_failed_reason" and self._retry_reason is None:
+            reason = "retry_failed"
         events = await async_failure_events(self.hass, self.issue_id)
+        # A failure with its own message keeps the failed retry's guidance.
+        placeholders = await self._async_recovery_guidance(
+            events[-1] if events else {},
+            "retry_failed" if reason == "retry_failed_reason" else reason,
+        )
+        if reason == "retry_failed_reason":
+            placeholders["retry_reason"] = self._retry_reason or ""
         return self.async_show_form(
             step_id="retry_error",
             data_schema=vol.Schema({}),
             errors={"base": reason},
-            description_placeholders=await self._async_recovery_guidance(
-                events[-1] if events else {}, reason
-            ),
+            description_placeholders=placeholders,
         )
 
     async def async_step_retry_error(
@@ -668,6 +680,7 @@ class InstallerFailureFlow(RepairsFlow):
         return await self.async_step_init()
 
     async def _async_retry(self) -> str | None:
+        self._retry_reason = None
         events = await async_failure_events(self.hass, self.issue_id)
         previous = next(
             (
@@ -846,8 +859,35 @@ class InstallerFailureFlow(RepairsFlow):
             service_data = {"entity_id": entity_id}
             # Stable-only update entities accept their authenticated current
             # offer through HA's versionless install service.
-            if not current_retry and pin is None and isinstance(target, str):
+            # Home Assistant refuses a version for an entity that cannot pick
+            # one; a stable-only entity installs its current offer instead.
+            if (
+                not current_retry
+                and pin is None
+                and isinstance(target, str)
+                and (
+                    state is None
+                    or UpdateEntityFeature.SPECIFIC_VERSION
+                    & state.attributes.get("supported_features", 0)
+                )
+            ):
                 service_data["version"] = target
+
+            @callback
+            def _mirror_progress(event: Event[EventStateChangedData]) -> None:
+                # The spinner shows the same progress as the update itself.
+                new_state = event.data["new_state"]
+                value = (
+                    new_state.attributes.get("update_percentage")
+                    if new_state is not None
+                    else None
+                )
+                if isinstance(value, int | float):
+                    self.async_update_progress(min(max(value / 100, 0.0), 1.0))
+
+            stop_mirror = async_track_state_change_event(
+                self.hass, entity_id, _mirror_progress
+            )
             token = stable_retry_artifact.set(pin)
             try:
                 await self.hass.services.async_call(
@@ -867,6 +907,7 @@ class InstallerFailureFlow(RepairsFlow):
                 raise
             finally:
                 stable_retry_artifact.reset(token)
+                stop_mirror()
             return "_update_completed"
         except RetrySafetyHold as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
@@ -879,7 +920,29 @@ class InstallerFailureFlow(RepairsFlow):
             return "retry_failed"
         except Exception as err:
             await async_record_retry_hold(self.hass, self.issue_id, previous, err)
-            return "retry_failed"
+            self._retry_reason = await _async_error_message(self.hass, err)
+            return "retry_failed_reason"
+
+
+async def _async_error_message(hass: HomeAssistant, err: Exception) -> str | None:
+    """The owner-facing text a keyed error carries, in Home Assistant's language."""
+    domain = getattr(err, "translation_domain", None)
+    key = getattr(err, "translation_key", None)
+    if not isinstance(domain, str) or not isinstance(key, str):
+        return None
+    strings = await async_get_translations(
+        hass, hass.config.language, "exceptions", [domain]
+    )
+    message = strings.get(f"component.{domain}.exceptions.{key}.message")
+    if message is None:
+        return None
+    values = getattr(err, "translation_placeholders", None) or {}
+    # One pass: braces inside a panel name or reason stay as written.
+    return re.sub(
+        r"\{(\w+)\}",
+        lambda match: str(values.get(match[1], match[0])),
+        message,
+    )
 
 
 class PanelPermissionFlow(RepairsFlow):
