@@ -632,7 +632,6 @@ def session_diagnostics(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
     return {
         "connected": sessions.get(entry_id) is session,
         "closed_at": _iso(session.closed_at),
-        "protocol": session.protocol,
         "app_version": session.app_version,
         "app_version_code": session.app_version_code,
         "contract_digest": session.contract_digest,

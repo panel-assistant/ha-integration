@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "无法接受面板通知。请检查面板是否已连接，以及其 Home Assistant 仪表盘是否已就绪"
     },
-    "notification_failed": {
-      "message": "面板未接受通知：{reason}"
-    },
     "old_app_needs_090": {
       "message": "此面板仍在运行旧应用：请按照对应修复项的说明导出设置、卸载旧应用、重新添加面板、导入设置并重新登录"
     },

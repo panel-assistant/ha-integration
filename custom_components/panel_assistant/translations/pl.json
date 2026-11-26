@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "Nie udało się przyjąć powiadomienia panelu. Sprawdź, czy panel jest połączony, a jego pulpit Home Assistant jest gotowy"
     },
-    "notification_failed": {
-      "message": "Panel nie przyjął powiadomienia: {reason}"
-    },
     "old_app_needs_090": {
       "message": "Ten panel nadal korzysta ze starej aplikacji: postępuj zgodnie z instrukcją jego naprawy, aby wyeksportować ustawienia, odinstalować starą aplikację, ponownie dodać panel, zaimportować ustawienia i ponownie się zalogować"
     },

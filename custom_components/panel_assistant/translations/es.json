@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "No se pudo aceptar la notificación del panel. Comprueba que el panel esté conectado y que su panel de control de Home Assistant esté listo"
     },
-    "notification_failed": {
-      "message": "El panel no aceptó la notificación: {reason}"
-    },
     "old_app_needs_090": {
       "message": "Este panel aún ejecuta la aplicación antigua: sigue su reparación para exportar los ajustes, desinstalar la aplicación antigua, volver a añadir el panel, importar los ajustes y volver a iniciar sesión"
     },

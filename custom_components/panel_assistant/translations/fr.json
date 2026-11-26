@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "La notification du panneau n’a pas pu être acceptée. Vérifiez que le panneau est connecté et que son tableau de bord Home Assistant est prêt"
     },
-    "notification_failed": {
-      "message": "Le panneau n’a pas accepté la notification : {reason}"
-    },
     "old_app_needs_090": {
       "message": "Ce panneau utilise encore l’ancienne application : suivez sa réparation pour exporter les paramètres, désinstaller l’ancienne application, ajouter à nouveau le panneau, importer les paramètres et vous reconnecter"
     },

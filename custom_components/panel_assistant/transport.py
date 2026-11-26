@@ -399,7 +399,7 @@ def ws_hello(
     if (
         entry.data.get(CONF_IDENTITY_PENDING) is not None
         or (endpoint_mismatch and not recover_endpoint)
-        or (not is_installation(entry) and high >= 3)
+        or not is_installation(entry)
     ):
         connection.send_error(
             msg["id"],
@@ -501,7 +501,7 @@ async def _accept_pending_hello(
         return (
             current is entry
             and entry.data.get(CONF_IDENTITY_PENDING) is None
-            and (high < 3 or is_installation(entry))
+            and is_installation(entry)
             and panel_auth_matches(hass, entry, user_id, refresh_id)
             and (
                 (
