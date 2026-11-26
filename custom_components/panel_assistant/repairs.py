@@ -138,7 +138,7 @@ def report_issue_url(reference: str) -> str:
 
 SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
 _SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
-_REPORT_REFERENCE = re.compile(r"^PA-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
+_REPORT_REFERENCE = re.compile(r"^PA-[1-9][0-9]{5}$")
 # Uploads in flight, by Repair and report digest: the one task sending each.
 _SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
 # What a send returns when the error was cleared while its dialog was open.

@@ -36,7 +36,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_support_report,
 )
 
-REFERENCE = "PA-7K3M-9QX2"
+REFERENCE = "PA-482913"
 
 
 def report_field(form: dict[str, Any]) -> str:
@@ -188,8 +188,9 @@ async def test_send_uploads_the_full_report_once_and_shows_its_reference(
         {"exc": TimeoutError()},
         {"status": 500, "json": {"error": "unavailable"}},
         {"status": 201, "text": "not json"},
-        {"status": 201, "json": {"id": "PA-ILOU-0000"}},
-        {"status": 201, "json": ["PA-7K3M-9QX2"]},
+        {"status": 201, "json": {"id": "PA-04829"}},
+        {"status": 201, "json": {"id": "PA-7K3M-9QX2"}},
+        {"status": 201, "json": ["PA-482913"]},
         {"status": 200, "json": {"id": REFERENCE}},
         {"status": 302, "headers": {"Location": "https://example.com/elsewhere"}},
     ],
@@ -380,7 +381,7 @@ async def test_a_late_upload_of_an_older_report_keeps_the_newer_reference(
 ) -> None:
     """Uploads of two reports finish out of order; each keeps its own reference."""
     issue_id = await _update_repair(hass)
-    older, newer = "PA-AAAA-1111", "PA-BBBB-2222"
+    older, newer = "PA-111111", "PA-222222"
     entered = [asyncio.Event(), asyncio.Event()]
     release = [asyncio.Event(), asyncio.Event()]
     calls = 0
