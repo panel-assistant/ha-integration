@@ -1373,9 +1373,14 @@ async def test_wizard_opened_from_a_card_when_the_panel_is_added_says_so(
         entered.set()
         await release.wait()
 
-    with patch(
-        "custom_components.panel_assistant.config_flow.async_offer_ha_url",
-        side_effect=offer_url,
+    # The panel's setup is already finished here, so the step goes straight
+    # on to connecting the panel, which reads its health again.
+    with (
+        patch(HEALTH_CHECK, AsyncMock(return_value=APP_HEALTH)),
+        patch(
+            "custom_components.panel_assistant.config_flow.async_offer_ha_url",
+            side_effect=offer_url,
+        ),
     ):
         pressed = asyncio.create_task(
             hass.config_entries.flow.async_configure(

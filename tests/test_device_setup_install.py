@@ -262,9 +262,10 @@ async def test_companion_install_binds_verified_identity_before_setup(
         assert (
             await manager.async_get(receipt.job_id)
         ).consumed_entry_id == entry.entry_id
-        _, onboarding = result["next_flow"]
-        early = await hass.config_entries.options.async_configure(onboarding, {})
-        assert early["errors"] == {"base": "panel_not_connected"}
+        # The install ends at its entry; no options flow is left open behind it.
+        assert "next_flow" not in result
+        assert hass.config_entries.options.async_progress() == []
+        assert CONF_TRANSPORT_USER_ID not in entry.data
 
         client = await hass_ws_client(hass, hass_access_token)
         try:
@@ -272,11 +273,14 @@ async def test_companion_install_binds_verified_identity_before_setup(
             assert wrong["error"]["code"] == "unknown_panel"
             response = await _send(client, _hello(did=PANEL_DID, addresses=[SEEDED_IP]))
             assert response["success"], response
+            # The panel's own hello binds it; Continue setup has nothing to do.
             assert (
                 entry.data[CONF_TRANSPORT_USER_ID]
                 == response["result"]["connection"]["user_id"]
             )
-            finished = await hass.config_entries.options.async_configure(onboarding, {})
+            finished = await hass.config_entries.options.async_init(
+                entry.entry_id, context={"source": "onboarding"}
+            )
             assert finished["type"] is FlowResultType.ABORT
             assert finished["reason"] == "panel_connected"
         finally:

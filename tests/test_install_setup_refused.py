@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.panel_assistant import install_executor
-from custom_components.panel_assistant.client import HaPaneldClient
+from custom_components.panel_assistant.client import HaPaneldClient, PanelSetupState
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_jobs import InstallPhase
 
@@ -116,7 +116,9 @@ async def test_a_refused_setup_read_is_shown_and_logged_with_its_cause(
     """A panel refusing the setup read is named in the form and the log.
 
     Before, the refusal read as "not finished": the same form came back with
-    no error and nothing logged, however often Submit was pressed.
+    no error and nothing logged, however often Submit was pressed. The dialog
+    now waits for the panel's setup by itself; a refusal ends that wait at
+    once, on a form that names it, and Submit there reads again.
     """
     harness.expected_version = "0.1.0"
     for host in (SEEDED.address, SEEDED_IP):
@@ -129,7 +131,7 @@ async def test_a_refused_setup_read_is_shown_and_logged_with_its_cause(
 
     for form in (shown, submitted):
         assert form["type"] is FlowResultType.FORM
-        assert form["step_id"] == "panel_setup"
+        assert form["step_id"] == "panel_setup_check"
         assert form["errors"] == {"base": "panel_setup_refused"}
         assert form["description_placeholders"] == {
             "setup_url": f"http://{SEEDED_IP}:8888/setup",
@@ -144,7 +146,7 @@ async def test_a_refused_setup_read_is_shown_and_logged_with_its_cause(
     assert [record.levelno for record in refusals] == [logging.WARNING] * 2
     for record in refusals:
         assert record.getMessage() == (
-            "Panel Assistant setup refused: step=panel_setup "
+            "Panel Assistant setup refused: step=panel_setup_check "
             f"error=panel_setup_refused panel={SEEDED.address} "
             "cause=RequestRefusedError: HTTP 403 host not allowed"
         )
@@ -158,3 +160,100 @@ async def test_a_refused_setup_read_is_shown_and_logged_with_its_cause(
         added = await hass.config_entries.flow.async_configure(shown["flow_id"], {})
         await hass.async_block_till_done()
     assert added["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_closing_the_setup_wait_keeps_the_install_for_the_next_add(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """The dialog waits for the panel's setup and moves on by itself when done.
+
+    A form that only Submit moved on kept saying setup was unfinished after
+    the panel had finished it. Closing the waiting dialog must keep the
+    healthy install, so adding the same address again picks it up.
+    """
+    harness.expected_version = "0.1.0"
+    panel_setup_http.get(_setup_url(SEEDED_IP), json={"complete": False})
+    receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+
+    waiting = await _add(hass, SEEDED.address)
+    assert waiting["type"] is FlowResultType.SHOW_PROGRESS
+    assert waiting["step_id"] == "panel_setup"
+    assert waiting["progress_action"] == "panel_setup"
+    assert waiting["description_placeholders"] == {
+        "setup_url": f"http://{SEEDED_IP}:8888/setup"
+    }
+
+    # The owner closes the dialog before the panel's setup is done.
+    hass.config_entries.flow.async_abort(waiting["flow_id"])
+    await hass.async_block_till_done(wait_background_tasks=True)
+    kept = await _stored(hass, receipt.job_id)
+    assert kept.phase is InstallPhase.HEALTHY_UNCLAIMED
+    assert hass.config_entries.async_entries(DOMAIN) == []
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+    with (
+        patch(f"{FLOW}._SETUP_POLL_SECONDS", 0.01),
+        patch("custom_components.panel_assistant.async_setup_entry", return_value=True),
+    ):
+        resumed = await _add(hass, SEEDED.address)
+        assert resumed["type"] is FlowResultType.SHOW_PROGRESS
+        assert resumed["step_id"] == "panel_setup"
+        # The panel finishes its setup; the dialog moves on by itself.
+        panel_setup_http.clear_requests()
+        panel_setup_http.get(_setup_url(SEEDED_IP), json={"complete": True})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        [moved_on] = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+        assert moved_on["step_id"] == "install_result"
+        # The dialog, told the flow moved on, fetches where it went.
+        added = await hass.config_entries.flow.async_configure(resumed["flow_id"])
+        await hass.async_block_till_done()
+
+    assert added["type"] is FlowResultType.CREATE_ENTRY
+    assert added["data"] == {CONF_ADDRESS: SEEDED.address}
+    # The panel binds itself when it first connects: no options dialog
+    # follows, so the owner is not left on the panel's menu.
+    assert "next_flow" not in added
+    assert hass.config_entries.options.async_progress() == []
+    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    consumed = await _stored(hass, receipt.job_id)
+    assert consumed.phase is InstallPhase.CONSUMED
+
+
+async def test_a_setup_finished_before_the_wait_shows_goes_straight_on(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """A wait whose first read already finds the setup done shows nothing.
+
+    A flow opened from a Repair starts at its install result. If the panel
+    finishes its setup between that check and the wait's first read, the
+    flow must add the panel, not open on an empty progress done.
+    """
+    harness.expected_version = "0.1.0"
+    receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    reads = AsyncMock(
+        side_effect=[
+            PanelSetupState(complete=False),
+            PanelSetupState(complete=True),
+            PanelSetupState(complete=True),
+        ]
+    )
+    with (
+        patch.object(HaPaneldClient, "async_get_setup_state", reads),
+        patch("custom_components.panel_assistant.async_setup_entry", return_value=True),
+    ):
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "repair_finalize"},
+            data={"job_id": receipt.job_id},
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert reads.await_count == 3
+    consumed = await _stored(hass, receipt.job_id)
+    assert consumed.phase is InstallPhase.CONSUMED

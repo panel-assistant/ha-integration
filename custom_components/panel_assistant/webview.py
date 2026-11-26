@@ -17,6 +17,8 @@ from typing import Any
 from .client import HaPaneldClient, InvalidResponseError
 
 _LOGGER = logging.getLogger(__name__)
+#: How long an install waits for its browser-engine step.
+WEBVIEW_STEP_SECONDS = 120
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 ACTIVE_STATES = frozenset({"downloading", "verified", "installing"})
 ATTENTION_STATES = frozenset({"submitted_unknown", "deferred", "rejected"})
@@ -219,7 +221,7 @@ async def async_provision_webview(client: HaPaneldClient, request_id: str) -> No
     started = loop.time()
     state: str | None = None
     try:
-        async with asyncio.timeout(120):
+        async with asyncio.timeout(WEBVIEW_STEP_SECONDS):
             status = parse_webview(await client.async_get_webview())
             _LOGGER.debug(
                 "WebView step %s: supported=%s eligible=%s reason=%s "

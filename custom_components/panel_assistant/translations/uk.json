@@ -146,12 +146,17 @@
         "menu_options": {
           "resume_install": "Продовжити встановлення"
         }
+      },
+      "panel_setup_check": {
+        "title": "Finish the panel's setup",
+        "description": "The panel's setup page is on its own screen, or open the [setup page]({setup_url}) here from a device on the same network as the panel. Select Submit to check again; this then carries on by itself once the setup is finished."
       }
     },
     "progress": {
       "authorize_adb": "Подивіться на екран панелі за адресою {address}: позначте **Завжди дозволяти з цього комп’ютера**, потім торкніться **Дозволити**. Android може називати Home Assistant комп’ютером.\n\nКоли панель дозволить, процес продовжиться сам.",
       "installing": "Встановлення Panel Assistant за адресою {address}. Залиште цей діалог відкритим; операція завершиться автоматично.\n\nЯкщо ви закриєте його, встановлення триватиме. Додайте ту саму адресу ще раз, щоб завершити операцію.",
-      "updating_webview": "Оновлення рушія браузера панелі за адресою {address}…"
+      "updating_webview": "Оновлення рушія браузера панелі за адресою {address}…",
+      "panel_setup": "Now finish setting up the panel. Its setup page is on the panel's own screen; you can also open the [setup page]({setup_url}) here, from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel's setup is finished."
     },
     "error": {
       "reconnect_pending": "Home Assistant чекає, доки панель завершить налаштування й підключиться після повторного входу.",
@@ -2440,6 +2445,11 @@
         "data_description": {
           "duck_players": "Гучність медіапрогравачів із будь-яких інтеграцій, що відтворюють у зоні панелі, знижується або вимикається на час голосової взаємодії, а потім відновлюється."
         }
+      },
+      "onboarding_check": {
+        "title": "Finish setting up this panel",
+        "description": "Open the [panel's setup page]({setup_url}) from a device on the same network as the panel, or use the setup page on the panel's own screen. Select Done to check again; this then carries on by itself once the panel connects.",
+        "submit": "Done"
       }
     },
     "error": {
@@ -2489,7 +2499,8 @@
       "panel_connected": "Панель налаштовано та підключено до Home Assistant."
     },
     "progress": {
-      "authorize_adb": "Подивіться на екран панелі {panel}: позначте **Завжди дозволяти з цього комп’ютера**, потім торкніться **Дозволити**. Android може називати Home Assistant комп’ютером.\n\nКоли панель дозволить, процес продовжиться сам."
+      "authorize_adb": "Подивіться на екран панелі {panel}: позначте **Завжди дозволяти з цього комп’ютера**, потім торкніться **Дозволити**. Android може називати Home Assistant комп’ютером.\n\nКоли панель дозволить, процес продовжиться сам.",
+      "onboarding": "Waiting for the panel to connect to Home Assistant. If its setup is not finished, finish it on the panel's own screen, or open the [setup page]({setup_url}) here from a device on the same network as the panel.\n\nThis carries on by itself as soon as the panel connects."
     }
   }
 }
