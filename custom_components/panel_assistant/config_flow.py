@@ -951,10 +951,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         waiter = self._setup_waiter
         started_now = waiter is None
         if waiter is None:
-            await async_offer_ha_url(self.hass, client)
-            if self._flow_removed:
-                # Closed while the address was offered: start no wait.
-                return self.async_abort(reason="install_worker_stopped")
+            # Created before any await, so a second request sees this wait.
             waiter = self._setup_waiter = self.hass.async_create_background_task(
                 self._async_wait_for_setup(client),
                 f"{DOMAIN} wait for panel setup {self.flow_id}",
@@ -992,6 +989,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         # Only this wait's own reads say why it ended.
         self._setup_refusal = None
+        # Inside the wait, so closing the dialog cancels the offer too.
+        await async_offer_ha_url(self.hass, client)
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         if self._setup_waited:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
@@ -1019,14 +1018,17 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         client = self._found_client()
         errors: dict[str, str] = {"base": "panel_setup_not_finished"}
         placeholders = {"setup_url": client.setup_url}
-        refusal, self._setup_refusal = self._setup_refusal, None
+        # Kept until a new read: the dialog may fetch this form again.
+        refusal = self._setup_refusal
         if user_input is not None:
+            refusal = None
             try:
                 complete = await client.async_get_setup_complete()
             except RequestRefusedError as err:
                 refusal, complete = err, False
             except HaPaneldError:
                 complete = False
+            self._setup_refusal = refusal
             if complete:
                 if self._after_panel_setup_step() == "install_result":
                     return await self.async_step_install_result()
@@ -2839,7 +2841,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
 
     _removal_risks_url: str | None = None
     _onboarding_waiter: asyncio.Task[None] | None = None
-    _removed = False
 
     def __init__(self) -> None:
         self._adb_authorization = AdbAuthorization()
@@ -2977,12 +2978,9 @@ class HaPaneldOptionsFlow(OptionsFlow):
         client = self._onboarding_client()
         waiter = self._onboarding_waiter
         if waiter is None:
-            await async_offer_ha_url(self.hass, client)
-            if self._removed:
-                # Closed while the address was offered; never shown.
-                return self.async_abort(reason="unknown")
+            # Created before any await, so a second request sees this wait.
             waiter = self._onboarding_waiter = self.hass.async_create_background_task(
-                self._async_wait_for_sign_in(),
+                self._async_wait_for_sign_in(client),
                 f"{DOMAIN} wait for panel sign-in {self.flow_id}",
             )
         if not waiter.done():
@@ -2997,8 +2995,10 @@ class HaPaneldOptionsFlow(OptionsFlow):
             next_step_id="onboarding_done" if self._onboarded() else "onboarding_check"
         )
 
-    async def _async_wait_for_sign_in(self) -> None:
+    async def _async_wait_for_sign_in(self, client: HaPaneldClient) -> None:
         """Return once the panel has signed in, or the wait is given up on."""
+        # Inside the wait, so closing the dialog cancels the offer too.
+        await async_offer_ha_url(self.hass, client)
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         while not self._onboarded():
             if asyncio.get_running_loop().time() >= deadline:
@@ -3026,7 +3026,6 @@ class HaPaneldOptionsFlow(OptionsFlow):
 
     def async_remove(self) -> None:
         """Stop waiting for the panel when the dialog closes."""
-        self._removed = True
         if self._onboarding_waiter is not None and not self._onboarding_waiter.done():
             self._onboarding_waiter.cancel()
 

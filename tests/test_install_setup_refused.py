@@ -265,7 +265,7 @@ async def test_a_setup_finished_before_the_wait_shows_goes_straight_on(
     assert consumed.phase is InstallPhase.CONSUMED
 
 
-async def test_closing_during_the_address_offer_starts_no_wait(
+async def test_closing_during_the_address_offer_stops_the_wait(
     hass: HomeAssistant,
     harness: Harness,
     panel_setup_http: AiohttpClientMocker,
@@ -273,7 +273,8 @@ async def test_closing_during_the_address_offer_starts_no_wait(
     """A dialog closed while the panel is told where Home Assistant is stays closed.
 
     The wait used to start after the close and kept reading the panel's
-    setup with no dialog left to move on.
+    setup with no dialog left to move on. The offer now runs inside the
+    wait, which the close cancels.
     """
     harness.expected_version = "0.1.0"
     receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
@@ -304,7 +305,8 @@ async def test_closing_during_the_address_offer_starts_no_wait(
             await opening
         await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert flow._setup_waiter is None
+    assert flow._setup_waiter is not None
+    assert flow._setup_waiter.cancelled()
     assert reads.await_count == 1
     assert hass.config_entries.flow.async_progress() == []
     assert (await _stored(hass, receipt.job_id)).phase is (
@@ -344,3 +346,78 @@ async def test_the_wait_reports_its_own_ending_not_an_earlier_refusal(
     assert shown["step_id"] == "panel_setup_check"
     assert shown["errors"] == {"base": "panel_setup_not_finished"}
     assert "refusal" not in shown["description_placeholders"]
+
+
+async def test_a_refetched_refusal_form_still_names_the_refusal(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """The dialog may fetch the form again; the refusal is not lost by that."""
+    harness.expected_version = "0.1.0"
+    for host in (SEEDED.address, SEEDED_IP):
+        panel_setup_http.get(_setup_url(host), status=403, text=HOST_REFUSED)
+    await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+
+    shown = await _add(hass, SEEDED.address)
+    reads = len(panel_setup_http.mock_calls)
+    fetched = await hass.config_entries.flow.async_configure(shown["flow_id"])
+    hass.config_entries.flow.async_abort(shown["flow_id"])
+
+    assert len(panel_setup_http.mock_calls) == reads
+    for form in (shown, fetched):
+        assert form["step_id"] == "panel_setup_check"
+        assert form["errors"] == {"base": "panel_setup_refused"}
+        assert form["description_placeholders"]["refusal"] == (
+            "HTTP 403 host not allowed"
+        )
+
+
+async def test_a_double_submit_starts_one_wait(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """Submit pressed twice on the check form starts one wait, which closing stops."""
+    harness.expected_version = "0.1.0"
+    receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    reads = AsyncMock(return_value=PanelSetupState(complete=False))
+    release = asyncio.Event()
+
+    async def offered(*_args: object) -> None:
+        await release.wait()
+
+    offer = AsyncMock(side_effect=offered)
+    with (
+        patch.object(HaPaneldClient, "async_get_setup_state", reads),
+        patch(f"{FLOW}.async_offer_ha_url", offer),
+        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0),
+    ):
+        shown = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "repair_finalize"},
+            data={"job_id": receipt.job_id},
+        )
+        flow = hass.config_entries.flow._progress[shown["flow_id"]]
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        form = await hass.config_entries.flow.async_configure(shown["flow_id"])
+        assert form["step_id"] == "panel_setup_check"
+        release.clear()
+        offer.reset_mock()
+        with patch(f"{FLOW}._SETUP_WATCH_SECONDS", 3600):
+            both = await asyncio.gather(
+                hass.config_entries.flow.async_configure(shown["flow_id"], {}),
+                hass.config_entries.flow.async_configure(shown["flow_id"], {}),
+            )
+            waiter = flow._setup_waiter
+            hass.config_entries.flow.async_abort(shown["flow_id"])
+            release.set()
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [result["type"] for result in both] == [FlowResultType.SHOW_PROGRESS] * 2
+    offer.assert_awaited_once()
+    assert waiter is not None and waiter.cancelled()
+    assert (await _stored(hass, receipt.job_id)).phase is (
+        InstallPhase.HEALTHY_UNCLAIMED
+    )

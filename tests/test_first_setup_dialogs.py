@@ -266,7 +266,7 @@ async def test_continue_setup_says_when_its_wait_ran_out_and_waits_again(
             await hass.async_block_till_done(wait_background_tasks=True)
 
 
-async def test_closing_continue_setup_during_the_address_offer_starts_no_wait(
+async def test_closing_continue_setup_during_the_address_offer_stops_the_wait(
     hass: HomeAssistant, unbound_entry: MockConfigEntry
 ) -> None:
     """Continue setup closed while the panel is told where Home Assistant is.
@@ -293,6 +293,48 @@ async def test_closing_continue_setup_during_the_address_offer_starts_no_wait(
         release.set()
         with contextlib.suppress(UnknownFlow):
             await pressed
+        await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert flow._onboarding_waiter is None
+    assert flow._onboarding_waiter is not None
+    assert flow._onboarding_waiter.cancelled()
     assert hass.config_entries.options.async_progress() == []
+
+
+async def test_a_double_done_on_continue_setup_starts_one_wait(
+    hass: HomeAssistant, unbound_entry: MockConfigEntry
+) -> None:
+    """Done pressed twice after the wait ran out starts one wait; closing stops it."""
+    release = asyncio.Event()
+
+    async def offered(*_args: object) -> None:
+        await release.wait()
+
+    offer = AsyncMock(side_effect=offered)
+    with (
+        patch(f"{FLOW}.async_offer_ha_url", offer),
+        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0),
+    ):
+        menu = await hass.config_entries.options.async_init(unbound_entry.entry_id)
+        flow = hass.config_entries.options._progress[menu["flow_id"]]
+        await hass.config_entries.options.async_configure(
+            menu["flow_id"], {"next_step_id": "onboarding"}
+        )
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        form = await hass.config_entries.options.async_configure(menu["flow_id"])
+        assert form["step_id"] == "onboarding_check"
+        release.clear()
+        offer.reset_mock()
+        with patch(f"{FLOW}._SETUP_WATCH_SECONDS", 3600):
+            both = await asyncio.gather(
+                hass.config_entries.options.async_configure(menu["flow_id"], {}),
+                hass.config_entries.options.async_configure(menu["flow_id"], {}),
+            )
+            waiter = flow._onboarding_waiter
+            hass.config_entries.options.async_abort(menu["flow_id"])
+            release.set()
+            await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [result["type"] for result in both] == [FlowResultType.SHOW_PROGRESS] * 2
+    offer.assert_awaited_once()
+    assert waiter is not None and waiter.cancelled()
