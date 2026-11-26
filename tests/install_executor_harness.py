@@ -690,7 +690,7 @@ async def create_job(
 
 
 async def seed_phase(
-    hass: HomeAssistant, phase: InstallPhase
+    hass: HomeAssistant, phase: InstallPhase, *, installed_by_job: bool = False
 ) -> tuple[InstallJobReceipt, InstallJobManager]:
     """Persist a phase, then return a new manager which has no memory claim."""
     manager = InstallJobManager(hass)
@@ -713,6 +713,8 @@ async def seed_phase(
     )
     for next_phase in phases:
         transition_fields: dict[str, object] = {}
+        if next_phase is InstallPhase.INSTALLED and installed_by_job:
+            transition_fields["installed_by_job"] = True
         if next_phase is InstallPhase.HEALTHY_UNCLAIMED:
             transition_fields["health_checked_at"] = install_jobs._now_timestamp()
         if next_phase is InstallPhase.ARTIFACT_READY:
