@@ -31,7 +31,8 @@ from custom_components.panel_assistant.transport_sessions import (
     PanelSession,
     async_get_sessions,
 )
-from tests.test_transport import WsClientFactory, _receive, _send
+from tests.test_transport import WsClientFactory, _hello, _receive, _send
+from tests.test_transport import entry as entry
 
 
 def app_line(message: str, level: str = "I", tag: str = "Transport") -> str:
@@ -361,3 +362,24 @@ def test_parser_reads_threadtime_and_long_and_skips_fragments() -> None:
     assert long is not None and long["priority"] == 7 and long["message"] == "boom"
     for fragment in ("--------- beginning of crash", "\tat Foo.bar", 5, None):
         assert parse_log_line(fragment, "app", new_year, zone) is None
+
+
+async def test_real_hello_is_answered_before_the_logs_subscribe(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+) -> None:
+    """A session opens before its hello result is sent; the ask comes after it."""
+    admin = await hass_ws_client(hass)
+    await _view(admin)
+    panel = await hass_ws_client(hass, hass_read_only_access_token)
+    hello = await _send(
+        panel, _hello(capabilities=["state", "management", "ui_subscribe"])
+    )
+    assert hello["type"] == "result" and hello["success"], hello
+    asked = await _receive(panel)
+    assert asked["id"] == hello["id"]
+    assert asked["event"]["kind"] == "manage"
+    assert asked["event"]["op"] == "subscribe"
+    assert asked["event"]["args"]["family"] == "logs"
