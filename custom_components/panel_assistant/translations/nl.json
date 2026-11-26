@@ -2410,6 +2410,24 @@
     "ha_certificate_untrusted_owner": {
       "title": "{panel} does not trust Home Assistant’s certificate",
       "description": "{panel} is signed in, but it cannot verify the certificate it receives from Home Assistant. Its controls and sidebar page are unavailable. Panel Assistant could not deliver the certificate automatically.\n\nTo fix:\n1. Check the [Home Assistant address on the panel]({panel_connection}) and make sure the panel app is up to date. If Home Assistant serves its own certificate, check that the certificate is valid for that address.\n2. If a reverse proxy serves the certificate, configure it with a certificate the panel already trusts.\n3. Check the panel’s [Logs page]({panel_logs}) if it still cannot connect. This Repair clears when the session returns."
+    },
+    "remove_previous_apps": {
+      "title": "Remove apps from {panel}'s previous setup",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove apps from the previous setup",
+            "description": "{panel} still has apps from the setup it used before Panel Assistant. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Clear the tick of any app you want to keep; kept apps are not offered again. The panel's [Install page]({panel_install}) lists every app it has.\n2. Select Submit to uninstall the ticked apps. Panel Assistant stays installed.\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "apps": "Apps to uninstall"
+            }
+          }
+        },
+        "abort": {
+          "previous_apps_unavailable": "The panel cannot be reached right now.\n\nTo remove:\n1. Read [what this offer removes]({learn_more_url}), then wait until the panel is connected to Home Assistant.\n2. Open this Repair again.\n\n[Learn more]({learn_more_url})",
+          "previous_apps_failed": "These apps could not be uninstalled from {panel}: {apps}.\n\nTo remove:\n1. Check the panel's [Install page]({panel_install}); an app may already be gone, or the panel may be installing an update.\n2. Open this Repair again to retry.\n\n[Learn more]({learn_more_url})"
+        }
+      }
     }
   },
   "options": {
