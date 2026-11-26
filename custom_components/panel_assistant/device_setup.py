@@ -31,7 +31,14 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 
-from .const import CONF_DEVICE_SETUP, CONF_DEVICE_SETUP_OWED, DOMAIN, help_url
+from .const import (
+    CONF_DEVICE_SETUP,
+    CONF_DEVICE_SETUP_OWED,
+    CONF_INSTALL_APPS_PENDING,
+    CONF_INSTALL_AREA_PENDING,
+    DOMAIN,
+    help_url,
+)
 from .panel_operations import (
     claim_panel_operation,
     idle_panel_operation_revision,
@@ -120,12 +127,15 @@ def async_mark_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) -> Non
     Written before the pass starts, so a restart or reload before it finishes
     leaves the Repair rather than a pass nobody owes.
     """
-    owed = entry.data.get(CONF_DEVICE_SETUP_OWED)
-    if owed != OWED_INSTALL:
+    data = dict(entry.data)
+    if data.get(CONF_DEVICE_SETUP_OWED) != OWED_INSTALL:
         # The first reason recorded stays; both owe the same pass.
-        hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_DEVICE_SETUP_OWED: reason}
-        )
+        data[CONF_DEVICE_SETUP_OWED] = reason
+    if reason == OWED_INSTALL:
+        # Only a successful install applies the previous setup's defaults.
+        data[CONF_INSTALL_AREA_PENDING] = data[CONF_INSTALL_APPS_PENDING] = True
+    if data != dict(entry.data):
+        hass.config_entries.async_update_entry(entry, data=data)
     run = _running(hass, entry.entry_id)
     if run is not None:
         run.generation += 1

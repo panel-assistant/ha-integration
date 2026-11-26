@@ -14,11 +14,12 @@ from typing import Any, cast
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .client import PanelHealth
-from .const import DOMAIN
+from .const import CONF_INSTALL_AREA_PENDING, DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .transport_protocol import MANAGE_SETTINGS
 from .transport_sessions import async_get_sessions, async_manage, session_manages
@@ -187,10 +188,22 @@ def async_refresh_panel_device(
         )
     }
     connections = fields.get("connections", device.connections)
-    if device.area_id is None and connections:
-        sibling_area = _sibling_area(hass, registry, device.id, connections)
-        if sibling_area is not None:
-            updates["area_id"] = sibling_area
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING) and connections:
+        # Once, after an install: the Area the panel reports, else the one its
+        # other devices agree on. A later blank Area is the owner's choice.
+        if device.area_id is None:
+            reported = fields.get("suggested_area")
+            if reported:
+                updates["area_id"] = ar.async_get(hass).async_get_or_create(reported).id
+            elif sibling := _sibling_area(hass, registry, device.id, connections):
+                updates["area_id"] = sibling
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                k: v for k, v in entry.data.items() if k != CONF_INSTALL_AREA_PENDING
+            },
+        )
     if reported_name:
         updates["name"] = reported_name
     # Replace, rather than merge, only a stated and changed connection set.

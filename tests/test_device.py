@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -15,7 +16,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.panel_assistant.client import PanelHealth
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import CONF_INSTALL_AREA_PENDING, DOMAIN
 from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.device import (
     async_refresh_panel_device,
@@ -305,10 +306,11 @@ async def test_a_refresh_keeps_the_area_the_owner_chose(
     assert registry.async_get(device.id).area_id == chosen.id
 
 
-def _loaded_entry(hass: HomeAssistant) -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain=DOMAIN, title="alpha", data={CONF_ADDRESS: "panel.local"}
-    )
+def _loaded_entry(hass: HomeAssistant, installed: bool = False) -> MockConfigEntry:
+    data: dict[str, Any] = {CONF_ADDRESS: "panel.local"}
+    if installed:
+        data[CONF_INSTALL_AREA_PENDING] = True
+    entry = MockConfigEntry(domain=DOMAIN, title="alpha", data=data)
     entry.add_to_hass(hass)
     return entry
 
@@ -761,7 +763,7 @@ async def test_a_migrated_card_takes_the_area_of_its_android_tv_device(
     hass: HomeAssistant,
 ) -> None:
     _foreign_device(hass, "androidtv", "00:1A:2B:3C:4D:5E", "Bedroom")
-    entry = _loaded_entry(hass)
+    entry = _loaded_entry(hass, installed=True)
     card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
     assert _area_name(hass, card) == "Bedroom"
 
@@ -770,7 +772,7 @@ async def test_a_chosen_or_reported_area_is_never_replaced(
     hass: HomeAssistant,
 ) -> None:
     _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
-    entry = _loaded_entry(hass)
+    entry = _loaded_entry(hass, installed=True)
     reported = parse_status_response(
         '{"warnings":[],"capabilities":[],"panel_assistant_device":'
         '{"name":"Alpha panel","area":"Kitchen"},'
@@ -791,7 +793,7 @@ async def test_no_shared_mac_leaves_the_area_blank(
     hass: HomeAssistant, hardware: str | None
 ) -> None:
     _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
-    entry = _loaded_entry(hass)
+    entry = _loaded_entry(hass, installed=True)
     card = await _card_after_setup(hass, entry, _status_body(hardware))
     assert _area_name(hass, card) is None
 
@@ -801,14 +803,14 @@ async def test_siblings_that_disagree_leave_the_area_blank(
 ) -> None:
     _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
     _foreign_device(hass, "shelly", SHELLY_MAC, "Office")
-    entry = _loaded_entry(hass)
+    entry = _loaded_entry(hass, installed=True)
     card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
     assert _area_name(hass, card) is None
 
 
 async def test_a_late_mac_report_fills_the_area(hass: HomeAssistant) -> None:
     _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
-    entry = _loaded_entry(hass)
+    entry = _loaded_entry(hass, installed=True)
     status = _status_body(None)
     with (
         patch(
@@ -834,6 +836,49 @@ async def test_a_late_mac_report_fills_the_area(hass: HomeAssistant) -> None:
 
 async def test_another_panels_card_is_not_a_sibling(hass: HomeAssistant) -> None:
     _foreign_device(hass, DOMAIN, SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass, installed=True)
+    card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
+    assert _area_name(hass, card) is None
+
+
+async def test_the_reported_area_wins_over_a_sibling_on_a_late_mac(
+    hass: HomeAssistant,
+) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass, installed=True)
+    card = await _card_after_setup(hass, entry, _status_body(None))
+    assert _area_name(hass, card) is None
+    entry.runtime_data.coordinator.async_set_updated_data(
+        replace(
+            entry.runtime_data.coordinator.data,
+            status=parse_status_response(
+                '{"warnings":[],"capabilities":[],"panel_assistant_device":'
+                '{"name":"Alpha panel","area":"Kitchen"},'
+                f'"panel_assistant_hardware":{MAC_STATUS}}}'
+            ),
+        )
+    )
+    await hass.async_block_till_done()
+    assert _area_name(hass, card) == "Kitchen"
+
+
+async def test_an_area_the_owner_clears_stays_blank(hass: HomeAssistant) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass, installed=True)
+    card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
+    assert _area_name(hass, card) == "Bedroom"
+    assert CONF_INSTALL_AREA_PENDING not in entry.data
+
+    dr.async_get(hass).async_update_device(card.id, area_id=None)
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _area_name(hass, card) is None
+
+
+async def test_a_card_not_from_an_install_never_takes_a_sibling_area(
+    hass: HomeAssistant,
+) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
     entry = _loaded_entry(hass)
     card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
     assert _area_name(hass, card) is None
