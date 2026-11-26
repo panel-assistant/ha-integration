@@ -17,6 +17,8 @@ export const ALL_TABS = Object.freeze(['settings', 'entities', 'profiles', 'back
 export const RECORD_CAP = 5000;
 // Rows drawn at once after filtering, newest first.
 export const ROW_LIMIT = 1000;
+// Within this many pixels of the top, the newest line is in view and Follow resumes, as on the panel's own page.
+const NEWEST_SLACK = 40;
 const LEVELS = [2, 3, 4, 5, 6, 7];
 const LETTERS = { 2: 'V', 3: 'D', 4: 'I', 5: 'W', 6: 'E', 7: 'F' };
 const LEVEL_KEYS = { 2: 'levelVerbose', 3: 'levelDebug', 4: 'levelInfo', 5: 'levelWarning', 6: 'levelError', 7: 'levelFatal' };
@@ -31,6 +33,8 @@ export const ALL_PANELS_CSS = `
   /* The app's page padding above the bar is outside its scroller, so the stuck bar meets the frame's top edge;
      here the bar carries it as a margin for the same reason (a sticky bar stops at the scroller's padding). */
   .all>.topbar{margin-top:clamp(8px,50% - 409px,20px)}
+  /* Follow holds the reading position itself, measured from the rows' offsets within the list. */
+  .all .logview{position:relative;overflow-anchor:none}
   .all button{min-width:0;min-height:0}
   .all select{min-height:0;flex:initial}
 
@@ -147,7 +151,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
         <label class="log-source"><span id="label-filter-source" class="muted"></span><select id="log-source"></select></label>
         <label class="log-source"><span id="label-filter-priority" class="muted"></span><select id="log-priority"></select></label>
         <input id="log-filter" class="log-filter" type="search" autocomplete="off" spellcheck="false">
-        <span class="log-actions"><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span>
+        <span class="log-actions"><label class="log-follow"><input id="log-follow" type="checkbox"><span id="label-follow"></span></label><button id="log-pause" class="pbtn" type="button"></button><button id="log-clear" class="pbtn" type="button"></button></span>
       </div>
       <div id="log-list" class="logview" role="log"></div>
       <p id="logs-empty" class="muted" hidden></p>
@@ -164,7 +168,7 @@ const TEXT = {
   'desc-destination': 'descDestination', 'desc-host': 'descHost', 'desc-port': 'descPort', 'desc-also': 'descAlso',
   'desc-app': 'descAppLevel', 'desc-system': 'descSystemLevel', 'logs-note-link': 'openSettings',
   'label-filter-panel': 'filterPanel', 'label-filter-source': 'filterSource', 'label-filter-priority': 'filterPriority',
-  'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear',
+  'logs-hint': 'logsHint', 'logs-empty': 'logsEmpty', 'log-clear': 'clear', 'label-follow': 'follow',
   'search-card-title': 'searchCard', 'label-search': 'searchLabel', 'desc-search': 'descSearch',
 };
 
@@ -207,10 +211,21 @@ export function mergeRecords(held, incoming, replace = false) {
     .slice(0, RECORD_CAP);
 }
 
+// The panel's WebView console messages: their own tag, or Chromium's console line from older apps.
+export function isConsole(record) {
+  return record.source === 'app' && (record.tag === 'webview/console' || (record.tag === 'chromium' && record.message.startsWith('[INFO:CONSOLE')));
+}
+
+function sourceMatches(record, source) {
+  if (!source) return true;
+  if (source === 'console') return isConsole(record);
+  return record.source === source && !(source === 'app' && isConsole(record));
+}
+
 // Text matches the panel's name, the tag or the message, ignoring case, as the panel's own Logs filter does.
 export function filterRecords(records, { panel = '', source = '', priority = 2, text = '' } = {}) {
   const needle = text.trim().toLowerCase();
-  return records.filter(record => (!panel || record.entry_id === panel) && (!source || record.source === source) && record.priority >= priority &&
+  return records.filter(record => (!panel || record.entry_id === panel) && sourceMatches(record, source) && record.priority >= priority &&
     (!needle || [record.panel, record.tag, record.message].some(value => value.toLowerCase().includes(needle))));
 }
 
@@ -220,6 +235,8 @@ export class AllPanels {
   #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
   // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
   // covers even records outside the display cap, without comparing different panels' clocks.
+  // Follow keeps the newest line in view; scrolling away turns it off and holds the line being read.
+  #following = true;
   #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
@@ -274,6 +291,18 @@ export class AllPanels {
     this.#$('log-filter').addEventListener('input', event => {
       this.#filters.text = String(event?.target?.value ?? this.#$('log-filter').value ?? '');
       this.render();
+    });
+    const follow = this.#$('log-follow');
+    follow.checked = true;
+    follow.addEventListener('change', () => {
+      this.#following = follow.checked === true;
+      if (this.#following) this.#$('log-list').scrollTop = 0;
+    });
+    this.#$('log-list').addEventListener('scroll', () => {
+      const atNewest = this.#$('log-list').scrollTop < NEWEST_SLACK;
+      if (atNewest === this.#following) return;
+      this.#following = atNewest;
+      follow.checked = atNewest;
     });
     this.#$('log-pause').addEventListener('click', () => {
       this.#frozen = this.#frozen ? null : this.#records;
@@ -454,7 +483,7 @@ export class AllPanels {
     ]);
     fill(this.#$('log-app-level'), levels);
     fill(this.#$('log-system-level'), [['0', messages.levelOff], ...levels]);
-    fill(this.#$('log-source'), [['', messages.sourceAll], ['app', messages.sourceApp], ['system', messages.sourceSystem]]);
+    fill(this.#$('log-source'), [['', messages.sourceAll], ['app', messages.sourceApp], ['system', messages.sourceSystem], ['console', messages.sourceConsole]]);
     fill(this.#$('log-priority'), levels);
     this.#$('log-priority').value = String(this.#filters.priority);
     const panels = this.#view?.panels ?? [];
@@ -592,6 +621,8 @@ export class AllPanels {
     setAttr(this.#$('log-filter'), 'aria-label', messages.filterText);
     const shown = filterRecords(this.#frozen ?? this.#records, this.#filters).slice(0, ROW_LIMIT);
     const list = this.#$('log-list');
+    // Not following: the first row in view keeps its place on screen as lines arrive above it.
+    const anchor = this.#following ? null : firstInView(list);
     // A held record keeps its line; only new records add lines.
     keyedRows(list, shown, record => record, () => '', record => {
       const line = document.createElement('div');
@@ -610,5 +641,17 @@ export class AllPanels {
     });
     setHidden(list, shown.length === 0);
     setHidden(this.#$('logs-empty'), shown.length !== 0);
+    if (this.#following) {
+      if (list.scrollTop !== 0) list.scrollTop = 0;
+    } else if (anchor && Array.from(list.children).includes(anchor.row)) {
+      const top = anchor.row.offsetTop - anchor.offset;
+      if (list.scrollTop !== top) list.scrollTop = top;
+    }
   }
+}
+
+function firstInView(list) {
+  const top = list.scrollTop;
+  for (const row of list.children) if (row.offsetTop + row.offsetHeight > top) return { row, offset: row.offsetTop - top };
+  return null;
 }

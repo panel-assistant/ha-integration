@@ -484,3 +484,68 @@ test('switching back to Settings reads it again; while hidden nothing is read', 
   await hass.push(); await hass.notice('logs'); await tick();
   assert.deepEqual(hass.ws.filter(message => message.type !== 'panel_assistant/profiles'), [], 'a panel shown: All panels reads nothing');
 });
+
+const choose = (select, value) => { select.value = value; select.fire('change', { target: select }); };
+
+test('Browser console shows the panel\'s WebView console lines, and App shows the other app lines', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [
+    record('one', EVIL, 1, { tag: 'webview/console', priority: 6, message: 'Uncaught TypeError' }),
+    record('one', EVIL, 2, { tag: 'chromium', priority: 4, message: '[INFO:CONSOLE(12)] "ready", source: x.js (12)' }),
+    record('one', EVIL, 3, { tag: 'chromium', priority: 4, message: '[WARNING:gpu] not a console line' }),
+    record('one', EVIL, 4, { message: 'transport line' }),
+    record('one', EVIL, 5, { source: 'system', tag: 'webview/console', message: 'system line' }),
+  ] });
+  const options = $('#log-source').children.map(option => [option.value, option.textContent]);
+  assert.deepEqual(options.at(-1), ['console', M.sourceConsole]);
+  const messages = () => lines($).map(line => line[3]);
+  assert.equal(messages().length, 5, 'All shows everything');
+  choose($('#log-source'), 'console');
+  assert.deepEqual(messages(), ['[INFO:CONSOLE(12)] "ready", source: x.js (12)', 'Uncaught TypeError']);
+  choose($('#log-source'), 'app');
+  assert.deepEqual(messages(), ['transport line', '[WARNING:gpu] not a console line']);
+  choose($('#log-source'), 'system');
+  assert.deepEqual(messages(), ['system line']);
+});
+
+test('Follow keeps the newest line in view, turns off when scrolled away and holds the line being read', async () => {
+  const hass = withPolicy(fakeHass());
+  const { $, subs } = await mount(hass, false, '/all/logs');
+  await tick();
+  const [logs] = logSubs(subs);
+  const list = $('#log-list');
+  // The harness has no layout: each row is 20px tall, stacked in list order.
+  const proto = Object.getPrototypeOf(list);
+  Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { return Math.max(0, list.children.indexOf(this)) * 20; } });
+  Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { return 20; } });
+  try {
+    const follow = $('#log-follow');
+    assert.equal(follow.checked, true, 'on by default');
+    assert.equal($('#label-follow').textContent, M.follow);
+    logs.callback({ kind: 'backlog', epoch: 'router-one', records: Array.from({ length: 10 }, (_, i) => record('one', EVIL, i + 1)) });
+    assert.equal(list.scrollTop ?? 0, 0);
+
+    list.scrollTop = 100; list.fire('scroll');
+    assert.equal(follow.checked, false, 'scrolling away turns Follow off');
+    const reading = lines($)[5][3];
+    logs.callback({ kind: 'records', epoch: 'router-one', records: [11, 12, 13].map(s => record('one', EVIL, s)) });
+    assert.equal(list.scrollTop, 160, 'three lines above move the view down three rows');
+    assert.equal(lines($)[8][3], reading, 'the line being read stays where it was');
+
+    list.scrollTop = 10; list.fire('scroll');
+    assert.equal(follow.checked, true, 'back at the newest line, Follow resumes');
+    logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', EVIL, 14)] });
+    assert.equal(list.scrollTop, 0, 'following shows the newest line');
+
+    follow.checked = false; follow.fire('change');
+    logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', EVIL, 15)] });
+    assert.equal(list.scrollTop, 20, 'unticked, the view holds even at the top');
+    follow.checked = true; follow.fire('change');
+    assert.equal(list.scrollTop, 0, 'ticking Follow shows the newest line');
+  } finally {
+    delete proto.offsetTop; delete proto.offsetHeight;
+  }
+});
