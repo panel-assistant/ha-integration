@@ -958,3 +958,43 @@ async def test_an_area_set_and_cleared_before_the_first_mac_stays_blank(
         await entry.runtime_data.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert _area_name(hass, card) is None
+
+
+async def test_a_reported_area_before_the_mac_wins_over_a_later_sibling(
+    hass: HomeAssistant,
+) -> None:
+    """A valid reported Area settles the install default without waiting for a MAC."""
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass, installed=True)
+    bare = parse_status_response(
+        '{"warnings":[],"capabilities":[],"panel_assistant_device":'
+        '{"name":"Alpha panel"}}'
+    )
+    reported = parse_status_response(
+        '{"warnings":[],"capabilities":[],"panel_assistant_device":'
+        '{"name":"Alpha panel","area":"Kitchen"}}'
+    )
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=replace(HEALTH, version="0.9.0", version_code=1144)),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=bare),
+        ) as get_status,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = dr.async_get(hass)
+        card = registry.async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
+        assert _area_name(hass, card) is None
+        seen = []
+        for status in (reported, _status_body(MAC_STATUS)):
+            get_status.return_value = status
+            await entry.runtime_data.coordinator.async_refresh()
+            await hass.async_block_till_done()
+            seen.append(_area_name(hass, card))
+        assert seen == ["Kitchen", "Kitchen"]

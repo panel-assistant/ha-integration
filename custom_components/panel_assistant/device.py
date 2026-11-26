@@ -189,18 +189,23 @@ def async_refresh_panel_device(
     }
     connections = fields.get("connections", device.connections)
     entry = hass.config_entries.async_get_entry(entry_id)
-    pending = entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING)
-    if entry is not None and pending and (device.area_id is not None or connections):
+    if entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING):
         # Once, after an install: the Area the panel reports, else the one its
-        # other devices agree on. A card that already has an Area settles it,
-        # so a later blank Area is the owner's choice.
-        if device.area_id is None:
-            reported = fields.get("suggested_area")
-            if reported:
-                updates["area_id"] = ar.async_get(hass).async_get_or_create(reported).id
-            elif sibling := _sibling_area(hass, registry, device.id, connections):
-                updates["area_id"] = sibling
-        _settle_install_area(hass, entry)
+        # other devices agree on (found by MAC). A card that already has an Area,
+        # or a valid report, settles it, so a later blank Area is the owner's.
+        reported = fields.get("suggested_area")
+        if not isinstance(reported, str):
+            reported = ""
+        if device.area_id is None and reported:
+            updates["area_id"] = ar.async_get(hass).async_get_or_create(reported).id
+        elif (
+            device.area_id is None
+            and connections
+            and (sibling := _sibling_area(hass, registry, device.id, connections))
+        ):
+            updates["area_id"] = sibling
+        if device.area_id is not None or reported or connections:
+            _settle_install_area(hass, entry)
     if reported_name:
         updates["name"] = reported_name
     # Replace, rather than merge, only a stated and changed connection set.
