@@ -1079,13 +1079,28 @@
             "description": "L'installazione o l'aggiornamento non è stato completato.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** per verificare la causa, poi **Riprova** quando è stata risolta.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1110,7 +1125,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1123,13 +1139,28 @@
             "description": "Home Assistant non ha potuto connettersi al pannello per installare Panel Assistant.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Autorizza Home Assistant sul pannello se richiesto, poi seleziona **Riprova**.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1154,7 +1185,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1167,13 +1199,28 @@
             "description": "Non è stato possibile installare Panel Assistant perché il pannello non ha superato i controlli di sicurezza.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e risolvi il problema del controllo di sicurezza non superato prima di riprovare.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1198,7 +1245,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1211,13 +1259,28 @@
             "description": "Panel Assistant non è stato installato perché la versione o i relativi controlli di preparazione sono stati rifiutati.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Controlla la versione selezionata e la connessione, poi seleziona **Riprova**.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1242,7 +1305,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1255,13 +1319,28 @@
             "description": "Home Assistant non ha potuto completare il trasferimento o l'installazione di Panel Assistant.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Ripristina la connessione del pannello, poi seleziona **Riprova**.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1286,7 +1365,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1299,13 +1379,28 @@
             "description": "Android ha rifiutato l'installazione di Panel Assistant.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e risolvi l'errore Android prima di riprovare.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1330,7 +1425,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1343,13 +1439,28 @@
             "description": "Panel Assistant è installato ma non si è avviato.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Apri Panel Assistant sul pannello, poi seleziona **Riprova**.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1374,7 +1485,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1387,13 +1499,28 @@
             "description": "Panel Assistant si è avviato ma Home Assistant non ha potuto confermare che funzionasse correttamente.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Apri Panel Assistant sul pannello e ripristina la sua connessione, poi seleziona **Riprova**.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1418,7 +1545,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1431,13 +1559,28 @@
             "description": "Home Assistant non può stabilire se l'installazione ha modificato il pannello.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e controlla il pannello prima di riprovare. Non reinstallarlo, disinstallarlo o ripristinarlo finché il suo stato è sconosciuto.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1462,7 +1605,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1475,13 +1619,28 @@
             "description": "Un'altra installazione è bloccata finché Home Assistant non può verificare il pannello.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e ripristina la possibilità di verificare il pannello prima di riprovare. Non reinstallare né ripristinare l'app.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1506,7 +1665,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1519,13 +1679,28 @@
             "description": "Panel Assistant è installato sul pannello, ma Home Assistant non è riuscito a raggiungerlo sulla porta 8888.\n\nPer risolvere:\n1. Consenti a Home Assistant di raggiungere il pannello sulla porta 8888 nelle regole del firewall o della VLAN della rete ([aiuto]({repair_url})).\n2. Aggiungi nuovamente il pannello con lo stesso indirizzo, quindi seleziona **Cancella errore** qui.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1550,7 +1725,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1564,13 +1740,28 @@
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1616,7 +1807,8 @@
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
           "retained_or_ambiguous": "Il pannello potrebbe contenere un record conservato del pacchetto Panel Assistant oppure non è stato possibile dimostrare che il pacchetto sia assente. Il pannello non è stato modificato. Riprova una volta se la connessione era instabile; in caso contrario, segui i passaggi all'indirizzo {recovery_address}. Non disinstallare o reimpostare l'app senza un backup verificato.",
           "unknown": "Errore imprevisto",
-          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare."
+          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})"
@@ -1633,13 +1825,28 @@
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1685,7 +1892,8 @@
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
           "retained_or_ambiguous": "Il pannello potrebbe contenere un record conservato del pacchetto Panel Assistant oppure non è stato possibile dimostrare che il pacchetto sia assente. Il pannello non è stato modificato. Riprova una volta se la connessione era instabile; in caso contrario, segui i passaggi all'indirizzo {recovery_address}. Non disinstallare o reimpostare l'app senza un backup verificato.",
           "unknown": "Errore imprevisto",
-          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare."
+          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})"
@@ -1702,13 +1910,28 @@
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1753,7 +1976,8 @@
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
           "retained_or_ambiguous": "Il pannello potrebbe contenere un record conservato del pacchetto Panel Assistant oppure non è stato possibile dimostrare che il pacchetto sia assente. Il pannello non è stato modificato. Riprova una volta se la connessione era instabile; in caso contrario, segui i passaggi all'indirizzo {recovery_address}. Non disinstallare o reimpostare l'app senza un backup verificato.",
           "unknown": "Errore imprevisto",
-          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare."
+          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})"
@@ -1769,13 +1993,28 @@
             "description": "Il nuovo tentativo non è stato completato, quindi l'errore salvato e il rapporto rimangono disponibili.\n\nPer risolvere:\n1. Segui i [passaggi di ripristino]({repair_url}).\n2. Seleziona **Rapporto di assistenza** e controlla la causa segnalata prima di riprovare. Cancellare questo errore non autorizza un'installazione.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "retry": "Riprova",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1800,7 +2039,8 @@
           "retry_failed": "Il nuovo tentativo non è riuscito. I dettagli sono nel rapporto di assistenza.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Questo pannello è ancora occupato da un aggiornamento o da un'altra attività. Attendi che finisca, poi riprova. Se un aggiornamento riesce, questa riparazione si chiude da sola.",
-          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna."
+          "retry_no_longer_needed": "Questa installazione non richiede più un nuovo tentativo. Riapri la riparazione se l'errore torna.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})"
@@ -1851,13 +2091,28 @@
             "menu_options": {
               "retry": "Riprova",
               "authorize_adb": "Consenti aggiornamenti",
+              "send_report": "Send to the developer",
               "support_report": "Rapporto di assistenza",
               "clear_error": "Cancella errore"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Rapporto di assistenza",
-            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n{report}\n\n[Scopri di più]({learn_more_url})"
+            "description": "Questo rapporto contiene i dettagli salvati dell'installazione o dell'aggiornamento non riuscito.\n\nPer risolvere:\n1. Leggi [come usare questo rapporto di assistenza]({guide_url}).\n2. Controlla se il rapporto contiene informazioni private, poi copialo in una [nuova segnalazione per l'integrazione Panel Assistant]({issue_url}).\n\n[Scopri di più]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Cancella errore",
@@ -1903,7 +2158,8 @@
           "adb_credential_error": "Home Assistant non è riuscito a caricare o conservare in modo sicuro le proprie credenziali ADB. Non è stata tentata alcuna modifica del pannello. Controlla lo spazio di archiviazione e i registri di Home Assistant prima di riprovare.",
           "retained_or_ambiguous": "Il pannello potrebbe contenere un record conservato del pacchetto Panel Assistant oppure non è stato possibile dimostrare che il pacchetto sia assente. Il pannello non è stato modificato. Riprova una volta se la connessione era instabile; in caso contrario, segui i passaggi all'indirizzo {recovery_address}. Non disinstallare o reimpostare l'app senza un backup verificato.",
           "unknown": "Errore imprevisto",
-          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare."
+          "panel_identity_changed": "L’indirizzo non risponde più come questo pannello configurato. Controlla il pannello e il suo indirizzo prima di riprovare.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Questo pannello non è più configurato in Home Assistant.\n\nPer risolvere:\n1. [Apri i dispositivi di Panel Assistant](/config/integrations/integration/panel_assistant) se vuoi aggiungerlo di nuovo.\n2. Altrimenti, chiudi questa finestra.\n\n[Scopri di più]({learn_more_url})"

@@ -19,6 +19,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_refresh_update_failure_name,
     async_restore_update_failure,
 )
+from tests.test_support_report_send import report_field
 
 from .test_update_finished_proofs import (
     _native,
@@ -243,7 +244,7 @@ async def test_terminal_webview_repair_explains_the_next_action_and_keeps_retry_
             f"/api/repairs/issues/fix/{reopened['flow_id']}",
             json={"next_step_id": "support_report"},
         )
-        report = (await response.json())["description_placeholders"]["report"]
+        report = report_field(await response.json())
         assert "events[2].webview.transaction_reason: install_refused" in report
 
         if reason == "install_unavailable":

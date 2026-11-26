@@ -4,16 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from dataclasses import asdict
+from hashlib import sha256
 from typing import Any
 
+import aiohttp
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.components.update import DATA_COMPONENT as UPDATE_COMPONENT
 from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, Platform
+from homeassistant.const import __version__ as ha_version
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType, UnknownStep
 from homeassistant.exceptions import HomeAssistantError
@@ -21,8 +25,10 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 from homeassistant.helpers.translation import async_get_translations
 
+from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
 from .client import (
     CannotConnectError,
@@ -34,7 +40,13 @@ from .client import (
     normalize_address,
 )
 from .config_flow import AdbAuthorization, async_authorize_adb_form
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url, update_unique_id
+from .const import (
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    INTEGRATION_VERSION,
+    help_url,
+    update_unique_id,
+)
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import panel_display_name
 from .device_setup import ISSUE_DEVICE_SETUP, DeviceSetupFlow, device_setup_issue_id
@@ -57,11 +69,14 @@ from .repairs_failure import (
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_update_failure_if_installed,
+    async_compact_support_report,
     async_delete_issue_and_report,
     async_failure_events,
     async_record_retry_hold,
+    async_record_sent_report,
     async_retry_install_job,
-    async_support_report,
+    async_sent_report,
+    async_support_report_upload,
     update_failure_entry_id,
 )
 from .repairs_permission import (
@@ -99,8 +114,13 @@ async def _async_entry_removed(flow: RepairsFlow) -> RepairsFlowResult:
     return flow.async_abort(reason=ABORT_ENTRY_REMOVED)
 
 
+_LOGGER = logging.getLogger(__name__)
+
 SUPPORT_REPORT_GUIDE_URL = "https://panel-assistant.io/go/support-report"
 REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
+SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
+_SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
+_REPORT_REFERENCE = re.compile(r"^PA-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
 
 
 class PanelIdentityFlow(RepairsFlow):
@@ -318,6 +338,7 @@ class InstallerFailureFlow(RepairsFlow):
         # The owner-facing message of the error that ended the latest retry.
         self._retry_reason: str | None = None
         self._adb_authorization = AdbAuthorization()
+        self._sent_reference: str | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -329,7 +350,7 @@ class InstallerFailureFlow(RepairsFlow):
             entry_id
         ):
             return await _async_entry_removed(self)
-        options = ["retry", "support_report", "clear_error"]
+        options = ["retry", "send_report", "support_report", "clear_error"]
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
@@ -444,12 +465,89 @@ class InstallerFailureFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         if user_input is not None:
             return await self.async_step_init()
+        report = await async_compact_support_report(self.hass, self.issue_id)
         return self.async_show_form(
             step_id="support_report",
+            # A field, unlike the description, lets Select All take only the report.
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("report", default=report): TextSelector(
+                        TextSelectorConfig(multiline=True)
+                    )
+                }
+            ),
+            description_placeholders={
+                "guide_url": SUPPORT_REPORT_GUIDE_URL,
+                "issue_url": REPORT_ISSUE_URL,
+            },
+        )
+
+    async def async_step_send_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Upload the full report after the owner confirms what it contains."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            reference = await self._async_send_report()
+            if reference is not None:
+                self._sent_reference = reference
+                return await self.async_step_report_sent()
+            errors["base"] = "send_failed"
+        return self.async_show_form(
+            step_id="send_report",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders={
+                "guide_url": SUPPORT_REPORT_GUIDE_URL,
+                "issue_url": REPORT_ISSUE_URL,
+            },
+        )
+
+    async def _async_send_report(self) -> str | None:
+        """Return the reference for the current report, uploading it only once."""
+        body = await async_support_report_upload(self.hass, self.issue_id)
+        digest = sha256(body.encode("utf-8")).hexdigest()
+        sent = await async_sent_report(self.hass, self.issue_id)
+        if sent is not None and sent["digest"] == digest:
+            return sent["id"]
+        try:
+            async with async_get_clientsession(self.hass).post(
+                SUPPORT_REPORT_SEND_URL,
+                data=body.encode("utf-8"),
+                headers={
+                    "Content-Type": "text/markdown; charset=utf-8",
+                    "X-Panel-Assistant-Version": INTEGRATION_VERSION,
+                    "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
+                    "X-Home-Assistant-Version": ha_version,
+                },
+                timeout=_SEND_TIMEOUT,
+            ) as response:
+                if response.status != 201:
+                    _LOGGER.warning(
+                        "Support report upload refused with HTTP %s", response.status
+                    )
+                    return None
+                reply = await response.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+            _LOGGER.warning("Support report upload failed: %s", type(err).__name__)
+            return None
+        reference = reply.get("id") if isinstance(reply, dict) else None
+        if not isinstance(reference, str) or not _REPORT_REFERENCE.fullmatch(reference):
+            _LOGGER.warning("Support report upload returned no valid reference")
+            return None
+        await async_record_sent_report(self.hass, self.issue_id, reference, digest)
+        return reference
+
+    async def async_step_report_sent(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        if user_input is not None or self._sent_reference is None:
+            return await self.async_step_init()
+        return self.async_show_form(
+            step_id="report_sent",
             data_schema=vol.Schema({}),
             description_placeholders={
-                "report": await async_support_report(self.hass, self.issue_id),
-                "guide_url": SUPPORT_REPORT_GUIDE_URL,
+                "reference": self._sent_reference,
                 "issue_url": REPORT_ISSUE_URL,
             },
         )

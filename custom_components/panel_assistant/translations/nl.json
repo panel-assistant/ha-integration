@@ -1079,13 +1079,28 @@
             "description": "De installatie of update is niet voltooid.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** om de oorzaak te controleren en daarna **Opnieuw proberen** zodra die is verholpen.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1110,7 +1125,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1123,13 +1139,28 @@
             "description": "Home Assistant kon geen verbinding maken met het paneel om Panel Assistant te installeren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Geef op het paneel toestemming aan Home Assistant als daarom wordt gevraagd en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1154,7 +1185,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1167,13 +1199,28 @@
             "description": "Panel Assistant kon niet worden geïnstalleerd omdat het paneel niet door de veiligheidscontroles kwam.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de mislukte veiligheidscontrole voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1198,7 +1245,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1211,13 +1259,28 @@
             "description": "Panel Assistant is niet geïnstalleerd omdat de release of de controles bij het klaarzetten ervan zijn afgewezen.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Controleer de geselecteerde release en de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1242,7 +1305,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1255,13 +1319,28 @@
             "description": "Home Assistant kon het overdragen of installeren van Panel Assistant niet voltooien.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Herstel de verbinding van het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1286,7 +1365,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1299,13 +1379,28 @@
             "description": "Android heeft de installatie van Panel Assistant geweigerd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en verhelp de Android-fout voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1330,7 +1425,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1343,13 +1439,28 @@
             "description": "Panel Assistant is geïnstalleerd maar niet gestart.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1374,7 +1485,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1387,13 +1499,28 @@
             "description": "Panel Assistant is gestart, maar Home Assistant kon niet bevestigen dat de app goed werkt.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Open Panel Assistant op het paneel, herstel de verbinding en selecteer daarna **Opnieuw proberen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1418,7 +1545,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1431,13 +1559,28 @@
             "description": "Home Assistant kan niet bepalen of de installatie het paneel heeft gewijzigd.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer het paneel voordat je het opnieuw probeert. Installeer het niet opnieuw, verwijder de app niet en reset het paneel niet zolang de toestand onbekend is.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1462,7 +1605,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1475,13 +1619,28 @@
             "description": "Een nieuwe installatie is geblokkeerd totdat Home Assistant het paneel kan verifiëren.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en zorg dat het paneel weer kan worden geverifieerd voordat je het opnieuw probeert. Installeer de app niet opnieuw en reset deze niet.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1506,7 +1665,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1519,13 +1679,28 @@
             "description": "Panel Assistant is geïnstalleerd op het paneel, maar Home Assistant kon het niet bereiken op poort 8888.\n\nZo los je dit op:\n1. Sta in de firewall- of VLAN-regels van je netwerk toe dat Home Assistant het paneel op poort 8888 bereikt ([hulp]({repair_url})).\n2. Voeg het paneel opnieuw toe met hetzelfde adres en selecteer hier **Fout wissen**.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1550,7 +1725,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         }
       }
     },
@@ -1564,13 +1740,28 @@
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1616,7 +1807,8 @@
           "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
           "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
           "unknown": "Onverwachte fout",
-          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert."
+          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})"
@@ -1633,13 +1825,28 @@
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1685,7 +1892,8 @@
           "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
           "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
           "unknown": "Onverwachte fout",
-          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert."
+          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})"
@@ -1702,13 +1910,28 @@
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1753,7 +1976,8 @@
           "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
           "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
           "unknown": "Onverwachte fout",
-          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert."
+          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})"
@@ -1769,13 +1993,28 @@
             "description": "De nieuwe poging is niet voltooid, dus de opgeslagen fout en het rapport blijven beschikbaar.\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Ondersteuningsrapport** en controleer de gemelde oorzaak voordat je het opnieuw probeert. Deze fout wissen geeft geen toestemming voor een installatie.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "retry": "Opnieuw proberen",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1800,7 +2039,8 @@
           "retry_failed": "Opnieuw proberen is mislukt. Het ondersteuningsrapport bevat details.",
           "retry_failed_reason": "{retry_reason} If trying again cannot help, select Submit, then Clear error.",
           "retry_panel_busy": "Dit paneel is nog bezig met een update of een andere taak. Wacht tot die klaar is en probeer het dan opnieuw. Als een update slaagt, sluit deze reparatie vanzelf.",
-          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt."
+          "retry_no_longer_needed": "Deze installatie hoeft niet meer opnieuw te worden geprobeerd. Open de reparatie opnieuw als de fout terugkomt.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})"
@@ -1851,13 +2091,28 @@
             "menu_options": {
               "retry": "Opnieuw proberen",
               "authorize_adb": "Updates toestaan",
+              "send_report": "Send to the developer",
               "support_report": "Ondersteuningsrapport",
               "clear_error": "Fout wissen"
             }
           },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Its reference is **{reference}**.\n\nTo fix:\n1. Quote {reference} in a [new Panel Assistant integration issue]({issue_url}) or a Discord message so the developer can find your report.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
           "support_report": {
             "title": "Ondersteuningsrapport",
-            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n{report}\n\n[Meer informatie]({learn_more_url})"
+            "description": "Dit rapport bevat de opgeslagen details van de mislukte installatie of update.\n\nOm dit op te lossen:\n1. Lees [hoe je dit ondersteuningsrapport gebruikt]({guide_url}).\n2. Controleer het rapport op privégegevens en kopieer het daarna naar een [nieuwe probleemmelding voor de Panel Assistant-integratie]({issue_url}).\n\n[Meer informatie]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+            }
           },
           "clear_error": {
             "title": "Fout wissen",
@@ -1903,7 +2158,8 @@
           "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
           "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
           "unknown": "Onverwachte fout",
-          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert."
+          "panel_identity_changed": "Dit adres antwoordt niet meer als het geconfigureerde paneel. Controleer het paneel en het adres voordat je het opnieuw probeert.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
           "entry_removed": "Dit paneel is niet meer ingesteld in Home Assistant.\n\nOm dit op te lossen:\n1. [Open de Panel Assistant-apparaten](/config/integrations/integration/panel_assistant) als je het opnieuw wilt toevoegen.\n2. Sluit anders dit dialoogvenster.\n\n[Meer informatie]({learn_more_url})"

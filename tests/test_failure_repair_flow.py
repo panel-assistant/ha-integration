@@ -35,12 +35,14 @@ from custom_components.panel_assistant.repairs_failure import (
     async_failure_events,
     async_record_update_failure,
     async_refresh_update_failure_name,
+    async_support_report,
 )
 from tests import test_install_jobs as job_fixtures
 from tests.test_feed_update import _build
 from tests.test_install_failure_repairs import _authorization_failure
 from tests.test_install_jobs import Clock
 from tests.test_repair_links import assert_repair_links
+from tests.test_support_report_send import report_field
 
 emulate_home_assistant_store_file = job_fixtures.emulate_home_assistant_store_file
 
@@ -112,7 +114,12 @@ async def test_failed_install_opens_one_repair_with_retry_report_and_clear(
     assert response.status == 200
     flow = await response.json()
     assert flow["type"] == "menu"
-    assert flow["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert flow["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
 
     response = await admin.post(
         f"/api/repairs/issues/fix/{flow['flow_id']}",
@@ -142,9 +149,7 @@ async def test_support_report_keeps_unredacted_receipt_details_in_admin_flow(
         for (domain, _), item in ir.async_get(hass).issues.items()
         if domain == DOMAIN
     )
-    assert "KITCHEN-123" in await panel_repairs.async_support_report(
-        hass, issue.issue_id
-    )
+    assert "KITCHEN-123" in await async_support_report(hass, issue.issue_id)
     await hass.async_block_till_done()
     assert issue.data == {"key": issue.issue_id}
     admin = await hass_client()
@@ -160,7 +165,7 @@ async def test_support_report_keeps_unredacted_receipt_details_in_admin_flow(
     assert response.status == 200
     form = await response.json()
     assert form["step_id"] == "support_report"
-    report = form["description_placeholders"]["report"]
+    report = report_field(form)
     assert report.startswith("```text\n")
     assert report.endswith("\n```")
     assert f"panel_assistant.version: {INTEGRATION_VERSION}" in report
@@ -177,9 +182,7 @@ async def test_support_report_keeps_unredacted_receipt_details_in_admin_flow(
     assert form["description_placeholders"]["guide_url"]
     assert form["description_placeholders"]["issue_url"]
     hass.data.pop(f"{DOMAIN}.failure_repair_store")
-    assert "KITCHEN-123" in await panel_repairs.async_support_report(
-        hass, issue.issue_id
-    )
+    assert "KITCHEN-123" in await async_support_report(hass, issue.issue_id)
 
 
 async def test_retry_safety_hold_stays_in_repairs_and_updates_report(
@@ -226,7 +229,7 @@ async def test_retry_safety_hold_stays_in_repairs_and_updates_report(
     assert result["errors"] == {"base": "retry_target_changed"}
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue.issue_id) is not None
     retry.assert_awaited_once()
-    report = await panel_repairs.async_support_report(hass, issue.issue_id)
+    report = await async_support_report(hass, issue.issue_id)
     assert "retry_target_changed" in report
 
 
@@ -248,7 +251,7 @@ async def test_support_report_keeps_multiline_update_details_inside_a_code_fence
     issue_id = next(
         issue_id for (domain, issue_id) in ir.async_get(hass).issues if domain == DOMAIN
     )
-    report = await panel_repairs.async_support_report(hass, issue_id)
+    report = await async_support_report(hass, issue_id)
     assert "events[0].reason:\n  download failed\n  ### misleading heading" in report
     assert "\n### misleading heading\n" not in report
     assert "````text\n" in report
@@ -276,9 +279,7 @@ async def test_update_repair_retries_via_home_assistant_and_clears_on_success(
     assert issue.translation_key == "installer_failure_update"
     assert_repair_links(issue)
     assert issue.data == {"key": issue.issue_id}
-    assert "download timed out" in await panel_repairs.async_support_report(
-        hass, issue.issue_id
-    )
+    assert "download timed out" in await async_support_report(hass, issue.issue_id)
     entity = er.async_get(hass).async_get_or_create(
         "update",
         DOMAIN,
@@ -480,7 +481,12 @@ async def test_superseded_update_repair_retries_current_offer(
         "/api/repairs/issues/fix", json={"handler": DOMAIN, "issue_id": issue_id}
     )
     menu = await response.json()
-    assert menu["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert menu["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
     response = await admin.post(
         f"/api/repairs/issues/fix/{menu['flow_id']}", json={"next_step_id": "retry"}
     )
@@ -619,6 +625,8 @@ async def test_every_localized_failure_opens_a_labeled_repair_flow(
         description = strings[f"{prefix}.fix_flow.step.support_report.description"]
         assert "]({guide_url})" in description
         assert "]({issue_url})" in description
-        assert "\n\n{report}" in description
-        assert "```\n{report}\n```" not in description
+        assert "{report}" not in description
+        assert strings[f"{prefix}.fix_flow.step.support_report.data.report"]
+        assert strings[f"{prefix}.fix_flow.step.init.menu_options.send_report"]
+        assert strings[f"{prefix}.fix_flow.error.send_failed"]
         assert strings[f"{prefix}.fix_flow.error.retry_target_changed"]

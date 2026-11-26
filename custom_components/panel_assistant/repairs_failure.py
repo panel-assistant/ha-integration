@@ -855,46 +855,205 @@ async def async_record_retry_hold(
     )
 
 
-async def async_support_report(hass: HomeAssistant, issue_id: str) -> str:
-    """Produce a copyable, unredacted report for support."""
-    events = await async_failure_events(hass, issue_id)
+SUPPORT_REPORT_MARKER = "# Panel Assistant support report"
+# GitHub refuses an issue body over 65,536 characters; the copy stays below it.
+COMPACT_REPORT_LIMIT = 60_000
+_SUMMARY_VALUE_LIMIT = 300
+_SUMMARY_KEYS = ("at", "kind", "reason", "target_version")
 
-    def detail_lines(path: str, value: Any) -> list[str]:
-        if isinstance(value, dict) and value:
-            return [
-                line
-                for key, item in value.items()
-                for line in detail_lines(f"{path}.{key}" if path else str(key), item)
-            ]
-        if isinstance(value, list) and value:
-            return [
-                line
-                for index, item in enumerate(value)
-                for line in detail_lines(f"{path}[{index}]", item)
-            ]
-        scalar = "null" if value is None else str(value)
-        escaped = scalar.replace("\r", "\\r")
-        if "\n" in escaped:
-            return [f"{path}:", *(f"  {line}" for line in escaped.split("\n"))]
-        return [f"{path}: {escaped}"]
 
-    details = "\n".join(
-        detail_lines(
-            "",
-            {
-                "panel_assistant": {
-                    "version": INTEGRATION_VERSION,
-                    "build": INTEGRATION_BUILD,
-                },
-                "home_assistant": {"version": ha_version},
-                "repair": {"issue_id": issue_id},
-                "events": events,
-            },
-        )
-    )
+def _detail_lines(path: str, value: Any) -> list[str]:
+    if isinstance(value, dict) and value:
+        return [
+            line
+            for key, item in value.items()
+            for line in _detail_lines(f"{path}.{key}" if path else str(key), item)
+        ]
+    if isinstance(value, list) and value:
+        return [
+            line
+            for index, item in enumerate(value)
+            for line in _detail_lines(f"{path}[{index}]", item)
+        ]
+    scalar = "null" if value is None else str(value)
+    escaped = scalar.replace("\r", "\\r")
+    if "\n" in escaped:
+        return [f"{path}:", *(f"  {line}" for line in escaped.split("\n"))]
+    return [f"{path}: {escaped}"]
+
+
+def _fenced(details: str) -> str:
     longest_ticks = max((len(run) for run in re.findall(r"`+", details)), default=0)
     fence = "`" * max(3, longest_ticks + 1)
     return f"{fence}text\n{details}\n{fence}"
+
+
+def _report_header(issue_id: str) -> dict[str, Any]:
+    return {
+        "panel_assistant": {"version": INTEGRATION_VERSION, "build": INTEGRATION_BUILD},
+        "home_assistant": {"version": ha_version},
+        "repair": {"issue_id": issue_id},
+    }
+
+
+def _full_report(issue_id: str, events: list[Any]) -> str:
+    return _fenced(
+        "\n".join(_detail_lines("", {**_report_header(issue_id), "events": events}))
+    )
+
+
+def _final_exception_line(event: Any) -> str | None:
+    value = event.get("exception") if isinstance(event, dict) else None
+    if not isinstance(value, str):
+        return None
+    lines = [line for line in value.splitlines() if line.strip()]
+    return lines[-1].strip() if lines else None
+
+
+def _compact_report(issue_id: str, events: list[Any]) -> str:
+    """Shorten the report to one GitHub issue without losing the newest event."""
+    dicts = [event for event in events if isinstance(event, dict)]
+    shared: dict[str, Any] = {}
+    if len(dicts) > 1:
+        # Identity facts repeated in every event are printed once.
+        shared = {
+            key: value
+            for key, value in dicts[-1].items()
+            if isinstance(value, (str, int, float, bool))
+            and key not in {"at", "reason", "exception"}
+            and all(event.get(key) == value for event in dicts)
+        }
+    newest = events[-1] if events and isinstance(events[-1], dict) else None
+    newest_index = len(events) - 1
+    newest_final = _final_exception_line(newest)
+    summaries: list[str] = []
+    for index, event in enumerate(events[:-1]):
+        if not isinstance(event, dict):
+            continue
+        summary = {
+            key: str(event[key])[:_SUMMARY_VALUE_LIMIT]
+            for key in _SUMMARY_KEYS
+            if key in event and key not in shared
+        }
+        final = _final_exception_line(event)
+        if final is not None and final != newest_final:
+            summary["exception_final_line"] = final[:_SUMMARY_VALUE_LIMIT]
+        summaries.extend(
+            _detail_lines(f"events[{index}]", summary)
+            if summary
+            else [f"events[{index}]: as events[*]"]
+        )
+    exception = newest.get("exception") if newest is not None else None
+    logs = newest.get("panel_logs") if newest is not None else None
+    lines = logs.get("lines") if isinstance(logs, dict) else None
+    lines = list(lines) if isinstance(lines, list) else []
+    trimmed = 0
+
+    def render() -> str:
+        notes: list[str] = []
+        if len(events) > 1:
+            notes.append(
+                f"{len(events) - 1} earlier events are summarised; "
+                "Send to the developer sends every detail."
+            )
+        if trimmed:
+            notes.append(
+                "The newest event's panel log and traceback were shortened by "
+                f"{trimmed} characters from the start to fit in one GitHub issue."
+            )
+        detail: dict[str, Any] = {}
+        if newest is not None:
+            detail = {key: value for key, value in newest.items() if key not in shared}
+            if isinstance(exception, str):
+                detail["exception"] = exception
+            if isinstance(logs, dict) and "lines" in logs:
+                detail["panel_logs"] = {**logs, "lines": lines}
+        return "\n".join(
+            [
+                *_detail_lines("", _report_header(issue_id)),
+                f"events.count: {len(events)}",
+                *(f"note: {note}" for note in notes),
+                *(_detail_lines("events[*]", shared) if shared else []),
+                *summaries,
+                *(_detail_lines(f"events[{newest_index}]", detail) if detail else []),
+            ]
+        )
+
+    details = render()
+    while len(_fenced(details)) > COMPACT_REPORT_LIMIT:
+        # A margin covers the note that the trimming itself adds.
+        overflow = len(_fenced(details)) - COMPACT_REPORT_LIMIT + 200
+        if lines:
+            while lines and overflow > 0:
+                dropped = len(str(lines.pop(0))) + 1
+                trimmed += dropped
+                overflow -= dropped
+        elif isinstance(exception, str) and exception:
+            cut = min(len(exception), overflow)
+            exception = exception[cut:]
+            trimmed += cut
+        else:
+            # Only oversized identity or summary fields remain: cut the end.
+            suffix = "\n[shortened to fit in one GitHub issue]"
+            excess = len(_fenced(details)) - COMPACT_REPORT_LIMIT
+            details = details[: len(details) - excess - len(suffix)] + suffix
+            break
+        details = render()
+    return _fenced(details)
+
+
+async def async_support_report(hass: HomeAssistant, issue_id: str) -> str:
+    """Produce the full, unredacted report for support."""
+    return _full_report(issue_id, await async_failure_events(hass, issue_id))
+
+
+async def async_compact_support_report(hass: HomeAssistant, issue_id: str) -> str:
+    """Produce the copyable report, bounded to one GitHub issue body."""
+    return _compact_report(issue_id, await async_failure_events(hass, issue_id))
+
+
+async def async_support_report_upload(hass: HomeAssistant, issue_id: str) -> str:
+    """The never-compacted body sent to the developer's report intake."""
+    report = await async_support_report(hass, issue_id)
+    return f"{SUPPORT_REPORT_MARKER}\n\n{report}"
+
+
+async def async_sent_report(
+    hass: HomeAssistant, issue_id: str
+) -> dict[str, str] | None:
+    """Return the reference of the report last sent for this Repair."""
+    store = _failure_store(hass)
+    async with store.lock:
+        records = await store.load()
+        sent = records.get(issue_id, {}).get("sent")
+    if (
+        isinstance(sent, dict)
+        and isinstance(sent.get("id"), str)
+        and isinstance(sent.get("digest"), str)
+    ):
+        return {"id": sent["id"], "digest": sent["digest"]}
+    return None
+
+
+async def async_record_sent_report(
+    hass: HomeAssistant, issue_id: str, reference: str, digest: str
+) -> None:
+    """Keep the reference beside the events; a new event drops it with its digest."""
+    store = _failure_store(hass)
+    async with store.lock:
+        if ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None:
+            return
+        records = await store.load()
+        record = records.get(issue_id, {})
+        updated = {
+            **records,
+            issue_id: {
+                **(record if isinstance(record, dict) else {}),
+                "sent": {"id": reference, "digest": digest},
+            },
+        }
+        await store.store.async_save(updated)
+        store.records = updated
 
 
 async def async_retry_install_job(
