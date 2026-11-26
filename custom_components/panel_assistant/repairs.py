@@ -9,6 +9,7 @@ import re
 from dataclasses import asdict
 from hashlib import sha256
 from typing import Any
+from urllib.parse import urlencode
 
 import aiohttp
 import voluptuous as vol
@@ -118,6 +119,23 @@ _LOGGER = logging.getLogger(__name__)
 
 SUPPORT_REPORT_GUIDE_URL = "https://panel-assistant.io/go/support-report"
 REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
+# /go drops a query on its way to GitHub, so the prefilled issue goes direct.
+NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
+
+
+def report_issue_url(reference: str) -> str:
+    """A new issue with the reference already in its title and body."""
+    return f"{NEW_ISSUE_URL}?" + urlencode(
+        {
+            "title": f"Failed install or update (support report {reference})",
+            "body": (
+                f"Support report reference: {reference}\n\n"
+                "What were you doing?\n\n\nWhat happened on the panel?\n"
+            ),
+        }
+    )
+
+
 SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
 _SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
 _REPORT_REFERENCE = re.compile(r"^PA-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
@@ -583,7 +601,7 @@ class InstallerFailureFlow(RepairsFlow):
             data_schema=vol.Schema({}),
             description_placeholders={
                 "reference": self._sent_reference,
-                "issue_url": REPORT_ISSUE_URL,
+                "issue_url": report_issue_url(self._sent_reference),
             },
         )
 

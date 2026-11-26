@@ -1090,7 +1090,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1150,7 +1150,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1210,7 +1210,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1270,7 +1270,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1330,7 +1330,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1390,7 +1390,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1450,7 +1450,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1510,7 +1510,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1570,7 +1570,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1630,7 +1630,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1690,7 +1690,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1751,7 +1751,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1836,7 +1836,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -1921,7 +1921,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -2004,7 +2004,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",
@@ -2102,7 +2102,7 @@
           },
           "report_sent": {
             "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. Write down {reference}. Only the developer can read the report, so quote this reference whenever you open a GitHub [issue]({issue_url}) or discussion, or ask on Discord, about this problem.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
           },
           "support_report": {
             "title": "Raport dla pomocy technicznej",

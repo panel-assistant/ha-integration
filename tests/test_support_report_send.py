@@ -18,10 +18,12 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
     AiohttpClientMockResponse,
 )
+from yarl import URL
 
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
 from custom_components.panel_assistant.repairs import (
+    NEW_ISSUE_URL,
     SUPPORT_REPORT_SEND_URL,
     InstallerFailureFlow,
 )
@@ -145,6 +147,11 @@ async def test_send_uploads_the_full_report_once_and_shows_its_reference(
     sent = await _send(client, issue_id)
     assert sent["step_id"] == "report_sent"
     assert sent["description_placeholders"]["reference"] == REFERENCE
+    # The owner can open an issue that already carries the reference.
+    issue = URL(sent["description_placeholders"]["issue_url"])
+    assert str(issue.with_query(None)) == NEW_ISSUE_URL
+    assert REFERENCE in issue.query["title"]
+    assert REFERENCE in issue.query["body"]
     assert len(aioclient_mock.mock_calls) == 1
     _method, _url, body, headers = aioclient_mock.mock_calls[0]
     text = body.decode("utf-8")
