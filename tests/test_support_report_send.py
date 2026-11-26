@@ -412,3 +412,27 @@ async def test_a_late_upload_of_an_older_report_keeps_the_newer_reference(
     again = await _send(client, issue_id)
     assert again["description_placeholders"]["reference"] == newer
     assert len(aioclient_mock.mock_calls) == 2
+
+
+async def test_a_report_cleared_in_another_dialog_is_never_sent(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    issue_id = await _update_repair(hass)
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE, "received": "x"}
+    )
+    client = await hass_client()
+    sender = await _open(client, issue_id)
+    clearer = await _open(client, issue_id)
+    await _step(client, sender["flow_id"], {"next_step_id": "send_report"})
+    await _step(client, clearer["flow_id"], {"next_step_id": "clear_error"})
+    cleared = await _step(client, clearer["flow_id"], {})
+    assert cleared["type"] == "create_entry"
+
+    result = await _step(client, sender["flow_id"], {})
+    assert result["type"] == "create_entry"
+    assert aioclient_mock.mock_calls == []
+    assert issue_id not in await _failure_store(hass).load()

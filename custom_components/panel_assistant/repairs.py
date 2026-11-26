@@ -123,6 +123,8 @@ _SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
 _REPORT_REFERENCE = re.compile(r"^PA-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
 # Uploads in flight, by Repair and report digest: the one task sending each.
 _SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
+# What a send returns when the error was cleared while its dialog was open.
+_REPORT_CLEARED = ""
 
 
 async def _async_upload_report(
@@ -527,6 +529,9 @@ class InstallerFailureFlow(RepairsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             reference = await self._async_send_report()
+            if reference == _REPORT_CLEARED:
+                # Another dialog cleared this error: nothing is left to send.
+                return self.async_create_entry(data={})
             if reference is not None:
                 self._sent_reference = reference
                 return await self.async_step_report_sent()
@@ -553,6 +558,9 @@ class InstallerFailureFlow(RepairsFlow):
         sends: dict[tuple[str, str], asyncio.Task[str | None]] = (
             self.hass.data.setdefault(_SENDS_IN_FLIGHT, {})
         )
+        if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
+            # Checked after the last await, so a cleared report is never sent.
+            return _REPORT_CLEARED
         key = (self.issue_id, digest)
         task = sends.get(key)
         if task is None:
