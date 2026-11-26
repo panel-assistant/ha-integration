@@ -1266,11 +1266,20 @@ async def test_adb_busy_backup_wait_does_not_outlive_update_target(
     assert not route.entity.in_progress
 
 
-@pytest.mark.parametrize("retarget", [False, True], ids=["control", "retarget"])
+@pytest.mark.parametrize(
+    ("staged_first", "retarget"),
+    [
+        pytest.param(False, False, id="control"),
+        pytest.param(False, True, id="retarget"),
+        pytest.param(True, False, id="fallback-control"),
+        pytest.param(True, True, id="fallback-retarget"),
+    ],
+)
 async def test_busy_backup_retains_target_until_adb_filesync(
     route: SimpleNamespace,
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
+    staged_first: bool,
     retarget: bool,
 ) -> None:
     from adb_shell.auth.sign_pythonrsa import PythonRSASigner
@@ -1299,10 +1308,32 @@ async def test_busy_backup_retains_target_until_adb_filesync(
         "async_update_installed_apk",
         install_adb.async_update_installed_apk,
     )
-    verified = AsyncMock()
-    monkeypatch.setattr(route.entity._delivery, "async_wait_for_build", verified)
-
     build = route.entity._offer.feed.data.builds[0]
+    if staged_first:
+        from .test_feed_update import _preview, _refuse_committed_install
+
+        coordinator = route.entity.coordinator
+        coordinator.data = replace(
+            coordinator.data,
+            status=replace(coordinator.data.status, install_capability="api"),
+        )
+        route.client.async_stage_apk.return_value = _preview(version=build.version_name)
+        _refuse_committed_install(
+            route.client, "panel-app downgrades are not permitted"
+        )
+
+    wait_for_build = route.entity._delivery.async_wait_for_build
+    verified = AsyncMock()
+
+    async def wait_for_delivery(*args, **kwargs):
+        if kwargs.get("watch_refusal"):
+            await wait_for_build(*args, **kwargs)
+        else:
+            await verified(*args, **kwargs)
+
+    monkeypatch.setattr(
+        route.entity._delivery, "async_wait_for_build", wait_for_delivery
+    )
     identity = {"model": "model-a", "serial": "serial-a", "sdk": 30}
     installed = {"successor_retained_lines": [f"package:{PACKAGE_ID}"]}
     remote = {"size": build.apk_size, "sha256": build.apk_sha256}
@@ -1357,6 +1388,11 @@ async def test_busy_backup_retains_target_until_adb_filesync(
         )
         route.launch.assert_awaited_once()
         verified.assert_awaited_once()
+    if staged_first:
+        route.client.async_stage_apk.assert_awaited_once()
+        route.client.async_commit_apk.assert_awaited_once_with("tok-1")
+    else:
+        route.client.async_stage_apk.assert_not_awaited()
     assert route.client.async_backup_panel.await_count == 2
     assert device.closed
 

@@ -445,7 +445,9 @@ class BuildDelivery:
             )
             if retry_guard is not None:
                 retry_guard()
-            await self.async_deliver_adb(hass, artifact, *adb, apk=apk)
+            await self.async_deliver_adb(
+                hass, artifact, *adb, apk=apk, verified_backup_guard=retry_guard
+            )
 
     async def _async_backup_panel(
         self, hass: HomeAssistant, carrier: SessionFirst, target: _PanelTarget
@@ -557,6 +559,7 @@ class BuildDelivery:
         credential: AdbCredential,
         *,
         apk: bytes | None = None,
+        verified_backup_guard: Callable[[], None] | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
         descriptor = artifact.descriptor
@@ -575,19 +578,23 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
+        if verified_backup_guard is not None:
+            verified_backup_guard()
         panel = self._panel_target(hass)
         entry, entry_address, did = panel
         carrier = self._carrier(hass)
-        try:
-            retry_guard = await self._async_backup_panel(hass, carrier, panel)
-        except PanelSessionRequiredError as err:
-            raise panel_session_error() from err
-        except UpdateApprovalRequiredError as err:
-            raise older_panel_approval_refusal() from err
-        except UpdateBusyError as err:
-            raise _update_error(
-                "update_busy", "The panel is busy with another operation"
-            ) from err
+        retry_guard = verified_backup_guard
+        if retry_guard is None:
+            try:
+                retry_guard = await self._async_backup_panel(hass, carrier, panel)
+            except PanelSessionRequiredError as err:
+                raise panel_session_error() from err
+            except UpdateApprovalRequiredError as err:
+                raise older_panel_approval_refusal() from err
+            except UpdateBusyError as err:
+                raise _update_error(
+                    "update_busy", "The panel is busy with another operation"
+                ) from err
         if apk is None:
             try:
                 apk = await async_download_build(
