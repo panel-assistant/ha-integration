@@ -12,6 +12,7 @@ callers; the tab is the real `panel_assistant/fleet_logs` subscription.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import Mock
@@ -26,6 +27,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.panel_assistant import ui_relay
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_logs import parse_log_line
+from custom_components.panel_assistant.shared_settings import SharedSettings
 from custom_components.panel_assistant.transport import ws_command_result
 from custom_components.panel_assistant.transport_sessions import (
     PanelSession,
@@ -285,6 +287,49 @@ async def test_a_view_closed_before_its_follow_starts_asks_the_panel_nothing(
     assert message["success"], message
     await hass.async_block_till_done()
     assert panel.ops() == [], "a stopped follow never subscribes"
+    assert panel.open() == {}
+
+
+async def test_a_destination_set_before_the_follow_starts_asks_the_panel_nothing(
+    hass: HomeAssistant,
+    entries: list[MockConfigEntry],
+    hass_ws_client: WsClientFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    panel = FakePanel(hass, entries[0].entry_id)
+    admin = await hass_ws_client(hass)
+    # The new policy is live while its save is still being written.
+    written = asyncio.Event()
+    save = SharedSettings._async_save
+
+    async def slow_save(self: SharedSettings) -> None:
+        await written.wait()
+        await save(self)
+
+    monkeypatch.setattr(SharedSettings, "_async_save", slow_save)
+    await admin.send_json(
+        [
+            {"id": 1, "type": "panel_assistant/fleet_logs"},
+            {
+                "id": 2,
+                "type": "panel_assistant/fleet_log_policy/set",
+                "destination": "home_assistant",
+                "app_level": 5,
+                "system_level": 0,
+            },
+        ]
+    )
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert panel.ops() == [], "a destination already set means nothing is asked"
+    written.set()
+    while (message := await _receive(admin)).get("id") != 2 or message.get(
+        "type"
+    ) != "result":
+        pass
+    assert message["success"], message
+    await hass.async_block_till_done()
+    assert panel.ops() == []
     assert panel.open() == {}
 
 

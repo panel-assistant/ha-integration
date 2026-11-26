@@ -390,7 +390,7 @@ class PanelLogRouter:
         from .transport_sessions import async_get_sessions, session_manages
 
         wanted: dict[tuple[str, str], PanelSession] = {}
-        if self._viewers and self.policy["destination"] is None:
+        if self._wants_live():
             sessions = async_get_sessions(self.hass)
             for entry in self.hass.config_entries.async_entries(DOMAIN):
                 session = sessions.get(entry.entry_id)
@@ -419,6 +419,11 @@ class PanelLogRouter:
                 self.hass.async_create_background_task(
                     self._follow(live), f"{DOMAIN} live panel logs", eager_start=False
                 )
+
+    @callback
+    def _wants_live(self) -> bool:
+        """Someone is viewing and the policy, as it stands now, has no destination."""
+        return bool(self._viewers) and self.policy["destination"] is None
 
     @callback
     def _stop(self, live: _LiveLogs) -> None:
@@ -472,6 +477,10 @@ class PanelLogRouter:
         session = live.session
         if live.stopped.is_set():
             return  # Released before this deferred follow ran: nothing to ask for.
+        if not self._wants_live():
+            # The policy changed before this ran and its save has not reconciled yet.
+            self._stop(live)
+            return
         applied = False
         try:
             async with asyncio.timeout(_LIVE_TIMEOUT):
