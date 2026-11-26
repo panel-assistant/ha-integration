@@ -189,9 +189,11 @@ def async_refresh_panel_device(
     }
     connections = fields.get("connections", device.connections)
     entry = hass.config_entries.async_get_entry(entry_id)
-    if entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING) and connections:
+    pending = entry is not None and entry.data.get(CONF_INSTALL_AREA_PENDING)
+    if entry is not None and pending and (device.area_id is not None or connections):
         # Once, after an install: the Area the panel reports, else the one its
-        # other devices agree on. A later blank Area is the owner's choice.
+        # other devices agree on. A card that already has an Area settles it,
+        # so a later blank Area is the owner's choice.
         if device.area_id is None:
             reported = fields.get("suggested_area")
             if reported:
