@@ -121,7 +121,7 @@ REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
 SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
 _SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
 _REPORT_REFERENCE = re.compile(r"^PA-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
-# Uploads in flight, by Repair: the report digest and the one task sending it.
+# Uploads in flight, by Repair and report digest: the one task sending each.
 _SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
 
 
@@ -545,29 +545,25 @@ class InstallerFailureFlow(RepairsFlow):
         """Return the reference for the current report, uploading it only once."""
         body = await async_support_report_upload(self.hass, self.issue_id)
         digest = sha256(body.encode("utf-8")).hexdigest()
-        sent = await async_sent_report(self.hass, self.issue_id)
-        if sent is not None and sent["digest"] == digest:
-            return sent["id"]
-        # Dialogs confirming the same report share one upload and one reference.
-        sends: dict[str, tuple[str, asyncio.Task[str | None]]] = (
+        sent = await async_sent_report(self.hass, self.issue_id, digest)
+        if sent is not None:
+            return sent
+        # Dialogs confirming the same report share one upload and one reference;
+        # uploads of different reports for this Repair run side by side.
+        sends: dict[tuple[str, str], asyncio.Task[str | None]] = (
             self.hass.data.setdefault(_SENDS_IN_FLIGHT, {})
         )
-        current = sends.get(self.issue_id)
-        if current is None or current[0] != digest:
+        key = (self.issue_id, digest)
+        task = sends.get(key)
+        if task is None:
             task = self.hass.async_create_task(
                 _async_upload_report(self.hass, self.issue_id, body, digest),
                 "panel_assistant support report upload",
             )
-            current = (digest, task)
-            sends[self.issue_id] = current
-
-            def _forget(done: asyncio.Task[str | None]) -> None:
-                if sends.get(self.issue_id) == (digest, done):
-                    del sends[self.issue_id]
-
-            task.add_done_callback(_forget)
+            sends[key] = task
+            task.add_done_callback(lambda _done: sends.pop(key, None))
         # A closed dialog cancels only its wait: the upload still records its reference.
-        return await asyncio.shield(current[1])
+        return await asyncio.shield(task)
 
     async def async_step_report_sent(
         self, user_input: dict[str, Any] | None = None

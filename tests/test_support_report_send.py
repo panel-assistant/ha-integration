@@ -359,7 +359,56 @@ async def test_a_closed_dialog_still_records_the_upload(
     await hass.async_block_till_done()
     assert confirm.cancelled()
     record = (await _failure_store(hass).load())[issue_id]
-    assert record["sent"]["id"] == REFERENCE
+    assert list(record["sent"].values()) == [REFERENCE]
     again = await _send(await hass_client(), issue_id)
     assert again["description_placeholders"]["reference"] == REFERENCE
     assert len(aioclient_mock.mock_calls) == 1
+
+
+async def test_a_late_upload_of_an_older_report_keeps_the_newer_reference(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    """Uploads of two reports finish out of order; each keeps its own reference."""
+    issue_id = await _update_repair(hass)
+    older, newer = "PA-AAAA-1111", "PA-BBBB-2222"
+    entered = [asyncio.Event(), asyncio.Event()]
+    release = [asyncio.Event(), asyncio.Event()]
+    calls = 0
+
+    async def held(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        nonlocal calls
+        index = calls
+        calls += 1
+        entered[index].set()
+        await release[index].wait()
+        reference = (older, newer)[index]
+        return AiohttpClientMockResponse(
+            method, url, status=201, json={"id": reference, "received": "x"}
+        )
+
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, side_effect=held)
+    client = await hass_client()
+
+    async def confirm() -> asyncio.Future[dict[str, Any]]:
+        menu = await _open(client, issue_id)
+        await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+        return asyncio.ensure_future(_step(client, menu["flow_id"], {}))
+
+    first = await confirm()
+    await entered[0].wait()
+    await _seed(hass, issue_id, [_event(1)])
+    second = await confirm()
+    await entered[1].wait()
+    release[1].set()
+    assert (await second)["description_placeholders"]["reference"] == newer
+    release[0].set()
+    assert (await first)["description_placeholders"]["reference"] == older
+    await hass.async_block_till_done()
+
+    # The current report still shows its own reference, with no third upload.
+    again = await _send(client, issue_id)
+    assert again["description_placeholders"]["reference"] == newer
+    assert len(aioclient_mock.mock_calls) == 2

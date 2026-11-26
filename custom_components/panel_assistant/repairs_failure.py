@@ -1019,37 +1019,38 @@ async def async_support_report_upload(hass: HomeAssistant, issue_id: str) -> str
 
 
 async def async_sent_report(
-    hass: HomeAssistant, issue_id: str
-) -> dict[str, str] | None:
-    """Return the reference of the report last sent for this Repair."""
+    hass: HomeAssistant, issue_id: str, digest: str
+) -> str | None:
+    """Return the reference this exact report was sent under, if any."""
     store = _failure_store(hass)
     async with store.lock:
         records = await store.load()
         sent = records.get(issue_id, {}).get("sent")
-    if (
-        isinstance(sent, dict)
-        and isinstance(sent.get("id"), str)
-        and isinstance(sent.get("digest"), str)
-    ):
-        return {"id": sent["id"], "digest": sent["digest"]}
-    return None
+    reference = sent.get(digest) if isinstance(sent, dict) else None
+    return reference if isinstance(reference, str) else None
 
 
 async def async_record_sent_report(
     hass: HomeAssistant, issue_id: str, reference: str, digest: str
 ) -> None:
-    """Keep the reference beside the events; a new event drops it with its digest."""
+    """Add one report's reference, keyed by its digest; a new event drops them all.
+
+    Uploads of different reports can finish in any order, so each keeps its own
+    entry and a late one never replaces another report's reference.
+    """
     store = _failure_store(hass)
     async with store.lock:
         if ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None:
             return
         records = await store.load()
         record = records.get(issue_id, {})
+        record = record if isinstance(record, dict) else {}
+        sent = record.get("sent")
         updated = {
             **records,
             issue_id: {
-                **(record if isinstance(record, dict) else {}),
-                "sent": {"id": reference, "digest": digest},
+                **record,
+                "sent": {**(sent if isinstance(sent, dict) else {}), digest: reference},
             },
         }
         await store.store.async_save(updated)
