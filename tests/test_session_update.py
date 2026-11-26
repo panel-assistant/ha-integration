@@ -10,8 +10,10 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import os
 import threading
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -73,6 +75,7 @@ from custom_components.panel_assistant.update_errors import _UpdateRefusalError
 from tests.backup_helpers import archive_entries, kept_backups
 from tests.loop_io_guard import LoopIoGuard
 
+from .test_apk_submission_storage import _atomic_writer
 from .test_availability import UPDATE_ENTITY, _load, _load_offline
 from .test_lan_staged_update import (  # noqa: F401
     APK,
@@ -894,6 +897,115 @@ async def test_busy_backup_retry_cannot_keep_archive_after_retarget_during_inges
         getattr(HaPaneldClient, name).assert_not_awaited()
     assert isinstance(error, HomeAssistantError)
     assert error.translation_key == "panel_changed_during_update"
+
+
+class TestBusyBackupIndexWrite:
+    @pytest.fixture
+    def hass_storage(self) -> dict[str, Any]:
+        """Use the real Home Assistant Store only for these caller cases."""
+        return {}
+
+    @pytest.mark.parametrize("retarget", [False, True], ids=["control", "retarget"])
+    async def test_busy_backup_retry_index_respects_retarget(
+        self,
+        hass: HomeAssistant,
+        offline: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        retarget: bool,
+    ) -> None:
+        entity, panel = offline
+        entry_id = entity._entry_id
+        monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+
+        async def busy_once(_args: dict[str, Any]) -> list[Answer]:
+            del panel.answers["backup"]
+            return [("refused", "failed", {"error": "busy"})]
+
+        panel.answers["backup"] = busy_once
+        store = panel_backup.async_get_panel_backups(hass)
+        assert store is not None
+        index = store._store
+        path = Path(index.path)
+        started = asyncio.Event()
+        release = threading.Event()
+        loop = asyncio.get_running_loop()
+        publications: list[Path] = []
+
+        def pause_before_publication(data: str | bytes) -> None:
+            if entry_id in json.loads(data)["data"]["panels"]:
+                loop.call_soon_threadsafe(started.set)
+                assert release.wait(10)
+
+        stage = getattr(panel_backup, "_stage_conditional_backup_index", None)
+        if stage is None:
+            # Keep this reproducer runnable against the prior Core Store write.
+            writer, name = _atomic_writer(index)
+            write = getattr(writer, name)
+
+            def pause_before_write(mode: str, data: str | bytes) -> None:
+                pause_before_publication(data)
+                write(mode, data)
+
+            monkeypatch.setattr(writer, name, pause_before_write)
+        else:
+
+            def pause_after_stage(*args, **kwargs):
+                staged = stage(*args, **kwargs)
+                pause_before_publication(Path(staged).read_bytes())
+                return staged
+
+            monkeypatch.setattr(
+                panel_backup, "_stage_conditional_backup_index", pause_after_stage
+            )
+
+        def track_publication(replace):
+            def tracked(src, dst, *args, **kwargs):
+                result = replace(src, dst, *args, **kwargs)
+                if release.is_set() and os.fspath(dst) == os.fspath(path):
+                    publications.append(Path(src))
+                return result
+
+            return tracked
+
+        monkeypatch.setattr(os, "rename", track_publication(os.rename))
+        monkeypatch.setattr(os, "replace", track_publication(os.replace))
+
+        def read_index() -> dict[str, Any]:
+            try:
+                return json.loads(path.read_bytes())["data"]["panels"]
+            except FileNotFoundError:
+                return {}
+
+        install = asyncio.create_task(_install(entity))
+        try:
+            async with asyncio.timeout(5):
+                await started.wait()
+            assert store.snapshots(entry_id) == []
+            assert entry_id not in await hass.async_add_executor_job(read_index)
+            if retarget:
+                entity.coordinator.client.address = normalize_address("192.0.2.11")
+        finally:
+            release.set()
+            (error,) = await asyncio.gather(install, return_exceptions=True)
+
+        assert panel.ops.count("backup") == 2
+        persisted = await hass.async_add_executor_job(read_index)
+        if retarget:
+            assert isinstance(error, HomeAssistantError)
+            assert error.translation_key == "panel_changed_during_update"
+            assert "install.apk" not in panel.ops
+            assert "install.apk.commit" not in panel.ops
+            assert entry_id not in persisted, "Retry archive persisted after retarget"
+            assert not publications, "Retry archive replaced the index before cleanup"
+            assert await kept_backups(hass, entry_id) == []
+        else:
+            assert error is None
+            assert publications
+            assert len(persisted[entry_id]["snapshots"]) == 1
+            [(snapshot, entries)] = await kept_backups(hass, entry_id)
+            assert snapshot.archive_sha256 == hashlib.sha256(panel.backup).hexdigest()
+            assert entries == archive_entries(panel.backup)
+            assert panel.ops.count("install.apk.commit") == 1
 
 
 @pytest.mark.parametrize("retarget", ["config", "runtime", "runtime_round_trip"])

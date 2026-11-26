@@ -25,11 +25,13 @@ import os
 import re
 import zlib
 from collections.abc import Callable, Iterable
+from contextlib import suppress
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, Final
 from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
@@ -38,8 +40,10 @@ from homeassistant.components.http.decorators import require_admin
 from homeassistant.core import CALLBACK_TYPE, CoreState, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.helpers.json import prepare_save_json
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.file import WriteError
 
 from .const import DOMAIN
 
@@ -282,14 +286,81 @@ async def _finish_write[T](job: asyncio.Future[T]) -> T:
             raise cancellation
 
 
+def _stage_conditional_backup_index(path: str, data: dict[str, Any]) -> str:
+    """Prepare a synced Store envelope beside its current index."""
+    _, content = prepare_save_json(data)
+    if isinstance(content, str):
+        content = content.encode()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with NamedTemporaryFile(
+        dir=os.path.dirname(path), prefix=".panel-backup-index-", delete=False
+    ) as staged:
+        try:
+            staged.write(content)
+            staged.flush()
+            os.fsync(staged.fileno())
+        except OSError:
+            os.unlink(staged.name)
+            raise
+        return staged.name
+
+
+def _finish_conditional_backup_index(staged: str, committed: bool) -> None:
+    if not committed:
+        with suppress(FileNotFoundError):
+            os.unlink(staged)
+        return
+    directory = os.open(os.path.dirname(staged), os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 class _BackupIndex(Store[dict[str, Any]]):
     """Require Home Assistant's Store to confirm its atomic write."""
 
     _confirmed: dict[str, Any] | None = None
+    _before_commit: Callable[[], None] | None = None
 
     async def _async_write_data(self, data: dict[str, Any]) -> None:
-        await super()._async_write_data(data)
+        if self._before_commit is None:
+            await super()._async_write_data(data)
+        else:
+            try:
+                staged = await self.hass.async_add_executor_job(
+                    _stage_conditional_backup_index, self.path, data
+                )
+            except OSError as err:
+                raise WriteError(str(err)) from err
+            committed = False
+            try:
+                self._before_commit()
+                os.replace(staged, self.path)
+                committed = True
+            except OSError as err:
+                raise WriteError(str(err)) from err
+            finally:
+                try:
+                    await self.hass.async_add_executor_job(
+                        _finish_conditional_backup_index, staged, committed
+                    )
+                except OSError:
+                    if not committed:
+                        raise
+                    _LOGGER.warning(
+                        "Could not finish panel backup index write", exc_info=True
+                    )
         self._confirmed = data["data"]
+
+    async def async_save_if_current(
+        self, data: dict[str, Any], before_commit: Callable[[], None]
+    ) -> None:
+        self._before_commit = before_commit
+        try:
+            await self.async_save(data)
+        finally:
+            self._before_commit = None
 
     async def async_save(self, data: dict[str, Any]) -> None:
         if self.hass.state in {CoreState.stopping, CoreState.final_write}:
@@ -923,7 +994,12 @@ class PanelBackupStore:
             if before_save is not None:
                 before_save()
             try:
-                await self._store.async_save({"panels": panels})
+                if before_save is None:
+                    await self._store.async_save({"panels": panels})
+                else:
+                    await self._store.async_save_if_current(
+                        {"panels": panels}, before_save
+                    )
             except OSError as err:
                 if not best_effort:
                     raise
