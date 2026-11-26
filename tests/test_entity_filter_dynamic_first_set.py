@@ -1028,6 +1028,8 @@ async def test_first_offer_respects_real_core_state_move_during_registry_rename(
             assert await _rename_window_offers(peer) == [_expected_offer(peer, ids)]
         else:
             assert current["manual_entries"][_SECOND] == actor[_FIRST]
+            # Serve the republication; leaving it unanswered cost 20 s.
+            assert await _rename_window_offers(peer) == []
     finally:
         player.pause_removal = False
         player.resume.set()
