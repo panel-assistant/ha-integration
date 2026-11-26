@@ -2413,21 +2413,7 @@
     },
     "remove_previous_apps": {
       "title": "Remove apps from {panel}'s previous setup",
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "title": "Remove apps from the previous setup",
-            "description": "{panel} still has apps from the setup it used before Panel Assistant. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Clear the tick of any app you want to keep; kept apps are not offered again. The panel's [Install page]({panel_install}) lists every app it has.\n2. Select Submit to uninstall the ticked apps. Panel Assistant stays installed.\n\n[Learn more]({learn_more_url})",
-            "data": {
-              "apps": "Apps to uninstall"
-            }
-          }
-        },
-        "abort": {
-          "previous_apps_unavailable": "The panel cannot be reached right now.\n\nTo remove:\n1. Read [what this offer removes]({learn_more_url}), then wait until the panel is connected to Home Assistant.\n2. Open this Repair again.\n\n[Learn more]({learn_more_url})",
-          "previous_apps_failed": "These apps could not be uninstalled from {panel}: {apps}.\n\nTo remove:\n1. Check the panel's [Install page]({panel_install}); an app may already be gone, or the panel may be installing an update.\n2. Open this Repair again to retry.\n\n[Learn more]({learn_more_url})"
-        }
-      }
+      "description": "{panel} still has apps from the setup it used before Panel Assistant: {apps}. Everything they did can now be set up from Home Assistant.\n\nTo remove:\n1. Open the panel's [Install page]({panel_install}) and uninstall each app there; the panel asks you to confirm each one. Panel Assistant stays installed.\n2. This Repair goes away the next time the panel connects to Home Assistant.\n\nTo keep the apps, select Ignore."
     }
   },
   "options": {

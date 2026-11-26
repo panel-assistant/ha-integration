@@ -76,11 +76,6 @@ from .repairs_permission import (
     permission_observations,
     permissions_held,
 )
-from .repairs_previous_apps import (
-    ISSUE_REMOVE_PREVIOUS_APPS,
-    RemovePreviousAppsFlow,
-    previous_apps_issue_id,
-)
 from .repairs_removal import (
     ISSUE_REMOVE_FROM_PANEL,
     RemoveFromPanelFlow,
@@ -1075,13 +1070,6 @@ async def async_create_fix_flow(
         if not isinstance(entry_id, str) or issue_id != removal_issue_id(entry_id):
             raise UnknownStep
         return RemoveFromPanelFlow(entry_id)
-    if issue_id.startswith(f"{ISSUE_REMOVE_PREVIOUS_APPS}_"):
-        entry_id = values.get("entry_id")
-        if not isinstance(entry_id, str) or issue_id != previous_apps_issue_id(
-            entry_id
-        ):
-            raise UnknownStep
-        return RemovePreviousAppsFlow(entry_id)
     if issue_id == ISSUE_RESTART_REQUIRED:
         return RestartRequiredFlow()
     if issue_id.startswith(f"{ISSUE_DEVICE_SETUP}_"):

@@ -470,7 +470,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
         )
     )
     entry.async_on_unload(entry.add_update_listener(_async_entry_updated))
-    entry.async_on_unload(async_follow_previous_apps(hass, entry))
+    entry.async_on_unload(async_follow_previous_apps(hass, entry, coordinator))
 
     def card() -> DeviceInfo:
         # When the sidebar can only say the panel is unreachable, the link
