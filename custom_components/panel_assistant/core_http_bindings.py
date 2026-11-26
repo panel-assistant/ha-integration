@@ -34,7 +34,8 @@ def core_bound_addresses(server: Server, port: int) -> tuple[Address, ...]:
     return tuple(addresses)
 
 
-def _usable_panel_address(address: Address) -> bool:
+def usable_panel_address(address: Address) -> bool:
+    """Whether a panel could be reached at this address from another host."""
     return (
         not address.is_loopback
         and not address.is_link_local
@@ -46,7 +47,7 @@ def _usable_panel_address(address: Address) -> bool:
 
 def is_private_panel_address(address: Address) -> bool:
     """Whether a specific private address can be used by other LAN devices."""
-    return address.is_private and _usable_panel_address(address)
+    return address.is_private and usable_panel_address(address)
 
 
 def core_panel_addresses(
@@ -72,7 +73,7 @@ def core_panel_addresses(
     except ValueError:
         return explicit
     allowed = is_private_panel_address(detected) or (
-        allow_public_detected and _usable_panel_address(detected)
+        allow_public_detected and usable_panel_address(detected)
     )
     if allowed and any(
         detected == address
