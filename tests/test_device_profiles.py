@@ -217,8 +217,21 @@ async def test_concurrent_saves_admit_only_one_generation(
         YAML + "extra: " + "[" * 22 + "0" + "]" * 22 + "\n",
         YAML + "#" * (128 * 1024),
         YAML.replace("schema: 2", "schema: 1"),
+        YAML.replace("id: owner-test", "id: owner..test"),
+        YAML.replace("id: owner-test", "id: owner-test-"),
+        YAML.replace("id: owner-test", "id: owner-test."),
     ],
-    ids=["duplicate-key", "alias", "multiple-documents", "depth", "size", "schema"],
+    ids=[
+        "duplicate-key",
+        "alias",
+        "multiple-documents",
+        "depth",
+        "size",
+        "schema",
+        "id-double-dot",
+        "id-trailing-dash",
+        "id-trailing-dot",
+    ],
 )
 async def test_invalid_save_leaves_library_unchanged(admin: Any, document: str) -> None:
     before = await _ok(admin, "list")
