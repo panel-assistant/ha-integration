@@ -190,7 +190,7 @@
     "tabSettings": "Paramètres",
     "tabLogs": "Journaux",
     "logsCard": "Journaux des panneaux",
-    "logsCardHelp": "Une destination et un niveau pour tous les panneaux, y compris ceux ajoutés ultérieurement. Les panneaux n’envoient rien lorsque la destination est réglée sur Désactivé.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "À propos des journaux des panneaux",
     "close": "Fermer",
     "descDestination": "Destination des journaux de chaque panneau.",

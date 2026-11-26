@@ -190,7 +190,7 @@
     "tabSettings": "Einstellungen",
     "tabLogs": "Protokolle",
     "logsCard": "Panel-Protokolle",
-    "logsCardHelp": "Ein Ziel und eine Stufe für alle Panels, auch für später hinzugefügte. Solange das Ziel auf Aus steht, senden die Panels nichts.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Über Panelprotokolle",
     "close": "Schließen",
     "descDestination": "Wohin jedes Panel seine Protokolle sendet.",

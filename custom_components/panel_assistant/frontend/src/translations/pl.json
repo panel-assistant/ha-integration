@@ -190,7 +190,7 @@
     "tabSettings": "Ustawienia",
     "tabLogs": "Dzienniki",
     "logsCard": "Dzienniki paneli",
-    "logsCardHelp": "Jedno miejsce docelowe i poziom dla wszystkich paneli, także dodanych później. Panele niczego nie wysyłają, gdy miejsce docelowe ma wartość Wyłączone.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Informacje o dziennikach paneli",
     "close": "Zamknij",
     "descDestination": "Miejsce, do którego każdy panel wysyła dzienniki.",

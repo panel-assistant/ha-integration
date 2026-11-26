@@ -190,7 +190,7 @@
     "tabSettings": "Instellingen",
     "tabLogs": "Logboeken",
     "logsCard": "Paneellogboeken",
-    "logsCardHelp": "Eén bestemming en niveau voor elk paneel, ook voor panelen die later worden toegevoegd. Panelen verzenden niets zolang de bestemming op Uit staat.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Over paneellogs",
     "close": "Sluiten",
     "descDestination": "Waar elk paneel zijn logs naartoe stuurt.",

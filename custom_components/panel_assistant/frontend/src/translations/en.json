@@ -190,7 +190,7 @@
     "tabSettings": "Settings",
     "tabLogs": "Logs",
     "logsCard": "Panel logs",
-    "logsCardHelp": "One destination and level for every panel, including panels added later. Panels send nothing while the destination is Off.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "About panel logs",
     "close": "Close",
     "descDestination": "Where every panel sends its logs.",

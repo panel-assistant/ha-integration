@@ -190,7 +190,7 @@
     "tabSettings": "Configurações",
     "tabLogs": "Logs",
     "logsCard": "Logs dos painéis",
-    "logsCardHelp": "Um destino e um nível para todos os painéis, incluindo os adicionados depois. Os painéis não enviam nada enquanto o destino estiver Desativado.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Sobre os logs dos painéis",
     "close": "Fechar",
     "descDestination": "Destino dos logs enviados por todos os painéis.",

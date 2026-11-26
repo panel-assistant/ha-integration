@@ -190,7 +190,7 @@
     "tabSettings": "Nastavení",
     "tabLogs": "Protokoly",
     "logsCard": "Protokoly panelů",
-    "logsCardHelp": "Jeden cíl a úroveň pro všechny panely, včetně těch přidaných později. Když je cíl nastaven na Vypnuto, panely nic neodesílají.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "O protokolech panelů",
     "close": "Zavřít",
     "descDestination": "Kam každý panel odesílá své protokoly.",

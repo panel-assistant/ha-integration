@@ -190,7 +190,7 @@
     "tabSettings": "Налаштування",
     "tabLogs": "Журнали",
     "logsCard": "Журнали панелей",
-    "logsCardHelp": "Єдине місце призначення та рівень для всіх панелей, зокрема доданих пізніше. Панелі нічого не надсилають, поки місце призначення має значення «Вимкнено».",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Про журнали панелей",
     "close": "Закрити",
     "descDestination": "Куди кожна панель надсилає свої журнали.",

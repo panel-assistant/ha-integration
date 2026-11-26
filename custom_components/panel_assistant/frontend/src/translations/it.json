@@ -190,7 +190,7 @@
     "tabSettings": "Impostazioni",
     "tabLogs": "Registri",
     "logsCard": "Registri dei pannelli",
-    "logsCardHelp": "Una destinazione e un livello per tutti i pannelli, inclusi quelli aggiunti in seguito. I pannelli non inviano nulla quando la destinazione è impostata su Disattivato.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Informazioni sui log dei pannelli",
     "close": "Chiudi",
     "descDestination": "Dove ogni pannello invia i propri log.",

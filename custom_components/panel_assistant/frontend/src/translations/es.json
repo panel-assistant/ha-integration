@@ -190,7 +190,7 @@
     "tabSettings": "Ajustes",
     "tabLogs": "Registros",
     "logsCard": "Registros de los paneles",
-    "logsCardHelp": "Un destino y un nivel para todos los paneles, incluidos los que se añadan después. Los paneles no envían nada mientras el destino esté en Desactivado.",
+    "logsCardHelp": "One destination and level for every panel, including panels added later. While the destination is Off, the Logs tab shows live lines only while it is open.",
     "logsHelp": "Acerca de los registros del panel",
     "close": "Cerrar",
     "descDestination": "Dónde envía sus registros cada panel.",
