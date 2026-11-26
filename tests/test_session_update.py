@@ -40,7 +40,7 @@ from custom_components.panel_assistant.client import (
     InvalidResponseError,
     UpdateBusyError,
 )
-from custom_components.panel_assistant.const import DOMAIN
+from custom_components.panel_assistant.const import BACKUP_PATH, DOMAIN
 from custom_components.panel_assistant.feed_coordinator import StableReleaseCoordinator
 from custom_components.panel_assistant.panel_backup import (
     TRIGGER_BEFORE_UPDATE,
@@ -89,6 +89,7 @@ from .test_transport import DID, HEALTH, HELLO
 from .test_webview import observation
 
 _real_sleep = asyncio.sleep
+_legacy_http_backup = HaPaneldClient.async_backup_panel
 _STATUS = {**json.loads(STATUS_BODY), "install_capability": "api"}
 _HOME = {"state": "ready", "reason": "dashboard", "evidence": "foreground"}
 OLD = ("0.9.9", "1000", 770)
@@ -766,6 +767,67 @@ async def test_a_busy_backup_reads_as_busy(hass: HomeAssistant, offline: Any) ->
 
     with pytest.raises(UpdateBusyError):
         await SessionCarrier(hass, entity._entry_id).async_backup_panel()
+
+
+@pytest.mark.parametrize("result", ["saved", "busy", "invalid"])
+async def test_legacy_busy_backup_retry_gates_update(
+    hass: HomeAssistant,
+    offline: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    result: str,
+) -> None:
+    """A timed-out session backup can leave the legacy HTTP backup route busy."""
+    entity, panel = offline
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0, raising=False)
+    assert not paired_session_required(
+        hass.config_entries.async_get_entry(entity._entry_id)
+    )
+
+    async def timed_out(_args: dict[str, Any]) -> list[Answer]:
+        return [("failed", "expired", None)]
+
+    panel.answers["backup"] = timed_out
+    retry_response = {
+        "saved": (200, panel.backup),
+        "busy": (409, b'{"error":"busy"}'),
+        "invalid": (200, b"not a backup archive"),
+    }[result]
+    responses = [(409, b'{"error":"busy"}'), retry_response]
+    post = AsyncMock(side_effect=responses)
+    monkeypatch.setattr(HaPaneldClient, "_async_post_bounded", post)
+    monkeypatch.setattr(HaPaneldClient, "async_backup_panel", _legacy_http_backup)
+    stage = SessionCarrier.async_stage_apk
+
+    async def stage_after_backup(carrier: SessionCarrier, apk: bytes):
+        [(snapshot, entries)] = await kept_backups(hass, entity._entry_id)
+        assert snapshot.trigger == TRIGGER_BEFORE_UPDATE
+        assert snapshot.archive_sha256 == hashlib.sha256(panel.backup).hexdigest()
+        assert entries == archive_entries(panel.backup)
+        return await stage(carrier, apk)
+
+    notice_id = f"panel_assistant_update_backup_failed_{entity._entry_id}"
+    notices = persistent_notification._async_get_or_create_notifications(hass)
+    if result == "saved":
+        monkeypatch.setattr(SessionCarrier, "async_stage_apk", stage_after_backup)
+        await _install(entity)
+        assert panel.fetched == APK
+        assert panel.ops.count("install.apk.commit") == 1
+        assert entity.installed_version == VERSION
+        assert notice_id not in notices
+    else:
+        error = await _refused(entity)
+        assert error.translation_key == "update_busy"
+        assert "install.apk" not in panel.ops
+        assert "install.apk.commit" not in panel.ops
+        assert panel.fetched is None
+        assert entity.installed_version == OLD[0]
+        assert await kept_backups(hass, entity._entry_id) == []
+        assert "update stopped" in notices[notice_id]["message"].lower()
+
+    assert [call.args[0].path for call in post.await_args_list] == [BACKUP_PATH] * 2
+    assert panel.ops.count("backup") == 2
+    assert not entity.in_progress
+    assert not async_get_blobs(hass)._transfers
 
 
 async def test_a_busy_upload_slot_reads_as_busy(

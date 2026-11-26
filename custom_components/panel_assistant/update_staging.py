@@ -90,6 +90,7 @@ from .update_route import (
 
 # A panel's refusal of a build its own order ranks lower (panelUpdateRefusal).
 _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
+_BUSY_BACKUP_RETRY_SECONDS = 5
 
 type _PanelTarget = tuple[ConfigEntry | None, str | None, str | None]
 
@@ -235,11 +236,7 @@ class BuildDelivery:
         before = (snapshot.health.build, snapshot.health.package)
         panel = self._panel_target(hass)
         try:
-            if (
-                await self._async_backup_panel(hass, carrier)
-                and carrier.requires_session
-            ):
-                raise UpdateBusyError
+            await self._async_backup_panel(hass, carrier, panel)
             if apk is None:
                 try:
                     apk = await async_download_build(
@@ -418,11 +415,16 @@ class BuildDelivery:
             await self.async_deliver_adb(hass, artifact, *adb, apk=apk)
 
     async def _async_backup_panel(
-        self, hass: HomeAssistant, carrier: SessionFirst
-    ) -> bool:
-        """Attempt a verified backup and report whether the panel replied busy."""
-        try:
+        self, hass: HomeAssistant, carrier: SessionFirst, target: _PanelTarget
+    ) -> None:
+        """Require a verified fresh backup if the panel first reports contention."""
+
+        async def save_backup(*, recheck_target: bool = False) -> bool:
+            if recheck_target and not self._panel_target_current(hass, target):
+                return False
             data, fingerprint = await carrier.async_backup_with_fingerprint()
+            if recheck_target and not self._panel_target_current(hass, target):
+                return False
             await async_store_panel_backup(
                 hass,
                 self._entry_id,
@@ -431,27 +433,62 @@ class BuildDelivery:
                 fingerprint=fingerprint,
                 reclaim_did=carrier.backup_did,
             )
+            return True
+
+        notification_id = f"{DOMAIN}_update_backup_failed_{self._entry_id}"
+        retrying = False
+        try:
+            try:
+                saved = await save_backup()
+            except UpdateBusyError:
+                retrying = True
+                # Progress can be idle while a backup still owns its delivery gate.
+                await asyncio.sleep(_BUSY_BACKUP_RETRY_SECONDS)
+                saved = await save_backup(recheck_target=True)
         except PanelSessionRequiredError:
             raise
         except Exception as err:
-            if carrier.requires_session and isinstance(
-                err, UpdateApprovalRequiredError
+            if isinstance(err, UpdateApprovalRequiredError) and (
+                retrying or carrier.requires_session
             ):
                 raise
             panel = self._panel_name()
-            message = (
-                f"Panel Assistant could not save a pre-update backup for {panel}. "
-                "If the update fails, recovery will be limited without a fresh backup."
-            )
+            if retrying:
+                if isinstance(err, UpdateBusyError):
+                    message = (
+                        f"Update stopped for {panel} because the panel is still busy. "
+                        "Check the panel's Install tab and try "
+                        "again when its current operation finishes."
+                    )
+                else:
+                    message = (
+                        f"Update stopped for {panel} because Panel Assistant could not "
+                        "verify a fresh backup after the panel was busy. "
+                        "Try the update again when the panel can make a backup."
+                    )
+            else:
+                message = (
+                    f"Panel Assistant could not save a pre-update backup for {panel}. "
+                    "If the update fails, recovery will be limited without a fresh "
+                    "backup."
+                )
             _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
             persistent_notification.async_create(
                 hass,
                 message,
                 title="Pre-update backup failed",
-                notification_id=f"{DOMAIN}_update_backup_failed_{self._entry_id}",
+                notification_id=notification_id,
             )
-            return isinstance(err, UpdateBusyError)
-        return False
+            if retrying:
+                raise UpdateBusyError("pre-update backup still unavailable") from err
+            return
+
+        if not saved:
+            raise _update_error(
+                "panel_changed_during_update",
+                "The panel changed while preparing the update",
+            )
+        persistent_notification.async_dismiss(hass, notification_id)
 
     async def async_deliver_adb(
         self,
@@ -479,19 +516,19 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
-        entry, entry_address, did = self._panel_target(hass)
+        panel = self._panel_target(hass)
+        entry, entry_address, did = panel
         carrier = self._carrier(hass)
         try:
-            backup_busy = await self._async_backup_panel(hass, carrier)
+            await self._async_backup_panel(hass, carrier, panel)
         except PanelSessionRequiredError as err:
             raise panel_session_error() from err
         except UpdateApprovalRequiredError as err:
             raise older_panel_approval_refusal() from err
-        if backup_busy:
-            # An active Configure operation is invisible to install status.
+        except UpdateBusyError as err:
             raise _update_error(
                 "update_busy", "The panel is busy with another operation"
-            )
+            ) from err
         if apk is None:
             try:
                 apk = await async_download_build(
