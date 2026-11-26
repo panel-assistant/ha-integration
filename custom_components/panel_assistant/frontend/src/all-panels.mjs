@@ -301,7 +301,10 @@ export class AllPanels {
     });
     this.#$('log-list').addEventListener('scroll', () => {
       const top = this.#$('log-list').scrollTop;
-      if (top === this.#placed) return;
+      // The view's own move is skipped once; the reader's next scroll counts again.
+      const placed = this.#placed;
+      this.#placed = null;
+      if (top === placed) return;
       const atNewest = top < NEWEST_SLACK;
       if (atNewest === this.#following) return;
       this.#following = atNewest;
@@ -653,8 +656,8 @@ export class AllPanels {
     if (list.scrollTop === top) return;
     this.#placed = top;
     list.scrollTop = top;
-    // The browser may clamp the position; its scroll event reports what it kept.
-    this.#placed = list.scrollTop;
+    // The browser may clamp the position; its scroll event, when it comes later, reports what it kept.
+    if (this.#placed !== null) this.#placed = list.scrollTop;
   }
 }
 

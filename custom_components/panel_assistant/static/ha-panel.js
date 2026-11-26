@@ -6883,10 +6883,10 @@ var Ht = class {
 		s.checked = !0, s.addEventListener("change", () => {
 			this.#p = s.checked === !0, this.#p && this.#V(0);
 		}), this.#k("log-list").addEventListener("scroll", () => {
-			let e = this.#k("log-list").scrollTop;
-			if (e === this.#m) return;
-			let t = e < Tt;
-			t !== this.#p && (this.#p = t, s.checked = t);
+			let e = this.#k("log-list").scrollTop, t = this.#m;
+			if (this.#m = null, e === t) return;
+			let n = e < Tt;
+			n !== this.#p && (this.#p = n, s.checked = n);
 		}), this.#k("log-pause").addEventListener("click", () => {
 			this.#h = this.#h ? null : this.#u, this.render();
 		}), this.#k("log-clear").addEventListener("click", () => {
@@ -7147,7 +7147,7 @@ var Ht = class {
 	}
 	#V(e) {
 		let t = this.#k("log-list");
-		t.scrollTop !== e && (this.#m = e, t.scrollTop = e, this.#m = t.scrollTop);
+		t.scrollTop !== e && (this.#m = e, t.scrollTop = e, this.#m !== null && (this.#m = t.scrollTop));
 	}
 };
 function Ut(e) {

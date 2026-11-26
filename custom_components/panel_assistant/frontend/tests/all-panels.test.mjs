@@ -553,6 +553,10 @@ test('Follow keeps the newest line in view, turns off when scrolled away and hol
     assert.equal(follow.checked, false);
     follow.checked = true; follow.fire('change');
     assert.equal(list.scrollTop, 0, 'ticking Follow shows the newest line');
+    list.scrollTop = 100;
+    assert.equal(follow.checked, false, 'scrolling away after Follow placed the list turns it off');
+    list.scrollTop = 0;
+    assert.equal(follow.checked, true, 'and scrolling back to the newest line turns it on again');
   } finally {
     delete proto.offsetTop; delete proto.offsetHeight;
   }
