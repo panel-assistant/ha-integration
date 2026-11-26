@@ -8,11 +8,10 @@ through the real blob view with its own bound user's credential.
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import hashlib
 import json
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -366,7 +365,8 @@ async def offline(
         hass_read_only_user,
         hass_read_only_access_token,
     )
-    with _http_blocked(), _update_http_blocked(hass) as http_calls:
+    http_calls = _block_update_http(hass, monkeypatch)
+    with _http_blocked():
         # Establish the failed address observation before the session connects.
         # A working management session does not probe the address again.
         await entity.coordinator.async_refresh()
@@ -394,14 +394,10 @@ _HTTP_UPDATE_CALLS = (
 )
 
 
-@contextlib.contextmanager
-def _update_http_blocked(
-    hass: HomeAssistant,
-) -> Iterator[list[tuple[str, bool]]]:
-    """No update call reaches the panel's address either.
-
-    Yields each HTTP call made, with whether a session was up when it was.
-    """
+def _block_update_http(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> list[tuple[str, bool]]:
+    """Record refused HTTP calls and whether a session was active."""
     calls: list[tuple[str, bool]] = []
 
     def refuse(name: str) -> AsyncMock:
@@ -420,10 +416,9 @@ def _update_http_blocked(
 
         return AsyncMock(side_effect=call)
 
-    with patch.multiple(
-        HaPaneldClient, **{name: refuse(name) for name in _HTTP_UPDATE_CALLS}
-    ):
-        yield calls
+    for name in _HTTP_UPDATE_CALLS:
+        monkeypatch.setattr(HaPaneldClient, name, refuse(name))
+    return calls
 
 
 async def _install(entity: HaPaneldUpdateEntity) -> None:
