@@ -1083,15 +1083,12 @@ async def test_upload_disabled_is_reported(
             "it does not have enough free storage (insufficient-storage)",
         ),
         (
-            (400, b"not json"),
+            (500, b'{"ok":false,"error":"upload-staging-failed"}'),
             None,
-            None,
+            "it could not prepare storage for the update (upload-staging-failed)",
         ),
-        (
-            None,
-            (409, b'{"ok":false,"error":"stale-or-missing"}'),
-            "stale-or-missing",
-        ),
+        ((400, b"not json"), None, None),
+        (None, (409, b'{"status":"stale-or-missing"}'), "stale-or-missing"),
     ],
 )
 async def test_http_staging_refusal_names_the_panels_reason(
@@ -1126,6 +1123,22 @@ async def test_http_staging_refusal_names_the_panels_reason(
             "panel": "Example panel",
             "reason": reason,
         }
+
+
+@pytest.mark.parametrize("body", [b"", b'{"ok":false,"error":"a-future-code"}'])
+async def test_http_stage_server_error_without_a_staging_code_is_unreachable(
+    hass: HomeAssistant, delivery: SimpleNamespace, body: bytes
+) -> None:
+    """A 5xx that names no staging failure keeps reading as no connection."""
+    entity, client = _entity(hass)
+    http = HaPaneldClient(MagicMock(), normalize_address("panel.local"))
+    http._async_post_bounded = AsyncMock(return_value=(500, body))  # type: ignore[method-assign]
+    client.async_stage_apk = http.async_stage_apk
+
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_install(None, False)
+
+    assert error.value.translation_key == "update_not_accepted"
 
 
 async def test_stage_503_refusal_reports_one_named_actionable_error(

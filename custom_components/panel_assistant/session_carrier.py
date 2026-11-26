@@ -45,6 +45,7 @@ from .client import (
     parse_panel_install_status,
     parse_staged_apk,
     parse_update_start_response,
+    refusal_code,
     staging_refusal,
 )
 from .const import (
@@ -559,7 +560,7 @@ class SessionCarrier:
             raise UpdateBusyError
         if error in ("no-root", "stopping"):
             raise StagingUnavailableError
-        raise staging_refusal(error)
+        raise staging_refusal(refusal_code(outcome.result))
 
     async def async_commit_apk(self, token: str) -> str | None:
         """Install the staged upload, after the panel's approval where it asks."""
@@ -575,9 +576,12 @@ class SessionCarrier:
             return parse_update_start_response(_body(outcome.result))
         if _refusal(outcome.result, "status") == "disabled":
             raise UploadDisabledError
-        if outcome.status is None or outcome.status >= 500:
+        code = refusal_code(outcome.result)
+        # A native reply carries no route status; a named refusal is still an
+        # answer, so only a codeless or server-failed one may have acted.
+        if (outcome.status or 0) >= 500 or (outcome.status is None and code is None):
             raise SessionUnansweredError
-        raise staging_refusal(_refusal(outcome.result, "error"))
+        raise staging_refusal(code)
 
     async def async_discard_apk(self, token: str) -> None:
         """Delete a staged upload that must not be installed."""

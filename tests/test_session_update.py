@@ -103,10 +103,7 @@ def _health(version: str, build: str, code: int | None) -> str:
     )
 
 
-Answer = (
-    tuple[str, str | None, dict[str, Any] | None]
-    | tuple[str, str | None, dict[str, Any] | None, int]
-)
+Answer = tuple[str, str | None, dict[str, Any] | None]
 
 
 def _same(reference: dict[str, Any]) -> dict[str, Any]:
@@ -197,7 +194,7 @@ class FakePanel:
     async def _reply(
         self, ws: Any, session: str, event: dict[str, Any], answer: Answer
     ) -> None:
-        outcome, code, result = answer[:3]
+        outcome, code, result = answer
         message: dict[str, Any] = {
             "type": "panel_assistant/command_result",
             "session": session,
@@ -208,9 +205,6 @@ class FakePanel:
             message["code"] = code
         if result is not None:
             message["result"] = result
-        if len(answer) > 3:
-            # The answering route's own HTTP status, as a manage reply carries it.
-            message["status"] = answer[3]
         await ws.send_json_auto_id(message)
 
     async def _handle(self, ws: Any, session: str, event: dict[str, Any]) -> bool:
@@ -817,6 +811,10 @@ async def test_a_refused_stage_maps_like_its_http_status(
     assert not async_get_blobs(hass)._transfers
 
 
+# The app's own native replies (ControlPlaneSession.reply): a refused outcome
+# with code "failed" and the route's JSON body as the result, and no route
+# status. Stage bodies are stageInspect's {"ok":false,"error":...}; commit
+# bodies are commitApk's {"status":...}.
 @pytest.mark.parametrize(
     ("op", "body", "reason"),
     [
@@ -826,11 +824,7 @@ async def test_a_refused_stage_maps_like_its_http_status(
             "it could not download the update from Home Assistant (blob-unavailable)",
         ),
         ("install.apk", {"ok": False, "error": "a-future-code"}, "a-future-code"),
-        (
-            "install.apk.commit",
-            {"ok": False, "error": "stale-or-missing"},
-            "stale-or-missing",
-        ),
+        ("install.apk.commit", {"status": "stale-or-missing"}, "stale-or-missing"),
     ],
 )
 async def test_a_staging_refusal_names_the_panels_reason(
@@ -840,7 +834,7 @@ async def test_a_staging_refusal_names_the_panels_reason(
     entity, panel = offline
 
     async def refuse(_args: dict[str, Any]) -> list[Answer]:
-        return [("refused", "failed", body, 409)]
+        return [("refused", "failed", body)]
 
     panel.answers[op] = refuse
 
@@ -854,7 +848,7 @@ async def test_a_staging_refusal_names_the_panels_reason(
     assert report is not None and reason in report
 
 
-@pytest.mark.parametrize("error", [None, "", 7, "x" * 121, "bad\ncode", "café"])
+@pytest.mark.parametrize("error", [None, "", 7, "x" * 121, "bad\ncode", "caf\u00e9"])
 async def test_a_staging_refusal_without_a_usable_code_stays_generic(
     hass: HomeAssistant, offline: Any, error: object
 ) -> None:
@@ -866,6 +860,20 @@ async def test_a_staging_refusal_without_a_usable_code_stays_generic(
     panel.answers["install.apk"] = refuse
 
     assert (await _refused(entity)).translation_key == "update_rejected"
+
+
+async def test_a_codeless_commit_refusal_still_reads_as_unanswered(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    """Without a named code the panel may have acted, so nothing changes."""
+    entity, panel = offline
+
+    async def refuse(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "failed", {"ok": False})]
+
+    panel.answers["install.apk.commit"] = refuse
+
+    assert (await _refused(entity)).translation_key == "update_not_accepted"
 
 
 async def test_a_commit_the_owner_approves_installs_in_one_go(
