@@ -88,6 +88,85 @@ test('Profiles is a native All panels route that opens the profile a panel runs,
   assert.ok(!markup.some(html=>html.includes(profile.display_name)),'catalogue names are text, never markup');
 });
 
+test('Panel tools shows the panel-reported rule only on its supplied profile row',async()=>{
+  markup.length=0;
+  const {hass,setCatalog}=fixture();
+  const source={...panelProfile,display_name:'Supplied match',active:true,matched_rule:{priority:4,predicates:[
+    {field:'product_version',op:'starts_with',value:'nspanel',actual:'nspanel_86p'},
+    {field:'model',op:'equals',value:'<b>model</b>',actual:'<b>model</b>'},
+  ]}};
+  const other=(id,display_name,extra)=>({...panelProfile,ref:{...ref,id},display_name,...extra});
+  const profiles=[source,
+    other('older','Older supplied row',{}),
+    other('malformed','Incomplete rule',{matched_rule:{predicates:[source.matched_rule.predicates[0],{field:'device',op:'contains'}]}}),
+    other('custom','Custom match',{origin:'imported',matched_rule:source.matched_rule}),
+  ];
+  setCatalog({catalog_revision:7,profiles,active:source,activation:{state:'active'}});
+  const original=hass.handlers['panel_assistant/profiles'];
+  hass.handlers['panel_assistant/profiles']=async m=>{
+    if(m.action==='list'){
+      const view=await original(m);
+      return {...view,panels:[...view.panels,{entry_id:'two',title:'Hall',online:true}]};
+    }
+    if(m.action==='desired'||m.action==='panel'&&!m.include_matched_rule){
+      const {catalog}=await original({...m,action:'panel'});
+      const lean=({matched_rule,...row})=>row;
+      return {state:'unassigned',generation:1,catalog:{...catalog,profiles:catalog.profiles.map(lean),active:lean(catalog.active)}};
+    }
+    return original(m);
+  };
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  const row=name=>Array.from($('#pr-installed').children).find(el=>text(el).includes(name));
+  const line='Matched on product name, nspanel_86p (rule: starts with “nspanel”) · model, <b>model</b> (rule: equals “<b>model</b>”)';
+  assert.ok(Array.from(row('Supplied match').children).some(el=>el.textContent===line));
+  const panelReads=()=>calls(hass).filter(m=>m.action==='panel');
+  assert.deepEqual(panelReads(),[
+    {type:'panel_assistant/profiles',action:'panel',entry_id:'one',include_matched_rule:true},
+    {type:'panel_assistant/profiles',action:'panel',entry_id:'two'},
+  ]);
+  assert.ok(calls(hass).filter(m=>m.action==='desired').every(m=>!Object.hasOwn(m,'include_matched_rule')));
+  $('#pr-tools-target').value='two';$('#pr-tools-target').fire('change');await tick();await tick();
+  assert.equal(panelReads().at(-1).entry_id,'two');
+  assert.equal(panelReads().at(-1).include_matched_rule,true);
+  assert.ok(Array.from(row('Supplied match').children).some(el=>el.textContent===line));
+  for(const name of ['Older supplied row','Incomplete rule','Custom match'])assert.doesNotMatch(text(row(name)),/Matched on/);
+  assert.ok(!markup.some(html=>html.includes('<b>model</b>')),'the rule is text, never markup');
+  const updated={...source,matched_rule:{priority:3,predicates:[{field:'device',op:'contains',value:'panel',actual:'wallpanel-2'}]}};
+  setCatalog({catalog_revision:7,profiles:[updated,...profiles.slice(1)],active:updated,activation:{state:'active'}});
+  click($,'inspect');await tick();await tick();
+  assert.equal(panelReads().at(-1).include_matched_rule,true);
+  assert.match(text(row('Supplied match')),/Matched on device, wallpanel-2 \(rule: contains “panel”\)/);
+  assert.doesNotMatch(text(row('Supplied match')),/nspanel_86p/);
+});
+
+test('Panel tools discards a delayed rule from a replaced panel session',async()=>{
+  const {hass}=fixture();
+  const catalogue=actual=>{
+    const row={...panelProfile,active:true,...(actual?{matched_rule:{predicates:[{field:'device',op:'contains',value:'wall',actual}]}}:{})};
+    return {catalog_revision:7,profiles:[row],active:row,activation:{state:'active'}};
+  };
+  const original=hass.handlers['panel_assistant/profiles'];
+  const pending=[];
+  hass.handlers['panel_assistant/profiles']=m=>{
+    if(m.action==='desired')return {state:'unassigned',generation:1,catalog:catalogue()};
+    if(m.action==='panel'&&m.include_matched_rule)return new Promise(resolve=>pending.push(resolve));
+    return original(m);
+  };
+  const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
+  assert.equal(pending.length,1);
+  assert.doesNotMatch(text($('#pr-installed')),/Matched on/,'lean catalogue can finish while the explanation is pending');
+  await hass.push(hass.panels.map(panel=>({...panel,catalog:2})));await tick();await tick();
+  assert.equal(pending.length,2);
+  pending[0]({catalog:catalogue('former-wall')});await tick();
+  assert.doesNotMatch(text($('#pr-installed')),/former-wall/);
+  pending[1]({catalog:catalogue('current-wall')});await tick();await tick();
+  assert.match(text($('#pr-installed')),/Matched on device, current-wall/);
+  await hass.push(hass.panels.map(panel=>({...panel,catalog:3})));await tick();
+  assert.doesNotMatch(text($('#pr-installed')),/current-wall/,'the next marker hides the old explanation before its read finishes');
+  pending[2]({catalog:catalogue()});await tick();
+  assert.doesNotMatch(text($('#pr-installed')),/Matched on/);
+});
+
 test('dirty YAML survives list refresh, inspect, reconnect and edits during save',async()=>{
   const {hass}=fixture();const {$}=await mount(hass,false,'/all/profiles');await tick();await tick();
   $('#pr-yaml').value='first edit';$('#pr-yaml').fire('input');

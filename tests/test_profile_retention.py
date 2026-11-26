@@ -97,6 +97,54 @@ async def _assert_rollback_preserved(admin: Any, key: str) -> None:
     assert current["result"]["profile"]["yaml"] == YAML
 
 
+@pytest.mark.parametrize("blob", [False, True], ids=["inline", "blob"])
+async def test_matching_rule_evidence_does_not_block_catalog_custody(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel, blob: bool
+) -> None:
+    saved = await _save(admin)
+    key, ref = saved["profile"]["key"], saved["profile"]["ref"]
+    catalog = _catalog(7, ref)
+    row = {
+        "ref": {"id": "supplied-test", "revision": "a" * 64},
+        "origin": "bundled",
+        "schema": 2,
+        "compatible": True,
+        "matches_this_device": True,
+    }
+    rule = {
+        "priority": 4,
+        "predicates": [
+            {"field": "device", "op": "contains", "value": "panel", "actual": "panel-2"}
+        ],
+    }
+
+    async def reply(event: dict[str, Any]) -> dict[str, Any]:
+        result: Any = catalog
+        if blob:
+            result = {"blob": await live.upload(event, json.dumps(catalog).encode())}
+        return {"outcome": "applied", "result": result}
+
+    live.answers["profiles"] = reply
+    assert (await _ok(admin, "panel", entry_id=entry.entry_id))["catalog"] == catalog
+    await _assert_rollback_preserved(admin, key)
+
+    catalog = {**_catalog(8, None), "profiles": [row]}
+    limit = 512 * 1024
+    row["display_name"] = ""
+    row["display_name"] = "P" * (limit - len(json.dumps(catalog).encode()) - 1)
+    assert len(json.dumps(catalog).encode()) == limit - 1
+    row["matched_rule"] = rule
+    assert len(json.dumps(catalog).encode()) > limit
+
+    result = await _ok(
+        admin, "panel", entry_id=entry.entry_id, include_matched_rule=True
+    )
+    assert result["catalog"] == catalog
+    before = await _ok(admin, "list")
+    assert _can_delete(before, key)
+    await _ok(admin, "delete", key=key, expected_generation=before["generation"])
+
+
 async def _disconnect_native(
     hass: HomeAssistant, entry_id: str, live: SessionPanel
 ) -> None:

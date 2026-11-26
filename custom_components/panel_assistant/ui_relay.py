@@ -512,9 +512,23 @@ async def _async_record_profile_reply(
     if not isinstance(result, dict):
         return
     if op == "profiles":
+        catalog = result
+        profiles = result.get("profiles")
+        if args.get("include_matched_rule") == "1" and isinstance(profiles, list):
+            # Match explanations are for display. Keep the same byte budget and
+            # inventory evidence as a default catalogue when checking custody.
+            catalog = {
+                **result,
+                "profiles": [
+                    {key: value for key, value in row.items() if key != "matched_rule"}
+                    if isinstance(row, dict) and "matched_rule" in row
+                    else row
+                    for row in profiles
+                ],
+            }
         if not await library.async_record_catalog(
             session,
-            result,
+            catalog,
             inventory_epoch=inventory_epoch,
             read_preparation=read_preparation,
         ):

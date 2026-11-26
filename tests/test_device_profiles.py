@@ -428,6 +428,52 @@ async def test_panel_catalog_preserves_selected_and_applied_distinction(
     assert result["catalog"] == catalog
 
 
+@pytest.mark.parametrize("opt_in", [None, False, True])
+async def test_panel_catalog_requests_match_evidence_only_with_explicit_opt_in(
+    admin: Any, entry: MockConfigEntry, live: SessionPanel, opt_in: bool | None
+) -> None:
+    expected_args = {"include_matched_rule": "1"} if opt_in else {}
+    rule = {
+        "priority": 4,
+        "predicates": [
+            {
+                "field": "device",
+                "op": "contains",
+                "value": "panel",
+                "actual": "nspanel_86p",
+            }
+        ],
+    }
+    row = {"ref": _ref(), "origin": "bundled", "matches_this_device": True}
+    calls: list[dict[str, Any]] = []
+
+    async def answer(event: dict[str, Any]) -> dict[str, Any]:
+        args = {
+            key: value for key, value in event["args"].items() if key != "blob_token"
+        }
+        calls.append(args)
+        profile = (
+            {**row, "matched_rule": rule}
+            if args == {"include_matched_rule": "1"}
+            else row
+        )
+        data = json.dumps({"catalog_revision": 7, "profiles": [profile]}).encode()
+        return {
+            "outcome": "applied",
+            "result": {"blob": await live.upload(event, data)},
+        }
+
+    live.answers["profiles"] = answer
+    fields = {} if opt_in is None else {"include_matched_rule": opt_in}
+    result = await _ok(admin, "panel", entry_id=entry.entry_id, **fields)
+    assert result["catalog"]["profiles"] == (
+        [{**row, "matched_rule": rule}] if opt_in else [row]
+    )
+    desired = await _ok(admin, "desired", entry_id=entry.entry_id, **fields)
+    assert desired["catalog"]["profiles"] == [row]
+    assert calls == [expected_args, {}]
+
+
 async def test_report_returns_only_the_panel_hardware_facts(
     admin: Any, entry: MockConfigEntry, live: SessionPanel
 ) -> None:

@@ -83,9 +83,14 @@ async def _async_json_manage(
 
 
 async def _catalog(
-    hass: HomeAssistant, connection: ActiveConnection, entry_id: str
+    hass: HomeAssistant,
+    connection: ActiveConnection,
+    entry_id: str,
+    *,
+    include_matched_rule: bool = False,
 ) -> dict[str, Any]:
-    outcome = await _async_json_manage(hass, connection, entry_id, "profiles", {})
+    args = {"include_matched_rule": "1"} if include_matched_rule else {}
+    outcome = await _async_json_manage(hass, connection, entry_id, "profiles", args)
     if outcome.outcome != "applied" or not isinstance(outcome.result, dict):
         raise HomeAssistantError("The panel did not return its profile catalogue.")
     return outcome.result
@@ -344,6 +349,7 @@ def _recovery_actions(
         vol.Optional("edit_key"): str,
         vol.Optional("yaml"): str,
         vol.Optional("entry_id"): str,
+        vol.Optional("include_matched_rule"): bool,
         vol.Optional("entry_ids"): vol.All([str], vol.Length(max=64)),
         vol.Optional("scope"): vol.In({"panel", "type"}),
         vol.Optional("target"): str,
@@ -556,14 +562,14 @@ async def ws_profiles(
                 )
             result = await library.async_save(document, msg["expected_generation"])
         elif action == "panel":
-            outcome = await _async_json_manage(
-                hass, connection, msg["entry_id"], "profiles", {}
-            )
-            if outcome.outcome != "applied" or not isinstance(outcome.result, dict):
-                raise HomeAssistantError(
-                    "The panel did not return its profile catalogue."
+            result = {
+                "catalog": await _catalog(
+                    hass,
+                    connection,
+                    msg["entry_id"],
+                    include_matched_rule=msg.get("include_matched_rule") is True,
                 )
-            result = {"catalog": outcome.result}
+            }
         elif action == "report":
             # The panel's own hardware facts, which supplied profiles match on.
             # None when the panel has no report yet or its app predates it.

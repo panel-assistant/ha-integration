@@ -88,6 +88,28 @@ export function installedRows(catalog) {
   }
   return [...byId.values()].sort((a, b) => rank(b) - rank(a) || String(a.display_name ?? '').localeCompare(String(b.display_name ?? '')));
 }
+const MATCH_FIELDS = new Map([
+  ['product_version','matchProductName'], ['model','matchModel'], ['device','matchDevice'],
+]);
+const MATCH_OPERATORS = new Map([
+  ['equals','matchEquals'], ['starts_with','matchStartsWith'], ['contains','matchContains'],
+]);
+function matchedRuleLine(rule, messages) {
+  const predicates = rule?.predicates;
+  if (!Array.isArray(predicates) || !predicates.length) return '';
+  const parts = [];
+  for (const predicate of predicates) {
+    const field = MATCH_FIELDS.get(predicate?.field);
+    const operator = MATCH_OPERATORS.get(predicate?.op);
+    if (!field || !operator || typeof predicate.actual !== 'string' || typeof predicate.value !== 'string' ||
+        !predicate.actual.trim() || !predicate.value.trim()) return '';
+    parts.push(formatFrontendMessage(messages.matchPredicate, {
+      field:messages[field],actual:predicate.actual,operator:messages[operator],value:predicate.value,
+    }));
+  }
+  return formatFrontendMessage(messages.matchedOn,{predicates:parts.join(' · ')});
+}
+const matchRefKey = ref => JSON.stringify([ref.id,ref.revision]);
 const PANEL_RECOVERY = {select_auto:'selectAutoConfirm', rollback:'rollbackConfirm'};
 const sameRef = (a,b) => !!a && !!b && a.id === b.id && a.revision === b.revision;
 const refKey = ref => JSON.stringify(ref);
@@ -131,6 +153,7 @@ export class ProfilesLibrary {
   #writable=false; #storage=''; #storedYamlBytes=null; #editor; #editable=false; #quiet=false; #editorStarted=false; #theme='';
   #schema=null; #schemaTarget=''; #issues=null; #diff=null; #validating=0; #assignments=[]; #migrations={}; #recovery=[]; #desired=null; #desiredError='';
   #fleetReading=false; #fleetRead=false; #hardware=null; #statusFor=''; #loadedKey=''; #loadedLatest=false; #checkedKey=''; #inspected=false; #hardwareAt=''; #listOrder=0; #listApplied=0; #pushSeq=0; #downSeq=new Map(); #appliedSent=0; #statusAt=''; #schemaAt=''; #typePick={key:'',type:''};
+  #matchedRules=null; #matchedRulesRequest=0;
   #copy=false; #editKey=''; #discovery=null; #listRequest=0; #desiredRequest=0;
   // Each panel's catalogue revision as Home Assistant last pushed it, and as it was when that panel was
   // last read: a panel is read again only when the two differ.
@@ -262,12 +285,14 @@ export class ProfilesLibrary {
   #choose(target) {
     if(target===this.#target)return;
     this.#retarget(target);
-    this.render();this.#readDesired(this.#target);this.#readSchema(this.#target);
+    this.render();this.#readDesired(target);this.#readSchema(target);
+    this.#readMatchRules(target);
   }
   // Everything read for one target belongs to it alone: a new target starts with none of it, and a reply
   // still on its way for the old one is dropped (#desiredRequest).
   #retarget(target) {
     this.#target=target;this.#detail='';this.#inspected=false;this.#schema=null;this.#schemaTarget='';this.#editor?.setSchema?.([]);this.#desired=null;this.#desiredError='';this.#hardware=null;this.#desiredRequest++;
+    this.#matchedRules=null;this.#matchedRulesRequest++;
     this.#validating++;this.#issues=null;this.#diff=null;this.#checkedKey='';this.#renderIssues();
     // A status about the old target (a Check result, Validating, a panel action) goes with it.
     if(this.#statusFor){this.#status='';this.#error=false;this.#statusFor='';}
@@ -538,7 +563,7 @@ export class ProfilesLibrary {
     }
   }
 
-  hide() { this.#shown=false;this.#listRequest++;this.#desiredRequest++;this.render(); }
+  hide() { this.#shown=false;this.#listRequest++;this.#desiredRequest++;this.#matchedRules=null;this.#matchedRulesRequest++;this.render(); }
   // The panel list Home Assistant pushed: kept while hidden, acted on while shown.
   panels(rows) {
     this.#revision=new Map(rows.map(row=>[row.entry_id,row.catalog]));
@@ -569,6 +594,7 @@ export class ProfilesLibrary {
     const retargeted=before!==this.#target;
     const moved=new Set(this.#panels.filter(p=>p.online&&this.#readAt.get(p.entry_id)!==this.#readKey(p.entry_id)).map(p=>p.entry_id));
     this.render();
+    if(retargeted&&!moved.has(this.#target))this.#readMatchRules(this.#target);
     await Promise.all([moved.size?this.#readFleet(request,moved):null,library||retargeted||moved.has(this.#target)||!this.#targetOnline()?this.#readDesired(this.#target):null,this.#readSchema(this.#target)]);
   }
   async #ws(action,fields={}) { return this.#host.hass().callWS({type:'panel_assistant/profiles',action,...fields}); }
@@ -634,7 +660,7 @@ export class ProfilesLibrary {
       while(pending.length&&request===this.#listRequest&&this.#shown){
         const sent=pending.shift();
         let catalog=null;
-        try{catalog=(await this.#ws('panel',{entry_id:sent.entry})).catalog??null;}catch{/* lands as a failed read */}
+        try{catalog=await this.#readPanel(sent);}catch{/* lands as a failed read */}
         if(request!==this.#listRequest||!this.#shown)return;
         this.#land(sent,catalog);
       }
@@ -724,17 +750,44 @@ export class ProfilesLibrary {
     }catch(e){if(request===this.#request){this.#status=e.message||this.#m.failed;this.#error=true;}}
     finally{if(request===this.#request)this.#loadingKey=null;this.render();}
   }
+  // Keep the display evidence for an exact catalogue and panel session even when a
+  // later lean Desired reply wins the ordinary observation.
+  async #readPanel(read) {
+    const target=read.entry;
+    const tools=target===this.#target&&this.#targetOnline()&&this.#readKey(target)===`${read.epoch}:${read.revision}`;
+    const at=this.#session(target),listRequest=this.#listRequest;
+    const request=tools?++this.#matchedRulesRequest:0;
+    let catalog=null;
+    try{
+      const view=await this.#ws('panel',{entry_id:target,...(tools?{include_matched_rule:true}:{})});
+      catalog=view.catalog??null;
+      return catalog;
+    }finally{
+      if(tools&&this.#shown&&listRequest===this.#listRequest&&request===this.#matchedRulesRequest&&at===this.#session(this.#target)){
+        const rules=new Map((catalog?.profiles??[]).filter(row=>row.origin==='bundled'&&row.ref&&row.matched_rule)
+          .map(row=>[matchRefKey(row.ref),row.matched_rule]));
+        this.#matchedRules={at,revision:catalog?.catalog_revision,rules};
+      }
+    }
+  }
+  // On a target change the fleet may already hold a lean catalogue. This read
+  // only fills in the explanation and cannot affect recovery or row actions.
+  async #readMatchRules(target) {
+    if(!this.#shown||!this.#targetOnline())return;
+    try{await this.#readPanel(this.#beginRead(target));}catch{/* the explanation is optional */}
+    this.render();
+  }
   async #inspect(target) {
     const request=this.#listRequest,sent=this.#beginRead(target);
-    let view;
-    try {view=await this.#ws('panel',{entry_id:target});}
+    let catalog;
+    try {catalog=await this.#readPanel(sent);}
     catch(error){
       if(target===this.#target&&request===this.#listRequest&&this.#shown)this.#land(sent,null);
       throw error;
     }
     if(target!==this.#target||request!==this.#listRequest||!this.#shown)return false;
     // An older answer arriving after a newer one changes nothing the tools use; what is shown is the newer one.
-    this.#land(sent,view.catalog??null);
+    this.#land(sent,catalog);
     this.#inspected=true;
     return true;
   }
@@ -1013,12 +1066,16 @@ export class ProfilesLibrary {
     const fresh=!!panel?.online&&observation.fresh;
     const rows=installedRows(catalog);
     const pinned=catalog?.selection?.mode==='pinned';
+    const evidence=this.#matchedRules;
+    const rules=fresh&&evidence?.at===this.#session(this.#target)&&Number.isInteger(evidence.revision)
+      &&evidence.revision===catalog.catalog_revision?evidence.rules:null;
     const items=!panel?[]:rows.map(row=>{
       // Any kept revision counts as in the library; only a current one can be assigned.
       const kept=this.#profiles.some(p=>sameRef(p.ref,row.ref));
       const inLibrary=this.#profiles.find(p=>p.is_head!==false&&p.source===(row.origin==='bundled'?'stock':'custom')&&sameRef(p.ref,row.ref));
       return {ref:row.ref,name:row.display_name??row.ref.id,running:row.active===true,switching:row.selected===true&&row.active!==true,fresh,
         origin:row.origin==='bundled'?m.stock:m.custom,bundled:row.origin==='bundled',
+        matchedRule:matchedRuleLine(row.origin==='bundled'?rules?.get(matchRefKey(row.ref)):null,m),
         why:row.active===true?(pinned?m.rowPinned:m.rowAuto):row.selected===true?m.rowSelected:m.rowMatches,
         capture:row.origin!=='bundled'&&!kept,use:row.active!==true&&row.selected!==true&&!!inLibrary};
     });
@@ -1038,6 +1095,9 @@ export class ProfilesLibrary {
       if(item.running||item.switching){const chip=document.createElement('span');chip.className='pr-chip run';chip.textContent=item.fresh?(item.running?m.chipRunning:m.chipSwitching):(item.running?m.chipLastRunning:m.chipLastSwitching);name.append(' ',chip);}
       const why=document.createElement('small');why.textContent=`${item.origin} · ${item.why}`;
       el.append(name,why);
+      if(item.matchedRule){
+        const matched=document.createElement('small');matched.textContent=item.matchedRule;el.append(matched);
+      }
       if(item.capture||item.use){
         const button=document.createElement('button');button.type='button';button.className='pbtn';
         button.dataset.ref=JSON.stringify(item.ref);button.dataset.origin=item.bundled?'bundled':'imported';button.dataset.action=item.capture?'capture':'use';

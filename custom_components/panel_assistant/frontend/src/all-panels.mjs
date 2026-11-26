@@ -102,7 +102,7 @@ export const ALL_PANELS_CSS = `
   .all .pr-irow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--config-divider)}
   .all .pr-irow:first-child{border-top:0}
   .all .pr-iname{font-weight:600}
-  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem}
+  .all .pr-irow small{grid-column:1;color:var(--dim);font-size:.78rem;overflow-wrap:anywhere}
   .all .pr-irow>.pbtn{grid-column:2;grid-row:1 / span 2}
   /* The entity table here shows two periods where the panel's own shows three, so on a wide table its
      figure columns are narrower and the name and the reason take the room. Narrow tables keep the shared widths. */
