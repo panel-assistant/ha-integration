@@ -45,6 +45,7 @@ from .client import (
     parse_panel_install_status,
     parse_staged_apk,
     parse_update_start_response,
+    staging_refusal,
 )
 from .const import (
     APK_STAGE_TIMEOUT_SECONDS,
@@ -558,7 +559,7 @@ class SessionCarrier:
             raise UpdateBusyError
         if error in ("no-root", "stopping"):
             raise StagingUnavailableError
-        raise UpdateRejectedError
+        raise staging_refusal(error)
 
     async def async_commit_apk(self, token: str) -> str | None:
         """Install the staged upload, after the panel's approval where it asks."""
@@ -576,7 +577,7 @@ class SessionCarrier:
             raise UploadDisabledError
         if outcome.status is None or outcome.status >= 500:
             raise SessionUnansweredError
-        raise UpdateRejectedError
+        raise staging_refusal(_refusal(outcome.result, "error"))
 
     async def async_discard_apk(self, token: str) -> None:
         """Delete a staged upload that must not be installed."""

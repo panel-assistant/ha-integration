@@ -805,6 +805,43 @@ async def _refusal_reason(response: ClientResponse) -> str:
     return " ".join(body.decode("utf-8", "replace").split())[:_MAX_REFUSAL_REASON_CHARS]
 
 
+# The panel's staging refusal codes an owner can act on, in plain words; any
+# other code is shown as the panel sent it.
+_STAGING_REFUSALS = {
+    "blob-unavailable": "it could not download the update from Home Assistant",
+    "blob-mismatch": "the update it downloaded did not match the signed release",
+    "insufficient-storage": "it does not have enough free storage",
+    "not-an-apk": "the file it received is not an app",
+    "upload-staging-failed": "it could not prepare storage for the update",
+}
+
+
+def staging_refusal(code: object) -> UpdateRejectedError:
+    """A stage or commit refusal carrying the panel's short error code.
+
+    A code that is missing, long or not printable ASCII is dropped, so the
+    owner gets the generic refusal rather than whatever the panel sent.
+    """
+    if (
+        not isinstance(code, str)
+        or not code
+        or len(code) > _MAX_REFUSAL_REASON_CHARS
+        or any(not " " <= character <= "~" for character in code)
+    ):
+        return UpdateRejectedError()
+    words = _STAGING_REFUSALS.get(code)
+    return UpdateRejectedError(f"{words} ({code})" if words else code)
+
+
+def _body_refusal(body: bytes) -> UpdateRejectedError:
+    """[staging_refusal] for an HTTP refusal body, which may not be JSON."""
+    try:
+        code = _load_json_object(body).get("error")
+    except InvalidResponseError:
+        code = None
+    return staging_refusal(code)
+
+
 _MAX_DISPLAY_BYTES = 16 * 1024
 # The panel verifies the address it is handed before answering, with its own
 # bounded probe, so this waits out that probe rather than the default request.
@@ -1315,7 +1352,7 @@ class HaPaneldClient:
             raise UpdateBusyError
         # Any other 4xx, and "no space" (507), are the panel saying no.
         if 400 <= status < 500 or status == 507:
-            raise UpdateRejectedError
+            raise _body_refusal(body)
         raise CannotConnectError
 
     async def async_commit_apk(self, token: str) -> str | None:
@@ -1332,7 +1369,7 @@ class HaPaneldClient:
         if status == 403:
             raise UploadDisabledError
         if 400 <= status < 500:
-            raise UpdateRejectedError
+            raise _body_refusal(body)
         raise CannotConnectError
 
     async def async_discard_apk(self, token: str) -> None:

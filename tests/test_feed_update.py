@@ -1074,6 +1074,60 @@ async def test_upload_disabled_is_reported(
     assert entity.in_progress is False
 
 
+@pytest.mark.parametrize(
+    ("stage", "commit", "reason"),
+    [
+        (
+            (507, b'{"ok":false,"error":"insufficient-storage"}'),
+            None,
+            "it does not have enough free storage (insufficient-storage)",
+        ),
+        (
+            (400, b"not json"),
+            None,
+            None,
+        ),
+        (
+            None,
+            (409, b'{"ok":false,"error":"stale-or-missing"}'),
+            "stale-or-missing",
+        ),
+    ],
+)
+async def test_http_staging_refusal_names_the_panels_reason(
+    hass: HomeAssistant,
+    delivery: SimpleNamespace,
+    stage: tuple[int, bytes] | None,
+    commit: tuple[int, bytes] | None,
+    reason: str | None,
+) -> None:
+    """The HTTP route passes the panel's refusal code on as the session does."""
+    entity, client = _entity(hass)
+    entry = hass.config_entries.async_get_entry(entity._entry_id)
+    assert entry is not None
+    hass.config_entries.async_update_entry(entry, title="Example panel")
+    http = HaPaneldClient(MagicMock(), normalize_address("panel.local"))
+    if stage is not None:
+        http._async_post_bounded = AsyncMock(return_value=stage)  # type: ignore[method-assign]
+        client.async_stage_apk = http.async_stage_apk
+    else:
+        assert commit is not None
+        http._async_post_bounded = AsyncMock(return_value=commit)  # type: ignore[method-assign]
+        client.async_commit_apk = http.async_commit_apk
+
+    with pytest.raises(ServiceValidationError) as error:
+        await entity.async_install(None, False)
+
+    if reason is None:
+        _assert_translated(error.value, "update_rejected")
+    else:
+        _assert_translated(error.value, "update_refused_by_panel")
+        assert error.value.translation_placeholders == {
+            "panel": "Example panel",
+            "reason": reason,
+        }
+
+
 async def test_stage_503_refusal_reports_one_named_actionable_error(
     hass: HomeAssistant,
     delivery: SimpleNamespace,
