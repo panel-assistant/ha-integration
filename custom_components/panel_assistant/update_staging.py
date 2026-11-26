@@ -682,6 +682,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
+                    before_stage=retry_guard,
                     before_install=admit_install,
                 )
         except InstallAdbError as err:
