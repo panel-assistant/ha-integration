@@ -186,6 +186,11 @@ def async_refresh_panel_device(
             "configuration_url",
         )
     }
+    connections = fields.get("connections", device.connections)
+    if device.area_id is None and connections:
+        sibling_area = _sibling_area(hass, registry, device.id, connections)
+        if sibling_area is not None:
+            updates["area_id"] = sibling_area
     if reported_name:
         updates["name"] = reported_name
     # Replace, rather than merge, only a stated and changed connection set.
@@ -193,6 +198,42 @@ def async_refresh_panel_device(
     if "connections" in fields and fields["connections"] != device.connections:
         updates["new_connections"] = fields["connections"]
     registry.async_update_device(device.id, **updates)
+
+
+def _sibling_area(
+    hass: HomeAssistant,
+    registry: dr.DeviceRegistry,
+    device_id: str,
+    connections: set[tuple[str, str]],
+) -> str | None:
+    """The one Area other integrations' devices for the same hardware agree on.
+
+    A migrated panel's card starts without an Area while, say, its Android TV
+    device already sits in one; two disagreeing devices leave the choice open.
+    """
+    macs = {
+        dr.format_mac(value)
+        for kind, value in connections
+        if kind == dr.CONNECTION_NETWORK_MAC
+    }
+    areas: set[str] = set()
+    for other in registry.devices.values():
+        if other.id == device_id or not other.area_id:
+            continue
+        if not any(
+            kind == dr.CONNECTION_NETWORK_MAC and dr.format_mac(value) in macs
+            for kind, value in other.connections
+        ):
+            continue
+        owners = (hass.config_entries.async_get_entry(e) for e in other.config_entries)
+        if any(owner is not None and owner.domain == DOMAIN for owner in owners):
+            continue
+        areas.add(other.area_id)
+    if len(areas) == 1:
+        return areas.pop()
+    if areas:
+        _LOGGER.debug("Devices sharing the panel's MAC disagree on its Area: %s", areas)
+    return None
 
 
 @callback

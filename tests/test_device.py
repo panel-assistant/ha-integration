@@ -729,3 +729,111 @@ async def test_diagnostics_name_the_model_while_the_status_read_fails(
     assert diagnostics["status"] is None
     assert diagnostics["device"]["manufacturer"] == "Sonoff"
     assert diagnostics["device"]["model"] == "NSPanel Pro"
+
+
+def _foreign_device(
+    hass: HomeAssistant, domain: str, mac: str, area: str | None
+) -> dr.DeviceEntry:
+    """Another integration's device for the same hardware, in an Area."""
+    foreign = MockConfigEntry(domain=domain)
+    foreign.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    device = registry.async_get_or_create(
+        config_entry_id=foreign.entry_id,
+        identifiers={(domain, foreign.entry_id)},
+        connections={(dr.CONNECTION_NETWORK_MAC, mac)},
+    )
+    if area is None:
+        return device
+    area_id = ar.async_get(hass).async_get_or_create(area).id
+    return registry.async_update_device(device.id, area_id=area_id)
+
+
+def _area_name(hass: HomeAssistant, device: dr.DeviceEntry) -> str | None:
+    area_id = dr.async_get(hass).async_get(device.id).area_id
+    return ar.async_get(hass).async_get_area(area_id).name if area_id else None
+
+
+MAC_STATUS = f'{{"network_macs":["{SHELLY_MAC}"]}}'
+
+
+async def test_a_migrated_card_takes_the_area_of_its_android_tv_device(
+    hass: HomeAssistant,
+) -> None:
+    _foreign_device(hass, "androidtv", "00:1A:2B:3C:4D:5E", "Bedroom")
+    entry = _loaded_entry(hass)
+    card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
+    assert _area_name(hass, card) == "Bedroom"
+
+
+async def test_a_chosen_or_reported_area_is_never_replaced(
+    hass: HomeAssistant,
+) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass)
+    reported = parse_status_response(
+        '{"warnings":[],"capabilities":[],"panel_assistant_device":'
+        '{"name":"Alpha panel","area":"Kitchen"},'
+        f'"panel_assistant_hardware":{MAC_STATUS}}}'
+    )
+    card = await _card_after_setup(hass, entry, reported)
+    assert _area_name(hass, card) == "Kitchen"
+
+    study = ar.async_get(hass).async_get_or_create("Study")
+    dr.async_get(hass).async_update_device(card.id, area_id=study.id)
+    await entry.runtime_data.coordinator.async_refresh()
+    await hass.async_block_till_done()
+    assert _area_name(hass, card) == "Study"
+
+
+@pytest.mark.parametrize("hardware", ['{"network_macs":["00:1a:2b:3c:4d:60"]}', None])
+async def test_no_shared_mac_leaves_the_area_blank(
+    hass: HomeAssistant, hardware: str | None
+) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass)
+    card = await _card_after_setup(hass, entry, _status_body(hardware))
+    assert _area_name(hass, card) is None
+
+
+async def test_siblings_that_disagree_leave_the_area_blank(
+    hass: HomeAssistant,
+) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    _foreign_device(hass, "shelly", SHELLY_MAC, "Office")
+    entry = _loaded_entry(hass)
+    card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
+    assert _area_name(hass, card) is None
+
+
+async def test_a_late_mac_report_fills_the_area(hass: HomeAssistant) -> None:
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass)
+    status = _status_body(None)
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=replace(HEALTH, version="0.9.0", version_code=1144)),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=status),
+        ) as get_status,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        card = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
+        assert _area_name(hass, card) is None
+        get_status.return_value = _status_body(MAC_STATUS)
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+    assert _area_name(hass, card) == "Bedroom"
+
+
+async def test_another_panels_card_is_not_a_sibling(hass: HomeAssistant) -> None:
+    _foreign_device(hass, DOMAIN, SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass)
+    card = await _card_after_setup(hass, entry, _status_body(MAC_STATUS))
+    assert _area_name(hass, card) is None
