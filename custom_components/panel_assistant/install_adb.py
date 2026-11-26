@@ -1054,6 +1054,7 @@ async def async_update_installed_apk(
     local_apk: Path,
     *,
     before_install: Callable[[], Awaitable[Callable[[], Awaitable[None]] | None]],
+    before_stage: Callable[[], None] | None = None,
 ) -> InstallOutcome:
     """Replace one already installed app using a fresh, pinned ADB target.
 
@@ -1107,6 +1108,8 @@ async def async_update_installed_apk(
             if occupied:
                 raise InstallAdbError(InstallAdbErrorCode.STAGING_PATH_OCCUPIED)
             _validate_filesync_maxdata(device)
+            if before_stage is not None:
+                before_stage()
             stage_started = True
             await _async_push_apk(
                 device,

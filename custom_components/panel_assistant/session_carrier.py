@@ -539,12 +539,16 @@ class SessionCarrier:
         error = _refusal(outcome.result, "error")
         raise PanelRestoreRefusedError(error if isinstance(error, str) else "refused")
 
-    async def async_stage_apk(self, apk: bytes) -> StagedApk:
+    async def async_stage_apk(
+        self, apk: bytes, *, before_dispatch: Callable[[], None] | None = None
+    ) -> StagedApk:
         """Offer the exact verified bytes for the panel to fetch and inspect."""
         self._managing_session()
         blobs = async_get_blobs(self._hass)
         token, reference = await blobs.async_download(self._entry_id, apk, APK_TYPE)
         try:
+            if before_dispatch is not None:
+                before_dispatch()
             outcome = await self._request(
                 OP_STAGE,
                 APK_STAGE_TIMEOUT_SECONDS,
@@ -663,27 +667,43 @@ class SessionFirst:
         self.carried_by = CARRIED_BY_HTTP
         return result
 
-    async def async_backup_panel(self) -> bytes:
+    async def async_backup_panel(
+        self, *, before_http: Callable[[], None] | None = None
+    ) -> bytes:
         """Return the panel's own settings backup."""
+
+        async def backup_over_http(client: HaPaneldClient) -> bytes:
+            if before_http is not None:
+                before_http()
+            return await client.async_backup_panel()
+
         return await self._first(
-            "backup",
-            self._session.async_backup_panel,
-            lambda client: client.async_backup_panel(),
+            "backup", self._session.async_backup_panel, backup_over_http
         )
 
-    async def async_backup_with_fingerprint(self) -> tuple[bytes, str | None]:
+    async def async_backup_with_fingerprint(
+        self, *, before_http: Callable[[], None] | None = None
+    ) -> tuple[bytes, str | None]:
         """The backup, with the fingerprint the panel reported for it, if any."""
-        data = await self.async_backup_panel()
+        data = await self.async_backup_panel(before_http=before_http)
         if self.carried_by != CARRIED_BY_SESSION:
             return data, None
         return data, self._session.backup_fingerprint
 
-    async def async_stage_apk(self, apk: bytes) -> StagedApk:
+    async def async_stage_apk(
+        self, apk: bytes, *, before_dispatch: Callable[[], None] | None = None
+    ) -> StagedApk:
         """Hand the panel app bytes to inspect; a second stage only replaces it."""
+
+        async def stage_over_http(client: HaPaneldClient) -> StagedApk:
+            if before_dispatch is not None:
+                before_dispatch()
+            return await client.async_stage_apk(apk)
+
         return await self._first(
             "install.apk",
-            lambda: self._session.async_stage_apk(apk),
-            lambda client: client.async_stage_apk(apk),
+            lambda: self._session.async_stage_apk(apk, before_dispatch=before_dispatch),
+            stage_over_http,
         )
 
     async def async_commit_apk(

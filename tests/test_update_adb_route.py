@@ -138,6 +138,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     address = normalize_address("192.168.1.10")
     client = SimpleNamespace(
         address=address,
+        address_revision=0,
         async_backup_panel=AsyncMock(return_value=_backup()),
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=False, component="")
@@ -329,7 +330,8 @@ async def test_adb_update_result_fences_only_unresolved_builds_in_finish_setup(
             hass, entry.entry_id, f"{health.version} build {prior_build}", prior
         )
 
-    async def complete_adb_attempt(*args, before_install):
+    async def complete_adb_attempt(*args, before_install, before_stage=None):
+        assert before_stage is None
         await before_install()
         assert await async_setup_update_pending(hass, entry.entry_id, health)
         if refused:
@@ -375,7 +377,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
     entry = route.entry
     health = _adb_update_with_owed_setup(hass, route)
 
-    async def lost_result(*args, before_install):
+    async def lost_result(*args, before_install, before_stage=None):
+        assert before_stage is None
         await before_install()
         raise InstallAdbError(InstallAdbErrorCode.INSTALL_AMBIGUOUS)
 
@@ -387,7 +390,8 @@ async def test_adb_refusal_preserves_earlier_same_build_after_concurrent_dismiss
 
     admitted, resume = asyncio.Event(), asyncio.Event()
 
-    async def refused_attempt(*args, before_install):
+    async def refused_attempt(*args, before_install, before_stage=None):
+        assert before_stage is None
         await before_install()
         admitted.set()
         await resume.wait()
@@ -922,7 +926,11 @@ async def test_rootless_adb_update_recovery_after_launch(
             AsyncMock(return_value=PanelInstallStatus(running=False, component="")),
         )
 
-    async def install(_target, _signer, _descriptor, _apk_path, *, before_install):
+    async def install(
+        _target, _signer, _descriptor, _apk_path, *, before_install, before_stage=None
+    ):
+        if before_stage is not None:
+            before_stage()
         await before_install()
         return InstallOutcome.INSTALLED
 
@@ -1079,8 +1087,12 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
     notice_id = f"panel_assistant_update_backup_failed_{entry.entry_id}"
     notices = persistent_notification._async_get_or_create_notifications(hass)
 
-    async def install(_target, _signer, _descriptor, apk_path, *, before_install):
+    async def install(
+        _target, _signer, _descriptor, apk_path, *, before_install, before_stage=None
+    ):
         nonlocal installed
+        if before_stage is not None:
+            before_stage()
         assert (notice_id in notices) == (capture_error is not None)
         assert entity.in_progress
         if capture_error is not None:
@@ -1143,36 +1155,41 @@ async def test_adb_update_admits_install_independently_of_backup_capture(
 
 
 @pytest.mark.parametrize(
-    "operation",
+    ("retry", "operation"),
     [
-        pytest.param(PanelInstallStatus(running=False, component=""), id="busy-idle"),
+        pytest.param("busy", PanelInstallStatus(False, ""), id="busy-idle"),
+        pytest.param("busy", PanelInstallStatus(False, "Backup"), id="busy-backup"),
         pytest.param(
-            PanelInstallStatus(running=False, component="Backup"), id="busy-backup"
+            "busy", PanelInstallStatus(True, "Backup"), id="busy-active-backup"
         ),
-        pytest.param(
-            PanelInstallStatus(running=True, component="Backup"),
-            id="busy-active-backup",
-        ),
-        pytest.param(
-            PanelInstallStatus(running=True, component="Restore"), id="busy-restore"
-        ),
-        pytest.param(None, id="busy-status-unavailable"),
+        pytest.param("busy", PanelInstallStatus(True, "Restore"), id="busy-restore"),
+        pytest.param("busy", None, id="busy-status-unavailable"),
+        pytest.param("invalid", PanelInstallStatus(False, ""), id="invalid"),
     ],
 )
 async def test_adb_update_defers_on_explicit_backup_busy(
     route: SimpleNamespace,
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    retry: str,
     operation: PanelInstallStatus | None,
 ) -> None:
-    entry = route.entry
-    route.client.async_backup_panel.side_effect = UpdateBusyError("panel busy")
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0, raising=False)
+    route.client.async_backup_panel.side_effect = [
+        UpdateBusyError("panel busy"),
+        UpdateBusyError("panel still busy") if retry == "busy" else b"not an archive",
+    ]
     status = route.client.async_get_panel_install_status
     if operation is None:
         status.side_effect = CannotConnectError("install status unavailable")
     else:
         status.return_value = operation
 
-    async def install(_target, _signer, _descriptor, _apk_path, *, before_install):
+    async def install(
+        _target, _signer, _descriptor, _apk_path, *, before_install, before_stage=None
+    ):
+        if before_stage is not None:
+            before_stage()
         await before_install()
         pytest.fail("ADB package replacement reached after backup reported busy")
 
@@ -1182,14 +1199,202 @@ async def test_adb_update_defers_on_explicit_backup_busy(
         await route.entity.async_install(None, False)
 
     assert caught.value.translation_key == "update_busy"
-    route.client.async_backup_panel.assert_awaited_once()
+    assert route.client.async_backup_panel.await_count == 2
     status.assert_not_awaited()
+    route.client.async_stage_apk.assert_not_awaited()
+    route.client.async_commit_apk.assert_not_awaited()
     route.adb_install.assert_not_awaited()
     route.launch.assert_not_awaited()
     assert route.entity.installed_version == "0.9.7-rc4 build 771"
     assert not route.entity.in_progress
+    notice_id = f"panel_assistant_update_backup_failed_{route.entry.entry_id}"
     notices = persistent_notification._async_get_or_create_notifications(hass)
-    assert f"panel_assistant_update_backup_failed_{entry.entry_id}" in notices
+    assert "stopped" in notices[notice_id]["message"].lower()
+
+
+@pytest.mark.parametrize("action", ["retarget", "cancel"])
+async def test_adb_busy_backup_wait_does_not_outlive_update_target(
+    route: SimpleNamespace,
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    action: str,
+) -> None:
+    retry_delay = 271.0
+    waiting = asyncio.Event()
+    release = asyncio.Event()
+    sleep = asyncio.sleep
+
+    async def wait(seconds: float, *args: Any):
+        if seconds != retry_delay:
+            return await sleep(seconds, *args)
+        waiting.set()
+        await release.wait()
+
+    monkeypatch.setattr(
+        update_staging, "_BUSY_BACKUP_RETRY_SECONDS", retry_delay, raising=False
+    )
+    monkeypatch.setattr(update_staging.asyncio, "sleep", wait)
+    route.client.async_backup_panel.side_effect = [UpdateBusyError(), _backup()]
+    install = hass.async_create_task(route.entity.async_install(None, False))
+    try:
+        async with asyncio.timeout(5):
+            await waiting.wait()
+        if action == "retarget":
+            hass.config_entries.async_update_entry(
+                route.entry, data={**route.entry.data, CONF_ADDRESS: "192.168.1.11"}
+            )
+            release.set()
+            with pytest.raises(HomeAssistantError) as caught:
+                await install
+            assert caught.value.translation_key == "panel_changed_during_update"
+        else:
+            install.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await install
+    finally:
+        if not install.done():
+            install.cancel()
+        # Retrieve the task result even if the timing assertion fails.
+        await asyncio.gather(install, return_exceptions=True)
+
+    route.client.async_backup_panel.assert_awaited_once()
+    route.client.async_stage_apk.assert_not_awaited()
+    route.client.async_commit_apk.assert_not_awaited()
+    route.adb_install.assert_not_awaited()
+    route.launch.assert_not_awaited()
+    assert route.entity.installed_version == "0.9.7-rc4 build 771"
+    assert not route.entity.in_progress
+
+
+@pytest.mark.parametrize(
+    ("staged_first", "retarget"),
+    [
+        pytest.param(False, False, id="control"),
+        pytest.param(False, True, id="retarget"),
+        pytest.param(True, False, id="fallback-control"),
+        pytest.param(True, True, id="fallback-retarget"),
+    ],
+)
+async def test_busy_backup_retains_target_until_adb_filesync(
+    route: SimpleNamespace,
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    staged_first: bool,
+    retarget: bool,
+) -> None:
+    from adb_shell.auth.sign_pythonrsa import PythonRSASigner
+
+    from custom_components.panel_assistant import install_adb
+    from custom_components.panel_assistant.panel_backup import async_get_panel_backups
+
+    from .install_adb_fakes import (
+        NONCES,
+        REMOTE_PATH,
+        FakeDevice,
+        _cleanup_output,
+        _identity_root_output,
+        _install_update_fake,
+        _installed_package_output,
+        _preflight_output,
+        _remote_output,
+        _single_output,
+    )
+
+    monkeypatch.setattr(update_staging, "_BUSY_BACKUP_RETRY_SECONDS", 0)
+    route.client.async_backup_panel.side_effect = [UpdateBusyError(), _backup()]
+    route.credential.signer = object.__new__(PythonRSASigner)
+    monkeypatch.setattr(
+        update_staging,
+        "async_update_installed_apk",
+        install_adb.async_update_installed_apk,
+    )
+    build = route.entity._offer.feed.data.builds[0]
+    if staged_first:
+        from .test_feed_update import _preview, _refuse_committed_install
+
+        coordinator = route.entity.coordinator
+        coordinator.data = replace(
+            coordinator.data,
+            status=replace(coordinator.data.status, install_capability="api"),
+        )
+        route.client.async_stage_apk.return_value = _preview(version=build.version_name)
+        _refuse_committed_install(
+            route.client, "panel-app downgrades are not permitted"
+        )
+
+    wait_for_build = route.entity._delivery.async_wait_for_build
+    verified = AsyncMock()
+
+    async def wait_for_delivery(*args, **kwargs):
+        if kwargs.get("watch_refusal"):
+            await wait_for_build(*args, **kwargs)
+        else:
+            await verified(*args, **kwargs)
+
+    monkeypatch.setattr(
+        route.entity._delivery, "async_wait_for_build", wait_for_delivery
+    )
+    identity = {"model": "model-a", "serial": "serial-a", "sdk": 30}
+    installed = {"successor_retained_lines": [f"package:{PACKAGE_ID}"]}
+    remote = {"size": build.apk_size, "sha256": build.apk_sha256}
+    outputs = [
+        _preflight_output(NONCES[0], **identity, **installed),
+        _installed_package_output(NONCES[1]),
+        _single_output("PATH", NONCES[2], ["absent"], 0),
+        _remote_output(NONCES[3], **remote),
+        _preflight_output(NONCES[4], **identity, **installed),
+        _installed_package_output(NONCES[5]),
+        _remote_output(NONCES[6], **remote),
+        _identity_root_output(NONCES[7], **identity)
+        if retarget
+        else _single_output("INSTALL", NONCES[7], ["Success"], 0),
+        _cleanup_output(NONCES[8]),
+    ]
+
+    class RetargetOnPathCheck(FakeDevice):
+        async def streaming_shell(self, command, **kwargs):
+            async for body in super().streaming_shell(command, **kwargs):
+                if f"HAPANELD_PATH_BEGIN:{NONCES[2]}" in command:
+                    store = async_get_panel_backups(hass)
+                    assert store is not None
+                    assert len(store.snapshots(route.entry.entry_id)) == 1
+                    assert self.pushes == []
+                    if retarget:
+                        address = "192.168.1.11"
+                        hass.config_entries.async_update_entry(
+                            route.entry,
+                            data={**route.entry.data, CONF_ADDRESS: address},
+                        )
+                        route.client.address = normalize_address(address)
+                        route.client.address_revision += 1
+                yield body
+
+    device = RetargetOnPathCheck(outputs)
+    _install_update_fake(monkeypatch, device)
+
+    if retarget:
+        with pytest.raises(HomeAssistantError) as caught:
+            await route.entity.async_install(None, False)
+        assert caught.value.translation_key == "panel_changed_during_update"
+        assert not any("pm install " in command for command in device.commands)
+        assert device.pushes == [], "FileSync sent APK bytes to the previous target"
+        route.launch.assert_not_awaited()
+        verified.assert_not_awaited()
+    else:
+        await route.entity.async_install(None, False)
+        assert [args[1] for args, _ in device.pushes] == [REMOTE_PATH]
+        assert any(
+            f"pm install -r {REMOTE_PATH}" in command for command in device.commands
+        )
+        route.launch.assert_awaited_once()
+        verified.assert_awaited_once()
+    if staged_first:
+        route.client.async_stage_apk.assert_awaited_once()
+        route.client.async_commit_apk.assert_awaited_once_with("tok-1")
+    else:
+        route.client.async_stage_apk.assert_not_awaited()
+    assert route.client.async_backup_panel.await_count == 2
+    assert device.closed
 
 
 def _update_files(directory: Path) -> list[Path]:

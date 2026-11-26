@@ -47,6 +47,7 @@ from .client import (
     UpdateBusyError,
     UpdateRejectedError,
     UploadDisabledError,
+    normalize_address,
 )
 from .const import DOMAIN
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
@@ -90,8 +91,20 @@ from .update_route import (
 
 # A panel's refusal of a build its own order ranks lower (panelUpdateRefusal).
 _DOWNGRADE_REFUSAL = "panel-app downgrades are not permitted"
+_BUSY_BACKUP_RETRY_SECONDS = 5
 
 type _PanelTarget = tuple[ConfigEntry | None, str | None, str | None]
+
+
+class _BackupTargetChangedError(HomeAssistantError):
+    """The update no longer owns the target of its backup retry."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The panel changed while preparing the update",
+            translation_domain=DOMAIN,
+            translation_key="panel_changed_during_update",
+        )
 
 
 def _write_update_apk(apk: bytes) -> Path:
@@ -235,11 +248,7 @@ class BuildDelivery:
         before = (snapshot.health.build, snapshot.health.package)
         panel = self._panel_target(hass)
         try:
-            if (
-                await self._async_backup_panel(hass, carrier)
-                and carrier.requires_session
-            ):
-                raise UpdateBusyError
+            retry_guard = await self._async_backup_panel(hass, carrier, panel)
             if apk is None:
                 try:
                     apk = await async_download_build(
@@ -257,9 +266,18 @@ class BuildDelivery:
                     "panel_changed_during_update",
                     "The panel changed while preparing the update",
                 )
-            staged = await carrier.async_stage_apk(apk)
+            if retry_guard is not None:
+                retry_guard()
+            staged = await carrier.async_stage_apk(apk, before_dispatch=retry_guard)
+            if retry_guard is not None:
+                retry_guard()
 
             async def discard_staged() -> None:
+                if retry_guard is not None:
+                    try:
+                        retry_guard()
+                    except _BackupTargetChangedError:
+                        return
                 if self._panel_target_current(hass, panel):
                     with contextlib.suppress(HaPaneldError):
                         await carrier.async_discard_apk(staged.token)
@@ -300,7 +318,16 @@ class BuildDelivery:
                     await discard_staged()
                     raise
 
+                async def check_retry() -> None:
+                    if retry_guard is not None:
+                        try:
+                            retry_guard()
+                        except _BackupTargetChangedError:
+                            await submission.discard()
+                            raise
+
                 async def admit_http() -> None:
+                    await check_retry()
                     if not self._panel_target_current(hass, panel):
                         await submission.discard()
                         raise _update_error(
@@ -308,6 +335,7 @@ class BuildDelivery:
                             "The panel changed while preparing the update",
                         )
 
+                await check_retry()
                 try:
                     attempt_id = await carrier.async_commit_apk(
                         staged.token, before_http=admit_http
@@ -415,14 +443,25 @@ class BuildDelivery:
                 artifact.tag,
                 refusal,
             )
-            await self.async_deliver_adb(hass, artifact, *adb, apk=apk)
+            if retry_guard is not None:
+                retry_guard()
+            await self.async_deliver_adb(
+                hass, artifact, *adb, apk=apk, verified_backup_guard=retry_guard
+            )
 
     async def _async_backup_panel(
-        self, hass: HomeAssistant, carrier: SessionFirst
-    ) -> bool:
-        """Attempt a verified backup and report whether the panel replied busy."""
-        try:
-            data, fingerprint = await carrier.async_backup_with_fingerprint()
+        self, hass: HomeAssistant, carrier: SessionFirst, target: _PanelTarget
+    ) -> Callable[[], None] | None:
+        """Require a verified fresh backup if the panel first reports contention."""
+
+        async def save_backup(guard: Callable[[], None] | None = None) -> None:
+            if guard is not None:
+                guard()
+            data, fingerprint = await carrier.async_backup_with_fingerprint(
+                before_http=guard
+            )
+            if guard is not None:
+                guard()
             await async_store_panel_backup(
                 hass,
                 self._entry_id,
@@ -430,28 +469,87 @@ class BuildDelivery:
                 data,
                 fingerprint=fingerprint,
                 reclaim_did=carrier.backup_did,
+                before_save=guard,
             )
-        except PanelSessionRequiredError:
+            if guard is not None:
+                guard()
+
+        notification_id = f"{DOMAIN}_update_backup_failed_{self._entry_id}"
+        retry_guard: Callable[[], None] | None = None
+        try:
+            try:
+                await save_backup()
+            except UpdateBusyError:
+                client = self._coordinator.client
+                revision = client.address_revision
+                configured_address = target[1]
+
+                def check_target() -> None:
+                    if (
+                        not self._panel_target_current(hass, target)
+                        or configured_address is None
+                        or self._coordinator.client is not client
+                        or client.address_revision != revision
+                        or client.address != normalize_address(configured_address)
+                    ):
+                        raise _BackupTargetChangedError
+
+                retry_guard = check_target
+                # Progress can be idle while a backup still owns its delivery gate.
+                await asyncio.sleep(_BUSY_BACKUP_RETRY_SECONDS)
+                await save_backup(retry_guard)
+        except _BackupTargetChangedError:
             raise
         except Exception as err:
-            if carrier.requires_session and isinstance(
-                err, UpdateApprovalRequiredError
+            retrying = retry_guard is not None
+            session_required = isinstance(err, PanelSessionRequiredError)
+            if (session_required and not retrying) or (
+                isinstance(err, UpdateApprovalRequiredError)
+                and (retrying or carrier.requires_session)
             ):
                 raise
             panel = self._panel_name()
-            message = (
-                f"Panel Assistant could not save a pre-update backup for {panel}. "
-                "If the update fails, recovery will be limited without a fresh backup."
-            )
+            if retrying:
+                if isinstance(err, UpdateBusyError):
+                    message = (
+                        f"Update stopped for {panel} because the panel is still busy. "
+                        "Check the panel's Install tab and try "
+                        "again when its current operation finishes."
+                    )
+                elif session_required:
+                    message = (
+                        f"Update stopped for {panel} because Panel Assistant could not "
+                        "verify a fresh backup after the panel was busy. "
+                        "Wait for the panel to reconnect to Home Assistant, "
+                        "then try again."
+                    )
+                else:
+                    message = (
+                        f"Update stopped for {panel} because Panel Assistant could not "
+                        "verify a fresh backup after the panel was busy. "
+                        "Try the update again when the panel can make a backup."
+                    )
+            else:
+                message = (
+                    f"Panel Assistant could not save a pre-update backup for {panel}. "
+                    "If the update fails, recovery will be limited without a fresh "
+                    "backup."
+                )
             _LOGGER.warning("%s (%s: %s)", message, type(err).__name__, err)
             persistent_notification.async_create(
                 hass,
                 message,
                 title="Pre-update backup failed",
-                notification_id=f"{DOMAIN}_update_backup_failed_{self._entry_id}",
+                notification_id=notification_id,
             )
-            return isinstance(err, UpdateBusyError)
-        return False
+            if session_required:
+                raise
+            if retrying:
+                raise UpdateBusyError("pre-update backup still unavailable") from err
+            return None
+
+        persistent_notification.async_dismiss(hass, notification_id)
+        return retry_guard
 
     async def async_deliver_adb(
         self,
@@ -461,6 +559,7 @@ class BuildDelivery:
         credential: AdbCredential,
         *,
         apk: bytes | None = None,
+        verified_backup_guard: Callable[[], None] | None = None,
     ) -> None:
         """Send one signed replacement through the already-authorized ADB peer."""
         descriptor = artifact.descriptor
@@ -479,19 +578,23 @@ class BuildDelivery:
                 "The panel changed while preparing the update",
             )
         before = (snapshot.health.build, snapshot.health.package)
-        entry, entry_address, did = self._panel_target(hass)
+        if verified_backup_guard is not None:
+            verified_backup_guard()
+        panel = self._panel_target(hass)
+        entry, entry_address, did = panel
         carrier = self._carrier(hass)
-        try:
-            backup_busy = await self._async_backup_panel(hass, carrier)
-        except PanelSessionRequiredError as err:
-            raise panel_session_error() from err
-        except UpdateApprovalRequiredError as err:
-            raise older_panel_approval_refusal() from err
-        if backup_busy:
-            # An active Configure operation is invisible to install status.
-            raise _update_error(
-                "update_busy", "The panel is busy with another operation"
-            )
+        retry_guard = verified_backup_guard
+        if retry_guard is None:
+            try:
+                retry_guard = await self._async_backup_panel(hass, carrier, panel)
+            except PanelSessionRequiredError as err:
+                raise panel_session_error() from err
+            except UpdateApprovalRequiredError as err:
+                raise older_panel_approval_refusal() from err
+            except UpdateBusyError as err:
+                raise _update_error(
+                    "update_busy", "The panel is busy with another operation"
+                ) from err
         if apk is None:
             try:
                 apk = await async_download_build(
@@ -503,6 +606,8 @@ class BuildDelivery:
                 ) from err
             except BuildFeedError as err:
                 raise _verification_error(artifact) from err
+        if retry_guard is not None:
+            retry_guard()
         # A download or backup may take minutes. Re-prove the same panel and
         # credential immediately before replacing its installed package.
         stored_address = self._coordinator.client.address.stored_value
@@ -559,6 +664,12 @@ class BuildDelivery:
             submission = await self._record_admitted_submission(
                 hass, artifact, rechecked_panel
             )
+            if retry_guard is not None:
+                try:
+                    retry_guard()
+                except _BackupTargetChangedError:
+                    await submission.discard()
+                    raise
             if (carrier.requires_session or moved) and not managing_session_current():
                 await submission.discard()
                 raise panel_session_error()
@@ -578,6 +689,7 @@ class BuildDelivery:
                     credential.signer,
                     descriptor,
                     apk_path,
+                    before_stage=retry_guard,
                     before_install=admit_install,
                 )
         except InstallAdbError as err:

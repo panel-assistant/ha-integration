@@ -420,8 +420,12 @@ async def test_dispatched_repair_target(
         await entity._async_refresh_route()
         entity.async_write_ha_state()
 
-        async def adb_result(*_args: Any, before_install: Any) -> InstallOutcome:
+        async def adb_result(
+            *_args: Any, before_install: Any, before_stage: Any = None
+        ) -> InstallOutcome:
             nonlocal package_commands
+            if before_stage is not None:
+                before_stage()
             if response_mode == "adb-before-install":
                 raise InstallAdbError(InstallAdbErrorCode.STAGE_VERIFICATION_FAILED)
             await before_install()

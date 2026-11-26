@@ -561,8 +561,16 @@ async def test_rootless_panel_uses_its_existing_authorized_adb_route(
     monkeypatch.setattr(install_network, "HaPaneldClient", lambda *_args: pinned_client)
 
     async def install(
-        _target: Any, _signer: Any, _descriptor: Any, path: Path, *, before_install
+        _target: Any,
+        _signer: Any,
+        _descriptor: Any,
+        path: Path,
+        *,
+        before_install,
+        before_stage=None,
     ) -> InstallOutcome:
+        if before_stage is not None:
+            before_stage()
         await before_install()
         assert await hass.async_add_executor_job(path.read_bytes) == APK
         assert (
@@ -1967,8 +1975,16 @@ def _authorized_adb(
     monkeypatch.setattr(install_network, "HaPaneldClient", lambda *_args: pinned_client)
 
     async def install(
-        _target: Any, _signer: Any, _descriptor: Any, path: Path, *, before_install
+        _target: Any,
+        _signer: Any,
+        _descriptor: Any,
+        path: Path,
+        *,
+        before_install,
+        before_stage=None,
     ) -> InstallOutcome:
+        if before_stage is not None:
+            before_stage()
         await before_install()
         assert await hass_read(path) == APK
         _restart_into(entity, client, 772)
