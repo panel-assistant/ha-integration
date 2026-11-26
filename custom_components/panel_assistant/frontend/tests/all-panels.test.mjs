@@ -521,21 +521,25 @@ test('Follow keeps the newest line in view, turns off when scrolled away and hol
   const proto = Object.getPrototypeOf(list);
   Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { return Math.max(0, list.children.indexOf(this)) * 20; } });
   Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() { return 20; } });
+  // As in a browser, any change of position, the page's own included, fires a scroll event.
+  let position = 0;
+  Object.defineProperty(list, 'scrollTop', { configurable: true, get: () => position, set(value) { if (value !== position) { position = value; list.fire('scroll'); } } });
   try {
     const follow = $('#log-follow');
     assert.equal(follow.checked, true, 'on by default');
     assert.equal($('#label-follow').textContent, M.follow);
     logs.callback({ kind: 'backlog', epoch: 'router-one', records: Array.from({ length: 10 }, (_, i) => record('one', EVIL, i + 1)) });
-    assert.equal(list.scrollTop ?? 0, 0);
+    assert.equal(list.scrollTop, 0);
 
-    list.scrollTop = 100; list.fire('scroll');
+    list.scrollTop = 100;
     assert.equal(follow.checked, false, 'scrolling away turns Follow off');
     const reading = lines($)[5][3];
     logs.callback({ kind: 'records', epoch: 'router-one', records: [11, 12, 13].map(s => record('one', EVIL, s)) });
     assert.equal(list.scrollTop, 160, 'three lines above move the view down three rows');
     assert.equal(lines($)[8][3], reading, 'the line being read stays where it was');
 
-    list.scrollTop = 10; list.fire('scroll');
+    assert.equal(follow.checked, false, 'its own hold leaves Follow off');
+    list.scrollTop = 10;
     assert.equal(follow.checked, true, 'back at the newest line, Follow resumes');
     logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', EVIL, 14)] });
     assert.equal(list.scrollTop, 0, 'following shows the newest line');
@@ -543,6 +547,10 @@ test('Follow keeps the newest line in view, turns off when scrolled away and hol
     follow.checked = false; follow.fire('change');
     logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', EVIL, 15)] });
     assert.equal(list.scrollTop, 20, 'unticked, the view holds even at the top');
+    assert.equal(follow.checked, false, 'a hold near the top does not tick Follow again');
+    logs.callback({ kind: 'records', epoch: 'router-one', records: [record('one', EVIL, 16)] });
+    assert.equal(list.scrollTop, 40, 'and keeps holding as more lines arrive');
+    assert.equal(follow.checked, false);
     follow.checked = true; follow.fire('change');
     assert.equal(list.scrollTop, 0, 'ticking Follow shows the newest line');
   } finally {

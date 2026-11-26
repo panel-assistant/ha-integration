@@ -236,7 +236,8 @@ export class AllPanels {
   // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
   // covers even records outside the display cap, without comparing different panels' clocks.
   // Follow keeps the newest line in view; scrolling away turns it off and holds the line being read.
-  #following = true;
+  // #placed is where the view last put the list itself, so that scroll is not read as the user's.
+  #following = true; #placed = null;
   #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
@@ -296,10 +297,12 @@ export class AllPanels {
     follow.checked = true;
     follow.addEventListener('change', () => {
       this.#following = follow.checked === true;
-      if (this.#following) this.#$('log-list').scrollTop = 0;
+      if (this.#following) this.#place(0);
     });
     this.#$('log-list').addEventListener('scroll', () => {
-      const atNewest = this.#$('log-list').scrollTop < NEWEST_SLACK;
+      const top = this.#$('log-list').scrollTop;
+      if (top === this.#placed) return;
+      const atNewest = top < NEWEST_SLACK;
       if (atNewest === this.#following) return;
       this.#following = atNewest;
       follow.checked = atNewest;
@@ -641,12 +644,17 @@ export class AllPanels {
     });
     setHidden(list, shown.length === 0);
     setHidden(this.#$('logs-empty'), shown.length !== 0);
-    if (this.#following) {
-      if (list.scrollTop !== 0) list.scrollTop = 0;
-    } else if (anchor && Array.from(list.children).includes(anchor.row)) {
-      const top = anchor.row.offsetTop - anchor.offset;
-      if (list.scrollTop !== top) list.scrollTop = top;
-    }
+    if (this.#following) this.#place(0);
+    else if (anchor && Array.from(list.children).includes(anchor.row)) this.#place(anchor.row.offsetTop - anchor.offset);
+  }
+
+  #place(top) {
+    const list = this.#$('log-list');
+    if (list.scrollTop === top) return;
+    this.#placed = top;
+    list.scrollTop = top;
+    // The browser may clamp the position; its scroll event reports what it kept.
+    this.#placed = list.scrollTop;
   }
 }
 

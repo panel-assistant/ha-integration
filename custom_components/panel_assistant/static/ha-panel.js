@@ -6819,45 +6819,46 @@ var Ht = class {
 	#p = !0;
 	#m = null;
 	#h = null;
-	#g = 0;
-	#_ = null;
-	#v = "";
-	#y = 0;
-	#b;
+	#g = null;
+	#_ = 0;
+	#v = null;
+	#y = "";
+	#b = 0;
 	#x;
-	#S = null;
-	#C;
-	#w = null;
+	#S;
+	#C = null;
+	#w;
 	#T = null;
-	#E = !1;
-	#D = null;
-	#O = (e) => this.#t.querySelector(`#${e}`);
+	#E = null;
+	#D = !1;
+	#O = null;
+	#k = (e) => this.#t.querySelector(`#${e}`);
 	constructor(e, t) {
-		this.#t = e, this.#n = t, this.#b = new xt(e, t), this.#e = new qe(e, t), this.#x = new Ae(e, t);
+		this.#t = e, this.#n = t, this.#x = new xt(e, t), this.#e = new qe(e, t), this.#S = new Ae(e, t);
 		for (let e of G) {
-			let t = this.#O(`tab-${e}`);
-			t.setAttribute("href", jt(e)), t.addEventListener("click", (t) => this.#A(t, e));
+			let t = this.#k(`tab-${e}`);
+			t.setAttribute("href", jt(e)), t.addEventListener("click", (t) => this.#j(t, e));
 		}
-		this.#C = St({
-			bar: this.#O("all-topbar"),
-			nav: this.#O("all-tabs"),
-			burger: this.#O("all-menu"),
+		this.#w = St({
+			bar: this.#k("all-topbar"),
+			nav: this.#k("all-tabs"),
+			burger: this.#k("all-menu"),
 			doc: document
 		});
 		let n;
 		window.addEventListener("resize", () => {
 			clearTimeout(n), n = setTimeout(() => {
-				this.#i && this.#C.fit();
+				this.#i && this.#w.fit();
 			}, 120);
 		});
-		let r = this.#O("logs-note-link");
-		r.setAttribute("href", jt("settings")), r.addEventListener("click", (e) => this.#A(e, "settings"));
-		let i = this.#O("log-help"), a = this.#O("log-help-button"), o = (e) => {
+		let r = this.#k("logs-note-link");
+		r.setAttribute("href", jt("settings")), r.addEventListener("click", (e) => this.#j(e, "settings"));
+		let i = this.#k("log-help"), a = this.#k("log-help-button"), o = (e) => {
 			if (i.classList.toggle("open", e), a.setAttribute("aria-expanded", String(e)), !e || (globalThis.innerWidth ?? 0) <= 600 || typeof a.getBoundingClientRect != "function") return;
 			let t = a.getBoundingClientRect();
 			i.style.left = `${Math.max(16, Math.min(t.left, (globalThis.innerWidth ?? 0) - i.offsetWidth - 16))}px`, i.style.top = `${t.bottom + 6}px`;
 		};
-		a.addEventListener("click", () => o(a.getAttribute("aria-expanded") !== "true")), this.#O("log-help-close").addEventListener("click", () => o(!1)), i.addEventListener("keydown", (e) => {
+		a.addEventListener("click", () => o(a.getAttribute("aria-expanded") !== "true")), this.#k("log-help-close").addEventListener("click", () => o(!1)), i.addEventListener("keydown", (e) => {
 			e?.key === "Escape" && o(!1);
 		});
 		for (let e of [
@@ -6868,37 +6869,39 @@ var Ht = class {
 			"log-app-level",
 			"log-system-level"
 		]) {
-			let t = this.#O(e);
+			let t = this.#k(e);
 			t.addEventListener("input", () => {
-				this.#o = !0, this.#y++;
+				this.#o = !0, this.#b++;
 			}), t.addEventListener("change", () => {
-				this.#o = !0, this.#y++, this.#L();
+				this.#o = !0, this.#b++, this.#R();
 			});
 		}
-		this.#O("search-on").addEventListener("change", () => this.#R()), this.#O("log-filter").addEventListener("input", (e) => {
-			this.#f.text = String(e?.target?.value ?? this.#O("log-filter").value ?? ""), this.render();
+		this.#k("search-on").addEventListener("change", () => this.#z()), this.#k("log-filter").addEventListener("input", (e) => {
+			this.#f.text = String(e?.target?.value ?? this.#k("log-filter").value ?? ""), this.render();
 		});
-		let s = this.#O("log-follow");
+		let s = this.#k("log-follow");
 		s.checked = !0, s.addEventListener("change", () => {
-			this.#p = s.checked === !0, this.#p && (this.#O("log-list").scrollTop = 0);
-		}), this.#O("log-list").addEventListener("scroll", () => {
-			let e = this.#O("log-list").scrollTop < Tt;
-			e !== this.#p && (this.#p = e, s.checked = e);
-		}), this.#O("log-pause").addEventListener("click", () => {
-			this.#m = this.#m ? null : this.#u, this.render();
-		}), this.#O("log-clear").addEventListener("click", () => {
-			this.#_ = this.#g, this.#u = [], this.#m &&= [], this.render();
+			this.#p = s.checked === !0, this.#p && this.#V(0);
+		}), this.#k("log-list").addEventListener("scroll", () => {
+			let e = this.#k("log-list").scrollTop;
+			if (e === this.#m) return;
+			let t = e < Tt;
+			t !== this.#p && (this.#p = t, s.checked = t);
+		}), this.#k("log-pause").addEventListener("click", () => {
+			this.#h = this.#h ? null : this.#u, this.render();
+		}), this.#k("log-clear").addEventListener("click", () => {
+			this.#v = this.#_, this.#u = [], this.#h &&= [], this.render();
 		});
 		for (let [e, t] of [
 			["log-panel", "panel"],
 			["log-source", "source"],
 			["log-priority", "priority"]
-		]) this.#O(e).addEventListener("change", (n) => {
-			let r = n?.target?.value ?? this.#O(e).value;
+		]) this.#k(e).addEventListener("change", (n) => {
+			let r = n?.target?.value ?? this.#k(e).value;
 			this.#f[t] = t === "priority" ? Number(r) || 2 : r, this.render();
 		});
 	}
-	get #k() {
+	get #A() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
 	get tab() {
@@ -6907,59 +6910,59 @@ var Ht = class {
 	get records() {
 		return this.#u;
 	}
-	#A(e, t) {
+	#j(e, t) {
 		e?.defaultPrevented || e?.button > 0 || e?.metaKey || e?.ctrlKey || e?.shiftKey || e?.altKey || (e?.preventDefault?.(), this.#n.choose(t));
 	}
 	show(e) {
 		let t = this.#r;
 		this.#r = G.includes(e) ? e : "settings";
 		let n = !this.#i;
-		this.#i = !0, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#N(), this.render();
+		this.#i = !0, !n && t === this.#r || this.#r !== "settings" && this.#r !== "logs" || this.load(), this.#P(), this.render();
 	}
 	hide() {
-		this.#i = !1, this.#w = null, this.#b.hide(), this.#e.hide(), this.#x.hide(), this.#P(!0), this.render();
+		this.#i = !1, this.#T = null, this.#x.hide(), this.#e.hide(), this.#S.hide(), this.#F(!0), this.render();
 	}
 	reconnected() {
-		this.#P(!1), this.#b.reconnected(), this.#N(), this.#i && this.load();
+		this.#F(!1), this.#x.reconnected(), this.#P(), this.#i && this.load();
 	}
 	async load() {
-		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#x.load() : (this.#r === "settings" && await this.#j(), await this.#M()));
+		this.#i && this.#n.hass()?.callWS && (this.#r === "profiles" ? await this.#e.load() : this.#r === "backups" ? await this.#S.load() : (this.#r === "settings" && await this.#M(), await this.#N()));
 	}
 	panels(e) {
 		if (this.#e.panels(e), !this.#i) return;
 		let t = JSON.stringify((Array.isArray(e) ? e : []).map((e) => [e?.entry_id, e?.title]));
-		if (t !== this.#S) {
-			let e = this.#S === null;
-			this.#S = t, !e && this.#r === "backups" && this.#x.load();
+		if (t !== this.#C) {
+			let e = this.#C === null;
+			this.#C = t, !e && this.#r === "backups" && this.#S.load();
 		}
-		(this.#r === "settings" || this.#r === "logs") && this.#M();
+		(this.#r === "settings" || this.#r === "logs") && this.#N();
 	}
 	changed(e) {
-		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#M() : e === "search" && this.#r === "settings" ? this.#j() : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#x.load());
-	}
-	async #j() {
-		try {
-			let e = await this.#n.hass().callWS({ type: "panel_assistant/known_panel_search" });
-			this.#i && typeof e?.enabled == "boolean" && (this.#T = e, this.#E || (this.#O("search-on").checked = e.enabled));
-		} catch {}
-		this.render();
+		this.#i && (e === "logs" && (this.#r === "settings" || this.#r === "logs") ? this.#N() : e === "search" && this.#r === "settings" ? this.#M() : e === "profiles" && this.#r === "profiles" ? this.#e.changed() : e === "backups" && this.#r === "backups" && this.#S.load());
 	}
 	async #M() {
 		try {
-			let e = await this.#n.hass().callWS({ type: "panel_assistant/fleet_log_policy" });
-			if (!this.#i || !e?.policy || !Array.isArray(e.panels)) return;
-			this.#a = e, !this.#o && !this.#s && this.#F(e.policy);
+			let e = await this.#n.hass().callWS({ type: "panel_assistant/known_panel_search" });
+			this.#i && typeof e?.enabled == "boolean" && (this.#E = e, this.#D || (this.#k("search-on").checked = e.enabled));
 		} catch {}
 		this.render();
 	}
-	#N() {
+	async #N() {
+		try {
+			let e = await this.#n.hass().callWS({ type: "panel_assistant/fleet_log_policy" });
+			if (!this.#i || !e?.policy || !Array.isArray(e.panels)) return;
+			this.#a = e, !this.#o && !this.#s && this.#I(e.policy);
+		} catch {}
+		this.render();
+	}
+	#P() {
 		let e = this.#n.hass();
 		if (!(this.#i && this.#r === "logs" && e?.connection?.subscribeMessage)) {
-			this.#P(!0);
+			this.#F(!0);
 			return;
 		}
 		if (this.#d?.connection === e.connection) return;
-		this.#P(!0);
+		this.#F(!0);
 		let t = {
 			connection: e.connection,
 			unsubscribe: null
@@ -6967,8 +6970,8 @@ var Ht = class {
 		this.#d = t, t.unsubscribe = Promise.resolve().then(() => e.connection.subscribeMessage((e) => {
 			if (this.#d !== t || !e || e.kind !== "backlog" && e.kind !== "records") return;
 			let n = typeof e.epoch == "string" ? e.epoch : null;
-			n !== this.#h && (this.#h = n, this.#g = 0, this.#_ = null);
-			let r = (Array.isArray(e.records) ? e.records : []).filter(Lt).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#g = Math.max(this.#g, e.sequence), this.#_ === null || e.sequence > this.#_));
+			n !== this.#g && (this.#g = n, this.#_ = 0, this.#v = null);
+			let r = (Array.isArray(e.records) ? e.records : []).filter(Lt).filter((e) => !n || !Number.isSafeInteger(e.sequence) || e.sequence < 1 || (this.#_ = Math.max(this.#_, e.sequence), this.#v === null || e.sequence > this.#v));
 			if (e.kind === "backlog") this.#u = Rt([], r, !0);
 			else if (e.kind === "records") this.#u = Rt(this.#u, r);
 			else return;
@@ -6977,23 +6980,23 @@ var Ht = class {
 			this.#d === t && (this.#d = null);
 		});
 	}
-	#P(e) {
+	#F(e) {
 		let t = this.#d;
 		this.#d = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#F(e) {
-		this.#I(), this.#O("log-destination").value = e.destination, this.#O("log-host").value = e.host ?? "", this.#O("log-port").value = String(e.port ?? 514), this.#O("log-also").checked = e.also_home_assistant === !0, this.#O("log-app-level").value = String(e.app_level), this.#O("log-system-level").value = String(e.system_level);
+	#I(e) {
+		this.#L(), this.#k("log-destination").value = e.destination, this.#k("log-host").value = e.host ?? "", this.#k("log-port").value = String(e.port ?? 514), this.#k("log-also").checked = e.also_home_assistant === !0, this.#k("log-app-level").value = String(e.app_level), this.#k("log-system-level").value = String(e.system_level);
 	}
-	#I() {
-		let e = this.#k, t = JSON.stringify([
+	#L() {
+		let e = this.#A, t = JSON.stringify([
 			e,
 			this.#a?.saved ?? [],
 			this.#a?.panels?.map((e) => [e.entry_id, e.title]) ?? []
 		]);
-		if (t === this.#v) return;
-		this.#v = t;
+		if (t === this.#y) return;
+		this.#y = t;
 		let n = Et.map((t) => [String(t), e[Ot[t]]]);
-		K(this.#O("log-destination"), [
+		K(this.#k("log-destination"), [
 			["none", e.destinationOff],
 			["home_assistant", e.destinationHomeAssistant],
 			["udp", e.destinationUdp],
@@ -7004,24 +7007,24 @@ var Ht = class {
 				protocol: t.protocol,
 				panel: t.panel
 			})])
-		]), K(this.#O("log-app-level"), n), K(this.#O("log-system-level"), [["0", e.levelOff], ...n]), K(this.#O("log-source"), [
+		]), K(this.#k("log-app-level"), n), K(this.#k("log-system-level"), [["0", e.levelOff], ...n]), K(this.#k("log-source"), [
 			["", e.sourceAll],
 			["app", e.sourceApp],
 			["system", e.sourceSystem],
 			["console", e.sourceConsole]
-		]), K(this.#O("log-priority"), n), this.#O("log-priority").value = String(this.#f.priority);
+		]), K(this.#k("log-priority"), n), this.#k("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), K(this.#O("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#O("log-panel").value = this.#f.panel;
+		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), K(this.#k("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#k("log-panel").value = this.#f.panel;
 	}
-	async #L() {
+	async #R() {
 		let e = this.#n.hass();
 		if (!e?.callWS) return;
 		if (this.#s) {
 			this.#c = !0;
 			return;
 		}
-		let t = this.#O("log-destination").value;
-		if (kt.has(t) && !this.#O("log-host").value.trim()) {
+		let t = this.#k("log-destination").value;
+		if (kt.has(t) && !this.#k("log-host").value.trim()) {
 			this.#l = {
 				kind: "error",
 				key: "errorHost"
@@ -7029,7 +7032,7 @@ var Ht = class {
 			return;
 		}
 		this.#s = !0;
-		let n = this.#y;
+		let n = this.#b;
 		this.#l = {
 			kind: "busy",
 			key: "saving"
@@ -7037,14 +7040,14 @@ var Ht = class {
 		let r = {
 			type: "panel_assistant/fleet_log_policy/set",
 			destination: t,
-			app_level: Number(this.#O("log-app-level").value),
-			system_level: Number(this.#O("log-system-level").value),
-			also_home_assistant: this.#O("log-also").checked === !0
+			app_level: Number(this.#k("log-app-level").value),
+			system_level: Number(this.#k("log-system-level").value),
+			also_home_assistant: this.#k("log-also").checked === !0
 		};
-		kt.has(t) && (r.host = this.#O("log-host").value, r.port = Number(this.#O("log-port").value) || 514);
+		kt.has(t) && (r.host = this.#k("log-host").value, r.port = Number(this.#k("log-port").value) || 514);
 		try {
 			let t = await e.callWS(r);
-			this.#a = t, this.#y === n && (this.#o = !1, this.#F(t.policy)), this.#l = {
+			this.#a = t, this.#b === n && (this.#o = !1, this.#I(t.policy)), this.#l = {
 				kind: "ok",
 				key: "saved"
 			};
@@ -7056,35 +7059,35 @@ var Ht = class {
 		} finally {
 			this.#s = !1;
 		}
-		this.#c ? (this.#c = !1, this.#L()) : this.render();
+		this.#c ? (this.#c = !1, this.#R()) : this.render();
 	}
-	async #R() {
+	async #z() {
 		let e = this.#n.hass();
-		if (!(!e?.callWS || this.#E)) {
-			this.#E = !0, this.#D = {
+		if (!(!e?.callWS || this.#D)) {
+			this.#D = !0, this.#O = {
 				kind: "busy",
 				key: "saving"
 			}, this.render();
 			try {
-				this.#T = await e.callWS({
+				this.#E = await e.callWS({
 					type: "panel_assistant/known_panel_search/set",
-					enabled: this.#O("search-on").checked === !0
-				}), this.#D = {
+					enabled: this.#k("search-on").checked === !0
+				}), this.#O = {
 					kind: "ok",
 					key: "searchSaved"
 				};
 			} catch {
-				this.#D = {
+				this.#O = {
 					kind: "error",
 					key: "errorFailed"
 				};
 			} finally {
-				this.#E = !1;
+				this.#D = !1;
 			}
-			this.#T && (this.#O("search-on").checked = this.#T.enabled === !0), this.render();
+			this.#E && (this.#k("search-on").checked = this.#E.enabled === !0), this.render();
 		}
 	}
-	#z() {
+	#B() {
 		let e = this.#a?.panels;
 		if (!e) return null;
 		if (this.#a.policy?.destination === "none") return {
@@ -7104,29 +7107,29 @@ var Ht = class {
 		} : null;
 	}
 	render() {
-		let e = this.#t, t = this.#k;
+		let e = this.#t, t = this.#A;
 		k(e.querySelector("#all"), !this.#i);
-		for (let [e, n] of Object.entries(Pt)) D(this.#O(e), t[n]);
-		O(this.#O("log-help-button"), "aria-label", t.logsHelp), O(this.#O("log-help-close"), "aria-label", t.close), O(this.#O("all-menu"), "aria-label", t.menu), D(this.#O("all-menu"), "☰"), D(this.#O("log-help-close"), "×");
+		for (let [e, n] of Object.entries(Pt)) D(this.#k(e), t[n]);
+		O(this.#k("log-help-button"), "aria-label", t.logsHelp), O(this.#k("log-help-close"), "aria-label", t.close), O(this.#k("all-menu"), "aria-label", t.menu), D(this.#k("all-menu"), "☰"), D(this.#k("log-help-close"), "×");
 		for (let e of G) {
-			let t = this.#O(`tab-${e}`);
+			let t = this.#k(`tab-${e}`);
 			O(t, "class", e === this.#r ? "active" : null), O(t, "aria-current", e === this.#r ? "page" : null);
 		}
 		let n = G.map((e) => t[Pt[`tab-${e}`]]).join("\n");
-		if (this.#i && n !== this.#w && this.#C.fit() && (this.#w = n), k(this.#O("all-settings"), this.#r !== "settings"), k(this.#O("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#b.show() : this.#b.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#x.show() : this.#x.hide(), !this.#i) return;
-		this.#I();
-		let r = this.#O("log-destination").value;
-		k(this.#O("row-host"), !kt.has(r)), k(this.#O("row-port"), !kt.has(r)), k(this.#O("row-also"), !kt.has(r) && !r.startsWith("saved:"));
-		let i = this.#O("log-result");
-		D(i, this.#l ? t[this.#l.key] : ""), k(this.#O("row-result"), !this.#l), O(i, "data-kind", this.#l ? this.#l.kind : null), k(this.#O("search-card"), !this.#T);
-		let a = this.#O("search-result");
-		D(a, this.#D ? t[this.#D.key] : ""), k(this.#O("row-search-result"), !this.#D), O(a, "data-kind", this.#D ? this.#D.kind : null);
-		let o = this.#z();
-		k(this.#O("logs-note"), !o), D(this.#O("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), k(this.#O("logs-note-link"), !o?.settings);
-		let c = this.#O("log-pause");
-		D(c, this.#m ? t.resume : t.pause), O(c, "class", this.#m ? "pbtn on" : "pbtn"), O(c, "aria-pressed", String(!!this.#m)), O(this.#O("log-filter"), "placeholder", t.filterText), O(this.#O("log-filter"), "aria-label", t.filterText);
-		let l = Vt(this.#m ?? this.#u, this.#f).slice(0, wt), u = this.#O("log-list"), d = this.#p ? null : Ut(u);
-		if (j(u, l, (e) => e, () => "", (e) => {
+		if (this.#i && n !== this.#T && this.#w.fit() && (this.#T = n), k(this.#k("all-settings"), this.#r !== "settings"), k(this.#k("all-logs"), this.#r !== "logs"), this.#i && this.#r === "entities" ? this.#x.show() : this.#x.hide(), this.#i && this.#r === "profiles" ? this.#e.show() : this.#e.hide(), this.#i && this.#r === "backups" ? this.#S.show() : this.#S.hide(), !this.#i) return;
+		this.#L();
+		let r = this.#k("log-destination").value;
+		k(this.#k("row-host"), !kt.has(r)), k(this.#k("row-port"), !kt.has(r)), k(this.#k("row-also"), !kt.has(r) && !r.startsWith("saved:"));
+		let i = this.#k("log-result");
+		D(i, this.#l ? t[this.#l.key] : ""), k(this.#k("row-result"), !this.#l), O(i, "data-kind", this.#l ? this.#l.kind : null), k(this.#k("search-card"), !this.#E);
+		let a = this.#k("search-result");
+		D(a, this.#O ? t[this.#O.key] : ""), k(this.#k("row-search-result"), !this.#O), O(a, "data-kind", this.#O ? this.#O.kind : null);
+		let o = this.#B();
+		k(this.#k("logs-note"), !o), D(this.#k("logs-note-text"), o ? s(t[o.key], { panel: o.panel ?? "" }) : ""), k(this.#k("logs-note-link"), !o?.settings);
+		let c = this.#k("log-pause");
+		D(c, this.#h ? t.resume : t.pause), O(c, "class", this.#h ? "pbtn on" : "pbtn"), O(c, "aria-pressed", String(!!this.#h)), O(this.#k("log-filter"), "placeholder", t.filterText), O(this.#k("log-filter"), "aria-label", t.filterText);
+		let l = Vt(this.#h ?? this.#u, this.#f).slice(0, wt), u = this.#k("log-list"), d = this.#p ? null : Ut(u);
+		j(u, l, (e) => e, () => "", (e) => {
 			let t = document.createElement("div");
 			t.setAttribute("class", `lg-line lg-${Dt[e.priority]}`);
 			let n = [
@@ -7140,11 +7143,11 @@ var Ht = class {
 				n.setAttribute("class", e), n.textContent = r, t.append(n);
 			}
 			return t;
-		}), k(u, l.length === 0), k(this.#O("logs-empty"), l.length !== 0), this.#p) u.scrollTop !== 0 && (u.scrollTop = 0);
-		else if (d && Array.from(u.children).includes(d.row)) {
-			let e = d.row.offsetTop - d.offset;
-			u.scrollTop !== e && (u.scrollTop = e);
-		}
+		}), k(u, l.length === 0), k(this.#k("logs-empty"), l.length !== 0), this.#p ? this.#V(0) : d && Array.from(u.children).includes(d.row) && this.#V(d.row.offsetTop - d.offset);
+	}
+	#V(e) {
+		let t = this.#k("log-list");
+		t.scrollTop !== e && (this.#m = e, t.scrollTop = e, this.#m = t.scrollTop);
 	}
 };
 function Ut(e) {
