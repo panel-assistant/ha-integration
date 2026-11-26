@@ -1917,14 +1917,62 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_abort(reason="install_worker_stopped")  # type: ignore[unreachable]
             return await self.async_step_panel_setup()
 
+        health = result.health
+        did = health.discovery_id
         known = (
-            self.hass.config_entries.async_entry_for_domain_unique_id(
-                DOMAIN, result.health.discovery_id
-            )
-            if result.health.discovery_id is not None
+            self.hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, did)
+            if did is not None
             else None
         )
-        if known is not None and known.source != SOURCE_IGNORE:
+        data: dict[str, Any] = {CONF_ADDRESS: receipt.target.address}
+        # Determine account handoff eligibility while historical Ignore still
+        # exists and the flow still carries its original discovery identity.
+        if (
+            result.installed_by_job
+            and health.installation_identity
+            and did is not None
+            and known is None
+            and retained is None
+            and self._pending_reinstall_entry is None
+            and not self._address_is_configured(receipt.target.address)
+            and not has_historical_owner(self.hass, health)
+        ):
+            data[CONF_LOCAL_ACCOUNT_SETUP_DID] = did
+
+        if known is not None and known.source == SOURCE_IGNORE:
+            # Core skips async_on_create_entry when replacing Ignore. Remove
+            # it explicitly so the receipt and Continue Setup still hand off.
+            try:
+                await self.hass.config_entries.async_remove(known.entry_id)
+            except asyncio.CancelledError:
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                raise
+            except Exception:
+                _LOGGER.exception("Unable to replace the ignored panel discovery")
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                return self._show_install_result_retry(
+                    receipt, "install_finalization_retry"
+                )
+            if self._flow_removed:
+                executor.release_finalizer(receipt.job_id, self.flow_id)  # type: ignore[unreachable]
+                self._finalizer_job_id = None
+                return self.async_abort(reason="install_worker_stopped")
+
+        if did is not None:
+            # A Companion card's provisional ID cannot identify the panel to
+            # its WebSocket before the first coordinator poll.
+            known = await self.async_set_unique_id(did, raise_on_progress=False)
+            if health.installation_identity:
+                data[CONF_INSTALL_IDENTITY] = True
+        if known is not None:
+            if known.source == SOURCE_IGNORE:
+                executor.release_finalizer(receipt.job_id, self.flow_id)
+                self._finalizer_job_id = None
+                return self._show_install_result_retry(
+                    receipt, "install_finalization_retry"
+                )
             # The panel was added meanwhile under another of its addresses.
             # That entry is what this install became; a second is never made.
             await executor.async_consume_finalization(
@@ -1934,20 +1982,10 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             close_offers(self.hass, receipt.target.address, self.flow_id, pressed=True)
             self._owe_device_setup(known)
             return self.async_abort(reason="already_configured")
-
-        data = {CONF_ADDRESS: receipt.target.address}
-        health = result.health
-        if (
-            result.installed_by_job
-            and health.installation_identity
-            and health.discovery_id is not None
-            and known is None
-            and retained is None
-            and self._pending_reinstall_entry is None
-            and not self._address_is_configured(receipt.target.address)
-            and not has_historical_owner(self.hass, health)
-        ):
-            data[CONF_LOCAL_ACCOUNT_SETUP_DID] = health.discovery_id
+        if self._address_is_configured(receipt.target.address):
+            executor.release_finalizer(receipt.job_id, self.flow_id)
+            self._finalizer_job_id = None
+            return self.async_abort(reason="already_configured")
 
         # The lease stays held through ConfigEntries' actual add.
         # async_on_create_entry hands HA's generated entry id to the executor,
