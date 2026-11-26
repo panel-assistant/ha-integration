@@ -917,3 +917,44 @@ async def test_an_area_cleared_before_the_first_mac_stays_blank(
         await entry.runtime_data.coordinator.async_refresh()
         await hass.async_block_till_done()
         assert _area_name(hass, card) is None
+
+
+async def test_an_area_set_and_cleared_before_the_first_mac_stays_blank(
+    hass: HomeAssistant,
+) -> None:
+    """An owner's Area edit settles the install default before any MAC arrives."""
+    _foreign_device(hass, "androidtv", SHELLY_MAC, "Bedroom")
+    entry = _loaded_entry(hass, installed=True)
+    initial_status = parse_status_response(
+        '{"warnings":[],"capabilities":[],"panel_assistant_device":'
+        '{"name":"Alpha panel"}}'
+    )
+    with (
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_health",
+            AsyncMock(return_value=replace(HEALTH, version="0.9.0", version_code=1144)),
+        ),
+        patch(
+            "custom_components.panel_assistant.client.HaPaneldClient.async_get_status",
+            AsyncMock(return_value=initial_status),
+        ) as get_status,
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = dr.async_get(hass)
+        card = registry.async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        )
+        assert _area_name(hass, card) is None
+        assert not card.connections
+        kitchen = ar.async_get(hass).async_get_or_create("Kitchen")
+        registry.async_update_device(card.id, area_id=kitchen.id)
+        await hass.async_block_till_done()
+        assert _area_name(hass, card) == "Kitchen"
+        registry.async_update_device(card.id, area_id=None)
+        await hass.async_block_till_done()
+        assert _area_name(hass, card) is None
+        get_status.return_value = _status_body(MAC_STATUS)
+        await entry.runtime_data.coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert _area_name(hass, card) is None

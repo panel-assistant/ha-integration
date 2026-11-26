@@ -36,6 +36,7 @@ from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import (
     async_follow_panel_name,
     async_refresh_panel_device,
+    async_settle_install_area_on_edit,
     panel_device_info,
     panel_reported_name,
 )
@@ -506,6 +507,7 @@ async def _async_setup_entry(hass: HomeAssistant, entry: HaPaneldConfigEntry) ->
     refresh_card()
     entry.async_on_unload(coordinator.async_add_listener(refresh_card))
     entry.async_on_unload(async_follow_panel_name(hass, entry, coordinator))
+    entry.async_on_unload(async_settle_install_area_on_edit(hass, entry))
     # Home Assistant facts the panel is told: pushed when its device, the area
     # registry or the site changes (see ``ha_facts.py``).
     entry.async_on_unload(async_get_ha_facts(hass).attach(entry))

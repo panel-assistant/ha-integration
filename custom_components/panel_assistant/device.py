@@ -200,12 +200,7 @@ def async_refresh_panel_device(
                 updates["area_id"] = ar.async_get(hass).async_get_or_create(reported).id
             elif sibling := _sibling_area(hass, registry, device.id, connections):
                 updates["area_id"] = sibling
-        hass.config_entries.async_update_entry(
-            entry,
-            data={
-                k: v for k, v in entry.data.items() if k != CONF_INSTALL_AREA_PENDING
-            },
-        )
+        _settle_install_area(hass, entry)
     if reported_name:
         updates["name"] = reported_name
     # Replace, rather than merge, only a stated and changed connection set.
@@ -213,6 +208,18 @@ def async_refresh_panel_device(
     if "connections" in fields and fields["connections"] != device.connections:
         updates["new_connections"] = fields["connections"]
     registry.async_update_device(device.id, **updates)
+
+
+@callback
+def _settle_install_area(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """End the one-time install Area default for this entry."""
+    if entry.data.get(CONF_INSTALL_AREA_PENDING):
+        hass.config_entries.async_update_entry(
+            entry,
+            data={
+                k: v for k, v in entry.data.items() if k != CONF_INSTALL_AREA_PENDING
+            },
+        )
 
 
 def _sibling_area(
@@ -249,6 +256,26 @@ def _sibling_area(
     if areas:
         _LOGGER.debug("Devices sharing the panel's MAC disagree on its Area: %s", areas)
     return None
+
+
+@callback
+def async_settle_install_area_on_edit(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> Callable[[], None]:
+    """End the one-time install Area default when the owner edits the Area."""
+    registry = dr.async_get(hass)
+
+    @callback
+    def registry_changed(event: Event[dr.EventDeviceRegistryUpdatedData]) -> None:
+        if event.data["action"] != "update" or "area_id" not in event.data["changes"]:
+            return
+        device = registry.async_get(event.data["device_id"])
+        if device is not None and (DOMAIN, entry.entry_id) in device.identifiers:
+            # Any Area edit settles the one-time install default: an owner who
+            # sets and then clears it before the panel's MAC is known keeps it blank.
+            _settle_install_area(hass, entry)
+
+    return hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, registry_changed)
 
 
 @callback
