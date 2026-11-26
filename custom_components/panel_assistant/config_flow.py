@@ -44,6 +44,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 
 from . import local_adb
@@ -1326,7 +1327,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self._show_release_preview_only()
         if self._pending_probe_state == "adb_unauthorized":
             return await self._async_authorize_adb()
-        return self._show_install_candidate_preview()
+        return await self._async_show_install_candidate_preview()
 
     async def async_step_authorize_adb(
         self, user_input: dict[str, Any] | None = None
@@ -1374,7 +1375,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="unknown")
         if self._pending_probe is None:
             return self._show_authorize_adb(self._authorization_errors)
-        return self._show_install_candidate_preview()
+        return await self._async_show_install_candidate_preview()
 
     async def _async_authorize_adb(self) -> ConfigFlowResult:
         """Use a key the panel already trusts, or offer it and wait for Allow."""
@@ -1396,7 +1397,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if probe.state is not InstallTargetState.ADB_UNAUTHORIZED:
             if errors := self._accept_authorized_probe(probe):
                 return self._show_authorize_adb(errors)
-            return self._show_install_candidate_preview()
+            return await self._async_show_install_candidate_preview()
 
         task = self.hass.async_create_task(
             async_wait_for_adb_allow(target.pinned, signer),
@@ -1466,7 +1467,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._pending_release.descriptor is None:
             return self._show_release_preview_only()
         if user_input is None:
-            return self._show_install_candidate_preview()
+            return await self._async_show_install_candidate_preview()
 
         # A kept entry may reinstall only after the clean-package probe.
         if self._address_is_configured(self._pending_address.stored_value) and (
@@ -1489,17 +1490,17 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             probe = await async_probe_install_target(target.pinned, credential.signer)
         except InstallNetworkError as err:
             self._refusal_cause = err
-            return self._show_install_candidate_preview(
+            return await self._async_show_install_candidate_preview(
                 {"base": _install_network_error(err)}
             )
         except AdbCredentialError as err:
             self._refusal_cause = err
-            return self._show_install_candidate_preview(
+            return await self._async_show_install_candidate_preview(
                 {"base": "adb_credential_error"}
             )
         except Exception:
             _LOGGER.exception("Unexpected exception while confirming installation")
-            return self._show_install_candidate_preview({"base": "unknown"})
+            return await self._async_show_install_candidate_preview({"base": "unknown"})
 
         if not _same_install_target(self._pending_probe, probe):
             self._refusal_cause = (
@@ -1509,7 +1510,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             # ADB stopped answering or no longer allows this Home Assistant:
             # the panel did not change, so name ADB as the authorize step does.
-            return self._show_install_candidate_preview(
+            return await self._async_show_install_candidate_preview(
                 {
                     "base": _ADB_LOST_ERRORS.get(
                         probe.state.value, "install_candidate_changed"
@@ -1528,7 +1529,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     admit_installed_target=True,
                 )
                 if not observed.target_installed:
-                    return self._show_install_candidate_preview(
+                    return await self._async_show_install_candidate_preview(
                         {"base": "installed_without_health"}
                     )
                 installed_bytes = await async_installed_artifact_size(
@@ -1538,11 +1539,11 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                     expected_root_mode=observed.root_mode,
                 )
             except InstallAdbError:
-                return self._show_install_candidate_preview(
+                return await self._async_show_install_candidate_preview(
                     {"base": "installed_without_health"}
                 )
             if installed_bytes is None:
-                return self._show_install_candidate_preview(
+                return await self._async_show_install_candidate_preview(
                     {"base": "installed_artifact_mismatch"}
                 )
             probe = replace(probe, installed_artifact_size=installed_bytes)
@@ -1573,22 +1574,22 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             )
         except InstallPlanError as err:
             self._refusal_cause = err
-            return self._show_install_candidate_preview(
+            return await self._async_show_install_candidate_preview(
                 {"base": "install_plan_rejected"}
             )
         except InstallJobError as err:
             self._refusal_cause = err
-            return self._show_install_candidate_preview(
+            return await self._async_show_install_candidate_preview(
                 {"base": "install_receipt_error"}
             )
         except Exception:
             _LOGGER.exception("Unexpected exception while creating an install job")
-            return self._show_install_candidate_preview({"base": "unknown"})
+            return await self._async_show_install_candidate_preview({"base": "unknown"})
 
         self._pending_job_id = receipt.job_id
         return await self._async_show_install_progress(receipt)
 
-    def _show_install_candidate_preview(
+    async def _async_show_install_candidate_preview(
         self, errors: dict[str, str] | None = None
     ) -> ConfigFlowResult:
         """Render the complete retained target and authenticated release plan."""
@@ -1603,6 +1604,7 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 "version": self._pending_release.version,
                 "tag": self._pending_release.tag,
                 "sha256": self._pending_release.sha256,
+                "portal_note": await self._async_portal_note(),
                 **INSTALL_RECOVERY_PLACEHOLDERS,
             }
         )
@@ -1623,6 +1625,24 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders=placeholders,
             errors=errors,
         )
+
+    async def _async_portal_note(self) -> str:
+        """The Meta Portal verifier paragraph, for a Portal only.
+
+        Every other panel keeps its package verifier, so the paragraph would
+        only alarm its owner. Portals report the model ``Portal``, ``Portal+``,
+        ``Portal Mini`` and so on; the vendor setup itself still decides by
+        the device codename.
+        """
+        assert self._pending_probe is not None
+        model = self._pending_probe.model or ""
+        if not model.casefold().startswith("portal"):
+            return ""
+        strings = await async_get_translations(
+            self.hass, self.hass.config.language, "common", [DOMAIN]
+        )
+        note = strings.get(f"component.{DOMAIN}.common.install_portal_verifier")
+        return f"\n\n{note}" if note else ""
 
     async def async_step_confirm_install_rc(
         self, user_input: dict[str, Any] | None = None
