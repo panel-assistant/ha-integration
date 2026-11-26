@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import aiohttp
@@ -10,15 +11,20 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.const import __version__ as ha_version
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
+    AiohttpClientMockResponse,
 )
 
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
-from custom_components.panel_assistant.repairs import SUPPORT_REPORT_SEND_URL
+from custom_components.panel_assistant.repairs import (
+    SUPPORT_REPORT_SEND_URL,
+    InstallerFailureFlow,
+)
 from custom_components.panel_assistant.repairs_failure import (
     COMPACT_REPORT_LIMIT,
     SUPPORT_REPORT_MARKER,
@@ -178,6 +184,7 @@ async def test_send_uploads_the_full_report_once_and_shows_its_reference(
         {"status": 201, "json": {"id": "PA-ILOU-0000"}},
         {"status": 201, "json": ["PA-7K3M-9QX2"]},
         {"status": 200, "json": {"id": REFERENCE}},
+        {"status": 302, "headers": {"Location": "https://example.com/elsewhere"}},
     ],
 )
 async def test_send_failure_keeps_the_owner_on_the_confirmation(
@@ -258,3 +265,101 @@ async def test_an_oversized_newest_event_is_trimmed_from_the_front(
         hass, issue_id
     )
     assert lines[0] in await async_support_report(hass, issue_id)
+
+
+async def test_send_never_follows_a_redirect(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    """The report goes only to the endpoint the confirmation names."""
+    issue_id = await _update_repair(hass)
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE, "received": "x"}
+    )
+    seen: list[Any] = []
+    match = aioclient_mock.match_request
+
+    async def spy(method: str, url: Any, **kwargs: Any) -> Any:
+        seen.append(kwargs.get("allow_redirects"))
+        return await match(method, url, **kwargs)
+
+    # The integration's shared session was bound to the mocker at setup.
+    object.__setattr__(async_get_clientsession(hass), "_request", spy)
+    sent = await _send(await hass_client(), issue_id)
+    assert sent["step_id"] == "report_sent"
+    assert seen == [False]
+
+
+async def test_simultaneous_confirmations_upload_once_and_share_the_reference(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    issue_id = await _update_repair(hass)
+    release = asyncio.Event()
+    entered = asyncio.Event()
+
+    async def held(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        entered.set()
+        await release.wait()
+        return AiohttpClientMockResponse(
+            method, url, status=201, json={"id": REFERENCE, "received": "x"}
+        )
+
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, side_effect=held)
+    client = await hass_client()
+    menus = [await _open(client, issue_id) for _ in range(2)]
+    for menu in menus:
+        await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+    confirms = [
+        asyncio.ensure_future(_step(client, menu["flow_id"], {})) for menu in menus
+    ]
+    await entered.wait()
+    # Both dialogs are waiting on the upload before it answers.
+    await asyncio.sleep(0.1)
+    release.set()
+    results = await asyncio.gather(*confirms)
+    assert [result["step_id"] for result in results] == ["report_sent"] * 2
+    assert {result["description_placeholders"]["reference"] for result in results} == {
+        REFERENCE
+    }
+    assert len(aioclient_mock.mock_calls) == 1
+
+
+async def test_a_closed_dialog_still_records_the_upload(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    """A report stored upstream keeps its reference even if no dialog waits."""
+    issue_id = await _update_repair(hass)
+    release = asyncio.Event()
+    entered = asyncio.Event()
+
+    async def held(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        entered.set()
+        await release.wait()
+        return AiohttpClientMockResponse(
+            method, url, status=201, json={"id": REFERENCE, "received": "x"}
+        )
+
+    aioclient_mock.post(SUPPORT_REPORT_SEND_URL, side_effect=held)
+    flow = InstallerFailureFlow()
+    flow.hass = hass
+    flow.issue_id = issue_id
+    # The step's wait is cancelled (dialog gone, Core stopping the flow).
+    confirm = asyncio.ensure_future(flow._async_send_report())
+    await entered.wait()
+    confirm.cancel()
+    release.set()
+    await hass.async_block_till_done()
+    assert confirm.cancelled()
+    record = (await _failure_store(hass).load())[issue_id]
+    assert record["sent"]["id"] == REFERENCE
+    again = await _send(await hass_client(), issue_id)
+    assert again["description_placeholders"]["reference"] == REFERENCE
+    assert len(aioclient_mock.mock_calls) == 1

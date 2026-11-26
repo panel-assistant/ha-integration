@@ -121,6 +121,44 @@ REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
 SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
 _SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
 _REPORT_REFERENCE = re.compile(r"^PA-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$")
+# Uploads in flight, by Repair: the report digest and the one task sending it.
+_SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
+
+
+async def _async_upload_report(
+    hass: HomeAssistant, issue_id: str, body: str, digest: str
+) -> str | None:
+    """POST the full report to the developer's intake only, never a redirect."""
+    try:
+        async with async_get_clientsession(hass).post(
+            SUPPORT_REPORT_SEND_URL,
+            data=body.encode("utf-8"),
+            headers={
+                "Content-Type": "text/markdown; charset=utf-8",
+                "X-Panel-Assistant-Version": INTEGRATION_VERSION,
+                "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
+                "X-Home-Assistant-Version": ha_version,
+            },
+            timeout=_SEND_TIMEOUT,
+            # The confirmation names this endpoint; a redirect could hand the
+            # unredacted report to another host.
+            allow_redirects=False,
+        ) as response:
+            if response.status != 201:
+                _LOGGER.warning(
+                    "Support report upload refused with HTTP %s", response.status
+                )
+                return None
+            reply = await response.json(content_type=None)
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        _LOGGER.warning("Support report upload failed: %s", type(err).__name__)
+        return None
+    reference = reply.get("id") if isinstance(reply, dict) else None
+    if not isinstance(reference, str) or not _REPORT_REFERENCE.fullmatch(reference):
+        _LOGGER.warning("Support report upload returned no valid reference")
+        return None
+    await async_record_sent_report(hass, issue_id, reference, digest)
+    return reference
 
 
 class PanelIdentityFlow(RepairsFlow):
@@ -510,33 +548,26 @@ class InstallerFailureFlow(RepairsFlow):
         sent = await async_sent_report(self.hass, self.issue_id)
         if sent is not None and sent["digest"] == digest:
             return sent["id"]
-        try:
-            async with async_get_clientsession(self.hass).post(
-                SUPPORT_REPORT_SEND_URL,
-                data=body.encode("utf-8"),
-                headers={
-                    "Content-Type": "text/markdown; charset=utf-8",
-                    "X-Panel-Assistant-Version": INTEGRATION_VERSION,
-                    "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
-                    "X-Home-Assistant-Version": ha_version,
-                },
-                timeout=_SEND_TIMEOUT,
-            ) as response:
-                if response.status != 201:
-                    _LOGGER.warning(
-                        "Support report upload refused with HTTP %s", response.status
-                    )
-                    return None
-                reply = await response.json(content_type=None)
-        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            _LOGGER.warning("Support report upload failed: %s", type(err).__name__)
-            return None
-        reference = reply.get("id") if isinstance(reply, dict) else None
-        if not isinstance(reference, str) or not _REPORT_REFERENCE.fullmatch(reference):
-            _LOGGER.warning("Support report upload returned no valid reference")
-            return None
-        await async_record_sent_report(self.hass, self.issue_id, reference, digest)
-        return reference
+        # Dialogs confirming the same report share one upload and one reference.
+        sends: dict[str, tuple[str, asyncio.Task[str | None]]] = (
+            self.hass.data.setdefault(_SENDS_IN_FLIGHT, {})
+        )
+        current = sends.get(self.issue_id)
+        if current is None or current[0] != digest:
+            task = self.hass.async_create_task(
+                _async_upload_report(self.hass, self.issue_id, body, digest),
+                "panel_assistant support report upload",
+            )
+            current = (digest, task)
+            sends[self.issue_id] = current
+
+            def _forget(done: asyncio.Task[str | None]) -> None:
+                if sends.get(self.issue_id) == (digest, done):
+                    del sends[self.issue_id]
+
+            task.add_done_callback(_forget)
+        # A closed dialog cancels only its wait: the upload still records its reference.
+        return await asyncio.shield(current[1])
 
     async def async_step_report_sent(
         self, user_input: dict[str, Any] | None = None
