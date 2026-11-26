@@ -143,6 +143,8 @@ _REPORT_REFERENCE = re.compile(r"^PA-[1-9][0-9]{5}$")
 _SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
 # What a send returns when the error was cleared while its dialog was open.
 _REPORT_CLEARED = ""
+# What a send returns when the report is no longer the one the owner confirmed.
+_REPORT_CHANGED = "changed"
 
 
 async def _async_upload_report(
@@ -397,6 +399,8 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_reason: str | None = None
         self._adb_authorization = AdbAuthorization()
         self._sent_reference: str | None = None
+        # The report the open Send confirmation describes.
+        self._confirmed_digest: str | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -545,11 +549,19 @@ class InstallerFailureFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         """Upload the full report after the owner confirms what it contains."""
         errors: dict[str, str] = {}
-        if user_input is not None:
+        if user_input is None:
+            # Send only the report this confirmation was opened for.
+            body = await async_support_report_upload(self.hass, self.issue_id)
+            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
+        else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
                 # Another dialog cleared this error: nothing is left to send.
                 return self.async_create_entry(data={})
+            if reference == _REPORT_CHANGED:
+                # The error was cleared and a new failure took this Repair, or
+                # it gained an event: show the Repair as it is now instead.
+                return await self.async_step_init()
             if reference is not None:
                 self._sent_reference = reference
                 return await self.async_step_report_sent()
@@ -569,6 +581,11 @@ class InstallerFailureFlow(RepairsFlow):
         body = await async_support_report_upload(self.hass, self.issue_id)
         digest = sha256(body.encode("utf-8")).hexdigest()
         sent = await async_sent_report(self.hass, self.issue_id, digest)
+        # Checked after the last await, so a cleared or replaced report is never sent.
+        if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
+            return _REPORT_CLEARED
+        if digest != self._confirmed_digest:
+            return _REPORT_CHANGED
         if sent is not None:
             return sent
         # Dialogs confirming the same report share one upload and one reference;
@@ -576,9 +593,6 @@ class InstallerFailureFlow(RepairsFlow):
         sends: dict[tuple[str, str], asyncio.Task[str | None]] = (
             self.hass.data.setdefault(_SENDS_IN_FLIGHT, {})
         )
-        if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
-            # Checked after the last await, so a cleared report is never sent.
-            return _REPORT_CLEARED
         key = (self.issue_id, digest)
         task = sends.get(key)
         if task is None:

@@ -359,6 +359,8 @@ async def test_a_closed_dialog_still_records_the_upload(
     flow = InstallerFailureFlow()
     flow.hass = hass
     flow.issue_id = issue_id
+    # The confirmation was shown for this report.
+    await flow.async_step_send_report()
     # The step's wait is cancelled (dialog gone, Core stopping the flow).
     confirm = asyncio.ensure_future(flow._async_send_report())
     await entered.wait()
@@ -444,3 +446,40 @@ async def test_a_report_cleared_in_another_dialog_is_never_sent(
     assert result["type"] == "create_entry"
     assert aioclient_mock.mock_calls == []
     assert issue_id not in await _failure_store(hass).load()
+
+
+async def test_a_stale_confirmation_never_sends_a_newer_failure(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    """A Send opened for a cleared report cannot send the failure that replaced it."""
+    issue_id = await _update_repair(hass)
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE, "received": "x"}
+    )
+    client = await hass_client()
+    stale = await _open(client, issue_id)
+    await _step(client, stale["flow_id"], {"next_step_id": "send_report"})
+    await async_clear_failure(hass, issue_id)
+    entry_id = hass.config_entries.async_entries(DOMAIN)[0].entry_id
+    await async_record_update_failure(
+        hass, entry_id, "Kitchen", "0.9.11", RuntimeError("a newer failure")
+    )
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is not None
+
+    result = await _step(client, stale["flow_id"], {})
+    assert result["type"] == "menu"
+    assert aioclient_mock.mock_calls == []
+    # The replacement Repair keeps its report and can still be sent on purpose.
+    assert "a newer failure" in report_field(
+        await _step(
+            client,
+            (await _open(client, issue_id))["flow_id"],
+            {"next_step_id": "support_report"},
+        )
+    )
+    sent = await _send(client, issue_id)
+    assert sent["step_id"] == "report_sent"
+    assert len(aioclient_mock.mock_calls) == 1
