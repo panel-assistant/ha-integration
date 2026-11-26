@@ -816,26 +816,27 @@ _STAGING_REFUSALS = {
 }
 
 
-def refusal_code(body: object) -> str | None:
-    """The short code a panel's stage or commit refusal body names, if usable.
+# A commit refusal Android answers before it claims the staged upload, so the
+# commit was not dispatched (commitApk: the token is unknown or was lost).
+COMMIT_NOT_DISPATCHED = frozenset({"stale-or-missing"})
+
+
+def refusal_code(body: object, key: str) -> str | None:
+    """The short code a refusal body names in ``key``, if usable.
 
     Stage refusals name it as ``error``; commit refusals as ``status`` (for
     example ``{"status": "stale-or-missing"}``). A code that is missing, long
     or not printable ASCII is dropped, so the owner gets the generic refusal
     rather than whatever the panel sent.
     """
-    if not isinstance(body, dict):
-        return None
-    for key in ("error", "status"):
-        code = body.get(key)
-        if (
-            isinstance(code, str)
-            and code
-            and code not in ("started", "busy")
-            and len(code) <= _MAX_REFUSAL_REASON_CHARS
-            and all(" " <= character <= "~" for character in code)
-        ):
-            return code
+    code = body.get(key) if isinstance(body, dict) else None
+    if (
+        isinstance(code, str)
+        and code
+        and len(code) <= _MAX_REFUSAL_REASON_CHARS
+        and all(" " <= character <= "~" for character in code)
+    ):
+        return code
     return None
 
 
@@ -847,10 +848,10 @@ def staging_refusal(code: str | None) -> UpdateRejectedError:
     return UpdateRejectedError(f"{words} ({code})" if words else code)
 
 
-def _body_code(body: bytes) -> str | None:
+def _body_code(body: bytes, key: str) -> str | None:
     """[refusal_code] for an HTTP refusal body, which may not be JSON."""
     try:
-        return refusal_code(_load_json_object(body))
+        return refusal_code(_load_json_object(body), key)
     except InvalidResponseError:
         return None
 
@@ -1365,8 +1366,12 @@ class HaPaneldClient:
             raise UpdateBusyError
         # Any other 4xx, and "no space" (507), are the panel saying no; so is
         # a server error that names a staging failure.
-        code = _body_code(body)
-        if 400 <= status < 500 or status == 507 or code in _STAGING_REFUSALS:
+        code = _body_code(body, "error")
+        if (
+            400 <= status < 500
+            or status == 507
+            or (status >= 500 and code in _STAGING_REFUSALS)
+        ):
             raise staging_refusal(code)
         raise CannotConnectError
 
@@ -1384,7 +1389,7 @@ class HaPaneldClient:
         if status == 403:
             raise UploadDisabledError
         if 400 <= status < 500:
-            raise staging_refusal(_body_code(body))
+            raise staging_refusal(_body_code(body, "status"))
         raise CannotConnectError
 
     async def async_discard_apk(self, token: str) -> None:

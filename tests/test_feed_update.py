@@ -1088,7 +1088,11 @@ async def test_upload_disabled_is_reported(
             "it could not prepare storage for the update (upload-staging-failed)",
         ),
         ((400, b"not json"), None, None),
-        (None, (409, b'{"status":"stale-or-missing"}'), "stale-or-missing"),
+        (
+            None,
+            (409, b'{"error":"ignored","status":"stale-or-missing"}'),
+            "stale-or-missing",
+        ),
     ],
 )
 async def test_http_staging_refusal_names_the_panels_reason(
@@ -1125,14 +1129,22 @@ async def test_http_staging_refusal_names_the_panels_reason(
         }
 
 
-@pytest.mark.parametrize("body", [b"", b'{"ok":false,"error":"a-future-code"}'])
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [
+        (500, b""),
+        (500, b'{"ok":false,"error":"a-future-code"}'),
+        (502, b'{"ok":false,"status":"upload-staging-failed"}'),
+        (307, b'{"ok":false,"error":"upload-staging-failed"}'),
+    ],
+)
 async def test_http_stage_server_error_without_a_staging_code_is_unreachable(
-    hass: HomeAssistant, delivery: SimpleNamespace, body: bytes
+    hass: HomeAssistant, delivery: SimpleNamespace, status: int, body: bytes
 ) -> None:
-    """A 5xx that names no staging failure keeps reading as no connection."""
+    """Only a 5xx naming a staging failure in its error field is a refusal."""
     entity, client = _entity(hass)
     http = HaPaneldClient(MagicMock(), normalize_address("panel.local"))
-    http._async_post_bounded = AsyncMock(return_value=(500, body))  # type: ignore[method-assign]
+    http._async_post_bounded = AsyncMock(return_value=(status, body))  # type: ignore[method-assign]
     client.async_stage_apk = http.async_stage_apk
 
     with pytest.raises(HomeAssistantError) as error:

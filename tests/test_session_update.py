@@ -862,18 +862,55 @@ async def test_a_staging_refusal_without_a_usable_code_stays_generic(
     assert (await _refused(entity)).translation_key == "update_rejected"
 
 
-async def test_a_codeless_commit_refusal_still_reads_as_unanswered(
-    hass: HomeAssistant, offline: Any
+@pytest.mark.parametrize(
+    ("body", "expected", "kept"),
+    [
+        # commitApk answers this before claiming the upload: nothing was sent.
+        (
+            {"status": "stale-or-missing", "error": "ignored"},
+            "update_refused_by_panel",
+            False,
+        ),
+        # No proof the commit was not dispatched: it may have acted.
+        ({"status": "a-future-code"}, "update_not_accepted", True),
+        ({"ok": False, "error": "stale-or-missing"}, "update_not_accepted", True),
+        ({"ok": False}, "update_not_accepted", True),
+    ],
+)
+async def test_a_commit_refusal_keeps_its_receipt_unless_not_dispatched(
+    hass: HomeAssistant, offline: Any, body: dict[str, Any], expected: str, kept: bool
 ) -> None:
-    """Without a named code the panel may have acted, so nothing changes."""
+    """Only a refusal Android sends before claiming the upload drops the receipt."""
     entity, panel = offline
 
     async def refuse(_args: dict[str, Any]) -> list[Answer]:
-        return [("refused", "failed", {"ok": False})]
+        return [("refused", "failed", body)]
 
     panel.answers["install.apk.commit"] = refuse
 
-    assert (await _refused(entity)).translation_key == "update_not_accepted"
+    error = await _refused(entity)
+
+    assert error.translation_key == expected
+    if expected == "update_refused_by_panel":
+        assert error.translation_placeholders["reason"] == "stale-or-missing"
+    report = await async_support_report(
+        hass, panel_failure_issue_id(f"update:{entity._entry_id}")
+    )
+    assert report is not None
+    assert (".apk_submission: True" in report) is kept
+
+
+async def test_a_stage_refusal_reads_only_its_error_field(
+    hass: HomeAssistant, offline: Any
+) -> None:
+    entity, panel = offline
+
+    async def refuse(_args: dict[str, Any]) -> list[Answer]:
+        return [("refused", "failed", {"ok": False, "status": "blob-unavailable"})]
+
+    panel.answers["install.apk"] = refuse
+
+    assert (await _refused(entity)).translation_key == "update_rejected"
 
 
 async def test_a_commit_the_owner_approves_installs_in_one_go(
