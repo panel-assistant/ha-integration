@@ -536,12 +536,16 @@ class SessionCarrier:
         error = _refusal(outcome.result, "error")
         raise PanelRestoreRefusedError(error if isinstance(error, str) else "refused")
 
-    async def async_stage_apk(self, apk: bytes) -> StagedApk:
+    async def async_stage_apk(
+        self, apk: bytes, *, before_dispatch: Callable[[], None] | None = None
+    ) -> StagedApk:
         """Offer the exact verified bytes for the panel to fetch and inspect."""
         self._managing_session()
         blobs = async_get_blobs(self._hass)
         token, reference = await blobs.async_download(self._entry_id, apk, APK_TYPE)
         try:
+            if before_dispatch is not None:
+                before_dispatch()
             outcome = await self._request(
                 OP_STAGE,
                 APK_STAGE_TIMEOUT_SECONDS,
@@ -677,12 +681,20 @@ class SessionFirst:
             return data, None
         return data, self._session.backup_fingerprint
 
-    async def async_stage_apk(self, apk: bytes) -> StagedApk:
+    async def async_stage_apk(
+        self, apk: bytes, *, before_dispatch: Callable[[], None] | None = None
+    ) -> StagedApk:
         """Hand the panel app bytes to inspect; a second stage only replaces it."""
+
+        async def stage_over_http(client: HaPaneldClient) -> StagedApk:
+            if before_dispatch is not None:
+                before_dispatch()
+            return await client.async_stage_apk(apk)
+
         return await self._first(
             "install.apk",
-            lambda: self._session.async_stage_apk(apk),
-            lambda client: client.async_stage_apk(apk),
+            lambda: self._session.async_stage_apk(apk, before_dispatch=before_dispatch),
+            stage_over_http,
         )
 
     async def async_commit_apk(

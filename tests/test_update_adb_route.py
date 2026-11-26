@@ -138,6 +138,7 @@ async def route(hass: HomeAssistant, tmp_path, monkeypatch: pytest.MonkeyPatch):
     address = normalize_address("192.168.1.10")
     client = SimpleNamespace(
         address=address,
+        address_revision=0,
         async_backup_panel=AsyncMock(return_value=_backup()),
         async_get_panel_install_status=AsyncMock(
             return_value=PanelInstallStatus(running=False, component="")

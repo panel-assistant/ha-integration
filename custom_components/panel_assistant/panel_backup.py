@@ -473,6 +473,7 @@ class PanelBackupStore:
         version_code: int | None = None,
         fingerprint: str | None = None,
         reclaim_did: str | None = None,
+        before_save: Callable[[], None] | None = None,
     ) -> PanelBackupSnapshot:
         """Verify one archive and keep what it adds; an unchanged one adds nothing."""
         now = dt_util.utcnow()
@@ -487,7 +488,7 @@ class PanelBackupStore:
                 )
             except PanelBackupInvalidError:
                 self._append_log(panel, _stamp(now), "failed", "unreadable archive")
-                await self._async_save(panels)
+                await self._async_save(panels, before_save=before_save)
                 raise
             record, new_bytes, new_entries = written
             record["fingerprint"] = fingerprint
@@ -498,7 +499,7 @@ class PanelBackupStore:
                 self._append_log(panel, _stamp(now), "unchanged", newest["id"])
                 if reclaim_did is not None:
                     self._set_reclaim_discovery(panel, reclaim_did, newest["id"])
-                await self._async_save(panels)
+                await self._async_save(panels, before_save=before_save)
                 self._wake_after_backup(entry_id)
                 return replace(
                     PanelBackupSnapshot.from_record(newest), new_bytes=0, new_entries=[]
@@ -509,7 +510,7 @@ class PanelBackupStore:
             self._append_log(panel, record["taken_at"], "stored", record["id"])
             if reclaim_did is not None:
                 self._set_reclaim_discovery(panel, reclaim_did, record["id"])
-            await self._async_prune_locked(panels, save=True)
+            await self._async_prune_locked(panels, save=True, before_save=before_save)
             self._wake_after_backup(entry_id)
             return PanelBackupSnapshot.from_record(record)
 
@@ -911,8 +912,16 @@ class PanelBackupStore:
             for entry_id, panel in self._panels.items()
         }
 
-    async def _async_save(self, panels: _Panels, *, best_effort: bool = False) -> None:
+    async def _async_save(
+        self,
+        panels: _Panels,
+        *,
+        best_effort: bool = False,
+        before_save: Callable[[], None] | None = None,
+    ) -> None:
         async def _commit() -> None:
+            if before_save is not None:
+                before_save()
             try:
                 await self._store.async_save({"panels": panels})
             except OSError as err:
@@ -959,7 +968,13 @@ class PanelBackupStore:
         panel["log"].insert(0, {"at": at, "event": event, "detail": detail})
         del panel["log"][_LOG_LENGTH:]
 
-    async def _async_prune_locked(self, panels: _Panels, *, save: bool = False) -> None:
+    async def _async_prune_locked(
+        self,
+        panels: _Panels,
+        *,
+        save: bool = False,
+        before_save: Callable[[], None] | None = None,
+    ) -> None:
         now = dt_util.utcnow()
         changed = False
         for entry_id in list(panels):
@@ -985,7 +1000,7 @@ class PanelBackupStore:
                     self._append_log(panel, _stamp(now), "thinned", record["id"])
                 changed = True
         if changed or save:
-            await self._async_save(panels)
+            await self._async_save(panels, before_save=before_save)
         referenced = {
             entry["sha256"]
             for panel in panels.values()
@@ -1162,6 +1177,7 @@ async def async_store_panel_backup(
     trigger: str = TRIGGER_BEFORE_UPDATE,
     fingerprint: str | None = None,
     reclaim_did: str | None = None,
+    before_save: Callable[[], None] | None = None,
 ) -> PanelBackupSnapshot:
     """Verify one backup and keep it in the panel's store."""
     store = async_get_panel_backups(hass)
@@ -1174,6 +1190,7 @@ async def async_store_panel_backup(
         version_code=version_code,
         fingerprint=fingerprint,
         reclaim_did=reclaim_did,
+        before_save=before_save,
     )
 
 
