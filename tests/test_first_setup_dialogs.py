@@ -178,6 +178,44 @@ async def test_closing_the_install_dialog_stops_its_progress_ring(
     assert job.phase is InstallPhase.HEALTHY_UNCLAIMED
 
 
+async def test_closing_while_the_install_starts_leaves_no_progress_watch(
+    hass: HomeAssistant,
+    harness: Harness,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A dialog closed while its install worker starts watches nothing after."""
+    starting, release = asyncio.Event(), asyncio.Event()
+    ensure = install_executor.InstallExecutor.async_ensure_job
+
+    async def held(self: Any, job_id: str) -> Any:
+        starting.set()
+        await release.wait()
+        return await ensure(self, job_id)
+
+    monkeypatch.setattr(install_executor.InstallExecutor, "async_ensure_job", held)
+    harness.expected_version = "0.1.0"
+    monkeypatch.setattr(install_executor, "async_verify_installed_target", AsyncMock())
+    _executor_health_names_the_panel(monkeypatch)
+    await seed_phase(hass, InstallPhase.DOWNLOADING)
+    updates = _progress_updates(hass)
+    with _app_answers({SEEDED_IP: PANEL_DID}):
+        menu = await _add(hass, SEEDED_IP)
+        flow = hass.config_entries.flow._progress[menu["flow_id"]]
+        pressed = asyncio.create_task(_choose(hass, menu, "resume_install"))
+        await starting.wait()
+        hass.config_entries.flow.async_abort(menu["flow_id"])
+        release.set()
+        with contextlib.suppress(UnknownFlow):
+            await pressed
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert flow._progress_ticker is None
+    assert flow._progress_waiter is None
+    assert updates.get(menu["flow_id"]) is None
+    (job,) = await (await async_get_install_job_manager(hass)).async_list()
+    assert job.phase is InstallPhase.HEALTHY_UNCLAIMED
+
+
 @pytest.fixture
 def unbound_entry(hass: HomeAssistant) -> MockConfigEntry:
     """A panel installed but not yet signed in to Home Assistant."""

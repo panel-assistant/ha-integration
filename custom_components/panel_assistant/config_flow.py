@@ -951,6 +951,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         waiter = self._setup_waiter
         started_now = waiter is None
         if waiter is None:
+            if self._flow_removed:
+                # Closed during the read that led here: start no wait.
+                return self.async_abort(reason="install_worker_stopped")
             # Created before any await, so a second request sees this wait.
             waiter = self._setup_waiter = self.hass.async_create_background_task(
                 self._async_wait_for_setup(client),
@@ -1832,6 +1835,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_install_result()
             return self.async_abort(reason="install_worker_stopped")
 
+        if self._flow_removed:
+            # Closed while the worker was started: it runs on, unwatched.
+            return self.async_abort(reason="install_worker_stopped")
         self._progress_action = "installing"
         self._progress_waiter = self.hass.async_create_task(
             executor.async_wait(receipt.job_id, until_webview=True),

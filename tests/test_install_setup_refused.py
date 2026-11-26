@@ -421,3 +421,55 @@ async def test_a_double_submit_starts_one_wait(
     assert (await _stored(hass, receipt.job_id)).phase is (
         InstallPhase.HEALTHY_UNCLAIMED
     )
+
+
+async def test_closing_during_the_retry_read_starts_no_wait(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """A dialog closed while Submit re-reads the setup stays closed."""
+    harness.expected_version = "0.1.0"
+    receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    reading, release = asyncio.Event(), asyncio.Event()
+    hold = False
+
+    async def read(*_args: object) -> PanelSetupState:
+        if hold:
+            reading.set()
+            await release.wait()
+        return PanelSetupState(complete=False)
+
+    offer = AsyncMock()
+    with (
+        patch.object(HaPaneldClient, "async_get_setup_state", side_effect=read),
+        patch(f"{FLOW}.async_offer_ha_url", offer),
+        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0),
+    ):
+        shown = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "repair_finalize"},
+            data={"job_id": receipt.job_id},
+        )
+        await hass.async_block_till_done(wait_background_tasks=True)
+        form = await hass.config_entries.flow.async_configure(shown["flow_id"])
+        assert form["step_id"] == "panel_setup_check"
+        flow = hass.config_entries.flow._progress[shown["flow_id"]]
+        offer.reset_mock()
+        hold = True
+        retry = asyncio.create_task(
+            hass.config_entries.flow.async_configure(shown["flow_id"], {})
+        )
+        await reading.wait()
+        hass.config_entries.flow.async_abort(shown["flow_id"])
+        release.set()
+        with contextlib.suppress(UnknownFlow):
+            await retry
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert flow._setup_waiter is None
+    offer.assert_not_awaited()
+    assert hass.config_entries.flow.async_progress() == []
+    assert (await _stored(hass, receipt.job_id)).phase is (
+        InstallPhase.HEALTHY_UNCLAIMED
+    )
