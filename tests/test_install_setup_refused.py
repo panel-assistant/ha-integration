@@ -7,19 +7,25 @@ answered over HTTP, refusals included.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, UnknownFlow
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
 )
 
 from custom_components.panel_assistant import install_executor
-from custom_components.panel_assistant.client import HaPaneldClient, PanelSetupState
+from custom_components.panel_assistant.client import (
+    HaPaneldClient,
+    PanelSetupState,
+    RequestRefusedError,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.install_jobs import InstallPhase
 
@@ -257,3 +263,84 @@ async def test_a_setup_finished_before_the_wait_shows_goes_straight_on(
     assert reads.await_count == 3
     consumed = await _stored(hass, receipt.job_id)
     assert consumed.phase is InstallPhase.CONSUMED
+
+
+async def test_closing_during_the_address_offer_starts_no_wait(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """A dialog closed while the panel is told where Home Assistant is stays closed.
+
+    The wait used to start after the close and kept reading the panel's
+    setup with no dialog left to move on.
+    """
+    harness.expected_version = "0.1.0"
+    receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    reads = AsyncMock(return_value=PanelSetupState(complete=False))
+    offering, release = asyncio.Event(), asyncio.Event()
+
+    async def offer(*_args: object) -> None:
+        offering.set()
+        await release.wait()
+
+    with (
+        patch.object(HaPaneldClient, "async_get_setup_state", reads),
+        patch(f"{FLOW}.async_offer_ha_url", side_effect=offer),
+    ):
+        opening = asyncio.create_task(
+            hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": "repair_finalize"},
+                data={"job_id": receipt.job_id},
+            )
+        )
+        await offering.wait()
+        [progress] = hass.config_entries.flow.async_progress(include_uninitialized=True)
+        flow = hass.config_entries.flow._progress[progress["flow_id"]]
+        hass.config_entries.flow.async_abort(progress["flow_id"])
+        release.set()
+        with contextlib.suppress(UnknownFlow):
+            await opening
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert flow._setup_waiter is None
+    assert reads.await_count == 1
+    assert hass.config_entries.flow.async_progress() == []
+    assert (await _stored(hass, receipt.job_id)).phase is (
+        InstallPhase.HEALTHY_UNCLAIMED
+    )
+
+
+async def test_the_wait_reports_its_own_ending_not_an_earlier_refusal(
+    hass: HomeAssistant,
+    harness: Harness,
+    panel_setup_http: AiohttpClientMocker,
+) -> None:
+    """A refusal before the wait does not outlive the wait's own answers."""
+    harness.expected_version = "0.1.0"
+    receipt, _manager = await seed_phase(hass, InstallPhase.HEALTHY_UNCLAIMED)
+    reads = AsyncMock(
+        side_effect=[
+            RequestRefusedError(403, "host not allowed"),
+            PanelSetupState(complete=False),
+        ]
+    )
+    with (
+        patch.object(HaPaneldClient, "async_get_setup_state", reads),
+        patch(f"{FLOW}._SETUP_WATCH_SECONDS", 0),
+    ):
+        shown = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": "repair_finalize"},
+            data={"job_id": receipt.job_id},
+        )
+        if shown["type"] is FlowResultType.SHOW_PROGRESS:
+            await hass.async_block_till_done(wait_background_tasks=True)
+            shown = await hass.config_entries.flow.async_configure(shown["flow_id"])
+        hass.config_entries.flow.async_abort(shown["flow_id"])
+
+    assert reads.await_count == 2
+    assert shown["step_id"] == "panel_setup_check"
+    assert shown["errors"] == {"base": "panel_setup_not_finished"}
+    assert "refusal" not in shown["description_placeholders"]

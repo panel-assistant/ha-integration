@@ -952,6 +952,9 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         started_now = waiter is None
         if waiter is None:
             await async_offer_ha_url(self.hass, client)
+            if self._flow_removed:
+                # Closed while the address was offered: start no wait.
+                return self.async_abort(reason="install_worker_stopped")
             waiter = self._setup_waiter = self.hass.async_create_background_task(
                 self._async_wait_for_setup(client),
                 f"{DOMAIN} wait for panel setup {self.flow_id}",
@@ -987,6 +990,8 @@ class HaPaneldConfigFlow(ConfigFlow, domain=DOMAIN):
         panel whose two setup reads disagree cannot send the flow round
         between this wait and the step after it without a pause.
         """
+        # Only this wait's own reads say why it ended.
+        self._setup_refusal = None
         deadline = asyncio.get_running_loop().time() + _SETUP_WATCH_SECONDS
         if self._setup_waited:
             await asyncio.sleep(_SETUP_POLL_SECONDS)
@@ -2834,6 +2839,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
 
     _removal_risks_url: str | None = None
     _onboarding_waiter: asyncio.Task[None] | None = None
+    _removed = False
 
     def __init__(self) -> None:
         self._adb_authorization = AdbAuthorization()
@@ -2972,6 +2978,9 @@ class HaPaneldOptionsFlow(OptionsFlow):
         waiter = self._onboarding_waiter
         if waiter is None:
             await async_offer_ha_url(self.hass, client)
+            if self._removed:
+                # Closed while the address was offered; never shown.
+                return self.async_abort(reason="unknown")
             waiter = self._onboarding_waiter = self.hass.async_create_background_task(
                 self._async_wait_for_sign_in(),
                 f"{DOMAIN} wait for panel sign-in {self.flow_id}",
@@ -3017,6 +3026,7 @@ class HaPaneldOptionsFlow(OptionsFlow):
 
     def async_remove(self) -> None:
         """Stop waiting for the panel when the dialog closes."""
+        self._removed = True
         if self._onboarding_waiter is not None and not self._onboarding_waiter.done():
             self._onboarding_waiter.cancel()
 

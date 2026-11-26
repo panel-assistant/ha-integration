@@ -10,6 +10,7 @@ install tests run the real receipt store and executor behind the harness.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from itertools import pairwise
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -20,6 +21,7 @@ from homeassistant.core import Event, HomeAssistant
 from homeassistant.data_entry_flow import (
     EVENT_DATA_ENTRY_FLOW_PROGRESS_UPDATE,
     FlowResultType,
+    UnknownFlow,
 )
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -262,3 +264,35 @@ async def test_continue_setup_says_when_its_wait_ran_out_and_waits_again(
             assert waiting["step_id"] == "onboarding"
             hass.config_entries.options.async_abort(shown["flow_id"])
             await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_closing_continue_setup_during_the_address_offer_starts_no_wait(
+    hass: HomeAssistant, unbound_entry: MockConfigEntry
+) -> None:
+    """Continue setup closed while the panel is told where Home Assistant is.
+
+    The wait used to start after the close and ran on with no dialog.
+    """
+    offering, release = asyncio.Event(), asyncio.Event()
+
+    async def offer(*_args: object) -> None:
+        offering.set()
+        await release.wait()
+
+    menu = await hass.config_entries.options.async_init(unbound_entry.entry_id)
+    assert menu["type"] is FlowResultType.MENU
+    flow = hass.config_entries.options._progress[menu["flow_id"]]
+    with patch(f"{FLOW}.async_offer_ha_url", side_effect=offer):
+        pressed = asyncio.create_task(
+            hass.config_entries.options.async_configure(
+                menu["flow_id"], {"next_step_id": "onboarding"}
+            )
+        )
+        await offering.wait()
+        hass.config_entries.options.async_abort(menu["flow_id"])
+        release.set()
+        with contextlib.suppress(UnknownFlow):
+            await pressed
+
+    assert flow._onboarding_waiter is None
+    assert hass.config_entries.options.async_progress() == []
