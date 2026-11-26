@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant import config_entries
 from homeassistant.auth.models import User
-from homeassistant.config_entries import FlowType
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -199,13 +198,17 @@ async def test_network_enrollment_requires_verified_new_installation(
         assert entries == [existing]
         assert existing.data[CONF_TRANSPORT_USER_ID] == "owner"
         assert existing.options == {"saved": True}
-        assert result["type"] is (
-            FlowResultType.FORM if scenario == "retained" else FlowResultType.ABORT
-        )
+        # The retained panel's setup is already finished, so the reinstall
+        # rejoins its entry at once instead of asking for a Submit.
+        assert result["type"] is FlowResultType.ABORT
+        if scenario == "retained":
+            assert result["reason"] == "reinstall_successful"
     else:
         assert result["type"] is FlowResultType.CREATE_ENTRY
         assert result["result"].data[CONF_ADDRESS] == receipt.target.address
-        assert result["next_flow"][0] is FlowType.OPTIONS_FLOW
+        # The install ends at its entry; no options flow is left open after it.
+        assert "next_flow" not in result
+        assert hass.config_entries.options.async_progress() == []
 
 
 @pytest.mark.usefixtures("forced_socket_cleanup")
