@@ -28,7 +28,12 @@ from .coordinator import (
 from .device import version_with_build
 from .foreign_ha import foreign_ha_issue_id
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
-from .panel_storage import StorageHistory, async_get_panel_storage, storage_timestamp
+from .panel_storage import (
+    STORAGE_CATEGORIES,
+    StorageHistory,
+    async_get_panel_storage,
+    storage_timestamp,
+)
 
 
 async def async_setup_entry(
@@ -148,6 +153,21 @@ class PanelAvailableStorageSensor(PanelCoordinatorEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.DATA_SIZE
     _attr_native_unit_of_measurement = UnitOfInformation.BYTES
     _attr_state_class = SensorStateClass.MEASUREMENT
+    # The breakdown moves with every sample's time; the recorder keeps only the
+    # free-space value, and the entity page still shows the whole breakdown.
+    _unrecorded_attributes = frozenset(
+        {
+            "measured_at",
+            "baseline_at",
+            "health_checked_at",
+            *(f"{key}_bytes" for key in STORAGE_CATEGORIES),
+            *(
+                f"{key}_{suffix}"
+                for key in ("available", *STORAGE_CATEGORIES)
+                for suffix in ("change_bytes", "baseline_at")
+            ),
+        }
+    )
 
     def __init__(self, entry: HaPaneldConfigEntry) -> None:
         """Attach the sensor to the existing panel device."""
