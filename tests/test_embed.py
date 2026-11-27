@@ -471,9 +471,11 @@ async def test_panels_list_by_device_name_falling_back_to_title(
         "state",
         "device_id",
         "catalog",
+        "connection",
     }
     assert reply["result"]["panels"][1]["device_id"] is not None
     assert reply["result"]["panels"][2]["device_id"] is None
+    assert "connection" not in reply["result"]["panels"][2]
 
     device_registry = dr.async_get(hass)
     device = device_registry.async_get_device_by_identifier(

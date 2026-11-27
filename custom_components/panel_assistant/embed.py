@@ -420,6 +420,17 @@ def _panel_device(hass: HomeAssistant, entry: ConfigEntry) -> dr.DeviceEntry | N
     )
 
 
+def _connection_evidence(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+    runtime = getattr(entry, "runtime_data", None)
+    if entry.state is not ConfigEntryState.LOADED or runtime is None:
+        return {}
+    coordinator = getattr(runtime, "coordinator", None)
+    if coordinator is None or live_ui_session(hass, entry.entry_id) is not None:
+        return {}
+    evidence = getattr(coordinator, "connection_evidence", None)
+    return {"connection": evidence} if isinstance(evidence, dict) else {}
+
+
 @callback
 def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
     """The panels attached to Home Assistant, by display name, for the sidebar."""
@@ -433,6 +444,7 @@ def panel_rows(hass: HomeAssistant) -> list[dict[str, Any]]:
             "entry_id": entry.entry_id,
             "title": panel_display_name(hass, entry),
             "state": panel_state(entry),
+            **_connection_evidence(hass, entry),
             **(
                 {"reason": reason}
                 if (reason := panel_restart_reason(entry)) is not None
@@ -538,6 +550,16 @@ def ws_sidebar_updates(
                 )
             )
 
+    def sidebar_signature(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # A successful poll advances the timestamp without changing the panel's
+        # status. Keep the push quiet; embed_panels still answers with fresh data.
+        return [
+            {**row, "connection": {**row["connection"], "last_success": None}}
+            if row["state"] == "reachable" and "connection" in row
+            else row
+            for row in rows
+        ]
+
     @callback
     def flush() -> None:
         nonlocal handle, sent, force
@@ -553,7 +575,7 @@ def ws_sidebar_updates(
             connection.send_error(msg_id, "unauthorized", "Administrator required")
             return
         rows = panel_rows(hass)
-        if force or rows != sent:
+        if force or sent is None or sidebar_signature(rows) != sidebar_signature(sent):
             sent = rows
             connection.send_message(
                 event_message(msg_id, {"kind": "panels", "panels": rows})

@@ -10,12 +10,23 @@ idle Home Assistant sends nothing.
 
 from __future__ import annotations
 
+import errno
+import socket
+import ssl
 from collections.abc import AsyncGenerator
+from dataclasses import replace
 from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from aiohttp import (
+    ClientConnectorDNSError,
+    ClientConnectorError,
+    ClientConnectorSSLError,
+    ConnectionTimeoutError,
+)
+from aiohttp.client_reqrep import ConnectionKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
@@ -26,7 +37,11 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.client import (
+    CannotConnectError,
+    HaPaneldClient,
+    NoAnswerError,
+)
 from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.device_profiles import async_get_profile_library
 from custom_components.panel_assistant.repairs_restart import (
@@ -40,7 +55,7 @@ from custom_components.panel_assistant.transport_sessions import (
 )
 
 from .test_availability import STORED, _connect, _load, _poll
-from .test_transport import HEALTH, STATUS, WsClientFactory
+from .test_transport import HEALTH, OTHER_DID, STATUS, WsClientFactory
 
 SUBSCRIBE = {"type": "panel_assistant/sidebar_updates"}
 
@@ -93,7 +108,14 @@ async def test_first_event_is_the_whole_list_and_an_idle_hour_sends_nothing(
     assert [(p["entry_id"], p["state"]) for p in panels] == [
         (entry.entry_id, "reachable")
     ]
-    assert set(panels[0]) == {"entry_id", "title", "state", "device_id", "catalog"}
+    assert set(panels[0]) == {
+        "entry_id",
+        "title",
+        "state",
+        "device_id",
+        "catalog",
+        "connection",
+    }
 
     # Every poll of the hour answers the same, so the list is never sent again.
     with (
@@ -123,6 +145,98 @@ async def test_a_poll_that_changes_reachability_pushes_the_list(
     assert _only_panels(await _events(hass, client))[0]["state"] == "reachable"
 
 
+_HTTP_KEY = ConnectionKey(STORED, 8888, False, False, None, None, None)
+
+
+@pytest.mark.parametrize(
+    ("error", "outcome"),
+    [
+        (ConnectionTimeoutError(), "timeout"),
+        (
+            ClientConnectorError(_HTTP_KEY, ConnectionRefusedError(errno.ECONNREFUSED)),
+            "refused",
+        ),
+        (ClientConnectorSSLError(_HTTP_KEY, ssl.SSLError()), "tls"),
+        (ClientConnectorDNSError(_HTTP_KEY, socket.gaierror(socket.EAI_NONAME)), "dns"),
+    ],
+    ids=["timeout", "refused", "tls", "dns"],
+)
+async def test_admin_sidebar_reports_real_http_poll_failure_and_retains_last_success(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    aioclient_mock: Any,
+    entry: MockConfigEntry,
+    error: Exception,
+    outcome: str,
+) -> None:
+    client = await _subscribe(hass, hass_ws_client)
+    before = _only_panels(await _events(hass, client))[0]["connection"]
+    address = "http://panel.local:8888/api/v1/health"
+    assert before["attempt"] == {"address": address, "outcome": "answered"}
+    assert dt_util.parse_datetime(before["last_success"]) is not None
+
+    aioclient_mock.get(address, exc=error)
+    await entry.runtime_data.coordinator.async_refresh()
+    failure = _only_panels(await _events(hass, client))[0]
+    assert failure["state"] == "unreachable"
+    assert failure["connection"] == {
+        "live_session": False,
+        "last_success": before["last_success"],
+        "attempt": {"address": address, "outcome": outcome},
+    }
+
+    await entry.runtime_data.coordinator.async_refresh()
+    assert await _events(hass, client) == []
+
+
+async def test_consecutive_failed_polls_push_current_route_outcomes(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
+) -> None:
+    coordinator = entry.runtime_data.coordinator
+    alternate = "192.168.1.29"
+    coordinator._last_hello = (alternate, (), None)
+    client = await _subscribe(hass, hass_ws_client)
+    before = _only_panels(await _events(hass, client))[0]
+    calls: list[str] = []
+    different_panel = False
+
+    async def get_health(panel_client: HaPaneldClient) -> Any:
+        calls.append(panel_client.address.host)
+        if different_panel and panel_client.address.host == STORED:
+            return replace(HEALTH, discovery_id=OTHER_DID)
+        raise NoAnswerError() from ConnectionTimeoutError()
+
+    with patch.object(HaPaneldClient, "async_get_health", new=get_health):
+        await coordinator.async_refresh()
+        failure = _only_panels(await _events(hass, client))[0]
+        assert failure["state"] == "unreachable"
+        assert failure["connection"]["attempt"]["outcome"] == "timeout"
+        assert failure["connection"]["recovery"] == [
+            {"address": f"http://{alternate}:8888/api/v1/health", "outcome": "timeout"}
+        ]
+        assert calls == [STORED, alternate]
+
+        calls.clear()
+        different_panel = True
+        await coordinator.async_refresh()
+        events = await _events(hass, client)
+        assert calls == [STORED]
+        await client.send_json_auto_id({"type": "panel_assistant/embed_panels"})
+        listed = (await client.receive_json())["result"]["panels"][0]
+        assert listed["state"] == "unreachable"
+        assert listed["connection"]["attempt"]["outcome"] == "identity"
+        assert (
+            listed["connection"]["last_success"] == before["connection"]["last_success"]
+        )
+        assert (events, listed["connection"].get("recovery")) == (
+            [{"kind": "panels", "panels": [listed]}],
+            None,
+        )
+
+        await coordinator.async_refresh()
+        assert await _events(hass, client) == []
+
+
 async def test_each_coordinator_update_is_checked_and_only_a_change_is_sent(
     hass: HomeAssistant, hass_ws_client: WsClientFactory, entry: MockConfigEntry
 ) -> None:
@@ -143,26 +257,27 @@ async def test_each_coordinator_update_is_checked_and_only_a_change_is_sent(
     assert _only_panels(await _events(hass, client))[0]["state"] == "unreachable"
 
 
-async def test_session_open_and_close_push_even_when_the_rows_read_the_same(
+async def test_session_open_and_close_push_while_the_panel_stays_reachable(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     entry: MockConfigEntry,
 ) -> None:
-    """A panel still answering polls stays reachable; each session change is sent."""
+    """A panel still answering polls stays reachable as its session comes and goes."""
     client = await _subscribe(hass, hass_ws_client)
     before = _only_panels(await _events(hass, client))[0]
 
     panel = await _connect(hass, hass_ws_client, hass_read_only_access_token, entry)
     opened = _only_panels(await _events(hass, client))[0]
     assert opened["state"] == "reachable"
+    assert opened["connection"]["live_session"] is True
     # An app start can change the panel's profile catalogue.
     assert opened["catalog"] > before["catalog"]
 
     await panel.close()
     closed = _only_panels(await _events(hass, client))[0]
-    # The same row, sent anyway: the sidebar must learn the session went.
-    assert closed == opened
+    assert closed["state"] == "reachable"
+    assert closed["connection"]["live_session"] is False
 
 
 async def test_restart_notice_and_its_expiry_push_the_list(

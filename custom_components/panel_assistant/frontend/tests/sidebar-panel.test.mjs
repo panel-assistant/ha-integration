@@ -186,6 +186,12 @@ test('a rejected subscription shows a message and is retried later, never sooner
 
 test('a panel whose session cannot serve the sidebar shows the retrying failure, not a blank frame', async () => {
   const hass = fakeHass();
+  const commands = [];
+  const callWS = hass.callWS;
+  hass.callWS = message => {
+    commands.push(message.type);
+    return callWS(message);
+  };
   const subscribe = hass.connection.subscribeMessage.bind(hass.connection);
   hass.connection.subscribeMessage = function (callback, message, options) {
     if (message.type === UPDATES_TYPE) return subscribe(callback, message, options);
@@ -203,6 +209,10 @@ test('a panel whose session cannot serve the sidebar shows the retrying failure,
   assert.equal(subs.length, 2);
   assert.equal(await retry(), 1);
   assert.equal(subs.length, 3, 'and the retry it was waiting on tries again too');
+  assert.equal(await retry(), 1);
+  assert.equal(subs.length, 4, 'consecutive failures keep the existing recovery retry');
+  assert.equal(hass.calls, 1, 'the pushed roster keeps its original subscription');
+  assert.ok(!commands.includes('panel_assistant/embed_panels'), 'embed retries do not fetch a fresh roster');
 });
 
 test('a list subscription Home Assistant refuses says so and subscribes again later', async () => {
@@ -726,6 +736,8 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   }
 
   for (const [key, value] of Object.entries(SIDEBAR_MESSAGES)) {
+    // The connection detail copy is exercised through its own failure and recovery cases.
+    if (key.startsWith('connection')) continue;
     if (key === 'versionLabel' || key === 'opening' || key === 'restarting') continue;
     assert.ok(observed.has(value), `SIDEBAR_MESSAGES.${key} ("${value}") was never rendered by the sidebar`);
   }
@@ -755,6 +767,71 @@ test('page failures show Pickles, a real diagnostic and a next step; recovery cl
     assert.equal($('#failure').hidden, true);
     panel.disconnectedCallback();
   }
+});
+
+const connectionText = $ => ['poll', 'session', 'attempt'].map(part => $(`#connection-${part}`).textContent).join(' ').trim();
+
+test('a pushed unreachable panel shows its last successful poll, missing session and timed-out address', async t => {
+  const now = Date.parse('2026-11-27T14:05:00Z');
+  t.mock.method(Date, 'now', () => now);
+  const connection = {
+    live_session: false,
+    last_success: '2026-11-27T14:00:00Z',
+    attempt: { address: 'panel.local:8888', outcome: 'timeout', raw: 'private exception detail' },
+  };
+  const hass = fakeHass({ panels: [row('one')] });
+  const { $, panel, subs } = await mount(hass);
+  t.after(() => panel.disconnectedCallback());
+
+  await hass.push([{ ...row('one', 'unreachable'), connection }]);
+  assert.equal($('#failure').hidden, false);
+  assert.equal($('#failure-status').textContent, SIDEBAR_MESSAGES.unreachableBody);
+  assert.equal($('#connection-details').hidden, false);
+  let text = connectionText($);
+  assert.match(text, /last successful (?:health check|poll)/i);
+  const localTime = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
+    .format(Date.parse(connection.last_success));
+  assert.ok(text.includes(localTime), 'the last successful health check includes its local date and time');
+  assert.match(text, /5 (?:m\b|min\b|minutes?\b)/i);
+  assert.match(text, /(?:no live session|session.{0,30}(?:not|no|disconnected))/i);
+  assert.match(text, /panel\.local:8888/);
+  assert.match(text, /timed out/i);
+  assert.doesNotMatch(text, /private exception detail|last_success|live_session|\btimeout\b/);
+
+  await hass.push([{
+    ...row('one', 'unreachable'),
+    connection: { ...connection, attempt: { address: 'panel.local:8888', outcome: 'refused' } },
+  }]);
+  text = connectionText($);
+  assert.match(text, /refused/i);
+  assert.doesNotMatch(text, /timed out/i, 'new evidence replaces the previous failure while still unreachable');
+
+  await hass.push([{ ...row('one'), connection: { ...connection, live_session: true } }]);
+  subs.at(-1).callback({ kind: 'opened', url: url(TOKEN) });
+  served($('#frame'), '');
+  assert.equal($('#frame').hidden, false);
+  assert.equal($('#failure').hidden, true);
+  assert.equal($('#connection-details').hidden, true);
+});
+
+test('a reachable address with a refused sidebar embed shows its connection evidence', async t => {
+  const connection = { live_session: true, last_success: null, attempt: null };
+  const hass = fakeHass({ panels: [{ ...row('one'), connection }] });
+  const subscribe = hass.connection.subscribeMessage.bind(hass.connection);
+  hass.connection.subscribeMessage = (callback, message, options) => message.type === UPDATES_TYPE
+    ? subscribe(callback, message, options)
+    : Promise.reject({ code: 'panel_unavailable', message: 'private WebSocket failure' });
+  const { $, panel } = await mount(hass);
+  t.after(() => panel.disconnectedCallback());
+
+  assert.equal($('#failure').hidden, false);
+  assert.equal($('#frame').getAttribute('src'), null);
+  assert.equal($('#connection-details').hidden, false);
+  const text = connectionText($);
+  assert.match(text, /no successful (?:health check|poll)/i);
+  assert.match(text, /(?:a live session|session.{0,30}(?:open|connected))/i);
+  assert.match(text, /no direct health check/i);
+  assert.doesNotMatch(text, /no live session|private WebSocket failure/);
 });
 
 test('sidebar language switching redraws navigation, accessibility, restart reasons and failure recovery while preserving selection', async () => {

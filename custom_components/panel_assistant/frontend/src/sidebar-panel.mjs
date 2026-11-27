@@ -51,6 +51,39 @@ export const UPDATES_TYPE = 'panel_assistant/sidebar_updates';
 export const RETRY_MS = 5000;
 const NOTIFICATION_EVENTS = new Set(['current', 'added', 'updated', 'removed']);
 
+const CONNECTION_OUTCOMES = new Map([
+  ['timeout', 'connectionTimeout'], ['refused', 'connectionRefused'],
+  ['tls', 'connectionTls'], ['dns', 'connectionDns'], ['invalid', 'connectionInvalid'],
+  ['identity', 'connectionIdentity'], ['failed', 'connectionFailed'], ['answered', 'connectionAnswered'],
+]);
+
+function parseAttempt(attempt) {
+  return typeof attempt?.address === 'string' && attempt.address.length > 0 &&
+    attempt.address.length <= 512 && CONNECTION_OUTCOMES.has(attempt.outcome)
+    ? { address: attempt.address, outcome: attempt.outcome } : null;
+}
+
+function parseConnection(value) {
+  if (typeof value?.live_session !== 'boolean') return undefined;
+  return {
+    live_session: value.live_session,
+    last_success: typeof value.last_success === 'string' && Number.isFinite(Date.parse(value.last_success))
+      ? value.last_success : null,
+    attempt: parseAttempt(value.attempt),
+    recovery: Array.isArray(value.recovery) ? value.recovery.slice(0, 8).map(parseAttempt).filter(Boolean) : [],
+  };
+}
+
+function pollAge(time, messages, language) {
+  const seconds = Math.max(0, Math.floor((Date.now() - time) / 1000));
+  const [size, key] = [[86400, 'connectionDays'], [3600, 'connectionHours'],
+    [60, 'connectionMinutes'], [1, 'connectionSeconds']].find(([size]) => seconds >= size)
+    ?? [1, 'connectionSeconds'];
+  const count = new Intl.NumberFormat(frontendLocale(language)).format(Math.floor(seconds / size));
+  return formatFrontendMessage(messages[key], { count });
+}
+
+
 export function parsePanels(value) {
   if (!value || !Array.isArray(value.panels) || value.panels.length > 200) throw Error('invalid panels');
   const ids = new Set();
@@ -62,8 +95,9 @@ export function parsePanels(value) {
       (row.catalog !== undefined && !(Number.isSafeInteger(row.catalog) && row.catalog >= 0))) throw Error('invalid panel');
     ids.add(row.entry_id);
     // `catalog` moves whenever the panel's profile catalogue may have changed (the Profiles tab reads it then).
+    const connection = parseConnection(row.connection);
     return { entry_id: row.entry_id, title: row.title, state: row.state, device_id: row.device_id ?? null,
-      catalog: row.catalog ?? 0, ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
+      catalog: row.catalog ?? 0, ...(connection ? { connection } : {}), ...(row.state === 'restarting' ? { reason: row.reason } : {}) };
   });
 }
 
@@ -105,6 +139,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   #signature = ''; #selected = null; #deepLink = null; #frameUrl = null; #session = null; #retry = null; #alerts = null;
   // The panel list subscription (Home Assistant pushes the list), on its connection.
   #list = null;
+  #connectionAge = null;
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
@@ -195,6 +230,9 @@ export class PanelAssistantSidebar extends HTMLElement {
       .state .card p{margin:0;line-height:1.5}
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
+      #connection-details{max-width:100%;overflow-wrap:anywhere}
+      #connection-details h2{font-size:1rem;margin:0 0 6px}
+      #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
       #status{margin:0;padding:16px;color:var(--secondary-text-color,#727272)}
       #empty-backups{align-self:flex-start;margin:0 16px;color:var(--link-text-color,var(--primary-color,#0288d1))}
@@ -235,7 +273,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
     this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
@@ -415,6 +453,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
     this.#update.close();
+    clearTimeout(this.#connectionAge);
     clearTimeout(this.#retry);
     this.#retry = null;
     this.#listGeneration++;
@@ -582,6 +621,7 @@ export class PanelAssistantSidebar extends HTMLElement {
       this.#clearFrame();
       this.#render();
       this.#retryLater();
+
     });
   }
 
@@ -777,6 +817,37 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
   }
 
+  #showConnectionDetails(evidence, messages, language) {
+    clearTimeout(this.#connectionAge);
+    const root = this.shadowRoot;
+    root.querySelector('#connection-details').hidden = !evidence;
+    if (!evidence) return;
+    const { last_success: lastSuccess, live_session: live, attempt, recovery } = evidence;
+    const poll = root.querySelector('#connection-poll');
+    poll.textContent = messages.connectionNoPoll;
+    if (lastSuccess) {
+      const time = Date.parse(lastSuccess);
+      const date = new Intl.DateTimeFormat(frontendLocale(language), { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+      const showAge = () => {
+        poll.textContent = formatFrontendMessage(messages.connectionPoll, { time: date, age: pollAge(time, messages, language) });
+        if (this.isConnected) this.#connectionAge = setTimeout(showAge, 1000);
+      };
+      showAge();
+    }
+    root.querySelector('#connection-session').textContent = live ? messages.connectionSessionUp : messages.connectionSessionDown;
+    const describe = ({ address, outcome }) =>
+      formatFrontendMessage(messages.connectionAttempt, { address, outcome: messages[CONNECTION_OUTCOMES.get(outcome)] });
+    const direct = root.querySelector('#connection-attempt');
+    direct.textContent = attempt ? describe(attempt) : messages.connectionNoAttempt;
+    for (const row of root.querySelectorAll('.connection-alternate')) row.remove();
+    for (const alternate of recovery) {
+      const row = document.createElement('li');
+      row.className = 'connection-alternate';
+      row.textContent = describe(alternate);
+      direct.parentNode.append(row);
+    }
+  }
+
   #render() {
     const root = this.shadowRoot;
     const language = this.#hass?.language;
@@ -846,6 +917,10 @@ export class PanelAssistantSidebar extends HTMLElement {
     status.textContent = key === 'restarting' ? formatFrontendMessage(this.#messages.restarting, { reason: frontendMessages('sidebarReason', language)[panel.reason] }) : key ? this.#messages[key] : '';
     const failure = ['unreachableBody', 'notLoadedBody', 'failed', 'closed'].includes(key);
     root.querySelector('#failure').hidden = !failure;
+    const showEvidence = key === 'unreachableBody' || key === 'closed' ||
+      (key === 'failed' && session?.code === 'panel_unavailable');
+    this.#showConnectionDetails(showEvidence ? panel?.connection : undefined, messages, language);
+
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
     root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
     root.querySelector('#failure-pill').textContent = failure ? this.#messages[{ unreachableBody: 'pillUnreachable', notLoadedBody: 'pillNotLoaded', failed: 'pillRetrying', closed: 'pillClosed' }[key]] : '';

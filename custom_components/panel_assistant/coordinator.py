@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import logging
+import socket
+import ssl
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from functools import partial
 from time import monotonic
+from typing import Any
 
+from aiohttp import ClientSSLError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -45,6 +49,7 @@ from .client import (
     InvalidResponseError,
     PanelAddress,
     PanelHealth,
+    RequestRefusedError,
     normalize_address,
     parse_health_response,
 )
@@ -53,6 +58,7 @@ from .const import (
     CONF_DEVICE_SETUP_OWED,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    HEALTH_PATH,
     MAX_STATUS_RESPONSE_BYTES,
 )
 from .feed_coordinator import (
@@ -146,6 +152,23 @@ class PanelSnapshot:
     setup_observation_revision: int | None = field(default=None, repr=False)
 
 
+def _health_failure(error: HaPaneldError) -> str:
+    """Classify an actual health response or connection failure for the sidebar."""
+    if isinstance(error, InvalidResponseError | RequestRefusedError):
+        return "invalid"
+    cause = error.__cause__
+    if isinstance(cause, TimeoutError):
+        return "timeout"
+    if isinstance(cause, ClientSSLError | ssl.SSLError):
+        return "tls"
+    os_error = getattr(cause, "os_error", cause)
+    if isinstance(os_error, socket.gaierror):
+        return "dns"
+    if isinstance(os_error, ConnectionRefusedError):
+        return "refused"
+    return "failed"
+
+
 class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
     """Read the panel's health and status, over its session where it can.
 
@@ -193,6 +216,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         # True until the first poll answers otherwise, as `last_update_success` starts.
         self._reachability: tuple[int, bool | None] = (self._address_revision, True)
         self._http_status_generation = 0
+        self._health_poll_attempt: tuple[int, str | None, str, str] | None = None
+        self._last_health_poll: tuple[str | None, datetime] | None = None
+        self._health_recovery: tuple[int, str | None, list[dict[str, str]]] | None = (
+            None
+        )
         self._endpoint_evidence_scope: tuple[int, str | None] | None = None
         self._rejected_endpoints: dict[PanelAddress, None] = {}
         self._verified_http_peer: tuple[int, str, str] | None = None
@@ -367,6 +395,47 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 and session_available(self.hass, self._entry_id)
             )
         )
+
+    @property
+    def connection_evidence(self) -> dict[str, Any]:
+        """Return bounded observations for the admin sidebar and support report."""
+        entry = self._entry()
+        did = entry.unique_id if entry is not None else None
+        attempt = self._health_poll_attempt
+        success = self._last_health_poll
+        recovery = self._health_recovery
+        scope = self._address_revision, did
+        return {
+            "live_session": self.connected,
+            "last_success": (
+                success[1].isoformat()
+                if success is not None and success[0] == did
+                else None
+            ),
+            "attempt": (
+                {"address": attempt[2], "outcome": attempt[3]}
+                if attempt is not None and attempt[:2] == scope
+                else None
+            ),
+            **(
+                {"recovery": recovery[2]}
+                if recovery is not None and recovery[:2] == scope and recovery[2]
+                else {}
+            ),
+        }
+
+    def _record_health_poll(self, outcome: str) -> None:
+        entry = self._entry()
+        did = entry.unique_id if entry is not None else None
+        self._health_poll_attempt = (
+            self._address_revision,
+            did,
+            str(self.client.health_url),
+            outcome,
+        )
+        self._health_recovery = None
+        if outcome == "answered":
+            self._last_health_poll = did, dt_util.utcnow()
 
     @property
     def reported_storage_usage(self) -> StorageUsage | None:
@@ -728,6 +797,16 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             self.async_update_listeners()
 
     async def _async_update_data(self) -> PanelSnapshot:
+        try:
+            return await self._async_read_panel()
+        except UpdateFailed:
+            # Core skips listeners on repeated failures. The sidebar still needs
+            # the completed attempt and suppresses pushes for unchanged outcomes.
+            if not self.last_update_success and self._entry_id is not None:
+                async_dispatcher_send(self.hass, SIGNAL_SIDEBAR, self._entry_id, None)
+            raise
+
+    async def _async_read_panel(self) -> PanelSnapshot:
         """Read the snapshot from the session that manages, else over HTTP."""
         session = self._session()
         while session_manages(session):
@@ -1039,7 +1118,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             self.reachable = False
             return False
         revision = self._address_revision
-        health = await self._async_probe_address(session, [])
+        health = await self._async_probe_address(session, [], poll=False)
         if self._session() is not session or (
             health is None and self._address_revision != revision
         ):
@@ -1048,7 +1127,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         return self.reachable
 
     async def _async_probe_address(
-        self, session: PanelSession, withheld: list[tuple[str, str]]
+        self,
+        session: PanelSession,
+        withheld: list[tuple[str, str]],
+        *,
+        poll: bool = True,
     ) -> PanelHealth | None:
         """The health that proves the stored address answers as this panel.
 
@@ -1076,23 +1159,29 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 or self._session() is not session
             )
 
+        outcome = "identity"
         try:
             health: PanelHealth | None = await self.client.async_get_health()
-        except HaPaneldError:
+        except HaPaneldError as err:
             health = None
+            outcome = _health_failure(err)
         if retired():
             return None
         if health is None or health.discovery_id != session.did:
+            if poll:
+                self._record_health_poll(outcome)
             self.reachable = False
             # Recovery fences its own answer (entry, address and session) after
             # its I/O, and moves the address when it adopts one.
             health = await self._async_recover_address(
-                stored_failed=True, withheld=withheld
+                stored_failed=True, withheld=withheld, record_poll=poll
             )
             if health is None:
                 return None
         elif entry is not None:
             self._record_endpoint_results(entry, accepted=(self.client.address,))
+        if poll:
+            self._record_health_poll("answered")
         self._remember_http_peer(health)
         if self._entry_id is not None:
             async_delete_address_issue(self.hass, self._entry_id)
@@ -1134,8 +1223,11 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         except HaPaneldError as err:
             recovered = None
             if not retired():
+                self._record_health_poll(_health_failure(err))
                 self.reachable = False
-                recovered = await self._async_recover_address(stored_failed=True)
+                recovered = await self._async_recover_address(
+                    stored_failed=True, record_poll=True
+                )
             if recovered is None:
                 raise UpdateFailed(
                     translation_domain=DOMAIN,
@@ -1152,6 +1244,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 )
         entry = self._entry()
         if entry is not None and not accept_health(self.hass, entry, health):
+            self._record_health_poll("identity")
             self.identity_mismatch = True
             self.client.health_peer = None
             self._record_endpoint_results(entry, rejected=(self.client.address,))
@@ -1159,6 +1252,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
             raise UpdateFailed(
                 translation_domain=DOMAIN, translation_key="health_update_failed"
             )
+        self._record_health_poll("answered")
         self.reachable = True
         if entry is not None:
             self._record_endpoint_results(entry, accepted=(self.client.address,))
@@ -1420,6 +1514,7 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
         stored_failed: bool = False,
         report: bool = True,
         withheld: list[tuple[str, str]] | None = None,
+        record_poll: bool = False,
     ) -> PanelHealth | None:
         """Try the address a connected panel is talking from, when it has one.
 
@@ -1470,7 +1565,10 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                     withheld,
                 )
             return None
-        answers = await async_probe_addresses(self.hass, candidates)
+        failures: dict[PanelAddress, HaPaneldError] = {}
+        answers = await async_probe_addresses(
+            self.hass, candidates, failures=failures if record_poll else None
+        )
         # A superseded session, identity or address cannot publish evidence or
         # move an endpoint after I/O.
         if (
@@ -1498,6 +1596,26 @@ class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
                 chosen = candidate, health
 
         if chosen is None:
+            if record_poll:
+                self._health_recovery = (
+                    revision,
+                    did,
+                    [
+                        {
+                            "address": str(candidate.base_url.with_path(HEALTH_PATH)),
+                            "outcome": (
+                                _health_failure(failures[candidate])
+                                if candidate in failures
+                                else "identity"
+                                if health is not None
+                                else "failed"
+                            ),
+                        }
+                        for candidate, health in zip(
+                            candidates[:8], answers[:8], strict=True
+                        )
+                    ],
+                )
             self._record_endpoint_results(entry, rejected=rejected, accepted=accepted)
             if session is not None and report:
                 self._report_or_withhold(
