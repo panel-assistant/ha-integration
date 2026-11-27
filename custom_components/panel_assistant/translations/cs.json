@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "Oznámení pro panel se nepodařilo přijmout. Zkontrolujte, že je panel připojený a jeho nástěnka Home Assistant je připravená"
     },
-    "notification_failed": {
-      "message": "Panel oznámení nepřijal: {reason}"
-    },
     "old_app_needs_090": {
       "message": "Na tomto panelu stále běží stará aplikace: podle pokynů v její opravě exportujte nastavení, odinstalujte starou aplikaci, znovu přidejte panel, importujte nastavení a znovu se přihlaste"
     },

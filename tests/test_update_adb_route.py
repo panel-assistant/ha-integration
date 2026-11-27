@@ -886,7 +886,6 @@ async def test_rootless_adb_update_recovery_after_launch(
             SimpleNamespace(subscriptions={}, send_message=MagicMock()),
             1,
             "owner",
-            5,
             health.version,
             health.version_code,
             "c" * 64,

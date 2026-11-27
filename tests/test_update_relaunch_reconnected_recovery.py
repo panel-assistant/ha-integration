@@ -52,7 +52,6 @@ async def _exercise_reconnected_recovery(
             SimpleNamespace(subscriptions={}, send_message=MagicMock()),
             1,
             "owner",
-            5,
             "0.9.9",
             1000,
             "c" * 64,

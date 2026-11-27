@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "Não foi possível aceitar a notificação do painel. Verifique se o painel está conectado e se o dashboard do Home Assistant está pronto"
     },
-    "notification_failed": {
-      "message": "O painel não aceitou a notificação: {reason}"
-    },
     "old_app_needs_090": {
       "message": "Este painel ainda usa o aplicativo antigo: siga as instruções do reparo para exportar as configurações, desinstalar o aplicativo antigo, adicionar o painel novamente, importar as configurações e entrar novamente"
     },

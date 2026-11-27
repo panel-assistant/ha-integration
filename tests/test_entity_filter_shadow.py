@@ -134,7 +134,6 @@ async def panel(
         connection=SimpleNamespace(),
         subscription_id=1,
         user_id=user.id,
-        protocol=5,
         app_version="1.1.0-rc",
         app_version_code=1,
         contract_digest="test",

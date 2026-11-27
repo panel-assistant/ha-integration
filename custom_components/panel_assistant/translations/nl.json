@@ -1013,9 +1013,6 @@
     "notification_unavailable": {
       "message": "De paneelmelding kon niet worden geaccepteerd. Controleer of het paneel verbonden is en het Home Assistant-dashboard ervan gereed is"
     },
-    "notification_failed": {
-      "message": "Het paneel heeft de melding niet geaccepteerd: {reason}"
-    },
     "old_app_needs_090": {
       "message": "Op dit paneel draait nog de oude app: volg de bijbehorende reparatie om de instellingen te exporteren, de oude app te verwijderen, het paneel opnieuw toe te voegen, de instellingen te importeren en je opnieuw aan te melden"
     },

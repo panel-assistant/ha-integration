@@ -192,7 +192,6 @@ def _managing_session(route) -> PanelSession:
         connection=SimpleNamespace(subscriptions={}, send_message=MagicMock()),
         subscription_id=1,
         user_id="owner",
-        protocol=5,
         app_version=health.version,
         app_version_code=health.version_code,
         contract_digest="c" * 64,
