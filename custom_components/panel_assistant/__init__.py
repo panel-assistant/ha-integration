@@ -97,6 +97,7 @@ from .repairs_upgrade import (
     async_evaluate_old_app,
 )
 from .rest_api_fallback import current_fallback_credentials, paired_session_required
+from .sidebar_report import async_setup_sidebar_report
 from .transport import async_delete_merged_identity_issue, async_setup_transport
 from .transport_protocol import REASON_ENTRY_UNLOADED
 from .transport_sessions import async_get_sessions
@@ -227,6 +228,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_voice(hass)
     await async_setup_voice_commands(hass)
     async_setup_embed(hass)
+    async_setup_sidebar_report(hass)
     async_setup_ui_relay(hass)
     from .device_profiles import async_setup_device_profiles
     from .profile_runtime import async_setup_profile_runtime

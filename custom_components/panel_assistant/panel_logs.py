@@ -36,6 +36,8 @@ from .device import panel_display_name
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+
     from .transport_sessions import PanelSession
 
 DATA_PANEL_LOGS = "panel_logs"
@@ -276,6 +278,7 @@ class PanelLogRouter:
         self._sequence = 0
         self._recent: dict[str, deque[dict[str, Any]]] = {}
         self._recent_bytes: dict[str, int] = {}
+        self._recent_identity: dict[str, str | None] = {}
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
         self._viewers = 0
         self._live: dict[tuple[str, str], _LiveLogs] = {}
@@ -329,6 +332,12 @@ class PanelLogRouter:
         """Keep the newest records per panel and hand them to open Logs tabs."""
         if not records:
             return
+        entry = self.hass.config_entries.async_get_entry(entry_id)
+        identity = entry.unique_id if entry is not None else None
+        if self._recent_identity.get(entry_id) != identity:
+            self._recent.pop(entry_id, None)
+            self._recent_bytes.pop(entry_id, None)
+        self._recent_identity[entry_id] = identity
         ring = self._recent.setdefault(entry_id, deque())
         size = self._recent_bytes.get(entry_id, 0)
         kept = []
@@ -357,7 +366,43 @@ class PanelLogRouter:
         for entry_id in set(self._recent) - attached:
             del self._recent[entry_id]
             self._recent_bytes.pop(entry_id, None)
+            self._recent_identity.pop(entry_id, None)
         return [record for ring in self._recent.values() for record in ring]
+
+    @callback
+    def recent_app_warnings(self, entry: ConfigEntry) -> dict[str, Any]:
+        """Return bounded, already held warnings for this panel's current identity."""
+        records = self._recent.get(entry.entry_id)
+        if not records or self._recent_identity.get(entry.entry_id) != entry.unique_id:
+            return {
+                "status": "unavailable",
+                "reason": "No recent panel warnings are available.",
+            }
+        lines: list[str] = []
+        budget = 16 * 1024
+        truncated = False
+        for item in reversed(records):
+            if item["source"] != "app" or item["priority"] < 5:
+                continue
+            line = f"{item['timestamp']} {_one_line(_forward_message(item))}"
+            encoded = line.encode("utf-8")
+            if len(encoded) >= budget:
+                truncated = True
+                if not lines:
+                    lines.append(encoded[:budget].decode("utf-8", errors="ignore"))
+                break
+            lines.append(line)
+            budget -= len(encoded) + 1
+        if not lines:
+            return {
+                "status": "unavailable",
+                "reason": "No recent panel warnings are available.",
+            }
+        return {
+            "status": "captured",
+            "lines": list(reversed(lines)),
+            "truncated": truncated,
+        }
 
     @callback
     def listen(

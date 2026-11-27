@@ -480,7 +480,7 @@ test('a connection change moves the ready listener and reloads the list', async 
   const next = fakeHass();
   panel.hass = next; await tick();
   assert.equal(hass.connection.listeners.size, 0);
-  assert.equal(next.connection.listeners.size, 1);
+  assert.deepEqual([...next.connection.listeners.keys()].sort(), ['disconnected', 'ready']);
   assert.equal(subs[0].unsubscribed, 1);
   assert.equal(hass.lists[0].unsubscribed, 1, 'the old connection\'s list ends');
   assert.equal(next.calls, 1);
@@ -736,11 +736,84 @@ test('every SIDEBAR_MESSAGES key renders through the real component; nothing is 
   }
 
   for (const [key, value] of Object.entries(SIDEBAR_MESSAGES)) {
-    // The connection detail copy is exercised through its own failure and recovery cases.
-    if (key.startsWith('connection')) continue;
+    // The connection details and report dialog are exercised in their own cases.
+    if (key.startsWith('connection') || key.startsWith('report')) continue;
     if (key === 'versionLabel' || key === 'opening' || key === 'restarting') continue;
     assert.ok(observed.has(value), `SIDEBAR_MESSAGES.${key} ("${value}") was never rendered by the sidebar`);
   }
+});
+
+test('the failed panel can preview, copy and confirm a report, then copy its receipt', async t => {
+  const hass = fakeHass({ panels: [row('one', 'unreachable'), row('two')] });
+  const preview = 'Panel connection report';
+  const receipt = 'PA-123456';
+  const copied = [];
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+    async writeText(value) { copied.push(value); },
+  } });
+  t.after(() => {
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    else delete navigator.clipboard;
+  });
+  let ready;
+  hass.handlers['panel_assistant/sidebar_report'] = () => new Promise(resolve => { ready = resolve; });
+  let complete;
+  hass.handlers['panel_assistant/sidebar_report/send'] = () => new Promise(resolve => { complete = resolve; });
+  const { $, panel } = await mount(hass);
+  const label = key => panel.shadowRoot.querySelectorAll('[data-message]').find(element => element.dataset.message === key).textContent;
+  for (const key of ['reportOpen', 'reportDisclosure', 'reportPreview', 'reportCopy',
+    'reportReference', 'reportCopyReference', 'reportClose', 'reportSend']) {
+    assert.equal(label(key), SIDEBAR_MESSAGES[key]);
+  }
+  assert.equal($('#open-report').hidden, false);
+  $('#open-report').fire('click');
+  assert.equal($('#report-dialog').open, true);
+  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportLoading);
+  assert.equal($('#send-report').disabled, true);
+  ready({ token: 'reviewed', report: preview }); await tick();
+  assert.deepEqual(hass.ws, [{ type: 'panel_assistant/sidebar_report', entry_id: 'one' }]);
+  assert.equal($('#report-text').value, preview);
+  $('#copy-report').fire('click'); await tick();
+  assert.deepEqual(copied, [preview]);
+  assert.equal($('#report-copy-status').textContent, SIDEBAR_MESSAGES.reportCopied);
+  $('#send-report').fire('click');
+  $('#send-report').fire('click');
+  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportSending);
+  assert.equal($('#send-report').disabled, true);
+  assert.deepEqual(hass.ws.slice(1), [{
+    type: 'panel_assistant/sidebar_report/send', entry_id: 'one', token: 'reviewed',
+  }]);
+  complete({ reference: receipt }); await tick();
+  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportSent);
+  assert.equal($('#report-reference').value, receipt);
+  $('#copy-reference').fire('click'); await tick();
+  assert.deepEqual(copied, [preview, receipt]);
+  $('#close-report').fire('click');
+  assert.equal($('#report-dialog').open, false);
+});
+
+test('a report can retry a failed send, and a stale preview must be reopened', async () => {
+  const hass = fakeHass({ panels: [row('one', 'unreachable')] });
+  const { $ } = await mount(hass);
+  $('#open-report').fire('click'); await tick();
+  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportLoadFailed);
+  $('#close-report').fire('click');
+  hass.handlers['panel_assistant/sidebar_report'] = () => ({ token: 'reviewed', report: 'Report' });
+  $('#open-report').fire('click'); await tick();
+  $('#copy-report').fire('click'); await tick();
+  assert.equal($('#report-text').selected, true);
+  assert.equal($('#report-copy-status').textContent, SIDEBAR_MESSAGES.reportSelected);
+  hass.handlers['panel_assistant/sidebar_report/send'] = () => { throw Object.assign(new Error('send failed'), { code: 'send_failed' }); };
+  $('#send-report').fire('click'); await tick();
+  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportSendFailed);
+  assert.equal($('#send-report').disabled, false);
+  hass.handlers['panel_assistant/sidebar_report/send'] = () => { throw Object.assign(new Error('stale report'), { code: 'stale_report' }); };
+  $('#send-report').fire('click'); await tick();
+  assert.equal($('#report-status').textContent, SIDEBAR_MESSAGES.reportRefresh);
+  assert.equal($('#send-report').disabled, true);
+  hass.connection.listeners.get('disconnected')();
+  assert.equal($('#report-dialog').open, false);
 });
 
 test('page failures show Pickles, a real diagnostic and a next step; recovery clears them', async () => {

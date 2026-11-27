@@ -27,7 +27,6 @@ from custom_components.panel_assistant.repairs import (
     InstallerFailureFlow,
 )
 from custom_components.panel_assistant.repairs_failure import (
-    COMPACT_REPORT_LIMIT,
     _failure_store,
     async_clear_failure,
     async_record_update_failure,
@@ -35,6 +34,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_support_report_upload,
 )
 from custom_components.panel_assistant.support_report import (
+    COMPACT_REPORT_LIMIT,
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
 )

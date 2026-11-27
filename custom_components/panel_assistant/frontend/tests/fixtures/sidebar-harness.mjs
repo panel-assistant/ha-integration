@@ -27,6 +27,10 @@ class Element {
   }
   // Unlaid out: the tab bar has no width to fit (tab-bar.test.mjs drives the fit with measured boxes).
   getClientRects() { return []; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  focus() {}
+  select() { this.selected = true; }
   // Delegated handlers ask the event target for `tag[data-name]`; rows have no parent links, so only the
   // element itself can match.
   closest(selector) {

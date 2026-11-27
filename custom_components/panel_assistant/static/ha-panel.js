@@ -13,6 +13,22 @@ if (e.some((e) => customElements.get(e))) {
 var n = Object.freeze({
 	en: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} build {build}",
 			menu: "Open navigation",
@@ -370,6 +386,22 @@ var n = Object.freeze({
 	},
 	cs: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version}, sestavení {build}",
 			menu: "Otevřít navigaci",
@@ -727,6 +759,22 @@ var n = Object.freeze({
 	},
 	de: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} Build {build}",
 			menu: "Navigation öffnen",
@@ -1084,6 +1132,22 @@ var n = Object.freeze({
 	},
 	es: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version}, compilación {build}",
 			menu: "Abrir navegación",
@@ -1441,6 +1505,22 @@ var n = Object.freeze({
 	},
 	fr: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version}, build {build}",
 			menu: "Ouvrir la navigation",
@@ -1798,6 +1878,22 @@ var n = Object.freeze({
 	},
 	it: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} build {build}",
 			menu: "Apri la navigazione",
@@ -2155,6 +2251,22 @@ var n = Object.freeze({
 	},
 	nl: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} build {build}",
 			menu: "Navigatie openen",
@@ -2512,6 +2624,22 @@ var n = Object.freeze({
 	},
 	pl: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} kompilacja {build}",
 			menu: "Otwórz nawigację",
@@ -2869,6 +2997,22 @@ var n = Object.freeze({
 	},
 	"pt-BR": {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} compilação {build}",
 			menu: "Abrir navegação",
@@ -3226,6 +3370,22 @@ var n = Object.freeze({
 	},
 	uk: {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version}, збірка {build}",
 			menu: "Відкрити навігацію",
@@ -3583,6 +3743,22 @@ var n = Object.freeze({
 	},
 	"zh-Hans": {
 		sidebar: {
+			reportOpen: "Send to the developer",
+			reportDisclosure: "Sending shares panel details and any available recent panel warnings with the developer through a private support service.",
+			reportPreview: "Report preview",
+			reportCopy: "Copy report",
+			reportReference: "Report reference",
+			reportCopyReference: "Copy reference",
+			reportClose: "Close",
+			reportSend: "Send",
+			reportLoading: "Preparing the report…",
+			reportSending: "Sending the report…",
+			reportSent: "Report sent.",
+			reportRefresh: "The report is no longer available. Close and reopen this dialog to refresh it.",
+			reportLoadFailed: "The report could not be prepared. Close and reopen this dialog to try again.",
+			reportSendFailed: "The report could not be sent. Select Send to try again.",
+			reportCopied: "Copied to the clipboard.",
+			reportSelected: "The text is selected. Use your device’s copy command.",
 			title: "Panel Assistant",
 			versionLabel: "{version} 构建 {build}",
 			menu: "打开导航",
@@ -7506,43 +7682,45 @@ var gn = class extends HTMLElement {
 	#h = null;
 	#g = null;
 	#_ = null;
-	#v;
-	#y = "settings";
+	#v = null;
+	#y = () => this.#ce();
 	#b;
-	#x;
-	#S = () => this.#q();
-	#C = (e) => {
+	#x = "settings";
+	#S;
+	#C;
+	#w = () => this.#Y();
+	#T = (e) => {
 		let t = this.shadowRoot.querySelector("#frame");
 		if (e.currentTarget !== t || !t.getAttribute("src")) return;
-		let n = ++this.#O;
-		this.#X(() => this.#k >= n, Yt);
+		let n = ++this.#A;
+		this.#Q(() => this.#j >= n, Yt);
 	};
-	#w = /* @__PURE__ */ new Map();
-	#T = 0;
-	#E = !1;
-	#D = null;
-	#O = 0;
-	#k = 0;
-	#A = (e) => {
+	#E = /* @__PURE__ */ new Map();
+	#D = 0;
+	#O = !1;
+	#k = null;
+	#A = 0;
+	#j = 0;
+	#M = (e) => {
 		let t = this.shadowRoot.querySelector("#frame"), n = e.data?.type;
 		if (e.data?.type === Wt && e.source && e.source === t.contentWindow && this.#p?.state === "open") {
 			if (e.data.read === !0) {
 				try {
-					this.#D = Kt(JSON.parse(localStorage.getItem(Gt))) ?? this.#D;
+					this.#k = Kt(JSON.parse(localStorage.getItem(Gt))) ?? this.#k;
 				} catch {}
-				this.#$({
+				this.#te({
 					type: Wt,
-					value: this.#D
+					value: this.#k
 				});
 			} else {
 				let t = Kt(e.data.value);
 				if (!t) return;
-				this.#D = t;
+				this.#k = t;
 				try {
 					localStorage.setItem(Gt, JSON.stringify(t));
 				} catch {}
 			}
-		} else (n === qt || n === Jt) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Jt), this.#k++, n === qt ? this.#Z() : this.#Y(e.data.page)), this.#re()) : this.#te(e);
+		} else (n === qt || n === Jt) && e.source && e.source === t.contentWindow ? (t.getAttribute("src") && (t.dataset.ready = String(n === Jt), this.#j++, n === qt ? this.#$() : this.#Z(e.data.page)), this.#ue()) : this.#re(e);
 	};
 	constructor() {
 		super(), this.attachShadow({ mode: "open" }), this.shadowRoot.innerHTML = `<style>${f(c + l + At)}
@@ -7584,6 +7762,16 @@ var gn = class extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
+      #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
+      #report-dialog::backdrop{background:#0008}
+      #report-dialog h2{margin:0}
+      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}
+      #report-dialog textarea{resize:vertical}
+      #report-dialog label{display:block}
+      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}
+      .report-button:not(:disabled){cursor:pointer}
+      .report-button:disabled{opacity:.6}
       #connection-details h2{font-size:1rem;margin:0 0 6px}
       #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
@@ -7626,59 +7814,82 @@ var gn = class extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${kt("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${jt}<iframe id="frame" sandbox="${Zt}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${kt("backups")}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${jt}<iframe id="frame" sandbox="${Zt}"></iframe></div>
+      <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
+        <h2 id="report-title" data-message="reportOpen"></h2>
+        <p id="report-disclosure" data-message="reportDisclosure"></p>
+        <div id="report-preview" hidden>
+          <label for="report-text" data-message="reportPreview"></label>
+          <textarea id="report-text" readonly rows="6"></textarea>
+          <button id="copy-report" type="button" class="report-button" data-message="reportCopy"></button>
+        </div>
+        <p id="report-status" role="status"></p>
+        <div id="report-result" hidden>
+          <label for="report-reference" data-message="reportReference"></label>
+          <input id="report-reference" type="text" readonly>
+          <button id="copy-reference" type="button" class="report-button" data-message="reportCopyReference"></button>
+        </div>
+        <p id="report-copy-status" role="status"></p>
+        <div class="report-actions">
+          <button id="close-report" type="button" class="report-button" data-message="reportClose" autofocus></button>
+          <button id="send-report" type="button" class="report-button" data-message="reportSend" disabled></button>
+        </div>
+      </dialog>`;
 		let e = this.shadowRoot;
-		this.#x = new de(e, {
+		this.#C = new de(e, {
 			host: this,
 			hass: () => this.#t,
 			running: () => this.#n?.config?.version,
 			navigate: hn
-		}), this.#b = new Bt(e, {
+		}), this.#S = new Bt(e, {
 			hass: () => this.#t,
-			choose: (e) => this.#U(e)
+			choose: (e) => this.#G(e)
 		});
 		for (let t of e.querySelectorAll("[data-message]")) t.textContent = this.#e[t.dataset.message];
+		e.querySelector("#open-report").addEventListener("click", () => this.#ae()), e.querySelector("#close-report").addEventListener("click", () => this.#ce()), e.querySelector("#send-report").addEventListener("click", () => this.#oe()), e.querySelector("#copy-report").addEventListener("click", () => this.#se("#report-text")), e.querySelector("#copy-reference").addEventListener("click", () => this.#se("#report-reference")), e.querySelector("#report-dialog").addEventListener("cancel", (e) => {
+			e.preventDefault(), this.#v?.status !== "reportSending" && this.#ce();
+		});
 		let t = e.querySelector("#menu");
 		t.setAttribute("aria-label", this.#e.menu), t.hidden = !0, t.addEventListener("click", () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", {
 			bubbles: !0,
 			composed: !0
 		})));
 		let n = e.querySelector("#overflow");
-		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#M(!this.#j())), e.querySelector("#backdrop").addEventListener("click", () => this.#M(!1)), e.querySelector("#root").addEventListener("keydown", (e) => {
-			e.key === "Escape" && this.#j() && (this.#M(!1), n.focus?.());
-		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").addEventListener("load", this.#C);
+		n.setAttribute("aria-label", this.#e.more), n.setAttribute("title", this.#e.more), n.hidden = !0, e.querySelector("#backdrop").hidden = !0, e.querySelector("#dot").hidden = !0, n.addEventListener("click", () => this.#P(!this.#N())), e.querySelector("#backdrop").addEventListener("click", () => this.#P(!1)), e.querySelector("#root").addEventListener("keydown", (e) => {
+			e.key === "Escape" && this.#N() && (this.#P(!1), n.focus?.());
+		}), e.querySelector("#frame").setAttribute("title", this.#e.frameTitle), e.querySelector("#frame").addEventListener("load", this.#T);
 		let r = e.querySelector("#settings");
 		r.setAttribute("aria-label", this.#e.integrationSettings), r.setAttribute("title", this.#e.integrationSettings);
 		let i = e.querySelector("#github");
-		i.setAttribute("aria-label", this.#e.github), i.setAttribute("title", this.#e.github), i.addEventListener("click", () => this.#M(!1));
+		i.setAttribute("aria-label", this.#e.github), i.setAttribute("title", this.#e.github), i.addEventListener("click", () => this.#P(!1));
 		let a = e.querySelector("#device");
 		a.setAttribute("aria-label", this.#e.device), a.setAttribute("title", this.#e.device), a.addEventListener("click", (e) => {
 			let t = a.getAttribute("href");
-			if (this.#M(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+			if (this.#P(!1), !t || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 			e.preventDefault();
-			let n = this.#v;
+			let n = this.#b;
 			history.pushState(history.state, "", `/panel-assistant/${this.#u}${n ? "/" + n : ""}`), hn(t);
 		});
 		for (let [t, n] of [["add", Qt], ["settings", $t]]) {
 			let r = e.querySelector(`#${t}`);
 			r.setAttribute("href", n), r.addEventListener("click", (e) => {
-				this.#M(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), hn(n));
+				this.#P(!1), !(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) && (e.preventDefault(), hn(n));
 			});
 		}
 		e.querySelector("#empty-backups").addEventListener("click", (e) => {
-			e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#U("backups"));
+			e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.preventDefault(), this.#G("backups"));
 		}), e.querySelector("#panels").addEventListener("change", (e) => {
 			let t = e.target.value;
 			if (t === "all") {
-				this.#U(this.#y);
+				this.#G(this.#x);
 				return;
 			}
-			let n = this.#v;
+			let n = this.#b;
 			this.#d = n ? {
 				entryId: t,
 				suffix: n
-			} : null, this.#H(t);
-		}), this.#re();
+			} : null, this.#W(t);
+		}), this.#ue();
 	}
 	get hass() {
 		return this.#t;
@@ -7687,13 +7898,13 @@ var gn = class extends HTMLElement {
 		let t = this.#t;
 		this.#t = e;
 		let n = e?.themes?.darkMode;
-		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#x.refresh(), this.#N(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#L() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#J(), this.#W()));
+		typeof n == "boolean" && this.setAttribute?.("theme", n ? "dark" : "light"), this.isConnected && (this.#C.refresh(), this.#F(), t?.connection !== e?.connection || t?.user?.id !== e?.user?.id || t?.user?.is_admin !== e?.user?.is_admin ? this.#z() : (t?.language !== e?.language || !!t?.themes?.darkMode != !!e?.themes?.darkMode) && (this.#X(), this.#K()));
 	}
 	get panel() {
 		return this.#n;
 	}
 	set panel(e) {
-		this.#n = e, this.shadowRoot.querySelector("#version").textContent = h(e?.config, this.#t?.language), this.#x.refresh();
+		this.#n = e, this.shadowRoot.querySelector("#version").textContent = h(e?.config, this.#t?.language), this.#C.refresh();
 	}
 	get route() {
 		return this.#r;
@@ -7701,8 +7912,9 @@ var gn = class extends HTMLElement {
 	set route(e) {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
+		this.#ce();
 		let n = pn(e?.path);
-		n.entryId === "all" || !n.entryId ? (this.#d = null, n.panel && this.#b.choosePanel(n.panel), this.#U(n.suffix || this.#y, n.replace === !0)) : (this.#d = n.suffix ? n : null, this.#H(n.entryId));
+		n.entryId === "all" || !n.entryId ? (this.#d = null, n.panel && this.#S.choosePanel(n.panel), this.#G(n.suffix || this.#x, n.replace === !0)) : (this.#d = n.suffix ? n : null, this.#W(n.entryId));
 	}
 	get narrow() {
 		return this.#i;
@@ -7722,16 +7934,16 @@ var gn = class extends HTMLElement {
 			let n = t.querySelector(`#${e}`);
 			this.#i ? n.setAttribute("role", "menuitem") : n.removeAttribute("role");
 		}
-		this.#i || this.#M(!1), this.#N();
+		this.#i || this.#P(!1), this.#F();
 	}
-	#j() {
+	#N() {
 		return this.shadowRoot.querySelector("#more").getAttribute("data-open") !== null;
 	}
-	#M(e) {
+	#P(e) {
 		let t = this.shadowRoot, n = t.querySelector("#more"), r = e && this.#i;
 		r ? n.setAttribute("data-open", "") : n.removeAttribute("data-open"), t.querySelector("#backdrop").hidden = !r, t.querySelector("#overflow").setAttribute("aria-expanded", String(r));
 	}
-	#N() {
+	#F() {
 		let e = this.isConnected && this.#i ? this.#t?.connection : void 0, t = this.#h;
 		if (t?.connection === e || (t && (this.#h = null, t.unsubscribe?.then((e) => e()).catch(() => {}), this.shadowRoot.querySelector("#dot").hidden = !0), !e?.subscribeMessage)) return;
 		let n = {
@@ -7739,9 +7951,9 @@ var gn = class extends HTMLElement {
 			notifications: {},
 			unsubscribe: null
 		};
-		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#P(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
+		this.#h = n, n.unsubscribe = Promise.resolve().then(() => e.subscribeMessage((e) => this.#I(n, e), { type: "persistent_notification/subscribe" })), n.unsubscribe.catch(() => {});
 	}
-	#P(e, t) {
+	#I(e, t) {
 		if (this.#h === e && an.has(t?.type) && t.notifications && typeof t.notifications == "object") {
 			if (t.type === "current") e.notifications = { ...t.notifications };
 			else if (t.type === "removed") for (let n of Object.keys(t.notifications)) delete e.notifications[n];
@@ -7753,47 +7965,47 @@ var gn = class extends HTMLElement {
 		}
 	}
 	connectedCallback() {
-		window.addEventListener("message", this.#A), this.#L(), this.#N();
+		window.addEventListener("message", this.#M), this.#z(), this.#F();
 	}
 	disconnectedCallback() {
-		window.removeEventListener("message", this.#A), this.#x.close(), clearTimeout(this.#_), clearTimeout(this.#m), this.#m = null, this.#c++, this.#z(!0), this.#I(), this.#J(), this.#b.hide(), this.#N();
-	}
-	#F() {
-		return this.#t?.user?.is_admin === !0;
-	}
-	#I() {
-		this.#a?.removeEventListener?.("ready", this.#S), this.#a = void 0;
+		window.removeEventListener("message", this.#M), this.#ce(), this.#C.close(), clearTimeout(this.#_), clearTimeout(this.#m), this.#m = null, this.#c++, this.#V(!0), this.#R(), this.#X(), this.#S.hide(), this.#F();
 	}
 	#L() {
-		this.#I(), this.#J(), this.#z(!0), this.#o = null, this.#l = "", this.#s = "loading", this.#F() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#S)), this.#re(), this.#R();
+		return this.#t?.user?.is_admin === !0;
 	}
 	#R() {
-		clearTimeout(this.#m), this.#m = null, this.#z(!0);
+		this.#a?.removeEventListener?.("ready", this.#w), this.#a?.removeEventListener?.("disconnected", this.#y), this.#a = void 0;
+	}
+	#z() {
+		this.#ce(), this.#R(), this.#X(), this.#V(!0), this.#o = null, this.#l = "", this.#s = "loading", this.#L() && this.#t.connection && (this.#a = this.#t.connection, this.#a.addEventListener("ready", this.#w), this.#a.addEventListener("disconnected", this.#y)), this.#ue(), this.#B();
+	}
+	#B() {
+		clearTimeout(this.#m), this.#m = null, this.#V(!0);
 		let e = ++this.#c;
-		if (this.#x.setIntegrationStatus(null), !this.#F()) {
-			this.#re();
+		if (this.#C.setIntegrationStatus(null), !this.#L()) {
+			this.#ue();
 			return;
 		}
 		let t = this.#t.connection, n = {
 			connection: t,
 			unsubscribe: null
 		};
-		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#B(n, e), { type: nn }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
-			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#J(), this.#re()), this.#V());
+		this.#g = n, n.unsubscribe = Promise.resolve().then(() => t.subscribeMessage((e) => this.#H(n, e), { type: nn }, { resubscribe: !1 })), n.unsubscribe.catch(() => {
+			this.#g === n && e === this.#c && (this.#g = null, this.#o || (this.#s = "failed", this.#X(), this.#ue()), this.#U());
 		});
 	}
-	#z(e) {
+	#V(e) {
 		let t = this.#g;
 		this.#g = null, e && t?.unsubscribe?.then((e) => e()).catch(() => {});
 	}
-	#B(e, t) {
+	#H(e, t) {
 		if (this.#g !== e || !t) return;
 		if (t.kind === "changed") {
-			this.#u === "all" && this.#b.changed(t.topic);
+			this.#u === "all" && this.#S.changed(t.topic);
 			return;
 		}
 		if (t.kind === "integration") {
-			this.#x.setIntegrationStatus(t);
+			this.#C.setIntegrationStatus(t);
 			return;
 		}
 		if (t.kind !== "panels") return;
@@ -7801,40 +8013,40 @@ var gn = class extends HTMLElement {
 		try {
 			n = un(t);
 		} catch {
-			this.#o = null, this.#s = "failed", this.#J(), this.#re();
+			this.#o = null, this.#s = "failed", this.#X(), this.#ue();
 			return;
 		}
 		if (this.#o = n, this.#s = n.length ? "ready" : "empty", this.#u !== "all" && !n.some((e) => e.entry_id === this.#u)) {
 			let e = pn(this.#r?.path).entryId;
 			this.#u = n.some((t) => t.entry_id === e) ? e : "all";
 		}
-		this.#b.panels(n), this.#W();
+		this.#S.panels(n), this.#K();
 		let r = this.#p;
-		this.#E && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#E = !1, this.#$({
+		this.#O && r?.state === "open" && n.some((e) => e.entry_id === r.entryId && e.state === "reachable") && (this.#O = !1, this.#te({
 			type: X,
 			open: !0
 		}));
 	}
-	#V() {
+	#U() {
 		this.#m === null && this.isConnected && (this.#m = setTimeout(() => {
-			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#W() : this.#R());
+			this.#m = null, this.isConnected && (this.#g ? ["failed", "closed"].includes(this.#p?.state) && this.#K() : this.#B());
 		}, rn));
 	}
-	#H(e) {
-		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#J(), this.#W());
+	#W(e) {
+		this.#d?.entryId !== e && (this.#d = null), this.#o?.some((t) => t.entry_id === e) && (e !== this.#u || this.#d) && (this.#u = e, this.#X(), this.#K());
 	}
-	#U(e, t = !0) {
-		this.#y = q.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", kt(this.#y)), this.#J(), this.#W();
+	#G(e, t = !0) {
+		this.#x = q.includes(e) ? e : "settings", this.#u = "all", t && history.replaceState(history.state, "", kt(this.#x)), this.#X(), this.#K();
 	}
-	#W() {
+	#K() {
 		if (this.#u === "all") {
-			this.#re();
+			this.#ue();
 			return;
 		}
 		let e = this.#o?.find((e) => e.entry_id === this.#u), t = this.#p;
-		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#J() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#J(), this.#G(e.entry_id, null, null)), this.#re();
+		!e || e.state !== "reachable" ? t && (t.state !== "closed" || t.entryId !== e?.entry_id) && this.#X() : t && t.entryId === e.entry_id && ["opening", "open"].includes(t.state) || (this.#X(), this.#q(e.entry_id, null, null)), this.#ue();
 	}
-	#G(e, t, n) {
+	#q(e, t, n) {
 		let r = this.#t, i = {
 			entryId: e,
 			token: t,
@@ -7853,93 +8065,93 @@ var gn = class extends HTMLElement {
 			theme: r.themes?.darkMode ? "dark" : "light",
 			...t ? { resume: t } : {}
 		};
-		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#K(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
-			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#Q(), this.#re(), this.#V());
+		i.unsubscribe = Promise.resolve().then(() => r.connection.subscribeMessage((e) => this.#J(i, e), a, { resubscribe: !1 })), i.unsubscribe.catch((e) => {
+			this.#p === i && (i.state = "failed", i.code = e?.code ?? null, this.#ee(), this.#ue(), this.#U());
 		});
 	}
-	#K(e, t) {
+	#J(e, t) {
 		if (this.#p === e && t) {
 			if (t.kind === "opened") {
 				let n = dn(t.url);
 				if (!n) {
-					this.#J(), this.#p = {
+					this.#X(), this.#p = {
 						entryId: e.entryId,
 						state: "failed",
 						code: null,
 						unsubscribe: null
-					}, this.#re(), this.#V();
+					}, this.#ue(), this.#U();
 					return;
 				}
 				e.token = n, e.url = t.url, e.state = "open";
 				let r = this.shadowRoot.querySelector("#frame");
 				if (this.#f !== t.url) {
-					delete r.dataset.ready, this.#f = t.url, this.#Z();
+					delete r.dataset.ready, this.#f = t.url, this.#$();
 					let n = this.#d?.entryId === e.entryId ? this.#d.suffix : "";
 					n && (this.#d = null), r.setAttribute("src", t.url + n);
-				} else e.reopen && this.#$({
+				} else e.reopen && this.#te({
 					type: X,
 					open: !0
-				}), r.dataset.ready !== "true" && this.#Z();
-				e.reopen = !1, this.#re();
-			} else t.kind === "closed" && (this.#$({
+				}), r.dataset.ready !== "true" && this.#$();
+				e.reopen = !1, this.#ue();
+			} else t.kind === "closed" && (this.#te({
 				type: X,
 				closed: !0
-			}), this.#J(), this.#p = {
+			}), this.#X(), this.#p = {
 				entryId: e.entryId,
 				state: "closed",
 				code: null,
 				unsubscribe: null
-			}, this.#re(), this.#V());
+			}, this.#ue(), this.#U());
 		}
 	}
-	#q() {
-		this.isConnected && (this.#z(!1), this.#R(), this.#b.reconnected());
+	#Y() {
+		this.isConnected && (this.#V(!1), this.#B(), this.#S.reconnected());
 		let e = this.#p;
-		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#ee(!1), this.#$({
+		this.isConnected && e && ["opening", "open"].includes(e.state) && (this.#ne(!1), this.#te({
 			type: X,
 			closed: !0
-		}), this.#G(e.entryId, e.token, e.url), this.#re());
+		}), this.#q(e.entryId, e.token, e.url), this.#ue());
 	}
-	#J() {
-		this.#ee(!0);
+	#X() {
+		this.#ne(!0);
 		let e = this.#p;
-		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#Q());
+		this.#p = null, e && (e.state = "ended", e.unsubscribe?.then((e) => e()).catch(() => {}), this.#ee());
 	}
-	#Y(e) {
+	#Z(e) {
 		let t = this.#p;
-		t?.state === "open" && (e === "" || fn.has(e)) && (this.#v = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
+		t?.state === "open" && (e === "" || fn.has(e)) && (this.#b = t.page = e, history.replaceState(history.state, "", `/panel-assistant/${t.entryId}${e ? "/" + e : ""}`));
 	}
-	#X(e, t) {
+	#Q(e, t) {
 		let n = this.#p;
 		setTimeout(() => {
-			this.#p !== n || e() || (n.state = "failed", n.code = null, this.#Q(), this.#re(), this.#V());
+			this.#p !== n || e() || (n.state = "failed", n.code = null, this.#ee(), this.#ue(), this.#U());
 		}, t);
 	}
-	#Z() {
-		let e = this.#k;
-		this.#X(() => this.#k > e, Xt);
+	#$() {
+		let e = this.#j;
+		this.#Q(() => this.#j > e, Xt);
 	}
-	#Q() {
+	#ee() {
 		let e = this.shadowRoot.querySelector("#frame");
-		delete e.dataset.ready, this.#f = null, this.#O = this.#k = 0, e.removeAttribute("src");
+		delete e.dataset.ready, this.#f = null, this.#A = this.#j = 0, e.removeAttribute("src");
 		let t = e.cloneNode();
-		t.addEventListener("load", this.#C), e.replaceWith(t);
-	}
-	#$(e) {
-		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
-	}
-	#ee(e) {
-		this.#T++, this.#E = !1;
-		let t = [...this.#w.values()];
-		if (this.#w.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
+		t.addEventListener("load", this.#T), e.replaceWith(t);
 	}
 	#te(e) {
+		this.shadowRoot.querySelector("#frame").contentWindow?.postMessage(e, "*");
+	}
+	#ne(e) {
+		this.#D++, this.#O = !1;
+		let t = [...this.#E.values()];
+		if (this.#E.clear(), e) for (let e of t) e.then((e) => e()).catch(() => {});
+	}
+	#re(e) {
 		let t = this.shadowRoot.querySelector("#frame").contentWindow, n = e.data?.frame, r = this.#p;
 		if (!t || e.data?.type !== "panel-assistant-ui" || !n || typeof n != "object") return;
 		let i = e.source === null && e.origin === "null" && n.op === "unsubscribe";
 		if (e.source !== t && !i) return;
-		let a = this.#T, o = (e) => {
-			!i && a === this.#T && this.#$({
+		let a = this.#D, o = (e) => {
+			!i && a === this.#D && this.#te({
 				type: X,
 				frame: e
 			});
@@ -7958,23 +8170,23 @@ var gn = class extends HTMLElement {
 			request: n
 		}, l = this.#t.connection;
 		if (n.op === "unsubscribe") {
-			let e = this.#w.get(n.args?.subscription);
-			this.#w.delete(n.args?.subscription), e?.then((e) => e()).catch(() => {}), o({
+			let e = this.#E.get(n.args?.subscription);
+			this.#E.delete(n.args?.subscription), e?.then((e) => e()).catch(() => {}), o({
 				command_id: n.command_id,
 				outcome: "applied"
 			});
 		} else if (n.op === "subscribe") {
 			let e = Promise.resolve().then(() => l.subscribeMessage((e) => {
 				if (e?.closed === !0) {
-					if (this.#w.delete(n.command_id), a !== this.#T) return;
-					this.#E = !0, this.#$({
+					if (this.#E.delete(n.command_id), a !== this.#D) return;
+					this.#O = !0, this.#te({
 						type: X,
 						closed: !0
 					});
 				} else o(e);
 			}, c, { resubscribe: !1 }));
-			this.#w.set(n.command_id, e), e.catch(() => {
-				this.#w.get(n.command_id) === e && this.#w.delete(n.command_id), s();
+			this.#E.set(n.command_id, e), e.catch(() => {
+				this.#E.get(n.command_id) === e && this.#E.delete(n.command_id), s();
 			});
 		} else {
 			let e = null;
@@ -7989,7 +8201,7 @@ var gn = class extends HTMLElement {
 					try {
 						n = new URL(t?.result?.authorization_url);
 					} catch {}
-					a === this.#T && t?.outcome === "applied" && ["http:", "https:"].includes(n?.protocol) ? e.location.replace(n.href) : e.close();
+					a === this.#D && t?.outcome === "applied" && ["http:", "https:"].includes(n?.protocol) ? e.location.replace(n.href) : e.close();
 				}
 				o(t);
 			}, () => {
@@ -7997,7 +8209,7 @@ var gn = class extends HTMLElement {
 			});
 		}
 	}
-	#ne(e, t, n) {
+	#ie(e, t, n) {
 		clearTimeout(this.#_);
 		let r = this.shadowRoot;
 		if (r.querySelector("#connection-details").hidden = !e, !e) return;
@@ -8026,7 +8238,78 @@ var gn = class extends HTMLElement {
 			t.className = "connection-alternate", t.textContent = d(e), f.parentNode.append(t);
 		}
 	}
-	#re() {
+	async #ae() {
+		let e = this.shadowRoot;
+		if (!this.isConnected || this.#v || e.querySelector("#open-report").hidden || !this.#u) return;
+		let t = {
+			entryId: this.#u,
+			status: "reportLoading"
+		};
+		this.#v = t, this.#le(), e.querySelector("#report-dialog").showModal();
+		try {
+			let e = await this.#t.callWS({
+				type: "panel_assistant/sidebar_report",
+				entry_id: t.entryId
+			});
+			if (this.#v !== t) return;
+			if (typeof e?.token != "string" || !e.token || typeof e?.report != "string" || !e.report) throw Error("Invalid report preview");
+			t.token = e.token, t.text = e.report, t.status = "";
+		} catch (e) {
+			if (this.#v !== t) return;
+			t.status = ["stale_report", "not_available"].includes(e?.code) ? "reportRefresh" : "reportLoadFailed";
+		}
+		this.#le();
+	}
+	async #oe() {
+		let e = this.#v;
+		if (e?.token && e.status !== "reportSending") {
+			e.status = "reportSending", e.copyStatus = "", this.#le();
+			try {
+				let t = await this.#t.callWS({
+					type: "panel_assistant/sidebar_report/send",
+					entry_id: e.entryId,
+					token: e.token
+				});
+				if (this.#v !== e) return;
+				if (!/^PA-[1-9][0-9]{5}$/.test(t?.reference)) throw Error("Invalid report reference");
+				e.reference = t.reference, e.token = null, e.status = "reportSent";
+			} catch (t) {
+				if (this.#v !== e) return;
+				["stale_report", "not_available"].includes(t?.code) ? (e.token = null, e.status = "reportRefresh") : e.status = "reportSendFailed";
+			}
+			this.#le(), e.reference && this.shadowRoot.querySelector("#report-reference").focus();
+		}
+	}
+	async #se(e) {
+		let t = this.#v, n = this.shadowRoot.querySelector(e);
+		if (t && n.value) {
+			try {
+				if (await navigator.clipboard.writeText(n.value), this.#v !== t) return;
+				t.copyStatus = "reportCopied";
+			} catch {
+				if (this.#v !== t) return;
+				n.focus(), n.select(), t.copyStatus = "reportSelected";
+			}
+			this.#le();
+		}
+	}
+	#ce() {
+		if (!this.#v) return;
+		this.#v = null;
+		let e = this.shadowRoot;
+		e.querySelector("#report-dialog").close(), e.querySelector("#report-text").value = "", e.querySelector("#report-reference").value = "";
+	}
+	#le() {
+		let e = this.#v;
+		if (!e) return;
+		let t = this.shadowRoot, n = this.#e, r = e.status === "reportSending", i = t.querySelector("#report-text");
+		i.value !== (e.text ?? "") && (i.value = e.text ?? "");
+		let a = t.querySelector("#report-reference");
+		a.value !== (e.reference ?? "") && (a.value = e.reference ?? ""), t.querySelector("#report-preview").hidden = !e.text, t.querySelector("#report-result").hidden = !e.reference;
+		let o = t.querySelector("#report-status"), s = t.querySelector("#report-copy-status"), c = n[e.status] ?? "", l = n[e.copyStatus] ?? "";
+		o.textContent !== c && (o.textContent = c), s.textContent !== l && (s.textContent = l), t.querySelector("#close-report").disabled = r, t.querySelector("#send-report").disabled = r || !e.token, t.querySelector("#send-report").hidden = !!e.reference;
+	}
+	#ue() {
 		let e = this.shadowRoot, t = this.#t?.language;
 		this.isConnected && this.setAttribute?.("lang", a(t));
 		let n = this.#e;
@@ -8040,7 +8323,7 @@ var gn = class extends HTMLElement {
 			["add", "addPanel"]
 		]) e.querySelector(`#${t}`).setAttribute("aria-label", n[r]), e.querySelector(`#${t}`).setAttribute("title", n[r]);
 		e.querySelector("#frame").setAttribute("title", n.frameTitle), e.querySelector("#version").textContent = h(this.#n?.config, t);
-		let r = e.querySelector("#panels"), i = this.#F() ? this.#o ?? [] : [], c = JSON.stringify([i.map(({ entry_id: e, title: t, state: n, reason: r }) => [
+		let r = e.querySelector("#panels"), i = this.#L() ? this.#o ?? [] : [], c = JSON.stringify([i.map(({ entry_id: e, title: t, state: n, reason: r }) => [
 			e,
 			t,
 			n,
@@ -8062,10 +8345,10 @@ var gn = class extends HTMLElement {
 		r.value = this.#u ?? "", e.querySelector("#picker").hidden = i.length === 0;
 		let l = i.find((e) => e.entry_id === this.#u), u = e.querySelector("#device");
 		u.hidden = !l?.device_id, l?.device_id && u.setAttribute("href", `/config/devices/device/${encodeURIComponent(l.device_id)}`);
-		let d = this.#p, f = e.querySelector("#frame"), p = this.#s === "empty" && this.#y === "backups" && this.#u === "all", m = "", g = !1;
-		this.#F() ? this.#s === "loading" ? g = !0 : this.#s !== "ready" && !p ? m = this.#s : this.#u === "all" ? m = "all" : d?.state === "closed" && d.entryId === l?.entry_id ? m = "closed" : l?.state === "restarting" ? m = "restarting" : l?.state === "unreachable" ? m = "unreachableBody" : l?.state === "not_loaded" ? m = "notLoadedBody" : d?.state === "failed" ? m = d.code === "not_loaded" ? "notLoadedBody" : "failed" : f.dataset.ready !== "true" && (g = !0) : m = "admin";
+		let d = this.#p, f = e.querySelector("#frame"), p = this.#s === "empty" && this.#x === "backups" && this.#u === "all", m = "", g = !1;
+		this.#L() ? this.#s === "loading" ? g = !0 : this.#s !== "ready" && !p ? m = this.#s : this.#u === "all" ? m = "all" : d?.state === "closed" && d.entryId === l?.entry_id ? m = "closed" : l?.state === "restarting" ? m = "restarting" : l?.state === "unreachable" ? m = "unreachableBody" : l?.state === "not_loaded" ? m = "notLoadedBody" : d?.state === "failed" ? m = d.code === "not_loaded" ? "notLoadedBody" : "failed" : f.dataset.ready !== "true" && (g = !0) : m = "admin";
 		let _ = m === "all";
-		_ ? (this.#b.show(this.#y), m = "") : this.#b.hide(), e.querySelector("#empty-backups").hidden = m !== "empty";
+		_ ? (this.#S.show(this.#x), m = "") : this.#S.hide(), e.querySelector("#empty-backups").hidden = m !== "empty";
 		let v = e.querySelector("#status");
 		v.textContent = m === "restarting" ? s(this.#e.restarting, { reason: o("sidebarReason", t)[l.reason] }) : m ? this.#e[m] : "";
 		let y = [
@@ -8076,7 +8359,7 @@ var gn = class extends HTMLElement {
 		].includes(m);
 		e.querySelector("#failure").hidden = !y;
 		let b = m === "unreachableBody" || m === "closed" || m === "failed" && d?.code === "panel_unavailable";
-		this.#ne(b ? l?.connection : void 0, n, t), e.querySelector("#failure-status").textContent = y ? v.textContent : "", e.querySelector("#next-step").textContent = y ? this.#e[{
+		this.#ie(b ? l?.connection : void 0, n, t), e.querySelector("#open-report").hidden = !b || !l, this.#v && this.#v.entryId !== l?.entry_id && this.#ce(), this.#le(), e.querySelector("#failure-status").textContent = y ? v.textContent : "", e.querySelector("#next-step").textContent = y ? this.#e[{
 			unreachableBody: "unreachableNext",
 			notLoadedBody: "notLoadedNext",
 			failed: "failedNext",

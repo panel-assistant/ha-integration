@@ -140,6 +140,8 @@ export class PanelAssistantSidebar extends HTMLElement {
   // The panel list subscription (Home Assistant pushes the list), on its connection.
   #list = null;
   #connectionAge = null;
+  #report = null;
+  #onDisconnected = () => this.#closeReport();
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
@@ -231,6 +233,16 @@ export class PanelAssistantSidebar extends HTMLElement {
       .state .title{font-size:1.5rem;font-weight:300;line-height:1.25;overflow-wrap:anywhere}
       .state .dim{color:var(--dim)}
       #connection-details{max-width:100%;overflow-wrap:anywhere}
+      #report-dialog{box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid var(--divider-color);border-radius:12px;padding:20px;background:var(--card-background-color);color:var(--primary-text-color)}
+      #report-dialog::backdrop{background:#0008}
+      #report-dialog h2{margin:0}
+      #report-dialog textarea,#report-dialog input{box-sizing:border-box;width:100%;margin:8px 0;font:inherit;color:inherit;background:var(--primary-background-color)}
+      #report-dialog textarea{resize:vertical}
+      #report-dialog label{display:block}
+      .report-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+      .report-button{font:inherit;padding:8px 12px;border:1px solid var(--divider-color);border-radius:6px;color:inherit;background:var(--primary-background-color)}
+      .report-button:not(:disabled){cursor:pointer}
+      .report-button:disabled{opacity:.6}
       #connection-details h2{font-size:1rem;margin:0 0 6px}
       #connection-details ul{margin:0;padding-inline-start:1.35em;line-height:1.5}
       #pickles{width:180px;max-width:100%;height:180px;object-fit:contain;flex-shrink:0;align-self:center}
@@ -273,12 +285,41 @@ export class PanelAssistantSidebar extends HTMLElement {
       <a id="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.22,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.22,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/></svg><span class="item-label" data-message="integrationSettings"></span></a>
       </div>
       <div id="slot"></div>
-    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>`;
+    </header><div id="failure" class="state" hidden><section class="card"><span id="failure-pill" class="pill dot"></span><img id="pickles" src="/panel_assistant/usb/pickles.svg" alt=""><p id="failure-status" class="title" role="status" aria-live="polite"></p><p id="pickles-story" data-message="picklesStory"></p><section id="connection-details" hidden><h2 data-message="connectionDetails"></h2><ul><li id="connection-poll"></li><li id="connection-session"></li><li id="connection-attempt"></li></ul></section><p id="next-step" class="dim"></p><button id="open-report" type="button" class="report-button" data-message="reportOpen" aria-haspopup="dialog" hidden></button></section></div><p id="status" role="status" aria-live="polite"></p><a id="empty-backups" href="${allTabPath('backups')}" hidden></a><div id="loading" class="state" hidden><section class="card"><span id="loading-pill" class="pill dot" data-message="pillOpening"></span><p id="loading-text" class="title" role="status" aria-live="polite"></p><p id="loading-hint" class="wiz-status dim" data-message="loadingHint"></p></section></div>${ALL_PANELS_MARKUP}<iframe id="frame" sandbox="${FRAME_SANDBOX}"></iframe></div>
+      <dialog id="report-dialog" aria-labelledby="report-title" aria-describedby="report-disclosure">
+        <h2 id="report-title" data-message="reportOpen"></h2>
+        <p id="report-disclosure" data-message="reportDisclosure"></p>
+        <div id="report-preview" hidden>
+          <label for="report-text" data-message="reportPreview"></label>
+          <textarea id="report-text" readonly rows="6"></textarea>
+          <button id="copy-report" type="button" class="report-button" data-message="reportCopy"></button>
+        </div>
+        <p id="report-status" role="status"></p>
+        <div id="report-result" hidden>
+          <label for="report-reference" data-message="reportReference"></label>
+          <input id="report-reference" type="text" readonly>
+          <button id="copy-reference" type="button" class="report-button" data-message="reportCopyReference"></button>
+        </div>
+        <p id="report-copy-status" role="status"></p>
+        <div class="report-actions">
+          <button id="close-report" type="button" class="report-button" data-message="reportClose" autofocus></button>
+          <button id="send-report" type="button" class="report-button" data-message="reportSend" disabled></button>
+        </div>
+      </dialog>`;
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
     this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
     this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab) });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
+    root.querySelector('#open-report').addEventListener('click', () => this.#openReport());
+    root.querySelector('#close-report').addEventListener('click', () => this.#closeReport());
+    root.querySelector('#send-report').addEventListener('click', () => this.#sendReport());
+    root.querySelector('#copy-report').addEventListener('click', () => this.#copyReportField('#report-text'));
+    root.querySelector('#copy-reference').addEventListener('click', () => this.#copyReportField('#report-reference'));
+    root.querySelector('#report-dialog').addEventListener('cancel', event => {
+      event.preventDefault();
+      if (this.#report?.status !== 'reportSending') this.#closeReport();
+    });
     const menu = root.querySelector('#menu');
     menu.setAttribute('aria-label', this.#messages.menu);
     menu.hidden = true;
@@ -376,6 +417,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     const previous = this.#route?.path;
     this.#route = value;
     if (previous === value?.path) return;
+    this.#closeReport();
     const target = routeTarget(value?.path);
     if (target.entryId === ALL || !target.entryId) {
       this.#deepLink = null;
@@ -452,6 +494,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   }
   disconnectedCallback() {
     window.removeEventListener('message', this.#onMessage);
+    this.#closeReport();
     this.#update.close();
     clearTimeout(this.#connectionAge);
     clearTimeout(this.#retry);
@@ -467,9 +510,11 @@ export class PanelAssistantSidebar extends HTMLElement {
   #admin() { return this.#hass?.user?.is_admin === true; }
   #detach() {
     this.#connection?.removeEventListener?.('ready', this.#onReady);
+    this.#connection?.removeEventListener?.('disconnected', this.#onDisconnected);
     this.#connection = undefined;
   }
   #restart() {
+    this.#closeReport();
     this.#detach();
     this.#endSession();
     this.#endList(true);
@@ -479,6 +524,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (this.#admin() && this.#hass.connection) {
       this.#connection = this.#hass.connection;
       this.#connection.addEventListener('ready', this.#onReady);
+      this.#connection.addEventListener('disconnected', this.#onDisconnected);
     }
     this.#render();
     this.#subscribeList();
@@ -848,6 +894,106 @@ export class PanelAssistantSidebar extends HTMLElement {
     }
   }
 
+  async #openReport() {
+    const root = this.shadowRoot;
+    if (!this.isConnected || this.#report || root.querySelector('#open-report').hidden || !this.#selected) return;
+    const report = { entryId: this.#selected, status: 'reportLoading' };
+    this.#report = report;
+    this.#renderReport();
+    root.querySelector('#report-dialog').showModal();
+    try {
+      const reply = await this.#hass.callWS({ type: 'panel_assistant/sidebar_report', entry_id: report.entryId });
+      if (this.#report !== report) return;
+      if (typeof reply?.token !== 'string' || !reply.token || typeof reply?.report !== 'string' || !reply.report) {
+        throw new Error('Invalid report preview');
+      }
+      report.token = reply.token;
+      report.text = reply.report;
+      report.status = '';
+    } catch (error) {
+      if (this.#report !== report) return;
+      report.status = ['stale_report', 'not_available'].includes(error?.code) ? 'reportRefresh' : 'reportLoadFailed';
+    }
+    this.#renderReport();
+  }
+
+  async #sendReport() {
+    const report = this.#report;
+    if (!report?.token || report.status === 'reportSending') return;
+    report.status = 'reportSending';
+    report.copyStatus = '';
+    this.#renderReport();
+    try {
+      const reply = await this.#hass.callWS({
+        type: 'panel_assistant/sidebar_report/send', entry_id: report.entryId, token: report.token,
+      });
+      if (this.#report !== report) return;
+      if (!/^PA-[1-9][0-9]{5}$/.test(reply?.reference)) throw new Error('Invalid report reference');
+      report.reference = reply.reference;
+      report.token = null;
+      report.status = 'reportSent';
+    } catch (error) {
+      if (this.#report !== report) return;
+      if (['stale_report', 'not_available'].includes(error?.code)) {
+        report.token = null;
+        report.status = 'reportRefresh';
+      } else {
+        report.status = 'reportSendFailed';
+      }
+    }
+    this.#renderReport();
+    if (report.reference) this.shadowRoot.querySelector('#report-reference').focus();
+  }
+
+  async #copyReportField(selector) {
+    const report = this.#report;
+    const field = this.shadowRoot.querySelector(selector);
+    if (!report || !field.value) return;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      if (this.#report !== report) return;
+      report.copyStatus = 'reportCopied';
+    } catch {
+      if (this.#report !== report) return;
+      field.focus();
+      field.select();
+      report.copyStatus = 'reportSelected';
+    }
+    this.#renderReport();
+  }
+
+  #closeReport() {
+    if (!this.#report) return;
+    this.#report = null;
+    const root = this.shadowRoot;
+    root.querySelector('#report-dialog').close();
+    root.querySelector('#report-text').value = '';
+    root.querySelector('#report-reference').value = '';
+  }
+
+  #renderReport() {
+    const report = this.#report;
+    if (!report) return;
+    const root = this.shadowRoot;
+    const messages = this.#messages;
+    const sending = report.status === 'reportSending';
+    const preview = root.querySelector('#report-text');
+    if (preview.value !== (report.text ?? '')) preview.value = report.text ?? '';
+    const reference = root.querySelector('#report-reference');
+    if (reference.value !== (report.reference ?? '')) reference.value = report.reference ?? '';
+    root.querySelector('#report-preview').hidden = !report.text;
+    root.querySelector('#report-result').hidden = !report.reference;
+    const status = root.querySelector('#report-status');
+    const copyStatus = root.querySelector('#report-copy-status');
+    const statusText = messages[report.status] ?? '';
+    const copyText = messages[report.copyStatus] ?? '';
+    if (status.textContent !== statusText) status.textContent = statusText;
+    if (copyStatus.textContent !== copyText) copyStatus.textContent = copyText;
+    root.querySelector('#close-report').disabled = sending;
+    root.querySelector('#send-report').disabled = sending || !report.token;
+    root.querySelector('#send-report').hidden = Boolean(report.reference);
+  }
+
   #render() {
     const root = this.shadowRoot;
     const language = this.#hass?.language;
@@ -920,6 +1066,9 @@ export class PanelAssistantSidebar extends HTMLElement {
     const showEvidence = key === 'unreachableBody' || key === 'closed' ||
       (key === 'failed' && session?.code === 'panel_unavailable');
     this.#showConnectionDetails(showEvidence ? panel?.connection : undefined, messages, language);
+    root.querySelector('#open-report').hidden = !showEvidence || !panel;
+    if (this.#report && this.#report.entryId !== panel?.entry_id) this.#closeReport();
+    this.#renderReport();
 
     root.querySelector('#failure-status').textContent = failure ? status.textContent : '';
     root.querySelector('#next-step').textContent = failure ? this.#messages[{ unreachableBody: 'unreachableNext', notLoadedBody: 'notLoadedNext', failed: 'failedNext', closed: 'closedNext' }[key]] : '';
