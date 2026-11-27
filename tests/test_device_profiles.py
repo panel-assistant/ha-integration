@@ -296,6 +296,30 @@ async def test_save_and_reload_above_former_library_limits(
     assert found["profile"]["yaml"] == extra
 
 
+async def test_stored_double_dot_profile_keeps_library_loadable(
+    hass: HomeAssistant, hass_ws_client: WsClientFactory
+) -> None:
+    from custom_components.panel_assistant.device_profiles import (
+        async_setup_device_profiles,
+    )
+
+    legacy = YAML.replace("id: owner-test", "id: legacy..profile")
+    ordinary = YAML.replace("id: owner-test", "id: ordinary.profile")
+    assert await async_setup_component(hass, "http", {})
+    await Store(hass, 1, "panel_assistant.device_profiles").async_save(
+        {"generation": 4, "profiles": [legacy, ordinary]}
+    )
+    await async_setup_device_profiles(hass)
+    admin = await hass_ws_client(hass)
+    listed = await _ok(admin, "list")
+    assert listed["generation"] == 4
+    assert listed["writable"]
+    ids = {i["ref"]["id"] for i in listed["profiles"] if i["source"] == "custom"}
+    assert ids == {"legacy..profile", "ordinary.profile"}
+    saved = await _save(admin, YAML)
+    assert saved["generation"] == 5
+
+
 async def test_capture_and_delivery_use_real_user_origin_without_selecting(
     hass: HomeAssistant,
     admin: Any,

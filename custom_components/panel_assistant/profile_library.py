@@ -38,7 +38,7 @@ from .ui_relay import live_ui_session
 _LOGGER = logging.getLogger(__name__)
 DATA_PROFILES = "device_profiles"
 MAX_DOCUMENT_BYTES = 128 * 1024
-_ID = re.compile(r"(?!.*\.\.)[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
+_ID = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,126}[a-z0-9])?")
 _INTENT_RECEIPT_FIELDS = ("intent_id", "sequence", "ref")
 _RETAINED_REVISION = "This revision is retained by profile history or panel recovery."
 
@@ -1344,6 +1344,9 @@ class ProfileLibrary:
     ) -> dict[str, Any]:
         """Create an immutable revision under a library-generation compare and swap."""
         profile = _profile(document, "custom")
+        # Panels refuse ".." ids; check new saves only so stored ids stay loadable.
+        if ".." in profile["ref"]["id"]:
+            raise ValueError("A profile id cannot contain two dots in a row.")
         async with self._lock:
             self._expected(expected_generation)
             heads, members = deepcopy(self._heads), deepcopy(self._members)
