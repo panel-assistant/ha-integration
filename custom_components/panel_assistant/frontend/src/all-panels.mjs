@@ -237,7 +237,7 @@ export class AllPanels {
   // covers even records outside the display cap, without comparing different panels' clocks.
   // Follow keeps the newest line in view; scrolling away turns it off and holds the line being read.
   // #placed is where the view last put the list itself, so that scroll is not read as the user's.
-  #following = true; #placed = null;
+  #following = true; #placed = null; #awaitedPanel = null;
   #frozen = null; #epoch = null; #newestSeen = 0; #clearedUpTo = null; #optionsSignature = ''; #edits = 0;
   #entityFilter; #backups; #roster = null;
   // The tab bar's collapse, fitted when it is shown and when its labels or the window width change, never on a refresh.
@@ -333,7 +333,13 @@ export class AllPanels {
 
   // The Logs tab's Panel filter, chosen for a link to one panel's logs; a panel Home Assistant
   // does not list falls back to All panels once the list is read.
-  choosePanel(entryId) { this.#filters.panel = entryId; this.#optionsSignature = ''; }
+  // A panel named by a link stays chosen until a roster asked for after the link can say whether it exists.
+  choosePanel(entryId) {
+    this.#filters.panel = entryId;
+    this.#awaitedPanel = entryId;
+    this.#optionsSignature = '';
+    if (this.#active) this.#loadPolicy();
+  }
   get tab() { return this.#tab; }
   get records() { return this.#records; }
 
@@ -421,10 +427,12 @@ export class AllPanels {
 
   // The policy, its saved destinations and which panels send logs.
   async #loadPolicy() {
+    const awaited = this.#awaitedPanel;
     try {
       const view = await this.#host.hass().callWS({ type: 'panel_assistant/fleet_log_policy' });
       if (!this.#active || !view?.policy || !Array.isArray(view.panels)) return;
       this.#view = view;
+      if (awaited !== null && awaited === this.#awaitedPanel) { this.#awaitedPanel = null; this.#optionsSignature = ''; }
       if (!this.#dirty && !this.#saving) this.#fillForm(view.policy);
     } catch { /* Keep what is shown; the next change asks again. */ }
     this.render();
@@ -498,7 +506,8 @@ export class AllPanels {
     this.#$('log-priority').value = String(this.#filters.priority);
     const panels = this.#view?.panels ?? [];
     // A panel removed from Home Assistant leaves the filter, so the view never sticks to it.
-    if (this.#view && this.#filters.panel && !panels.some(panel => panel.entry_id === this.#filters.panel)) this.#filters.panel = '';
+    if (this.#view && this.#filters.panel && this.#filters.panel !== this.#awaitedPanel
+      && !panels.some(panel => panel.entry_id === this.#filters.panel)) this.#filters.panel = '';
     fill(this.#$('log-panel'), [['', messages.allPanels], ...panels.map(panel => [panel.entry_id, panel.title])]);
     this.#$('log-panel').value = this.#filters.panel;
   }
