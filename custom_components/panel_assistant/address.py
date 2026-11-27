@@ -24,6 +24,7 @@ from .client import (
     PanelHealth,
 )
 from .const import DOMAIN, help_url
+from .core_http_bindings import usable_panel_address
 
 if TYPE_CHECKING:
     from .transport_sessions import PanelSession
@@ -70,12 +71,7 @@ def normalize_interface_address(value: str) -> str:
     """Normalize a usable unscoped panel address, or raise ValueError."""
     if len(value) > 45 or (address := _peer_ip(value)) is None:
         raise ValueError("expected an IP address")
-    if (
-        address.is_loopback
-        or address.is_link_local
-        or address.is_unspecified
-        or address.is_multicast
-    ):
+    if not usable_panel_address(address):
         raise ValueError("expected a panel interface address")
     return str(address)
 
@@ -83,12 +79,7 @@ def normalize_interface_address(value: str) -> str:
 def session_candidate(remote: str | None, stored: PanelAddress) -> PanelAddress | None:
     """Suggest a non-public polling endpoint other than the current one."""
     parsed = _peer_ip(remote)
-    if (
-        parsed is None
-        or parsed.is_global
-        or parsed.is_multicast
-        or parsed.is_unspecified
-    ):
+    if parsed is None or parsed.is_global or not usable_panel_address(parsed):
         return None
     if parsed == _peer_ip(stored.host):
         return None
