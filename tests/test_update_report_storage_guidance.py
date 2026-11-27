@@ -18,6 +18,7 @@ from custom_components.panel_assistant.repairs_failure import (
     panel_failure_issue_id,
 )
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
+from tests.test_support_report_send import report_field
 
 from .test_panel_install_failure_repair import (
     _build,
@@ -67,7 +68,7 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
     response = await admin.post(url, json={"next_step_id": "support_report"})
     assert response.status == 200
-    original_report = (await response.json())["description_placeholders"]["report"]
+    original_report = report_field(await response.json())
     assert ".install_reason: no_space" in original_report
     assert (await admin.post(url, json={})).status == 200
 
@@ -84,9 +85,7 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
         "Home Assistant could not save the panel update report. "
         "Check the Home Assistant logs, then try again."
     )
-    assert retry["description_placeholders"]["report"] == (
-        f"{message}\n\n{original_report}"
-    )
+    assert report_field(retry) == original_report
     assert message in description
     panel.async_commit_apk.assert_not_awaited()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is issue
@@ -95,12 +94,13 @@ async def test_read_only_update_report_keeps_repair_and_support_report_available
     assert response.status == 200
     assert (await response.json())["menu_options"] == [
         "retry",
+        "send_report",
         "support_report",
         "clear_error",
     ]
     response = await admin.post(url, json={"next_step_id": "support_report"})
     assert response.status == 200
-    report = (await response.json())["description_placeholders"]["report"]
+    report = report_field(await response.json())
     assert report == original_report
 
     assert (await admin.post(url, json={})).status == 200

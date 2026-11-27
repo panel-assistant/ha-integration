@@ -62,6 +62,7 @@ from custom_components.panel_assistant.transport_sessions import async_get_sessi
 from custom_components.panel_assistant.update import HaPaneldUpdateEntity
 from custom_components.panel_assistant.update_coordinator import PanelUpdateSnapshot
 from custom_components.panel_assistant.update_errors import PanelInstallFailureError
+from tests.test_support_report_send import report_field
 
 from .test_failure_repair_flow import repairs_ready  # noqa: F401
 from .test_feed_update import (  # noqa: F401
@@ -175,7 +176,12 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     )
     assert response.status == 200
     flow = await response.json()
-    assert flow["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert flow["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
     strings = await async_get_translations(hass, "en", "issues", {DOMAIN})
     prefix = f"component.{DOMAIN}.issues.{restored.translation_key}"
     placeholders = {
@@ -190,7 +196,7 @@ async def test_storage_failure_reaches_repair_report_and_verified_retry(
     url = f"/api/repairs/issues/fix/{flow['flow_id']}"
     response = await admin.post(url, json={"next_step_id": "support_report"})
     assert response.status == 200
-    report = (await response.json())["description_placeholders"]["report"]
+    report = report_field(await response.json())
     assert message in report
     assert ".install_reason: no_space" in report
 
@@ -861,14 +867,19 @@ async def test_open_repair_renders_current_retry_result(
         assert "update control is unavailable" in description
         assert "storage" not in description
 
-    assert returned["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert returned["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
     assert (
         strings[f"{prefix}.step.{returned['step_id']}.menu_options.support_report"]
         == "Support report"
     )
     report = await admin.post(url, json={"next_step_id": "support_report"})
     assert report.status == 200
-    report_text = (await report.json())["description_placeholders"]["report"]
+    report_text = report_field(await report.json())
     if result == "retry_failed":
         assert "install failed: storage full" in report_text
     else:

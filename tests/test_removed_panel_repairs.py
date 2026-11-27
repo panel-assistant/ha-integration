@@ -21,6 +21,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_request_adb_authorization,
     panel_failure_issue_id,
 )
+from tests.test_support_report_send import report_field
 
 GONE = "01M4E3HDSS02FM7P8HNEXHKHRE"
 
@@ -104,7 +105,12 @@ async def test_every_option_of_a_held_retry_answers(
     issue_id = await _held_update_repair(hass, admin, _entry(hass))
 
     menu = await _open(admin, issue_id)
-    assert menu["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert menu["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
     retry = await _choose(hass, admin, menu["flow_id"], {"next_step_id": "retry"})
     assert retry["step_id"] == "retry_error"
     assert retry["errors"] == {"base": "retry_update_unavailable"}
@@ -114,11 +120,8 @@ async def test_every_option_of_a_held_retry_answers(
         hass, admin, menu["flow_id"], {"next_step_id": "support_report"}
     )
     assert report["step_id"] == "support_report"
-    assert "kind: retry_hold" in report["description_placeholders"]["report"]
-    assert (
-        "reason: retry_update_unavailable"
-        in (report["description_placeholders"]["report"])
-    )
+    assert "kind: retry_hold" in report_field(report)
+    assert "reason: retry_update_unavailable" in (report_field(report))
 
     menu = await _open(admin, issue_id)
     clear = await _choose(hass, admin, menu["flow_id"], {"next_step_id": "clear_error"})
@@ -281,6 +284,11 @@ async def test_allowing_updates_elsewhere_keeps_a_live_panels_repair(
     )
 
     assert result["type"] == "menu"
-    assert result["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert result["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
     assert _issue(hass, issue_id) is not None
     assert await async_failure_events(hass, issue_id)

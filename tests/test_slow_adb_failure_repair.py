@@ -28,6 +28,7 @@ from custom_components.panel_assistant.repairs_failure import (
     async_restore_update_failure,
     panel_failure_issue_id,
 )
+from tests.test_support_report_send import report_field
 
 
 @pytest.mark.parametrize("slow", [True, False], ids=["slow-copy", "normal-rate-copy"])
@@ -102,7 +103,12 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     menu = await response.json()
     assert response.status == 200
     assert menu["type"] == "menu"
-    assert menu["menu_options"] == ["retry", "support_report", "clear_error"]
+    assert menu["menu_options"] == [
+        "retry",
+        "send_report",
+        "support_report",
+        "clear_error",
+    ]
     translations = await async_get_translations(hass, "en", "issues", {DOMAIN})
     prefix = f"component.{DOMAIN}.issues.{issue.translation_key}"
     description = translations[f"{prefix}.fix_flow.step.init.description"].format(
@@ -121,7 +127,7 @@ async def test_transfer_failure_survives_restart_and_opens_repair_with_safe_retr
     )
     form = await response.json()
     assert response.status == 200
-    report = form["description_placeholders"]["report"]
+    report = report_field(form)
     assert "events[0].transfer.reason: no_progress" in report
     assert f"events[0].transfer.bytes_sent: {sent}" in report
     assert "private transport detail: panel-secret.local" in report
@@ -195,5 +201,6 @@ async def test_slow_transfer_repair_loads_rate_and_recovery_copy_in_every_locale
     for option in ("retry", "support_report", "clear_error"):
         assert translations[f"{prefix}.fix_flow.step.init.menu_options.{option}"]
     assert (
-        "{report}" in translations[f"{prefix}.fix_flow.step.support_report.description"]
+        "{report}"
+        not in translations[f"{prefix}.fix_flow.step.support_report.description"]
     )

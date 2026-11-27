@@ -6,7 +6,9 @@ import asyncio
 import json
 import re
 from dataclasses import asdict
+from hashlib import sha256
 from typing import Any
+from urllib.parse import urlencode
 
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
@@ -20,6 +22,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 from homeassistant.helpers.translation import async_get_translations
 
 from .build_feed import build_label, parse_build_request
@@ -34,7 +37,12 @@ from .client import (
     normalize_address,
 )
 from .config_flow import AdbAuthorization, async_authorize_adb_form
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url, update_unique_id
+from .const import (
+    CONF_TRANSPORT_USER_ID,
+    DOMAIN,
+    help_url,
+    update_unique_id,
+)
 from .coordinator import HaPaneldDataUpdateCoordinator, PanelSnapshot
 from .device import panel_display_name
 from .device_setup import ISSUE_DEVICE_SETUP, DeviceSetupFlow, device_setup_issue_id
@@ -59,12 +67,14 @@ from .repairs_failure import (
     adb_authorization_issue_id,
     async_clear_failure,
     async_clear_update_failure_if_installed,
+    async_compact_support_report,
     async_delete_issue_and_report,
     async_failure_events,
     async_record_retry_hold,
+    async_record_sent_report,
     async_record_webview_completion,
+    async_report_snapshot,
     async_retry_install_job,
-    async_support_report,
     requires_app_completion_proof,
     saved_apk_update,
     saved_panel_install_reason,
@@ -84,6 +94,7 @@ from .repairs_removal import (
 from .repairs_restart import ISSUE_RESTART_REQUIRED, RestartRequiredFlow
 from .repairs_root import ISSUE_PANEL_ROOT_LOST, PanelRootLostFlow, root_issue_id
 from .repairs_webview import async_update_webview
+from .support_report import async_upload_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
     ISSUE_DATA_FORMER_SETUP,
@@ -112,6 +123,39 @@ async def _async_entry_removed(flow: RepairsFlow) -> RepairsFlowResult:
 
 SUPPORT_REPORT_GUIDE_URL = "https://panel-assistant.io/go/support-report"
 REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
+# /go drops a query on its way to GitHub, so the prefilled issue goes direct.
+NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
+
+
+def report_issue_url(reference: str) -> str:
+    """A new issue with the reference already in its title and body."""
+    return f"{NEW_ISSUE_URL}?" + urlencode(
+        {
+            "title": f"Failed install or update (support report {reference})",
+            "body": (
+                f"Support report reference: {reference}\n\n"
+                "What were you doing?\n\n\nWhat happened on the panel?\n"
+            ),
+        }
+    )
+
+
+# Uploads in flight, by Repair, generation and report digest: the one task sending each.
+_SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
+# What a send returns when the error was cleared while its dialog was open.
+_REPORT_CLEARED = ""
+# What a send returns when the report is no longer the one the owner confirmed.
+_REPORT_CHANGED = "changed"
+
+
+async def _async_upload_report(
+    hass: HomeAssistant, issue_id: str, body: str, digest: str, generation: str | None
+) -> str | None:
+    """POST the full report to the developer's intake only, never a redirect."""
+    reference = await async_upload_support_report(hass, body)
+    if reference is not None:
+        await async_record_sent_report(hass, issue_id, reference, digest, generation)
+    return reference
 
 
 class PanelIdentityFlow(RepairsFlow):
@@ -363,6 +407,10 @@ class InstallerFailureFlow(RepairsFlow):
         self._retry_reason: str | None = None
         self._initial_issue_key: str | None = None
         self._adb_authorization = AdbAuthorization()
+        self._sent_reference: str | None = None
+        # The report, and the Repair generation, the open Send confirmation describes.
+        self._confirmed_digest: str | None = None
+        self._confirmed_generation: str | None = None
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -376,7 +424,7 @@ class InstallerFailureFlow(RepairsFlow):
             entry_id
         ):
             return await _async_entry_removed(self)
-        options = ["retry", "support_report", "clear_error"]
+        options = ["retry", "send_report", "support_report", "clear_error"]
         entry = self._adb_entry()
         if entry is not None:
             options.insert(1, "authorize_adb")
@@ -575,7 +623,8 @@ class InstallerFailureFlow(RepairsFlow):
     ) -> RepairsFlowResult:
         if user_input is not None:
             return await self.async_step_init()
-        report = await async_support_report(self.hass, self.issue_id)
+        report = await async_compact_support_report(self.hass, self.issue_id)
+        storage_guidance = ""
         if storage_error:
             strings = await async_get_translations(
                 self.hass, self.hass.config.language, "exceptions", [DOMAIN]
@@ -583,14 +632,105 @@ class InstallerFailureFlow(RepairsFlow):
             message = strings[
                 f"component.{DOMAIN}.exceptions.update_report_storage_failed.message"
             ]
-            report = f"{message}\n\n{report}"
+            storage_guidance = f"\n\n{message}"
         return self.async_show_form(
             step_id="support_report",
-            data_schema=vol.Schema({}),
+            # A field, unlike the description, lets Select All take only the report.
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("report", default=report): TextSelector(
+                        TextSelectorConfig(multiline=True)
+                    )
+                }
+            ),
             description_placeholders={
-                "report": report,
+                "storage_guidance": storage_guidance,
                 "guide_url": SUPPORT_REPORT_GUIDE_URL,
                 "issue_url": REPORT_ISSUE_URL,
+            },
+        )
+
+    async def async_step_send_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Upload the full report after the owner confirms what it contains."""
+        errors: dict[str, str] = {}
+        if user_input is None:
+            # Send only the report this confirmation was opened for.
+            body, self._confirmed_generation, _sent = await async_report_snapshot(
+                self.hass, self.issue_id
+            )
+            if body is None:
+                return self.async_create_entry(data={})
+            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
+        else:
+            reference = await self._async_send_report()
+            if reference == _REPORT_CLEARED:
+                # Another dialog cleared this error: nothing is left to send.
+                return self.async_create_entry(data={})
+            if reference == _REPORT_CHANGED:
+                # The error was cleared and a new failure took this Repair, or
+                # it gained an event: show the Repair as it is now instead.
+                return await self.async_step_init()
+            if reference is not None:
+                self._sent_reference = reference
+                return await self.async_step_report_sent()
+            errors["base"] = "send_failed"
+        return self.async_show_form(
+            step_id="send_report",
+            data_schema=vol.Schema({}),
+            errors=errors,
+            description_placeholders={
+                "guide_url": SUPPORT_REPORT_GUIDE_URL,
+                "issue_url": REPORT_ISSUE_URL,
+            },
+        )
+
+    async def _async_send_report(self) -> str | None:
+        """Return the reference for the current report, uploading it only once."""
+        body, generation, sent_references = await async_report_snapshot(
+            self.hass, self.issue_id
+        )
+        # Checked after the last await, so a cleared or replaced report is never sent.
+        issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
+        if body is None or issue is None or not issue.active:
+            return _REPORT_CLEARED
+        digest = sha256(body.encode("utf-8")).hexdigest()
+        sent = sent_references.get(digest)
+        if digest != self._confirmed_digest or generation != self._confirmed_generation:
+            return _REPORT_CHANGED
+        if sent is not None:
+            return sent
+        # Dialogs confirming the same report share one upload and one reference;
+        # uploads of different reports for this Repair run side by side.
+        sends: dict[tuple[str, str | None, str], asyncio.Task[str | None]] = (
+            self.hass.data.setdefault(_SENDS_IN_FLIGHT, {})
+        )
+        key = (self.issue_id, generation, digest)
+        task = sends.get(key)
+        if task is None:
+            task = self.hass.async_create_task(
+                _async_upload_report(
+                    self.hass, self.issue_id, body, digest, generation
+                ),
+                "panel_assistant support report upload",
+            )
+            sends[key] = task
+            task.add_done_callback(lambda _done: sends.pop(key, None))
+        # A closed dialog cancels only its wait: the upload still records its reference.
+        return await asyncio.shield(task)
+
+    async def async_step_report_sent(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        if user_input is not None or self._sent_reference is None:
+            return await self.async_step_init()
+        return self.async_show_form(
+            step_id="report_sent",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "reference": self._sent_reference,
+                "issue_url": report_issue_url(self._sent_reference),
             },
         )
 
