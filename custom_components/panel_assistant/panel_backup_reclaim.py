@@ -225,11 +225,12 @@ class _Pass:
             raise ReclaimResponseError from err
         if not self._current():
             raise HomeAssistantError("Panel session changed")
-        result = outcome.result
-        # The app carries its specific reason in result.code.
-        reason = result.get("code") if isinstance(result, dict) else None
-        if outcome.code == "unknown_command" or reason == "unsupported":
+        # A panel without the request, or without a backup store, answers
+        # unknown_command; its specific reason rides in result.code.
+        if outcome.code == "unknown_command":
             return None
+        result = outcome.result
+        reason = result.get("code") if isinstance(result, dict) else None
         if not isinstance(result, dict):
             raise ReclaimResponseError
         if (
