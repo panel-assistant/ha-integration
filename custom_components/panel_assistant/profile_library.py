@@ -236,6 +236,30 @@ def _healthy_bundled_ref(catalog: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def _dotted(version: Any) -> tuple[int, ...] | None:
+    if not isinstance(version, str) or not version:
+        return None
+    parts = version.split(".")
+    if not all(part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
+
+
+def _runs_newer(catalog: dict[str, Any], supplied: dict[str, Any] | None) -> bool:
+    """The panel's healthy bundled revision is newer than the supplied copy.
+
+    An app update can bundle a newer revision than Panel Assistant supplies, and
+    implicit following must not replace it with the older one. Versions that are
+    not plain dotted numbers never count as newer, so following still applies.
+    """
+    active = catalog.get("active")
+    if supplied is None or not isinstance(active, dict):
+        return False
+    running = _dotted(active.get("content_version"))
+    offered = _dotted(supplied.get("content_version"))
+    return running is not None and offered is not None and running > offered
+
+
 def _validate_prior_intent(token: Any, sequence: int) -> None:
     if (
         not isinstance(token, dict)
@@ -1615,8 +1639,10 @@ class ProfileLibrary:
                 and active_ref == supplied["ref"]
             )
             native_auto = (
-                selection == {"mode": "auto"} or current_stock_pin
-            ) and active_type == profile_type
+                (selection == {"mode": "auto"} or current_stock_pin)
+                and active_type == profile_type
+                and not _runs_newer(catalog, supplied)
+            )
             if supplied is not None and (native_auto or managed_pin or released):
                 return {
                     "state": "assigned",

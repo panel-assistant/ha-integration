@@ -1361,12 +1361,15 @@ async def test_managed_v1_recovery_without_native_auto_ref(
                 assert not [event for event in live.events if event.get("op") == op]
 
     desired = await _ok(admin, "desired", entry_id=entry.entry_id)
+    # A newer bundled revision on Auto is left alone, so it never overrides.
     uncertain = target in {
         "retained-stock",
-        "newer-native-with-retained-stock",
+        "all-possible-overrides",
         "session-replacement",
     }
-    available = target == "matching-bytes" or uncertain
+    available = (
+        target in {"matching-bytes", "newer-native-with-retained-stock"} or uncertain
+    )
     expected_recovery = {
         "select_auto": available,
         "rollback": available,
