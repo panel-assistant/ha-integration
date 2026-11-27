@@ -94,6 +94,14 @@
       "attributes": []
     },
     {
+      "channel": "identify",
+      "family": null,
+      "platform": "button",
+      "translation_key": "identify",
+      "unique_suffix": "identify",
+      "attributes": []
+    },
+    {
       "channel": "back",
       "family": null,
       "platform": "button",

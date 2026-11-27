@@ -69,6 +69,7 @@ from .notifications import (
     async_remove_notify_target,
     async_setup_notification_callbacks,
 )
+from .overview import async_setup_overview
 from .panel_backup import async_get_panel_backups, async_setup_panel_backups
 from .panel_backup_reclaim import async_follow_reclaim
 from .panel_backup_sweep import PanelBackupChangeWatch, async_setup_panel_backup_sweep
@@ -230,6 +231,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async_setup_embed(hass)
     async_setup_sidebar_report(hass)
     async_setup_ui_relay(hass)
+    async_setup_overview(hass)
     from .device_profiles import async_setup_device_profiles
     from .profile_runtime import async_setup_profile_runtime
 

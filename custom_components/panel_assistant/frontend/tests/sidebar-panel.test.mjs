@@ -233,19 +233,21 @@ test('opening the sidebar shows All panels; choosing a panel opens its session a
   store.clear();
   const hass = fakeHass();
   const { $, subs } = await mount(hass, false, '');
+  const sessions = list => list.filter(sub => sub.message.type === 'panel_assistant/embed_session');
   assert.equal($('#panels').value, 'all');
-  assert.equal(subs.length, 0, 'All panels opens no panel session');
+  assert.equal(sessions(subs).length, 0, 'All panels opens no panel session');
   assert.equal($('#all').hidden, false);
+  assert.equal($('#all-overview').hidden, false, 'All panels opens at its Overview');
   assert.equal($('#frame').hidden, true);
   $('#panels').fire('change', { target: { value: 'one' } }); await tick();
-  assert.equal(subs[0].message.entry_id, 'one');
+  assert.equal(sessions(subs)[0].message.entry_id, 'one');
   assert.equal($('#all').hidden, true);
   $('#panels').fire('change', { target: { value: 'all' } }); await tick();
-  assert.equal(subs[0].unsubscribed, 1);
+  assert.equal(sessions(subs)[0].unsubscribed, 1);
   assert.equal($('#all').hidden, false);
-  assert.deepEqual(replaced.at(-1).slice(2), ['/panel-assistant/all/settings']);
+  assert.deepEqual(replaced.at(-1).slice(2), ['/panel-assistant/all/overview']);
   assert.equal(store.size, 0);
-  assert.equal((await mount(fakeHass(), false, '')).subs.length, 0, 'a later visit opens All panels again');
+  assert.equal(sessions((await mount(fakeHass(), false, '')).subs).length, 0, 'a later visit opens All panels again');
 });
 
 test('a device route opens its panel and can change in place', async () => {
@@ -267,7 +269,7 @@ test('a device route opens its panel and can change in place', async () => {
 
 test('an unknown device route opens All panels', async () => {
   const { panel, $, subs } = await mount(fakeHass(), false, '/missing');
-  assert.equal(subs.length, 0);
+  assert.equal(subs.filter(sub => sub.message.type === 'panel_assistant/embed_session').length, 0);
   assert.equal($('#panels').value, 'all');
   panel.isConnected = false; panel.disconnectedCallback(); await tick();
 });
@@ -336,7 +338,7 @@ test('a Repair link to the panel already shown reopens it at the card', async ()
 
 test('a Repair link falls back safely: unknown panel, another choice, unreachable panel, malformed route', async () => {
   let mounted = await mount(fakeHass(), false, `/missing/configure/${CARD}`);
-  assert.equal(mounted.subs.length, 0, 'an unknown panel opens All panels');
+  assert.equal(mounted.subs.filter(sub => sub.message.type === 'panel_assistant/embed_session').length, 0, 'an unknown panel opens All panels');
   assert.equal(mounted.$('#panels').value, 'all');
 
   mounted = await mount(fakeHass(), false, `/one/configure/${CARD}`);

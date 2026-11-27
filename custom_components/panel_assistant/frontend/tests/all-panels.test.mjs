@@ -129,9 +129,9 @@ const commit = (element, value) => {
 test('the Settings tab shows the fleet log policy and applies each row as it is committed', async () => {
   const saved = [{ did: 'd1', panel: 'Office', protocol: 'udp', host: 'logs.lan', port: 5514 }];
   const hass = withPolicy(fakeHass(), view({ destination: 'none', logs: 'off', saved }));
-  const { $ } = await mount(hass, false, '');
+  const { $ } = await mount(hass, false, '/all/settings');
   await tick();
-  assert.equal($('#tab-settings').getAttribute('class'), 'active', 'All panels opens at Settings');
+  assert.equal($('#tab-settings').getAttribute('class'), 'active');
   assert.equal($('#log-card-title').textContent, M.logsCard);
   assert.equal($('#log-destination').value, 'none');
   assert.deepEqual($('#log-destination').children.map(option => option.value), ['none', 'home_assistant', 'udp', 'tcp', 'http', 'saved:d1']);
@@ -332,7 +332,7 @@ test('a modified click on an All panels tab is left to the browser', async () =>
   await tick();
   assert.equal(click($('#tab-logs'), { ctrlKey: true }), false);
   assert.equal($('#all-logs').hidden, true);
-  assert.equal($('#tab-settings').getAttribute('aria-current'), 'page');
+  assert.equal($('#tab-overview').getAttribute('aria-current'), 'page', 'All panels opens at its Overview');
 });
 
 test('a saved destination asks only whether to also write to Home Assistant, which itself asks nothing more', async () => {

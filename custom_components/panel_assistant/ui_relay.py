@@ -859,6 +859,7 @@ async def async_browser_manage(
     args: dict[str, Any],
     *,
     before_dispatch: Callable[[], Awaitable[None]] | None = None,
+    deadline_ms: int | None = None,
 ) -> tuple[CommandOutcome, bytes | None]:
     """Carry a sidebar operation with its actual administrator and connection."""
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -880,6 +881,7 @@ async def async_browser_manage(
             op,
             args,
             {"user": connection.user.id, "connection": relay.id},
+            DEFAULT_DEADLINE_MS if deadline_ms is None else deadline_ms,
             authorize=_browser_authorizer(hass, connection, relay),
             before_dispatch=before_dispatch,
         )

@@ -823,6 +823,9 @@
       "dashboard": {
         "name": "Dashboard anzeigen"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Zurück"
       },

@@ -12,7 +12,6 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import EntityCategory, Platform, UnitOfInformation
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -26,8 +25,8 @@ from .coordinator import (
     PanelSnapshot,
 )
 from .device import version_with_build
-from .foreign_ha import foreign_ha_issue_id
 from .native import NativeEntity, async_setup_native_platform, enum_or_none
+from .panel_status import panel_status
 from .panel_storage import (
     STORAGE_CATEGORIES,
     StorageHistory,
@@ -96,23 +95,7 @@ class HaPaneldStatusSensor(PanelCoordinatorEntity, SensorEntity):
     @property
     def native_value(self) -> str:
         """Return the panel state and surface any known outbound failure."""
-        if (notice := self.coordinator.restart_notice) is not None:
-            return f"restarting_{notice.reason}"
-        if (
-            not self.coordinator.connected
-            and ir.async_get(self.coordinator.hass).async_get_issue(
-                DOMAIN, foreign_ha_issue_id(self._entry_id)
-            )
-            is not None
-        ):
-            return "another_home_assistant"
-        if self.coordinator.certificate_untrusted:
-            return "certificate_untrusted"
-        if self.coordinator.unreached_ha_url is not None:
-            return "cannot_reach_home_assistant"
-        if self.coordinator.not_signed_in:
-            return "not_signed_in"
-        return "connected" if self.coordinator.reachable is False else "online"
+        return panel_status(self.coordinator.hass, self.coordinator, self._entry_id)
 
     @property
     def available(self) -> bool:

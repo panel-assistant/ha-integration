@@ -2,18 +2,20 @@ import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
+import { PanelOverview, OVERVIEW_CSS, OVERVIEW_MARKUP } from './overview.mjs';
 import { alignCardColumns } from './card-column-alignment.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
 // "All panels" in the sidebar's panel picker: Panel Assistant's own page for what applies to every
 // panel, with the same tab bar as a panel's pages: the app's .topbar component, sticky in #all, collapsing
-// to the same menu button when the tabs do not fit one line (tab-bar.mjs). The tabs cover shared settings,
-// entity-filter proposals, panel backups and logs received over report_log.
+// to the same menu button when the tabs do not fit one line (tab-bar.mjs). The tabs cover an overview card per
+// panel (the default), shared settings, entity-filter proposals, panel backups and logs received over report_log.
 // Panel text is only ever assigned as text, never markup.
 
 export const ALL = 'all';
-export const ALL_TABS = Object.freeze(['settings', 'entities', 'profiles', 'backups', 'logs']);
+export const ALL_TABS = Object.freeze(['overview', 'settings', 'entities', 'profiles', 'backups', 'logs']);
+export const DEFAULT_ALL_TAB = 'overview';
 // Panel Assistant keeps at most 500 records a panel; the view keeps what a fleet of ten holds.
 export const RECORD_CAP = 5000;
 // Rows drawn at once after filtering, newest first.
@@ -120,12 +122,13 @@ export const ALL_PANELS_CSS = `
   .all .entity-table td.col-entity .fact-line{display:block;white-space:normal}
   .all .entity-table td.col-override{white-space:normal}
   .all .entity-table td.col-override .pbtn{margin-top:6px;white-space:normal}
-`;
+${OVERVIEW_CSS}`;
 
 // Fixed markup only; every id is looked up once by the controller below.
 export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
-  <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
-  <div id="all-settings" class="cards">
+  <div class="topbar" id="all-topbar"><button id="all-menu" class="navburger pbtn"></button><div class="nav" id="all-tabs"><a id="tab-overview"></a><a id="tab-settings"></a><a id="tab-entities"></a><a id="tab-profiles"></a><a id="tab-backups"></a><a id="tab-logs"></a></div></div>
+  ${OVERVIEW_MARKUP}
+  <div id="all-settings" class="cards" hidden>
     <!-- First: after the log card, WebKit's column balancing set it 18px lower than the log card. -->
     <section class="card" id="search-card"><h2 id="search-card-title"></h2>
       <div class="frow frow-compact"><div class="flabel"><span><label for="search-on" id="label-search"></label></span><small id="desc-search"></small></div><label class="fctl"><input id="search-on" type="checkbox"><span class="toggle"></span></label></div>
@@ -163,7 +166,7 @@ export const ALL_PANELS_MARKUP = `<section id="all" class="all" hidden>
 </section>`;
 
 const TEXT = {
-  'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
+  'tab-overview': 'tabOverview', 'tab-settings': 'tabSettings', 'tab-entities': 'tabEntities', 'tab-profiles': 'tabProfiles', 'tab-backups': 'tabBackups', 'tab-logs': 'tabLogs', 'logs-title': 'tabLogs', 'log-card-title': 'logsCard', 'log-card-help': 'logsCardHelp',
   'label-destination': 'destination', 'label-host': 'host', 'label-port': 'port', 'label-also': 'alsoHomeAssistant',
   'label-app': 'appLevel', 'label-system': 'systemLevel', 'log-help-title': 'logsCard',
   'desc-destination': 'descDestination', 'desc-host': 'descHost', 'desc-port': 'descPort', 'desc-also': 'descAlso',
@@ -231,7 +234,7 @@ export function filterRecords(records, { panel = '', source = '', priority = 2, 
 }
 
 export class AllPanels {
-  #profiles; #root; #host; #tab = 'settings'; #active = false;
+  #profiles; #root; #host; #tab = DEFAULT_ALL_TAB; #active = false; #overview;
   #view = null; #dirty = false; #saving = false; #queued = false; #result = null;
   #records = []; #subscription = null; #filters = { panel: '', source: '', priority: 2, text: '' };
   // Pause and Clear belong to this view only. The router assigns receipt sequences so Clear
@@ -247,10 +250,12 @@ export class AllPanels {
   #search = null; #searchSaving = false; #searchResult = null;
   #$ = id => this.#root.querySelector(`#${id}`);
 
-  // host: hass() and choose(tab), the sidebar's route change for a tab.
+  // host: hass(), choose(tab), the sidebar's route change for a tab, and openPanel(entryId), which opens
+  // one panel's own pages.
   constructor(root, host) {
     this.#root = root;
     this.#host = host;
+    this.#overview = new PanelOverview(root, { hass: () => host.hass(), openPanel: entryId => host.openPanel(entryId) });
     this.#entityFilter = new EntityFilter(root, host);
     this.#profiles = new ProfilesLibrary(root,host);
     this.#backups = new PanelBackups(root, host);
@@ -344,6 +349,7 @@ export class AllPanels {
     if (this.#active) this.#loadPolicy();
   }
   get tab() { return this.#tab; }
+  localized() { this.#overview.localized(); }
   get records() { return this.#records; }
 
   #follow(event, tab) {
@@ -355,7 +361,7 @@ export class AllPanels {
   // The sidebar shows All panels at `tab`; a hidden view holds no subscription.
   show(tab) {
     const previous = this.#tab;
-    this.#tab = ALL_TABS.includes(tab) ? tab : 'settings';
+    this.#tab = ALL_TABS.includes(tab) ? tab : DEFAULT_ALL_TAB;
     const opening = !this.#active;
     this.#active = true;
     // Settings and Logs read when they are opened: while another tab was shown, nothing kept them
@@ -371,6 +377,7 @@ export class AllPanels {
     this.#entityFilter.hide();
     this.#profiles.hide();
     this.#backups.hide();
+    this.#overview.hide();
     this.#endSubscription(true);
     this.render();
   }
@@ -380,6 +387,7 @@ export class AllPanels {
   reconnected() {
     this.#endSubscription(false);
     this.#entityFilter.reconnected();
+    this.#overview.reconnected();
     this.#syncSubscription();
     if (this.#active) this.load();
   }
@@ -614,6 +622,7 @@ export class AllPanels {
     else this.#entityFilter.hide();
     if (this.#active && this.#tab === 'profiles') this.#profiles.show(); else this.#profiles.hide();
     if (this.#active && this.#tab === 'backups') this.#backups.show(); else this.#backups.hide();
+    if (this.#active && this.#tab === 'overview') this.#overview.show(); else this.#overview.hide();
     if (!this.#active) return;
     // Rebuilding options keeps each select's value (fill), and follows the user's language.
     this.#fillOptions();

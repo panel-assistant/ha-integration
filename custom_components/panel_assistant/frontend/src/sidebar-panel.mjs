@@ -3,7 +3,8 @@ import { TOKENS_CSS, COMPONENTS_CSS } from './tokens.mjs';
 import { appRem } from './page-base.mjs';
 import { BRAND_ICON, versionText } from './wizard-look.mjs';
 import { UPDATE_CSS, UPDATE_MARKUP, UpdateIndicator } from './update-indicator.mjs';
-import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, allTabPath } from './all-panels.mjs';
+import { AllPanels, ALL, ALL_TABS, ALL_PANELS_CSS, ALL_PANELS_MARKUP, DEFAULT_ALL_TAB, allTabPath } from './all-panels.mjs';
+import { panelPath } from './overview.mjs';
 // The Panel Assistant sidebar: a top menu owned by the integration above a
 // sandboxed frame of the selected panel's own interface, served by Home
 // Assistant from the panel's session. The frame's requests reach the panel
@@ -145,7 +146,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   // A panel that never serves a page must not erase the tab carried by the picker.
   #servedPage;
   // All panels: the tab shown and its view (all-panels.mjs).
-  #allTab = 'settings'; #allPanels;
+  #allTab = DEFAULT_ALL_TAB; #allPanels;
   // The title's update indicator (update-indicator.mjs).
   #update;
   #onReady = () => this.#reconnected();
@@ -309,7 +310,7 @@ export class PanelAssistantSidebar extends HTMLElement {
     // Pickles art: https://github.com/maxlyth/pickles. Refresh static/pickles.svg with: node pickles/sync.mjs <pickles checkout> <commit>
     const root = this.shadowRoot;
     this.#update = new UpdateIndicator(root, { host: this, hass: () => this.#hass, running: () => this.#panel?.config?.version, navigate });
-    this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab) });
+    this.#allPanels = new AllPanels(root, { hass: () => this.#hass, choose: tab => this.#chooseAll(tab), openPanel: entryId => navigate(panelPath(entryId)) });
     for (const element of root.querySelectorAll('[data-message]')) element.textContent = this.#messages[element.dataset.message];
     root.querySelector('#open-report').addEventListener('click', () => this.#openReport());
     root.querySelector('#close-report').addEventListener('click', () => this.#closeReport());
@@ -399,6 +400,8 @@ export class PanelAssistantSidebar extends HTMLElement {
     if (!this.isConnected) return;
     this.#update.refresh();
     this.#syncAlerts();
+    // Home Assistant's translations arrive in a later hass; the Overview reads Repairs titles from them.
+    if (previous?.localize !== value?.localize) this.#allPanels.localized();
     if (previous?.connection !== value?.connection || previous?.user?.id !== value?.user?.id ||
       previous?.user?.is_admin !== value?.user?.is_admin) { this.#restart(); return; }
     if (previous?.language !== value?.language || Boolean(previous?.themes?.darkMode) !== Boolean(value?.themes?.darkMode)) {
@@ -628,7 +631,7 @@ export class PanelAssistantSidebar extends HTMLElement {
   // All panels at `tab`. Choosing it from the picker or a tab updates the address without a
   // history entry, as a panel's own tabs do; a route already carries it.
   #chooseAll(tab, address = true) {
-    this.#allTab = ALL_TABS.includes(tab) ? tab : 'settings';
+    this.#allTab = ALL_TABS.includes(tab) ? tab : DEFAULT_ALL_TAB;
     this.#selected = ALL;
     if (address) history.replaceState(history.state, '', allTabPath(this.#allTab));
     this.#endSession();

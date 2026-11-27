@@ -818,6 +818,9 @@
       "dashboard": {
         "name": "Dashboard tonen"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Terug"
       },

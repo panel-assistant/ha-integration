@@ -823,6 +823,9 @@
       "dashboard": {
         "name": "显示仪表盘"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "返回"
       },

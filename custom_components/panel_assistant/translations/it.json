@@ -823,6 +823,9 @@
       "dashboard": {
         "name": "Mostra la plancia"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Indietro"
       },

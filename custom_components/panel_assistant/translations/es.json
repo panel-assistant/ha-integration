@@ -823,6 +823,9 @@
       "dashboard": {
         "name": "Mostrar panel de control"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Atrás"
       },

@@ -823,6 +823,9 @@
       "dashboard": {
         "name": "Afficher le tableau de bord"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Retour"
       },

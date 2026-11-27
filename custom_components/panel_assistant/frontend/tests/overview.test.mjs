@@ -1,0 +1,262 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { markup, pushed, tick, row, fakeHass, mount, timeouts } from './fixtures/sidebar-harness.mjs';
+import { frontendMessages } from '../src/frontend-localization.mjs';
+import { duration, reading } from '../src/overview.mjs';
+
+const M = frontendMessages('overview', 'en');
+const EVIL = '<b>Kitchen</b>';
+
+const all = (element, found = []) => { for (const child of element.children ?? []) { found.push(child); all(child, found); } return found; };
+const text = element => [element.textContent, ...(element.children ?? []).map(text)].join('');
+const byControl = (card, kind) => all(card).find(element => element.tagName === 'button' && element.getAttribute('data-control') === kind);
+const cardFor = ($, entryId) => $('#ov-grid').children.find(card => card.getAttribute('data-entry') === entryId);
+const overviewSubs = subs => subs.filter(sub => sub.message.type === 'panel_assistant/overview');
+
+function card(entry_id, changes = {}) {
+  return {
+    entry_id, title: entry_id, state: 'online', status: 'online', area: 'Kitchen', model: 'Sonoff NSPanel 86',
+    version: '1.1.0-rc1', version_code: 2852, update: { available: false, installed: '1.1.0-rc1', latest: '1.1.0-rc1' },
+    address: '192.0.2.10', last_seen: null,
+    readings: {
+      diag_cpu: { value: 22.4, unit: '%' }, diag_memory: { value: 64, unit: '%' }, diag_soc_temp: { value: 57, unit: '°C' },
+      diag_wifi_rssi: { value: -58, unit: 'dBm' }, diag_boot: { value: '2026-11-20T10:00:00Z', unit: null }, diag_ip: null,
+    },
+    screen: { on: true, brightness: 255 },
+    controls: ['screen', 'reload', 'dashboard', 'identify', 'back', 'reboot'],
+    preview: true, issues: [],
+    ...changes,
+  };
+}
+
+async function open(hass = fakeHass({ panels: [row('one'), row('two')] })) {
+  hass.handlers['panel_assistant/overview/command'] = message => { hass.commands = [...(hass.commands ?? []), message]; return null; };
+  const mounted = await mount(hass, false, '/all');
+  await tick();
+  const [sub] = overviewSubs(mounted.subs);
+  return { ...mounted, hass, sub };
+}
+
+test('All panels opens at the Overview, which subscribes only while shown', async () => {
+  const { $, subs, sub } = await open();
+  assert.equal($('#tab-overview').getAttribute('class'), 'active');
+  assert.equal($('#tab-overview').textContent, frontendMessages('allPanels', 'en').tabOverview);
+  assert.equal($('#all-overview').hidden, false);
+  assert.equal($('#all-settings').hidden, true);
+  assert.deepEqual([sub.message, sub.options], [{ type: 'panel_assistant/overview' }, { resubscribe: false }]);
+  $('#tab-settings').fire('click', { button: 0, preventDefault() {} });
+  await tick();
+  assert.equal(sub.unsubscribed, 1, 'another tab ends the subscription');
+  assert.equal($('#all-overview').hidden, true);
+  $('#tab-overview').fire('click', { button: 0, preventDefault() {} });
+  await tick();
+  assert.equal(overviewSubs(subs).length, 2, 'coming back subscribes again');
+});
+
+test('a card shows the panel\'s facts as text, and a fact opens the panel\'s own pages', async () => {
+  markup.length = 0;
+  const { $, sub } = await open();
+  sub.callback({ panels: [card('one', { title: EVIL, update: { available: true, installed: '1.1.0-rc1', latest: '1.1.0-rc2' } }), card('two', { state: 'offline', status: 'connected', last_seen: new Date(Date.now() - 2 * 3600e3 - 14 * 60e3).toISOString() })] });
+  const one = cardFor($, 'one');
+  const two = cardFor($, 'two');
+  assert.ok(text(one).includes(EVIL), 'the title is shown as text');
+  assert.ok(!markup.some(html => html.includes(EVIL)), 'panel text never reaches markup');
+  assert.ok(text(one).includes('1.1.0-rc1 · 2852'));
+  assert.ok(text(one).includes('update 1.1.0-rc2'));
+  assert.ok(text(one).includes('Kitchen · Sonoff NSPanel 86'));
+  assert.ok(text(one).includes('22%') && text(one).includes('57°C') && text(one).includes('-58dBm'), 'a reading and its unit');
+  assert.ok(text(one).includes(M.statusOnline));
+  assert.ok(text(two).includes(M.statusOffline) && text(two).includes('2 h 14 min ago'));
+  assert.equal($('#ov-summary').children.map(part => part.textContent).join('|'), '2 panels|1 online|1 offline');
+
+  const facts = all(one).filter(element => element.tagName === 'a' && element.getAttribute('href') === '/panel-assistant/one');
+  assert.ok(facts.length >= 8, 'the name, every fact row and every reading open the panel');
+  const before = pushed.length;
+  let prevented = false;
+  facts[1].fire('click', { button: 0, preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.deepEqual(pushed.at(-1).slice(2), ['/panel-assistant/one']);
+  facts[1].fire('click', { button: 0, ctrlKey: true, preventDefault() { assert.fail('a modified click is the browser\'s'); } });
+  assert.equal(pushed.length, before + 1);
+});
+
+test('a card shows only the controls its panel describes, and none while it is away', async () => {
+  const { $, sub } = await open();
+  sub.callback({ panels: [card('one', { controls: ['reload', 'reboot'] }), card('two', { state: 'offline', controls: [], preview: false })] });
+  const one = cardFor($, 'one');
+  assert.deepEqual(one.children.at(-1).children[1].children.map(button => button.getAttribute('data-control')), ['reload', 'view', 'reboot']);
+  assert.equal(one.children.at(-1).children[0].hidden, true, 'no screen channel, no screen row');
+  const two = cardFor($, 'two');
+  assert.equal(two.children.at(-1).children[1].children.length, 0);
+  assert.equal(two.children.at(-1).children[2].textContent, M.whyOffline);
+  sub.callback({ panels: [card('one', { controls: [], preview: false })] });
+  assert.equal(cardFor($, 'one').children.at(-1).children[2].textContent, M.whyNoSession, 'online by its polls, but no session for controls');
+  assert.ok(text(two).includes('—'), 'live readings are not shown for an offline panel');
+});
+
+test('a button sends its command, says it ran, and says plainly when it failed', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one')] });
+  const reload = byControl(cardFor($, 'one'), 'reload');
+  const said = () => all(cardFor($, 'one')).find(element => element.getAttribute('class') === 'ov-live').textContent;
+  reload.fire('click');
+  // The button keeps its word (and so its width); its look and the card's live status say what is happening.
+  assert.equal(reload.textContent, M.reload);
+  assert.equal(reload.getAttribute('class'), 'pbtn busy');
+  assert.equal(said(), M.reloading);
+  assert.equal(reload.disabled, true);
+  await tick();
+  assert.deepEqual(hass.commands.at(-1), { type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'reload' });
+  assert.equal(reload.getAttribute('class'), 'pbtn done');
+  assert.equal(said(), M.reloaded);
+  // A push while the button reports its result keeps the result.
+  sub.callback({ panels: [card('one', { readings: { ...card('one').readings, diag_cpu: { value: 40, unit: '%' } } })] });
+  assert.equal(reload.getAttribute('class'), 'pbtn done');
+  timeouts.filter(handle => !handle.cleared).forEach(handle => { handle.cleared = true; handle.fn(); });
+  assert.equal(reload.getAttribute('class'), 'pbtn');
+  assert.equal(said(), '');
+
+  hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
+  const show = byControl(cardFor($, 'one'), 'dashboard');
+  show.fire('click');
+  await tick();
+  assert.equal(show.getAttribute('class'), 'pbtn fail');
+  assert.ok(text(cardFor($, 'one')).includes("Couldn't reach one. Nothing was changed."));
+});
+
+test('Identify looks busy for the whole run on the panel, not only until it is applied', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one')] });
+  const identify = byControl(cardFor($, 'one'), 'identify');
+  identify.fire('click');
+  await tick();
+  assert.deepEqual(hass.commands.at(-1), { type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'identify' });
+  assert.equal(identify.getAttribute('class'), 'pbtn busy');
+  assert.equal(identify.disabled, false, 'a press during the run restarts it on the panel');
+  const run = timeouts.find(handle => handle.ms === 10000 && !handle.cleared);
+  assert.ok(run, 'it stays busy for the panel\'s 10 s');
+  run.cleared = true; run.fn();
+  assert.equal(identify.getAttribute('class'), 'pbtn');
+});
+
+test('Reboot asks on the card first, and the confirmation lapses by itself', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one')] });
+  const reboot = byControl(cardFor($, 'one'), 'reboot');
+  reboot.fire('click');
+  await tick();
+  assert.equal(hass.commands, undefined, 'the first press only asks');
+  assert.equal(reboot.textContent, M.rebootNow);
+  const buttons = cardFor($, 'one').children.at(-1).children[1].children;
+  assert.deepEqual(buttons.map(button => button.textContent), [M.reload, M.showDashboard, M.identify, M.cancel, M.rebootNow], 'Cancel stands where View and control was');
+  const lapse = timeouts.find(handle => handle.ms === 6000 && !handle.cleared);
+  lapse.cleared = true; lapse.fn();
+  assert.equal(reboot.textContent, M.reboot);
+  reboot.fire('click'); reboot.fire('click');
+  await tick();
+  assert.deepEqual(hass.commands.map(message => message.channel), ['reboot']);
+});
+
+test('the screen switch and slider send the screen light\'s value and hold it until the panel reports it', async () => {
+  const { $, sub, hass } = await open();
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  const screenRow = cardFor($, 'one').children.at(-1).children[0];
+  const [, sw, range, pct] = screenRow.children;
+  const toggle = sw.children[0];
+  assert.equal(toggle.checked, true);
+  assert.equal(range.value, '50');
+  assert.equal(pct.textContent, '50%');
+  range.value = '80';
+  range.fire('input', { target: range });
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  assert.equal(range.value, '80', 'a push during a drag leaves the slider where it is held');
+  assert.equal(pct.textContent, '80%');
+  range.fire('change', { target: { value: '80' } });
+  await tick();
+  assert.deepEqual(hass.commands.at(-1), { type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'screen', value: { on: true, brightness: 204 } });
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 128 } })] });
+  assert.equal(range.value, '80', 'the sent position is held until the panel reports it');
+  sub.callback({ panels: [card('one', { screen: { on: true, brightness: 204 } })] });
+  assert.equal(range.value, '80');
+  toggle.fire('change', { target: { checked: false } });
+  await tick();
+  assert.deepEqual(hass.commands.at(-1).value, { on: false });
+});
+
+test('an open Repair reads as attention with its own title and a link to Repairs', async () => {
+  const hass = fakeHass({ panels: [row('one')] });
+  hass.localize = () => '';
+  hass.loadBackendTranslation = () => Promise.resolve();
+  const { $, sub, panel } = await open(hass);
+  sub.callback({ panels: [card('one', { status: 'not_signed_in', issues: [
+    { issue_id: 'not_signed_in_one', translation_key: 'panel_not_signed_in', placeholders: { panel: 'one' }, severity: 'error' },
+    { issue_id: 'x_one', translation_key: 'unknown', placeholders: {}, severity: 'warning' },
+  ] })] });
+  assert.ok(text(cardFor($, 'one')).includes(M.repairOpen), 'until Home Assistant has the Repairs text');
+  // Home Assistant hands down a new hass once its translations are loaded.
+  panel.hass = { ...hass, localize: (key, values) => key === 'component.panel_assistant.issues.panel_not_signed_in.title' ? `Sign ${values.panel} in` : '' };
+  const one = cardFor($, 'one');
+  assert.ok(text(one).includes(M.statusAttention));
+  assert.ok(text(one).includes('Sign one in (+1 more)'));
+  assert.ok(all(one).some(element => element.tagName === 'a' && element.getAttribute('href') === '/config/repairs'));
+});
+
+test('View and control shows the screenshot, taps where clicked, and never resends a tap', async () => {
+  const { $, sub, hass } = await open();
+  const shots = [];
+  hass.handlers['panel_assistant/overview/screen'] = message => { shots.push(message); return { tapped: Boolean(message.tap), type: 'image/png', data: `PNG${shots.length}` }; };
+  sub.callback({ panels: [card('one')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick(); await tick();
+  assert.equal($('#ov-dialog').open, true);
+  assert.equal($('#ov-dialog-title').textContent, 'one');
+  assert.deepEqual(shots[0], { type: 'panel_assistant/overview/screen', entry_id: 'one' });
+  assert.equal($('#ov-shot-img').getAttribute('src'), 'data:image/png;base64,PNG1');
+  const image = $('#ov-shot-img');
+  Object.assign(image, { naturalWidth: 480, naturalHeight: 480, getBoundingClientRect: () => ({ left: 100, top: 50, width: 240, height: 240 }) });
+  $('#ov-shot').fire('click', { clientX: 160, clientY: 170 });
+  await tick(); await tick();
+  assert.deepEqual(shots[1].tap, { x: 120, y: 240 });
+  assert.equal($('#ov-shot-status').textContent, M.tapDone);
+  hass.handlers['panel_assistant/overview/screen'] = message => { shots.push(message); if (message.tap) throw Error('lost'); return { type: 'image/png', data: 'PNG-after' }; };
+  $('#ov-shot').fire('click', { clientX: 110, clientY: 60 });
+  await tick(); await tick(); await tick();
+  assert.deepEqual(shots.slice(2).map(message => Boolean(message.tap)), [true, false], 'an unknown tap is followed by a screenshot, not another tap');
+  assert.equal($('#ov-shot-status').textContent, M.tapUnknownDone);
+  $('#ov-close').fire('click');
+  assert.equal($('#ov-dialog').open, false);
+});
+
+test('a dialog closed while its screenshot is on the way opens again normally', async () => {
+  const { $, sub, hass } = await open();
+  let answer;
+  const shots = [];
+  hass.handlers['panel_assistant/overview/screen'] = message => { shots.push(message); return new Promise(resolve => { answer = resolve; }); };
+  sub.callback({ panels: [card('one'), card('two')] });
+  byControl(cardFor($, 'one'), 'view').fire('click');
+  await tick();
+  $('#ov-close').fire('click');
+  answer({ type: 'image/png', data: 'late' });
+  await tick();
+  byControl(cardFor($, 'two'), 'view').fire('click');
+  await tick();
+  assert.deepEqual(shots.map(message => message.entry_id), ['one', 'two'], 'the second panel asks for its own screenshot');
+});
+
+test('the summary counts in the singular too', async () => {
+  const { $, sub } = await open();
+  sub.callback({ panels: [card('one', { status: 'not_signed_in' })] });
+  assert.equal($('#ov-summary').children.map(part => part.textContent).join('|'), '1 panel|0 online|1 needs attention');
+});
+
+test('readings and durations are formatted for a card', () => {
+  assert.equal(reading({ value: 22.6, unit: '%' }), '23%');
+  assert.equal(reading({ value: -61, unit: 'dBm' }), '-61 dBm');
+  assert.equal(reading({ value: null, unit: '%' }), null);
+  assert.equal(reading(null), null);
+  const now = Date.parse('2026-11-27T12:00:00Z');
+  assert.equal(duration('2026-11-24T08:00:00Z', now), '3 d 4 h');
+  assert.equal(duration('2026-11-27T09:46:00Z', now), '2 h 14 min');
+  assert.equal(duration('2026-11-27T11:59:40Z', now), '<1 min');
+  assert.equal(duration('bad', now), '');
+});

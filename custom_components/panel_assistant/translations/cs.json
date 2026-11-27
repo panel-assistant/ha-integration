@@ -317,6 +317,9 @@
       "dashboard": {
         "name": "Zobrazit ovládací panel"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Zpět"
       },

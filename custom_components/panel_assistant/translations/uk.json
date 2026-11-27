@@ -818,6 +818,9 @@
       "dashboard": {
         "name": "Показати інформаційну панель"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Назад"
       },

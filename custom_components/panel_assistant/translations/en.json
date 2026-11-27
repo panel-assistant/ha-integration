@@ -317,6 +317,9 @@
       "dashboard": {
         "name": "Show dashboard"
       },
+      "identify": {
+        "name": "Identify"
+      },
       "back": {
         "name": "Back"
       },
