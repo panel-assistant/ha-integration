@@ -29,7 +29,9 @@ from .test_transport import DID, HEALTH, OTHER_DID, WsClientFactory, _receive
 
 LOUNGE = "192.168.1.30"
 STUDY = "192.168.1.31"
-ROSTER_APP = {"version": "1.1.0-rc1", "version_code": 2679}
+# The roster follows the stated feature, not the version name or build number.
+ROSTER_APP = {"version": "1.1.0-preview1", "version_code": 2600}
+ROSTER_FEATURES = ["ha_facts_panels_v1"]
 
 
 async def _two_entries(
@@ -57,6 +59,7 @@ async def _study(
     addresses: list[str],
     *,
     app: dict[str, Any] = ROSTER_APP,
+    features: list[str] = ROSTER_FEATURES,
     **fields: Any,
 ) -> Panel:
     return await _connect(
@@ -68,6 +71,7 @@ async def _study(
         addresses=addresses,
         http_port=8888,
         app=app,
+        features=features,
         **fields,
     )
 
@@ -114,6 +118,7 @@ async def test_joins_and_leaves_reach_every_panel_with_its_own_row_flagged(
         hass_access_token,
         MANAGED,
         app=ROSTER_APP,
+        features=ROSTER_FEATURES,
         addresses=[LOUNGE, "fd00::30"],
         http_port=8888,
     )
@@ -151,7 +156,13 @@ async def test_a_rename_is_pushed_and_a_burst_is_coalesced(
         hass, hass_admin_user.id, hass_read_only_user.id
     )
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     study = await _study(hass, hass_ws_client, hass_read_only_access_token, [STUDY])
     # The stored address leads; a panel that states none is still reachable.
@@ -199,7 +210,13 @@ async def test_a_reconnect_within_the_grace_is_not_a_leave(
 ) -> None:
     await _two_entries(hass, hass_admin_user.id, hass_read_only_user.id)
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     study = await _study(
         hass, hass_ws_client, hass_read_only_access_token, [STUDY], channels=[]
@@ -268,14 +285,12 @@ async def _cycle(
 @pytest.mark.parametrize(
     "legacy_app",
     [
-        {"version": "1.1.0-rc1", "version_code": 2678},
-        {"version": "1.0.3", "version_code": 2700},
-        {"version": "1.1.0-rc1", "version_code": 2683},
+        {"version": "1.0.6", "version_code": 2840},
+        {"version": "1.1.0-rc1", "version_code": 2900},
     ],
     ids=[
-        "pre-roster-build",
         "maintenance-line-with-newer-build",
-        "acceptance-build-from-rosterless-branch",
+        "development-name-without-the-feature",
     ],
 )
 async def test_legacy_app_gets_other_facts_but_no_roster(
@@ -322,7 +337,13 @@ async def test_a_current_app_that_fails_to_store_the_roster_gets_it_at_the_next_
         hass, hass_admin_user.id, hass_read_only_user.id
     )
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     await _study(hass, hass_ws_client, hass_read_only_access_token, [STUDY])
     request = await _next(hass, lounge)
@@ -344,7 +365,13 @@ async def test_sessions_ending_while_home_assistant_stops_send_no_roster(
 ) -> None:
     await _two_entries(hass, hass_admin_user.id, hass_read_only_user.id)
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     study = await _study(hass, hass_ws_client, hass_read_only_access_token, [STUDY])
     await _roster_push(hass, lounge)
@@ -370,7 +397,13 @@ async def test_a_roster_that_never_reached_the_panel_is_sent_at_the_next_cycle(
         hass, hass_admin_user.id, hass_read_only_user.id
     )
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     await _study(hass, hass_ws_client, hass_read_only_access_token, [STUDY])
     request = await _next(hass, lounge)
@@ -394,7 +427,13 @@ async def test_a_push_in_flight_when_home_assistant_stops_sends_no_more(
         hass, hass_admin_user.id, hass_read_only_user.id
     )
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     await _study(hass, hass_ws_client, hass_read_only_access_token, [STUDY])
     join = await _next(hass, lounge)

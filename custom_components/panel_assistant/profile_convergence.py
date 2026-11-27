@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import DOMAIN
-from .transport_protocol import OUTCOME_APPLIED
+from .transport_protocol import MANAGED_PROFILES_VERSION, OUTCOME_APPLIED
 from .transport_sessions import (
     PanelSession,
     async_get_sessions,
@@ -408,7 +408,7 @@ class ProfileConvergence:
             return
         catalog = await self._json(session, "profiles", {})
         data = None
-        if session.managed_profiles_offer == {"version": 1}:
+        if session.managed_profiles_offer == {"version": MANAGED_PROFILES_VERSION}:
             data = await self._json(session, "profiles.managed_status", {})
             status = data.get("status")
             if (
@@ -445,7 +445,7 @@ class ProfileConvergence:
         intent = await self._library.async_follow_intent(entry_id, catalog)
         if intent is None:
             return
-        if session.managed_profiles_offer != {"version": 1}:
+        if session.managed_profiles_offer != {"version": MANAGED_PROFILES_VERSION}:
             await self._result(
                 intent, entry_id, "unsupported", data={"status": catalog}
             )

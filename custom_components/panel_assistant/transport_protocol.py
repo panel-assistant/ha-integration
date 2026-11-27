@@ -87,6 +87,12 @@ CAPABILITY_REST_API_OPTIONAL: Final = "rest_api_optional"
 # ``ha_trusted_certificates`` setting (see ``ha_certificate.py``).
 FEATURE_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates_v1"
 SETTING_HA_TRUSTED_CERTIFICATES: Final = "ha_trusted_certificates"
+# A panel stating this stores the panel roster sent as ``ha.panels`` in its
+# hello result and in ``ha_facts.update`` (see ``ha_facts.py``).
+FEATURE_HA_FACTS_PANELS: Final = "ha_facts_panels_v1"
+# The one managed-profiles version this integration implements. A panel that
+# offers it is granted it in the hello result as ``managed_profiles``.
+MANAGED_PROFILES_VERSION: Final = 1
 # Never granted here: ``rest_retired`` lets a panel close its REST routes, and
 # Panel Assistant still calls some of them.
 KNOWN_CAPABILITIES: Final = frozenset(
@@ -476,9 +482,9 @@ def _managed_profiles_offer(value: Any) -> dict[str, int] | None:
     if (
         isinstance(value, dict)
         and type(value.get("version")) is int
-        and value["version"] == 1
+        and value["version"] == MANAGED_PROFILES_VERSION
     ):
-        return {"version": 1}
+        return {"version": MANAGED_PROFILES_VERSION}
     return None
 
 
