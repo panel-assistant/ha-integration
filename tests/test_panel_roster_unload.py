@@ -11,6 +11,7 @@ from .test_management import MANAGED, _connect
 from .test_panel_roster import (
     LOUNGE,
     ROSTER_APP,
+    ROSTER_FEATURES,
     STUDY,
     _roster_push,
     _row,
@@ -32,7 +33,13 @@ async def test_unloading_a_held_panel_updates_the_surviving_roster(
         hass, hass_admin_user.id, hass_read_only_user.id
     )
     lounge = await _connect(
-        hass, hass_ws_client, hass_access_token, MANAGED, app=ROSTER_APP, http_port=8888
+        hass,
+        hass_ws_client,
+        hass_access_token,
+        MANAGED,
+        app=ROSTER_APP,
+        features=ROSTER_FEATURES,
+        http_port=8888,
     )
     study = await _study(
         hass, hass_ws_client, hass_read_only_access_token, [STUDY], channels=[]

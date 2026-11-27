@@ -19,7 +19,14 @@ from custom_components.panel_assistant.client import (
 
 from .test_availability import _load
 from .test_management import MANAGED, _connect, _http_answers
-from .test_panel_roster import LOUNGE, ROSTER_APP, STUDY, _roster_push, _row
+from .test_panel_roster import (
+    LOUNGE,
+    ROSTER_APP,
+    ROSTER_FEATURES,
+    STUDY,
+    _roster_push,
+    _row,
+)
 from .test_transport import DID, HEALTH, HELLO, OTHER_DID, WsClientFactory
 
 FORWARDED_PORT = 18888
@@ -209,6 +216,7 @@ async def test_roster_keeps_forwarded_address_and_port_together(
             HELLO["capabilities"],
             did=OTHER_DID,
             app=ROSTER_APP,
+            features=ROSTER_FEATURES,
             **hello_endpoint,
         )
         # A changed listener triggers an outbound check after the self hello.
@@ -219,6 +227,7 @@ async def test_roster_keeps_forwarded_address_and_port_together(
             hass_access_token,
             MANAGED,
             app=ROSTER_APP,
+            features=ROSTER_FEATURES,
             addresses=[LOUNGE],
             http_port=LISTENER_PORT,
         )
@@ -261,6 +270,7 @@ async def test_verified_direct_route_replaces_failed_endpoint_in_push_and_hello(
     answering = {saved_endpoint: STUDY_HEALTH, LOUNGE: HEALTH}
     lounge_hello = {
         "app": ROSTER_APP,
+        "features": ROSTER_FEATURES,
         "addresses": [LOUNGE],
         "http_port": LISTENER_PORT,
     }
@@ -272,6 +282,7 @@ async def test_verified_direct_route_replaces_failed_endpoint_in_push_and_hello(
             HELLO["capabilities"],
             did=OTHER_DID,
             app=ROSTER_APP,
+            features=ROSTER_FEATURES,
             addresses=reported_addresses,
             http_port=LISTENER_PORT,
         )
@@ -334,6 +345,7 @@ async def test_roster_falls_back_to_global_report_until_private_forward_recovers
             HELLO["capabilities"],
             did=OTHER_DID,
             app=ROSTER_APP,
+            features=ROSTER_FEATURES,
             addresses=[GLOBAL_REPORTED],
             http_port=LISTENER_PORT,
         )
@@ -343,6 +355,7 @@ async def test_roster_falls_back_to_global_report_until_private_forward_recovers
             hass_access_token,
             MANAGED,
             app=ROSTER_APP,
+            features=ROSTER_FEATURES,
             addresses=[LOUNGE],
             http_port=LISTENER_PORT,
         )
@@ -415,6 +428,7 @@ async def test_roster_excludes_rejected_routes_until_verified_health(
     reported = [MOVED, GLOBAL_REPORTED] if has_global_report else [MOVED]
     lounge_hello = {
         "app": ROSTER_APP,
+        "features": ROSTER_FEATURES,
         "addresses": [LOUNGE],
         "http_port": LISTENER_PORT,
     }
@@ -431,6 +445,7 @@ async def test_roster_excludes_rejected_routes_until_verified_health(
             HELLO["capabilities"],
             did=OTHER_DID,
             app=ROSTER_APP,
+            features=ROSTER_FEATURES,
             addresses=reported,
             http_port=LISTENER_PORT,
         )
