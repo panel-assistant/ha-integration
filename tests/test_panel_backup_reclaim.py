@@ -1146,3 +1146,69 @@ async def test_refused_commit_is_retained_with_the_panels_reason(
 
     assert await reclaim._try_commit(intent) == "retained"
     assert notes == [("retained", noted)]
+
+
+@pytest.mark.parametrize(
+    ("reason", "noted"),
+    [
+        ("busy", "busy"),
+        ("ambiguous", "ambiguous"),
+        ("local-recovery-required", "local-recovery-required"),
+        ("changed", "changed"),
+        ("blob-unavailable", "transfer-failed"),
+    ],
+)
+async def test_discovery_keeps_the_reason_a_refused_read_names(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    reason: str,
+    noted: str,
+) -> None:
+    """A Guard read refusal during discovery is recorded with the panel's reason."""
+    artifact = {"id": f"superseded-v7-{'b' * 64}", "sha256": "a" * 64, "size": 10}
+    notes: list[tuple[str, str]] = []
+    finished: list[Any] = []
+
+    async def note(entry_id: str, status: str, why: str, **_: Any) -> None:
+        notes.append((status, why))
+
+    async def finish(*args: Any, **kwargs: Any) -> None:
+        finished.append(args)
+
+    async def ask(
+        _hass: Any, _session: Any, op: str, *_: Any, **__: Any
+    ) -> transport_sessions.CommandOutcome:
+        if op == "backup_reclaim_inventory":
+            return transport_sessions.CommandOutcome(
+                "applied", None, {"artifacts": [artifact]}
+            )
+        assert op == "backup_reclaim_read"
+        # The shape the app sends for a refused read (shared vectors).
+        return transport_sessions.CommandOutcome("refused", "failed", {"code": reason})
+
+    blobs = SimpleNamespace(
+        upload_file=lambda *_: (
+            "raw-token",
+            asyncio.get_running_loop().create_future(),
+        ),
+        discard=lambda _: None,
+    )
+    store = SimpleNamespace(
+        async_note_reclaim=note,
+        async_finish_reclaim_discovery=finish,
+        reclaim_intents=lambda _: [],
+        reclaim_discovery=lambda _: (DID, "snap"),
+    )
+    reclaim = panel_backup_reclaim._Pass(
+        hass,
+        store,  # type: ignore[arg-type]
+        SimpleNamespace(entry_id="e", runtime_data=None),  # type: ignore[arg-type]
+        SimpleNamespace(did=DID),  # type: ignore[arg-type]
+    )
+    monkeypatch.setattr(reclaim, "_current", lambda: True)
+    monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
+    monkeypatch.setattr(panel_backup_reclaim, "async_get_blobs", lambda _: blobs)
+
+    await reclaim.run()
+    assert notes == [(("retained" if noted != "transfer-failed" else "failed"), noted)]
+    assert finished == []

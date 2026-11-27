@@ -494,6 +494,13 @@ class _Pass:
             if earlier is None:
                 try:
                     await self._capture(intent)
+                except ReclaimRetainedError as err:
+                    # The panel named why it kept the artifact; record that.
+                    await self.store.async_note_reclaim(
+                        self.entry_id, "retained", err.reason
+                    )
+                    done = False
+                    continue
                 except Exception:
                     _LOGGER.debug(
                         "Could not save panel recovery for %s",
