@@ -15,9 +15,10 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.transport_sessions import async_get_sessions
 
+from .test_availability import MOVED, _issue, _load, _poll
 from .test_availability import _connect as _connect_unmanaged
-from .test_availability import _issue, _load, _poll
 from .test_management import MANAGED, STATUS_BODY, Panel
 from .test_management import _connect as _connect_managed
 from .test_transport import HEALTH, STATUS, WsClientFactory
@@ -74,6 +75,11 @@ async def _connected(
     ):
         panel = await _connect_managed(hass, hass_ws_client, token, MANAGED)
         await hass.async_block_till_done()
+    # The test socket connects from loopback, which is never an address to
+    # try; a real panel connects from its LAN address.
+    session = async_get_sessions(hass).get(entry.entry_id)
+    assert session is not None
+    session.remote = MOVED
     return entry, panel
 
 
