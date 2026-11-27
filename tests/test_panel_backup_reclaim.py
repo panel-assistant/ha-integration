@@ -47,6 +47,7 @@ from custom_components.panel_assistant.panel_backup_sweep import (
     async_sweep_panel_backups,
 )
 from tests.test_repair_links import assert_repair_links
+from tests.test_transport import entry as entry
 
 DID = "d" * 64
 FINGERPRINT = "a" * 64
@@ -1023,3 +1024,191 @@ async def test_scheduled_reclaim_reopens_persisted_custody_and_retries_on_unchan
     if previous_snapshot is not None:
         assert store.reclaim_intents(entry.entry_id) == []
         await store.async_delete(entry.entry_id, previous_snapshot)
+
+
+async def _panel_answering_inventory(
+    hass: HomeAssistant,
+    hass_ws_client: Any,
+    token: str,
+    reply: dict[str, Any],
+) -> tuple[Any, asyncio.Task[None]]:
+    """Hold a managing session whose panel answers the inventory with `reply`."""
+    from tests.test_transport import _hello, _send
+
+    client = await hass_ws_client(hass, token)
+    hello = await _send(client, _hello(capabilities=["state", "management"]))
+    assert hello["success"], hello
+    session_token = hello["result"]["session"]
+
+    async def answer() -> None:
+        while True:
+            message = await client.receive_json()
+            event = message.get("event", {})
+            if event.get("op") != "backup_reclaim_inventory":
+                continue
+            await client.send_json_auto_id(
+                {
+                    "type": "panel_assistant/command_result",
+                    "session": session_token,
+                    "command_id": event["command_id"],
+                    **reply,
+                }
+            )
+
+    return client, asyncio.get_running_loop().create_task(answer())
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {
+            "outcome": "refused",
+            "code": "unknown_command",
+            "result": {"code": "unsupported"},
+        }
+    ],
+)
+async def test_panel_without_backup_store_is_skipped_at_once(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: Any,
+    hass_read_only_access_token: str,
+    reply: dict[str, Any],
+) -> None:
+    """The reply crosses the real command_result schema, not a built outcome."""
+    from custom_components.panel_assistant.transport_sessions import (
+        async_get_sessions,
+    )
+
+    store = await async_setup_panel_backups(hass)
+    _, task = await _panel_answering_inventory(
+        hass, hass_ws_client, hass_read_only_access_token, reply
+    )
+    try:
+        session = async_get_sessions(hass).get(entry.entry_id)
+        assert session is not None
+        reclaim = panel_backup_reclaim._Pass(hass, store, entry, session)
+        asked = hass.async_create_task(reclaim._ask("backup_reclaim_inventory", {}))
+        # Well under the 120 s backup wait a dropped reply would cost.
+        done, _ = await asyncio.wait({asked}, timeout=5)
+        assert asked in done, "the panel's reply was dropped"
+        assert asked.result() is None
+    finally:
+        task.cancel()
+        if "asked" in locals() and not asked.done():
+            asked.cancel()
+
+
+@pytest.mark.parametrize(
+    ("result", "noted"),
+    [
+        ({"code": "busy"}, "busy"),
+        ({"code": "local-recovery-required"}, "local-recovery-required"),
+        ({"code": "changed"}, "changed"),
+        ({"code": "blob-unavailable"}, "ambiguous"),
+        (None, "ambiguous"),
+    ],
+)
+async def test_refused_commit_is_retained_with_the_panels_reason(
+    monkeypatch: pytest.MonkeyPatch, result: dict[str, Any] | None, noted: str
+) -> None:
+    notes: list[tuple[str, str]] = []
+
+    async def note(entry_id: str, status: str, reason: str, **_: Any) -> None:
+        notes.append((status, reason))
+
+    async def ask(*_: Any, **__: Any) -> transport_sessions.CommandOutcome:
+        return transport_sessions.CommandOutcome("refused", "failed", result)
+
+    async def nothing(*_: Any) -> None:
+        return None
+
+    artifact = panel_backup_reclaim.ReclaimArtifact(
+        f"superseded-v7-{'b' * 64}", "a" * 64, 10
+    )
+    intent = panel_backup_reclaim.ReclaimIntent(DID, "snap", artifact)
+    store = SimpleNamespace(
+        async_note_reclaim=note,
+        async_verify_reclaim=nothing,
+        reclaim_intents=lambda _: [intent],
+    )
+    entry = SimpleNamespace(entry_id="e", runtime_data=None)
+    session = SimpleNamespace(did=DID)
+    reclaim = panel_backup_reclaim._Pass(
+        None,  # type: ignore[arg-type]
+        store,  # type: ignore[arg-type]
+        entry,  # type: ignore[arg-type]
+        session,  # type: ignore[arg-type]
+    )
+    monkeypatch.setattr(reclaim, "_current", lambda: True)
+    monkeypatch.setattr(reclaim, "_preview", nothing)
+    monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
+
+    assert await reclaim._try_commit(intent) == "retained"
+    assert notes == [("retained", noted)]
+
+
+@pytest.mark.parametrize(
+    ("reason", "noted"),
+    [
+        ("busy", "busy"),
+        ("ambiguous", "ambiguous"),
+        ("local-recovery-required", "local-recovery-required"),
+        ("changed", "changed"),
+        ("blob-unavailable", "transfer-failed"),
+    ],
+)
+async def test_discovery_keeps_the_reason_a_refused_read_names(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    reason: str,
+    noted: str,
+) -> None:
+    """A Guard read refusal during discovery is recorded with the panel's reason."""
+    artifact = {"id": f"superseded-v7-{'b' * 64}", "sha256": "a" * 64, "size": 10}
+    notes: list[tuple[str, str]] = []
+    finished: list[Any] = []
+
+    async def note(entry_id: str, status: str, why: str, **_: Any) -> None:
+        notes.append((status, why))
+
+    async def finish(*args: Any, **kwargs: Any) -> None:
+        finished.append(args)
+
+    async def ask(
+        _hass: Any, _session: Any, op: str, *_: Any, **__: Any
+    ) -> transport_sessions.CommandOutcome:
+        if op == "backup_reclaim_inventory":
+            return transport_sessions.CommandOutcome(
+                "applied", None, {"artifacts": [artifact]}
+            )
+        assert op == "backup_reclaim_read"
+        # The shape the app sends for a refused read (shared vectors).
+        return transport_sessions.CommandOutcome("refused", "failed", {"code": reason})
+
+    blobs = SimpleNamespace(
+        upload_file=lambda *_: (
+            "raw-token",
+            asyncio.get_running_loop().create_future(),
+        ),
+        discard=lambda _: None,
+    )
+    store = SimpleNamespace(
+        async_note_reclaim=note,
+        async_finish_reclaim_discovery=finish,
+        reclaim_intents=lambda _: [],
+        reclaim_discovery=lambda _: (DID, "snap"),
+    )
+    reclaim = panel_backup_reclaim._Pass(
+        hass,
+        store,  # type: ignore[arg-type]
+        SimpleNamespace(entry_id="e", runtime_data=None),  # type: ignore[arg-type]
+        SimpleNamespace(did=DID),  # type: ignore[arg-type]
+    )
+    monkeypatch.setattr(reclaim, "_current", lambda: True)
+    monkeypatch.setattr(panel_backup_reclaim, "async_manage_outcome", ask)
+    monkeypatch.setattr(panel_backup_reclaim, "async_get_blobs", lambda _: blobs)
+
+    await reclaim.run()
+    assert notes == [(("retained" if noted != "transfer-failed" else "failed"), noted)]
+    assert finished == []
