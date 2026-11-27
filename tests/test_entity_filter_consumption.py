@@ -136,6 +136,7 @@ async def mixed_load(
         }
     )
     panel = HandoverPeer(peer, await instance_id.async_get(hass))
+    _track_owner(panel.service)
     await panel.service.async_set_panel_scope(
         panel.entry.entry_id, panel.home, hass_read_only_user.id
     )
@@ -174,9 +175,60 @@ async def mixed_load(
         await panel.panel.client.close()
 
 
+_STARTED: dict[int, list[asyncio.Task[Any]]] = {}
+
+
+def _track_owner(service: Any) -> None:
+    """Remember every refresh task the owner's debounce starts.
+
+    A debounce that fires on its own finishes and discards its task before the
+    test looks, so its failure would be an unretrieved task exception.
+    """
+    started = _STARTED.setdefault(id(service), [])
+    if "_start" in vars(service):
+        return
+    start = service._start
+
+    def tracked() -> None:
+        before = set(service._tasks)
+        start()
+        started.extend(set(service._tasks) - before)
+
+    service._start = tracked
+
+
+async def _settle_owner(hass: Any, service: Any) -> list[BaseException]:
+    """Run the owner's scheduled refresh to completion and return its failures.
+
+    A report schedules a one second real-clock debounce. If that refresh starts
+    while a later render begins, it clears the published analyses the begin
+    just captured. Fire the debounce and await the owned tasks instead.
+    """
+    failures: list[BaseException] = []
+    while True:
+        if service._timer is not None:
+            # Run exactly the callback the debounce timer would, now, without
+            # advancing the clock for Core's unrelated timers (websocket pings).
+            service._timer.cancel()
+            service._start()
+        # Hold the owned tasks before yielding: a finished task discards itself
+        # from the set and its exception would never be retrieved.
+        tasks = (*service._tasks, *_STARTED.get(id(service), ()))
+        _STARTED.get(id(service), []).clear()
+        if not tasks and service._timer is None:
+            await hass.async_block_till_done()
+            if not service._tasks and service._timer is None:
+                return failures
+            continue
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        failures.extend(r for r in results if isinstance(r, BaseException))
+
+
 async def _begin(
     panel: HandoverPeer, nonce: str = "render_1", view: str = "room"
 ) -> dict[str, Any]:
+    failures = await _settle_owner(panel.hass, panel.service)
+    assert not failures, failures
     response = await _send(
         panel.panel.client, _context(panel.panel.token, render_nonce=nonce, view=view)
     )
@@ -189,6 +241,10 @@ async def _begin(
     assert context["source"]["version"] == identity.version
     assert context["source"]["hash"] == identity.hash
     assert context["audit_eligible"] is False
+    # The begin itself schedules a refresh (source_context). Settle it now so
+    # it cannot start mid-report and fence the lease this begin just issued.
+    failures = await _settle_owner(panel.hass, panel.service)
+    assert not failures, failures
     return context
 
 
@@ -584,6 +640,16 @@ async def test_card_evidence_invalidated_during_save_stays_out_of_store(
     assert [result["consumption"] for result in results if "consumption" in result] == [
         {"id": witness["id"], "accepted": False}
     ]
+    # Settle the refreshes this scenario scheduled and retrieve their outcome.
+    # After a refused restoration Core's unconfirmed-write guard must make the
+    # owner refuse them; nothing else may fail.
+    failures = await _settle_owner(panel.hass, panel.service)
+    assert all(
+        isinstance(failure, OSError) and "requires a validated reload" in str(failure)
+        for failure in failures
+    ), failures
+    if change != "rollback":
+        assert not failures
     assert await first._select_and_settle(panel) == []
     document, disk = await _document_and_store(panel)
     fields = ("observed", "effective", "audits", "report_day", "seeded")
@@ -609,6 +675,18 @@ async def test_card_evidence_invalidated_during_save_stays_out_of_store(
             **restored,
             "analysis_available": False,
         }
+    _track_owner(replacement)
+    # Loading the replacement schedules its own refresh. The unconfirmed-write
+    # guard refuses it after a refused restoration; retrieve that outcome.
+    failures = await _settle_owner(panel.hass, replacement)
+    if change == "rollback":
+        assert all(
+            isinstance(failure, OSError)
+            and "requires a validated reload" in str(failure)
+            for failure in failures
+        ), failures
+    else:
+        assert not failures
 
 
 async def test_core_shutdown_waits_for_confirmed_stale_write_restoration(
