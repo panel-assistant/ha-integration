@@ -114,6 +114,7 @@ from .transport_protocol import (
     FEATURE_HA_TRUSTED_CERTIFICATES,
     HELLO_SCHEMA,
     KNOWN_CAPABILITIES,
+    MANAGED_PROFILES_VERSION,
     OUTCOME_PENDING_APPROVAL,
     REASON_SUPERSEDED,
     REASON_USER_REMOVED,
@@ -835,6 +836,9 @@ def _accept_hello(
             and FEATURE_HA_TRUSTED_CERTIFICATES in session.features
         ):
             result["ha_certificate_recovery"] = True
+    if session.managed_profiles_offer is not None:
+        # The offer keeps only the version this integration implements.
+        result["managed_profiles"] = {"version": MANAGED_PROFILES_VERSION}
     connection.send_result(msg["id"], result)
     async_local_account_hello(hass, entry, session)
     from .shared_settings import async_get_shared_settings

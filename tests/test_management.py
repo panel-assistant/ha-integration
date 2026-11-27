@@ -812,3 +812,25 @@ async def test_a_day_of_connected_polls_never_requests_the_panel_port(
     finally:
         serving.cancel()
         await asyncio.gather(serving, return_exceptions=True)
+
+
+@pytest.mark.parametrize(
+    ("offer", "granted"),
+    [({"version": 1}, {"version": 1}), ({"version": 2}, None), (None, None)],
+    ids=["offered", "unknown-version", "not-offered"],
+)
+async def test_hello_result_grants_only_the_offered_managed_profiles_version(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    offer: dict[str, int] | None,
+    granted: dict[str, int] | None,
+) -> None:
+    await _load(hass, hass_read_only_user.id)
+    fields = {} if offer is None else {"managed_profiles": offer}
+    with _http_answers():
+        panel = await _connect(
+            hass, hass_ws_client, hass_read_only_access_token, MANAGED, **fields
+        )
+    assert panel.result.get("managed_profiles") == granted

@@ -31,11 +31,11 @@ from .address import normalize_interface_address
 from .client import (
     InvalidAddressError,
     PanelAddress,
-    is_version_at_least,
     normalize_address,
 )
 from .const import DOMAIN
 from .transport_protocol import (
+    FEATURE_HA_FACTS_PANELS,
     MANAGE_HA_AREA_REFRESH,
     MANAGE_HA_FACTS_UPDATE,
     MAX_STRING_LENGTH,
@@ -57,10 +57,6 @@ MAX_PIPELINES: Final = 64
 MAX_PANELS: Final = 64
 MAX_PANEL_ADDRESSES: Final = 16
 _UNKNOWN_COMMAND: Final = "unknown_command"
-_FIRST_ROSTER_VERSION: Final = "1.1.0-rc1"
-_FIRST_ROSTER_BUILD: Final = 2679
-# These test builds were allocated before their branches had the roster decoder.
-_ROSTERLESS_BUILDS: Final = frozenset({2681, 2683, 2693})
 # The section each op carries; every other section goes as ``ha_facts.update``.
 _AREA: Final = "area"
 _PANELS: Final = "panels"
@@ -233,12 +229,8 @@ def _panels(hass: HomeAssistant, recipient: PanelSession) -> list[dict[str, Any]
 
 
 def _supports_roster(session: PanelSession) -> bool:
-    # Maintenance releases can receive newer build numbers than development.
-    return (
-        session.app_version_code >= _FIRST_ROSTER_BUILD
-        and is_version_at_least(session.app_version, _FIRST_ROSTER_VERSION) is True
-        and session.app_version_code not in _ROSTERLESS_BUILDS
-    )
+    # The panel says so in its hello; version names and build numbers do not.
+    return FEATURE_HA_FACTS_PANELS in session.features
 
 
 @callback

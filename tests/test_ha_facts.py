@@ -120,6 +120,7 @@ async def test_hello_carries_each_section(
         hass_access_token,
         HELLO["capabilities"],
         app={"version": "1.1.0-rc1", "version_code": 2679},
+        features=["ha_facts_panels_v1"],
     )
 
     assert panel.result["ha"] == {
