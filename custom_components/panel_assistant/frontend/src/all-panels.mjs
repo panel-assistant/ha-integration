@@ -2,6 +2,7 @@ import { ProfilesLibrary, PROFILES_MARKUP } from './profiles-library.mjs';
 import { frontendMessages, formatFrontendMessage } from './frontend-localization.mjs';
 import { EntityFilter, ENTITY_FILTER_MARKUP } from './entity-filter.mjs';
 import { PanelBackups, BACKUPS_MARKUP } from './panel-backups.mjs';
+import { alignCardColumns } from './card-column-alignment.mjs';
 import { keyedRows, setAttr, setHidden, setText } from './dom-update.mjs';
 import { tabBar } from './tab-bar.mjs';
 import { APP_TEXT_BASE } from './page-base.mjs';
@@ -253,6 +254,8 @@ export class AllPanels {
     this.#entityFilter = new EntityFilter(root, host);
     this.#profiles = new ProfilesLibrary(root,host);
     this.#backups = new PanelBackups(root, host);
+    // Every card wall in the view (Settings, Backups) keeps its columns on one top edge as its cards change.
+    for (const wall of root.querySelectorAll?.('.cards') ?? []) alignCardColumns(wall);
     for (const tab of ALL_TABS) {
       const link = this.#$(`tab-${tab}`);
       link.setAttribute('href', allTabPath(tab));
