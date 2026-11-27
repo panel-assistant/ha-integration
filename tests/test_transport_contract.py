@@ -684,3 +684,26 @@ def test_command_error_keys_are_the_integrations_own() -> None:
 def test_every_command_error_has_english_text(key: str) -> None:
     """A command outcome can never raise an untranslated error."""
     assert str(ENGLISH["exceptions"].get(key, {}).get("message", "")).strip(), key
+
+
+APP_MANAGE_REPLIES = {
+    "command_result_manage_local_adb_unavailable": "local_adb_unavailable",
+    "command_result_manage_local_adb_busy": "busy",
+    "command_result_manage_backup_store_unsupported": "unsupported",
+    "command_result_manage_backup_invalid_request": "invalid-request",
+    "command_result_manage_backup_session_closed": "session_closed",
+    "command_result_manage_backup_changed": "changed",
+    "command_result_manage_backup_busy": "busy",
+    "command_result_manage_backup_local_recovery_required": "local-recovery-required",
+    "command_result_manage_backup_blob_unavailable": "blob-unavailable",
+}
+
+
+def test_app_manage_replies_carry_a_contract_code_and_their_reason() -> None:
+    vectors = {v["name"]: v for v in VECTORS["messages"]}
+    assert not set(APP_MANAGE_REPLIES) - set(vectors)
+    for name, reason in APP_MANAGE_REPLIES.items():
+        message = vectors[name]["message"]
+        transport_protocol.COMMAND_RESULT_SCHEMA(message)
+        assert message["code"] in transport_protocol.OUTCOME_CODES, name
+        assert message["result"]["code"] == reason, name

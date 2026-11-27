@@ -102,6 +102,14 @@ class ReclaimResponseError(Exception):
     """The panel's answer could not prove the requested action."""
 
 
+class ReclaimRetainedError(ReclaimResponseError):
+    """The panel refused and named why it kept the artifact."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 class _InvalidSettingsPreview(PanelBackupInvalidError):
     """Android rejected a verified download during restore planning."""
 
@@ -217,9 +225,11 @@ class _Pass:
             raise ReclaimResponseError from err
         if not self._current():
             raise HomeAssistantError("Panel session changed")
-        if outcome.code in {"unknown_command", "unsupported"}:
-            return None
         result = outcome.result
+        # The app carries its specific reason in result.code.
+        reason = result.get("code") if isinstance(result, dict) else None
+        if outcome.code == "unknown_command" or reason == "unsupported":
+            return None
         if not isinstance(result, dict):
             raise ReclaimResponseError
         if (
@@ -229,6 +239,8 @@ class _Pass:
             and _archive_rejected(result)
         ):
             raise _InvalidSettingsPreview
+        if outcome.outcome == OUTCOME_REFUSED and reason in _RETAINED:
+            raise ReclaimRetainedError(reason)
         if outcome.outcome != OUTCOME_APPLIED:
             raise ReclaimResponseError
         return result
@@ -409,6 +421,8 @@ class _Pass:
             return await self._commit(intent, replaces=replaces)
         except UpdateBusyError:
             reason = "busy"
+        except ReclaimRetainedError as err:
+            reason = err.reason
         except HomeAssistantError, ReclaimResponseError, OSError:
             reason = "ambiguous"
         except Exception:
