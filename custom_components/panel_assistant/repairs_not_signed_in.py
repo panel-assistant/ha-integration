@@ -90,7 +90,6 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
             learn_more_url=help_url("repair", issue=key),
             translation_placeholders={
                 "panel": panel_display_name(hass, entry),
-                "panel_logs": f"{panel_page}logs",
                 "panel_connection": f"{panel_page}configure#cfg-ha_url",
             },
             data={"entry_id": entry.entry_id},
@@ -115,7 +114,6 @@ def async_evaluate_not_signed_in(hass: HomeAssistant, entry: ConfigEntry) -> Non
                 "home_assistant": trying,
                 "host": str(url.host),
                 "port": str(url.port),
-                "panel_logs": f"{panel_page}logs",
                 "panel_connection": f"{panel_page}configure#cfg-ha_url",
             },
             data={"entry_id": entry.entry_id},

@@ -1078,7 +1078,7 @@ async def test_a_page_comes_over_the_session_with_its_base_rewritten(
     )
     request = await live.event("page.info")
     assert {k: v for k, v in request["args"].items() if k != "blob_token"} == {
-        "embed": "v=1;theme=dark;hide=api,profiles",
+        "embed": "v=1;theme=dark;hide=api,profiles,logs",
         "lang": "fr",
         "ha_lang": "de-CH",
         "theme": "light",
@@ -1183,21 +1183,21 @@ async def test_each_page_names_itself_to_its_own_frame_and_tells_the_sidebar_not
             "result": PAGE.replace(
                 '<a href="configure">c</a>',
                 '<div class="nav"><a class="active" href="configure">Configure</a>'
-                '<a href="logs">Logs</a></div>',
+                '<a href="entities">Entities</a></div>',
             ),
         }
 
-    async def logs(event: dict[str, Any]) -> dict[str, Any]:
+    async def entities(event: dict[str, Any]) -> dict[str, Any]:
         return {
             "outcome": "applied",
             "result": PAGE.replace(
                 '<a href="configure">c</a>',
                 '<div class="nav"><a href="configure">Configure</a>'
-                '<a class="active" href="logs">Logs</a></div>',
+                '<a class="active" href="entities">Entities</a></div>',
             ),
         }
 
-    live.answers.update({"page.configure": configure, "page.logs": logs})
+    live.answers.update({"page.configure": configure, "page.entities": entities})
     ws = await hass_ws_client(hass)
     _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
@@ -1211,11 +1211,11 @@ async def test_each_page_names_itself_to_its_own_frame_and_tells_the_sidebar_not
     await _hears_nothing(ws)
 
     # Follow the frame's own link; no sidebar command changes the selected tab.
-    link = re.search(r'<a href="([^"]+)">Logs</a>', document)
+    link = re.search(r'<a href="([^"]+)">Entities</a>', document)
     assert link is not None
     response = await browser.get(url + link.group(1))
     assert response.status == 200
-    assert _announced(await response.text())["page"] == "logs"
+    assert _announced(await response.text())["page"] == "entities"
     await _hears_nothing(ws)
 
 
@@ -1270,7 +1270,9 @@ async def test_one_link_holds_only_a_few_page_renders_at_once(
         assert (await browser.get(url)).status == 503
 
 
+@pytest.mark.parametrize("page", ["profiles", "logs"])
 async def test_legacy_profile_frame_url_falls_back_without_requesting_profile_html(
+    page: str,
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_client_no_auth: Any,
@@ -1283,12 +1285,12 @@ async def test_legacy_profile_frame_url_falls_back_without_requesting_profile_ht
         asked.append(event)
         return {"outcome": "applied", "result": PAGE}
 
-    live.answers["page.profiles"] = profile
+    live.answers[f"page.{page}"] = profile
     ws = await hass_ws_client(hass)
     _, url = await _open_session(ws, entry.entry_id)
     browser = await hass_client_no_auth()
 
-    response = await browser.get(url + "profiles", allow_redirects=False)
+    response = await browser.get(url + page, allow_redirects=False)
 
     assert response.status == 302
     assert response.headers["Location"] == url
