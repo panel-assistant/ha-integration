@@ -6,9 +6,13 @@ import asyncio
 from collections.abc import AsyncGenerator
 from dataclasses import replace
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
@@ -17,16 +21,35 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 )
 
 from custom_components.panel_assistant import support_report
-from custom_components.panel_assistant.client import CannotConnectError
+from custom_components.panel_assistant.client import CannotConnectError, HaPaneldClient
+from custom_components.panel_assistant.const import DOMAIN
 from custom_components.panel_assistant.panel_logs import async_get_log_router
 from custom_components.panel_assistant.support_report import (
     SUPPORT_REPORT_MARKER,
     SUPPORT_REPORT_SEND_URL,
 )
 from custom_components.panel_assistant.transport_protocol import CAPABILITY_UI_BUNDLE
+from custom_components.panel_assistant.transport_sessions import (
+    SIGNAL_SIDEBAR,
+    async_get_sessions,
+)
 
-from .test_availability import STORED, _load, _poll
-from .test_transport import HEALTH, HELLO, OTHER_DID, WsClientFactory, _open, _send
+from .config_flow_helpers import _zeroconf_info
+from .test_availability import STORED, _health_by_host, _load, _poll
+from .test_discovery_identity import _NEW, _REINSTALLED, _original
+from .test_panel_logs import log_policy as log_policy
+from .test_reliable_panel_logs import STREAM, _reliable, _report
+from .test_transport import (
+    DID,
+    HEALTH,
+    HELLO,
+    OTHER_DID,
+    STATUS,
+    WsClientFactory,
+    _hello,
+    _open,
+    _send,
+)
 
 PREVIEW = "panel_assistant/sidebar_report"
 SEND = "panel_assistant/sidebar_report/send"
@@ -103,13 +126,14 @@ async def test_preview_and_confirm_send_only_the_selected_panels_report(
     router = async_get_log_router(hass)
     router.remember(
         unreachable_entry.entry_id,
+        DID,
         [
             _record("selected warning"),
             _record("selected informational message", priority=4),
             _record("selected system warning", source="system"),
         ],
     )
-    router.remember(other.entry_id, [_record("other panel warning")])
+    router.remember(other.entry_id, OTHER_DID, [_record("other panel warning")])
     aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
     client = await hass_ws_client(hass)
     entry_id = unreachable_entry.entry_id
@@ -126,7 +150,7 @@ async def test_preview_and_confirm_send_only_the_selected_panels_report(
     assert "selected informational message" not in report
     assert "selected system warning" not in report
 
-    router.remember(entry_id, [_record("warning after preview")])
+    router.remember(entry_id, DID, [_record("warning after preview")])
     confirm = _request(entry_id, preview["token"])
     reply = await _send(client, confirm)
     assert reply["success"], reply
@@ -302,3 +326,115 @@ async def test_preview_and_send_refuse_non_administrator(
     _error(await _send(reader, _request(entry_id)), "unauthorized")
     _error(await _send(reader, _request(entry_id, token)), "unauthorized")
     assert aioclient_mock.mock_calls == []
+
+
+@pytest.mark.usefixtures("log_policy")
+async def test_report_excludes_late_warnings_from_the_retired_installation(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    aioclient_mock: AiohttpClientMocker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    entry = await _original(hass, hass_read_only_user.id)
+    sessions = async_get_sessions(hass)
+    router = async_get_log_router(hass)
+    save_started = asyncio.Event()
+    finish_save = asyncio.Event()
+    old_disconnected = asyncio.Event()
+    original_save = router.receipt_store.async_save
+
+    async def hold_receipt(receipts: dict[str, Any]) -> None:
+        if not save_started.is_set():
+            save_started.set()
+            await finish_save.wait()
+        await original_save(receipts)
+
+    monkeypatch.setattr(router.receipt_store, "async_save", hold_receipt)
+    old_panel = await hass_ws_client(hass, hass_read_only_access_token)
+    old_grant = await _reliable(old_panel)
+    await old_panel.send_json(
+        {
+            "id": 73,
+            **_report(
+                old_grant["session"],
+                records=[_record("retired warning")],
+                dropped=0,
+                drops={},
+            ),
+        }
+    )
+
+    def session_changed(entry_id: str | None, _topic: str) -> None:
+        if entry_id == entry.entry_id and sessions.get(entry_id) is None:
+            old_disconnected.set()
+
+    unsubscribe = async_dispatcher_connect(hass, SIGNAL_SIDEBAR, session_changed)
+    try:
+        await asyncio.wait_for(save_started.wait(), 5)
+        await old_panel.close()
+        await asyncio.wait_for(old_disconnected.wait(), 5)
+        with (
+            patch.object(
+                HaPaneldClient,
+                "async_get_health",
+                _health_by_host({STORED: CannotConnectError(), _NEW: _REINSTALLED}),
+            ),
+            patch.object(
+                HaPaneldClient, "async_get_status", AsyncMock(return_value=STATUS)
+            ),
+        ):
+            adoption = await hass.config_entries.flow.async_init(
+                DOMAIN,
+                context={"source": config_entries.SOURCE_ZEROCONF},
+                data=_zeroconf_info(discovery_id=OTHER_DID, host=_NEW),
+            )
+            assert adoption["type"] is FlowResultType.ABORT
+            assert adoption["reason"] == "already_configured"
+            assert entry.unique_id == OTHER_DID
+            finish_save.set()
+            await hass.async_block_till_done()
+            assert router.receipts[DID] == {"stream": STREAM, "sequence": 1}
+
+            new_panel = await hass_ws_client(hass, hass_read_only_access_token)
+            current_stream = "b" * 32
+            reply = await _send(
+                new_panel,
+                _hello(
+                    did=OTHER_DID,
+                    addresses=[_NEW],
+                    capabilities=["logs"],
+                    logs={"reliable": 1, "stream": current_stream},
+                ),
+            )
+            assert reply["success"], reply
+            batch = _report(
+                reply["result"]["session"],
+                stream=current_stream,
+                records=[_record("current warning")],
+                dropped=0,
+                drops={},
+            )
+            delivery = await _send(new_panel, batch)
+            assert delivery["success"], delivery
+            assert delivery["result"]["accepted"] == 1
+            await new_panel.close()
+            await hass.async_block_till_done()
+        await _poll(hass, entry, {_NEW: CannotConnectError()})
+        aioclient_mock.post(SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE})
+        admin = await hass_ws_client(hass)
+        preview = await _preview(admin, entry.entry_id)
+        assert not aioclient_mock.mock_calls
+        sent = await _send(admin, _request(entry.entry_id, preview["token"]))
+        assert sent["success"], sent
+        assert sent["result"] == {"reference": REFERENCE}
+        [(_, _, body, _)] = aioclient_mock.mock_calls
+        assert "current warning" in preview["report"]
+        assert "retired warning" not in preview["report"]
+        assert b"current warning" in body
+        assert b"retired warning" not in body
+    finally:
+        unsubscribe()
+        finish_save.set()
+        await hass.async_block_till_done()

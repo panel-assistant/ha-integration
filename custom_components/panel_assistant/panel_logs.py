@@ -33,6 +33,7 @@ from yarl import URL
 
 from .const import DOMAIN
 from .device import panel_display_name
+from .transport import _panel_did
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 
 if TYPE_CHECKING:
@@ -278,7 +279,7 @@ class PanelLogRouter:
         self._sequence = 0
         self._recent: dict[str, deque[dict[str, Any]]] = {}
         self._recent_bytes: dict[str, int] = {}
-        self._recent_identity: dict[str, str | None] = {}
+        self._recent_identity: dict[str, str] = {}
         self._listeners: set[Callable[[list[dict[str, Any]]], None]] = set()
         self._viewers = 0
         self._live: dict[tuple[str, str], _LiveLogs] = {}
@@ -328,16 +329,18 @@ class PanelLogRouter:
         }
 
     @callback
-    def remember(self, entry_id: str, records: list[dict[str, Any]]) -> None:
+    def remember(self, entry_id: str, did: str, records: list[dict[str, Any]]) -> None:
         """Keep the newest records per panel and hand them to open Logs tabs."""
         if not records:
             return
         entry = self.hass.config_entries.async_get_entry(entry_id)
-        identity = entry.unique_id if entry is not None else None
-        if self._recent_identity.get(entry_id) != identity:
+        # A reliable delivery can finish after this entry adopted a new installation.
+        if entry is None or _panel_did(entry) != did:
+            return
+        if self._recent_identity.get(entry_id) != did:
             self._recent.pop(entry_id, None)
             self._recent_bytes.pop(entry_id, None)
-        self._recent_identity[entry_id] = identity
+        self._recent_identity[entry_id] = did
         ring = self._recent.setdefault(entry_id, deque())
         size = self._recent_bytes.get(entry_id, 0)
         kept = []
@@ -373,7 +376,9 @@ class PanelLogRouter:
     def recent_app_warnings(self, entry: ConfigEntry) -> dict[str, Any]:
         """Return bounded, already held warnings for this panel's current identity."""
         records = self._recent.get(entry.entry_id)
-        if not records or self._recent_identity.get(entry.entry_id) != entry.unique_id:
+        if not records or self._recent_identity.get(entry.entry_id) != _panel_did(
+            entry
+        ):
             return {
                 "status": "unavailable",
                 "reason": "No recent panel warnings are available.",
@@ -514,7 +519,7 @@ class PanelLogRouter:
                     _identity(r) for r in records if _moment(r["timestamp"]) == last
                 )
                 self._newest[key] = (last, frozenset(seen))
-            self.remember(live.session.entry_id, records)
+            self.remember(live.session.entry_id, live.session.did, records)
 
     async def _follow(self, live: _LiveLogs) -> None:
         from .ui_relay import async_manage
@@ -670,7 +675,7 @@ class PanelLogRouter:
             ]
         try:
             if not reliable and self._current(session):
-                self.remember(session.entry_id, delivery_records)
+                self.remember(session.entry_id, session.did, delivery_records)
             async with asyncio.timeout(10):
                 if not self._current(session) or (reliable and destination is None):
                     return
@@ -701,7 +706,7 @@ class PanelLogRouter:
                     finally:
                         if self.receipt_store.confirmed is receipts:
                             self.receipts = receipts
-                self.remember(session.entry_id, delivery_records)
+                self.remember(session.entry_id, session.did, delivery_records)
             if self._current(session):
                 result: dict[str, Any] = {
                     "accepted": len(records),
