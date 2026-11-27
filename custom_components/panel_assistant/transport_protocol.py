@@ -199,7 +199,11 @@ MAX_URL_LENGTH: Final = 2048
 MAX_EVENT_ID: Final = 2**63 - 1
 MAX_JSON_INTEGER: Final = 2**63
 
-PLATFORMS: Final = frozenset(entry["platform"] for entry in CONTRACT["channels"])
+# Older panels may still describe the removed image entity. Admit its hello
+# shape as unknown so it cannot prevent the panel's remaining channels working.
+PLATFORMS: Final = frozenset(entry["platform"] for entry in CONTRACT["channels"]) | {
+    "image"
+}
 SYNC_FULL_BEGIN: Final = "full_begin"
 SYNC_DELTA: Final = "delta"
 SYNC_FULL_END: Final = "full_end"

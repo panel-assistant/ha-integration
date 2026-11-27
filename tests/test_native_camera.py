@@ -586,7 +586,7 @@ async def test_camera_replaces_only_its_own_legacy_native_switch(
 
 
 @pytest.mark.parametrize("legacy_owner", ["self", "other"])
-@pytest.mark.parametrize("advertised", ["camera", "unsupported", "omitted"])
+@pytest.mark.parametrize("advertised", ["camera", "unsupported", "omitted", "image"])
 async def test_hello_retires_only_this_panels_owned_snapshot_image(
     hass: HomeAssistant,
     native: MockConfigEntry,
@@ -618,12 +618,43 @@ async def test_hello_retires_only_this_panels_owned_snapshot_image(
     ]
     client = await hass_ws_client(hass, hass_read_only_access_token)
     descriptors = [CAMERA] if advertised == "camera" else []
+    if advertised == "image":
+        descriptors = [
+            CAMERA
+            | {
+                "channel": "camera_snapshot",
+                "platform": "image",
+                "translation_key": "camera_snapshot",
+                "unique_suffix": "camera_snapshot",
+            }
+        ]
     message = _hello(descriptors)
     if advertised == "unsupported":
         message["unsupported"] = ["camera_snapshot"]
     response = await _send(client, message)
     assert response.get("success"), response
-    assert response["result"]["channels"]["unknown"] == []
+    assert response["result"]["channels"]["unknown"] == (
+        ["camera_snapshot"] if advertised == "image" else []
+    )
+    if advertised == "image":
+        report = await _send(
+            client,
+            _report(
+                response["result"]["session"],
+                "full_begin",
+                [
+                    {
+                        "channel": "camera_snapshot",
+                        "state": "known",
+                        "value": {"url": "http://panel.local:8888/old-snapshot.jpg"},
+                    }
+                ],
+            ),
+        )
+        assert report.get("success"), report
+        assert report["result"]["rejected"] == [
+            {"channel": "camera_snapshot", "code": "unknown_channel"}
+        ]
     await hass.async_block_till_done()
     assert (registry.async_get(owned.entity_id) is None) == (legacy_owner == "self")
     assert all(registry.async_get(item.entity_id) == item for item in preserved)

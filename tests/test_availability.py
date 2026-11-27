@@ -784,7 +784,10 @@ async def test_panel_connecting_after_a_restart_with_a_dead_address_recovers(
 
 
 async def _hello_on_an_older_protocol(
-    hass: HomeAssistant, client: Any, entry: MockConfigEntry
+    hass: HomeAssistant,
+    client: Any,
+    entry: MockConfigEntry,
+    channels: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Send the hello of an app too old for a session, from wherever it now is."""
     old_health = replace(HEALTH, protocol=(4, 4))
@@ -805,17 +808,34 @@ async def _hello_on_an_older_protocol(
         ),
     ):
         response = await _send(
-            client, _hello(protocol={"min": 4, "max": 4}, addresses=[MOVED])
+            client,
+            _hello(protocol={"min": 4, "max": 4}, addresses=[MOVED])
+            | ({} if channels is None else {"channels": channels}),
         )
         await hass.async_block_till_done()
     return response
 
 
+# Released 0.9.x apps on camera panels still describe the snapshot as an image.
+CAMERA_SNAPSHOT_IMAGE = {
+    "channel": "camera_snapshot",
+    "platform": "image",
+    "translation_key": "camera_snapshot",
+    "unique_suffix": "camera_snapshot",
+    "entity_category": None,
+    "enabled_default": True,
+}
+
+
+@pytest.mark.parametrize(
+    "channels", [None, [CAMERA_SNAPSHOT_IMAGE]], ids=["default", "image_snapshot"]
+)
 async def test_panel_too_old_for_a_session_is_followed_to_its_new_address(
     hass: HomeAssistant,
     hass_ws_client: WsClientFactory,
     hass_read_only_access_token: str,
     hass_read_only_user: Any,
+    channels: list[dict[str, Any]] | None,
 ) -> None:
     """A refused hello still says where the panel is, so the poll can reach it.
 
@@ -826,7 +846,7 @@ async def test_panel_too_old_for_a_session_is_followed_to_its_new_address(
     entry = await _load_offline(hass, hass_read_only_user.id, DID)
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
-    response = await _hello_on_an_older_protocol(hass, client, entry)
+    response = await _hello_on_an_older_protocol(hass, client, entry, channels)
 
     assert response["error"]["code"] == "protocol_unsupported"
     assert async_get_sessions(hass).get(entry.entry_id) is None

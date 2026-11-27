@@ -163,7 +163,6 @@ class PanelSession:
     connection: ActiveConnection
     subscription_id: int
     user_id: str
-    protocol: int
     app_version: str
     app_version_code: int
     contract_digest: str

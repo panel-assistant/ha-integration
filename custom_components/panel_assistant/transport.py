@@ -720,7 +720,6 @@ def _accept_hello(
         connection=connection,
         subscription_id=msg["id"],
         user_id=user_id,
-        protocol=high,
         app_version=msg["app"]["version"],
         app_version_code=msg["app"]["version_code"],
         contract_digest=msg["contract_digest"],
