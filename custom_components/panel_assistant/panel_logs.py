@@ -56,7 +56,7 @@ RING_RECORDS = 500
 RING_BYTES = 256 * 1024
 _RECORD_FIELDS = ("timestamp", "source", "priority", "tag", "pid", "message")
 # While the destination is Off, an open Logs tab asks each managed panel for its
-# lines over the session, as the panel's own Logs page reads them.
+# lines over the session.
 _LIVE_SOURCES = ("app", "system")
 _LIVE_TIMEOUT = 3.0
 _PRIORITIES = {"V": 2, "D": 3, "I": 4, "W": 5, "E": 6, "F": 7}

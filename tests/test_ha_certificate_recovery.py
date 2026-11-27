@@ -468,6 +468,8 @@ async def test_a_stranded_panel_is_handed_the_certificate_through_its_own_loopba
         text = await _text(hass, issue)
         assert "nothing is needed from you" in text
         assert "already trusts first" not in text
+        assert "panel_logs" not in issue.translation_placeholders
+        assert ":8888/logs" not in text
 
         # The panel gets as long to connect as any panel does (two minutes).
         await _polls(hass, freezer, 3)

@@ -561,3 +561,35 @@ test('Follow keeps the newest line in view, turns off when scrolled away and hol
     delete proto.offsetTop; delete proto.offsetHeight;
   }
 });
+
+test('a link to one panel\'s retired Logs page opens All panels Logs with that panel chosen', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', EVIL), row('two', 'reachable', 'Office')] }));
+  const { panel, $, subs } = await mount(hass, false, '/one/logs');
+  await tick();
+  assert.equal($('#panels').value, 'all');
+  assert.equal($('#all-logs').hidden, false);
+  assert.equal($('#frame').getAttribute('src'), null);
+  assert.equal(subs.filter(sub => sub.message.type === 'panel_assistant/embed_session').length, 0);
+  assert.equal(replaced.at(-1)[2], '/panel-assistant/all/logs');
+  assert.equal($('#log-panel').value, 'one');
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1), record('two', 'Office', 2)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['one at 1']);
+  // A later link names another panel.
+  panel.route = { path: '/two/logs' }; await tick();
+  assert.equal($('#log-panel').value, 'two');
+  assert.deepEqual(lines($).map(line => line[3]), ['two at 2']);
+  assert.equal(replaced.at(-1)[2], '/panel-assistant/all/logs');
+});
+
+test('a link to the Logs page of a panel Home Assistant no longer lists shows every panel', async () => {
+  const hass = withPolicy(fakeHass({ panels: [row('one', 'reachable', EVIL), row('two', 'reachable', 'Office')] }));
+  const { $, subs } = await mount(hass, false, '/gone/logs');
+  await tick();
+  assert.equal($('#panels').value, 'all');
+  assert.equal($('#all-logs').hidden, false);
+  assert.equal($('#log-panel').value, '');
+  const [logs] = logSubs(subs);
+  logs.callback({ kind: 'backlog', epoch: 'router-one', records: [record('one', EVIL, 1), record('two', 'Office', 2)] });
+  assert.deepEqual(lines($).map(line => line[3]), ['two at 2', 'one at 1']);
+});

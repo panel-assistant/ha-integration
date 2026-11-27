@@ -222,7 +222,7 @@ function sourceMatches(record, source) {
   return record.source === source && !(source === 'app' && isConsole(record));
 }
 
-// Text matches the panel's name, the tag or the message, ignoring case, as the panel's own Logs filter does.
+// Text matches the panel's name, the tag or the message, ignoring case.
 export function filterRecords(records, { panel = '', source = '', priority = 2, text = '' } = {}) {
   const needle = text.trim().toLowerCase();
   return records.filter(record => (!panel || record.entry_id === panel) && sourceMatches(record, source) && record.priority >= priority &&
@@ -330,6 +330,10 @@ export class AllPanels {
   }
 
   get #messages() { return frontendMessages('allPanels', this.#host.hass()?.language); }
+
+  // The Logs tab's Panel filter, chosen for a link to one panel's logs; a panel Home Assistant
+  // does not list falls back to All panels once the list is read.
+  choosePanel(entryId) { this.#filters.panel = entryId; this.#optionsSignature = ''; }
   get tab() { return this.#tab; }
   get records() { return this.#records; }
 
@@ -494,7 +498,7 @@ export class AllPanels {
     this.#$('log-priority').value = String(this.#filters.priority);
     const panels = this.#view?.panels ?? [];
     // A panel removed from Home Assistant leaves the filter, so the view never sticks to it.
-    if (this.#filters.panel && !panels.some(panel => panel.entry_id === this.#filters.panel)) this.#filters.panel = '';
+    if (this.#view && this.#filters.panel && !panels.some(panel => panel.entry_id === this.#filters.panel)) this.#filters.panel = '';
     fill(this.#$('log-panel'), [['', messages.allPanels], ...panels.map(panel => [panel.entry_id, panel.title])]);
     this.#$('log-panel').value = this.#filters.panel;
   }

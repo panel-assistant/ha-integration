@@ -288,10 +288,10 @@ test('the panel picker keeps the served tab, drops its anchor, and follows later
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
   assert.equal($('#frame').getAttribute('src'), `${url(TOKEN2)}configure`);
   served(first, 'install'); // A late page in the replaced frame cannot replace the tab.
-  served($('#frame'), 'logs');
+  served($('#frame'), 'entities');
   $('#panels').fire('change', { target: { value: 'one' } }); await tick();
   subs[2].callback({ kind: 'opened', url: url(TOKEN) });
-  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}logs`);
+  assert.equal($('#frame').getAttribute('src'), `${url(TOKEN)}entities`);
   served($('#frame'), '');
   served($('#frame'), '../configure');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
@@ -1072,16 +1072,16 @@ test('served tabs replace the reload route without adding history or accepting s
   const before = replaced.length, historyBefore = pushed.length;
   for (const page of ['configure', 'profiles', 'entities', 'install', 'logs', '']) served($('#frame'), page);
   assert.deepEqual(replaced.slice(before).map(args => args[2]),
-    ['configure', 'entities', 'install', 'logs', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')));
+    ['configure', 'entities', 'install', ''].map(page => '/panel-assistant/one' + (page ? '/' + page : '')));
   const first = $('#frame');
   $('#panels').fire('change', { target: { value: 'two' } }); await tick();
   subs[1].callback({ kind: 'opened', url: url(TOKEN2) });
-  served($('#frame'), 'logs');
+  served($('#frame'), 'entities');
   const count = replaced.length;
   served(first, 'install');
   served($('#frame'), '../config');
   assert.equal(replaced.length, count);
-  assert.equal(replaced.at(-1)[2], '/panel-assistant/two/logs');
+  assert.equal(replaced.at(-1)[2], '/panel-assistant/two/entities');
   assert.equal(pushed.length, historyBefore, 'tab reporting adds no top-level history entry');
   panel.disconnectedCallback(); store.clear();
 });

@@ -142,7 +142,8 @@ async def test_a_signed_in_panel_that_cannot_connect_is_told_what_to_allow(
         )
         assert SAVED in text
         assert "192.0.2.50 on TCP port 8123" in text
-        assert "http://panel.local:8888/logs" in text
+        assert "panel_logs" not in issue.translation_placeholders
+        assert ":8888/logs" not in text
         assert "sign in to this Home Assistant" not in text
         # One line for the whole episode, however many polls it lasts.
         (warning,) = _warnings(caplog)
@@ -464,7 +465,8 @@ async def test_a_panel_refusing_the_certificate_is_told_so_and_nothing_else(
         for part in ("title", "description")
     )
     assert "alpha does not trust Home Assistant\u2019s certificate" in text
-    assert "http://panel.local:8888/logs" in text
+    assert "panel_logs" not in issue.translation_placeholders
+    assert ":8888/logs" not in text
     assert "sign in to this Home Assistant" not in text
 
     client = await hass_ws_client(hass, hass_read_only_access_token)

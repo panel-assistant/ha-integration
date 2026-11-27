@@ -6904,6 +6904,9 @@ var Ht = class {
 	get #A() {
 		return o("allPanels", this.#n.hass()?.language);
 	}
+	choosePanel(e) {
+		this.#f.panel = e, this.#y = "";
+	}
 	get tab() {
 		return this.#r;
 	}
@@ -7014,7 +7017,7 @@ var Ht = class {
 			["console", e.sourceConsole]
 		]), K(this.#k("log-priority"), n), this.#k("log-priority").value = String(this.#f.priority);
 		let r = this.#a?.panels ?? [];
-		this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), K(this.#k("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#k("log-panel").value = this.#f.panel;
+		this.#a && this.#f.panel && !r.some((e) => e.entry_id === this.#f.panel) && (this.#f.panel = ""), K(this.#k("log-panel"), [["", e.allPanels], ...r.map((e) => [e.entry_id, e.title])]), this.#k("log-panel").value = this.#f.panel;
 	}
 	async #R() {
 		let e = this.#n.hass();
@@ -7206,7 +7209,6 @@ var un = /* @__PURE__ */ new Set([
 	"configure",
 	"setup",
 	"install",
-	"logs",
 	"entities"
 ]);
 function dn(e) {
@@ -7218,6 +7220,11 @@ function dn(e) {
 		entryId: "all",
 		suffix: n,
 		replace: !0
+	} : t && n === "logs" ? {
+		entryId: "all",
+		suffix: n,
+		replace: !0,
+		panel: t
 	} : un.has(n) ? {
 		entryId: t,
 		suffix: /^[A-Za-z0-9_-]{1,64}$/.test(r ?? "") ? `${n}#${r}` : n
@@ -7445,7 +7452,7 @@ var mn = class extends HTMLElement {
 		let t = this.#r?.path;
 		if (this.#r = e, t === e?.path) return;
 		let n = dn(e?.path);
-		n.entryId === "all" || !n.entryId ? (this.#d = null, this.#H(n.suffix || this.#v, n.replace === !0)) : (this.#d = n.suffix ? n : null, this.#V(n.entryId));
+		n.entryId === "all" || !n.entryId ? (this.#d = null, n.panel && this.#y.choosePanel(n.panel), this.#H(n.suffix || this.#v, n.replace === !0)) : (this.#d = n.suffix ? n : null, this.#V(n.entryId));
 	}
 	get narrow() {
 		return this.#i;
