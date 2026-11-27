@@ -280,7 +280,6 @@ async def panel(
         connection,
         1,
         "user",
-        5,
         "1.0.0",
         1,
         "c" * 64,

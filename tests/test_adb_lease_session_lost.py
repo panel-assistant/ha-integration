@@ -100,7 +100,6 @@ def _lost_session(hass: HomeAssistant, entry: Any) -> None:
         MagicMock(),
         1,
         "user",
-        5,
         "1.0.2",
         1,
         "c" * 64,

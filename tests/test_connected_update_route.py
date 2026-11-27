@@ -70,7 +70,6 @@ def connected_route(route, hass):
         SimpleNamespace(subscriptions={}, send_message=MagicMock()),
         1,
         "user",
-        5,
         health.version,
         771,
         "c" * 64,

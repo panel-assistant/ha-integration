@@ -59,7 +59,6 @@ class BacklogPanel:
             self,
             1,
             "owner",
-            5,
             "1.0.0",
             1234,
             "c" * 64,
