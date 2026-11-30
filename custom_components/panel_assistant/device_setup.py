@@ -32,6 +32,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DEVICE_SETUP,
@@ -135,6 +136,7 @@ def async_withdraw_owed(hass: HomeAssistant, entry: ConfigEntry, reason: str) ->
         entry,
         data={k: v for k, v in entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
     )
+    _debt_settled(entry.entry_id)
 
 
 @callback
@@ -152,6 +154,7 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
         )
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
     _forget_tries(entry.entry_id)
+    _debt_settled(entry.entry_id)
 
 
 @callback
@@ -233,6 +236,7 @@ def _async_finished(
         data.pop(CONF_DEVICE_SETUP_OWED, None)
         _forget_tries(entry.entry_id)
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
+        _debt_settled(entry.entry_id)
     if data != dict(entry.data):
         hass.config_entries.async_update_entry(entry, data=data)
 
@@ -288,9 +292,37 @@ async def _async_run(hass: HomeAssistant, entry_id: str, run: _Run) -> None:
             del _runs(hass)[entry_id]
 
 
+@dataclass(frozen=True, slots=True)
+class AdminClaim:
+    """What the admin claim proved, and Android's answer for a support report.
+
+    ``active`` is the only proof of the admin; ``details`` never changes it.
+    """
+
+    active: bool
+    home: str
+    details: dict[str, str]
+
+
+_ROUTE_NETWORK = "network ADB"
+_ROUTE_LOCAL_SHELL = "panel's local ADB shell"
+_ROUTE_HELPER = "panel helper (PA_ADMIN)"
+
+
+def _dpm_answer(line: str | None) -> str:
+    """Describe the claim's ``dpm:<status>:<output>`` line in words."""
+    if line is None or not line.startswith("dpm:"):
+        return "not reported"
+    status, _, output = line.removeprefix("dpm:").partition(":")
+    if status == "listed":
+        return "not run: Android already listed the admin"
+    output = output.strip()
+    return f"exit {status}: {output}" if output else f"exit {status}, no output"
+
+
 async def async_admin_claim(
     device: AdbDeviceAsync, target: Any, package: str
-) -> tuple[bool, str]:
+) -> AdminClaim:
     """Claim the device admin if absent; return its readback and the HOME seen.
 
     Only a successful, matching readback proves the admin, on either route.
@@ -304,7 +336,19 @@ async def async_admin_claim(
     from .install_adb import _async_typed
 
     if target.local_commands is not None:
-        return typed.admin_from_fields(await _async_typed(target, typed.VERB_ADMIN))
+        fields = await _async_typed(target, typed.VERB_ADMIN)
+        active, home = typed.admin_from_fields(fields)
+        return AdminClaim(
+            active,
+            home,
+            {
+                "route": _ROUTE_HELPER,
+                "readback": f"admin {fields.get('admin', 'not reported')}",
+                # The helper runs dpm itself and replies only with the readback.
+                "dpm_set_active_admin": "not reported by the panel app's helper",
+            },
+        )
+    route = _ROUTE_LOCAL_SHELL if target.local_shell is not None else _ROUTE_NETWORK
     listed = f"{package}/{DEVICE_ADMIN_RECEIVER.removeprefix(package)}:"
 
     def command(nonce: str) -> str:
@@ -317,6 +361,18 @@ async def async_admin_claim(
                 f'case "$result:$policy" in 0:*"{listed}"*) echo active ;; '
                 "*) echo unknown ;; esac",
                 f'echo "home:$({HOME_QUERY})"',
+                # dpm's answer as one bounded line of printable ASCII, so no
+                # answer can add a line or break the reply's encoding. Its
+                # error lines come first: Android 8 prints the usage text
+                # before the error and exits 0; later versions exit 255 with
+                # the exception first.
+                "dpm_line=$(printf '%s\\n' \"$dpm_out\" "
+                "| grep -iE 'error|exception' | head -c 400)",
+                '[ -n "$dpm_line" ] || dpm_line=$(printf %s "$dpm_out" | head -c 400)',
+                # printf, never echo, which expands backslashes in the text.
+                "printf 'dpm:%s:%s\\n' \"$dpm_status\" "
+                "\"$(printf %s \"$dpm_line\" | tr -c ' -~' ' ')\"",
+                'echo "readback:$result"',
                 f"echo HAPANELD_ADMIN_END:{nonce}:0",
             )
         )
@@ -329,9 +385,29 @@ async def async_admin_claim(
         prefix="ADMIN",
         nonce=nonce,
     )
+    # The answer's two lines come last; the verdict and HOME keep their rule.
+    answer: list[str] = []
+    if (
+        len(lines) >= 4
+        and lines[-2].startswith("dpm:")
+        and lines[-1].startswith("readback:")
+    ):
+        answer, lines = lines[-2:], lines[:-2]
+    readback = answer[1].removeprefix("readback:") if answer else None
+    details = {
+        "route": route,
+        "dpm_set_active_admin": _dpm_answer(answer[0] if answer else None),
+        "readback": (
+            "not reported"
+            if readback is None
+            else "admin listed"
+            if lines[:1] == ["active"]
+            else f"admin not listed (dumpsys exit {readback})"
+        ),
+    }
     if status != 0 or len(lines) != 2:
-        return False, ""
-    return lines[0] == "active", lines[1].removeprefix("home:")
+        return AdminClaim(False, "", {**details, "readback": "reply incomplete"})
+    return AdminClaim(lines[0] == "active", lines[1].removeprefix("home:"), details)
 
 
 # Why each entry's latest try did not finish, for the Repair's answer to Submit.
@@ -419,11 +495,92 @@ def _forget_tries(entry_id: str) -> None:
     _RECENT_TRIES.pop(entry_id, None)
 
 
+# The newest unfinished try per entry, for the setup Repair's support report,
+# and the owed pass each belongs to. A pass is owed from the operation that
+# records it until it is finished, withdrawn or stopped (``_debt_settled``);
+# a try keeps its answer only for the pass it started under.
+_LAST_ATTEMPT: dict[str, tuple[object, dict[str, Any]]] = {}
+_DEBT: dict[str, object] = {}
+_ATTEMPT_DEBT: ContextVar[tuple[HomeAssistant, object] | None] = ContextVar(
+    "panel_assistant_device_setup_debt", default=None
+)
+
+
+def _debt(entry: ConfigEntry) -> object | None:
+    """The pass the entry owes now, or None when nothing is owed."""
+    if CONF_DEVICE_SETUP_OWED not in entry.data:
+        return None
+    return _DEBT.setdefault(entry.entry_id, object())
+
+
+def _debt_settled(entry_id: str) -> None:
+    """What was owed went away: its tries are no longer anyone's to report."""
+    _DEBT.pop(entry_id, None)
+    _LAST_ATTEMPT.pop(entry_id, None)
+
+
+def _owes_this_try(entry: ConfigEntry) -> bool:
+    """Whether the entry still owes the pass the running try started under."""
+    attempt = _ATTEMPT_DEBT.get()
+    if attempt is None:
+        return False
+    hass, debt = attempt
+    # A removed entry keeps its last data: only the live entry owes a pass.
+    live = hass.config_entries.async_get_entry(entry.entry_id)
+    return live is entry and _debt(entry) is debt
+
+
+def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
+    """The newest try that did not finish since Home Assistant started, if any.
+
+    ``reason`` is the logged reason; ``admin`` is Android's answer to the
+    device admin claim when the claim ran and the admin was not confirmed.
+    Only a try of the pass the entry owes now: ``_debt_settled`` drops it
+    when that pass finishes, is withdrawn or is stopped, and a try that
+    returns later keeps nothing (``_owes_this_try``).
+    """
+    kept = _LAST_ATTEMPT.get(entry_id)
+    if kept is None or hass.config_entries.async_get_entry(entry_id) is None:
+        return None
+    return dict(kept[1])
+
+
+def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None:
+    """The helper's refusal of the admin claim, as the claim's answer."""
+    from .local_commands import LocalCommandRefused
+
+    if not claiming or not isinstance(err, LocalCommandRefused):
+        return None
+    return {
+        "route": _ROUTE_HELPER,
+        "readback": f"helper refused: {err.refusal}",
+        "dpm_set_active_admin": "not reported by the panel app's helper",
+    }
+
+
 def _not_finished(
-    entry: ConfigEntry, reason: str, *, next_step: str | None = None
+    entry: ConfigEntry,
+    reason: str,
+    *,
+    next_step: str | None = None,
+    admin: dict[str, str] | None = None,
 ) -> dict[str, Any] | None:
     """Log the result and keep the owner's explanation for Repair Submit."""
-    _LOGGER.info("Device setup on %s did not finish: %s", entry.title, reason)
+    if admin is not None and not _owes_this_try(entry):
+        # Stopped, withdrawn or finished meanwhile: the answer is nobody's.
+        admin = None
+    if admin is None:
+        _LOGGER.info("Device setup on %s did not finish: %s", entry.title, reason)
+    else:
+        _LOGGER.info(
+            "Device setup on %s did not finish: %s; route: %s; "
+            "dpm set-active-admin: %s; readback: %s",
+            entry.title,
+            reason,
+            admin.get("route"),
+            admin.get("dpm_set_active_admin"),
+            admin.get("readback"),
+        )
     _LAST_REASON[entry.entry_id] = next_step if next_step is not None else reason
     attempt = {
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -435,6 +592,15 @@ def _not_finished(
     _RECENT_TRIES.setdefault(entry.entry_id, deque(maxlen=SETUP_ATTEMPTS)).append(
         attempt
     )
+    if _owes_this_try(entry):
+        _LAST_ATTEMPT[entry.entry_id] = (
+            _debt(entry),
+            {
+                "at": dt_util.utcnow().isoformat(),
+                "reason": reason,
+                **({"admin": dict(admin)} if admin is not None else {}),
+            },
+        )
     return None
 
 
@@ -491,6 +657,9 @@ async def async_attempt(
     # Every caller runs in its own task (a Repair dialog, an operation's pass),
     # so this try's record is seen by its own results only.
     _CURRENT_TRY.set(current)
+    # Every answer this try keeps belongs to the pass owed as it starts.
+    debt = _debt(entry)
+    _ATTEMPT_DEBT.set(None if debt is None else (hass, debt))
     if refresh:
         await coordinator.async_refresh()
     snapshot = coordinator.data
@@ -527,6 +696,8 @@ async def async_attempt(
     device: AdbDeviceAsync | None = None
     uses_network_adb = False
     admin = False
+    claim: AdminClaim | None = None
+    claiming = False
     root = False
     try:
         async with asyncio.timeout(None if session is not None else 45) as scope:
@@ -617,7 +788,10 @@ async def async_attempt(
                     deferred_setup=True,
                     report_denials=turned_off_reporter(hass, entry.entry_id),
                 )
-            admin, home = await async_admin_claim(device, target, package)
+            claiming = True
+            claim = await async_admin_claim(device, target, package)
+            claiming = False
+            admin, home = claim.active, claim.home
             own_homes = {
                 home
                 for launch in LAUNCH_COMPONENTS[package]
@@ -663,7 +837,10 @@ async def async_attempt(
             )
         route = "network ADB" if network else "local route"
         return _not_finished(
-            entry, f"{route}: {type(err).__name__}: {err}", next_step=next_step
+            entry,
+            f"{route}: {type(err).__name__}: {err}",
+            next_step=next_step,
+            admin=_helper_refusal(err, claiming),
         )
     finally:
         try:
@@ -678,6 +855,7 @@ async def async_attempt(
                 "Android did not confirm the device administrator. "
                 "Allow the request on the panel if it appears, then select Submit."
             ),
+            admin=None if claim is None else claim.details,
         )
     if hass.config_entries.async_get_entry(entry.entry_id) is not entry:
         return None
@@ -720,8 +898,30 @@ def _without_identity(record: Any, *, redact: bool) -> Any:
 class DeviceSetupFlow(RepairReportFlow):
     """Run the pass once, now, because the owner confirmed it."""
 
+    # The owed pass the open Send confirmation was built for.
+    _confirmed_pass: object | None = None
+
     def __init__(self, entry_id: str) -> None:
         self._entry_id = entry_id
+
+    def _owed_pass(self) -> object | None:
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        return None if entry is None else _debt(entry)
+
+    async def async_step_send_report(
+        self, user_input: dict[str, Any] | None = None
+    ) -> RepairsFlowResult:
+        """Send only a report built for the pass owed now.
+
+        A confirmation opened before that pass ended (withdrawn, stopped,
+        finished) is built again, so its old try is never uploaded.
+        """
+        owed = self._owed_pass()
+        if user_input is not None and owed is not self._confirmed_pass:
+            user_input = None
+        if user_input is None:
+            self._confirmed_pass = owed
+        return await super().async_step_send_report(user_input)
 
     def report_entry_id(self) -> str | None:
         return self._entry_id
@@ -739,6 +939,8 @@ class DeviceSetupFlow(RepairReportFlow):
                 "tries_kept": (
                     f"the latest {SETUP_ATTEMPTS} since Home Assistant started"
                 ),
+                # Android's answer to the newest try's device admin claim.
+                "newest_attempt": attempt_details(self.hass, self._entry_id),
             }
         }
 

@@ -77,6 +77,10 @@ async def panel(
         connections=0,
         closes=0,
         refused=False,
+        # What a refusing dpm prints (printf %b escapes) and its exit status.
+        dpm_out="",
+        dpm_status=0,
+        dumpsys_status=0,
         serial="SERIAL-1",
         now=100.0,
         active_install=False,
@@ -184,11 +188,16 @@ async def panel(
                 r"""
 cmd() { if [ -f "$STATE/home" ]; then cat "$STATE/home"; fi; }
 dumpsys() {
+  [ "$DUMPSYS_STATUS" = 0 ] || return "$DUMPSYS_STATUS"
   if [ -f "$STATE/admin" ]; then
     echo '    io.panelassistant.android/.platform.PanelDeviceAdminReceiver:'
   fi
 }
-dpm() { echo "$*" >> "$STATE/calls"; [ "$REFUSE" = 1 ] || touch "$STATE/admin"; }
+dpm() {
+  echo "$*" >> "$STATE/calls"
+  if [ "$REFUSE" = 1 ]; then printf '%b' "$DPM_OUT"; return "$DPM_STATUS"; fi
+  touch "$STATE/admin"
+}
 """
                 + command
             )
@@ -200,6 +209,9 @@ dpm() { echo "$*" >> "$STATE/calls"; [ "$REFUSE" = 1 ] || touch "$STATE/admin"; 
                     **os.environ,
                     "STATE": str(tmp_path),
                     "REFUSE": str(int(state.refused)),
+                    "DPM_OUT": state.dpm_out,
+                    "DPM_STATUS": str(state.dpm_status),
+                    "DUMPSYS_STATUS": str(state.dumpsys_status),
                 },
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,

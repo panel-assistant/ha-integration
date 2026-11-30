@@ -749,13 +749,17 @@ def device_admin_claim_command(package_id: str) -> str:
     The admin only locks the screen, the screen-off's fallback where Android's
     screen timeout does not take. It is asked for only when missing, so an
     update does not reset it. Android lists an admin by its short name. The
-    browser installer's permission contract sends the same text.
+    browser installer's permission contract asks for the same admin.
+
+    Android's answer is kept for the caller: ``dpm_status`` is ``listed`` when
+    no claim was needed, else dpm's exit status, and ``dpm_out`` its output.
     """
     listed = f"{package_id}/{DEVICE_ADMIN_RECEIVER.removeprefix(package_id)}:"
     return (
-        f'case "$(dumpsys device_policy 2>/dev/null)" in *"{listed}"*) ;; '
-        f"*) dpm set-active-admin {package_id}/{DEVICE_ADMIN_RECEIVER} "
-        ">/dev/null 2>&1 ;; esac"
+        f'case "$(dumpsys device_policy 2>/dev/null)" in *"{listed}"*) '
+        "dpm_status=listed; dpm_out= ;; "
+        f"*) dpm_out=$(dpm set-active-admin {package_id}/{DEVICE_ADMIN_RECEIVER} "
+        "2>&1); dpm_status=$? ;; esac"
     )
 
 
