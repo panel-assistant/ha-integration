@@ -37,7 +37,25 @@ async def _open_setup_repair(hass: HomeAssistant, entry: Any) -> Any:
     return flow
 
 
-_REFUSAL = "Error: java.lang.SecurityException: Admin not allowed\\n\\tat dpm\\n"
+_UNKNOWN = "Unknown admin: ComponentInfo{io.panelassistant.android/x.Receiver}"
+# What dpm prints when it refuses, as captured from fleet panels on 2026-11-30
+# with a receiver that does not exist: Android 14 exits 255 with the exception
+# first; Android 8.1 exits 0 with its usage text first and the error last.
+_REFUSALS = {
+    "refusing": (
+        "\\nException occurred while executing 'set-active-admin':\\n"
+        f"java.lang.IllegalArgumentException: {_UNKNOWN}\\n"
+        "\\tat android.os.Binder.execTransact(Binder.java:1304)\\n",
+        255,
+    ),
+    "refusing_android8": (
+        "usage: dpm [subcommand] [options]\\n"
+        + "usage: dpm set-active-admin [ --user <USER_ID> | current ] <COMPONENT>\\n"
+        * 12
+        + f"\\n\\nError: {_UNKNOWN}\\n",
+        0,
+    ),
+}
 
 
 def _route(panel: Any, route: str, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: F811
@@ -74,9 +92,16 @@ def _route(panel: Any, route: str, monkeypatch: pytest.MonkeyPatch) -> Any:  # n
     [
         pytest.param(
             "refusing",
-            "exit 255: Error: java.lang.SecurityException: Admin not allowed  at dpm",
+            "exit 255: Exception occurred while executing 'set-active-admin': "
+            f"java.lang.IllegalArgumentException: {_UNKNOWN}",
             "admin not listed (dumpsys exit 0)",
             id="refusing",
+        ),
+        pytest.param(
+            "refusing_android8",
+            f"exit 0: Error: {_UNKNOWN}",
+            "admin not listed (dumpsys exit 0)",
+            id="refusing_android8",
         ),
         pytest.param(
             "silent",
@@ -116,8 +141,8 @@ async def test_the_repair_keeps_androids_answer_when_the_admin_is_not_confirmed(
         panel.state.dumpsys_status = 3
     else:
         panel.state.refused = True
-        if answer == "refusing":
-            panel.state.dpm_out, panel.state.dpm_status = _REFUSAL, 255
+        if answer in _REFUSALS:
+            panel.state.dpm_out, panel.state.dpm_status = _REFUSALS[answer]
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
     with caplog.at_level(logging.INFO, logger=device_setup.__name__):
@@ -253,3 +278,16 @@ async def test_a_finished_pass_and_stop_asking_drop_the_kept_answer(
     assert device_setup.attempt_details(panel.entry.entry_id) is not None
     await flow.async_step_stop_asking()
     assert device_setup.attempt_details(panel.entry.entry_id) is None
+
+
+@pytest.mark.parametrize(
+    ("line", "described"),
+    [
+        ("dpm:listed:", "not run: Android already listed the admin"),
+        (None, "not reported"),
+        ("home:x", "not reported"),
+        ("dpm:1:", "exit 1, no output"),
+    ],
+)
+def test_the_kept_answer_reads_in_words(line: str | None, described: str) -> None:
+    assert device_setup._dpm_answer(line) == described

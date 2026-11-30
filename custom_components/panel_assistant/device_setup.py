@@ -427,9 +427,14 @@ async def async_admin_claim(
                 "*) echo unknown ;; esac",
                 f'echo "home:$({HOME_QUERY})"',
                 # dpm's answer as one bounded line of printable ASCII, so no
-                # answer can add a line or break the reply's encoding.
-                'echo "dpm:$dpm_status:$(printf %s "$dpm_out" | head -c 400 '
-                "| tr -c ' -~' ' ')\"",
+                # answer can add a line or break the reply's encoding. Its
+                # error lines come first: Android 8 prints the usage text
+                # before the error and exits 0; later versions exit 255 with
+                # the exception first.
+                "dpm_line=$(printf '%s\\n' \"$dpm_out\" "
+                "| grep -iE 'error|exception' | head -c 400)",
+                '[ -n "$dpm_line" ] || dpm_line=$(printf %s "$dpm_out" | head -c 400)',
+                "echo \"dpm:$dpm_status:$(printf %s \"$dpm_line\" | tr -c ' -~' ' ')\"",
                 'echo "readback:$result"',
                 f"echo HAPANELD_ADMIN_END:{nonce}:0",
             )
