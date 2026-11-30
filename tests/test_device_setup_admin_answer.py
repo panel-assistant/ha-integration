@@ -335,8 +335,8 @@ async def test_stop_asking_while_a_pass_runs_keeps_no_answer(
     panel.state.resume.set()
     await hass.async_block_till_done(wait_background_tasks=True)
     assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
-    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
-    # Owed again by a later operation: the stopped try is still not reported.
+    # Owed again by a later operation before anything read the report: the
+    # stopped try is still not reported.
     hass.config_entries.async_update_entry(
         panel.entry,
         data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
