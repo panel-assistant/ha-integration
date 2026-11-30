@@ -8,10 +8,18 @@ import { setAttr, setDisabled, setHidden, setText } from './dom-update.mjs';
 export const OVERVIEW_TYPE = 'panel_assistant/overview';
 export const COMMAND_TYPE = 'panel_assistant/overview/command';
 export const SCREEN_TYPE = 'panel_assistant/overview/screen';
-// The card's buttons, in order; each shows only when the panel describes its channel. `view` is the
-// screen preview, which needs the panel's session rather than a channel.
-const BUTTONS = ['reload', 'dashboard', 'identify', 'view', 'reboot'];
-const BUTTON_TEXT = { reload: ['reload', 'reloading', 'reloaded'], dashboard: ['showDashboard', 'showing', 'shown'], identify: ['identify', 'identifying', 'identifying'] };
+// The card's buttons, in order, on one row; each shows only when the panel describes its channel. `view` is
+// the screen view, which needs the panel's session rather than a channel. Dashboard shows the panel's
+// dashboard, or reloads it when it is already in front: the panel knows which, Home Assistant does not.
+const BUTTONS = ['dashboard', 'identify', 'view', 'reboot'];
+const BUTTON_TEXT = { dashboard: ['dashboard', 'sending', 'sentShort'], identify: ['identify', 'identifying', 'identifying'] };
+// What the button sends for each kind, where it differs from the kind.
+const SENDS = { dashboard: 'dashboard_or_reload' };
+// The dialog's buttons: [element id, the control the panel must describe, what is sent, label key].
+const DIALOG_BUTTONS = [['ov-back', 'back', 'back', 'back'], ['ov-home', 'dashboard', 'dashboard_or_reload', 'dashboard'],
+  ['ov-launcher', 'launcher', 'launcher', 'launcher'], ['ov-settings', 'android_settings', 'android_settings', 'androidSettings']];
+// Flex gap between buttons, and a card's padding and border, as in OVERVIEW_CSS.
+const BUTTON_GAP = 6, CARD_EDGE = 34;
 const READINGS = [['diag_cpu', 'cpu'], ['diag_memory', 'memory'], ['diag_soc_temp', 'soc'], ['diag_wifi_rssi', 'wifi']];
 // How long a done or failed button keeps its word before it reads as a button again.
 const SETTLE_MS = 2200;
@@ -29,7 +37,8 @@ export const OVERVIEW_CSS = `
   .all .ov-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 16px;font-size:.88rem;color:var(--text-soft)}
   .all .ov-summary b{color:var(--text)}
   /* Not a .cards wall: cards keep the panels' order across rows, so nothing jumps when one changes. */
-  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(282px,1fr));gap:18px;align-items:start}
+  /* --ov-min is the widest button row in the current language, measured, so a card's row never wraps. */
+  .all .ov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(282px,var(--ov-min,282px))),1fr));gap:18px;align-items:start}
   .all .ov-card{margin:0;padding:0 16px 14px;display:flex;flex-direction:column;min-width:0}
   .all .ov-card h2{display:flex;align-items:center;gap:8px;margin-bottom:0}
   .all .ov-card h2 a{color:inherit;text-decoration:none;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -60,6 +69,8 @@ export const OVERVIEW_CSS = `
   .all .ov-screen input[type=range]{flex:1;min-width:0;accent-color:var(--primary)}
   .all .ov-pct{width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text-soft)}
   .all .ov-btns{display:flex;flex-wrap:wrap;gap:6px}
+  .all .ov-btns .pbtn{white-space:nowrap}
+  .all .ov-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;flex-wrap:nowrap;width:max-content}
   /* A button keeps its word and its width while it works, so a press never moves the card. */
   .all .ov-btns .pbtn{position:relative}
   .all .ov-btns .pbtn.busy{color:var(--accent);border-color:currentColor;animation:ov-pulse .9s ease-in-out infinite alternate}
@@ -81,6 +92,7 @@ export const OVERVIEW_CSS = `
   /* The picture's own box is the drawn screenshot (no letterbox), so a click maps straight to a panel pixel. */
   .all .ov-shot{display:flex;justify-content:center;align-items:center;width:100%;margin:10px 0 6px;padding:0;border:1px solid var(--border-strong);border-radius:8px;background:#000;min-height:120px}
   .all .ov-shot img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;cursor:crosshair}
+  .all .ov-shot.view-only img{cursor:default}
   .all .ov-shot[aria-busy=true]{opacity:.7}
   .all .ov-shot-status{margin:0 0 10px;font-size:.82rem;color:var(--text-soft);min-height:1.2em}
   @media (max-width:600px){.all .ov-grid{grid-template-columns:minmax(0,1fr);gap:14px}}
@@ -89,12 +101,13 @@ export const OVERVIEW_CSS = `
 export const OVERVIEW_MARKUP = `<div id="all-overview" hidden>
     <div id="ov-summary" class="ov-summary" role="status"></div>
     <div id="ov-grid" class="ov-grid"></div>
+    <div id="ov-measure" class="ov-btns ov-measure" aria-hidden="true"></div>
     <p id="ov-empty" class="muted" hidden></p>
     <dialog id="ov-dialog" class="ov-dialog" aria-labelledby="ov-dialog-title">
       <div class="ov-dialog-head"><b id="ov-dialog-title"></b><span id="ov-dialog-where" class="muted"></span><span class="ov-grow"></span><button id="ov-refresh" class="pbtn" type="button"></button><button id="ov-close" class="pbtn" type="button"></button></div>
       <button id="ov-shot" class="ov-shot" type="button"><img id="ov-shot-img" alt=""></button>
       <p id="ov-shot-status" class="ov-shot-status" role="status" aria-live="polite"></p>
-      <div class="ov-dialog-foot"><button id="ov-back" class="pbtn" type="button"></button><button id="ov-home" class="pbtn" type="button"></button><button id="ov-reload" class="pbtn" type="button"></button><span class="ov-grow"></span><span id="ov-screen-label" class="muted"></span><label class="ov-switch"><input id="ov-screen" type="checkbox"><span class="toggle"></span></label></div>
+      <div class="ov-dialog-foot"><button id="ov-back" class="pbtn" type="button"></button><button id="ov-home" class="pbtn" type="button"></button><button id="ov-launcher" class="pbtn" type="button"></button><button id="ov-settings" class="pbtn" type="button"></button><span class="ov-grow"></span><span id="ov-screen-label" class="muted"></span><label class="ov-switch"><input id="ov-screen" type="checkbox"><span class="toggle"></span></label></div>
     </dialog>
   </div>`;
 
@@ -143,7 +156,7 @@ function validCard(card) {
 
 export class PanelOverview {
   #root; #host; #active = false; #subscription = null; #cards = null; #views = new Map();
-  #dialog = null; #shotBusy = false; #issuesLoaded = false;
+  #dialog = null; #shotBusy = false; #issuesLoaded = false; #measured = '';
   #$ = id => this.#root.querySelector(`#${id}`);
 
   // host: hass(), openPanel(entryId).
@@ -156,9 +169,7 @@ export class PanelOverview {
     dialog.addEventListener('cancel', () => { this.#dialog = null; this.#busy(false); });
     this.#$('ov-refresh').addEventListener('click', () => this.#shot());
     this.#$('ov-shot').addEventListener('click', event => this.#tap(event));
-    for (const [id, channel] of [['ov-back', 'back'], ['ov-home', 'dashboard'], ['ov-reload', 'reload']]) {
-      this.#$(id).addEventListener('click', () => this.#dialogCommand(channel));
-    }
+    for (const [id, , sends] of DIALOG_BUTTONS) this.#$(id).addEventListener('click', () => this.#dialogCommand(sends));
     this.#$('ov-screen').addEventListener('change', event => {
       const entry = this.#dialog?.entryId;
       if (entry) this.#views.get(entry)?.screen(Boolean(event?.target?.checked ?? this.#$('ov-screen').checked));
@@ -248,7 +259,9 @@ export class PanelOverview {
     setHidden(this.#$('all-overview'), !this.#active);
     if (!this.#active) return;
     const messages = this.#messages;
-    for (const [id, key] of [['ov-refresh', 'refresh'], ['ov-back', 'back'], ['ov-home', 'showDashboard'], ['ov-reload', 'reload'], ['ov-screen-label', 'screen']]) setText(this.#$(id), messages[key]);
+    for (const [id, key] of [['ov-refresh', 'refresh'], ['ov-screen-label', 'screen']]) setText(this.#$(id), messages[key]);
+    for (const [id, , , key] of DIALOG_BUTTONS) setText(this.#$(id), messages[key]);
+    setAttr(this.#$('ov-home'), 'title', messages.dashboardTitle);
     setText(this.#$('ov-close'), '×');
     setAttr(this.#$('ov-close'), 'aria-label', messages.close);
     setAttr(this.#$('ov-screen'), 'aria-label', messages.screen);
@@ -269,6 +282,7 @@ export class PanelOverview {
     for (const [entryId, view] of this.#views) if (!seen.has(entryId)) { view.dispose(); this.#views.delete(entryId); }
     const current = Array.from(grid.children);
     if (current.length !== order.length || order.some((element, index) => current[index] !== element)) grid.replaceChildren(...order);
+    this.#measure(messages);
     if (this.#dialog) {
       const card = cards?.find(item => item.entry_id === this.#dialog.entryId);
       if (!card || !card.preview) this.#closeDialog();
@@ -278,9 +292,27 @@ export class PanelOverview {
         const screen = this.#$('ov-screen');
         if (card.screen && screen.checked !== card.screen.on) screen.checked = card.screen.on;
         setHidden(screen.parentElement ?? screen, !card.controls?.includes('screen'));
-        for (const [id, channel] of [['ov-back', 'back'], ['ov-home', 'dashboard'], ['ov-reload', 'reload']]) setHidden(this.#$(id), !card.controls?.includes(channel));
+        for (const [id, control] of DIALOG_BUTTONS) setHidden(this.#$(id), !card.controls?.includes(control));
+        this.#dialog.control = card.preview_control !== false;
+        setAttr(this.#$('ov-shot'), 'class', this.#dialog.control ? 'ov-shot' : 'ov-shot view-only');
       }
     }
+  }
+
+  // The widest a card's button row can be in this language: Dashboard, Identify, the wider of View and control
+  // or Cancel, and the wider of Reboot or Reboot now. The grid's columns are never narrower than that.
+  #measure(messages) {
+    const labels = [['dashboard'], ['identify'], ['view', 'cancel'], ['rebootNow', 'reboot']];
+    const signature = JSON.stringify(labels.map(keys => keys.map(key => messages[key])));
+    if (this.#measured === signature) return;
+    const row = this.#$('ov-measure');
+    const buttons = labels.map(keys => keys.map(key => el('button', key.startsWith('reboot') ? 'pbtn danger' : 'pbtn', messages[key])));
+    row.replaceChildren(...buttons.flat());
+    const widths = buttons.map(group => Math.max(...group.map(button => button.getBoundingClientRect?.().width ?? 0)));
+    if (widths.some(width => !(width > 0))) return;
+    const total = widths.reduce((sum, width) => sum + width, 0) + BUTTON_GAP * (widths.length - 1) + CARD_EDGE;
+    this.#$('ov-grid').style?.setProperty?.('--ov-min', `${Math.ceil(total)}px`);
+    this.#measured = signature;
   }
 
   #summary(cards, messages) {
@@ -346,7 +378,7 @@ export class PanelOverview {
     try {
       const reply = await this.#host.hass().callWS({ type: SCREEN_TYPE, entry_id: dialog.entryId });
       if (this.#dialog !== dialog) return;
-      this.#status(this.#show(reply) ? (after ? `${after}Done` : 'tapHint') : 'shotFailed');
+      this.#status(this.#show(reply) ? (after ? `${after}Done` : dialog.control === false ? 'viewOnlyHint' : 'tapHint') : 'shotFailed');
     } catch {
       if (this.#dialog === dialog) this.#status('shotFailed');
     } finally {
@@ -358,7 +390,7 @@ export class PanelOverview {
   async #tap(event) {
     const dialog = this.#dialog;
     const image = this.#$('ov-shot-img');
-    if (!dialog || this.#shotBusy || !image.getAttribute('src')) return;
+    if (!dialog || dialog.control === false || this.#shotBusy || !image.getAttribute('src')) return;
     const box = image.getBoundingClientRect?.();
     const width = image.naturalWidth, height = image.naturalHeight;
     if (!box || !width || !height || box.width <= 0 || box.height <= 0) return;
@@ -571,12 +603,13 @@ class CardView {
       } else if (kind === 'view') {
         // While Reboot asks, Cancel stands where View and control was, so the row keeps its shape.
         if (this.#confirming) { setText(p.cancel, messages.cancel); shown.push(p.cancel); continue; }
-        setText(button, messages.view);
+        setText(button, card.preview_control === false ? messages.viewOnly : messages.view);
       } else {
         const [idle, busy, done] = BUTTON_TEXT[kind];
         // Identify keeps working on the panel after it is applied, for its whole run.
         const look = kind === 'identify' && state === 'done' ? 'busy' : state;
         setText(button, messages[idle]);
+        if (kind === 'dashboard') setAttr(button, 'title', messages.dashboardTitle);
         setAttr(button, 'class', look ? `pbtn ${look}` : 'pbtn');
         setAttr(button, 'aria-busy', look === 'busy' ? 'true' : null);
         if (state === 'busy') said = messages[busy];
@@ -630,7 +663,7 @@ class CardView {
       return;
     }
     if (this.#state.get(kind) === 'busy') return;
-    this.#send(kind, kind);
+    this.#send(kind, SENDS[kind] ?? kind);
   }
 
   #unconfirm() {

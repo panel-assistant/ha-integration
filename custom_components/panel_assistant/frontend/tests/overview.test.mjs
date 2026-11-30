@@ -84,7 +84,7 @@ test('a card shows only the controls its panel describes, and none while it is a
   const { $, sub } = await open();
   sub.callback({ panels: [card('one', { controls: ['reload', 'reboot'] }), card('two', { state: 'offline', controls: [], preview: false })] });
   const one = cardFor($, 'one');
-  assert.deepEqual(one.children.at(-1).children[1].children.map(button => button.getAttribute('data-control')), ['reload', 'view', 'reboot']);
+  assert.deepEqual(one.children.at(-1).children[1].children.map(button => button.getAttribute('data-control')), ['view', 'reboot'], 'Reload is not a card button of its own');
   assert.equal(one.children.at(-1).children[0].hidden, true, 'no screen channel, no screen row');
   const two = cardFor($, 'two');
   assert.equal(two.children.at(-1).children[1].children.length, 0);
@@ -97,18 +97,20 @@ test('a card shows only the controls its panel describes, and none while it is a
 test('a button sends its command, says it ran, and says plainly when it failed', async () => {
   const { $, sub, hass } = await open();
   sub.callback({ panels: [card('one')] });
-  const reload = byControl(cardFor($, 'one'), 'reload');
+  const reload = byControl(cardFor($, 'one'), 'dashboard');
   const said = () => all(cardFor($, 'one')).find(element => element.getAttribute('class') === 'ov-live').textContent;
+  assert.equal(reload.getAttribute('title'), M.dashboardTitle, 'the one Dashboard button says it shows or reloads');
   reload.fire('click');
   // The button keeps its word (and so its width); its look and the card's live status say what is happening.
-  assert.equal(reload.textContent, M.reload);
+  assert.equal(reload.textContent, M.dashboard);
   assert.equal(reload.getAttribute('class'), 'pbtn busy');
-  assert.equal(said(), M.reloading);
+  assert.equal(said(), M.sending);
   assert.equal(reload.disabled, true);
   await tick();
-  assert.deepEqual(hass.commands.at(-1), { type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'reload' });
+  // The panel decides: it brings its dashboard forward, or reloads it when it is already in front.
+  assert.deepEqual(hass.commands.at(-1), { type: 'panel_assistant/overview/command', entry_id: 'one', channel: 'dashboard_or_reload' });
   assert.equal(reload.getAttribute('class'), 'pbtn done');
-  assert.equal(said(), M.reloaded);
+  assert.equal(said(), M.sentShort);
   // A push while the button reports its result keeps the result.
   sub.callback({ panels: [card('one', { readings: { ...card('one').readings, diag_cpu: { value: 40, unit: '%' } } })] });
   assert.equal(reload.getAttribute('class'), 'pbtn done');
@@ -117,7 +119,7 @@ test('a button sends its command, says it ran, and says plainly when it failed',
   assert.equal(said(), '');
 
   hass.handlers['panel_assistant/overview/command'] = () => { throw Object.assign(Error('no'), { code: 'panel_unavailable' }); };
-  const show = byControl(cardFor($, 'one'), 'dashboard');
+  const show = byControl(cardFor($, 'one'), 'identify');
   show.fire('click');
   await tick();
   assert.equal(show.getAttribute('class'), 'pbtn fail');
@@ -148,7 +150,7 @@ test('Reboot asks on the card first, and the confirmation lapses by itself', asy
   assert.equal(hass.commands, undefined, 'the first press only asks');
   assert.equal(reboot.textContent, M.rebootNow);
   const buttons = cardFor($, 'one').children.at(-1).children[1].children;
-  assert.deepEqual(buttons.map(button => button.textContent), [M.reload, M.showDashboard, M.identify, M.cancel, M.rebootNow], 'Cancel stands where View and control was');
+  assert.deepEqual(buttons.map(button => button.textContent), [M.dashboard, M.identify, M.cancel, M.rebootNow], 'Cancel stands where View and control was');
   const lapse = timeouts.find(handle => handle.ms === 6000 && !handle.cleared);
   lapse.cleared = true; lapse.fn();
   assert.equal(reboot.textContent, M.reboot);
@@ -259,4 +261,50 @@ test('readings and durations are formatted for a card', () => {
   assert.equal(duration('2026-11-27T09:46:00Z', now), '2 h 14 min');
   assert.equal(duration('2026-11-27T11:59:40Z', now), '<1 min');
   assert.equal(duration('bad', now), '');
+});
+
+test('the screen view is offered only where the panel can show its screen, and as View where it cannot take taps', async () => {
+  const { $, sub } = await open();
+  sub.callback({ panels: [card('one', { preview: true, preview_control: true }), card('two', { preview: true, preview_control: false }), card('three', { preview: false, preview_control: false })] });
+  assert.equal(byControl(cardFor($, 'one'), 'view').textContent, M.view);
+  assert.equal(byControl(cardFor($, 'two'), 'view').textContent, M.viewOnly);
+  assert.ok(!cardFor($, 'three').children.at(-1).children[1].children.some(button => button.getAttribute('data-control') === 'view'), 'no screen mirroring, no button');
+});
+
+test('the dialog of a view-only panel never sends a tap, and offers the panel commands it describes', async () => {
+  const { $, sub, hass } = await open();
+  const shots = [];
+  hass.handlers['panel_assistant/overview/screen'] = message => { shots.push(message); return { tapped: Boolean(message.tap), type: 'image/png', data: 'AA==' }; };
+  sub.callback({ panels: [card('two', { preview: true, preview_control: false, controls: ['screen', 'dashboard', 'back', 'launcher', 'android_settings'] })] });
+  byControl(cardFor($, 'two'), 'view').fire('click');
+  await tick();
+  assert.equal($('#ov-shot-status').textContent, M.viewOnlyHint);
+  const image = $('#ov-shot-img');
+  Object.assign(image, { naturalWidth: 100, naturalHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }) });
+  $('#ov-shot').fire('click', { clientX: 10, clientY: 10 });
+  await tick();
+  assert.ok(shots.every(message => !message.tap), 'no tap is sent');
+  for (const id of ['ov-back', 'ov-home', 'ov-launcher', 'ov-settings']) assert.equal($(`#${id}`).hidden, false, id);
+  assert.deepEqual([$('#ov-launcher').textContent, $('#ov-settings').textContent], [M.launcher, M.androidSettings]);
+  $('#ov-settings').fire('click');
+  $('#ov-home').fire('click');
+  await tick();
+  assert.deepEqual(hass.commands.map(message => message.channel), ['android_settings', 'dashboard_or_reload']);
+  sub.callback({ panels: [card('two', { preview: true, preview_control: false, controls: ['screen', 'dashboard'] })] });
+  assert.equal($('#ov-launcher').hidden, true, 'kiosk lock (no launcher control) hides it');
+});
+
+test('the grid is never narrower than the widest button row in the current language', async () => {
+  const { $, sub } = await open();
+  const widths = { [M.dashboard]: 90, [M.identify]: 70, [M.view]: 130, [M.cancel]: 60, [M.reboot]: 62, [M.rebootNow]: 96 };
+  const original = $('#ov-measure').replaceChildren;
+  $('#ov-measure').replaceChildren = function (...buttons) {
+    for (const button of buttons) button.getBoundingClientRect = () => ({ width: widths[button.textContent] ?? 0 });
+    return original.apply(this, buttons);
+  };
+  const set = [];
+  $('#ov-grid').style = { setProperty: (name, value) => set.push([name, value]) };
+  sub.callback({ panels: [card('one')] });
+  // Dashboard + Identify + the wider of View and control or Cancel + the wider of Reboot now or Reboot, three gaps, the card's edge.
+  assert.deepEqual(set.at(-1), ['--ov-min', `${90 + 70 + 130 + 96 + 3 * 6 + 34}px`]);
 });

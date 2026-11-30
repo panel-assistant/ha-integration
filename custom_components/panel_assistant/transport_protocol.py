@@ -545,6 +545,12 @@ HELLO_SCHEMA: Final = vol.Schema(
         # result (see ``presence_sources.py``).
         vol.Optional("presence"): presence_offer,
         vol.Optional("bluetooth"): _bluetooth_offer,
+        # What the sidebar's screen view can do on the panel now: show its
+        # screen, and send taps to it. Absent from older apps.
+        vol.Optional("screen_access"): vol.Schema(
+            {vol.Required("view"): _strict_bool, vol.Required("control"): _strict_bool},
+            extra=vol.REMOVE_EXTRA,
+        ),
         vol.Optional("addresses", default=list): _bounded_list(16, _interface_address),
         vol.Required("contract_digest"): _digest,
         vol.Required("capabilities"): _bounded_list(MAX_CAPABILITIES, _code),

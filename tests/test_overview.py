@@ -328,3 +328,217 @@ async def test_a_session_without_the_commands_grant_offers_no_controls(
     reply = await admin.receive_json()
     assert reply["error"]["code"] == "not_supported"
     assert not [event for event in started.events if event.get("kind") == "command"]
+
+
+ACCESS_CHANNELS = [
+    descriptor
+    for descriptor in DESCRIPTORS
+    if descriptor["channel"]
+    in {"dashboard", "launcher", "android_settings", "kiosk_lock", "back"}
+]
+
+
+async def _connect_stating(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    user: Any,
+    token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+    screen_access: dict[str, bool],
+) -> SessionPanel:
+    started = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        user.id,
+        token,
+        {
+            **HELLO,
+            "capabilities": [*RELAY, "commands"],
+            "channels": ACCESS_CHANNELS,
+            "screen_access": screen_access,
+        },
+    )
+    kiosk = {"channel": "kiosk_lock", "state": "known", "value": False}
+    for sync, observations in (("full_begin", []), ("full_end", [kiosk])):
+        await report(started, sync, observations)
+    await hass.async_block_till_done()
+    return started
+
+
+async def test_the_panel_states_what_its_screen_view_can_do(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": False},
+    )
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert (card["preview"], card["preview_control"]) == (True, False)
+    assert card["controls"] == ["dashboard", "back", "launcher", "android_settings"]
+    # Kiosk lock keeps the panel on its dashboard, so it refuses Launcher and
+    # Android settings.
+    await report(
+        started, "delta", [{"channel": "kiosk_lock", "state": "known", "value": True}]
+    )
+    [card] = (await _event(admin))["panels"]
+    assert card["controls"] == ["dashboard", "back"]
+
+
+async def test_a_panel_without_screen_capture_offers_no_screen_view(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": False, "control": True},
+    )
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert (card["preview"], card["preview_control"]) == (False, False)
+
+
+async def test_one_dashboard_button_leaves_show_or_reload_to_the_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": True},
+    )
+
+    async def queued(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied", "result": "queued\n"}
+
+    started.answers.update({"action": queued})
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "dashboard_or_reload",
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    actions = [event for event in started.events if event.get("op") == "action"]
+    assert [event["args"]["a"] for event in actions] == ["dashboard_or_reload"]
+    assert not [event for event in started.events if event.get("kind") == "command"]
+
+
+async def test_an_older_app_gets_its_dashboard_shown(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    started = await _connect_panel(
+        hass,
+        hass_ws_client,
+        hass_client,
+        session_panels,
+        entry,
+        hass_read_only_user.id,
+        hass_read_only_access_token,
+        {**HELLO, "capabilities": [*RELAY, "commands"], "channels": ACCESS_CHANNELS},
+    )
+    for sync in ("full_begin", "full_end"):
+        await report(started, sync, [])
+
+    async def applied(event: dict[str, Any]) -> dict[str, Any]:
+        return {"outcome": "applied"}
+
+    started.answers.update({"dashboard": applied})
+    admin = await hass_ws_client(hass)
+    [card] = await _subscribe(admin)
+    assert (card["preview"], card["preview_control"]) == (True, True), (
+        "an app that states nothing keeps both"
+    )
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/command",
+            "entry_id": entry.entry_id,
+            "channel": "dashboard_or_reload",
+        }
+    )
+    reply = await admin.receive_json()
+    assert reply["success"], reply
+    commands = [event for event in started.events if event.get("kind") == "command"]
+    assert [event["channel"] for event in commands] == ["dashboard"]
+    assert not [event for event in started.events if event.get("op") == "action"]
+
+
+async def test_a_tap_is_refused_once_the_panel_says_it_cannot_take_taps(
+    hass: HomeAssistant,
+    hass_ws_client: WsClientFactory,
+    hass_client: Any,
+    hass_read_only_user: Any,
+    hass_read_only_access_token: str,
+    session_panels: list[SessionPanel],
+    entry: MockConfigEntry,
+) -> None:
+    # A dialog opened earlier still offers taps; the panel's current hello says no.
+    started = await _connect_stating(
+        hass,
+        hass_ws_client,
+        hass_client,
+        hass_read_only_user,
+        hass_read_only_access_token,
+        session_panels,
+        entry,
+        {"view": True, "control": False},
+    )
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/overview/screen",
+            "entry_id": entry.entry_id,
+            "tap": {"x": 10, "y": 10},
+        }
+    )
+    reply = await admin.receive_json()
+    assert not reply["success"]
+    assert reply["error"]["code"] == "not_supported"
+    assert not [event for event in started.events if event.get("op") == "input"]

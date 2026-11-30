@@ -57,7 +57,21 @@ from .transport_sessions import (
 # The panel actions a card can take, in the order the card shows them. Each is
 # a channel the panel describes; a panel that does not describe one has no
 # such control.
-CONTROLS: Final = ("screen", "reload", "dashboard", "identify", "back", "reboot")
+CONTROLS: Final = (
+    "screen",
+    "reload",
+    "dashboard",
+    "identify",
+    "back",
+    "launcher",
+    "android_settings",
+    "reboot",
+)
+# The panel refuses these while its kiosk lock keeps it on its dashboard.
+KIOSK_LOCKED: Final = frozenset({"launcher", "android_settings"})
+# The card's one Dashboard button: the panel brings its dashboard forward, or
+# reloads it when it is already in front. Sent as the panel's remote action.
+DASHBOARD_OR_RELOAD: Final = "dashboard_or_reload"
 # Channel readings a card shows.
 READINGS: Final = (
     "diag_cpu",
@@ -166,6 +180,10 @@ def _card(
     address = getattr(getattr(coordinator, "client", None), "address", None)
     screen = _known(session, "screen") if _described(session, "screen") else None
     commands = session is not None and CAPABILITY_COMMANDS in session.capabilities
+    kiosk_locked = _known(session, "kiosk_lock") is True
+    relay = session is not None and CAPABILITY_UI_BUNDLE in session.capabilities
+    # An older app states nothing; its screen view keeps offering both.
+    access = getattr(session, "screen_access", None) or {"view": True, "control": True}
     evidence = getattr(coordinator, "connection_evidence", None)
     return {
         "entry_id": entry.entry_id,
@@ -191,9 +209,16 @@ def _card(
         else None,
         # Commands need the commands grant; the preview needs the sidebar relay.
         "controls": [
-            channel for channel in CONTROLS if commands and _described(session, channel)
+            channel
+            for channel in CONTROLS
+            if commands
+            and _described(session, channel)
+            and not (kiosk_locked and channel in KIOSK_LOCKED)
         ],
-        "preview": session is not None and CAPABILITY_UI_BUNDLE in session.capabilities,
+        # The screen view: the panel's screenshot over the sidebar relay, and
+        # taps on it where the panel can take them.
+        "preview": relay and access["view"],
+        "preview_control": relay and access["view"] and access["control"],
         # When Home Assistant last heard the panel answer a poll.
         "last_seen": evidence.get("last_success")
         if isinstance(evidence, dict)
@@ -366,7 +391,7 @@ def _screen_value(value: Any) -> dict[str, Any]:
     {
         vol.Required("type"): f"{DOMAIN}/overview/command",
         vol.Required("entry_id"): str,
-        vol.Required("channel"): vol.In(CONTROLS),
+        vol.Required("channel"): vol.In((*CONTROLS, DASHBOARD_OR_RELOAD)),
         vol.Optional("value"): object,
     }
 )
@@ -381,6 +406,17 @@ async def ws_overview_command(
         return
     channel = msg["channel"]
     session = async_get_sessions(hass).get(entry.entry_id)
+    if channel == DASHBOARD_OR_RELOAD and session is not None:
+        # An app that states its screen access also takes the combined action;
+        # an older one brings its dashboard forward.
+        if (
+            session.screen_access is not None
+            and CAPABILITY_UI_BUNDLE in session.capabilities
+            and _described(session, "dashboard")
+        ):
+            await _remote_action(hass, connection, msg, DASHBOARD_OR_RELOAD)
+            return
+        channel = "dashboard"
     if (
         session is None
         or not _described(session, channel)
@@ -402,6 +438,29 @@ async def ws_overview_command(
             msg["id"],
             err.translation_key or "failed",
             str(err) or "The panel did not apply it.",
+        )
+        return
+    connection.send_result(msg["id"])
+
+
+async def _remote_action(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any], action: str
+) -> None:
+    """Run one of the panel's remote actions and answer when the panel has taken it."""
+    from .ui_relay import async_browser_manage
+
+    try:
+        outcome, _ = await async_browser_manage(
+            hass, connection, msg["entry_id"], "action", {"a": action}
+        )
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "panel_unavailable", str(err))
+        return
+    if outcome.outcome != "applied":
+        connection.send_error(
+            msg["id"],
+            outcome.code or outcome.outcome or "failed",
+            "The panel did not apply it.",
         )
         return
     connection.send_result(msg["id"])
@@ -431,6 +490,17 @@ async def ws_overview_screen(
     from .ui_relay import async_browser_manage
 
     tap = msg.get("tap")
+    # A dialog opened before the panel reconnected may still offer taps: the
+    # panel's current hello decides, and one that says it cannot take taps
+    # gets none. An app that states nothing keeps taps.
+    access = getattr(
+        async_get_sessions(hass).get(msg["entry_id"]), "screen_access", None
+    )
+    if tap is not None and access is not None and not access["control"]:
+        connection.send_error(
+            msg["id"], "not_supported", "This panel cannot take taps now."
+        )
+        return
     op, args, deadline = (
         ("input", {"x": tap["x"], "y": tap["y"], "capture": 1}, TAP_DEADLINE_MS)
         if tap is not None
