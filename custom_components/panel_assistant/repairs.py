@@ -6,7 +6,6 @@ import asyncio
 import json
 import re
 from dataclasses import asdict
-from hashlib import sha256
 from typing import Any
 from urllib.parse import urlencode
 
@@ -127,11 +126,11 @@ REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
 NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
 
 
-def report_issue_url(reference: str) -> str:
+def report_issue_url(reference: str, *, title: str = "Failed install or update") -> str:
     """A new issue with the reference already in its title and body."""
     return f"{NEW_ISSUE_URL}?" + urlencode(
         {
-            "title": f"Failed install or update (support report {reference})",
+            "title": f"{title} (support report {reference})",
             "body": (
                 f"Support report reference: {reference}\n\n"
                 "What were you doing?\n\n\nWhat happened on the panel?\n"
@@ -645,12 +644,12 @@ class InstallerFailureFlow(RepairsFlow):
         errors: dict[str, str] = {}
         if user_input is None:
             # Send only the report this confirmation was opened for.
-            body, self._confirmed_generation, _sent = await async_report_snapshot(
-                self.hass, self.issue_id
-            )
-            if body is None:
+            snapshot = await async_report_snapshot(self.hass, self.issue_id)
+            if snapshot.body is None:
                 return self.async_create_entry(data={})
-            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
+            # Bound to the saved failure, not the panel's moving status.
+            self._confirmed_digest = snapshot.digest
+            self._confirmed_generation = snapshot.generation
         else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
@@ -676,15 +675,13 @@ class InstallerFailureFlow(RepairsFlow):
 
     async def _async_send_report(self) -> str | None:
         """Return the reference for the current report, uploading it only once."""
-        body, generation, sent_references = await async_report_snapshot(
-            self.hass, self.issue_id
-        )
+        snapshot = await async_report_snapshot(self.hass, self.issue_id)
+        body, digest, generation = snapshot.body, snapshot.digest, snapshot.generation
         # Checked after the last await, so a cleared or replaced report is never sent.
         issue = ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id)
-        if body is None or issue is None or not issue.active:
+        if body is None or digest is None or issue is None or not issue.active:
             return _REPORT_CLEARED
-        digest = sha256(body.encode("utf-8")).hexdigest()
-        sent = sent_references.get(digest)
+        sent = snapshot.sent.get(digest)
         if digest != self._confirmed_digest or generation != self._confirmed_generation:
             return _REPORT_CHANGED
         if sent is not None:

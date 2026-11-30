@@ -2624,7 +2624,9 @@
             "menu_options": {
               "confirm_setup": "Concluir a configuração agora",
               "reopen_update": "Reabrir o reparo de atualização",
-              "stop_asking": "Não perguntar novamente"
+              "stop_asking": "Não perguntar novamente",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
@@ -2634,6 +2636,24 @@
           "authorize_adb": {
             "title": "Permitir depuração do Android",
             "description": "Selecione Enviar para solicitar ao Android em {panel} que permita ao Home Assistant usar a depuração."
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
@@ -2669,10 +2689,12 @@
           "adb_still_unauthorized": "O painel ainda não aceitou esta instância do Home Assistant. Aprove a solicitação de ADB no painel e tente novamente.",
           "adb_credential_error": "O Home Assistant não conseguiu carregar ou salvar sua credencial de ADB com segurança. Nenhuma alteração no painel foi tentada. Verifique o armazenamento e os registros do Home Assistant antes de tentar novamente.",
           "retained_or_ambiguous": "O painel pode conter um registro remanescente do pacote Panel Assistant, ou não foi possível comprovar a ausência do pacote. Nenhuma alteração foi feita no painel. Tente novamente uma vez se a conexão estava instável; caso contrário, siga as etapas em {recovery_address}. Não desinstale nem redefina o aplicativo sem um backup verificado.",
-          "unknown": "Erro inesperado"
+          "unknown": "Erro inesperado",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Este painel não está mais configurado no Home Assistant. As ações de configuração já enviadas ainda podem surtir efeito no painel.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Se ainda usa o painel, adicione-o novamente.\n\n[Saiba mais]({learn_more_url})"
+          "entry_removed": "Este painel não está mais configurado no Home Assistant. As ações de configuração já enviadas ainda podem surtir efeito no painel.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Se ainda usa o painel, adicione-o novamente.\n\n[Saiba mais]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Em {panel}, marque **Sempre permitir a partir deste computador** e toque em **Permitir**.\n\nPermaneça nesta tela. O Home Assistant concluirá a configuração automaticamente após a aprovação."

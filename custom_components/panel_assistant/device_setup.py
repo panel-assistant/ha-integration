@@ -19,13 +19,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections import deque
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import voluptuous as vol
 from adb_shell.adb_device_async import AdbDeviceAsync
-from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
+from homeassistant.components.repairs import RepairsFlowResult
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant, callback
@@ -50,6 +53,7 @@ from .panel_operations import (
 # How long an operation's pass waits for the panel to be ready: the same
 # twelve tries, fifteen seconds apart, that the permission repair after an
 # update allows the panel's ADB to answer again.
+from .repairs_send import SEND_STEPS, RepairReportFlow
 from .update_panel_install import (
     _PERMISSION_REPAIR_ATTEMPTS as SETUP_ATTEMPTS,
 )
@@ -172,6 +176,7 @@ def async_stop_asking(hass: HomeAssistant, entry: ConfigEntry) -> None:
         run.generation += 1
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
     _debt_settled(entry.entry_id)
+    _forget_tries(entry.entry_id)
 
 
 @callback
@@ -245,6 +250,7 @@ def async_observe_completion(
     )
     ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry.entry_id))
     _debt_settled(entry.entry_id)
+    _forget_tries(entry.entry_id)
     return True
 
 
@@ -300,6 +306,7 @@ def _async_finished(
     data = {**entry.data, CONF_DEVICE_SETUP: record}
     if settled:
         data.pop(CONF_DEVICE_SETUP_OWED, None)
+        _forget_tries(entry_id)
         ir.async_delete_issue(hass, DOMAIN, device_setup_issue_id(entry_id))
         _debt_settled(entry_id)
     if data != dict(entry.data):
@@ -385,6 +392,37 @@ def _dpm_answer(line: str | None) -> str:
         return "not run: Android already listed the admin"
     output = output.strip()
     return f"exit {status}: {output}" if output else f"exit {status}, no output"
+
+
+# Each entry's latest tries, newest last, for the Repair's support report. In
+# memory only: a Home Assistant restart starts the list again.
+_RECENT_TRIES: dict[str, deque[dict[str, str]]] = {}
+# The try this task is running: who started it and the route it reached. Per
+# task, not per entry: a second try that overlaps one in progress (and is
+# turned away) must never relabel the first one's route.
+_CURRENT_TRY: ContextVar[dict[str, str] | None] = ContextVar(
+    "panel_assistant_device_setup_try", default=None
+)
+
+
+def recent_tries(entry_id: str) -> list[dict[str, str]]:
+    """The tries kept for one entry's pass that did not finish, oldest first."""
+    return list(_RECENT_TRIES.get(entry_id, ()))
+
+
+def _forget_tries(entry_id: str) -> None:
+    _RECENT_TRIES.pop(entry_id, None)
+
+
+def _record_try(entry_id: str, reason: str) -> None:
+    """Keep a try that did not finish, with the trigger and route it reached."""
+    _RECENT_TRIES.setdefault(entry_id, deque(maxlen=SETUP_ATTEMPTS)).append(
+        {
+            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+            **(_CURRENT_TRY.get() or {"trigger": "unknown", "route": "not reached"}),
+            "reason": reason,
+        }
+    )
 
 
 async def async_admin_claim(
@@ -614,6 +652,14 @@ async def async_attempt(
     from .repairs_failure import async_setup_update_pending
     from .repairs_permission import turned_off_reporter
 
+    current_try = {
+        # Only a confirmed Repair waits for approval on the panel.
+        "trigger": "repair" if approval else "operation",
+        "route": "not reached",
+    }
+    # Every caller runs in its own task (a Repair dialog, an operation's pass),
+    # so this try's record is seen by its own results only.
+    _CURRENT_TRY.set(current_try)
     entry_id, did = entry.entry_id, entry.unique_id
     # Every answer this try keeps belongs to the pass owed as it starts.
     debt = _debt(entry)
@@ -650,6 +696,7 @@ async def async_attempt(
                     **({"admin": dict(admin)} if admin is not None else {}),
                 },
             )
+        _record_try(entry_id, detail)
         if key == "panel_adb_unauthorized" and approval:
             # A delayed refusal may belong to a request the owner dismissed,
             # or to an earlier entry or coordinator for this panel.
@@ -776,6 +823,7 @@ async def async_attempt(
                 target = None
                 fell_back = True
                 scope.reschedule(asyncio.get_running_loop().time() + 45)
+            current_try["route"] = "network" if target is None else "local"
             signer = None
             if target is None:
                 network = True
@@ -962,6 +1010,10 @@ async def async_attempt(
         refusal = _helper_refusal(err, claiming)
         if local_adb.approval_pending(err):
             if not approval:
+                # Kept with the other tries: the Repair raised next reports it.
+                _record_try(
+                    entry_id, f"approval pending on the panel: {type(err).__name__}"
+                )
                 raise SetupApprovalPending from err
             return blocked("panel_approval", detail, admin=refusal)
         if not network and _approvals(hass, entry) != asked:
@@ -997,7 +1049,17 @@ class _DebuggingRequest:
     panel: str
 
 
-class DeviceSetupFlow(RepairsFlow):
+def _without_identity(record: Any, *, redact: bool) -> Any:
+    """The recorded pass, or an entry's older marker such as ``adopt``.
+
+    The panel's identity goes only in a sent report.
+    """
+    if not (redact and isinstance(record, dict)):
+        return record
+    return {key: value for key, value in record.items() if key != "did"}
+
+
+class DeviceSetupFlow(RepairReportFlow):
     """Run the setup pass and ask for debugging consent when it needs it."""
 
     def __init__(self, entry_id: str) -> None:
@@ -1006,6 +1068,28 @@ class DeviceSetupFlow(RepairsFlow):
         self._entry_id = entry_id
         self._debugging_request: _DebuggingRequest | None = None
         self._adb_authorization = AdbAuthorization()
+
+    def report_entry_id(self) -> str | None:
+        return self._entry_id
+
+    def report_details(self, *, redact: bool) -> dict[str, Any]:
+        entry = self.hass.config_entries.async_get_entry(self._entry_id)
+        data = entry.data if entry is not None else {}
+        return {
+            "device_setup": {
+                "owed": data.get(CONF_DEVICE_SETUP_OWED),
+                "running": _running(self.hass, self._entry_id) is not None,
+                "last_finished": _without_identity(
+                    data.get(CONF_DEVICE_SETUP), redact=redact
+                ),
+                "tries_kept": (
+                    f"the latest {SETUP_ATTEMPTS} since Home Assistant started"
+                ),
+            }
+        }
+
+    def report_events(self) -> list[dict[str, Any]]:
+        return list(recent_tries(self._entry_id))
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -1017,7 +1101,7 @@ class DeviceSetupFlow(RepairsFlow):
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None or entry.domain != DOMAIN:
             return await self.async_step_confirm_setup()
-        options = ["confirm_setup", "stop_asking"]
+        options = ["confirm_setup", *SEND_STEPS, "stop_asking"]
         if (
             CONF_DEVICE_SETUP_OWED in entry.data
             and await async_setup_update_pending(self.hass, self._entry_id)

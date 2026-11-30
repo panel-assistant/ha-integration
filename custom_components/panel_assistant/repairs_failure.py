@@ -1646,34 +1646,96 @@ async def async_record_retry_hold(
     )
 
 
-def _full_report(issue_id: str, events: list[Any], *, for_upload: bool = False) -> str:
+def _report_entry_id(
+    hass: HomeAssistant, issue_id: str, events: list[Any]
+) -> str | None:
+    """The panel a failure Repair is about; an install before adding has none."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    data = issue.data if issue is not None else None
+    entry_id = data.get("entry_id") if isinstance(data, dict) else None
+    if isinstance(entry_id, str):
+        return entry_id
+    return update_failure_entry_id(issue_id, events)
+
+
+def _full_report(
+    issue_id: str,
+    events: list[Any],
+    *,
+    panel: dict[str, Any] | None = None,
+    for_upload: bool = False,
+) -> str:
     return render_support_report(
-        {"repair": {"issue_id": issue_id}, "events": events}, for_upload=for_upload
+        {
+            "repair": {"issue_id": issue_id},
+            **({"panel": panel} if panel is not None else {}),
+            "events": events,
+        },
+        for_upload=for_upload,
+    )
+
+
+def _panel(
+    hass: HomeAssistant, issue_id: str, events: list[Any], *, redact: bool
+) -> dict[str, Any]:
+    from .diagnostics import panel_report_section
+
+    return panel_report_section(
+        hass, _report_entry_id(hass, issue_id, events), redact=redact
     )
 
 
 async def async_support_report(hass: HomeAssistant, issue_id: str) -> str:
     """Produce the full, unredacted report for support."""
-    return _full_report(issue_id, await async_failure_events(hass, issue_id))
+    events = await async_failure_events(hass, issue_id)
+    return _full_report(
+        issue_id, events, panel=_panel(hass, issue_id, events, redact=False)
+    )
 
 
 async def async_compact_support_report(hass: HomeAssistant, issue_id: str) -> str:
     """Produce the copyable report, bounded to one GitHub issue body."""
+    from .diagnostics import hide_panel_identifiers
+
+    events = await async_failure_events(hass, issue_id)
+    entry_id = _report_entry_id(hass, issue_id, events)
+    # The copy is meant for pasting in public: identifiers stay hidden.
     return compact_support_report(
-        {"repair": {"issue_id": issue_id}}, await async_failure_events(hass, issue_id)
+        hide_panel_identifiers(
+            hass,
+            entry_id,
+            {
+                "repair": {"issue_id": issue_id},
+                "panel": _panel(hass, issue_id, events, redact=True),
+            },
+        ),
+        hide_panel_identifiers(hass, entry_id, events),
     )
 
 
 async def async_support_report_upload(hass: HomeAssistant, issue_id: str) -> str:
     """The never-compacted body sent to the developer's report intake."""
-    body, _generation, _sent = await async_report_snapshot(hass, issue_id)
-    return body or ""
+    return (await async_report_snapshot(hass, issue_id)).body or ""
 
 
-async def async_report_snapshot(
-    hass: HomeAssistant, issue_id: str
-) -> tuple[str | None, str | None, dict[str, str]]:
-    """The upload body, the Repair's generation and its sent references, read once.
+@dataclass(frozen=True, slots=True)
+class ReportSnapshot:
+    """One store read of a failure Repair's report.
+
+    ``digest`` covers the saved failure only, never the panel section, whose
+    cached status and age change with every poll: a confirmation stays bound to
+    the failure the owner confirmed while the panel's status moves on. A body of
+    None means the report was cleared or hidden.
+    """
+
+    body: str | None
+    digest: str | None
+    generation: str | None
+    sent: dict[str, str]
+
+
+async def async_report_snapshot(hass: HomeAssistant, issue_id: str) -> ReportSnapshot:
+    """The upload body, its digest, the Repair's generation and sent references.
 
     One store read keeps the report and its generation together, so a Clear and a
     recurrence landing between two reads can never pair one with the other.
@@ -1684,18 +1746,26 @@ async def async_report_snapshot(
         record = records.get(issue_id, {})
     record = record if isinstance(record, dict) else {}
     if record.get("owner_cleared") or record.get("report_hidden"):
-        return None, None, {}
+        return ReportSnapshot(None, None, None, {})
     events = record.get("events")
     if not (isinstance(events, list) and events):
         # An install failure without a saved record reads its receipts instead.
         events = await async_failure_events(hass, issue_id)
     generation = record.get("generation")
     sent = record.get("sent")
-    body = _full_report(issue_id, events, for_upload=True)
-    return (
-        body,
-        generation if isinstance(generation, str) else None,
-        {
+    # The failure alone, as sent before reports opened with the panel section:
+    # its digest matches the references already recorded.
+    failure = _full_report(issue_id, events, for_upload=True)
+    return ReportSnapshot(
+        body=_full_report(
+            issue_id,
+            events,
+            panel=_panel(hass, issue_id, events, redact=False),
+            for_upload=True,
+        ),
+        digest=sha256(failure.encode("utf-8")).hexdigest(),
+        generation=generation if isinstance(generation, str) else None,
+        sent={
             digest: reference
             for digest, reference in (sent.items() if isinstance(sent, dict) else [])
             if isinstance(digest, str) and isinstance(reference, str)

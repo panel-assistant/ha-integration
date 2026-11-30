@@ -2624,7 +2624,9 @@
             "menu_options": {
               "confirm_setup": "Einrichtung jetzt abschließen",
               "reopen_update": "Reparatur für das Update erneut öffnen",
-              "stop_asking": "Nicht mehr fragen"
+              "stop_asking": "Nicht mehr fragen",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
@@ -2634,6 +2636,24 @@
           "authorize_adb": {
             "title": "Android-Debugging zulassen",
             "description": "Wähle „OK“, um Android auf {panel} zu fragen, ob Home Assistant Debugging verwenden darf."
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
@@ -2669,10 +2689,12 @@
           "adb_still_unauthorized": "Das Panel hat diese Home Assistant-Instanz noch nicht akzeptiert. Bestätige die ADB-Aufforderung auf dem Panel und versuche es erneut.",
           "adb_credential_error": "Home Assistant konnte seine ADB-Anmeldedaten nicht sicher laden oder dauerhaft speichern. Es wurde keine Änderung am Panel versucht. Prüfe vor einem erneuten Versuch den Speicher und die Protokolle von Home Assistant.",
           "retained_or_ambiguous": "Das Panel enthält möglicherweise einen zurückbehaltenen Paketeintrag von Panel Assistant, oder es konnte nicht nachgewiesen werden, dass das Paket nicht vorhanden ist. Am Panel wurde nichts geändert. Versuche es einmal erneut, falls die Verbindung instabil war; folge andernfalls den Schritten unter {recovery_address}. Deinstalliere die App nicht und setze sie nicht zurück, wenn keine verifizierte Sicherung vorhanden ist.",
-          "unknown": "Unerwarteter Fehler"
+          "unknown": "Unerwarteter Fehler",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet. Bereits gesendete Einrichtungsaktionen können auf dem Panel noch wirksam werden.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Füge das Panel erneut hinzu, wenn du es noch verwendest.\n\n[Mehr erfahren]({learn_more_url})"
+          "entry_removed": "Dieses Panel ist nicht mehr in Home Assistant eingerichtet. Bereits gesendete Einrichtungsaktionen können auf dem Panel noch wirksam werden.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Füge das Panel erneut hinzu, wenn du es noch verwendest.\n\n[Mehr erfahren]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         },
         "progress": {
           "authorize_adb": "Setze auf {panel} das Häkchen bei **Immer von diesem Computer aus zulassen** und tippe dann auf **Zulassen**.\n\nBleib hier. Home Assistant schließt die Einrichtung nach der Freigabe automatisch ab."
