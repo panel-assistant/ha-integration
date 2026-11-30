@@ -7,7 +7,6 @@ from homeassistant.helpers import instance_id
 
 from custom_components.panel_assistant.entity_filter_handover import (
     PanelHandoverPreparation,
-    async_apply_prepared_handover,
 )
 from custom_components.panel_assistant.entity_filter_runtime import (
     async_get_filter_runtime,
@@ -80,7 +79,7 @@ async def _prepare(
         "unfiltered-unknown",
     ],
 )
-async def test_runtime_auto_stays_native_before_any_seed(
+async def test_enrolled_runtime_auto_panel_is_handed_over(
     handover_peer: handover.HandoverPeer,
     stream: str,
     settings: tuple[bool, bool] | None,
@@ -102,13 +101,12 @@ async def test_runtime_auto_stays_native_before_any_seed(
 
     prepared = await _prepare(panel, settings, status)
 
-    assert (prepared.status, prepared.reason, prepared.plan) == (
-        "unavailable",
-        "runtime_discovery_required",
-        None,
-    )
-    assert await handover._document_and_store(panel) == (before, before)
-    assert (await async_apply_prepared_handover(prepared)).status == "unavailable"
+    # The owner enrolled this panel to evaluate the central filter alone, so a
+    # native runtime-add choice no longer keeps it on its own analyzer.
+    assert prepared.status == "prepared", prepared.reason
+    assert prepared.plan is not None
+    after, disk = await handover._document_and_store(panel)
+    assert after == disk and len(after["seeded"]) == 1
     await delivery._quiet(panel.panel.client)
     await owner.async_stop()
 
@@ -157,6 +155,7 @@ async def test_source_only_peer_can_migrate_on_the_same_dashboard(
             "baseline": sibling.subscribed,
         }
 
+        # Not enrolled: a runtime-add panel still keeps its own analyzer.
         refused = await _prepare(local, (False, True), (False, True))
 
         assert refused.reason == "runtime_discovery_required" and refused.plan is None

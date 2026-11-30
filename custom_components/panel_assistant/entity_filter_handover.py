@@ -951,15 +951,12 @@ async def _prepare(
         from .entity_filter_runtime import async_get_filter_runtime
 
         runtime = async_get_filter_runtime(hass)
-        # Fleet acquisition must establish both switches. The private, explicitly
-        # selected first-set experiment predates these fields on its test peer.
-        runtime_adds = (
-            policy[1]
-            if policy is not None
-            else runtime is not None and runtime.enrollment_configured(entry_id)
-        )
-        if runtime_adds:
-            # New dependencies can currently qualify only on an unfiltered panel.
+        enrolled = runtime is not None and runtime.enrollment_configured(entry_id)
+        # New dependencies can currently qualify only on an unfiltered panel, so
+        # a panel that adds entities at render time keeps its own analyzer.
+        # Enrolled panels are handed over anyway: their owner chose the central
+        # filter alone, accepting that render-time additions are not yet served.
+        if not enrolled and policy is not None and policy[1]:
             raise _Unavailable("runtime_discovery_required")
     # Compare the complete native receipts above. Only the session user's
     # readable baseline can become shared observations or a retained subscription.
