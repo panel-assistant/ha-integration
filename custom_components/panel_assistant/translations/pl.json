@@ -2639,7 +2639,7 @@
         "error": {
           "panel_not_ready": "{panel} nadal nie jest gotowy: nie odpowiedział, jego konfiguracja nie została zakończona lub żądanie ustawienia go jako ekranu głównego nie zostało ukończone. Sprawdź, czy panel jest włączony i jego konfiguracja jest zakończona, a następnie ponownie wybierz Prześlij.\n\nWynik sprawdzenia: {reason}",
           "panel_busy": "Inna operacja korzysta z {panel}. Gdy się zakończy, ponownie wybierz Prześlij.",
-          "panel_not_loaded": "Home Assistant nie załadował jeszcze panelu {panel}. W sekcji Ustawienia → Urządzenia i usługi sprawdź, czy Panel Assistant jest włączony dla tego panelu i czy zakończył się proces jego ładowania. Następnie ponownie wybierz Zatwierdź.",
+          "panel_not_loaded": "Home Assistant nie załadował jeszcze panelu {panel}. W sekcji Ustawienia → Urządzenia oraz usługi sprawdź, czy Panel Assistant jest włączony dla tego panelu i czy zakończył się proces jego ładowania. Następnie ponownie wybierz Zatwierdź.",
           "panel_unreachable": "Home Assistant nie mógł uzyskać dostępu do panelu {panel}. Sprawdź, czy panel jest włączony i połączony z siecią, a następnie ponownie wybierz Zatwierdź.",
           "panel_setup_incomplete": "Konfiguracja na panelu {panel} nadal trwa. Dokończ konfigurację na panelu, a następnie ponownie wybierz Zatwierdź, jeśli to zgłoszenie naprawy jest nadal otwarte.",
           "panel_identity_changed": "Home Assistant nie mógł potwierdzić, że połączył się z panelem {panel}. Sprawdź adres panelu w Panel Assistant, zanim ponownie wybierzesz Zatwierdź.",

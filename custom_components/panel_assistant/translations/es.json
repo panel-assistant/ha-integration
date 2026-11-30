@@ -2639,7 +2639,7 @@
         "error": {
           "panel_not_ready": "{panel} aún no está listo: no ha respondido, su configuración no ha terminado o su solicitud para convertirse en la pantalla de inicio no ha finalizado. Comprueba que el panel está encendido y que su configuración ha terminado; después, selecciona Enviar de nuevo.\n\nResultado de la comprobación: {reason}",
           "panel_busy": "Otra operación está usando {panel}. Selecciona Enviar de nuevo cuando haya terminado.",
-          "panel_not_loaded": "Home Assistant aún no ha cargado {panel}. En «Ajustes → Dispositivos y servicios», comprueba que Panel Assistant esté habilitado para este panel y haya terminado de cargarse. Después, vuelve a seleccionar «Enviar».",
+          "panel_not_loaded": "Home Assistant aún no ha cargado {panel}. En «Configuración → Dispositivos y servicios», comprueba que Panel Assistant esté habilitado para este panel y haya terminado de cargarse. Después, vuelve a seleccionar «Enviar».",
           "panel_unreachable": "Home Assistant no ha podido acceder a {panel}. Comprueba que el panel esté encendido y conectado a la red. Después, vuelve a seleccionar «Enviar».",
           "panel_setup_incomplete": "La configuración de {panel} sigue en curso. Termina de configurarlo en el panel y vuelve a seleccionar «Enviar» si esta reparación sigue abierta.",
           "panel_identity_changed": "Home Assistant no ha podido confirmar que estaba conectado a {panel}. Comprueba la dirección del panel en Panel Assistant antes de volver a seleccionar «Enviar».",

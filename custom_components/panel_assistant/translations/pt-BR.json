@@ -2620,7 +2620,7 @@
         "step": {
           "init": {
             "title": "Concluir o ajuste do painel",
-            "description": "A instalação ou atualização de {panel} não conseguiu concluir a última etapa no próprio painel. Essa etapa define o Panel Assistant como tela inicial, se a configuração do próprio painel tiver solicitado isso, permite que ele bloqueie a tela como administrador do dispositivo e aplica a configuração específica do modelo do painel. Se {panel} concluir essa etapa por conta própria, este reparo será fechado automaticamente.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Selecione **Concluir a configuração agora** para executar a etapa ou **Não perguntar mais** para impedir novas tentativas. As ações de configuração já enviadas ainda podem surtir efeito no painel. A próxima instalação ou atualização de {panel} executará essa etapa novamente.\n\n[Saiba mais]({learn_more_url})",
+            "description": "A instalação ou atualização de {panel} não conseguiu concluir a última etapa no próprio painel. Essa etapa define o Panel Assistant como tela inicial, se a configuração do próprio painel tiver solicitado isso, permite que ele bloqueie a tela como administrador do dispositivo e aplica a configuração específica do modelo do painel. Se {panel} concluir essa etapa por conta própria, este reparo será fechado automaticamente.\n\nPara corrigir:\n1. Leia a [ajuda sobre Reparos]({learn_more_url}).\n2. Selecione **Concluir a configuração agora** para executar a etapa ou **Não perguntar novamente** para impedir novas tentativas. As ações de configuração já enviadas ainda podem surtir efeito no painel. A próxima instalação ou atualização de {panel} executará essa etapa novamente.\n\n[Saiba mais]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Concluir a configuração agora",
               "reopen_update": "Reabrir o reparo de atualização",
@@ -2639,7 +2639,7 @@
         "error": {
           "panel_not_ready": "{panel} ainda não está pronto: não respondeu, a configuração do próprio painel não foi concluída ou a solicitação para se tornar a tela inicial não foi concluída. Verifique se o painel está ligado e se a configuração foi concluída e selecione Enviar novamente.\n\nResultado da verificação: {reason}",
           "panel_busy": "Outra operação está usando {panel}. Selecione Enviar novamente quando ela terminar.",
-          "panel_not_loaded": "O Home Assistant ainda não carregou {panel}. Em Configurações → Dispositivos e serviços, verifique se o Panel Assistant está ativado para este painel e se terminou de carregar. Depois, selecione Enviar novamente.",
+          "panel_not_loaded": "O Home Assistant ainda não carregou {panel}. Em Configurações → Dispositivos & serviços, verifique se o Panel Assistant está ativado para este painel e se terminou de carregar. Depois, selecione Enviar novamente.",
           "panel_unreachable": "O Home Assistant não conseguiu acessar {panel}. Verifique se o painel está ligado e conectado à rede. Depois, selecione Enviar novamente.",
           "panel_setup_incomplete": "A configuração de {panel} ainda está em andamento. Conclua a configuração no painel e selecione Enviar novamente se este reparo ainda estiver aberto.",
           "panel_identity_changed": "O Home Assistant não conseguiu confirmar que estava conectado a {panel}. Verifique o endereço do painel no Panel Assistant antes de selecionar Enviar novamente.",
