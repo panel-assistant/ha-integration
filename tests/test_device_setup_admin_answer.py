@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from contextlib import suppress
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, PropertyMock, patch
@@ -326,6 +327,14 @@ async def _end_what_is_owed(hass: HomeAssistant, panel: Any, how: str) -> None: 
         flow = await _open_setup_repair(hass, panel.entry)
         await flow.async_step_init()
         await flow.async_step_stop_asking()
+    elif how == "finished":
+        panel.state.refused = False
+        flow = await _open_setup_repair(hass, panel.entry)
+        await flow.async_step_init()
+        assert (await flow.async_step_confirm_setup({}))["type"] == "create_entry"
+        # The admin is listed now: take it away so the next pass claims again.
+        (panel.directory / "admin").unlink()
+        panel.state.refused = True
     elif how == "withdraw":
         device_setup.async_withdraw_owed(
             hass, panel.entry, panel.entry.data[CONF_DEVICE_SETUP_OWED]
@@ -357,6 +366,7 @@ async def test_a_try_running_when_the_pass_ends_keeps_and_logs_no_answer(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811
     caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
     how: str,
 ) -> None:
     """Even when another pass is owed before the old try returns."""
@@ -364,6 +374,23 @@ async def test_a_try_running_when_the_pass_ends_keeps_and_logs_no_answer(
     panel.state.refused = True
     panel.state.dpm_out, panel.state.dpm_status = _REFUSALS["refusing"]
     panel.state.pause_at = "connect"
+    # The pass runs as a background task: note when its first try returns,
+    # and hold the new pass's own try, which is not this test's subject.
+    returned, never = asyncio.Event(), asyncio.Event()
+    attempt = device_setup.async_attempt
+    tries = 0
+
+    async def first_try(*args: Any, **kwargs: Any) -> Any:
+        nonlocal tries
+        tries += 1
+        if tries > 1:
+            await never.wait()
+        try:
+            return await attempt(*args, **kwargs)
+        finally:
+            returned.set()
+
+    monkeypatch.setattr(device_setup, "async_attempt", first_try)
     running = hass.async_create_task(flow.async_step_confirm_setup({}))
     async with asyncio.timeout(5):
         await panel.state.paused.wait()
@@ -374,11 +401,19 @@ async def test_a_try_running_when_the_pass_ends_keeps_and_logs_no_answer(
         panel.state.resume.set()
         async with asyncio.timeout(10):
             await running
+            await returned.wait()
     assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
     assert _admin_logged(caplog) == []
+    run = device_setup._running(hass, panel.entry.entry_id)
+    if run is not None and run.task is not None:
+        run.task.cancel()
+        with suppress(asyncio.CancelledError):
+            await run.task
 
 
-@pytest.mark.parametrize("how", ["stop_asking", "withdraw", "passive_completion"])
+@pytest.mark.parametrize(
+    "how", ["stop_asking", "withdraw", "finished", "passive_completion"]
+)
 async def test_an_ended_pass_never_lends_its_answer_to_the_next(
     hass: HomeAssistant,
     panel: Any,  # noqa: F811

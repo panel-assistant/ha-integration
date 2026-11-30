@@ -488,7 +488,6 @@ _DEBT: dict[str, object] = {}
 def _debt(entry: ConfigEntry) -> object | None:
     """The pass the entry owes now, or None when nothing is owed."""
     if CONF_DEVICE_SETUP_OWED not in entry.data:
-        _debt_settled(entry.entry_id)
         return None
     return _DEBT.setdefault(entry.entry_id, object())
 
@@ -504,12 +503,12 @@ def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None
 
     ``reason`` is the logged reason; ``admin`` is Android's answer to the
     device admin claim when the claim ran and the admin was not confirmed.
-    Only a try of the pass the entry owes now: never one of a pass that
-    finished, was withdrawn or was stopped, even when another is owed since.
+    Only a try of the pass the entry owes now: ``_debt_settled`` drops it
+    when that pass finishes, is withdrawn, is stopped or settles natively, and
+    a try that returns later keeps nothing.
     """
-    entry = hass.config_entries.async_get_entry(entry_id)
     kept = _LAST_ATTEMPT.get(entry_id)
-    if entry is None or kept is None or _debt(entry) is not kept[0]:
+    if kept is None or hass.config_entries.async_get_entry(entry_id) is None:
         return None
     return dict(kept[1])
 
