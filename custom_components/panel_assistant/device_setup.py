@@ -434,7 +434,9 @@ async def async_admin_claim(
                 "dpm_line=$(printf '%s\\n' \"$dpm_out\" "
                 "| grep -iE 'error|exception' | head -c 400)",
                 '[ -n "$dpm_line" ] || dpm_line=$(printf %s "$dpm_out" | head -c 400)',
-                "echo \"dpm:$dpm_status:$(printf %s \"$dpm_line\" | tr -c ' -~' ' ')\"",
+                # printf, never echo, which expands backslashes in the text.
+                "printf 'dpm:%s:%s\\n' \"$dpm_status\" "
+                "\"$(printf %s \"$dpm_line\" | tr -c ' -~' ' ')\"",
                 'echo "readback:$result"',
                 f"echo HAPANELD_ADMIN_END:{nonce}:0",
             )
@@ -477,14 +479,33 @@ async def async_admin_claim(
 _LAST_ATTEMPT: dict[str, dict[str, Any]] = {}
 
 
-def attempt_details(entry_id: str) -> dict[str, Any] | None:
+def attempt_details(hass: HomeAssistant, entry_id: str) -> dict[str, Any] | None:
     """The newest try that did not finish since Home Assistant started, if any.
 
     ``reason`` is the logged reason; ``admin`` is Android's answer to the
     device admin claim when the claim ran and the admin was not confirmed.
+    Only while the entry still owes the pass: a pass that finished, however
+    it finished, or that the owner stopped asking for, has no unfinished try.
     """
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or CONF_DEVICE_SETUP_OWED not in entry.data:
+        _LAST_ATTEMPT.pop(entry_id, None)
+        return None
     attempt = _LAST_ATTEMPT.get(entry_id)
     return None if attempt is None else dict(attempt)
+
+
+def _helper_refusal(err: BaseException, claiming: bool) -> dict[str, str] | None:
+    """The helper's refusal of the admin claim, as the claim's answer."""
+    from .local_commands import LocalCommandRefused
+
+    if not claiming or not isinstance(err, LocalCommandRefused):
+        return None
+    return {
+        "route": _ROUTE_HELPER,
+        "readback": f"helper refused: {err.refusal}",
+        "dpm_set_active_admin": "not reported by the panel app's helper",
+    }
 
 
 async def async_attempt(
@@ -555,11 +576,13 @@ async def async_attempt(
                 admin.get("dpm_set_active_admin"),
                 admin.get("readback"),
             )
-        _LAST_ATTEMPT[entry_id] = {
-            "at": dt_util.utcnow().isoformat(),
-            "reason": detail,
-            **({"admin": dict(admin)} if admin is not None else {}),
-        }
+        owing = hass.config_entries.async_get_entry(entry_id)
+        if owing is not None and CONF_DEVICE_SETUP_OWED in owing.data:
+            _LAST_ATTEMPT[entry_id] = {
+                "at": dt_util.utcnow().isoformat(),
+                "reason": detail,
+                **({"admin": dict(admin)} if admin is not None else {}),
+            }
         if key == "panel_adb_unauthorized" and approval:
             # A delayed refusal may belong to a request the owner dismissed,
             # or to an earlier entry or coordinator for this panel.
@@ -645,6 +668,7 @@ async def async_attempt(
     device: AdbDeviceAsync | None = None
     admin = False
     claim: AdminClaim | None = None
+    claiming = False
     root = False
     try:
         async with asyncio.timeout(None if session is not None else 45):
@@ -730,7 +754,9 @@ async def async_attempt(
                     before_write=require_current_attempt,
                 )
                 require_current_attempt()
+            claiming = True
             claim = await async_admin_claim(device, target, package)
+            claiming = False
             admin, home = claim.active, claim.home
             own_homes = {
                 home
@@ -838,22 +864,23 @@ async def async_attempt(
     ) as err:
         # Admin readback alone cannot finish a pass whose vendor I/O failed.
         detail = f"{type(err).__name__}: {err}"
+        refusal = _helper_refusal(err, claiming)
         if local_adb.approval_pending(err):
             if not approval:
                 raise SetupApprovalPending from err
-            return blocked("panel_approval", detail)
+            return blocked("panel_approval", detail, admin=refusal)
         if isinstance(err, TimeoutError):
-            return blocked("panel_setup_timeout", detail)
+            return blocked("panel_setup_timeout", detail, admin=refusal)
         if isinstance(err, (AdbCredentialError, InstallNetworkError, OSError)):
-            return blocked("panel_connection_unavailable", detail)
+            return blocked("panel_connection_unavailable", detail, admin=refusal)
         if isinstance(err, adb.InstallAdbError):
             if err.code is adb.InstallAdbErrorCode.AUTHORIZATION_REQUIRED:
-                return blocked("panel_adb_unauthorized", detail)
+                return blocked("panel_adb_unauthorized", detail, admin=refusal)
             if err.code is adb.InstallAdbErrorCode.TARGET_UNREACHABLE:
-                return blocked("panel_connection_unavailable", detail)
+                return blocked("panel_connection_unavailable", detail, admin=refusal)
             if err.code is adb.InstallAdbErrorCode.TARGET_CHANGED:
-                return blocked("panel_identity_changed", detail)
-        return blocked("panel_setup_failed", detail)
+                return blocked("panel_identity_changed", detail, admin=refusal)
+        return blocked("panel_setup_failed", detail, admin=refusal)
     finally:
         try:
             await adb._async_close(device)

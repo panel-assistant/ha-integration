@@ -9,6 +9,7 @@ info and kept for the setup Repair's support report.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from types import SimpleNamespace
 from typing import Any
@@ -17,7 +18,12 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.panel_assistant import adb_protocol, device_setup, local_adb
+from custom_components.panel_assistant import (
+    adb_protocol,
+    device_setup,
+    local_adb,
+    local_commands,
+)
 from custom_components.panel_assistant.adb_protocol import AdbInstallTarget
 from custom_components.panel_assistant.const import CONF_DEVICE_SETUP_OWED, DOMAIN
 from custom_components.panel_assistant.repairs import async_create_fix_flow
@@ -151,7 +157,7 @@ async def test_the_repair_keeps_androids_answer_when_the_admin_is_not_confirmed(
     assert result["errors"] == {"base": "panel_admin_unconfirmed"}
     route_name = "network ADB" if route == "network" else "panel's local ADB shell"
     expected = {"route": route_name, "dpm_set_active_admin": dpm, "readback": readback}
-    details = device_setup.attempt_details(panel.entry.entry_id)
+    details = device_setup.attempt_details(hass, panel.entry.entry_id)
     assert details is not None
     assert details["reason"] == "Android did not confirm device admin"
     assert details["admin"] == expected
@@ -186,7 +192,7 @@ async def test_a_long_or_binary_dpm_answer_stays_one_bounded_ascii_line(
     result = await flow.async_step_confirm_setup({})
 
     assert result["errors"] == {"base": "panel_admin_unconfirmed"}
-    details = device_setup.attempt_details(panel.entry.entry_id)
+    details = device_setup.attempt_details(hass, panel.entry.entry_id)
     assert details is not None
     dpm = details["admin"]["dpm_set_active_admin"]
     assert dpm.startswith("exit 1: ")
@@ -213,9 +219,7 @@ async def test_the_helper_route_reports_what_its_reply_carries(
     await panel.coordinator.async_refresh()
     commands = _route(panel, "helper", monkeypatch)
     if refusal:
-        commands.replies["PA_ADMIN"] = adb_protocol.InstallAdbError(
-            adb_protocol.InstallAdbErrorCode.TARGET_UNREACHABLE
-        )
+        commands.replies["PA_ADMIN"] = local_commands.LocalCommandRefused("busy")
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
     with caplog.at_level(logging.INFO, logger=device_setup.__name__):
@@ -223,7 +227,7 @@ async def test_the_helper_route_reports_what_its_reply_carries(
 
     assert result["type"] == "form"
     assert ("PA_ADMIN", ()) in commands.calls
-    details = device_setup.attempt_details(panel.entry.entry_id)
+    details = device_setup.attempt_details(hass, panel.entry.entry_id)
     assert details is not None
     messages = [
         record.getMessage()
@@ -231,10 +235,13 @@ async def test_the_helper_route_reports_what_its_reply_carries(
         if record.name == device_setup.__name__ and record.levelno == logging.INFO
     ]
     if refusal:
-        # The refusal is the logged reason; no claim answer was received.
-        assert details["reason"] == "InstallAdbError: target_unreachable"
-        assert "admin" not in details
-        assert any("InstallAdbError: target_unreachable" in m for m in messages)
+        # The helper's own refusal code is the claim's answer.
+        assert details["admin"] == {
+            "route": "panel helper (PA_ADMIN)",
+            "readback": "helper refused: busy",
+            "dpm_set_active_admin": "not reported by the panel app's helper",
+        }
+        assert any("readback: helper refused: busy" in m for m in messages)
     else:
         assert details["admin"] == {
             "route": "panel helper (PA_ADMIN)",
@@ -260,11 +267,11 @@ async def test_a_finished_pass_and_stop_asking_drop_the_kept_answer(
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
     await flow.async_step_confirm_setup({})
-    assert device_setup.attempt_details(panel.entry.entry_id) is not None
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is not None
     panel.state.refused = False
     result = await flow.async_step_confirm_setup({})
     assert result["type"] == "create_entry"
-    assert device_setup.attempt_details(panel.entry.entry_id) is None
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
 
     panel.state.refused = True
     hass.config_entries.async_update_entry(
@@ -275,9 +282,9 @@ async def test_a_finished_pass_and_stop_asking_drop_the_kept_answer(
     flow = await _open_setup_repair(hass, panel.entry)
     await flow.async_step_init()
     await flow.async_step_confirm_setup({})
-    assert device_setup.attempt_details(panel.entry.entry_id) is not None
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is not None
     await flow.async_step_stop_asking()
-    assert device_setup.attempt_details(panel.entry.entry_id) is None
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
 
 
 @pytest.mark.parametrize(
@@ -291,3 +298,82 @@ async def test_a_finished_pass_and_stop_asking_drop_the_kept_answer(
 )
 def test_the_kept_answer_reads_in_words(line: str | None, described: str) -> None:
     assert device_setup._dpm_answer(line) == described
+
+
+@pytest.mark.parametrize("letter", ["r", "n", "c"])
+async def test_a_backslash_in_androids_answer_is_kept_as_text(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+    letter: str,
+) -> None:
+    """The answer line is printed, never echoed: no escape is expanded."""
+    flow = await _owing_setup_repair(hass, panel)
+    panel.state.refused = True
+    # printf %b in the stand-in turns \\0134 into one literal backslash.
+    panel.state.dpm_out = f"Error: C:\\0134{letter}ew"
+    panel.state.dpm_status = 255
+    await flow.async_step_confirm_setup({})
+    details = device_setup.attempt_details(hass, panel.entry.entry_id)
+    assert details is not None
+    assert (
+        details["admin"]["dpm_set_active_admin"] == f"exit 255: Error: C:\\{letter}ew"
+    )
+
+
+async def test_stop_asking_while_a_pass_runs_keeps_no_answer(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+) -> None:
+    """A try that ends after the owner stopped asking is not reported."""
+    flow = await _owing_setup_repair(hass, panel)
+    panel.state.refused = True
+    panel.state.pause_at = "connect"
+    device_setup.async_start(hass, panel.entry)
+    async with asyncio.timeout(5):
+        await panel.state.paused.wait()
+    await flow.async_step_stop_asking()
+    panel.state.resume.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert CONF_DEVICE_SETUP_OWED not in panel.entry.data
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+    # Owed again by a later operation: the stopped try is still not reported.
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
+    )
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+
+
+async def test_a_pass_settled_elsewhere_reports_no_unfinished_try(
+    hass: HomeAssistant,
+    panel: Any,  # noqa: F811
+) -> None:
+    """However what was owed goes away, the kept answer goes with it."""
+    flow = await _owing_setup_repair(hass, panel)
+    panel.state.refused = True
+    await flow.async_step_confirm_setup({})
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is not None
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={k: v for k, v in panel.entry.data.items() if k != CONF_DEVICE_SETUP_OWED},
+    )
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_UPDATE},
+    )
+    assert device_setup.attempt_details(hass, panel.entry.entry_id) is None
+
+
+async def _owing_setup_repair(hass: HomeAssistant, panel: Any) -> Any:  # noqa: F811
+    _prepare(panel, "no_record")
+    (panel.directory / "home").write_text(f"{PACKAGE}/.DashboardActivity\n")
+    hass.config_entries.async_update_entry(
+        panel.entry,
+        data={**panel.entry.data, CONF_DEVICE_SETUP_OWED: device_setup.OWED_INSTALL},
+    )
+    panel.entry.runtime_data = SimpleNamespace(coordinator=panel.coordinator)
+    await panel.coordinator.async_refresh()
+    flow = await _open_setup_repair(hass, panel.entry)
+    await flow.async_step_init()
+    return flow
