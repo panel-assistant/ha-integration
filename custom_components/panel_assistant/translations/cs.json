@@ -2620,41 +2620,41 @@
         "step": {
           "init": {
             "title": "Dokončete nastavení panelu",
-            "description": "The install or update of {panel} could not finish its last step on the panel. That step makes Panel Assistant the home screen if the panel's own setup asked for it, lets it lock the screen as the panel's device administrator, and applies the panel model's own setup. If {panel} finishes this step on its own, this Repair closes automatically.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Select **Finish the setup now** to run the step, or **Stop asking** to prevent future attempts. Setup actions that were already sent may still take effect on the panel. Your next install or update of {panel} runs the step again.\n\n[Learn more]({learn_more_url})",
+            "description": "Při instalaci nebo aktualizaci panelu {panel} se nepodařilo dokončit poslední krok přímo na panelu. Tento krok nastaví Panel Assistant jako domovskou obrazovku, pokud to nastavení panelu vyžaduje, umožní mu zamykat obrazovku s oprávněním správce zařízení a použije nastavení pro daný model panelu. Pokud panel {panel} dokončí tento krok sám, oprava se automaticky zavře.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou **Dokončit nastavení nyní** tento krok spustíte. Volbou **Už se neptat** zabráníte dalším pokusům. Již odeslané akce nastavení se na panelu mohou ještě provést. Při příští instalaci nebo aktualizaci panelu {panel} se tento krok spustí znovu.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokončit nastavení nyní",
-              "reopen_update": "Reopen the update Repair",
+              "reopen_update": "Znovu otevřít opravu aktualizace",
               "stop_asking": "Přestat se ptát"
             }
           },
           "confirm_setup": {
             "title": "Dokončete nastavení panelu {panel}",
-            "description": "Tímto se nyní provede poslední krok instalace nebo aktualizace panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k opravám]({learn_more_url}).\n2. Ujistěte se, že je panel {panel} zapnutý a připojený.\n3. Vyberte Odeslat a spusťte krok nyní. Pokud panel {panel} na své obrazovce požádá o povolení pro Home Assistant, udělte je tam.\n\n[Další informace]({learn_more_url})"
+            "description": "Tato akce nyní spustí poslední krok instalace nebo aktualizace na panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Zkontrolujte, zda je panel {panel} zapnutý a připojený.\n3. Volbou Odeslat spusťte tento krok. Pokud se na panelu {panel} zobrazí výzva, povolte Home Assistant přímo na obrazovce panelu.\n\n[Další informace]({learn_more_url})"
           },
           "authorize_adb": {
-            "title": "Allow Android debugging",
-            "description": "Select Submit to ask Android on {panel} to allow Home Assistant to use debugging."
+            "title": "Povolit ladění systému Android",
+            "description": "Volbou Odeslat požádáte Android na panelu {panel}, aby systému Home Assistant povolil ladění."
           }
         },
         "error": {
           "panel_not_ready": "Panel {panel} stále není připravený: neodpověděl, jeho vlastní nastavení není dokončené nebo nebyla dokončena žádost o nastavení jako domovské obrazovky. Zkontrolujte, že je panel zapnutý a jeho nastavení je dokončené, a poté znovu vyberte Odeslat.\n\nCo kontrola zjistila: {reason}",
           "panel_busy": "Panel {panel} používá jiná operace. Až skončí, znovu vyberte Odeslat.",
-          "panel_not_loaded": "Home Assistant has not loaded {panel} yet. In Settings → Devices & services, check that Panel Assistant is enabled for this panel and has finished loading, then select Submit again.",
-          "panel_unreachable": "Home Assistant could not reach {panel}. Check that the panel is on and connected to the network, then select Submit again.",
-          "panel_setup_incomplete": "Setup on {panel} is still in progress. Finish the setup on the panel, then select Submit again if this Repair is still open.",
-          "panel_identity_changed": "Home Assistant could not confirm that it was connected to {panel}. Check the panel’s address in Panel Assistant before selecting Submit again.",
-          "panel_build_changed": "The app on {panel} changed while setup was running. Wait for the update to finish, then select Submit again if this Repair is still open.",
-          "panel_app_unmanaged": "The app running on {panel} is unsupported by this integration. Check which app is installed on the panel before trying again.",
-          "ha_stopping": "Home Assistant is shutting down. Open this Repair again after Home Assistant has restarted.",
-          "panel_installing": "An install is still running on {panel}. Wait for it to finish, then select Submit again if this Repair is still open.",
-          "panel_update_unverified": "Home Assistant could not verify the update on {panel}. Open the update Repair for {panel} and follow its instructions. Then return here and select Submit again if this Repair is still open.",
-          "panel_update_pending": "Home Assistant is waiting to verify an update on {panel}. Finish any Android installation or approval prompts on the panel. If the update did not finish, go back to this Repair’s first screen and select Reopen the update Repair, or retry from this panel’s update control in Home Assistant. Then return here if this Repair is still open.",
-          "panel_connection_unavailable": "Home Assistant could not open the connection it needs to finish setup on {panel}. Check the panel’s connection using the Repairs help, then select Submit again.",
-          "panel_approval": "{panel} still needs your approval. Select Submit again while you are at the panel, then approve Home Assistant when the prompt appears on its screen.",
-          "panel_admin_unconfirmed": "Home Assistant could not confirm the device administrator permission on {panel}. Check the panel’s screen for a permission prompt and approve it if shown, then select Submit again.",
-          "panel_home_pending": "{panel} has not confirmed its home screen yet. If Android shows a home-screen chooser, select Panel Assistant there. Wait for the panel to return to its home screen, then select Submit again if this Repair is still open.",
-          "panel_setup_timeout": "Home Assistant ran out of time waiting for {panel} to finish. Check the panel for any remaining setup or approval prompts, then select Submit again.",
-          "panel_setup_failed": "Home Assistant could not finish setup on {panel}. Check the panel’s screen for messages and follow the Repairs help before trying again.",
+          "panel_not_loaded": "Home Assistant zatím nenačetl panel {panel}. V části Nastavení → Zařízení a služby zkontrolujte, zda je Panel Assistant pro tento panel povolený a zda se už načetl. Poté znovu zvolte Odeslat.",
+          "panel_unreachable": "Home Assistant se nemohl spojit s panelem {panel}. Zkontrolujte, zda je panel zapnutý a připojený k síti. Poté znovu zvolte Odeslat.",
+          "panel_setup_incomplete": "Nastavení panelu {panel} stále probíhá. Dokončete nastavení na panelu. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
+          "panel_identity_changed": "Home Assistant nemohl potvrdit, že se připojil k panelu {panel}. Než znovu zvolíte Odeslat, zkontrolujte adresu panelu v Panel Assistant.",
+          "panel_build_changed": "Aplikace na panelu {panel} se během nastavování změnila. Počkejte, až se aktualizace dokončí. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
+          "panel_app_unmanaged": "Tato integrace nepodporuje aplikaci, která běží na panelu {panel}. Než to zkusíte znovu, zkontrolujte, která aplikace je na panelu nainstalovaná.",
+          "ha_stopping": "Home Assistant se vypíná. Po restartu systému Home Assistant znovu otevřete tuto opravu.",
+          "panel_installing": "Na panelu {panel} stále probíhá instalace. Počkejte, až skončí. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
+          "panel_update_unverified": "Home Assistant nemohl ověřit aktualizaci na panelu {panel}. Otevřete opravu aktualizace panelu {panel} a postupujte podle pokynů. Pak se vraťte sem, a pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
+          "panel_update_pending": "Home Assistant čeká na ověření aktualizace panelu {panel}. Vyřiďte na panelu všechny výzvy systému Android k instalaci nebo schválení. Pokud se aktualizace nedokončila, vraťte se na první obrazovku této opravy a zvolte Znovu otevřít opravu aktualizace, nebo opakujte aktualizaci pomocí ovládacího prvku pro aktualizaci tohoto panelu v Home Assistant. Pokud je tato oprava stále otevřená, vraťte se sem.",
+          "panel_connection_unavailable": "Home Assistant nemohl navázat připojení potřebné k dokončení nastavení panelu {panel}. Podle nápovědy k Opravám zkontrolujte připojení panelu a poté znovu zvolte Odeslat.",
+          "panel_approval": "Panel {panel} stále potřebuje vaše schválení. Až budete u panelu, znovu zvolte Odeslat. Jakmile se na obrazovce panelu zobrazí výzva, povolte Home Assistant.",
+          "panel_admin_unconfirmed": "Home Assistant nemohl ověřit oprávnění správce zařízení na panelu {panel}. Zkontrolujte, zda se na obrazovce panelu zobrazuje výzva k udělení oprávnění, a pokud ano, potvrďte ji. Poté znovu zvolte Odeslat.",
+          "panel_home_pending": "Panel {panel} ještě nepotvrdil domovskou obrazovku. Pokud Android nabídne výběr domovské obrazovky, vyberte Panel Assistant. Počkejte, až se panel vrátí na domovskou obrazovku. Pokud je tato oprava stále otevřená, znovu zvolte Odeslat.",
+          "panel_setup_timeout": "Vypršel čas, po který Home Assistant čekal na dokončení nastavení panelu {panel}. Zkontrolujte, zda na panelu nezůstaly výzvy k nastavení nebo schválení. Poté znovu zvolte Odeslat.",
+          "panel_setup_failed": "Home Assistant nemohl dokončit nastavení panelu {panel}. Zkontrolujte zprávy na obrazovce panelu a před dalším pokusem postupujte podle nápovědy k Opravám.",
           "cannot_connect": "Nelze se připojit k platnému koncovému bodu Panel Assistant pro kontrolu stavu.",
           "invalid_install_address": "Zadejte pouze název hostitele nebo IP adresu panelu.",
           "install_resolution_failed": "Home Assistant nedokázal přeložit tuto adresu panelu. Zkontrolujte adresu a místní DNS a pak to zkuste znovu.",
@@ -2672,10 +2672,10 @@
           "unknown": "Neočekávaná chyba"
         },
         "abort": {
-          "entry_removed": "This panel is no longer set up in Home Assistant. Setup actions that were already sent may still take effect on the panel.\n\nTo fix:\n1. Read [the Repairs help]({learn_more_url}).\n2. Add the panel again if you still use it.\n\n[Learn more]({learn_more_url})"
+          "entry_removed": "Tento panel už není nastavený v Home Assistant. Již odeslané akce nastavení se na panelu mohou ještě provést.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Pokud panel stále používáte, přidejte ho znovu.\n\n[Další informace]({learn_more_url})"
         },
         "progress": {
-          "authorize_adb": "On {panel}, select **Always allow from this computer**, then tap **Allow**.\n\nStay here. Home Assistant will finish setup automatically after approval."
+          "authorize_adb": "Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a klepněte na **Povolit**.\n\nZůstaňte na této obrazovce. Po schválení Home Assistant nastavení automaticky dokončí."
         }
       }
     },
