@@ -318,7 +318,7 @@
         "name": "Mostrar dashboard"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Identificar"
       },
       "back": {
         "name": "Voltar"
@@ -969,18 +969,18 @@
         "name": "Roteador Zigbee"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Proxy Bluetooth",
         "state_attributes": {
           "status": {
             "name": "Status",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Buscando",
+              "off": "Desativado",
+              "permission_needed": "Permissão necessária",
+              "location_off": "A localização está desativada",
+              "bluetooth_off": "O Bluetooth está desativado",
+              "not_granted": "Sem suporte nesta instalação do Panel Assistant",
+              "failed": "Falha"
             }
           }
         }

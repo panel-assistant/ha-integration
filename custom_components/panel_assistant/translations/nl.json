@@ -819,7 +819,7 @@
         "name": "Dashboard tonen"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Identificeren"
       },
       "back": {
         "name": "Terug"
@@ -977,18 +977,18 @@
         "name": "Zigbee-router"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Bluetooth-proxy",
         "state_attributes": {
           "status": {
             "name": "Status",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Bezig met scannen",
+              "off": "Uit",
+              "permission_needed": "Machtiging vereist",
+              "location_off": "Locatie staat uit",
+              "bluetooth_off": "Bluetooth staat uit",
+              "not_granted": "Niet ondersteund door deze installatie van Panel Assistant",
+              "failed": "Mislukt"
             }
           }
         }

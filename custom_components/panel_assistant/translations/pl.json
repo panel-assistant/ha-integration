@@ -819,7 +819,7 @@
         "name": "Pokaż pulpit"
       },
       "identify": {
-        "name": "Identify"
+        "name": "Zidentyfikuj"
       },
       "back": {
         "name": "Wstecz"
@@ -977,18 +977,18 @@
         "name": "Router Zigbee"
       },
       "bluetooth_proxy": {
-        "name": "Bluetooth proxy",
+        "name": "Proxy Bluetooth",
         "state_attributes": {
           "status": {
-            "name": "Status",
+            "name": "Stan",
             "state": {
-              "scanning": "Scanning",
-              "off": "Off",
-              "permission_needed": "Permission needed",
-              "location_off": "Location is off",
-              "bluetooth_off": "Bluetooth is off",
-              "not_granted": "Not supported by this Panel Assistant",
-              "failed": "Failed"
+              "scanning": "Skanowanie",
+              "off": "Wyłączone",
+              "permission_needed": "Wymagane uprawnienie",
+              "location_off": "Lokalizacja jest wyłączona",
+              "bluetooth_off": "Bluetooth jest wyłączony",
+              "not_granted": "Ta instalacja Panel Assistant nie obsługuje tej funkcji",
+              "failed": "Niepowodzenie"
             }
           }
         }
