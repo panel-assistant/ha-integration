@@ -1079,27 +1079,27 @@
             "description": "Встановлення або оновлення не завершилося.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки**, щоб перевірити причину, а коли її буде усунуто — **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1126,7 +1126,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1139,27 +1139,27 @@
             "description": "Home Assistant не вдалося підключитися до панелі, щоб встановити Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Якщо на панелі з’явиться запит, надайте дозвіл Home Assistant, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1186,7 +1186,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1199,27 +1199,27 @@
             "description": "Panel Assistant не вдалося встановити, оскільки панель не пройшла перевірки безпеки.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й усуньте причину невдалої перевірки безпеки перед повторною спробою.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1246,7 +1246,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1259,27 +1259,27 @@
             "description": "Panel Assistant не встановлено, оскільки випуск або перевірки його підготовки до встановлення було відхилено.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Перевірте вибраний випуск і підключення, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1306,7 +1306,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1319,27 +1319,27 @@
             "description": "Home Assistant не вдалося завершити передавання або встановлення Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відновіть підключення панелі, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1366,7 +1366,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1379,27 +1379,27 @@
             "description": "Android відхилив встановлення Panel Assistant.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й усуньте помилку Android перед повторною спробою.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1426,7 +1426,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1439,27 +1439,27 @@
             "description": "Panel Assistant встановлено, але він не запустився.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відкрийте Panel Assistant на панелі, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1486,7 +1486,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1499,27 +1499,27 @@
             "description": "Panel Assistant запустився, але Home Assistant не вдалося підтвердити його справну роботу.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Відкрийте Panel Assistant на панелі й відновіть його підключення, а потім виберіть **Спробувати ще раз**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1546,7 +1546,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1559,27 +1559,27 @@
             "description": "Home Assistant не може визначити, чи встановлення змінило панель.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й перевірте панель перед повторною спробою. Не перевстановлюйте, не видаляйте й не скидайте її, поки її стан невідомий.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1606,7 +1606,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1619,27 +1619,27 @@
             "description": "Наступне встановлення заблоковано, доки Home Assistant не зможе перевірити панель.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й відновіть можливість перевірки панелі перед повторною спробою. Не перевстановлюйте й не скидайте застосунок.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1666,7 +1666,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1679,27 +1679,27 @@
             "description": "Panel Assistant встановлено на панелі, але Home Assistant не зміг зв’язатися з нею на порту 8888.\n\nЩоб виправити:\n1. Дозвольте Home Assistant доступ до панелі на порту 8888 у правилах брандмауера або VLAN вашої мережі ([довідка]({repair_url})).\n2. Знову додайте панель із тією самою адресою, а потім виберіть тут **Очистити помилку**.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1726,7 +1726,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         }
       }
     },
@@ -1740,27 +1740,27 @@
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1808,7 +1808,7 @@
           "retained_or_ambiguous": "Панель може містити збережений запис пакета Panel Assistant, або не вдалося довести відсутність цього пакета. Зміни в панель не внесено. Якщо з’єднання було нестабільним, повторіть спробу один раз; інакше дотримуйтесь кроків за адресою {recovery_address}. Не видаляйте і не скидайте застосунок без перевіреної резервної копії.",
           "unknown": "Несподівана помилка",
           "panel_identity_changed": "Ця адреса більше не відповідає налаштованій панелі. Перевірте панель і адресу перед повторною спробою.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         },
         "abort": {
           "entry_removed": "Цю панель більше не налаштовано в Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant](/config/integrations/integration/panel_assistant), якщо хочете додати її знову.\n2. Інакше закрийте це діалогове вікно.\n\n[Докладніше]({learn_more_url})"
@@ -1825,27 +1825,27 @@
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1893,7 +1893,7 @@
           "retained_or_ambiguous": "Панель може містити збережений запис пакета Panel Assistant, або не вдалося довести відсутність цього пакета. Зміни в панель не внесено. Якщо з’єднання було нестабільним, повторіть спробу один раз; інакше дотримуйтесь кроків за адресою {recovery_address}. Не видаляйте і не скидайте застосунок без перевіреної резервної копії.",
           "unknown": "Несподівана помилка",
           "panel_identity_changed": "Ця адреса більше не відповідає налаштованій панелі. Перевірте панель і адресу перед повторною спробою.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         },
         "abort": {
           "entry_removed": "Цю панель більше не налаштовано в Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant](/config/integrations/integration/panel_assistant), якщо хочете додати її знову.\n2. Інакше закрийте це діалогове вікно.\n\n[Докладніше]({learn_more_url})"
@@ -1910,27 +1910,27 @@
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -1977,7 +1977,7 @@
           "retained_or_ambiguous": "Панель може містити збережений запис пакета Panel Assistant, або не вдалося довести відсутність цього пакета. Зміни в панель не внесено. Якщо з’єднання було нестабільним, повторіть спробу один раз; інакше дотримуйтесь кроків за адресою {recovery_address}. Не видаляйте і не скидайте застосунок без перевіреної резервної копії.",
           "unknown": "Несподівана помилка",
           "panel_identity_changed": "Ця адреса більше не відповідає налаштованій панелі. Перевірте панель і адресу перед повторною спробою.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         },
         "abort": {
           "entry_removed": "Цю панель більше не налаштовано в Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant](/config/integrations/integration/panel_assistant), якщо хочете додати її знову.\n2. Інакше закрийте це діалогове вікно.\n\n[Докладніше]({learn_more_url})"
@@ -1993,27 +1993,27 @@
             "description": "Повторна спроба не завершилася, тому збережені помилка та звіт залишаються доступними.\n\nЩоб виправити:\n1. Виконайте [кроки відновлення]({repair_url}).\n2. Виберіть **Звіт для підтримки** й перевірте зазначену причину перед повторною спробою. Очищення цієї помилки не надає дозволу на встановлення.\n\n[Докладніше]({learn_more_url})",
             "menu_options": {
               "retry": "Спробувати ще раз",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -2040,7 +2040,7 @@
           "retry_failed_reason": "{retry_reason} Якщо повторна спроба не допоможе, виберіть «Надіслати», а потім «Очистити помилку».",
           "retry_panel_busy": "Ця панель ще зайнята оновленням або іншим завданням. Дочекайтеся його завершення й спробуйте ще раз. Якщо оновлення вдасться, це виправлення закриється само.",
           "retry_no_longer_needed": "Це встановлення більше не потребує повторної спроби. Відкрийте виправлення знову, якщо помилка повернеться.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         },
         "abort": {
           "entry_removed": "Цю панель більше не налаштовано в Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant](/config/integrations/integration/panel_assistant), якщо хочете додати її знову.\n2. Інакше закрийте це діалогове вікно.\n\n[Докладніше]({learn_more_url})"
@@ -2091,27 +2091,27 @@
             "menu_options": {
               "retry": "Спробувати ще раз",
               "authorize_adb": "Дозволити оновлення",
-              "send_report": "Send to the developer",
+              "send_report": "Надіслати розробнику",
               "support_report": "Звіт для підтримки",
               "clear_error": "Очистити помилку"
             }
           },
           "send_report": {
-            "title": "Send to the developer",
-            "description": "This sends the full report to the Panel Assistant developer: the panel name, address and model, the Panel Assistant and Home Assistant versions, the error details and recent panel warnings. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+            "title": "Надіслати розробнику",
+            "description": "Якщо ви підтвердите надсилання, розробник Panel Assistant отримає повний звіт. Він містить назву, адресу й модель панелі, версії Panel Assistant і Home Assistant, відомості про помилку та нещодавні попередження від панелі. Прочитати звіт може лише розробник Panel Assistant.\n\nЩоб виправити:\n1. Прочитайте, [як використовують звіти для підтримки]({guide_url}).\n2. Натисніть **Надіслати**, щоб надіслати звіт. Пункт **Звіт для підтримки** залишається доступним, якщо ви волієте скопіювати звіт самостійно.\n\n[Докладніше]({learn_more_url})"
           },
           "report_sent": {
-            "title": "Report sent",
-            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu. While this Repair is open, **Send to the developer** shows the same reference again.\n\n[Learn more]({learn_more_url})"
+            "title": "Звіт надіслано",
+            "description": "Звіт надіслано. Ідентифікатор вашого звіту — **{reference}**.\n\nЩоб виправити:\n1. [Відкрийте нове звернення на GitHub із уже вказаним ідентифікатором]({issue_url}) й опишіть, що ви робили, коли виникла проблема. Звіт може прочитати лише розробник, тож зазначайте {reference} також у кожному обговоренні на GitHub чи повідомленні в Discord про цю проблему.\n2. Натисніть **Надіслати**, щоб повернутися до меню. Поки це виправлення відкрите, пункт **Надіслати розробнику** знову покаже той самий ідентифікатор.\n\n[Докладніше]({learn_more_url})"
           },
           "support_report": {
             "title": "Звіт для підтримки",
             "description": "Цей звіт містить збережені відомості про невдале встановлення або оновлення.\n\nЩоб виправити:\n1. Прочитайте, [як користуватися цим звітом для підтримки]({guide_url}).\n2. Перевірте звіт на наявність приватної інформації, а потім скопіюйте його в [нове повідомлення про проблему інтеграції Panel Assistant]({issue_url}).\n\n[Докладніше]({learn_more_url})",
             "data": {
-              "report": "Report"
+              "report": "Звіт"
             },
             "data_description": {
-              "report": "Click inside the report, use Select All, then Copy. It is shortened to fit in one GitHub issue; Send to the developer sends every detail."
+              "report": "Клацніть у полі звіту, виберіть «Вибрати все», а потім «Копіювати». Звіт скорочено, щоб він умістився в одному зверненні на GitHub. Пункт «Надіслати розробнику» надсилає звіт з усіма подробицями."
             }
           },
           "clear_error": {
@@ -2159,7 +2159,7 @@
           "retained_or_ambiguous": "Панель може містити збережений запис пакета Panel Assistant, або не вдалося довести відсутність цього пакета. Зміни в панель не внесено. Якщо з’єднання було нестабільним, повторіть спробу один раз; інакше дотримуйтесь кроків за адресою {recovery_address}. Не видаляйте і не скидайте застосунок без перевіреної резервної копії.",
           "unknown": "Несподівана помилка",
           "panel_identity_changed": "Ця адреса більше не відповідає налаштованій панелі. Перевірте панель і адресу перед повторною спробою.",
-          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
+          "send_failed": "Не вдалося надіслати звіт. Виберіть «Звіт для підтримки», щоб скопіювати його, а потім вставте його в нове звернення за посиланням {issue_url}."
         },
         "abort": {
           "entry_removed": "Цю панель більше не налаштовано в Home Assistant.\n\nЩоб виправити:\n1. [Відкрийте пристрої Panel Assistant](/config/integrations/integration/panel_assistant), якщо хочете додати її знову.\n2. Інакше закрийте це діалогове вікно.\n\n[Докладніше]({learn_more_url})"
