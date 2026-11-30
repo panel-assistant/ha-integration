@@ -397,10 +397,15 @@ async def test_a_gesture_runs_the_bound_script_with_the_panels_variables(
     assert state.attributes["event_type"] == "two_down"
     assert state.attributes["event_types"] == list(TRIGGERS)
 
-    # A trigger bound to a panel-side action runs nothing here.
+    # A trigger bound to a panel-side action runs nothing here, not even in
+    # the panel's area.
+    lights = [
+        async_mock_service(hass, "light", name) for name in ("turn_on", "turn_off")
+    ]
     await panel.gesture("edge_top")
     await _settle(hass)
     assert len(seen) == 1
+    assert lights == [[], []]
     panel.stop()
 
 

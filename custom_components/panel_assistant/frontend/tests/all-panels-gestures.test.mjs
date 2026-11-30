@@ -51,13 +51,19 @@ const sent = (hass, type) => hass.ws.filter(message => message.type === type);
 
 test('the Gestures card lists the gestures that act, their menus, full names and the panels that differ', async () => {
   markup.length = 0;
-  const hass = settingsHass(gestures({ two_down: 'script:script.goodnight' }, { wave: [{ entry_id: 'one', panel: PANEL, action: 'none' }] }));
+  const hass = settingsHass(gestures({ two_down: 'script:script.goodnight' }, {
+    wave: [{ entry_id: 'one', panel: PANEL, action: 'none' }],
+    edge_right: [{ entry_id: 'two', panel: 'Office', action: 'dashboard:lovelace' }],
+  }));
   const { $ } = await mount(hass, false, '/all/settings');
   await tick();
   assert.equal($('#gesture-card').hidden, false);
   assert.equal($('#gesture-card-title').textContent, M.gesturesCard);
-  // Set gestures and the one a panel differs on, in trigger order, then Add a gesture.
-  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-two_down', 'gesture-wave', 'gesture-add']);
+  // Set gestures and those a panel differs on, even where All panels does nothing, in trigger order, then Add.
+  assert.deepEqual(rowIds($), ['gesture-edge_top', 'gesture-edge_right', 'gesture-two_down', 'gesture-wave', 'gesture-add']);
+  assert.equal(control(rowOf($, 'edge_right')).value, 'none');
+  assert.deepEqual(texts(label(rowOf($, 'edge_right')).children.find(node => node.getAttribute('class') === 'cfg-row-message')),
+    ['Differs', 'Office: Open Overview. ', 'Reset']);
 
   const two = rowOf($, 'two_down');
   const menu = control(two);
@@ -91,7 +97,7 @@ test('the Gestures card lists the gestures that act, their menus, full names and
 
   // Add lists only the gestures not shown.
   const add = control(rowOf($, 'add'));
-  assert.deepEqual(add.children.map(option => option.value), ['', ...TRIGGERS.filter(t => !['edge_top', 'two_down', 'wave'].includes(t))]);
+  assert.deepEqual(add.children.map(option => option.value), ['', ...TRIGGERS.filter(t => !['edge_top', 'edge_right', 'two_down', 'wave'].includes(t))]);
 });
 
 test('a choice saves on change, one request at a time, and Nothing removes the row', async () => {
