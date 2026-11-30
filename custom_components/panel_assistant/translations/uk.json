@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "Android не вдалося встановити оновлення. Перевірте внутрішнє сховище панелі й виконайте вказівки з посібника з відновлення, перш ніж вибирати «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
     "panel_install_recovery_unknown_reply": "Інсталятор панелі не пояснив результат. Перш ніж вибрати «Спробувати ще раз», перевірте встановлену версію та кількість вільного місця у внутрішньому сховищі панелі. Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
     "panel_install_recovery_helper_failure": "Інсталятор панелі повідомив про збій, не вказавши причини. Перевірте, скільки вільного місця залишилося у внутрішньому сховищі панелі, а потім виберіть «Спробувати ще раз». Якщо збій повторюється, збережіть звіт через пункт «Звіт для підтримки».",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "На Meta Portal застосунок Panel Assistant вимикає перевірку пакетів Android, щоб мати змогу оновлюватися самостійно. Після цього Portal перед установленням нових застосунків більше не перевіряє, чи їх підписала Meta. Щоб знову ввімкнути перевірку, виберіть «Видалити з цієї панелі» в параметрах Panel Assistant для цієї панелі."
   },
   "config": {
     "flow_title": "{name}",
@@ -41,7 +41,7 @@
       },
       "install_usb": {
         "title": "Встановити за допомогою USB",
-        "description": "Plug the panel into this computer, not into the Home Assistant server. USB debugging must be on in the panel's developer options; the [model-specific panel access guide]({panel_access_url}) shows how.\n\nOn a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on.",
+        "description": "Під’єднайте панель через USB до цього комп’ютера, а не до сервера Home Assistant. У параметрах розробника на панелі має бути ввімкнено налагодження через USB. Як це зробити, описано в [інструкції з доступу до панелі вашої моделі]({panel_access_url}).\n\nНа Meta Portal застосунок Panel Assistant вимикає перевірку пакетів Android, щоб мати змогу оновлюватися самостійно. Після цього Portal перед установленням нових застосунків більше не перевіряє, чи їх підписала Meta. Щоб знову ввімкнути перевірку, виберіть «Видалити з цієї панелі» в параметрах Panel Assistant для цієї панелі.",
         "submit": "Відкрити USB-інсталятор"
       },
       "add_panel": {

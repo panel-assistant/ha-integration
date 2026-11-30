@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "Android nedokázal aktualizaci nainstalovat. Zkontrolujte vnitřní úložiště panelu a postupujte podle průvodce obnovením. Poté zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "panel_install_recovery_unknown_reply": "Instalační program panelu neupřesnil výsledek instalace. Než zvolíte „Zkusit znovu“, zkontrolujte nainstalovanou verzi a volné místo ve vnitřním úložišti panelu. Pokud se problém opakuje, uložte zprávu pro podporu.",
     "panel_install_recovery_helper_failure": "Instalační program panelu oznámil neúspěch, ale neuvedl důvod. Zkontrolujte, kolik místa zbývá ve vnitřním úložišti panelu, a zvolte „Zkusit znovu“. Pokud se problém opakuje, uložte zprávu pro podporu.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Na zařízení Meta Portal vypne Panel Assistant ověřování balíčků v Androidu, aby se jeho aplikace mohla sama aktualizovat. Portal pak před instalací nových aplikací přestane kontrolovat, zda je podepsala společnost Meta. Ověřování znovu zapnete volbou „Odebrat z tohoto panelu“ v možnostech Panel Assistant pro daný panel."
   },
   "config": {
     "flow_title": "{name}",

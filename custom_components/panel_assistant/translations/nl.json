@@ -22,7 +22,7 @@
     "panel_install_recovery_pm_failed": "Android kon de update niet installeren. Controleer de interne opslag van het paneel en volg de herstelhandleiding voordat je Opnieuw proberen selecteert. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_unknown_reply": "Het installatieprogramma van het paneel heeft de uitkomst niet toegelicht. Controleer de geïnstalleerde versie en hoeveel interne opslagruimte er op het paneel vrij is voordat je Opnieuw proberen selecteert. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
     "panel_install_recovery_helper_failure": "Het installatieprogramma van het paneel heeft een fout gemeld zonder opgaaf van reden. Controleer hoeveel interne opslagruimte er op het paneel vrij is en selecteer daarna Opnieuw proberen. Sla via Ondersteuningsrapport een rapport op als het blijft mislukken.",
-    "install_portal_verifier": "On a Meta Portal, Panel Assistant turns off Android's package verifier so that its app can update itself: the Portal then stops checking that new apps were signed by Meta before installing them. Removing Panel Assistant from the panel turns the verifier back on."
+    "install_portal_verifier": "Op een Meta Portal schakelt Panel Assistant de pakketverificatie van Android uit, zodat de app zichzelf kan bijwerken. De Portal controleert dan vóór de installatie van nieuwe apps niet meer of die door Meta zijn ondertekend. Kies in de opties van Panel Assistant voor het paneel ‘Van dit paneel verwijderen’ om de pakketverificatie weer in te schakelen."
   },
   "config": {
     "flow_title": "{name}",
@@ -103,7 +103,7 @@
       },
       "authorize_adb": {
         "title": "Geef Home Assistant toestemming op het paneel",
-        "description": "Kijk naar het scherm van het paneel op {address}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen.\n\nKlik op ‘Verzenden’ om het paneel opnieuw te vragen."
+        "description": "Kijk naar het scherm van het paneel op {address}: vink **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**. Android kan Home Assistant een computer noemen.\n\nKlik op de verzendknop om het paneel opnieuw te vragen."
       },
       "confirm_install_candidate": {
         "title": "Panel Assistant {version} installeren?",
@@ -1278,7 +1278,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1338,7 +1338,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1398,7 +1398,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1458,7 +1458,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1518,7 +1518,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1578,7 +1578,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1638,7 +1638,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1698,7 +1698,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1758,7 +1758,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1818,7 +1818,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1878,7 +1878,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -1950,7 +1950,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates toestaan",
@@ -2038,7 +2038,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates toestaan",
@@ -2142,7 +2142,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates toestaan",
@@ -2238,7 +2238,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates toestaan",
@@ -2332,7 +2332,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2441,7 +2441,7 @@
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
-            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Selecteer **Verzenden** en daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
+            "description": "De nieuwe poging kon niet worden voltooid, dus deze fout en het rapport blijven in Reparaties staan.{retry_guidance}\n\nOm dit op te lossen:\n1. Volg de [herstelstappen]({repair_url}).\n2. Klik op de **verzendknop** en kies daarna **Ondersteuningsrapport** om de oorzaak te controleren voordat je het opnieuw probeert.\n\n[Meer informatie]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Updates toestaan",
@@ -2543,7 +2543,7 @@
           },
           "confirm": {
             "title": "Panel Assistant van {panel} halen",
-            "description": "Panel Assistant herstelt het startscherm van het paneel en de apps en instellingen van de fabrikant die het heeft gewijzigd, de-installeert daarna zichzelf en verwijdert dit paneel uit Home Assistant. Zijn instellingen op het paneel worden verwijderd.\n\nOm te verwijderen:\n1. Lees [welke gevolgen verwijderen voor dit paneel kan hebben]({risks_url}). Sommige panelen verliezen de toegang tot Android-instellingen of foutopsporing via het netwerk, waardoor het mogelijk niet meer lukt om de app opnieuw te installeren zonder het paneel open te maken.\n2. Selecteer Verzenden om het verwijderen te bevestigen.\n\nAls je de app niet meer wilt verwijderen, sluit je dit dialoogvenster en kies je in plaats daarvan Panel Assistant behouden; dat verandert niets op het paneel.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Panel Assistant herstelt het startscherm van het paneel en de apps en instellingen van de fabrikant die het heeft gewijzigd, de-installeert daarna zichzelf en verwijdert dit paneel uit Home Assistant. Zijn instellingen op het paneel worden verwijderd.\n\nOm te verwijderen:\n1. Lees [welke gevolgen verwijderen voor dit paneel kan hebben]({risks_url}). Sommige panelen verliezen de toegang tot Android-instellingen of foutopsporing via het netwerk, waardoor het mogelijk niet meer lukt om de app opnieuw te installeren zonder het paneel open te maken.\n2. Klik op de verzendknop om het verwijderen te bevestigen.\n\nAls je de app niet meer wilt verwijderen, sluit je dit dialoogvenster en kies je in plaats daarvan Panel Assistant behouden; dat verandert niets op het paneel.\n\n[Meer informatie]({learn_more_url})"
           }
         },
         "progress": {
@@ -2728,7 +2728,7 @@
       },
       "remove_app": {
         "title": "Panel Assistant van {panel} halen",
-        "description": "Panel Assistant zet het startscherm van het paneel en de fabrikantapps en -instellingen die het had gewijzigd terug, verwijdert daarna zichzelf en verwijdert dit paneel uit Home Assistant. De instellingen van Panel Assistant op het paneel worden gewist.\n\nOp sommige panelen en firmwareversies is er daarna geen weg meer terug naar de Android-instellingen of naar debuggen via het netwerk, zodat de app niet opnieuw kan worden geïnstalleerd zonder het paneel open te maken. Lees [wat het weghalen met dit paneel kan doen]({risks_url}) voordat je op ‘Verzenden’ klikt."
+        "description": "Panel Assistant zet het startscherm van het paneel en de fabrikantapps en -instellingen die het had gewijzigd terug, verwijdert daarna zichzelf en verwijdert dit paneel uit Home Assistant. De instellingen van Panel Assistant op het paneel worden gewist.\n\nOp sommige panelen en firmwareversies is er daarna geen weg meer terug naar de Android-instellingen of naar debuggen via het netwerk, zodat de app niet opnieuw kan worden geïnstalleerd zonder het paneel open te maken. Lees [wat het weghalen met dit paneel kan doen]({risks_url}) voordat je op de verzendknop klikt."
       },
       "owner_report": {
         "title": "Hardwarerapport (eigenaar)",
