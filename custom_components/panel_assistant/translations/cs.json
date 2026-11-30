@@ -968,7 +968,7 @@
   "issues": {
     "permissions_turned_off": {
       "title": "Některá oprávnění aplikace nejsou na panelu {panel} povolena.",
-      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+      "description": "Někdo v nastavení Androidu na panelu {panel} vypnul pro aplikaci panelu tato oprávnění ({features}). Home Assistant tuto volbu při instalaci nebo aktualizaci aplikace zachová. Funkce závislé na těchto oprávněních nebudou fungovat, dokud je na panelu znovu nepovolíte. Tato oprava se sama uzavře, až Home Assistant při další instalaci nebo aktualizaci aplikace ověří, že jsou všechna tato oprávnění povolená.\n\nPostup opravy:\n1. Na panelu postupujte podle [průvodce oprávněními systému Android]({permissions_url}) a povolte pro Panel Assistant uvedená oprávnění ({features}).\n2. Pokud jste je vypnuli záměrně, zvolte Ignorovat."
     },
     "panel_app_too_old": {
       "title": "{panel} potřebuje aplikaci {required_version}",
@@ -1005,7 +1005,7 @@
       "description": "Aplikace panelu na {panel} se zastavila uprostřed obnovy zálohy, takže některá nastavení nebo stav panelu ze zálohy mohou chybět.\n\nPostup opravy:\n1. Otevřete [kartu Instalace]({install_url}) na stránce panelu v postranním panelu Panel Assistant.\n2. Obnovte stejnou zálohu znovu.\n\n[Další informace]({learn_more_url})"
     },
     "panel_proximity_setup": {
-      "title": "Nastavte detekci přiblížení na panelu {panel}.",
+      "title": "Nastavte detekci přiblížení na panelu {panel} (volitelné).",
       "description": "Panel {panel} se nemůže probouzet mávnutím, dokud není nastaven jeho senzor přiblížení. Detekce přiblížení je volitelná. Dotykem obrazovky panel probudíte vždy.\n\nPostup opravy:\n1. Otevřete [nastavení detekce přiblížení]({configure_url}) a zvolte „Nastavit detekci přiblížení na panelu“.\n2. Postavte se před panel {panel} a postupujte podle pokynů na jeho obrazovce (asi minutu). Po uložení kalibrace tato oprava automaticky zmizí.\n3. Pokud panel {panel} nechcete probouzet mávnutím, vypněte jeho přepínač „Probuzení mávnutím“ nebo zvolte „Ignorovat“.\n\n[Další informace]({learn_more_url})"
     },
     "voice_microphone_silent": {
@@ -1112,7 +1112,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1172,7 +1172,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1232,7 +1232,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1292,7 +1292,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1352,7 +1352,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1412,7 +1412,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1472,7 +1472,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1532,7 +1532,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1592,7 +1592,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1652,7 +1652,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1712,7 +1712,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -1777,7 +1777,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -1801,7 +1801,7 @@
           "install_target_changed": "Název hostitele se už nepřekládá na stejnou pevně určenou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
           "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej přes síť. Poté to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém máte otevřený prohlížeč, proveďte místo toho instalaci přes USB.",
           "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
           "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "adb_still_unauthorized": "Panel dosud nepřijal tuto instanci systému Home Assistant. Schvalte výzvu ADB na panelu a zkuste to znovu.",
           "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přihlašovací údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před opakovaným pokusem zkontrolujte úložiště a protokoly systému Home Assistant.",
@@ -1821,7 +1821,7 @@
         "step": {
           "init": {
             "title": "Vyřešit chybu panelu",
-            "description": "Přenos aktualizace před selháním probíhal rychlostí přibližně {transfer_rate} KB/s.\n\nPostup nápravy:\n1. Restartujte panel a vyberte **Zkusit znovu**.\n2. Pokud znovu selže, zkontrolujte **Zpráva pro podporu** a postupujte podle [pokynů k obnovení]({repair_url}).\n\n[Další informace]({learn_more_url})",
+            "description": "Přenos aktualizace před selháním probíhal rychlostí přibližně {transfer_rate} KB/s.\n\nPostup nápravy:\n1. Restartujte panel a vyberte **Zkusit znovu**. Viz [pokyny k obnovení]({repair_url}).\n2. Pokud znovu selže, zkontrolujte zprávu v nabídce **Zpráva pro podporu** a postupujte podle [pokynů k obnovení]({repair_url}).\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "retry": "Zkusit znovu",
               "authorize_adb": "Povolit aktualizace",
@@ -1862,7 +1862,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -1886,7 +1886,7 @@
           "install_target_changed": "Název hostitele se už nepřekládá na stejnou pevně určenou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
           "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej přes síť. Poté to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém máte otevřený prohlížeč, proveďte místo toho instalaci přes USB.",
           "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
           "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "adb_still_unauthorized": "Panel dosud nepřijal tuto instanci systému Home Assistant. Schvalte výzvu ADB na panelu a zkuste to znovu.",
           "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přihlašovací údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před opakovaným pokusem zkontrolujte úložiště a protokoly systému Home Assistant.",
@@ -1947,7 +1947,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -1970,7 +1970,7 @@
           "install_target_changed": "Název hostitele se už nepřekládá na stejnou pevně určenou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
           "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej přes síť. Poté to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém máte otevřený prohlížeč, proveďte místo toho instalaci přes USB.",
           "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
           "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "adb_still_unauthorized": "Panel dosud nepřijal tuto instanci systému Home Assistant. Schvalte výzvu ADB na panelu a zkuste to znovu.",
           "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přihlašovací údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před opakovaným pokusem zkontrolujte úložiště a protokoly systému Home Assistant.",
@@ -2026,7 +2026,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel už neodpovídá uloženému cíli. Před opakovaným pokusem jej zkontrolujte.",
@@ -2128,7 +2128,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
+          "retrying": "Home Assistant kontroluje panel a opakuje uloženou operaci. Pokud se Google Play Protect na panelu zeptá, zda má aplikaci odeslat ke kontrole zabezpečení, klepněte na panelu na jedno z tlačítek v této výzvě. Do té doby se opakovaný pokus pozastaví.\n\nPostup opravy:\n1. V případě potřeby si přečtěte [pokyny k opakování pokusu]({repair_url}).\n2. Než se rozhodnete, co udělat dál, počkejte zde na výsledek.\n\n[Další informace]({learn_more_url})",
           "authorize_adb": "Na panelu {panel} je stále potřeba schválení v systému Android.\n\nPostup opravy:\n1. Přečtěte si [postup schválení ADB]({approval_url}).\n2. Na panelu {panel} zaškrtněte **Vždy povolit z tohoto počítače** a poté klepněte na **Povolit**.\n\nPo schválení se bude pokračovat automaticky.\n\n[Další informace]({learn_more_url})"
         },
         "error": {
@@ -2152,7 +2152,7 @@
           "install_target_changed": "Název hostitele se už nepřekládá na stejnou pevně určenou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
           "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej po síti, pak to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém právě používáte prohlížeč, nainstalujte aplikaci raději přes USB.",
           "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
           "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "adb_still_unauthorized": "Panel zatím nepřijal tuto instanci Home Assistant. Potvrďte na panelu žádost o přístup přes ADB a pak to zkuste znovu.",
           "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přístupový údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před dalším pokusem zkontrolujte úložiště a protokoly Home Assistant.",
@@ -2185,7 +2185,7 @@
           "install_target_changed": "Název hostitele se už nepřekládá na stejnou zafixovanou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
           "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej po síti, pak to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém právě používáte prohlížeč, nainstalujte aplikaci raději přes USB.",
           "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
           "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "adb_still_unauthorized": "Panel zatím nepřijal tuto instanci Home Assistant. Potvrďte na panelu žádost o přístup přes ADB a pak to zkuste znovu.",
           "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přístupový údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před dalším pokusem zkontrolujte úložiště a protokoly Home Assistant.",
@@ -2238,7 +2238,7 @@
           "install_target_changed": "Název hostitele se už nepřekládá na stejnou zafixovanou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
           "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej po síti, pak to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém právě používáte prohlížeč, nainstalujte aplikaci raději přes USB.",
           "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
           "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "adb_still_unauthorized": "Panel zatím nepřijal tuto instanci Home Assistant. Potvrďte na panelu žádost o přístup přes ADB a pak to zkuste znovu.",
           "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přístupový údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před dalším pokusem zkontrolujte úložiště a protokoly Home Assistant.",
@@ -2248,7 +2248,7 @@
           "removal_busy": "Tento panel už mění jiná operace. Nic nebylo odebráno; zkuste to znovu, až tato operace skončí.",
           "removal_adb_unreachable": "Home Assistant se nedokázal spojit s panelem přes Android Debug Bridge (port 5555). Nic nebylo odebráno. Zkontrolujte, že je panel zapnutý a ladění po síti je stále povolené, a pak to zkuste znovu.",
           "removal_adb_lease": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant), pak to zkuste znovu; nic dalšího není potřeba. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-          "removal_adb_lease_switch_now": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant), pak to zkuste znovu; nic dalšího není potřeba. Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+          "removal_adb_lease_switch_now": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Pak to zkuste znovu. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant, a zkuste to znovu. Nic dalšího není potřeba.",
           "removal_adb_lease_switch": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant), pak to zkuste znovu; nic dalšího není potřeba. Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
           "removal_adb_authorization": "Panel nepřijal tuto instanci Home Assistant pro Android Debug Bridge. Nic nebylo odebráno. Nejdřív vyberte „Povolit aktualizace“ a potom to zkuste znovu.",
           "removal_panel_changed": "Na adrese tohoto panelu nyní odpovídá jiné zařízení. Nic nebylo odebráno.",
@@ -2403,7 +2403,7 @@
       "install_target_changed": "Název hostitele se už nepřekládá na stejnou zafixovanou adresu panelu. Nebyl odeslán žádný klíč ADB ani instalace. Zkontrolujte adresu a začněte znovu.",
       "adb_unreachable": "Panel odpověděl, ale na jeho portu Android Debug Bridge (5555) nic neodpovědělo. Na panelu zapněte Android Debug Bridge a povolte jej po síti, pak to zkuste znovu. Pokud můžete panel připojit k počítači, na kterém právě používáte prohlížeč, nainstalujte aplikaci raději přes USB.",
       "adb_lease": "Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-      "adb_lease_switch_now": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+      "adb_lease_switch_now": "Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant.",
       "adb_lease_switch": "Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant). Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
       "adb_still_unauthorized": "Panel zatím nepřijal tuto instanci Home Assistant. Potvrďte na panelu žádost o přístup přes ADB a pak to zkuste znovu.",
       "adb_credential_error": "Home Assistant nemohl bezpečně načíst nebo trvale uložit svůj přístupový údaj ADB. Nebyl proveden žádný pokus o změnu panelu. Před dalším pokusem zkontrolujte úložiště a protokoly Home Assistant.",
@@ -2413,7 +2413,7 @@
       "removal_busy": "Tento panel už mění jiná operace. Nic nebylo odebráno; zkuste to znovu, až tato operace skončí.",
       "removal_adb_unreachable": "Home Assistant se nedokázal spojit s panelem přes Android Debug Bridge (port 5555). Nic nebylo odebráno. Zkontrolujte, že je panel zapnutý a ladění po síti je stále povolené, a pak to zkuste znovu.",
       "removal_adb_lease": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale Android Debug Bridge je na tomto panelu vypnutý a panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant), pak to zkuste znovu; nic dalšího není potřeba. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant. Pokud je na panelu zapnutý režim zvýšené bezpečnosti, nejprve přímo na panelu přepněte zpět na uvolněný režim a teprve potom můžete na jeho stránce nastavení (port 8888) zapnout „Síťové ADB“.",
-      "removal_adb_lease_switch_now": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant), pak to zkuste znovu; nic dalšího není potřeba. Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to nyní umožňuje, protože již několik minut nemá připojení k Home Assistant. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
+      "removal_adb_lease_switch_now": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale Android Debug Bridge je na panelu vypnutý a panel se nemůže spojit s Home Assistant. Přístup obnovíte zapnutím pokročilé volby Síťové ADB (Network ADB) v části Systém na vlastní stránce nastavení panelu (port 8888). Panel to nyní umožňuje. Je-li tam zapnutá volba Keep ADB off, zapnutím síťového ADB ji vypnete. Pak to zkuste znovu. Případně obnovte připojení panelu k Home Assistant na portu, který používá Home Assistant, a zkuste to znovu. Nic dalšího není potřeba.",
       "removal_adb_lease_switch": "Nic nebylo odstraněno. Aplikace panelu odpověděla, ale ponechává Android Debug Bridge vypnutý, dokud tento Home Assistant spravuje panel, a to i tehdy, když panel nemůže kontaktovat Home Assistant. Chcete-li jej znovu zpřístupnit, umožněte panelu znovu kontaktovat Home Assistant (připojením k vlastnímu portu Home Assistant), pak to zkuste znovu; nic dalšího není potřeba. Nebo na vlastní stránce nastavení panelu (port 8888) zapněte Network ADB v části Systém (pokročilé nastavení); panel to umožní, až bude několik minut bez připojení k Home Assistant, tedy přibližně za dalších {minutes} min. Nebo restartujte panel: Android Debug Bridge je po restartu přístupný, dokud se panel znovu nepřipojí k Home Assistant.",
       "removal_adb_authorization": "Panel nepřijal tuto instanci Home Assistant pro Android Debug Bridge. Nic nebylo odebráno. Nejdřív vyberte „Povolit aktualizace“ a potom to zkuste znovu.",
       "removal_adb_authorization_unavailable": "Panel nepovolil této instanci Home Assistant přístup přes Android Debug Bridge. Nic nebylo odstraněno. Zkontrolujte, zda je panel zapnutý a odpovídá, a poté to zkuste znovu.",

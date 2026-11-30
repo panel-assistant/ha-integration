@@ -138,21 +138,21 @@
       }
     },
     "progress": {
-      "authorize_adb": "Spójrz na ekran panelu pod adresem {address}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij **Zezwól**. Android może nazywać Home Assistant komputerem.\n\nGdy panel na to zezwoli, proces będzie kontynuowany sam.",
+      "authorize_adb": "Spójrz na ekran panelu pod adresem {address}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij przycisku zatwierdzającego połączenie. Android może nazywać Home Assistant komputerem.\n\nGdy panel na to zezwoli, proces będzie kontynuowany sam.",
       "installing": "Trwa instalowanie Panel Assistant pod adresem {address}. Instalacja przebiega automatycznie i będzie trwała nawet po zamknięciu tego okna. Aby ją dokończyć, dodaj ponownie ten sam adres.\n\nJeśli panel zapyta „Wysłać aplikację do sprawdzenia pod kątem bezpieczeństwa?”, dotknij jednego z przycisków w tym komunikacie na panelu. Do tego czasu instalacja będzie wstrzymana.",
       "updating_webview": "Trwa aktualizowanie silnika przeglądarki panelu pod adresem {address}. Zajmie to do dwóch minut i przebiegnie automatycznie.",
       "panel_setup": "Dokończ teraz konfigurację panelu. Strona konfiguracji jest dostępna bezpośrednio na ekranie panelu. Możesz też otworzyć [stronę konfiguracji]({setup_url}) tutaj, na urządzeniu w tej samej sieci co panel.\n\nProces będzie kontynuowany automatycznie zaraz po zakończeniu konfiguracji panelu."
     },
     "error": {
       "panel_setup_not_finished": "Konfiguracja panelu nie została jeszcze ukończona. Dokończ konfigurację na stronie konfiguracji, a następnie ponownie wybierz Zatwierdź.",
-      "panel_setup_refused": "Panel odmówił podania, czy jego konfiguracja została zakończona. Odpowiedział: {refusal}. Wybierz Prześlij, aby spróbować ponownie.",
+      "panel_setup_refused": "Panel odmówił podania, czy jego konfiguracja została zakończona. Odpowiedział: {refusal}. Wybierz Zatwierdź, aby spróbować ponownie.",
       "old_app_installed": "Ten panel nadal korzysta ze starej aplikacji ha-paneld. Wykonaj [kroki bezpiecznego przywracania]({old_app_help_url}): wyeksportuj ustawienia, odinstaluj starą aplikację, usuń istniejący wpis panelu w Panel Assistant, jeśli jest obecny, a następnie dodaj panel za pomocą aktualnej wersji Panel Assistant. Dokończ konfigurację panelu i wybierz Prześlij w Home Assistant, zaimportuj ustawienia, a następnie ponownie zaloguj się do Home Assistant. Sprawdź podgląd importu; ustawienia MQTT nie są przenoszone.",
       "cannot_connect": "Nie udało się nawiązać połączenia z prawidłowym punktem końcowym stanu działania usługi Panel Assistant.",
       "invalid_address": "Wprowadź nazwę hosta lub adres IP bez schematu URL i ścieżki.",
       "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
       "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
       "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-      "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+      "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
       "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
       "not_answering_outside_install_range": "Żaden panel nie odpowiedział na porcie 8888 pod tym adresem. Działający już panel można dodać pod dowolnym adresem, ale Panel Assistant jest instalowany przez sieć tylko pod prywatnym lokalnym adresem IPv4 lub unikatowym lokalnym adresem IPv6, więc nie podjęto próby połączenia ADB. Sprawdź, czy panel jest włączony i czy Home Assistant może się z nim połączyć na porcie 8888, lub wpisz prywatny lokalny adres panelu, aby zainstalować aplikację.",
       "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
@@ -192,7 +192,7 @@
       "install_cancelled": "Instalacja została anulowana przed zainstalowaniem pliku APK. Nie utworzono wpisu Home Assistant. Aby spróbować ponownie, dodaj integrację Panel Assistant i wprowadź ten sam adres panelu.",
       "install_cancelled_after_staging_cleanup": "Instalacja została anulowana, a przygotowany plik APK został usunięty przed instalacją. Nie utworzono wpisu Home Assistant. Aby spróbować ponownie, dodaj integrację Panel Assistant i wprowadź ten sam adres panelu.",
       "install_authorization_failed": "Home Assistant nie mógł bezpiecznie wczytać ani zweryfikować zapisanych danych uwierzytelniających ADB. Nie zainstalowano pliku APK. Sprawdź pamięć i logi Home Assistant, a następnie dodaj integrację Panel Assistant i wprowadź ten sam adres, aby spróbować ponownie.",
-      "install_preflight_rejected": "Panel nie okazał się już czystym, zgodnym celem instalacji. Nie zainstalowano pliku APK. Sprawdź panel zgodnie z opisem pod adresem [{recovery_address}]({recovery_url}), a następnie rozpocznij ponownie z tym samym adresem.",
+      "install_preflight_rejected": "Nie udało się potwierdzić, że panel nadal spełnia wymagania dotyczące stanu i zgodności potrzebne do czystej instalacji. Nie zainstalowano pliku APK. Sprawdź panel zgodnie z opisem pod adresem [{recovery_address}]({recovery_url}), a następnie rozpocznij ponownie z tym samym adresem.",
       "install_artifact_rejected": "Home Assistant odrzucił pobranie lub przygotowanie wydania przed instalacją pakietu. Nie zainstalowano pliku APK. Sprawdź dostęp Home Assistant do internetu, pamięć i logi, a następnie zacznij od nowa z tym samym adresem.",
       "install_transport_failed": "Home Assistant nie mógł ukończyć etapu połączenia przed instalacją, pobierania ani przygotowania. Nie zainstalowano pliku APK. Sprawdź panel, sieć, dostęp Home Assistant do internetu i logi, a następnie zacznij od nowa z tym samym adresem.",
       "install_package_failed": "Android ostatecznie odrzucił plik APK, a Home Assistant usunął przygotowany plik. Nie utworzono żadnej aplikacji ani wpisu Home Assistant. Przed ponownym rozpoczęciem sprawdź zgodność panelu i dostępną pamięć.",
@@ -968,7 +968,7 @@
   "issues": {
     "permissions_turned_off": {
       "title": "Niektóre uprawnienia aplikacji na panelu {panel} są wyłączone.",
-      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+      "description": "Ktoś wyłączył w ustawieniach Androida na panelu {panel} uprawnienia aplikacji Panel Assistant do następujących funkcji: {features}. Home Assistant zachowuje ten wybór podczas instalacji lub aktualizacji aplikacji. Funkcje wymagające tych uprawnień zaczną działać dopiero po ponownym ich włączeniu na panelu. Ten problem zniknie automatycznie, gdy przy kolejnej instalacji lub aktualizacji aplikacji Home Assistant potwierdzi, że wszystkie te uprawnienia są włączone.\n\nAby przywrócić uprawnienia:\n1. Na panelu wykonaj kroki z [instrukcji dotyczącej uprawnień Androida]({permissions_url}) i zezwól aplikacji Panel Assistant na korzystanie z tych funkcji: {features}.\n2. Jeśli uprawnienia zostały wyłączone celowo, wybierz Ignoruj."
     },
     "panel_app_too_old": {
       "title": "{panel} wymaga aplikacji {required_version}",
@@ -1005,7 +1005,7 @@
       "description": "Aplikacja panelu na {panel} zatrzymała się w trakcie przywracania kopii zapasowej, więc może brakować części ustawień lub stanu panelu z kopii.\n\nAby rozwiązać problem:\n1. Otwórz [kartę Instalacja]({install_url}) na stronie panelu na pasku bocznym Panel Assistant.\n2. Przywróć ponownie tę samą kopię zapasową.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "panel_proximity_setup": {
-      "title": "Skonfiguruj czujnik zbliżeniowy na panelu {panel}.",
+      "title": "Opcjonalnie skonfiguruj czujnik zbliżeniowy na panelu {panel}.",
       "description": "Panelu {panel} nie można wybudzić machnięciem, dopóki jego czujnik zbliżeniowy nie zostanie skonfigurowany. Korzystanie z czujnika zbliżeniowego jest opcjonalne. Panel zawsze można wybudzić dotknięciem ekranu.\n\nAby rozwiązać problem:\n1. Otwórz [konfigurację czujnika zbliżeniowego]({configure_url}) i wybierz „Skonfiguruj czujnik zbliżeniowy na panelu”.\n2. Stań przed panelem {panel} i postępuj zgodnie z instrukcjami na jego ekranie (około minuty). Ten problem zniknie automatycznie po zapisaniu kalibracji.\n3. Jeśli nie chcesz wybudzać panelu {panel} machnięciem, wyłącz przełącznik „Wybudzanie machnięciem” tego panelu lub wybierz „Ignoruj”.\n\n[Dowiedz się więcej]({learn_more_url})"
     },
     "voice_microphone_silent": {
@@ -1029,7 +1029,7 @@
       "description": "Panel {panel} nie mógł dodać współdzielonego słowa aktywującego {wake_word}: {reason}.\n\nAby rozwiązać problem:\n1. [Otwórz słowa aktywujące]({configure_url}).\n2. Rozwiąż zgłoszony problem, a następnie zaimportuj zgodny manifest .json i model .tflite microWakeWord; import w tym miejscu zastępuje współdzieloną kopię i może zaktualizować inne panele."
     },
     "volume_number_removed": {
-      "title": "{panel} nie ma już osobnej liczby głośności",
+      "title": "Panel {panel} nie ma już osobnej encji liczbowej głośności",
       "description": "Automatyzacje lub skrypty nie mogą już używać tej usuniętej encji liczbowej do ustawiania głośności na panelu {panel}:\n\n```text\n{entity}\n```\n\nAby rozwiązać problem:\n1. Otwórz [Automatyzacje]({automations_url}) lub [Skrypty]({scripts_url}) i znajdź te automatyzacje lub skrypty:\n\n   ```text\n   {users}\n   ```\n\n2. Zastąp akcje dla usuniętej encji liczbowej akcją `media_player.volume_set` na odtwarzaczu multimediów tego panelu, z wartością `volume_level` od 0 do 1 (0.5 to 50%).\n3. Zapisz zmiany, a następnie zignoruj ten problem."
     },
     "restart_required": {
@@ -1076,7 +1076,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Instalacja lub aktualizacja nie została ukończona.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Instalacja lub aktualizacja nie została ukończona.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport dla pomocy technicznej**, aby sprawdzić przyczynę, a po jej usunięciu wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -1112,7 +1112,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1172,7 +1172,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1196,7 +1196,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Nie udało się zainstalować Panel Assistant, ponieważ panel nie przeszedł kontroli bezpieczeństwa.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i usuń przyczynę nieudanej kontroli bezpieczeństwa przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Nie udało się zainstalować Panel Assistant, ponieważ panel nie przeszedł kontroli bezpieczeństwa.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport dla pomocy technicznej** i usuń przyczynę nieudanej kontroli bezpieczeństwa przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -1232,7 +1232,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1292,7 +1292,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1352,7 +1352,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1376,7 +1376,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Android odrzucił instalację Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i rozwiąż błąd systemu Android przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Android odrzucił instalację Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport dla pomocy technicznej** i rozwiąż błąd systemu Android przed kolejną próbą.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -1412,7 +1412,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1472,7 +1472,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1532,7 +1532,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Home Assistant nie może ustalić, czy instalacja zmieniła stan panelu.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i sprawdź panel przed kolejną próbą. Nie instaluj ponownie, nie odinstalowuj ani nie resetuj panelu, dopóki jego stan jest nieznany.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant nie może ustalić, czy instalacja zmieniła stan panelu.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport dla pomocy technicznej** i sprawdź panel przed kolejną próbą. Dopóki stan panelu jest nieznany, nie instaluj ponownie ani nie odinstalowuj aplikacji i nie resetuj panelu.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -1592,7 +1592,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1616,7 +1616,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Kolejna instalacja jest zablokowana, dopóki Home Assistant nie będzie mógł zweryfikować panelu.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i przywróć możliwość weryfikacji panelu przed kolejną próbą. Nie instaluj ponownie ani nie resetuj aplikacji.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Kolejna instalacja jest zablokowana, dopóki Home Assistant nie będzie mógł zweryfikować panelu.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport dla pomocy technicznej** i przywróć możliwość weryfikacji panelu przed kolejną próbą. Nie instaluj ponownie ani nie resetuj aplikacji.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -1652,7 +1652,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1676,7 +1676,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Panel Assistant jest zainstalowany na panelu, ale Home Assistant nie mógł się z nim połączyć na porcie 8888.\n\nAby rozwiązać problem:\n1. Zezwól w regułach zapory lub sieci VLAN na połączenia Home Assistant z panelem na porcie 8888 ([pomoc]({repair_url})).\n2. Dodaj panel ponownie z tym samym adresem, a następnie wybierz tutaj **Wyczyść błąd**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Panel Assistant jest zainstalowany na panelu, ale Home Assistant nie mógł się z nim połączyć na porcie 8888.\n\nAby rozwiązać problem:\n1. Zezwól w regułach zapory lub sieci VLAN na połączenia Home Assistant z panelem na porcie 8888 ([pomoc]({repair_url})).\n2. Dodaj panel ponownie z tym samym adresem, a następnie wybierz tutaj **Usuń błąd**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -1712,7 +1712,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -1736,7 +1736,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Home Assistant nie mógł potwierdzić ukończenia aktualizacji Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Przywróć połączenie panelu i sprawdź **Raport pomocy technicznej**, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Home Assistant nie mógł potwierdzić ukończenia aktualizacji Panel Assistant.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Przywróć połączenie panelu i sprawdź **Raport dla pomocy technicznej**, a następnie wybierz **Spróbuj ponownie**.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -1777,7 +1777,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
           "authorize_adb": "Nadal potrzebna jest zgoda w systemie Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij **Zezwól**.\n\nProces będzie kontynuowany automatycznie po udzieleniu zgody.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
@@ -1796,13 +1796,13 @@
           "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
           "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
           "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-          "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+          "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
           "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
           "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
           "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
           "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
           "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
           "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -1821,7 +1821,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**.\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla pomocy technicznej** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Przed wystąpieniem błędu aktualizacja była przesyłana z prędkością około {transfer_rate} KB/s.\n\nAby rozwiązać problem:\n1. Uruchom panel ponownie, a następnie wybierz **Spróbuj ponownie**. Zobacz [kroki odzyskiwania]({repair_url}).\n2. Jeśli błąd się powtórzy, sprawdź **Raport dla pomocy technicznej** i wykonaj [kroki odzyskiwania]({repair_url}).\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "authorize_adb": "Zezwól na aktualizacje",
@@ -1862,7 +1862,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
           "authorize_adb": "Nadal potrzebna jest zgoda w systemie Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij **Zezwól**.\n\nProces będzie kontynuowany automatycznie po udzieleniu zgody.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
@@ -1881,13 +1881,13 @@
           "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
           "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
           "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-          "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+          "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
           "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
           "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
           "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
           "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
           "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
           "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -1947,7 +1947,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
           "authorize_adb": "Nadal potrzebna jest zgoda w systemie Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij **Zezwól**.\n\nProces będzie kontynuowany automatycznie po udzieleniu zgody.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
@@ -1965,13 +1965,13 @@
           "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
           "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
           "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-          "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+          "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
           "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
           "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
           "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
           "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
           "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
           "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -1990,7 +1990,7 @@
         "step": {
           "init": {
             "title": "Rozwiąż błąd panelu",
-            "description": "Ponowna próba nie została ukończona, więc zapisany błąd i raport pozostają dostępne.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport pomocy technicznej** i sprawdź zgłoszoną przyczynę przed kolejną próbą. Wyczyszczenie tego błędu nie zezwala na instalację.\n\n[Dowiedz się więcej]({learn_more_url})",
+            "description": "Ponowna próba nie została ukończona, więc zapisany błąd i raport pozostają dostępne.\n\nAby rozwiązać problem:\n1. Postępuj zgodnie z [instrukcją odzyskiwania]({repair_url}).\n2. Wybierz **Raport dla pomocy technicznej** i sprawdź zgłoszoną przyczynę przed kolejną próbą. Wyczyszczenie tego błędu nie zezwala na instalację.\n\n[Dowiedz się więcej]({learn_more_url})",
             "menu_options": {
               "retry": "Spróbuj ponownie",
               "send_report": "Wyślij do dewelopera",
@@ -2026,7 +2026,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "Panel nie odpowiada już zapisanemu urządzeniu docelowemu. Sprawdź go przed ponowną próbą.",
@@ -2128,7 +2128,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
+          "retrying": "Home Assistant sprawdza panel i ponawia zapisaną operację. Jeśli na ekranie panelu pojawi się pytanie Google Play Protect o wysłanie aplikacji do sprawdzenia pod kątem bezpieczeństwa, dotknij jednego z przycisków w tym oknie na panelu. Ponowna próba zaczeka na Twoją odpowiedź.\n\nAby rozwiązać problem:\n1. W razie potrzeby przeczytaj [wskazówki dotyczące ponownej próby]({repair_url}).\n2. Poczekaj tutaj na wynik, zanim zdecydujesz, co zrobić dalej.\n\n[Dowiedz się więcej]({learn_more_url})",
           "authorize_adb": "Nadal potrzebna jest zgoda w systemie Android na panelu {panel}.\n\nAby rozwiązać problem:\n1. Przeczytaj [instrukcję zatwierdzania ADB]({approval_url}).\n2. Na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij **Zezwól**.\n\nProces będzie kontynuowany automatycznie po udzieleniu zgody.\n\n[Dowiedz się więcej]({learn_more_url})"
         },
         "error": {
@@ -2147,13 +2147,13 @@
           "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
           "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
           "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-          "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+          "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
           "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
           "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
           "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
           "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
           "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
           "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -2180,13 +2180,13 @@
           "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
           "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
           "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-          "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+          "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
           "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
           "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
           "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
           "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
           "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
           "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -2218,7 +2218,7 @@
           },
           "authorize_adb": {
             "title": "Zezwól Home Assistant na dostęp do panelu {panel}",
-            "description": "Nie można usunąć Panel Assistant z panelu {panel}, dopóki panel nie zezwoli na połączenie ADB z Home Assistant.\n\nAby usunąć:\n1. Przeczytaj [kroki odzyskiwania]({recovery_url}), a następnie wybierz Zatwierdź, aby wysłać prośbę o zgodę.\n2. Na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij **Zezwól**.\n3. Poczekaj tutaj; pytanie o usunięcie pojawi się ponownie, gdy panel zezwoli na połączenie.\n\n[Dowiedz się więcej]({learn_more_url})"
+            "description": "Nie można usunąć Panel Assistant z panelu {panel}, dopóki panel nie zezwoli na połączenie ADB z Home Assistant.\n\nAby usunąć:\n1. Przeczytaj [kroki odzyskiwania]({recovery_url}), a następnie wybierz Zatwierdź, aby wysłać prośbę o zgodę.\n2. Na panelu {panel} zaznacz **Zawsze zezwalaj z tego komputera**, a następnie dotknij przycisku zatwierdzającego połączenie.\n3. Poczekaj tutaj; pytanie o usunięcie pojawi się ponownie, gdy panel zezwoli na połączenie.\n\n[Dowiedz się więcej]({learn_more_url})"
           },
           "confirm": {
             "title": "Usuń Panel Assistant z panelu {panel}",
@@ -2238,8 +2238,8 @@
           "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
           "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
           "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+          "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
           "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
           "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -2248,15 +2248,15 @@
           "removal_busy": "Inna operacja już zmienia ten panel. Nic nie zostało usunięte; spróbuj ponownie, gdy się zakończy.",
           "removal_adb_unreachable": "Home Assistant nie mógł połączyć się z panelem przez Android Debug Bridge (port 5555). Nic nie zostało usunięte. Sprawdź, czy panel jest włączony, a debugowanie przez sieć nadal aktywne, i spróbuj ponownie.",
           "removal_adb_lease": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant), a następnie spróbuj ponownie; nic więcej nie jest potrzebne. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-          "removal_adb_lease_switch_now": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant), a następnie spróbuj ponownie; nic więcej nie jest potrzebne. Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-          "removal_adb_lease_switch": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant), a następnie spróbuj ponownie; nic więcej nie jest potrzebne. Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+          "removal_adb_lease_switch_now": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Następnie spróbuj ponownie. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant. Następnie spróbuj ponownie. Nie musisz robić nic więcej.",
+          "removal_adb_lease_switch": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Następnie spróbuj ponownie. Nie musisz robić nic więcej. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
           "removal_adb_authorization": "Panel nie zaakceptował tej instancji Home Assistant dla Android Debug Bridge. Niczego nie usunięto. Najpierw wybierz „Zezwól na aktualizacje”, a następnie spróbuj ponownie.",
           "removal_panel_changed": "Pod adresem tego panelu odpowiada teraz inne urządzenie. Nic nie zostało usunięte.",
           "removal_approval_required": "Wzmocnione zabezpieczenia są włączone, więc przekazanie ekranu głównego z powrotem wymaga zatwierdzenia na samym panelu. Niczego nie zmieniono i Panel Assistant nadal jest zainstalowany. Zatwierdź prośbę na panelu, a następnie ponownie wybierz Zatwierdź.",
           "removal_no_replacement_home": "Panel nie mógł oddać ekranu głównego innemu launcherowi: nie ma na nim innej aplikacji ekranu głównego, więc Panel Assistant to jedyne, co może wyświetlać. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
           "removal_original_home_missing": "Panel nie mógł oddać ekranu głównego: {launcher}, launcher używany przed Panel Assistant, nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie {launcher} lub włącz go ponownie i spróbuj ponownie.",
           "removal_original_home_missing_unnamed": "Panel nie mógł oddać ekranu głównego: launcher używany przed Panel Assistant nie jest już zainstalowany lub jest wyłączony. Nic nie zostało usunięte, a panel nadal działa. Zainstaluj ponownie ten launcher lub włącz go ponownie i spróbuj ponownie.",
-          "removal_ownership_unreadable": "Panel nie mógł odczytać własnego zapisu wyłączonych aplikacji producenta. Nic nie zostało usunięte. Uruchom ponownie Panel Assistant na panelu, a potem spróbuj jeszcze raz.",
+          "removal_ownership_unreadable": "Panel nie mógł odczytać własnego rejestru aplikacji producenta, które sam wyłączył. Nic nie zostało usunięte. Uruchom ponownie Panel Assistant na panelu, a potem spróbuj jeszcze raz.",
           "removal_package_state_unknown": "Panel nie mógł odczytać, które aplikacje są zainstalowane ani która jest jego ekranem głównym. Nic nie zostało usunięte. Spróbuj ponownie za chwilę.",
           "removal_home_not_handed": "Panel nie potwierdził, że inny launcher przejął ekran główny, więc Panel Assistant nie został usunięty. Zainstaluj launcher lub ponownie włącz launcher producenta i spróbuj ponownie.",
           "removal_hand_back_unsupported": "Aplikacja Panel Assistant na tym panelu jest zbyt stara, aby przekazać jego ekran główny z powrotem. Niczego nie usunięto. Najpierw ją zaktualizuj, a następnie spróbuj ponownie.",
@@ -2351,7 +2351,7 @@
       },
       "authorize_adb": {
         "title": "Zezwól Home Assistant na panelu",
-        "description": "Wybierz „Zatwierdź”, a potem spójrz na ekran panelu {panel}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij **Zezwól**. Android może nazywać Home Assistant komputerem."
+        "description": "Wybierz „Zatwierdź”, a potem spójrz na ekran panelu {panel}: zaznacz **Zawsze zezwalaj z tego komputera**, a potem dotknij przycisku zatwierdzającego połączenie. Android może nazywać Home Assistant komputerem."
       },
       "updates": {
         "title": "Aktualizacje panelu",
@@ -2398,13 +2398,13 @@
       "invalid_install_address": "Wpisz tylko nazwę hosta lub adres IP panelu.",
       "install_resolution_failed": "Home Assistant nie może rozpoznać adresu tego panelu. Sprawdź adres i lokalny DNS, a następnie spróbuj ponownie.",
       "install_resolution_timeout": "Upłynął limit czasu lokalnego rozpoznawania nazwy, zanim adres panelu mógł zostać bezpiecznie ustalony. Sprawdź lokalny DNS, a następnie spróbuj ponownie.",
-      "install_too_many_addresses": "Ta nazwa hosta została rozpoznana jako zbyt wiele adresów, aby można było bezpiecznie ją przypiąć. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
+      "install_too_many_addresses": "Ta nazwa hosta wskazuje zbyt wiele adresów IP, aby można było bezpiecznie wybrać i przypiąć jeden z nich. Użyj dedykowanej lokalnej nazwy hosta lub prywatnego adresu IP.",
       "unsafe_install_target": "Instalacja jest dozwolona wyłącznie pod prywatnym lokalnym adresem IPv4 lub unikalnym lokalnym adresem IPv6. Nie podjęto żadnej próby nawiązania połączenia typu ADB.",
       "install_target_changed": "Nazwa hosta nie wskazuje już tego samego przypiętego adresu panelu. Nie wysłano klucza ADB ani instalacji. Sprawdź adres i zacznij od nowa.",
       "adb_unreachable": "Panel odpowiedział, ale nic nie odpowiedziało na jego porcie Android Debug Bridge (5555). Na panelu włącz Android Debug Bridge i zezwól na jego działanie przez sieć, a następnie spróbuj ponownie. Jeśli możesz podłączyć panel do komputera, na którym przeglądasz tę stronę, zainstaluj zamiast tego przez USB.",
       "adb_lease": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-      "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-      "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant). Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+      "adb_lease_switch_now": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant.",
+      "adb_lease_switch": "Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
       "adb_still_unauthorized": "Panel nie zaakceptował jeszcze tej instancji Home Assistant. Zatwierdź monit ADB na panelu, a następnie spróbuj ponownie.",
       "adb_credential_error": "Home Assistant nie mógł bezpiecznie wczytać ani zapisać swoich danych uwierzytelniających ADB. Nie podjęto próby zmiany panelu. Przed ponowną próbą sprawdź pamięć i logi Home Assistant.",
       "retained_or_ambiguous": "Panel może zawierać zachowany rekord pakietu Panel Assistant albo nie udało się dowieść, że pakietu nie ma. Nie wprowadzono żadnych zmian w panelu. Spróbuj ponownie tylko raz, jeśli połączenie było niestabilne; w przeciwnym razie postępuj zgodnie z krokami opisanymi pod adresem {recovery_address}. Nie odinstalowuj ani nie resetuj aplikacji bez zweryfikowanej kopii zapasowej.",
@@ -2413,8 +2413,8 @@
       "removal_busy": "Inna operacja już zmienia ten panel. Nic nie zostało usunięte; spróbuj ponownie, gdy się zakończy.",
       "removal_adb_unreachable": "Home Assistant nie mógł połączyć się z panelem przez Android Debug Bridge (port 5555). Nic nie zostało usunięte. Sprawdź, czy panel jest włączony, a debugowanie przez sieć nadal aktywne, i spróbuj ponownie.",
       "removal_adb_lease": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge na tym panelu jest wyłączony, a panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant), a następnie spróbuj ponownie; nic więcej nie jest potrzebne. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant. Jeśli panel działa w trybie Hardened, najpierw przełącz go z powrotem w tryb Relaxed na samym panelu, a następnie możesz włączyć „ADB przez sieć” na stronie ustawień panelu (port 8888).",
-      "removal_adb_lease_switch_now": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant), a następnie spróbuj ponownie; nic więcej nie jest potrzebne. Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to już teraz, ponieważ od kilku minut nie ma połączenia z Home Assistant. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
-      "removal_adb_lease_switch": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale utrzymuje Android Debug Bridge wyłączony, gdy ten Home Assistant zarządza panelem, również wtedy, gdy panel nie może połączyć się z Home Assistant. Aby ponownie go włączyć, pozwól panelowi znów połączyć się z Home Assistant (połączenie z własnym portem Home Assistant), a następnie spróbuj ponownie; nic więcej nie jest potrzebne. Możesz też na stronie ustawień panelu (port 8888) włączyć Network ADB w sekcji System (ustawienie zaawansowane); panel pozwala na to po kilku minutach bez połączenia z Home Assistant, czyli za około {minutes} minut od teraz. Możesz też uruchomić panel ponownie: po ponownym uruchomieniu Android Debug Bridge jest otwarty, dopóki panel ponownie nie połączy się z Home Assistant.",
+      "removal_adb_lease_switch_now": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, włącz opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). To ustawienie zaawansowane jest już dostępne. Jeśli opcja „Keep ADB off” jest tam włączona, włączenie ADB przez sieć ją wyłączy. Następnie spróbuj ponownie. Możesz też umożliwić panelowi ponowne połączenie z portem Home Assistant. Następnie spróbuj ponownie. Nie musisz robić nic więcej.",
+      "removal_adb_lease_switch": "Nic nie zostało usunięte. Aplikacja na panelu odpowiedziała, ale Android Debug Bridge jest na nim wyłączony, a panel nie może połączyć się z Home Assistant. Aby przywrócić dostęp przez ADB, umożliw panelowi ponowne połączenie z portem Home Assistant. Następnie spróbuj ponownie. Nie musisz robić nic więcej. Możesz też włączyć opcję „ADB przez sieć” w sekcji System na stronie ustawień panelu (port 8888). Jest to ustawienie zaawansowane, dostępne po kilku minutach bez połączenia panelu z Home Assistant, czyli za około {minutes} min. Możesz też ponownie uruchomić panel. Po ponownym uruchomieniu Android Debug Bridge jest dostępny do czasu, gdy panel ponownie połączy się z Home Assistant.",
       "removal_adb_authorization": "Panel nie zaakceptował tej instancji Home Assistant dla Android Debug Bridge. Niczego nie usunięto. Najpierw wybierz „Zezwól na aktualizacje”, a następnie spróbuj ponownie.",
       "removal_adb_authorization_unavailable": "Panel nie zezwolił tej instancji Home Assistant na korzystanie z Android Debug Bridge. Niczego nie usunięto. Sprawdź, czy panel jest włączony i odpowiada, a następnie spróbuj ponownie.",
       "removal_panel_changed": "Pod adresem tego panelu odpowiada teraz inne urządzenie. Nic nie zostało usunięte.",

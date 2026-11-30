@@ -968,7 +968,7 @@
   "issues": {
     "permissions_turned_off": {
       "title": "{panel} 上的某些应用权限未启用。",
-      "description": "Someone turned off {features} for the panel app in Android settings on {panel}. Home Assistant keeps that choice when it installs or updates the app, so the features that need them will not work until they are turned on again on the panel. This Repair clears itself the next time Home Assistant updates the app.\n\nTo fix:\n1. At the panel, follow the [Android permission guide]({permissions_url}) and allow {features} for Panel Assistant.\n2. If you meant to turn them off, select Ignore instead."
+      "description": "有人在 {panel} 的 Android 设置中关闭了面板应用的权限（{features}）。Home Assistant 在安装或更新应用时会保留此选择。这些权限在面板上重新开启前，依赖它们的功能将无法使用。Home Assistant 在安装或更新应用时确认这些权限均已开启后，此修复提示将自动消失。\n\n解决方法：\n1. 在面板上按照 [Android 权限指南]({permissions_url})操作，为 Panel Assistant 授予这些权限（{features}）。\n2. 如果您是有意关闭这些权限，请选择“忽略”。"
     },
     "panel_app_too_old": {
       "title": "{panel} 需要应用 {required_version}",
@@ -1005,7 +1005,7 @@
       "description": "{panel} 上的面板应用在恢复备份的中途停止，因此备份中的部分设置或面板状态可能缺失。\n\n解决方法：\n1. 在 Panel Assistant 侧边栏中打开该面板页面的[安装选项卡]({install_url})。\n2. 再次恢复同一个备份。\n\n[了解更多]({learn_more_url})"
     },
     "panel_proximity_setup": {
-      "title": "请在 {panel} 上设置接近传感器。",
+      "title": "可选：在 {panel} 上设置接近传感器。",
       "description": "{panel} 的接近传感器尚未设置，无法通过挥手唤醒。接近感应为可选功能，触摸屏幕始终可以唤醒面板。\n\n解决方法：\n1. 打开[接近传感器设置]({configure_url})，选择“在面板上设置接近传感器”。\n2. 站在 {panel} 前，按照屏幕上的说明操作（约一分钟）。保存校准结果后，此修复项会自动关闭。\n3. 如果不想挥手唤醒 {panel}，请关闭该面板的“挥手唤醒”开关，或选择“忽略”。\n\n[了解更多]({learn_more_url})"
     },
     "voice_microphone_silent": {
@@ -1112,7 +1112,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1172,7 +1172,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1232,7 +1232,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1292,7 +1292,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1352,7 +1352,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1412,7 +1412,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1472,7 +1472,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1532,7 +1532,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1556,7 +1556,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "Home Assistant 无法判断此次安装是否更改了面板。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**支持报告**”并检查面板后再重试。状态不明时，请勿重新安装、卸载或重置面板。\n\n[了解更多]({learn_more_url})",
+            "description": "Home Assistant 无法判断此次安装是否更改了面板。\n\n解决方法：\n1. 按照[恢复步骤]({repair_url})操作。\n2. 选择“**支持报告**”并检查面板后再重试。面板状态不明时，请勿重新安装或卸载应用，也不要重置面板。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "send_report": "发送给开发者",
@@ -1592,7 +1592,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1652,7 +1652,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1712,7 +1712,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -1777,7 +1777,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -1801,8 +1801,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -1821,7 +1821,7 @@
         "step": {
           "init": {
             "title": "解决面板错误",
-            "description": "更新传输在失败前的速度约为 {transfer_rate} KB/s。\n\n解决方法：\n1. 重启面板，然后选择 **重试**。\n2. 如果再次失败，请查看 **支持报告** 并按照[恢复步骤]({repair_url})操作。\n\n[了解更多]({learn_more_url})",
+            "description": "更新传输在失败前的速度约为 {transfer_rate} KB/s。\n\n解决方法：\n1. 重启面板，然后选择 **重试**。请参阅[恢复步骤]({repair_url})。\n2. 如果再次失败，请查看 **支持报告** 并按照[恢复步骤]({repair_url})操作。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "retry": "重试",
               "authorize_adb": "允许更新",
@@ -1862,7 +1862,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -1886,8 +1886,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -1947,7 +1947,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -1970,8 +1970,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2026,7 +2026,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
           "retry_target_changed": "面板不再与保存的目标一致。重试前请检查面板。",
@@ -2128,7 +2128,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果 Google Play Protect 在面板上询问是否要发送应用进行安全检查，请在面板上点按提示中的任一按钮。点按后，重试才会继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -2152,8 +2152,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2185,8 +2185,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2238,8 +2238,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥或安装内容。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以将面板连接到您当前用于浏览的计算机，请改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+          "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2248,15 +2248,15 @@
           "removal_busy": "另一项操作正在更改此面板。未移除任何内容；请在该操作完成后重试。",
           "removal_adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。未移除任何内容。请确认面板已开启且网络调试仍处于启用状态，然后重试。",
           "removal_adb_lease": "未移除任何内容。面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。然后重试。或者恢复面板与 Home Assistant 自身端口的连接，然后重试即可。",
+          "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接，然后重试即可。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
           "removal_adb_authorization": "面板尚未接受此 Home Assistant 实例的 Android Debug Bridge 连接。未移除任何内容。请先选择“允许更新”，然后重试。",
           "removal_panel_changed": "此面板的地址现在由另一台设备响应。未移除任何内容。",
           "removal_approval_required": "已开启强化安全模式，因此交还主屏幕必须在面板上批准。未做任何更改，Panel Assistant 仍已安装。请在面板上批准请求，然后再次提交。",
           "removal_no_replacement_home": "面板无法把主屏幕交给其他启动器：面板上没有其他主屏幕应用，因此只能显示 Panel Assistant。未移除任何内容，面板仍可正常使用。请安装一个启动器或重新启用厂商启动器，然后重试。",
           "removal_original_home_missing": "面板无法交还主屏幕：它在 Panel Assistant 之前使用的启动器 {launcher} 已卸载或已停用。未移除任何内容，面板仍可正常使用。请重新安装或重新启用 {launcher}，然后重试。",
           "removal_original_home_missing_unnamed": "面板无法交还主屏幕：它在 Panel Assistant 之前使用的启动器已卸载或已停用。未移除任何内容，面板仍可正常使用。请重新安装或重新启用该启动器，然后重试。",
-          "removal_ownership_unreadable": "面板无法读取它自己关于已停用厂商应用的记录。未移除任何内容。请在面板上重新启动 Panel Assistant，然后重试。",
+          "removal_ownership_unreadable": "面板无法读取自己的记录，其中记载了由它停用的厂商应用。未移除任何内容。请在面板上重新启动 Panel Assistant，然后重试。",
           "removal_package_state_unknown": "面板无法读取已安装哪些应用或哪个是其主屏幕。未移除任何内容。请稍后重试。",
           "removal_home_not_handed": "面板没有确认其他启动器已接管主屏幕，因此未移除 Panel Assistant。请安装一个启动器或重新启用厂商启动器，然后重试。",
           "removal_hand_back_unsupported": "此面板上的 Panel Assistant 应用版本过旧，无法交还主屏幕。未移除任何内容。请先更新应用，然后重试。",
@@ -2341,7 +2341,7 @@
           "owner_report": "设备所有者硬件报告"
         },
         "menu_option_descriptions": {
-          "remove_app": "把主屏幕交还给面板自带的启动器，然后卸载该应用。"
+          "remove_app": "把主屏幕交还给面板原先的启动器，然后卸载该应用。"
         }
       },
       "onboarding": {
@@ -2403,8 +2403,8 @@
       "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
       "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
       "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-      "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-      "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+      "adb_lease_switch_now": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。或者恢复面板与 Home Assistant 自身端口的连接。",
+      "adb_lease_switch": "面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
       "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
       "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
       "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2413,8 +2413,8 @@
       "removal_busy": "另一项操作正在更改此面板。未移除任何内容；请在该操作完成后重试。",
       "removal_adb_unreachable": "Home Assistant 无法通过 Android Debug Bridge（端口 5555）连接到面板。未移除任何内容。请确认面板已开启且网络调试仍处于启用状态，然后重试。",
       "removal_adb_lease": "未移除任何内容。面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-      "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-      "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口），然后重试；无需其他操作。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+      "removal_adb_lease_switch_now": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。面板现在已允许此操作。如果“Keep ADB off”已开启，此操作会将它关闭。然后重试。或者恢复面板与 Home Assistant 自身端口的连接，然后重试即可。",
+      "removal_adb_lease_switch": "未移除任何内容。面板应用有响应，但面板上的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用 ADB，请恢复面板与 Home Assistant 自身端口的连接，然后重试即可。或者在面板自己的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（Network ADB，高级设置）。与 Home Assistant 断开连接几分钟后，面板才会允许此操作。从现在起还需大约 {minutes} 分钟。或者重启面板。重启后，Android Debug Bridge 会保持开放，直到面板重新连接 Home Assistant。",
       "removal_adb_authorization": "面板尚未接受此 Home Assistant 实例的 Android Debug Bridge 连接。未移除任何内容。请先选择“允许更新”，然后重试。",
       "removal_adb_authorization_unavailable": "面板尚未授权此 Home Assistant 实例使用 Android 调试桥。未移除任何内容。请检查面板是否已开机且能响应，然后重试。",
       "removal_panel_changed": "此面板的地址现在由另一台设备响应。未移除任何内容。",
