@@ -258,9 +258,12 @@ async def ws_gestures_reset(
 async def _async_perform(hass: HomeAssistant, entry: ConfigEntry, trigger: str) -> None:
     # The panel resolved the gesture against the fleet map it last applied,
     # which is the current one only once it has acknowledged this revision.
+    # That map is pinned here, and the gesture is dropped if a newer one
+    # replaces it while the panel's own choices are being read.
     shared = async_get_shared_settings(hass)
     session = async_get_sessions(hass).get(entry.entry_id)
-    if session is None or session.shared_settings_applied != shared.revision:
+    revision, bindings = shared.revision, dict(shared.gestures["bindings"])
+    if session is None or session.shared_settings_applied != revision:
         _LOGGER.warning(
             "%s: gesture %s not run; the panel has not applied the current gesture map",
             entry.title,
@@ -278,7 +281,14 @@ async def _async_perform(hass: HomeAssistant, entry: ConfigEntry, trigger: str) 
             trigger,
         )
         return
-    chosen = effective_action(trigger, overrides, shared.gestures["bindings"])
+    if shared.revision != revision:
+        _LOGGER.warning(
+            "%s: gesture %s not run; the gesture map changed meanwhile",
+            entry.title,
+            trigger,
+        )
+        return
+    chosen = effective_action(trigger, overrides, bindings)
     if not runs_in_home_assistant(chosen):
         _LOGGER.debug(
             "%s: gesture %s is %s here, which the panel runs itself",

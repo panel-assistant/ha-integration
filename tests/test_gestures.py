@@ -29,7 +29,10 @@ from custom_components.panel_assistant.shared_settings import (
     STORAGE_KEY,
     async_get_shared_settings,
 )
-from custom_components.panel_assistant.transport_sessions import SIGNAL_SIDEBAR
+from custom_components.panel_assistant.transport_sessions import (
+    SIGNAL_SIDEBAR,
+    async_get_sessions,
+)
 from tests.test_shared_settings import POLICY, seed_log_policy
 from tests.test_transport import (
     BUTTON_EVENT,
@@ -711,3 +714,63 @@ async def test_gesture_commands_need_an_administrator(
     ):
         reply = await _send(client, message)
         assert reply["error"]["code"] == "unauthorized", reply
+
+
+async def test_a_map_replaced_while_the_panel_is_read_runs_nothing(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WsClientFactory,
+    hass_read_only_access_token: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await _scripts(hass)
+    seen = async_capture_events(hass, SEEN)
+    panel = await _connect(
+        hass, hass_ws_client, hass_read_only_access_token, offer={}, overrides={}
+    )
+    try:
+        await _bind(hass, hass_ws_client, "two_down", "script:script.bedtime")
+        session = async_get_sessions(hass).get(entry.entry_id)
+        shared = async_get_shared_settings(hass)
+        old_revision = shared.revision
+        assert session.shared_settings_applied == old_revision
+
+        captured = asyncio.get_running_loop().create_future()
+        send = panel.ws.send_json_auto_id
+        config_count = len(panel.ops("config.values"))
+
+        async def pause_first_read(message):
+            reads = panel.ops("config.values")
+            if (
+                len(reads) == config_count + 1
+                and message.get("type") == "panel_assistant/command_result"
+                and message.get("command_id") == reads[-1]["command_id"]
+                and not captured.done()
+            ):
+                captured.set_result(message)
+                return
+            return await send(message)
+
+        monkeypatch.setattr(panel.ws, "send_json_auto_id", pause_first_read)
+        await panel.gesture("two_down")
+        held_ok = await asyncio.wait_for(captured, timeout=2)
+        assert held_ok["outcome"] == "applied"
+        assert json.loads(held_ok["result"]["settings"]["gesture_overrides"]) == {}
+
+        panel.apply_outcome = "refused"
+        admin = await hass_ws_client(hass)
+        reply = await _send(
+            admin,
+            {"type": SET, "trigger": "two_down", "action": "script:script.goodnight"},
+        )
+        assert reply["success"], reply
+        assert reply["result"]["bindings"]["two_down"] == "script:script.goodnight"
+        assert panel.ops(APPLY)[-1]["args"]["revision"] == old_revision + 1
+        assert shared.revision == old_revision + 1
+        assert session.shared_settings_applied == old_revision
+
+        await send(held_ok)
+        await _settle(hass)
+        assert [event.data["ran"] for event in seen] == []
+    finally:
+        panel.stop()
