@@ -80,7 +80,7 @@
       },
       "reconnect_removed": {
         "title": "Entferntes Panel erneut verbinden",
-        "description": "Öffne auf dem Panel unter {address} die Einstellungen und wähle „Home Assistant-Verbindung“. Prüfe die Adresse von Home Assistant und melde dich über „Browser-Anmeldung“ erneut an. Schließe die Einrichtung auf dem Panel ab und wähle hier „Absenden“."
+        "description": "Öffne auf dem Panel unter {address} die Einstellungen und wähle „Home Assistant-Verbindung“. Prüfe die Adresse von Home Assistant und melde dich über „Browser-Anmeldung“ erneut an. Schließe die Einrichtung auf dem Panel ab, falls dort noch Schritte angezeigt werden, und wähle hier „OK“."
       },
       "panel_setup": {
         "title": "Panel-Einrichtung abschließen",
@@ -477,7 +477,7 @@
             "name": "Zuletzt gemeldeter freier Speicherplatz (B)"
           },
           "total_bytes": {
-            "name": "Kapazität des Datenvolume (B)"
+            "name": "Kapazität des Datenvolumens (B)"
           },
           "available_change_bytes": {
             "name": "Änderung des freien Speicherplatzes (B)"
@@ -2054,7 +2054,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
+          "retrying": "Home Assistant prüft das Panel und versucht den gespeicherten Vorgang erneut. Wenn Google Play Protect auf dem Panel fragt, ob die App zur Sicherheitsprüfung gesendet werden soll, tippe dort auf eine der angebotenen Schaltflächen. Der erneute Versuch wartet auf deine Auswahl.\n\nSo behebst du das Problem:\n1. Lies bei Bedarf die [Hinweise zum erneuten Versuch]({repair_url}).\n2. Warte hier auf das Ergebnis, bevor du entscheidest, was du als Nächstes tust.\n\n[Mehr erfahren]({learn_more_url})",
           "authorize_adb": "Die Android-Zustimmung auf {panel} ist noch erforderlich.\n\nSo behebst du das Problem:\n1. Lies die [Schritte zur ADB-Zustimmung]({approval_url}).\n2. Aktiviere auf {panel} **Von diesem Computer immer zulassen** und tippe dann auf **Zulassen**.\n\nNach der Zustimmung wird der Vorgang automatisch fortgesetzt.\n\n[Mehr erfahren]({learn_more_url})"
         },
         "error": {
@@ -2073,13 +2073,13 @@
           "invalid_install_address": "Gib nur den Hostnamen oder die IP-Adresse des Panels ein.",
           "install_resolution_failed": "Home Assistant konnte diese Paneladresse nicht auflösen. Prüfe die Adresse und das lokale DNS und versuche es erneut.",
           "install_resolution_timeout": "Bei der lokalen Namensauflösung trat eine Zeitüberschreitung auf, bevor die Paneladresse sicher festgelegt werden konnte. Prüfe das lokale DNS und versuche es erneut.",
-          "install_too_many_addresses": "Dieser Hostname wurde in zu viele Adressen aufgelöst, um ihn sicher festzulegen. Verwende einen dedizierten lokalen Hostnamen oder eine private IP-Adresse.",
+          "install_too_many_addresses": "Dieser Hostname wurde in zu viele Adressen aufgelöst, um eine Paneladresse sicher festzulegen. Verwende einen dedizierten lokalen Hostnamen oder eine private IP-Adresse.",
           "unsafe_install_target": "Die Installation ist nur auf einer privaten lokalen IPv4-Adresse oder einer Unique-Local-IPv6-Adresse zulässig. Es wurde keine ADB-Verbindung versucht.",
           "install_target_changed": "Der Hostname wird nicht mehr in dieselbe festgelegte Paneladresse aufgelöst. Es wurden weder ein ADB-Schlüssel noch eine Installation gesendet. Prüfe die Adresse und beginne erneut.",
           "adb_unreachable": "Das Panel hat geantwortet, aber auf seinem Android-Debug-Bridge-Port (5555) kam keine Antwort. Aktiviere auf dem Panel Android Debug Bridge und erlaube den Zugriff über das Netzwerk, und versuche es erneut. Wenn du das Panel an den Computer anschließen kannst, auf dem du gerade surfst, installiere stattdessen über USB.",
           "adb_lease": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet. Wenn das Panel im Hardened-Modus ist, wechsle zuerst direkt am Panel zurück in den Relaxed-Modus. Danach kannst du „Netzwerk-ADB“ auf der Einstellungsseite des Panels (Port 8888) einschalten.",
-          "adb_lease_switch_now": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies jetzt, da es seit einigen Minuten keine Verbindung zu Home Assistant hat. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
-          "adb_lease_switch": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies, sobald es seit einigen Minuten keine Verbindung zu Home Assistant hat, also in etwa weiteren {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+          "adb_lease_switch_now": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung „Netzwerk-ADB“, um ADB wieder verfügbar zu machen. Das Panel lässt dies jetzt zu. Wenn dort „ADB ausgeschaltet lassen“ aktiviert ist, wird diese Einstellung dadurch deaktiviert. Oder lass das Panel Home Assistant wieder erreichen (über die Verbindung zum eigenen Port von Home Assistant).",
+          "adb_lease_switch": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Damit ADB wieder verfügbar wird, lass das Panel Home Assistant wieder erreichen (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung „Netzwerk-ADB“. Das Panel lässt dies zu, nachdem es einige Minuten lang keine Verbindung zu Home Assistant hatte, also in etwa {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
           "adb_still_unauthorized": "Das Panel hat diese Home Assistant-Instanz noch nicht akzeptiert. Bestätige die ADB-Aufforderung auf dem Panel und versuche es erneut.",
           "adb_credential_error": "Home Assistant konnte seine ADB-Anmeldedaten nicht sicher laden oder dauerhaft speichern. Es wurde keine Änderung am Panel versucht. Prüfe vor einem erneuten Versuch den Speicher und die Protokolle von Home Assistant.",
           "retained_or_ambiguous": "Das Panel enthält möglicherweise einen zurückbehaltenen Paketeintrag von Panel Assistant, oder es konnte nicht nachgewiesen werden, dass das Paket nicht vorhanden ist. Am Panel wurde nichts geändert. Versuche es einmal erneut, falls die Verbindung instabil war; folge andernfalls den Schritten unter {recovery_address}. Deinstalliere die App nicht und setze sie nicht zurück, wenn keine verifizierte Sicherung vorhanden ist.",
@@ -2638,7 +2638,7 @@
         },
         "error": {
           "panel_not_ready": "{panel} ist noch nicht bereit: Es hat nicht geantwortet, seine eigene Einrichtung ist nicht abgeschlossen oder die Anfrage, es als Startbildschirm festzulegen, ist noch nicht abgeschlossen. Prüfe, ob das Panel eingeschaltet und seine Einrichtung abgeschlossen ist, und wähle dann erneut Absenden.\n\nErgebnis der Prüfung: {reason}",
-          "panel_busy": "Ein anderer Vorgang verwendet {panel}. Wähle erneut Absenden, sobald er abgeschlossen ist.",
+          "panel_busy": "Ein anderer Vorgang verwendet {panel}. Wähle erneut „OK“, sobald er abgeschlossen ist.",
           "panel_not_loaded": "Home Assistant hat {panel} noch nicht geladen. Prüfe unter „Einstellungen → Geräte & Dienste“, ob Panel Assistant für dieses Panel aktiviert und vollständig geladen ist. Wähle dann erneut „OK“.",
           "panel_unreachable": "Home Assistant konnte {panel} nicht erreichen. Prüfe, ob das Panel eingeschaltet und mit dem Netzwerk verbunden ist. Wähle dann erneut „OK“.",
           "panel_setup_incomplete": "Die Einrichtung auf {panel} läuft noch. Schließe sie am Panel ab und wähle dann erneut „OK“, falls diese Reparatur noch geöffnet ist.",
@@ -2659,13 +2659,13 @@
           "invalid_install_address": "Gib nur den Hostnamen oder die IP-Adresse des Panels ein.",
           "install_resolution_failed": "Home Assistant konnte diese Paneladresse nicht auflösen. Prüfe die Adresse und das lokale DNS und versuche es erneut.",
           "install_resolution_timeout": "Bei der lokalen Namensauflösung trat eine Zeitüberschreitung auf, bevor die Paneladresse sicher festgelegt werden konnte. Prüfe das lokale DNS und versuche es erneut.",
-          "install_too_many_addresses": "Dieser Hostname wurde in zu viele Adressen aufgelöst, um ihn sicher festzulegen. Verwende einen dedizierten lokalen Hostnamen oder eine private IP-Adresse.",
+          "install_too_many_addresses": "Dieser Hostname wurde in zu viele Adressen aufgelöst, um eine Paneladresse sicher festzulegen. Verwende einen dedizierten lokalen Hostnamen oder eine private IP-Adresse.",
           "unsafe_install_target": "Die Installation ist nur auf einer privaten lokalen IPv4-Adresse oder einer Unique-Local-IPv6-Adresse zulässig. Es wurde keine ADB-Verbindung versucht.",
           "install_target_changed": "Der Hostname wird nicht mehr in dieselbe festgelegte Paneladresse aufgelöst. Es wurden weder ein ADB-Schlüssel noch eine Installation gesendet. Prüfe die Adresse und beginne erneut.",
           "adb_unreachable": "Das Panel hat geantwortet, aber auf seinem Android-Debug-Bridge-Port (5555) kam keine Antwort. Aktiviere auf dem Panel Android Debug Bridge und erlaube den Zugriff über das Netzwerk, und versuche es erneut. Wenn du das Panel an den Computer anschließen kannst, auf dem du gerade surfst, installiere stattdessen über USB.",
           "adb_lease": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet. Wenn das Panel im Hardened-Modus ist, wechsle zuerst direkt am Panel zurück in den Relaxed-Modus. Danach kannst du „Netzwerk-ADB“ auf der Einstellungsseite des Panels (Port 8888) einschalten.",
-          "adb_lease_switch_now": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies jetzt, da es seit einigen Minuten keine Verbindung zu Home Assistant hat. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
-          "adb_lease_switch": "Die Panel-App hat geantwortet, hält Android Debug Bridge aber ausgeschaltet, solange dieser Home Assistant das Panel verwaltet, auch wenn das Panel Home Assistant nicht erreichen kann. Um den Zugriff wiederherzustellen, ermögliche dem Panel wieder den Zugriff auf Home Assistant (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der eigenen Einstellungsseite des Panels (Port 8888) Network ADB unter System (eine erweiterte Einstellung); das Panel erlaubt dies, sobald es seit einigen Minuten keine Verbindung zu Home Assistant hat, also in etwa weiteren {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
+          "adb_lease_switch_now": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung „Netzwerk-ADB“, um ADB wieder verfügbar zu machen. Das Panel lässt dies jetzt zu. Wenn dort „ADB ausgeschaltet lassen“ aktiviert ist, wird diese Einstellung dadurch deaktiviert. Oder lass das Panel Home Assistant wieder erreichen (über die Verbindung zum eigenen Port von Home Assistant).",
+          "adb_lease_switch": "Die Panel-App hat geantwortet, aber Android Debug Bridge ist auf diesem Panel ausgeschaltet und das Panel kann Home Assistant nicht erreichen. Damit ADB wieder verfügbar wird, lass das Panel Home Assistant wieder erreichen (über die Verbindung zum eigenen Port von Home Assistant). Oder aktiviere auf der Einstellungsseite des Panels (Port 8888) unter System die erweiterte Einstellung „Netzwerk-ADB“. Das Panel lässt dies zu, nachdem es einige Minuten lang keine Verbindung zu Home Assistant hatte, also in etwa {minutes} Minuten. Oder starte das Panel neu: Android Debug Bridge ist nach einem Neustart geöffnet, bis sich das Panel wieder mit Home Assistant verbindet.",
           "adb_still_unauthorized": "Das Panel hat diese Home Assistant-Instanz noch nicht akzeptiert. Bestätige die ADB-Aufforderung auf dem Panel und versuche es erneut.",
           "adb_credential_error": "Home Assistant konnte seine ADB-Anmeldedaten nicht sicher laden oder dauerhaft speichern. Es wurde keine Änderung am Panel versucht. Prüfe vor einem erneuten Versuch den Speicher und die Protokolle von Home Assistant.",
           "retained_or_ambiguous": "Das Panel enthält möglicherweise einen zurückbehaltenen Paketeintrag von Panel Assistant, oder es konnte nicht nachgewiesen werden, dass das Paket nicht vorhanden ist. Am Panel wurde nichts geändert. Versuche es einmal erneut, falls die Verbindung instabil war; folge andernfalls den Schritten unter {recovery_address}. Deinstalliere die App nicht und setze sie nicht zurück, wenn keine verifizierte Sicherung vorhanden ist.",
@@ -2718,7 +2718,7 @@
         }
       },
       "onboarding": {
-        "title": "Panel-Einrichtung beenden",
+        "title": "Panel-Einrichtung abschließen",
         "description": "Öffne die [Einrichtungsseite des Panels]({setup_url}). Sie öffnet sich in einem neuen Tab; öffne sie auf einem Gerät im selben Netzwerk wie das Panel. Schließe dort die Schritte ab, komm dann zurück und wähle „Fertig“.",
         "submit": "Fertig"
       },
@@ -2792,7 +2792,7 @@
     "abort": {
       "store_prerelease_on": "Vorabversionen sind im Store aktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
       "store_prerelease_off": "Vorabversionen sind im Store deaktiviert.\n\n[Panel Assistant im Store öffnen]({store_url})",
-      "store_prerelease_disabled": "Öffne auf der HACS-Geräteseite unter Deaktivierte Entitäten den Eintrag Vorabversion. Schalte in den Einstellungen dieses Eintrags die Option Aktiviert ein und wähle Aktualisieren. Schalte anschließend Vorabversion ein, sobald der Schalter angezeigt wird.\n\n[HACS-Gerät öffnen]({store_url})",
+      "store_prerelease_disabled": "Öffne auf der HACS-Geräteseite die Liste der deaktivierten Entitäten und wähle „Pre-release“. Schalte in den Einstellungen der Entität „Aktiviert“ ein und wähle „Aktualisieren“. Schalte anschließend den Schalter „Pre-release“ ein, sobald er angezeigt wird.\n\n[HACS-Gerät öffnen]({store_url})",
       "store_prerelease_unknown": "Die Einstellung für Vorabversionen im Store ist nicht verfügbar.\n\n[Panel Assistant im Store öffnen]({store_url})",
       "removed_entry_deleted": "Panel Assistant wurde entfernt und das Panel aus Home Assistant gelöscht.",
       "panel_connected": "Das Panel ist eingerichtet und mit Home Assistant verbunden."

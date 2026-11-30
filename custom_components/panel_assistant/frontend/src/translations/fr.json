@@ -219,7 +219,7 @@
     "webview": "WebView"
   },
   "allPanels": {
-    "menu": "Ouvrir le menu",
+    "menu": "Menu",
     "allPanels": "Tous les panneaux",
     "panelsGroup": "Panneaux",
     "tabOverview": "Vue d’ensemble",
@@ -718,7 +718,7 @@
     "removedPanelName": "{panel} (supprimé)",
     "lastBackup": "Dernière sauvegarde : {time} · {reason}",
     "noBackups": "Aucune sauvegarde pour le moment",
-    "automaticBackupsUnavailable": "Les sauvegardes automatiques nécessitent une application de panneau connectée capable de sauvegarder sans confirmation. Une sauvegarde manuelle peut demander une confirmation sur le panneau.",
+    "automaticBackupsUnavailable": "Les sauvegardes automatiques nécessitent une application de panneau connectée capable de sauvegarder sans confirmation. L’option « Sauvegarder maintenant » peut demander une confirmation sur le panneau.",
     "whenBackedUp": "La première sauvegarde se fera lors de la prochaine vérification quotidienne. Pour la créer tout de suite, choisissez « Sauvegarder maintenant ».",
     "checkStored": "Dernière vérification : {time} · Les paramètres avaient changé, une sauvegarde a donc été conservée.",
     "checkUnchanged": "Dernière vérification : {time} · Aucun changement.",

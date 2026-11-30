@@ -159,7 +159,7 @@
       "panel_setup": "现在请完成面板设置。设置页面就在面板自己的屏幕上。也可以使用与面板处在同一网络中的设备，在这里打开[设置页面]({setup_url})。\n\n面板设置完成后，流程将自动继续。"
     },
     "error": {
-      "reconnect_pending": "Home Assistant 正在等待面板完成设置并使用新登录的账号连接。",
+      "reconnect_pending": "Home Assistant 仍在等待面板完成设置，并在重新登录后建立连接。",
       "panel_setup_not_finished": "面板尚未完成设置。请完成设置页面，然后再次选择“提交”。",
       "panel_setup_refused": "面板拒绝说明其设置是否已完成。它的回复是：{refusal}。请选择“提交”以重试。",
       "old_app_installed": "此面板仍在运行旧版 ha-paneld 应用。请按照[安全恢复步骤]({old_app_help_url})操作：导出其设置，卸载旧应用，移除其现有的 Panel Assistant 条目（如有），然后使用当前版本的 Panel Assistant 重新添加面板。完成面板设置并在 Home Assistant 中选择“提交”，导入设置，然后重新登录 Home Assistant。请检查导入预览；MQTT 设置不会迁移。",
@@ -1227,7 +1227,7 @@
         },
         "abort": {
           "entry_removed": "Home Assistant 中已不再配置此面板。\n\n解决方法：\n1. 如果希望重新添加，请[打开 Panel Assistant 设备页面](/config/integrations/integration/panel_assistant)。\n2. 否则，请关闭此对话框。\n\n[了解更多]({learn_more_url})",
-          "binding_installation_changed": "此面板的账户连接请求已失效。\n\n解决方法：\n1. 允许其他账户连接前，请在[修复](/config/repairs)中检查新请求。\n\n[了解更多]({learn_more_url})",
+          "binding_installation_changed": "此面板的账户连接请求已失效。\n\n解决方法：\n1. 如果有新请求，请先在[修复](/config/repairs)中查看，再允许其他账户连接。\n\n[了解更多]({learn_more_url})",
           "user_unavailable": "发起请求的用户已不存在或已停用；未作任何更改。\n\n解决方法：\n1. [检查面板的登录账户]({configure_url})。\n2. 使用希望此面板使用的有效账户登录，然后仅确认您认识的请求。\n\n[了解更多]({learn_more_url})"
         }
       }
@@ -2054,7 +2054,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
+          "retrying": "Home Assistant 正在检查面板，并重试已保存的操作。如果面板上出现 Google Play Protect 提示，询问是否发送应用以进行安全检查，请在面板上点按该提示中的任意一个按钮。重试会在您点按后继续。\n\n解决方法：\n1. 如有需要，阅读[重试指南]({repair_url})。\n2. 请在此处等待结果，再决定下一步操作。\n\n[了解更多]({learn_more_url})",
           "authorize_adb": "仍需在 {panel} 上获得 Android 批准。\n\n解决方法：\n1. 阅读 [ADB 授权步骤]({approval_url})。\n2. 在 {panel} 上勾选“**一律允许使用这台计算机进行调试**”，然后点按“**允许**”。\n\n获得批准后将自动继续。\n\n[了解更多]({learn_more_url})"
         },
         "error": {
@@ -2078,8 +2078,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板现在允许此操作。如果其中的“保持 ADB 关闭”已打开，此操作会将其关闭。也可以让面板重新连接到 Home Assistant 自身的端口。",
+          "adb_lease_switch": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请让面板重新连接到 Home Assistant 自身的端口。或者，在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板与 Home Assistant 断开连接几分钟后才允许此操作，从现在起还需大约 {minutes} 分钟。也可以重启面板：重启后，Android Debug Bridge 会保持开放，直到面板重新连接到 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2664,8 +2664,8 @@
           "install_target_changed": "该主机名解析出的地址已不再是之前固定的面板地址。未发送 ADB 密钥，也未执行安装。请检查地址并重新开始。",
           "adb_unreachable": "面板有响应，但其 Android Debug Bridge 端口（5555）没有响应。请在面板上开启 Android Debug Bridge 并允许通过网络访问，然后再试一次。如果可以把面板插到您正在使用的这台计算机上，也可以改用 USB 安装。",
           "adb_lease": "面板应用有响应，但此面板的 Android Debug Bridge 已关闭，且面板无法访问 Home Assistant。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。如果面板处于强化模式，请先直接在面板上切换回宽松模式，然后即可在面板自身的设置页面（端口 8888）启用“网络 ADB”。",
-          "adb_lease_switch_now": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；由于面板与 Home Assistant 的连接已中断几分钟，现在面板已允许此操作。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
-          "adb_lease_switch": "面板应用有响应，但在此 Home Assistant 管理面板期间，它会保持 Android Debug Bridge 关闭；即使面板无法访问 Home Assistant，也会继续保持关闭。要重新启用它，请让面板再次能够访问 Home Assistant（即连接到 Home Assistant 自身的端口）。或者，在面板自身的设置页面（端口 8888）中，打开“系统”下的 Network ADB（高级设置）；与 Home Assistant 的连接中断几分钟后，面板才会允许此操作，从现在起还需大约 {minutes} 分钟。或者重启面板：重启后 Android Debug Bridge 会保持开放，直到面板再次连接到 Home Assistant。",
+          "adb_lease_switch_now": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板现在允许此操作。如果其中的“保持 ADB 关闭”已打开，此操作会将其关闭。也可以让面板重新连接到 Home Assistant 自身的端口。",
+          "adb_lease_switch": "面板应用有响应，但此面板上的 Android Debug Bridge 已关闭，而且面板无法访问 Home Assistant。要恢复访问，请让面板重新连接到 Home Assistant 自身的端口。或者，在面板自身的设置页面（端口 8888）中打开“系统”下的“网络 ADB”（高级设置）。面板与 Home Assistant 断开连接几分钟后才允许此操作，从现在起还需大约 {minutes} 分钟。也可以重启面板：重启后，Android Debug Bridge 会保持开放，直到面板重新连接到 Home Assistant。",
           "adb_still_unauthorized": "面板尚未接受此 Home Assistant 实例。请在面板上批准 ADB 提示，然后重试。",
           "adb_credential_error": "Home Assistant 无法安全加载或持久保存其 ADB 凭据。未尝试更改面板。请先检查 Home Assistant 存储和日志，再重试。",
           "retained_or_ambiguous": "面板可能保留了 Panel Assistant 软件包记录，或无法证明面板上不存在该软件包。未更改面板。如果连接不稳定，请重试一次；否则，请按照 {recovery_address} 中的步骤操作。在备份经过验证之前，请勿卸载或重置应用。",
@@ -2792,7 +2792,7 @@
     "abort": {
       "store_prerelease_on": "商店已启用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "store_prerelease_off": "商店已禁用预发布版本。\n\n[在商店中打开 Panel Assistant]({store_url})",
-      "store_prerelease_disabled": "在 HACS 设备页面的“已禁用的实体”中，打开“预发行版本”。在其设置中打开“已启用”，然后选择“更新”。出现“预发行版本”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
+      "store_prerelease_disabled": "在 HACS 设备页面展开已禁用的实体列表，然后打开“Pre-release”。在其设置中打开“已启用”，然后选择“更新”。出现“Pre-release”开关后，将其打开。\n\n[打开 HACS 设备]({store_url})",
       "store_prerelease_unknown": "无法读取商店的预发布设置。\n\n[在商店中打开 Panel Assistant]({store_url})",
       "removed_entry_deleted": "已移除 Panel Assistant，并已从 Home Assistant 删除该面板。",
       "panel_connected": "面板已设置完成，并已连接到 Home Assistant。"

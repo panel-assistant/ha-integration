@@ -67,7 +67,7 @@
         }
       },
       "found_unconfigured": {
-        "title": "Voltooi de paneelinstallatie",
+        "title": "Voltooi de paneelconfiguratie",
         "description": "De app Panel Assistant {version} is geïnstalleerd op {address}, maar de installatie is nog niet voltooid en het paneel is nog niet verbonden met Home Assistant. Home Assistant kan de installatiewizard van het paneel openen en het paneel verbinden zodra de installatie klaar is.",
         "menu_options": {
           "panel_setup": "De installatiewizard openen",
@@ -80,7 +80,7 @@
       },
       "reconnect_removed": {
         "title": "Verwijderd paneel opnieuw verbinden",
-        "description": "Open op het paneel met adres {address} de instellingen en kies ‘Home Assistant-verbinding’. Controleer het adres van Home Assistant en meld je opnieuw aan via ‘Inloggen via de browser’. Rond de installatie op het paneel af en kies hier ‘Verzenden’."
+        "description": "Open op het paneel met adres {address} de instellingen en kies ‘Home Assistant-verbinding’. Controleer het adres van Home Assistant en meld je opnieuw aan via ‘Inloggen via de browser’. Rond eventuele resterende configuratiestappen op het paneel af en bevestig daarna dit formulier."
       },
       "panel_setup": {
         "title": "Rond de installatie van het paneel af",
@@ -159,7 +159,7 @@
       "panel_setup": "Rond nu de configuratie van het paneel af. De configuratiepagina staat op het scherm van het paneel zelf. Je kunt de [configuratiepagina]({setup_url}) ook hier openen vanaf een apparaat in hetzelfde netwerk als het paneel.\n\nZodra de configuratie van het paneel is afgerond, gaat dit automatisch verder."
     },
     "error": {
-      "reconnect_pending": "Home Assistant wacht tot het paneel de installatie heeft afgerond en met de nieuwe aanmelding verbinding maakt.",
+      "reconnect_pending": "Home Assistant wacht tot het paneel de configuratie heeft afgerond en met de nieuwe aanmelding verbinding maakt.",
       "panel_setup_not_finished": "Het paneel is nog niet klaar met instellen. Rond de instelpagina af en selecteer daarna opnieuw Verzenden.",
       "panel_setup_refused": "Het paneel weigerde te zeggen of de configuratie voltooid is. Het antwoord was: {refusal}. Selecteer Verzenden om het opnieuw te proberen.",
       "old_app_installed": "Op dit paneel draait nog de oude ha-paneld-app. Volg de [veilige herstelstappen]({old_app_help_url}): exporteer de instellingen, verwijder de oude app, verwijder de bestaande Panel Assistant-vermelding indien aanwezig en voeg het paneel daarna toe met de huidige versie van Panel Assistant. Rond de installatie op het paneel af en selecteer Verzenden in Home Assistant, importeer de instellingen en meld je daarna opnieuw aan bij Home Assistant. Controleer het importvoorbeeld; MQTT-instellingen worden niet overgenomen.",
@@ -2034,7 +2034,7 @@
           },
           "clear_error": {
             "title": "Fout wissen",
-            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Selecteer **Verzenden** om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Als je deze fout wist, wordt het opgeslagen rapport ervan verwijderd zonder het paneel te wijzigen.\n\nOm dit op te lossen:\n1. [Sla eerst een ondersteuningsrapport op]({guide_url}) als je het nodig hebt.\n2. Bevestig dit formulier om deze fout en het rapport te verwijderen.\n\n[Meer informatie]({learn_more_url})"
           },
           "retry_error": {
             "title": "Opnieuw proberen niet voltooid",
@@ -2042,7 +2042,7 @@
           },
           "authorize_adb": {
             "title": "Updates toestaan",
-            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Selecteer **Verzenden**, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
+            "description": "Home Assistant heeft toestemming van Android nodig voordat het {panel} kan bijwerken.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Bevestig dit formulier, vink daarna op {panel} **Altijd toestaan vanaf deze computer** aan en tik op **Toestaan**.\n3. Selecteer na het geven van toestemming **Opnieuw proberen** in deze reparatie om de update opnieuw te proberen.\n\n[Meer informatie]({learn_more_url})"
           },
           "send_report": {
             "title": "Naar de ontwikkelaar sturen",
@@ -2054,7 +2054,7 @@
           }
         },
         "progress": {
-          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})",
+          "retrying": "Home Assistant controleert het paneel en probeert de opgeslagen bewerking opnieuw. Als Google Play Protect op het paneel vraagt of de app voor een veiligheidscontrole moet worden verstuurd, tik dan op een van de knoppen op het paneel. De nieuwe poging wacht op je keuze.\n\nOm dit op te lossen:\n1. Lees zo nodig de [aanwijzingen voor opnieuw proberen]({repair_url}).\n2. Wacht hier op het resultaat voordat je beslist wat je hierna doet.\n\n[Meer informatie]({learn_more_url})",
           "authorize_adb": "Er is nog toestemming van Android op {panel} nodig.\n\nOm dit op te lossen:\n1. Lees de [stappen voor ADB-toestemming]({approval_url}).\n2. Vink op {panel} **Altijd toestaan vanaf deze computer** aan en tik daarna op **Toestaan**.\n\nDit gaat vanzelf verder zodra toestemming is gegeven.\n\n[Meer informatie]({learn_more_url})"
         },
         "error": {
@@ -2078,8 +2078,8 @@
           "install_target_changed": "De hostnaam verwijst niet meer naar hetzelfde vastgezette paneeladres. Er is geen ADB-sleutel of installatie verzonden. Controleer het adres en begin opnieuw.",
           "adb_unreachable": "Het paneel reageerde wel, maar er kwam geen reactie op de Android Debug Bridge-poort (5555). Schakel op het paneel Android Debug Bridge in en sta dit toe via het netwerk, en probeer het dan nog eens. Als je het paneel kunt aansluiten op de computer waarop je nu surft, installeer dan via USB.",
           "adb_lease": "De app op het paneel heeft geantwoord, maar Android Debug Bridge is op dit paneel uitgeschakeld en het paneel kan Home Assistant niet bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant. Als de Hardened-modus actief is, schakel dan eerst op het paneel zelf terug naar de Relaxed-modus, waarna je ‘Netwerk-ADB’ kunt inschakelen op de instellingenpagina van het paneel (poort 8888).",
-          "adb_lease_switch_now": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit nu toe omdat het al enkele minuten geen verbinding met Home Assistant heeft. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
-          "adb_lease_switch": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit toe zodra het enkele minuten geen verbinding met Home Assistant heeft gehad, over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+          "adb_lease_switch_now": "De app op het paneel heeft geantwoord, maar Android Debug Bridge staat op dit paneel uit en het paneel kan Home Assistant niet bereiken. Schakel op de instellingenpagina van het paneel (poort 8888) onder Systeem de geavanceerde instelling ‘Netwerk-ADB’ in om ADB te herstellen. Het paneel staat dit nu toe. Als ‘ADB uitgeschakeld houden’ daar aanstaat, gaat die instelling hierdoor uit. Of laat het paneel Home Assistant weer bereiken via de verbinding met de eigen poort van Home Assistant.",
+          "adb_lease_switch": "De app op het paneel heeft geantwoord, maar Android Debug Bridge staat op dit paneel uit en het paneel kan Home Assistant niet bereiken. Laat het paneel Home Assistant weer bereiken (via de verbinding met de eigen poort van Home Assistant) om ADB te herstellen. Of schakel op de instellingenpagina van het paneel (poort 8888) onder Systeem de geavanceerde instelling ‘Netwerk-ADB’ in. Dat kan zodra het paneel enkele minuten geen verbinding met Home Assistant heeft gehad, dus over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
           "adb_still_unauthorized": "Het paneel heeft deze Home Assistant-instantie nog niet geaccepteerd. Bevestig de ADB-melding op het paneel en probeer het dan nog eens.",
           "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
           "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
@@ -2638,7 +2638,7 @@
         },
         "error": {
           "panel_not_ready": "{panel} is nog niet gereed: het heeft niet geantwoord, de eigen configuratie is niet afgerond of het verzoek om het startscherm te worden is niet afgerond. Controleer of het paneel aanstaat en de configuratie is afgerond en selecteer daarna opnieuw Verzenden.\n\nResultaat van de controle: {reason}",
-          "panel_busy": "Een andere bewerking gebruikt {panel}. Selecteer opnieuw Verzenden wanneer die is afgerond.",
+          "panel_busy": "Een andere bewerking gebruikt {panel}. Bevestig dit formulier opnieuw wanneer die is afgerond.",
           "panel_not_loaded": "Home Assistant heeft {panel} nog niet geladen. Controleer in Instellingen → Apparaten en diensten of Panel Assistant voor dit paneel is ingeschakeld en volledig is geladen. Selecteer daarna opnieuw Verzenden.",
           "panel_unreachable": "Home Assistant kon {panel} niet bereiken. Controleer of het paneel aanstaat en met het netwerk is verbonden. Selecteer daarna opnieuw Verzenden.",
           "panel_setup_incomplete": "De configuratie op {panel} is nog bezig. Rond de configuratie op het paneel af en selecteer daarna opnieuw Verzenden als deze reparatie nog openstaat.",
@@ -2664,8 +2664,8 @@
           "install_target_changed": "De hostnaam verwijst niet meer naar hetzelfde vastgezette paneeladres. Er is geen ADB-sleutel of installatie verzonden. Controleer het adres en begin opnieuw.",
           "adb_unreachable": "Het paneel reageerde wel, maar er kwam geen reactie op de Android Debug Bridge-poort (5555). Schakel op het paneel Android Debug Bridge in en sta dit toe via het netwerk, en probeer het dan nog eens. Als je het paneel kunt aansluiten op de computer waarop je nu surft, installeer dan via USB.",
           "adb_lease": "De app op het paneel heeft geantwoord, maar Android Debug Bridge is op dit paneel uitgeschakeld en het paneel kan Home Assistant niet bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant. Als de Hardened-modus actief is, schakel dan eerst op het paneel zelf terug naar de Relaxed-modus, waarna je ‘Netwerk-ADB’ kunt inschakelen op de instellingenpagina van het paneel (poort 8888).",
-          "adb_lease_switch_now": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit nu toe omdat het al enkele minuten geen verbinding met Home Assistant heeft. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
-          "adb_lease_switch": "De app op het paneel heeft geantwoord, maar houdt Android Debug Bridge uitgeschakeld zolang deze Home Assistant het paneel beheert, ook wanneer het paneel Home Assistant niet kan bereiken. Laat het paneel Home Assistant weer bereiken om dit te herstellen (de verbinding met de eigen poort van Home Assistant). Of schakel op de eigen instellingenpagina van het paneel (poort 8888) Network ADB in onder Systeem (een geavanceerde instelling); het paneel staat dit toe zodra het enkele minuten geen verbinding met Home Assistant heeft gehad, over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
+          "adb_lease_switch_now": "De app op het paneel heeft geantwoord, maar Android Debug Bridge staat op dit paneel uit en het paneel kan Home Assistant niet bereiken. Schakel op de instellingenpagina van het paneel (poort 8888) onder Systeem de geavanceerde instelling ‘Netwerk-ADB’ in om ADB te herstellen. Het paneel staat dit nu toe. Als ‘ADB uitgeschakeld houden’ daar aanstaat, gaat die instelling hierdoor uit. Of laat het paneel Home Assistant weer bereiken via de verbinding met de eigen poort van Home Assistant.",
+          "adb_lease_switch": "De app op het paneel heeft geantwoord, maar Android Debug Bridge staat op dit paneel uit en het paneel kan Home Assistant niet bereiken. Laat het paneel Home Assistant weer bereiken (via de verbinding met de eigen poort van Home Assistant) om ADB te herstellen. Of schakel op de instellingenpagina van het paneel (poort 8888) onder Systeem de geavanceerde instelling ‘Netwerk-ADB’ in. Dat kan zodra het paneel enkele minuten geen verbinding met Home Assistant heeft gehad, dus over ongeveer {minutes} minuten. Of start het paneel opnieuw: Android Debug Bridge staat na een herstart open totdat het paneel weer verbinding maakt met Home Assistant.",
           "adb_still_unauthorized": "Het paneel heeft deze Home Assistant-instantie nog niet geaccepteerd. Bevestig de ADB-melding op het paneel en probeer het dan nog eens.",
           "adb_credential_error": "Home Assistant kon de inloggegevens van ADB niet veilig laden of opslaan. Er is geen poging gedaan om het paneel te wijzigen. Controleer de opslag en logbestanden van Home Assistant voordat je het opnieuw probeert.",
           "retained_or_ambiguous": "Het paneel bevat mogelijk nog een record van het pakket Panel Assistant, of er kon niet worden aangetoond dat het pakket niet aanwezig is. Er zijn geen wijzigingen in het paneel aangebracht. Probeer het nog één keer als de verbinding onstabiel was; volg anders de stappen op {recovery_address}. Verwijder de app niet en reset deze niet zonder een geverifieerde back-up.",
@@ -2718,7 +2718,7 @@
         }
       },
       "onboarding": {
-        "title": "Voltooi de paneelinstallatie",
+        "title": "Voltooi de paneelconfiguratie",
         "description": "Open de [installatiepagina van het paneel]({setup_url}). Die opent in een nieuw tabblad; open die vanaf een apparaat op hetzelfde netwerk als het paneel. Rond daar de stappen af, kom dan terug en klik op Klaar.",
         "submit": "Klaar"
       },
@@ -2792,7 +2792,7 @@
     "abort": {
       "store_prerelease_on": "Voorlopige versies zijn ingeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "store_prerelease_off": "Voorlopige versies zijn uitgeschakeld in de winkel.\n\n[Panel Assistant openen in de winkel]({store_url})",
-      "store_prerelease_disabled": "Open Voorlopige versie onder Uitgeschakelde entiteiten op de HACS-apparaatpagina. Zet in de instellingen van de entiteit Ingeschakeld aan en kies Bijwerken. Zet de schakelaar Voorlopige versie aan zodra deze verschijnt.\n\n[HACS-apparaat openen]({store_url})",
+      "store_prerelease_disabled": "Open op de HACS-apparaatpagina de lijst met uitgeschakelde entiteiten en kies ‘Pre-release’. Zet in de entiteitsinstellingen ‘Ingeschakeld’ aan en kies ‘Bijwerken’. Zet vervolgens de schakelaar ‘Pre-release’ aan zodra die verschijnt.\n\n[HACS-apparaat openen]({store_url})",
       "store_prerelease_unknown": "De winkelinstelling voor voorlopige versies is niet beschikbaar.\n\n[Panel Assistant openen in de winkel]({store_url})",
       "removed_entry_deleted": "Panel Assistant is weggehaald en het paneel is uit Home Assistant gewist.",
       "panel_connected": "Het paneel is ingesteld en verbonden met Home Assistant."
