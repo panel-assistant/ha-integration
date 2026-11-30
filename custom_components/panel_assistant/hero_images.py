@@ -37,7 +37,11 @@ HERO_INDEX_URL: Final = URL(
 _PICTURE: Final = re.compile(
     r"^https://assets\.panel-assistant\.io/published-images/[0-9a-f]{64}\.(png|webp)\Z"
 )
-_MAX_INDEX_BYTES: Final = 1024 * 1024
+# The image manager's own limits (website worker/image-publication.js).
+_MAX_INDEX_BYTES: Final = 2 * 1024 * 1024
+_MAX_IMAGES: Final = 100
+_MODEL_ID: Final = re.compile(r"[a-z0-9-]+/[a-z0-9-]+")
+_IMAGE_ID: Final = re.compile(r"[a-z0-9-]{1,100}")
 _TIMEOUT_S: Final = 15
 _MAX_MODELS: Final = 500
 # A good snapshot is read again after a day; a failed read is retried after an hour.
@@ -53,16 +57,46 @@ def _words(text: str) -> frozenset[str]:
     return frozenset(_WORD.findall(text.casefold()))
 
 
+def _text(value: Any, limit: int, *, blank: bool = False) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) <= limit
+        and (blank or bool(value.strip()))
+    )
+
+
+def _image(image: Any) -> bool:
+    return (
+        isinstance(image, dict)
+        and isinstance(image.get("id"), str)
+        and _IMAGE_ID.fullmatch(image["id"]) is not None
+        and _text(image.get("alt"), 2000)
+        and _text(image.get("credit"), 4000, blank=True)
+        and all(
+            isinstance(image.get(name), str)
+            and _PICTURE.fullmatch(image[name]) is not None
+            for name in ("thumb", "large")
+        )
+        and all(
+            type(image.get(name)) is int and image[name] > 0
+            for name in ("width", "height")
+        )
+    )
+
+
 def parse_index(document: Any) -> list[dict[str, Any]]:
     """Each published model: its vendor and title words and its hero (or None).
 
-    The snapshot is taken whole or not at all: any entry that is not as the
-    image manager publishes it makes the read a failure (ValueError), so a
-    damaged reply never replaces a good snapshot. A model with no hero
-    (``heroImageId`` null) is valid and simply has no picture; a snapshot with
-    no models is a real, empty publication.
+    The snapshot is taken whole or not at all. It must be exactly what the image
+    manager publishes (``worker/image-publication.js`` on the website: model id
+    ``vendor/model``, a non-blank title of at most 300 characters, at most 100
+    images with unique ids, non-blank alt text, a credit, both renditions on the
+    asset host, positive dimensions, and a hero that is one of the model's own
+    images or none); anything else makes the read a failure (ValueError), so a
+    damaged reply never replaces a good snapshot. A snapshot with no models is a
+    real, empty publication.
     """
-    if not isinstance(document, dict):
+    if not isinstance(document, dict) or not isinstance(document.get("revision"), str):
         raise ValueError("not a published-images snapshot")
     models = document.get("models")
     if not isinstance(models, list) or len(models) > _MAX_MODELS:
@@ -79,32 +113,30 @@ def parse_index(document: Any) -> list[dict[str, Any]]:
             model.get("images"),
         )
         if not (
-            isinstance(title, str)
-            and isinstance(model_id, str)
+            isinstance(model_id, str)
+            and _MODEL_ID.fullmatch(model_id) is not None
+            and model_id not in model_ids
+            and _text(title, 300)
             and isinstance(images, list)
-            and (hero_id is None or isinstance(hero_id, str))
-            and all(
-                isinstance(image, dict) and isinstance(image.get("id"), str)
-                for image in images
-            )
+            and len(images) <= _MAX_IMAGES
+            and all(_image(image) for image in images)
         ):
             raise ValueError("a model is not as published")
-        # The image manager keeps model and image ids unique; a repeat means the
-        # reply is not its publication, and which one is the hero is unknowable.
-        image_ids = [image["id"] for image in images]
-        if model_id in model_ids or len(set(image_ids)) != len(image_ids):
-            raise ValueError("a model or image id repeats")
         model_ids.add(model_id)
+        image_ids = [image["id"] for image in images]
+        if len(set(image_ids)) != len(image_ids):
+            raise ValueError("an image id repeats")
         url: str | None = None
         if hero_id is not None:
-            hero = next((image for image in images if image["id"] == hero_id), None)
-            url = hero.get("thumb") if hero is not None else None
-            if not isinstance(url, str) or _PICTURE.fullmatch(url) is None:
-                raise ValueError("a hero is not a picture on the asset host")
+            if hero_id not in image_ids:
+                raise ValueError("the hero is not one of the model's images")
+            url = images[image_ids.index(hero_id)]["thumb"]
         # A model without a hero stays listed, so it can still be the match
         # (and give no picture) rather than leave its name to a similar model.
         vendor, _, _ = model_id.partition("/")
-        heroes.append({"vendor": _words(vendor), "title": _words(title), "url": url})
+        heroes.append(
+            {"vendor": _words(vendor), "title": _words(str(title)), "url": url}
+        )
     return heroes
 
 

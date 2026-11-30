@@ -21,7 +21,15 @@ def _picture(n: int) -> str:
 
 
 def _model(model_id: str, title: str, n: int, *, hero: bool = True) -> dict[str, Any]:
-    image = {"id": f"img{n}", "thumb": _picture(n), "large": _picture(n + 1000)}
+    image = {
+        "id": f"img{n}",
+        "alt": title,
+        "credit": "",
+        "thumb": _picture(n),
+        "large": _picture(n + 1000),
+        "width": 800,
+        "height": 600,
+    }
     return {
         "id": model_id,
         "title": title,
@@ -49,37 +57,53 @@ SNAPSHOT: dict[str, Any] = {
 
 
 GOOD = _model("tuya/tpa10", "Tuya TPA10", 8)
+IMAGE = GOOD["images"][0]
 
 
+def _snap(*models: Any) -> dict[str, Any]:
+    return {"revision": "r", "models": list(models)}
+
+
+def _with_image(**changes: Any) -> dict[str, Any]:
+    return GOOD | {"images": [IMAGE | changes]}
+
+
+# Each case breaks one rule of the image manager's publication contract
+# (website worker/image-publication.js); every one is a failed read.
 @pytest.mark.parametrize(
     "document",
     [
         None,
         [],
-        {"models": "nope"},
-        {"models": [None]},
-        {"models": [GOOD, "x"]},
-        {"models": [GOOD | {"title": None}]},
-        {"models": [GOOD | {"id": 7}]},
-        {"models": [GOOD | {"images": None}]},
-        {"models": [GOOD | {"images": [None]}]},
-        {"models": [GOOD | {"images": [{"thumb": _picture(8)}]}]},
-        {"models": [GOOD | {"heroImageId": 3}]},
-        {"models": [GOOD | {"heroImageId": "missing"}]},
-        {
-            "models": [
-                GOOD
-                | {"images": [{"id": "img8", "thumb": "https://example.com/x.png"}]}
-            ]
-        },
-        {"models": [GOOD] * 501},
-        {"models": [GOOD, GOOD]},
-        {
-            "models": [
-                GOOD
-                | {"images": [*GOOD["images"], {"id": "img8", "thumb": _picture(7)}]}
-            ]
-        },
+        {"models": []},
+        {"revision": 1, "models": []},
+        _snap() | {"models": "nope"},
+        _snap(None),
+        _snap(GOOD, "x"),
+        _snap(*[GOOD] * 501),
+        _snap(GOOD | {"id": 7}),
+        _snap(GOOD | {"id": "Tuya/TPA10"}),
+        _snap(GOOD | {"id": "tpa10"}),
+        _snap(GOOD, GOOD),
+        _snap(GOOD | {"title": None}),
+        _snap(GOOD | {"title": "   "}),
+        _snap(GOOD | {"title": "x" * 301}),
+        _snap(GOOD | {"images": None}),
+        _snap(GOOD | {"images": [IMAGE] * 101}),
+        _snap(GOOD | {"images": [None]}),
+        _snap(GOOD | {"images": [IMAGE, IMAGE | {"thumb": _picture(7)}]}),
+        _snap(_with_image(id=None)),
+        _snap(_with_image(id="Img8")),
+        _snap(_with_image(alt=" ")),
+        _snap(_with_image(alt=None)),
+        _snap(_with_image(credit=None)),
+        _snap(_with_image(thumb="https://example.com/x.png")),
+        _snap(_with_image(large=None)),
+        _snap(_with_image(width=0)),
+        _snap(_with_image(height="600")),
+        _snap(_with_image(width=True)),
+        _snap(GOOD | {"heroImageId": 3}),
+        _snap(GOOD | {"heroImageId": "missing"}),
     ],
 )
 def test_anything_but_a_published_snapshot_is_a_failed_read(document: Any) -> None:
@@ -102,17 +126,19 @@ def test_a_model_gets_its_hero_only_when_the_match_is_certain() -> None:
     assert match_hero(heroes, "Tuya", "T6E") is None
     # The model of exactly this name has no hero: no picture, not a similar model's.
     plus = parse_index(
-        {
-            "models": [
-                _model("tuya/tpa10", "Tuya TPA10", 8, hero=False),
-                _model("tuya/tpa10-plus", "Tuya TPA10 Plus", 13),
-            ]
-        }
+        _snap(
+            _model("tuya/tpa10", "Tuya TPA10", 8, hero=False),
+            _model("tuya/tpa10-plus", "Tuya TPA10 Plus", 13),
+        )
     )
     assert match_hero(plus, "Tuya", "TPA10") is None
     assert match_hero(plus, "Tuya", "TPA10 Plus") == _picture(13)
     assert match_hero(heroes, None, "TPA10") is None
-    assert parse_index({"models": []}) == []
+    assert parse_index(_snap()) == []
+    assert parse_index(_snap(GOOD | {"heroImageId": None})) == [
+        {"vendor": {"tuya"}, "title": {"tuya", "tpa10"}, "url": None}
+    ]
+    assert parse_index(_snap(_with_image(credit="")))
 
 
 async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
@@ -142,7 +168,7 @@ async def test_the_snapshot_is_read_once_a_day_and_a_failed_read_keeps_the_last(
     # A reply that is not a snapshot is a failed read too: the last good one stays.
     now[0] += RETRY_S
     aioclient_mock.clear_requests()
-    aioclient_mock.get(HERO_INDEX_URL, json={"models": [None]})
+    aioclient_mock.get(HERO_INDEX_URL, json=_snap(None))
     holder.refresh(lambda: changes.append(None))
     await hass.async_block_till_done(wait_background_tasks=True)
     assert aioclient_mock.call_count == 1

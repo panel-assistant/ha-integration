@@ -566,14 +566,25 @@ async def test_a_card_shows_its_models_hero_from_the_image_cms(
     hero_index.get(
         HERO_INDEX_URL,
         json={
+            "revision": "r",
             "models": [
                 {
                     "id": "tuya/tpa10",
                     "title": "Tuya TPA10",
                     "heroImageId": "h",
-                    "images": [{"id": "h", "thumb": picture}],
+                    "images": [
+                        {
+                            "id": "h",
+                            "alt": "Tuya TPA10",
+                            "credit": "",
+                            "thumb": picture,
+                            "large": picture,
+                            "width": 800,
+                            "height": 600,
+                        }
+                    ],
                 }
-            ]
+            ],
         },
     )
     registry = dr.async_get(hass)
