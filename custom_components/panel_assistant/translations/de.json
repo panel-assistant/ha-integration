@@ -2629,31 +2629,31 @@
           },
           "confirm_setup": {
             "title": "Einrichtung von {panel} abschließen",
-            "description": "Damit wird der letzte Schritt der Installation oder Aktualisierung jetzt auf {panel} ausgeführt.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle „Absenden“, um den Schritt jetzt auszuführen. Wenn auf {panel} eine Anfrage erscheint, erteile Home Assistant die Freigabe direkt am Bildschirm des Panels.\n\n[Mehr erfahren]({learn_more_url})"
+            "description": "Damit wird der letzte Schritt der Installation oder Aktualisierung jetzt auf {panel} ausgeführt.\n\nSo behebst du das Problem:\n1. Lies [die Hilfe zu Reparaturen]({learn_more_url}).\n2. Stelle sicher, dass {panel} eingeschaltet und verbunden ist.\n3. Wähle „OK“, um den Schritt jetzt auszuführen. Wenn auf {panel} eine Anfrage erscheint, erteile Home Assistant die Freigabe direkt am Bildschirm des Panels.\n\n[Mehr erfahren]({learn_more_url})"
           },
           "authorize_adb": {
             "title": "Android-Debugging zulassen",
-            "description": "Wähle „Absenden“, um Android auf {panel} zu fragen, ob Home Assistant Debugging verwenden darf."
+            "description": "Wähle „OK“, um Android auf {panel} zu fragen, ob Home Assistant Debugging verwenden darf."
           }
         },
         "error": {
           "panel_not_ready": "{panel} ist noch nicht bereit: Es hat nicht geantwortet, seine eigene Einrichtung ist nicht abgeschlossen oder die Anfrage, es als Startbildschirm festzulegen, ist noch nicht abgeschlossen. Prüfe, ob das Panel eingeschaltet und seine Einrichtung abgeschlossen ist, und wähle dann erneut Absenden.\n\nErgebnis der Prüfung: {reason}",
           "panel_busy": "Ein anderer Vorgang verwendet {panel}. Wähle erneut Absenden, sobald er abgeschlossen ist.",
-          "panel_not_loaded": "Home Assistant hat {panel} noch nicht geladen. Prüfe unter „Einstellungen → Geräte & Dienste“, ob Panel Assistant für dieses Panel aktiviert und vollständig geladen ist. Wähle dann erneut „Absenden“.",
-          "panel_unreachable": "Home Assistant konnte {panel} nicht erreichen. Prüfe, ob das Panel eingeschaltet und mit dem Netzwerk verbunden ist. Wähle dann erneut „Absenden“.",
-          "panel_setup_incomplete": "Die Einrichtung auf {panel} läuft noch. Schließe sie am Panel ab und wähle dann erneut „Absenden“, falls diese Reparatur noch geöffnet ist.",
-          "panel_identity_changed": "Home Assistant konnte nicht bestätigen, dass es mit {panel} verbunden war. Prüfe in Panel Assistant die Adresse des Panels, bevor du erneut „Absenden“ wählst.",
-          "panel_build_changed": "Die App auf {panel} hat sich während der Einrichtung geändert. Warte, bis die Aktualisierung abgeschlossen ist, und wähle dann erneut „Absenden“, falls diese Reparatur noch geöffnet ist.",
+          "panel_not_loaded": "Home Assistant hat {panel} noch nicht geladen. Prüfe unter „Einstellungen → Geräte & Dienste“, ob Panel Assistant für dieses Panel aktiviert und vollständig geladen ist. Wähle dann erneut „OK“.",
+          "panel_unreachable": "Home Assistant konnte {panel} nicht erreichen. Prüfe, ob das Panel eingeschaltet und mit dem Netzwerk verbunden ist. Wähle dann erneut „OK“.",
+          "panel_setup_incomplete": "Die Einrichtung auf {panel} läuft noch. Schließe sie am Panel ab und wähle dann erneut „OK“, falls diese Reparatur noch geöffnet ist.",
+          "panel_identity_changed": "Home Assistant konnte nicht bestätigen, dass es mit {panel} verbunden war. Prüfe in Panel Assistant die Adresse des Panels, bevor du erneut „OK“ wählst.",
+          "panel_build_changed": "Die App auf {panel} hat sich während der Einrichtung geändert. Warte, bis die Aktualisierung abgeschlossen ist, und wähle dann erneut „OK“, falls diese Reparatur noch geöffnet ist.",
           "panel_app_unmanaged": "Die auf {panel} ausgeführte App wird von dieser Integration nicht unterstützt. Prüfe vor einem erneuten Versuch, welche App auf dem Panel installiert ist.",
           "ha_stopping": "Home Assistant wird heruntergefahren. Öffne diese Reparatur erneut, nachdem Home Assistant neu gestartet wurde.",
-          "panel_installing": "Auf {panel} läuft noch eine Installation. Warte, bis sie abgeschlossen ist, und wähle dann erneut „Absenden“, falls diese Reparatur noch geöffnet ist.",
-          "panel_update_unverified": "Home Assistant konnte das Update auf {panel} nicht überprüfen. Öffne die Reparatur für das Update von {panel} und folge den Anweisungen. Kehre dann hierher zurück und wähle erneut „Absenden“, falls diese Reparatur noch geöffnet ist.",
+          "panel_installing": "Auf {panel} läuft noch eine Installation. Warte, bis sie abgeschlossen ist, und wähle dann erneut „OK“, falls diese Reparatur noch geöffnet ist.",
+          "panel_update_unverified": "Home Assistant konnte das Update auf {panel} nicht überprüfen. Öffne die Reparatur für das Update von {panel} und folge den Anweisungen. Kehre dann hierher zurück und wähle erneut „OK“, falls diese Reparatur noch geöffnet ist.",
           "panel_update_pending": "Home Assistant wartet darauf, ein Update auf {panel} zu überprüfen. Bearbeite alle Android-Installations- oder Freigabeanfragen am Panel. Wenn das Update nicht abgeschlossen wurde, kehre zum ersten Bildschirm dieser Reparatur zurück und wähle „Reparatur für das Update erneut öffnen“. Du kannst auch über das Update-Steuerelement für dieses Panel in Home Assistant einen neuen Versuch starten. Kehre anschließend hierher zurück, falls diese Reparatur noch geöffnet ist.",
-          "panel_connection_unavailable": "Home Assistant konnte die Verbindung nicht herstellen, die zum Abschließen der Einrichtung auf {panel} nötig ist. Prüfe die Verbindung des Panels mithilfe der Hilfe zu Reparaturen und wähle dann erneut „Absenden“.",
-          "panel_approval": "{panel} wartet noch auf deine Zustimmung. Wähle erneut „Absenden“, während du am Panel bist. Erteile Home Assistant die Freigabe, sobald die Anfrage auf dem Bildschirm des Panels erscheint.",
-          "panel_admin_unconfirmed": "Home Assistant konnte die Geräteadministrator-Berechtigung auf {panel} nicht bestätigen. Prüfe, ob auf dem Bildschirm des Panels eine Berechtigungsanfrage angezeigt wird, und erteile gegebenenfalls die Berechtigung. Wähle dann erneut „Absenden“.",
-          "panel_home_pending": "{panel} hat seinen Startbildschirm noch nicht bestätigt. Wenn Android eine Auswahl für den Startbildschirm anzeigt, wähle dort Panel Assistant. Warte, bis das Panel zum Startbildschirm zurückkehrt, und wähle dann erneut „Absenden“, falls diese Reparatur noch geöffnet ist.",
-          "panel_setup_timeout": "Die Wartezeit von Home Assistant ist abgelaufen, bevor {panel} die Einrichtung abschließen konnte. Prüfe am Panel, ob noch Einrichtungs- oder Freigabeanfragen offen sind, und wähle dann erneut „Absenden“.",
+          "panel_connection_unavailable": "Home Assistant konnte die Verbindung nicht herstellen, die zum Abschließen der Einrichtung auf {panel} nötig ist. Prüfe die Verbindung des Panels mithilfe der Hilfe zu Reparaturen und wähle dann erneut „OK“.",
+          "panel_approval": "{panel} wartet noch auf deine Zustimmung. Wähle erneut „OK“, während du am Panel bist. Erteile Home Assistant die Freigabe, sobald die Anfrage auf dem Bildschirm des Panels erscheint.",
+          "panel_admin_unconfirmed": "Home Assistant konnte die Geräteadministrator-Berechtigung auf {panel} nicht bestätigen. Prüfe, ob auf dem Bildschirm des Panels eine Berechtigungsanfrage angezeigt wird, und erteile gegebenenfalls die Berechtigung. Wähle dann erneut „OK“.",
+          "panel_home_pending": "{panel} hat seinen Startbildschirm noch nicht bestätigt. Wenn Android eine Auswahl für den Startbildschirm anzeigt, wähle dort Panel Assistant. Warte, bis das Panel zum Startbildschirm zurückkehrt, und wähle dann erneut „OK“, falls diese Reparatur noch geöffnet ist.",
+          "panel_setup_timeout": "Die Wartezeit von Home Assistant ist abgelaufen, bevor {panel} die Einrichtung abschließen konnte. Prüfe am Panel, ob noch Einrichtungs- oder Freigabeanfragen offen sind, und wähle dann erneut „OK“.",
           "panel_setup_failed": "Home Assistant konnte die Einrichtung auf {panel} nicht abschließen. Prüfe, ob auf dem Bildschirm des Panels Meldungen angezeigt werden, und folge der Hilfe zu Reparaturen, bevor du es erneut versuchst.",
           "cannot_connect": "Es konnte keine Verbindung zu einem gültigen Funktionsstatus-Endpunkt von Panel Assistant hergestellt werden.",
           "invalid_install_address": "Gib nur den Hostnamen oder die IP-Adresse des Panels ein.",
