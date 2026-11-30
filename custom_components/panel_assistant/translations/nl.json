@@ -2297,20 +2297,42 @@
             "description": "De laatste stap van de installatie of update van {panel} kon niet worden voltooid op het paneel. Die stap stelt Panel Assistant in als startscherm als de configuratie op het paneel daarom vroeg, geeft de app als apparaatbeheerder toestemming om het scherm te vergrendelen en past de instellingen voor dit paneelmodel toe. Tot je een keuze maakt, verandert er verder niets op {panel}.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Selecteer **Configuratie nu afronden** om de stap uit te voeren of **Niet meer vragen** om {panel} te laten zoals het is. Niet meer vragen verandert niets op het paneel. De stap wordt bij de volgende installatie of update van {panel} opnieuw uitgevoerd.\n\n[Meer informatie]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Configuratie nu afronden",
-              "stop_asking": "Niet meer vragen"
+              "stop_asking": "Niet meer vragen",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
             "title": "Rond de configuratie van {panel} af",
             "description": "Hiermee wordt de laatste stap van de installatie of update nu uitgevoerd op {panel}.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Zorg dat {panel} aanstaat en verbonden is.\n3. Selecteer Verzenden om de stap nu uit te voeren. Als {panel} op het scherm vraagt om Home Assistant toe te staan, geef die toestemming dan daar.\n\n[Meer informatie]({learn_more_url})"
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
           "panel_not_ready": "{panel} is nog niet klaar. Het paneel heeft niet geantwoord, de configuratie op het paneel zelf is nog niet afgerond of het verzoek om de app als startscherm in te stellen is nog niet afgehandeld. Controleer of het paneel aanstaat en de configuratie is afgerond. Selecteer daarna opnieuw Verzenden.\n\nResultaat van de controle: {reason}",
-          "panel_busy": "{panel} is bezig met een andere bewerking. Selecteer opnieuw Verzenden zodra die is afgerond."
+          "panel_busy": "{panel} is bezig met een andere bewerking. Selecteer opnieuw Verzenden zodra die is afgerond.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Dit paneel is niet meer geconfigureerd in Home Assistant. Er is niets naar het paneel verzonden.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Voeg het paneel opnieuw toe als je het nog gebruikt.\n\n[Meer informatie]({learn_more_url})"
+          "entry_removed": "Dit paneel is niet meer geconfigureerd in Home Assistant. Er is niets naar het paneel verzonden.\n\nOm dit op te lossen:\n1. Lees [de hulp bij Reparaties]({learn_more_url}).\n2. Voeg het paneel opnieuw toe als je het nog gebruikt.\n\n[Meer informatie]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

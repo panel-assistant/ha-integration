@@ -8,24 +8,26 @@ import re
 import secrets
 import traceback
 from collections.abc import Callable
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.const import __version__ as ha_version
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
-from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
 from .client import InvalidResponseError, is_newer_stable_version, is_version_at_least
-from .const import CONF_TRANSPORT_USER_ID, DOMAIN, INTEGRATION_VERSION, help_url
+from .const import CONF_TRANSPORT_USER_ID, DOMAIN, help_url
 from .device import panel_display_name
 from .install_adb import InstallAdbTransferError
+from .support_report import (
+    compact_support_report,
+    render_support_report,
+)
 from .transport_protocol import CAPABILITY_UI_SUBSCRIBE, OUTCOME_APPLIED
 from .transport_sessions import async_get_sessions, session_manages
 from .transport_sessions import async_manage as async_observe_management
@@ -860,173 +862,95 @@ async def async_record_retry_hold(
     )
 
 
-SUPPORT_REPORT_MARKER = "# Panel Assistant support report"
-# GitHub refuses an issue body over 65,536 characters; the copy stays below it.
-COMPACT_REPORT_LIMIT = 60_000
-_SUMMARY_VALUE_LIMIT = 300
-_SUMMARY_KEYS = ("at", "kind", "reason", "target_version")
+def _report_entry_id(
+    hass: HomeAssistant, issue_id: str, events: list[Any]
+) -> str | None:
+    """The panel a failure Repair is about; an install before adding has none."""
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    data = issue.data if issue is not None else None
+    entry_id = data.get("entry_id") if isinstance(data, dict) else None
+    if isinstance(entry_id, str):
+        return entry_id
+    return update_failure_entry_id(issue_id, events)
 
 
-def _detail_lines(path: str, value: Any) -> list[str]:
-    if isinstance(value, dict) and value:
-        return [
-            line
-            for key, item in value.items()
-            for line in _detail_lines(f"{path}.{key}" if path else str(key), item)
-        ]
-    if isinstance(value, list) and value:
-        return [
-            line
-            for index, item in enumerate(value)
-            for line in _detail_lines(f"{path}[{index}]", item)
-        ]
-    scalar = "null" if value is None else str(value)
-    escaped = scalar.replace("\r", "\\r")
-    if "\n" in escaped:
-        return [f"{path}:", *(f"  {line}" for line in escaped.split("\n"))]
-    return [f"{path}: {escaped}"]
-
-
-def _fenced(details: str) -> str:
-    longest_ticks = max((len(run) for run in re.findall(r"`+", details)), default=0)
-    fence = "`" * max(3, longest_ticks + 1)
-    return f"{fence}text\n{details}\n{fence}"
-
-
-def _report_header(issue_id: str) -> dict[str, Any]:
-    return {
-        "panel_assistant": {"version": INTEGRATION_VERSION, "build": INTEGRATION_BUILD},
-        "home_assistant": {"version": ha_version},
-        "repair": {"issue_id": issue_id},
-    }
-
-
-def _full_report(issue_id: str, events: list[Any]) -> str:
-    return _fenced(
-        "\n".join(_detail_lines("", {**_report_header(issue_id), "events": events}))
+def _full_report(
+    issue_id: str,
+    events: list[Any],
+    *,
+    panel: dict[str, Any] | None = None,
+    for_upload: bool = False,
+) -> str:
+    return render_support_report(
+        {
+            "repair": {"issue_id": issue_id},
+            **({"panel": panel} if panel is not None else {}),
+            "events": events,
+        },
+        for_upload=for_upload,
     )
 
 
-def _final_exception_line(event: Any) -> str | None:
-    value = event.get("exception") if isinstance(event, dict) else None
-    if not isinstance(value, str):
-        return None
-    lines = [line for line in value.splitlines() if line.strip()]
-    return lines[-1].strip() if lines else None
+def _panel(
+    hass: HomeAssistant, issue_id: str, events: list[Any], *, redact: bool
+) -> dict[str, Any]:
+    from .diagnostics import panel_report_section
 
-
-def _compact_report(issue_id: str, events: list[Any]) -> str:
-    """Shorten the report to one GitHub issue without losing the newest event."""
-    dicts = [event for event in events if isinstance(event, dict)]
-    shared: dict[str, Any] = {}
-    if len(dicts) > 1:
-        # Identity facts repeated in every event are printed once.
-        shared = {
-            key: value
-            for key, value in dicts[-1].items()
-            if isinstance(value, (str, int, float, bool))
-            and key not in {"at", "reason", "exception"}
-            and all(event.get(key) == value for event in dicts)
-        }
-    newest = events[-1] if events and isinstance(events[-1], dict) else None
-    newest_index = len(events) - 1
-    newest_final = _final_exception_line(newest)
-    summaries: list[str] = []
-    for index, event in enumerate(events[:-1]):
-        if not isinstance(event, dict):
-            continue
-        summary = {
-            key: str(event[key])[:_SUMMARY_VALUE_LIMIT]
-            for key in _SUMMARY_KEYS
-            if key in event and key not in shared
-        }
-        final = _final_exception_line(event)
-        if final is not None and final != newest_final:
-            summary["exception_final_line"] = final[:_SUMMARY_VALUE_LIMIT]
-        summaries.extend(
-            _detail_lines(f"events[{index}]", summary)
-            if summary
-            else [f"events[{index}]: as events[*]"]
-        )
-    exception = newest.get("exception") if newest is not None else None
-    logs = newest.get("panel_logs") if newest is not None else None
-    lines = logs.get("lines") if isinstance(logs, dict) else None
-    lines = list(lines) if isinstance(lines, list) else []
-    trimmed = 0
-
-    def render() -> str:
-        notes: list[str] = []
-        if len(events) > 1:
-            notes.append(
-                f"{len(events) - 1} earlier events are summarised; "
-                "Send to the developer sends every detail."
-            )
-        if trimmed:
-            notes.append(
-                "The newest event's panel log and traceback were shortened by "
-                f"{trimmed} characters from the start to fit in one GitHub issue."
-            )
-        detail: dict[str, Any] = {}
-        if newest is not None:
-            detail = {key: value for key, value in newest.items() if key not in shared}
-            if isinstance(exception, str):
-                detail["exception"] = exception
-            if isinstance(logs, dict) and "lines" in logs:
-                detail["panel_logs"] = {**logs, "lines": lines}
-        return "\n".join(
-            [
-                *_detail_lines("", _report_header(issue_id)),
-                f"events.count: {len(events)}",
-                *(f"note: {note}" for note in notes),
-                *(_detail_lines("events[*]", shared) if shared else []),
-                *summaries,
-                *(_detail_lines(f"events[{newest_index}]", detail) if detail else []),
-            ]
-        )
-
-    details = render()
-    while len(_fenced(details)) > COMPACT_REPORT_LIMIT:
-        # A margin covers the note that the trimming itself adds.
-        overflow = len(_fenced(details)) - COMPACT_REPORT_LIMIT + 200
-        if lines:
-            while lines and overflow > 0:
-                dropped = len(str(lines.pop(0))) + 1
-                trimmed += dropped
-                overflow -= dropped
-        elif isinstance(exception, str) and exception:
-            cut = min(len(exception), overflow)
-            exception = exception[cut:]
-            trimmed += cut
-        else:
-            # Only oversized identity or summary fields remain: cut the end.
-            suffix = "\n[shortened to fit in one GitHub issue]"
-            excess = len(_fenced(details)) - COMPACT_REPORT_LIMIT
-            details = details[: len(details) - excess - len(suffix)] + suffix
-            break
-        details = render()
-    return _fenced(details)
+    return panel_report_section(
+        hass, _report_entry_id(hass, issue_id, events), redact=redact
+    )
 
 
 async def async_support_report(hass: HomeAssistant, issue_id: str) -> str:
     """Produce the full, unredacted report for support."""
-    return _full_report(issue_id, await async_failure_events(hass, issue_id))
+    events = await async_failure_events(hass, issue_id)
+    return _full_report(
+        issue_id, events, panel=_panel(hass, issue_id, events, redact=False)
+    )
 
 
 async def async_compact_support_report(hass: HomeAssistant, issue_id: str) -> str:
     """Produce the copyable report, bounded to one GitHub issue body."""
-    return _compact_report(issue_id, await async_failure_events(hass, issue_id))
+    from .diagnostics import hide_panel_identifiers
+
+    events = await async_failure_events(hass, issue_id)
+    entry_id = _report_entry_id(hass, issue_id, events)
+    # The copy is meant for pasting in public: identifiers stay hidden.
+    return compact_support_report(
+        hide_panel_identifiers(
+            hass,
+            entry_id,
+            {
+                "repair": {"issue_id": issue_id},
+                "panel": _panel(hass, issue_id, events, redact=True),
+            },
+        ),
+        hide_panel_identifiers(hass, entry_id, events),
+    )
 
 
 async def async_support_report_upload(hass: HomeAssistant, issue_id: str) -> str:
     """The never-compacted body sent to the developer's report intake."""
-    body, _generation, _sent = await async_report_snapshot(hass, issue_id)
-    return body
+    return (await async_report_snapshot(hass, issue_id)).body
 
 
-async def async_report_snapshot(
-    hass: HomeAssistant, issue_id: str
-) -> tuple[str, str | None, dict[str, str]]:
-    """The upload body, the Repair's generation and its sent references, read once.
+@dataclass(frozen=True, slots=True)
+class ReportSnapshot:
+    """One store read of a failure Repair's report.
+
+    ``digest`` covers the saved failure only, never the panel section, whose
+    cached status and age change with every poll: a confirmation stays bound to
+    the failure the owner confirmed while the panel's status moves on.
+    """
+
+    body: str
+    digest: str
+    generation: str | None
+    sent: dict[str, str]
+
+
+async def async_report_snapshot(hass: HomeAssistant, issue_id: str) -> ReportSnapshot:
+    """The upload body, its digest, the Repair's generation and sent references.
 
     One store read keeps the report and its generation together, so a Clear and a
     recurrence landing between two reads can never pair one with the other.
@@ -1042,11 +966,17 @@ async def async_report_snapshot(
         events = await async_failure_events(hass, issue_id)
     generation = record.get("generation")
     sent = record.get("sent")
-    body = f"{SUPPORT_REPORT_MARKER}\n\n{_full_report(issue_id, events)}"
-    return (
-        body,
-        generation if isinstance(generation, str) else None,
-        {
+    failure = _full_report(issue_id, events, for_upload=True)
+    return ReportSnapshot(
+        body=_full_report(
+            issue_id,
+            events,
+            panel=_panel(hass, issue_id, events, redact=False),
+            for_upload=True,
+        ),
+        digest=sha256(failure.encode("utf-8")).hexdigest(),
+        generation=generation if isinstance(generation, str) else None,
+        sent={
             digest: reference
             for digest, reference in (sent.items() if isinstance(sent, dict) else [])
             if isinstance(digest, str) and isinstance(reference, str)

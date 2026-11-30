@@ -7,18 +7,15 @@ import json
 import logging
 import re
 from dataclasses import asdict
-from hashlib import sha256
 from typing import Any
 from urllib.parse import urlencode
 
-import aiohttp
 import voluptuous as vol
 from homeassistant.components.repairs import RepairsFlow, RepairsFlowResult
 from homeassistant.components.update import DATA_COMPONENT as UPDATE_COMPONENT
 from homeassistant.components.update import UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_OFF, Platform
-from homeassistant.const import __version__ as ha_version
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType, UnknownStep
 from homeassistant.exceptions import HomeAssistantError
@@ -29,7 +26,6 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.selector import TextSelector, TextSelectorConfig
 from homeassistant.helpers.translation import async_get_translations
 
-from .build import INTEGRATION_BUILD
 from .build_feed import parse_build_request
 from .client import (
     CannotConnectError,
@@ -44,7 +40,6 @@ from .config_flow import AdbAuthorization, async_authorize_adb_form
 from .const import (
     CONF_TRANSPORT_USER_ID,
     DOMAIN,
-    INTEGRATION_VERSION,
     help_url,
     update_unique_id,
 )
@@ -93,6 +88,7 @@ from .repairs_removal import (
 from .repairs_restart import ISSUE_RESTART_REQUIRED, RestartRequiredFlow
 from .repairs_root import ISSUE_PANEL_ROOT_LOST, PanelRootLostFlow, root_issue_id
 from .repairs_webview import async_update_webview
+from .support_report import async_send_support_report
 from .transport_binding import (
     ISSUE_DATA_ENTRY_ID,
     ISSUE_DATA_USER_ID,
@@ -122,11 +118,11 @@ REPORT_ISSUE_URL = "https://panel-assistant.io/go/report-issue"
 NEW_ISSUE_URL = "https://github.com/panel-assistant/ha-integration/issues/new"
 
 
-def report_issue_url(reference: str) -> str:
+def report_issue_url(reference: str, *, title: str = "Failed install or update") -> str:
     """A new issue with the reference already in its title and body."""
     return f"{NEW_ISSUE_URL}?" + urlencode(
         {
-            "title": f"Failed install or update (support report {reference})",
+            "title": f"{title} (support report {reference})",
             "body": (
                 f"Support report reference: {reference}\n\n"
                 "What were you doing?\n\n\nWhat happened on the panel?\n"
@@ -135,51 +131,10 @@ def report_issue_url(reference: str) -> str:
     )
 
 
-SUPPORT_REPORT_SEND_URL = "https://panel-assistant.io/api/support-report"
-_SEND_TIMEOUT = aiohttp.ClientTimeout(total=20)
-_REPORT_REFERENCE = re.compile(r"^PA-[1-9][0-9]{5}$")
-# Uploads in flight, by Repair and report digest: the one task sending each.
-_SENDS_IN_FLIGHT = f"{DOMAIN}.support_report_sends"
 # What a send returns when the error was cleared while its dialog was open.
 _REPORT_CLEARED = ""
 # What a send returns when the report is no longer the one the owner confirmed.
 _REPORT_CHANGED = "changed"
-
-
-async def _async_upload_report(
-    hass: HomeAssistant, issue_id: str, body: str, digest: str
-) -> str | None:
-    """POST the full report to the developer's intake only, never a redirect."""
-    try:
-        async with async_get_clientsession(hass).post(
-            SUPPORT_REPORT_SEND_URL,
-            data=body.encode("utf-8"),
-            headers={
-                "Content-Type": "text/markdown; charset=utf-8",
-                "X-Panel-Assistant-Version": INTEGRATION_VERSION,
-                "X-Panel-Assistant-Build": str(INTEGRATION_BUILD),
-                "X-Home-Assistant-Version": ha_version,
-            },
-            timeout=_SEND_TIMEOUT,
-            # The confirmation names this endpoint; a redirect could hand the
-            # unredacted report to another host.
-            allow_redirects=False,
-        ) as response:
-            if response.status != 201:
-                _LOGGER.warning(
-                    "Support report upload refused with HTTP %s", response.status
-                )
-                return None
-            reply = await response.json(content_type=None)
-    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-        _LOGGER.warning("Support report upload failed: %s", type(err).__name__)
-        return None
-    reference = reply.get("id") if isinstance(reply, dict) else None
-    if not isinstance(reference, str) or not _REPORT_REFERENCE.fullmatch(reference):
-        _LOGGER.warning("Support report upload returned no valid reference")
-        return None
-    await async_record_sent_report(hass, issue_id, reference, digest)
-    return reference
 
 
 class PanelIdentityFlow(RepairsFlow):
@@ -551,10 +506,9 @@ class InstallerFailureFlow(RepairsFlow):
         errors: dict[str, str] = {}
         if user_input is None:
             # Send only the report this confirmation was opened for.
-            body, self._confirmed_generation, _sent = await async_report_snapshot(
-                self.hass, self.issue_id
-            )
-            self._confirmed_digest = sha256(body.encode("utf-8")).hexdigest()
+            snapshot = await async_report_snapshot(self.hass, self.issue_id)
+            self._confirmed_digest = snapshot.digest
+            self._confirmed_generation = snapshot.generation
         else:
             reference = await self._async_send_report()
             if reference == _REPORT_CLEARED:
@@ -580,34 +534,26 @@ class InstallerFailureFlow(RepairsFlow):
 
     async def _async_send_report(self) -> str | None:
         """Return the reference for the current report, uploading it only once."""
-        body, generation, sent_references = await async_report_snapshot(
-            self.hass, self.issue_id
-        )
-        digest = sha256(body.encode("utf-8")).hexdigest()
-        sent = sent_references.get(digest)
+        snapshot = await async_report_snapshot(self.hass, self.issue_id)
+        digest, generation = snapshot.digest, snapshot.generation
         # Checked after the last await, so a cleared or replaced report is never sent.
         if ir.async_get(self.hass).async_get_issue(DOMAIN, self.issue_id) is None:
             return _REPORT_CLEARED
         if digest != self._confirmed_digest or generation != self._confirmed_generation:
             return _REPORT_CHANGED
+        sent = snapshot.sent.get(digest)
         if sent is not None:
             return sent
+
+        async def remember(reference: str) -> None:
+            await async_record_sent_report(self.hass, self.issue_id, reference, digest)
+
         # Dialogs confirming the same report share one upload and one reference;
-        # uploads of different reports for this Repair run side by side.
-        sends: dict[tuple[str, str], asyncio.Task[str | None]] = (
-            self.hass.data.setdefault(_SENDS_IN_FLIGHT, {})
+        # uploads of different reports for this Repair run side by side. A closed
+        # dialog cancels only its wait: the upload still records its reference.
+        return await async_send_support_report(
+            self.hass, (self.issue_id, digest), snapshot.body, remember
         )
-        key = (self.issue_id, digest)
-        task = sends.get(key)
-        if task is None:
-            task = self.hass.async_create_task(
-                _async_upload_report(self.hass, self.issue_id, body, digest),
-                "panel_assistant support report upload",
-            )
-            sends[key] = task
-            task.add_done_callback(lambda _done: sends.pop(key, None))
-        # A closed dialog cancels only its wait: the upload still records its reference.
-        return await asyncio.shield(task)
 
     async def async_step_report_sent(
         self, user_input: dict[str, Any] | None = None

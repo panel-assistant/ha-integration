@@ -2297,20 +2297,42 @@
             "description": "Při instalaci nebo aktualizaci panelu {panel} se nepodařilo dokončit poslední krok přímo na panelu. Tento krok nastaví Panel Assistant jako domovskou obrazovku, pokud to nastavení panelu vyžaduje, umožní mu zamykat obrazovku s oprávněním správce zařízení a použije nastavení pro daný model panelu. Na panelu {panel} se nic dalšího nezmění, dokud nezvolíte jednu z možností.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Volbou **Dokončit nastavení nyní** tento krok spustíte. Volbou **Už se neptat** ponecháte panel {panel} v aktuálním stavu. Volba Už se neptat na panelu nic nezmění. Při příští instalaci nebo aktualizaci panelu {panel} se tento krok spustí znovu.\n\n[Další informace]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Dokončit nastavení nyní",
-              "stop_asking": "Už se neptat"
+              "stop_asking": "Už se neptat",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
             "title": "Dokončete nastavení panelu {panel}",
             "description": "Tato akce nyní spustí poslední krok instalace nebo aktualizace na panelu {panel}.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Zkontrolujte, zda je panel {panel} zapnutý a připojený.\n3. Volbou Odeslat spusťte tento krok. Pokud se na obrazovce panelu {panel} zobrazí výzva k povolení Home Assistant, potvrďte ji přímo na panelu.\n\n[Další informace]({learn_more_url})"
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
           "panel_not_ready": "Panel {panel} ještě není připraven: neodpověděl, jeho vlastní nastavení není dokončené nebo se ještě nevyřídil požadavek na nastavení domovské obrazovky. Zkontrolujte, zda je panel zapnutý a jeho nastavení dokončené, a poté znovu zvolte Odeslat.\n\nVýsledek kontroly: {reason}",
-          "panel_busy": "Panel {panel} právě používá jiná operace. Po jejím dokončení znovu zvolte Odeslat."
+          "panel_busy": "Panel {panel} právě používá jiná operace. Po jejím dokončení znovu zvolte Odeslat.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Tento panel už není nastavený v Home Assistant. Do panelu se nic neodeslalo.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Pokud panel stále používáte, přidejte ho znovu.\n\n[Další informace]({learn_more_url})"
+          "entry_removed": "Tento panel už není nastavený v Home Assistant. Do panelu se nic neodeslalo.\n\nPostup opravy:\n1. Přečtěte si [nápovědu k Opravám]({learn_more_url}).\n2. Pokud panel stále používáte, přidejte ho znovu.\n\n[Další informace]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

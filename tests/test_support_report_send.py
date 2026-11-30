@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import re
+from dataclasses import replace
+from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import aiohttp
@@ -13,6 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import (
     AiohttpClientMocker,
@@ -21,23 +26,32 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import (
 from yarl import URL
 
 from custom_components.panel_assistant.build import INTEGRATION_BUILD
+from custom_components.panel_assistant.client import PanelHealth
 from custom_components.panel_assistant.const import DOMAIN, INTEGRATION_VERSION
+from custom_components.panel_assistant.coordinator import PanelSnapshot
 from custom_components.panel_assistant.repairs import (
     NEW_ISSUE_URL,
-    SUPPORT_REPORT_SEND_URL,
     InstallerFailureFlow,
 )
 from custom_components.panel_assistant.repairs_failure import (
-    COMPACT_REPORT_LIMIT,
-    SUPPORT_REPORT_MARKER,
     _failure_store,
     async_clear_failure,
     async_record_update_failure,
     async_support_report,
     async_support_report_upload,
+    panel_failure_issue_id,
+)
+from custom_components.panel_assistant.status import parse_status_response
+from custom_components.panel_assistant.support_report import (
+    COMPACT_REPORT_LIMIT,
+    SUPPORT_REPORT_MARKER,
+    SUPPORT_REPORT_SEND_URL,
 )
 
 REFERENCE = "PA-482913"
+DID = "d" * 64
+SERIAL = "90000000000000002"
+MAC = "02:00:00:aa:bb:cc"
 
 
 def report_field(form: dict[str, Any]) -> str:
@@ -568,3 +582,105 @@ async def test_a_clear_and_repeat_during_the_confirmation_read_is_never_sent(
     result = await _step(client, stale["flow_id"], {})
     assert result["type"] == "menu"
     assert aioclient_mock.mock_calls == []
+
+
+async def test_send_opens_with_the_panel_section_and_survives_its_status_moving(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    repairs_ready: None,
+    hass_client: Any,
+) -> None:
+    """The cached status and its age change with every poll; Send still sends.
+
+    The confirmation is bound to the saved failure only, so a poll between
+    confirming and Submit neither blocks the send nor gives it a new reference.
+    """
+    issue_id = await _update_repair(hass)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    # The worst-case failure record, so the copy must still fit one issue.
+    await _seed(
+        hass,
+        issue_id,
+        [{**_event(index), "entry_id": entry.entry_id} for index in range(16)],
+    )
+    taken = dt_util.utcnow() - timedelta(seconds=30)
+    coordinator = SimpleNamespace(
+        data=PanelSnapshot(
+            health=PanelHealth("1.0.5", "kitchen", "1", "cfg", discovery_id=DID),
+            # As the app reports its hardware: serial and network addresses.
+            status=parse_status_response(
+                '{"warnings":[],"capabilities":[],"panel_assistant_hardware":'
+                f'{{"firmware":"2.6.8","android_release":"11","serial_number":'
+                f'"{SERIAL}","network_macs":["{MAC}"]}}}}'
+            ),
+            status_error=None,
+        ),
+        last_update_success=True,
+        last_update_success_time=taken,
+        reachable=True,
+        connected=True,
+    )
+    entry.runtime_data = SimpleNamespace(coordinator=coordinator)
+    aioclient_mock.post(
+        SUPPORT_REPORT_SEND_URL, status=201, json={"id": REFERENCE, "received": "x"}
+    )
+    client = await hass_client()
+    menu = await _open(client, issue_id)
+    confirm = await _step(client, menu["flow_id"], {"next_step_id": "send_report"})
+    assert confirm["step_id"] == "send_report"
+    # A poll answers between the confirmation and Submit.
+    coordinator.data = replace(
+        coordinator.data, health=replace(coordinator.data.health, version="1.0.6")
+    )
+    polled = coordinator.last_update_success_time = dt_util.utcnow()
+    sent = await _step(client, menu["flow_id"], {})
+
+    assert sent["step_id"] == "report_sent"
+    assert len(aioclient_mock.mock_calls) == 1
+    text = aioclient_mock.mock_calls[0][2].decode("utf-8")
+    assert text.index("repair.issue_id") < text.index("panel.health")
+    assert text.index("panel.health") < text.index("events[0]")
+    # Sent reports keep the identifiers that reconcile reports about one panel.
+    assert f"panel.health.discovery_id: {DID}" in text
+    assert f"panel_assistant_hardware.serial_number: {SERIAL}" in text
+    assert f"panel_assistant_hardware.network_macs[0]: {MAC}" in text
+    assert "panel.address.stored: kitchen.local" in text
+    assert "panel.health.version: 1.0.6" in text
+    assert f"panel.snapshot_taken: {polled.isoformat()}" in text
+    assert re.search(r"^panel\.snapshot_age_seconds: \d+$", text, re.MULTILINE)
+    # A newer poll is not a new report: the same reference, no second upload.
+    coordinator.last_update_success_time = dt_util.utcnow() + timedelta(seconds=5)
+    again = await _send(client, issue_id)
+    assert again["description_placeholders"]["reference"] == REFERENCE
+    assert len(aioclient_mock.mock_calls) == 1
+
+    # The copy, meant for public pasting, hides them.
+    copy_menu = await _open(client, issue_id)
+    copy = await _step(client, copy_menu["flow_id"], {"next_step_id": "support_report"})
+    report = report_field(copy)
+    for identifier in (DID, SERIAL, MAC):
+        assert identifier not in report
+    assert "panel.health.discovery_id: **REDACTED**" in report
+    assert "serial_number: **REDACTED**" in report
+    assert "panel.address" not in report
+    # The panel section does not push the newest event out of the copy.
+    assert len(report) <= COMPACT_REPORT_LIMIT
+    assert "RuntimeError: failure number 15" in report
+
+
+async def test_an_install_before_the_panel_was_added_says_it_has_no_panel(
+    hass: HomeAssistant, repairs_ready: None
+) -> None:
+    issue_id = panel_failure_issue_id("install:SERIAL-9")
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="installer_failure",
+        data={"key": issue_id},
+    )
+    await _seed(hass, issue_id, [{"kind": "install", "reason": "install_failed"}])
+    text = await async_support_report_upload(hass, issue_id)
+    assert "panel.note: No panel in Home Assistant matches this report" in text

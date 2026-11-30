@@ -2297,20 +2297,42 @@
             "description": "No se pudo completar en {panel} el último paso de la instalación o actualización. Este paso establece Panel Assistant como pantalla de inicio si así se solicitó durante la configuración en el panel, le permite bloquear la pantalla como administrador del dispositivo y aplica la configuración específica del modelo. No se hará ningún otro cambio en {panel} hasta que elijas una opción.\n\nPara solucionarlo:\n1. Lee la [ayuda sobre Reparaciones]({learn_more_url}).\n2. Selecciona **Terminar la configuración ahora** para ejecutar el paso o **No volver a preguntar** para dejar {panel} como está. No volver a preguntar no cambia nada en el panel. La próxima vez que instales o actualices {panel} se ejecutará el paso de nuevo.\n\n[Más información]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Terminar la configuración ahora",
-              "stop_asking": "No volver a preguntar"
+              "stop_asking": "No volver a preguntar",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
             "title": "Terminar de configurar {panel}",
             "description": "Esto ejecuta ahora en {panel} el último paso de la instalación o actualización.\n\nPara solucionarlo:\n1. Lee la [ayuda sobre Reparaciones]({learn_more_url}).\n2. Asegúrate de que {panel} esté encendido y conectado.\n3. Selecciona «Enviar» para ejecutar el paso ahora. Si {panel} pide en su pantalla que autorices a Home Assistant, hazlo allí.\n\n[Más información]({learn_more_url})"
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
           "panel_not_ready": "{panel} aún no está listo: no ha respondido, su configuración no ha terminado o todavía queda pendiente la solicitud para establecer la pantalla de inicio. Comprueba que el panel esté encendido y que su configuración haya terminado. Después, vuelve a seleccionar «Enviar».\n\nResultado de la comprobación: {reason}",
-          "panel_busy": "Otra operación está usando {panel}. Vuelve a seleccionar «Enviar» cuando termine."
+          "panel_busy": "Otra operación está usando {panel}. Vuelve a seleccionar «Enviar» cuando termine.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Este panel ya no está configurado en Home Assistant. No se le ha enviado nada.\n\nPara solucionarlo:\n1. Lee la [ayuda sobre Reparaciones]({learn_more_url}).\n2. Añade de nuevo el panel si todavía lo usas.\n\n[Más información]({learn_more_url})"
+          "entry_removed": "Este panel ya no está configurado en Home Assistant. No se le ha enviado nada.\n\nPara solucionarlo:\n1. Lee la [ayuda sobre Reparaciones]({learn_more_url}).\n2. Añade de nuevo el panel si todavía lo usas.\n\n[Más información]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

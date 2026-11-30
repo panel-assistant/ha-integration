@@ -2297,20 +2297,42 @@
             "description": "Non è stato possibile completare sul pannello l’ultimo passaggio dell’installazione o dell’aggiornamento di {panel}. Questo passaggio imposta Panel Assistant come schermata iniziale se richiesto durante la configurazione sul pannello, gli consente di bloccare lo schermo come amministratore del dispositivo e applica la configurazione specifica per il modello del pannello. Nessun’altra modifica verrà apportata a {panel} finché non scegli.\n\nPer risolvere:\n1. Leggi la [guida alle Riparazioni]({learn_more_url}).\n2. Seleziona **Completa ora la configurazione** per eseguire il passaggio o **Non chiedere più** per lasciare {panel} com’è. L’opzione Non chiedere più non cambia nulla sul pannello. Alla prossima installazione o al prossimo aggiornamento di {panel}, il passaggio verrà eseguito di nuovo.\n\n[Scopri di più]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "Completa ora la configurazione",
-              "stop_asking": "Non chiedere più"
+              "stop_asking": "Non chiedere più",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
             "title": "Completa la configurazione di {panel}",
             "description": "Questa azione esegue ora su {panel} l’ultimo passaggio dell’installazione o dell’aggiornamento.\n\nPer risolvere:\n1. Leggi la [guida alle Riparazioni]({learn_more_url}).\n2. Assicurati che {panel} sia acceso e connesso.\n3. Seleziona «Invia» per eseguire subito il passaggio. Se {panel} ti chiede sul suo schermo di autorizzare Home Assistant, concedi l’autorizzazione da lì.\n\n[Scopri di più]({learn_more_url})"
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
           "panel_not_ready": "{panel} non è ancora pronto: non ha risposto, la sua configurazione non è terminata o la richiesta di impostare la schermata iniziale è ancora in sospeso. Verifica che il pannello sia acceso e che la configurazione sia completata, poi seleziona di nuovo «Invia».\n\nEsito del controllo: {reason}",
-          "panel_busy": "Un’altra operazione sta utilizzando {panel}. Seleziona di nuovo «Invia» quando sarà terminata."
+          "panel_busy": "Un’altra operazione sta utilizzando {panel}. Seleziona di nuovo «Invia» quando sarà terminata.",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "Questo pannello non è più configurato in Home Assistant. Non è stato inviato nulla al pannello.\n\nPer risolvere:\n1. Leggi la [guida alle Riparazioni]({learn_more_url}).\n2. Aggiungi di nuovo il pannello se lo usi ancora.\n\n[Scopri di più]({learn_more_url})"
+          "entry_removed": "Questo pannello non è più configurato in Home Assistant. Non è stato inviato nulla al pannello.\n\nPer risolvere:\n1. Leggi la [guida alle Riparazioni]({learn_more_url}).\n2. Aggiungi di nuovo il pannello se lo usi ancora.\n\n[Scopri di più]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

@@ -668,7 +668,12 @@ async def test_the_repair_runs_the_pass_on_confirm_and_explains_failures(
     menu = await flow.async_step_init()
     # Opening the Repair sends nothing and offers both choices.
     assert menu["type"] == "menu"
-    assert menu["menu_options"] == ["confirm_setup", "stop_asking"]
+    assert menu["menu_options"] == [
+        "confirm_setup",
+        "send_report",
+        "support_report",
+        "stop_asking",
+    ]
     form = await flow.async_step_confirm_setup()
     assert form["step_id"] == "confirm_setup"
     assert sent == []

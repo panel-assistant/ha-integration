@@ -2297,20 +2297,42 @@
             "description": "{panel} 的安装或更新未能在面板上完成最后一步。此步骤会在面板自身的设置要求时将 Panel Assistant 设为主屏幕，允许它以面板设备管理员的身份锁定屏幕，并应用此面板型号专用的设置。在你作出选择之前，{panel} 不会发生其他更改。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 选择“**立即完成设置**”以执行此步骤，或选择“**不再询问**”以保持 {panel} 的现状。“不再询问”不会更改面板。下次安装或更新 {panel} 时仍会执行此步骤。\n\n[了解更多]({learn_more_url})",
             "menu_options": {
               "confirm_setup": "立即完成设置",
-              "stop_asking": "不再询问"
+              "stop_asking": "不再询问",
+              "send_report": "Send to the developer",
+              "support_report": "Support report"
             }
           },
           "confirm_setup": {
             "title": "完成 {panel} 的设置",
             "description": "此操作会立即在 {panel} 上执行安装或更新的最后一步。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 确保 {panel} 已开机并保持连接。\n3. 选择“提交”立即执行此步骤。如果 {panel} 的屏幕上出现允许 Home Assistant 的请求，请在面板上选择允许。\n\n[了解更多]({learn_more_url})"
+          },
+          "send_report": {
+            "title": "Send to the developer",
+            "description": "This sends a report to the Panel Assistant developer: this Repair, the panel's name, address, model and identifiers, its last known status, the Panel Assistant and Home Assistant versions, and the details of this problem. Only the Panel Assistant developer can read it.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Select **Submit** to send the report. **Support report** stays available if you would rather copy it yourself.\n\n[Learn more]({learn_more_url})"
+          },
+          "report_sent": {
+            "title": "Report sent",
+            "description": "The report was sent. Your reference is **{reference}**.\n\nTo fix:\n1. [Open a GitHub issue with this reference filled in]({issue_url}) and add what you were doing. Only the developer can read the report, so quote {reference} in any GitHub discussion or Discord message about this problem too.\n2. Select **Submit** to return to the menu.\n\n[Learn more]({learn_more_url})"
+          },
+          "support_report": {
+            "title": "Support report",
+            "description": "This report describes this Repair and what Home Assistant last knew about the panel. Serial numbers, network addresses of the hardware and panel identifiers are left out.\n\nTo fix:\n1. Read [how to use this support report]({guide_url}).\n2. Review the report for private information, then copy it into a [new Panel Assistant integration issue]({issue_url}).\n\n[Learn more]({learn_more_url})",
+            "data": {
+              "report": "Report"
+            },
+            "data_description": {
+              "report": "Click inside the report, use Select All, then Copy. Send to the developer sends every detail."
+            }
           }
         },
         "error": {
           "panel_not_ready": "{panel} 尚未就绪：面板没有响应、面板自身的设置尚未完成，或设为主屏幕的请求尚未处理完毕。请确认面板已开机且已完成设置，然后再次选择“提交”。\n\n检查结果：{reason}",
-          "panel_busy": "另一项操作正在使用 {panel}。请等待该操作完成，然后再次选择“提交”。"
+          "panel_busy": "另一项操作正在使用 {panel}。请等待该操作完成，然后再次选择“提交”。",
+          "send_failed": "The report could not be sent. Select Support report to copy it instead, then paste it into a new issue at {issue_url}."
         },
         "abort": {
-          "entry_removed": "此面板已从 Home Assistant 的配置中移除。未向面板发送任何内容。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 如果你仍在使用此面板，请重新添加它。\n\n[了解更多]({learn_more_url})"
+          "entry_removed": "此面板已从 Home Assistant 的配置中移除。未向面板发送任何内容。\n\n解决方法：\n1. 阅读[修复帮助]({learn_more_url})。\n2. 如果你仍在使用此面板，请重新添加它。\n\n[了解更多]({learn_more_url})",
+          "report_cleared": "This problem has cleared, so there is nothing left to send.\n\nTo fix:\n1. Read [how support reports are used]({guide_url}).\n2. Open Repairs again if the problem returns.\n\n[Learn more]({learn_more_url})"
         }
       }
     },

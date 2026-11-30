@@ -17,7 +17,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
-    DataUpdateCoordinator,
+    TimestampDataUpdateCoordinator,
     UpdateFailed,
 )
 from homeassistant.util import dt as dt_util
@@ -102,7 +102,7 @@ class PanelSnapshot:
     status_error: str | None
 
 
-class HaPaneldDataUpdateCoordinator(DataUpdateCoordinator[PanelSnapshot]):
+class HaPaneldDataUpdateCoordinator(TimestampDataUpdateCoordinator[PanelSnapshot]):
     """Read the panel's health and status, over its session where it can.
 
     A panel whose session grants management answers on that session, so Home
