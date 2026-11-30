@@ -988,7 +988,7 @@ var n = Object.freeze({
 			updateRestartTitle: "Home Assistant neu starten, um das Update abzuschließen",
 			updateRestartDetail: "{installed} ist installiert. Bis zum Neustart von Home Assistant läuft weiterhin {loaded}.",
 			updateRestart: "Neu starten…",
-			updateRestartConfirm: "Home Assistant jetzt neu starten? Während des Neustarts ist Home Assistant nicht verfügbar.",
+			updateRestartConfirm: "Home Assistant jetzt neu starten? Während des Neustarts ist es nicht verfügbar.",
 			updateRestartNow: "Neu starten",
 			updateCancel: "Abbrechen",
 			updateRestartFailed: "Home Assistant konnte nicht neu gestartet werden: {error}"
@@ -1878,7 +1878,7 @@ var n = Object.freeze({
 			updateRestartTitle: "Redémarrez Home Assistant pour terminer la mise à jour",
 			updateRestartDetail: "La version {installed} est installée. La version {loaded} reste active jusqu’au redémarrage de Home Assistant.",
 			updateRestart: "Redémarrer…",
-			updateRestartConfirm: "Redémarrer Home Assistant maintenant\xA0? Home Assistant sera indisponible pendant le redémarrage.",
+			updateRestartConfirm: "Redémarrer Home Assistant maintenant\xA0? Il sera indisponible pendant le redémarrage.",
 			updateRestartNow: "Redémarrer",
 			updateCancel: "Annuler",
 			updateRestartFailed: "Home Assistant n’a pas redémarré\xA0: {error}"
@@ -2768,7 +2768,7 @@ var n = Object.freeze({
 			updateRestartTitle: "Start Home Assistant opnieuw om de update te voltooien",
 			updateRestartDetail: "{installed} is geïnstalleerd. {loaded} blijft draaien totdat Home Assistant opnieuw wordt gestart.",
 			updateRestart: "Herstart…",
-			updateRestartConfirm: "Home Assistant nu opnieuw starten? Tijdens het opnieuw starten is Home Assistant niet beschikbaar.",
+			updateRestartConfirm: "Home Assistant nu opnieuw starten? Tijdens het opnieuw starten is het niet beschikbaar.",
 			updateRestartNow: "Herstart",
 			updateCancel: "Annuleer",
 			updateRestartFailed: "Home Assistant is niet opnieuw gestart: {error}"
@@ -3213,7 +3213,7 @@ var n = Object.freeze({
 			updateRestartTitle: "Uruchom ponownie Home Assistant, aby dokończyć aktualizację",
 			updateRestartDetail: "Wersja {installed} jest zainstalowana. Wersja {loaded} będzie działać do ponownego uruchomienia Home Assistant.",
 			updateRestart: "Uruchom ponownie…",
-			updateRestartConfirm: "Uruchomić ponownie Home Assistant teraz? W trakcie ponownego uruchamiania Home Assistant będzie niedostępny.",
+			updateRestartConfirm: "Uruchomić ponownie Home Assistant teraz? Podczas ponownego uruchamiania będzie niedostępny.",
 			updateRestartNow: "Uruchom ponownie",
 			updateCancel: "Anuluj",
 			updateRestartFailed: "Nie udało się ponownie uruchomić Home Assistant: {error}"
@@ -4548,7 +4548,7 @@ var n = Object.freeze({
 			updateRestartTitle: "重启 Home Assistant 以完成更新",
 			updateRestartDetail: "已安装 {installed}，但在重启 Home Assistant 之前，仍将运行 {loaded}。",
 			updateRestart: "重启…",
-			updateRestartConfirm: "现在重启 Home Assistant？重启期间 Home Assistant 将不可用。",
+			updateRestartConfirm: "现在重启 Home Assistant？重启期间将无法使用。",
 			updateRestartNow: "重启",
 			updateCancel: "取消",
 			updateRestartFailed: "Home Assistant 未能重启：{error}"

@@ -85,7 +85,7 @@
     "updateRestartTitle": "重启 Home Assistant 以完成更新",
     "updateRestartDetail": "已安装 {installed}，但在重启 Home Assistant 之前，仍将运行 {loaded}。",
     "updateRestart": "重启…",
-    "updateRestartConfirm": "现在重启 Home Assistant？重启期间 Home Assistant 将不可用。",
+    "updateRestartConfirm": "现在重启 Home Assistant？重启期间将无法使用。",
     "updateRestartNow": "重启",
     "updateCancel": "取消",
     "updateRestartFailed": "Home Assistant 未能重启：{error}"

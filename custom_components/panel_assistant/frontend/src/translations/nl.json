@@ -85,7 +85,7 @@
     "updateRestartTitle": "Start Home Assistant opnieuw om de update te voltooien",
     "updateRestartDetail": "{installed} is geïnstalleerd. {loaded} blijft draaien totdat Home Assistant opnieuw wordt gestart.",
     "updateRestart": "Herstart…",
-    "updateRestartConfirm": "Home Assistant nu opnieuw starten? Tijdens het opnieuw starten is Home Assistant niet beschikbaar.",
+    "updateRestartConfirm": "Home Assistant nu opnieuw starten? Tijdens het opnieuw starten is het niet beschikbaar.",
     "updateRestartNow": "Herstart",
     "updateCancel": "Annuleer",
     "updateRestartFailed": "Home Assistant is niet opnieuw gestart: {error}"

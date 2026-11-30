@@ -85,7 +85,7 @@
     "updateRestartTitle": "Redémarrez Home Assistant pour terminer la mise à jour",
     "updateRestartDetail": "La version {installed} est installée. La version {loaded} reste active jusqu’au redémarrage de Home Assistant.",
     "updateRestart": "Redémarrer…",
-    "updateRestartConfirm": "Redémarrer Home Assistant maintenant ? Home Assistant sera indisponible pendant le redémarrage.",
+    "updateRestartConfirm": "Redémarrer Home Assistant maintenant ? Il sera indisponible pendant le redémarrage.",
     "updateRestartNow": "Redémarrer",
     "updateCancel": "Annuler",
     "updateRestartFailed": "Home Assistant n’a pas redémarré : {error}"

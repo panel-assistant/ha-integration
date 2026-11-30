@@ -85,7 +85,7 @@
     "updateRestartTitle": "Home Assistant neu starten, um das Update abzuschließen",
     "updateRestartDetail": "{installed} ist installiert. Bis zum Neustart von Home Assistant läuft weiterhin {loaded}.",
     "updateRestart": "Neu starten…",
-    "updateRestartConfirm": "Home Assistant jetzt neu starten? Während des Neustarts ist Home Assistant nicht verfügbar.",
+    "updateRestartConfirm": "Home Assistant jetzt neu starten? Während des Neustarts ist es nicht verfügbar.",
     "updateRestartNow": "Neu starten",
     "updateCancel": "Abbrechen",
     "updateRestartFailed": "Home Assistant konnte nicht neu gestartet werden: {error}"

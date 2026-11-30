@@ -85,7 +85,7 @@
     "updateRestartTitle": "Uruchom ponownie Home Assistant, aby dokończyć aktualizację",
     "updateRestartDetail": "Wersja {installed} jest zainstalowana. Wersja {loaded} będzie działać do ponownego uruchomienia Home Assistant.",
     "updateRestart": "Uruchom ponownie…",
-    "updateRestartConfirm": "Uruchomić ponownie Home Assistant teraz? W trakcie ponownego uruchamiania Home Assistant będzie niedostępny.",
+    "updateRestartConfirm": "Uruchomić ponownie Home Assistant teraz? Podczas ponownego uruchamiania będzie niedostępny.",
     "updateRestartNow": "Uruchom ponownie",
     "updateCancel": "Anuluj",
     "updateRestartFailed": "Nie udało się ponownie uruchomić Home Assistant: {error}"
